@@ -462,4 +462,73 @@ describe('lighting registrations that outlive scene membership', () => {
     scope.scene.root.removeChild(wall);
     expect(lighting!.occluders).toEqual([source]);
   });
+
+  test('a source registered explicitly after a component registered it stays registered when the component leaves', async () => {
+    const source = { collect: vi.fn() };
+    const wall = new Container();
+    let lighting: LightmapLighting | null = null;
+
+    wall.addComponent(new OccluderComponent(source));
+
+    const { scope } = await prepared(scene => {
+      lighting = scene.systems.add(new LightmapLighting());
+      scene.root.addChild(wall);
+    });
+
+    scope.activate();
+    lighting!.occludeFrom(source);
+    expect(lighting!.occluders).toEqual([source]);
+
+    scope.scene.root.removeChild(wall);
+    expect(lighting!.occluders).toEqual([source]);
+
+    expect(lighting!.stopOccluding(source)).toBe(true);
+    expect(lighting!.occluders).toEqual([]);
+  });
+
+  test('two components sharing a source keep it registered until the last one leaves', async () => {
+    const source = { collect: vi.fn() };
+    const first = new Container();
+    const second = new Container();
+    let lighting: LightmapLighting | null = null;
+
+    first.addComponent(new OccluderComponent(source));
+    second.addComponent(new OccluderComponent(source));
+
+    const { scope } = await prepared(scene => {
+      lighting = scene.systems.add(new LightmapLighting());
+      scene.root.addChild(first, second);
+    });
+
+    scope.activate();
+    expect(lighting!.occluders).toEqual([source]);
+
+    scope.scene.root.removeChild(first);
+    expect(lighting!.occluders).toEqual([source]);
+
+    scope.scene.root.removeChild(second);
+    expect(lighting!.occluders).toEqual([]);
+  });
+
+  test('stopOccluding releases only the explicit registration of a source a component still uses', async () => {
+    const source = { collect: vi.fn() };
+    const wall = new Container();
+    let lighting: LightmapLighting | null = null;
+
+    wall.addComponent(new OccluderComponent(source));
+
+    const { scope } = await prepared(scene => {
+      lighting = scene.systems.add(new LightmapLighting());
+      lighting.occludeFrom(source);
+      scene.root.addChild(wall);
+    });
+
+    scope.activate();
+    expect(lighting!.stopOccluding(source)).toBe(true);
+    expect(lighting!.stopOccluding(source)).toBe(false);
+    expect(lighting!.occluders).toEqual([source]);
+
+    scope.scene.root.removeChild(wall);
+    expect(lighting!.occluders).toEqual([]);
+  });
 });

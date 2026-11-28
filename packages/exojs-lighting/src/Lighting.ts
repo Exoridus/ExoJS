@@ -187,11 +187,10 @@ export abstract class Lighting {
   /** In the frame between `onEnable` and `onDisable` rather than by host or scene signals. */
   private _followsRegistry = false;
   private _context: SystemContext | null = null;
-  /**
-   * Components registered through scene membership, with the source each
-   * registered, or `null` when that source was registered explicitly already.
-   */
-  private readonly _occluderComponents = new Map<OccluderComponent, OccluderSource | null>();
+  /** Components registered through scene membership, with the source each registered. */
+  private readonly _occluderComponents = new Map<OccluderComponent, OccluderSource>();
+  /** Sources registered with {@link occludeFrom}; a component leaving never unregisters these. */
+  private readonly _explicitOccluders = new Set<OccluderSource>();
   private readonly _post: readonly Filter[];
   private readonly _lights: Light[] = [];
   private readonly _occluders: OccluderSource[] = [];
@@ -378,18 +377,35 @@ export abstract class Lighting {
   public _adoptOccluder(component: OccluderComponent): void {
     const source = component.source;
 
-    // An explicit registration of the same source must outlive the component's.
-    this._occluderComponents.set(component, this._occluders.includes(source) ? null : source);
-    this.occludeFrom(source);
+    this._occluderComponents.set(component, source);
+
+    if (!this._occluders.includes(source)) {
+      this._occluders.push(source);
+    }
   }
 
   /** Undo {@link _adoptOccluder}. @internal */
   public _releaseOccluder(component: OccluderComponent): void {
     const source = this._occluderComponents.get(component);
 
-    if (this._occluderComponents.delete(component) && source !== null && source !== undefined) {
-      this.stopOccluding(source);
+    if (source === undefined) {
+      return;
     }
+
+    this._occluderComponents.delete(component);
+
+    // A source stays registered while an explicit registration or another component still owns it.
+    if (this._explicitOccluders.has(source)) {
+      return;
+    }
+
+    for (const owned of this._occluderComponents.values()) {
+      if (owned === source) {
+        return;
+      }
+    }
+
+    this._unlistOccluder(source);
   }
 
   /**
@@ -443,9 +459,12 @@ export abstract class Lighting {
    * The source is asked, once per frame, for the edges in the region the
    * visible lights jointly reach. It is the caller's; the system only reads
    * it. Registering the same source twice would collect it twice, so the second
-   * registration is ignored instead.
+   * registration is ignored instead. An {@link OccluderComponent} using the same
+   * source does not unregister it when the component leaves.
    */
   public occludeFrom<T extends OccluderSource>(source: T): T {
+    this._explicitOccluders.add(source);
+
     if (!this._occluders.includes(source)) {
       this._occluders.push(source);
     }
@@ -453,17 +472,34 @@ export abstract class Lighting {
     return source;
   }
 
-  /** Unregister an occluder source. Returns `false` when it was not registered here. */
+  /**
+   * Undo {@link occludeFrom}. Returns `false` when the source was not
+   * registered with it here. A source an active {@link OccluderComponent} also
+   * uses stays registered until that component leaves; disable the component
+   * to stop it occluding.
+   */
   public stopOccluding(source: OccluderSource): boolean {
-    const index = this._occluders.indexOf(source);
-
-    if (index === -1) {
+    if (!this._explicitOccluders.delete(source)) {
       return false;
     }
 
-    this._occluders.splice(index, 1);
+    for (const owned of this._occluderComponents.values()) {
+      if (owned === source) {
+        return true;
+      }
+    }
+
+    this._unlistOccluder(source);
 
     return true;
+  }
+
+  private _unlistOccluder(source: OccluderSource): void {
+    const index = this._occluders.indexOf(source);
+
+    if (index !== -1) {
+      this._occluders.splice(index, 1);
+    }
   }
 
   /** Unregister every occluder source. */
@@ -473,6 +509,7 @@ export abstract class Lighting {
     }
 
     this._occluderComponents.clear();
+    this._explicitOccluders.clear();
     this._occluders.length = 0;
 
     return this;
