@@ -440,7 +440,7 @@
             }
           ],
           "returnType": "T",
-          "description": "Register something that blocks light, and return it so it can be built and registered in one expression. Only a renderer with shadows reads them - forward has no light field to darken, and skips collecting entirely. ts lighting.occludeFrom(new PhysicsOccluder(world));  The source is asked, once per frame, for the edges in the region the visible lights jointly reach. It is the caller's; the system only reads it. Registering the same source twice would collect it twice, so the second registration is ignored instead."
+          "description": "Register something that blocks light, and return it so it can be built and registered in one expression. Only a renderer with shadows reads them - forward has no light field to darken, and skips collecting entirely. ts lighting.occludeFrom(new PhysicsOccluder(world));  The source is asked, once per frame, for the edges in the region the visible lights jointly reach. It is the caller's; the system only reads it. Registering the same source twice would collect it twice, so the second registration is ignored instead. An OccluderComponent using the same source does not unregister it when the component leaves."
         },
         {
           "name": "onAttach",
@@ -715,7 +715,7 @@
             }
           ],
           "returnType": "boolean",
-          "description": "Unregister an occluder source. Returns false when it was not registered here."
+          "description": "Undo occludeFrom. Returns false when the source was not registered with it here. A source an active OccluderComponent also uses stays registered until that component leaves; disable the component to stop it occluding."
         },
         {
           "name": "update",
