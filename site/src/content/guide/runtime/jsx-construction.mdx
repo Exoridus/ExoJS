@@ -88,7 +88,9 @@ The `components` prop attaches each component of the list to the instance with `
 
 <SourceSnippet source="examples/guides/jsx/reusable-widgets.tsx" region="components" language="tsx" title="examples/guides/jsx/reusable-widgets.tsx" />
 
-TypeScript checks every component of the list the way `addComponent` does: a component written for one kind of node, such as `Pulse`, a `BehaviorComponent<Gem>`, is rejected on any other kind, even with `strict` off. To prepare a list elsewhere, type it `ComponentFor<Gem>[]`.
+TypeScript checks every component of the list the way `addComponent` does: a component written for one kind of node, such as `Pulse`, a `BehaviorComponent<Gem>`, is rejected on any other kind, even with `strict` off. To prepare a list elsewhere, type it `ComponentFor<Gem>[]`. Such a value fits only the `components` prop; keep a component's own type to pass it to `addComponent`.
+
+A few rare cases pass the check although `addComponent` would reject them: an intersection of two component types, such as `Tint & Marker`; a component typed through a generic parameter `C extends Component`, which is accepted on any node, just as widening its type already escapes `addComponent`; `Component<never>` when `strictFunctionTypes` is off; an element whose tag has a union type, whose props are checked against each member of the union; and a generic element class, which is checked against its instance type with `unknown` type arguments.
 
 JSX attaches the components after the node properties, handlers and children, and before the `ref`. A component's `onAttach` therefore sees the node with its properties set and its children in place, and the `ref` can already read the components with `getComponent`. The components remain yours: a failed construction detaches them and never destroys them (see below). Attaching components in a `ref`, `ref={gem => gem.addComponent(new Loot(gem.size))}`, still works, for example for a component that needs the instance to be built.
 
