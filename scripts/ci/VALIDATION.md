@@ -24,7 +24,7 @@ Vitest 5.0.2 itself returns `vitest:mocks:interceptor` through Vite's `applyToEn
 
 ## Package size
 
-`pnpm size` runs in the `package` lane, after its build. For a change to shipped code, the completion validation includes that lane, or `pnpm build && pnpm size` when the lane is not otherwise required, on the final tree; repeat it when a later code change or dependency reconciliation invalidates the result. Do not add a separate build or a second size run beside a lane that already measures. Budget adjustments follow [Package size budgets](../../CONTRIBUTING.md#package-size-budgets).
+`pnpm size` runs in the `package` lane against the `dist/` that the CI build job produced, or locally the lane preflight (`check-dist-fresh.ts --rebuild`, which rebuilds only a stale or missing `dist/`). For a change to shipped code, the completion validation includes that lane on the final tree, or, when the lane is not otherwise required, `pnpm size` after rebuilding a stale `dist/`; repeat it when a later code change or dependency reconciliation invalidates the result. Do not add a second build or size run beside a lane that already measures. Budget adjustments follow [Package size budgets](../../CONTRIBUTING.md#package-size-budgets).
 
 ## Document history
 
