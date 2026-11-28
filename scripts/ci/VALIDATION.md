@@ -22,6 +22,10 @@ Use `pnpm lanes --pre-push --tests-only --base origin/next` to inspect the hook'
 
 Vitest 5.0.2 itself returns `vitest:mocks:interceptor` through Vite's `applyToEnvironment` with a `configureServer` hook. Vite 8 warns that the hook on the returned plugin is ignored; Vitest installs its server hook on the enclosing plugin. The warning comes from Vitest's plugin composition and is left visible until upstream fixes it. The React project declares the automatic JSX runtime under OXC, the transformer Vite 8 actually selects, so there is no competing ignored esbuild configuration.
 
+## Package size
+
+`pnpm size` runs in the `package` lane against the `dist/` that the CI build job produced, or locally the lane preflight (`check-dist-fresh.ts --rebuild`, which rebuilds only a stale or missing `dist/`). For a change to shipped code, the completion validation includes that lane on the final tree, or, when the lane is not otherwise required, `pnpm size` after rebuilding a stale `dist/`; repeat it when a later code change or dependency reconciliation invalidates the result. Do not add a second build or size run beside a lane that already measures. Budget adjustments follow [Package size budgets](../../CONTRIBUTING.md#package-size-budgets).
+
 ## Document history
 
 `pnpm docs:history:check` verifies the versioned declarations and JSON fixtures listed in `document-history.lock.json` against the target branch. A published type ID and version stay in the lock with their original declaration, fixture and hash. The hash includes referenced type aliases and interfaces in the same source file; keep owned frozen document shapes in that file. Add a new declaration and fixture for a schema change, then append their lock entry. CI uses the exact pull request base or push predecessor, and fetches `next` for manual runs. To check against another local ref explicitly, run `pnpm docs:history:check <ref>`.
