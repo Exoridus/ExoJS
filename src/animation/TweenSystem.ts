@@ -156,6 +156,12 @@ export class TweenSystem {
   public add(tween: Tween): this {
     tween._attachSystem(this);
 
+    if (this._destroyed) {
+      tween.stop();
+
+      return this;
+    }
+
     const isLive = tween.state === TweenState.Active || tween.state === TweenState.Paused;
 
     if (isLive && !this._tweens.includes(tween)) {
@@ -273,7 +279,7 @@ export class TweenSystem {
 
   /** Tear down the system. Clears tweens and tickers and makes subsequent updates no-ops. */
   public destroy(): void {
-    this.clear();
     this._destroyed = true;
+    this.clear();
   }
 }

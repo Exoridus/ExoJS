@@ -5,7 +5,6 @@
  * while audio is locked, pause, skip, scene replacement and replay leave
  * nothing behind.
  */
-import { tweenOperation } from '#animation/tweenOperation';
 import { Application } from '#core/Application';
 import { Scene } from '#core/scene/Scene';
 import { SceneAvailability } from '#core/scene/SceneAvailability';
@@ -149,7 +148,9 @@ class Arena extends Scene {
   }
 
   private pan(context: SequenceContext, x: number, duration: number): SequenceGenerator {
-    return context.waitFor(tweenOperation(this.tweens.create(this.view.center, { when: SceneAvailability.Active }).to({ x }, duration)));
+    return context.waitFor(this.tweens.create(this.view.center, { when: SceneAvailability.Active }).to({ x }, duration).start(), {
+      cancelOnExit: true,
+    });
   }
 }
 

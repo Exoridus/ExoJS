@@ -135,16 +135,16 @@ class BossIntroCinematicScene extends Scene {
     this.boss.setScale(0.4);
 
     // Letterbox bars slam in.
-    this.sequenceTweens.push(this.tweens.create(this.barSize).to({ v: 84 }, 0.6).start());
+    this.sequenceTweens.push(this.tweens.create(this.barSize).to({ v: 84 }, 0.6).play());
     // Slow camera push-in toward the boss.
     this.sequenceTweens.push(
       this.tweens
         .create(this.view.center)
         .to({ x: width * 0.55, y: height / 2 }, 2)
-        .start(),
+        .play(),
     );
     // The boss looms larger as the camera arrives.
-    this.sequenceTweens.push(this.tweens.create(this.boss.scale).to({ x: 2.1, y: 2.1 }, 1.8).delay(1.1).start());
+    this.sequenceTweens.push(this.tweens.create(this.boss.scale).to({ x: 2.1, y: 2.1 }, 1.8).delay(1.1).play());
     // Typewriter title reveal - its onStart IS the reveal beat: punch a shake.
     this.sequenceTweens.push(
       this.tweens
@@ -160,10 +160,10 @@ class BossIntroCinematicScene extends Scene {
         .onComplete(() => {
           this.finished = true;
         })
-        .start(),
+        .play(),
     );
     // Music swells up under the reveal.
-    this.sequenceTweens.push(this.tweens.create(this.musicVoice).to({ volume: 0.45 }, 2).start());
+    this.sequenceTweens.push(this.tweens.create(this.musicVoice).to({ volume: 0.45 }, 2).play());
   };
 
   override draw(context: RenderingContext): void {

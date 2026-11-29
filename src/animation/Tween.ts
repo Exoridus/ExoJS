@@ -1,6 +1,8 @@
+import type { CompletionOutcome } from '#core/Completion';
 import { logger } from '#core/Logger';
 
 import { Ease } from './Ease';
+import { TweenRun } from './TweenRun';
 import type { TweenSystem } from './TweenSystem';
 import type { EasingFunction, TweenLifecycleCallback, TweenUpdateCallback } from './types';
 import { TweenState } from './types';
@@ -47,6 +49,9 @@ type BlockedNumericKeys<T> = Exclude<{ [K in keyof T]-?: NonNullable<T[K]> exten
  * are blocked would otherwise collapse to `{}`, which accepts any object.
  */
 type TweenProperties<T> = Partial<Record<TweenableKeys<T>, number>> & Partial<Record<BlockedNumericKeys<T>, never>>;
+
+const cancelled: CompletionOutcome = Object.freeze({ status: 'cancelled' });
+const completed: CompletionOutcome = Object.freeze({ status: 'completed', value: undefined });
 
 /**
  * Why `key` cannot be assigned on `target`, or `null` when it can. Only what the
@@ -136,6 +141,8 @@ export class Tween<T extends object = object> {
 
   private _chained: Tween | null = null;
   private _system: TweenSystem | null = null;
+  private _run: TweenRun | undefined;
+  private _revision = 0;
 
   /** Whether onStart has already fired this tween lifecycle. */
   private _startFired = false;
@@ -293,15 +300,34 @@ export class Tween<T extends object = object> {
   }
 
   /**
-   * Start or restart the tween. Resets all elapsed time, the start-value
-   * snapshot, playback direction, and repeat counter.
+   * Start a new execution, cancelling any previous execution. The handle tracks
+   * this execution across pauses and repeats. Zero-duration tweens apply their
+   * final values on the first update after their delay.
    *
    * Registers the tween with its system, if one is assigned - both for the
    * first start and after an eviction caused by natural completion or
    * {@link Tween.stop}, so it (re)starts receiving frame updates either way.
    * Stand-alone tweens (no system) are unaffected.
    */
-  public start(): this {
+  public start(): TweenRun {
+    const run = new TweenRun(this);
+
+    this._begin(run);
+
+    return run;
+  }
+
+  /** Start or restart the tween and retain it for fluent configuration or imperative control. */
+  public play(): this {
+    this._begin(undefined);
+
+    return this;
+  }
+
+  private _begin(run: TweenRun | undefined): void {
+    this._settle(cancelled);
+    this._run = run;
+    ++this._revision;
     this._state = TweenState.Active;
     this._elapsed = 0;
     this._delayElapsed = 0;
@@ -310,8 +336,6 @@ export class Tween<T extends object = object> {
     this._direction = 1;
     this._repeatCount = this._repeatTotal;
     this._system?.add(this);
-
-    return this;
   }
 
   /** Pause the tween. update() calls are ignored while paused. */
@@ -346,6 +370,7 @@ export class Tween<T extends object = object> {
     }
 
     this._system?.remove(this);
+    this._settle(cancelled);
 
     return this;
   }
@@ -353,7 +378,7 @@ export class Tween<T extends object = object> {
   /**
    * When this tween completes naturally, automatically start `next`.
    * Returns `next` for fluent chaining:
-   *   `fadeIn.chain(moveOut).start()` - note that start() here starts moveOut,
+   *   `fadeIn.chain(moveOut).play()` - note that play() here starts moveOut,
    *   so typically you only call start() on the first tween.
    */
   public chain(next: Tween): Tween {
@@ -385,10 +410,32 @@ export class Tween<T extends object = object> {
       return;
     }
 
+    const revision = this._revision;
+
+    try {
+      this._advance(deltaSeconds, revision);
+    } catch (error) {
+      if (this._revision === revision && this._canPrepareNextCycle()) {
+        this._state = TweenState.Stopped;
+        this._system?.remove(this);
+        this._settle({ status: 'failed', error });
+      }
+
+      throw error;
+    }
+  }
+
+  private _advance(deltaSeconds: number, revision: number): void {
     // A destroyed target (SceneNode's `destroyed` flag) has nothing left to
     // interpolate. Without this, an infinitely repeating tween outlives its
     // target and keeps writing to it forever, pinning it in memory.
-    if ((this._target as { destroyed?: unknown }).destroyed === true) {
+    const destroyed = (this._target as { destroyed?: unknown }).destroyed === true;
+
+    if (!this._isActive(revision)) {
+      return;
+    }
+
+    if (destroyed) {
       this.stop();
 
       return;
@@ -410,13 +457,21 @@ export class Tween<T extends object = object> {
 
     // Lazy snapshot of start values on the first update after delay.
     if (this._startValues === null) {
-      this._captureStartValues();
+      this._captureStartValues(revision);
+
+      if (!this._isActive(revision)) {
+        return;
+      }
     }
 
     // Fire onStart once.
     if (!this._startFired) {
       this._startFired = true;
       this._onStart?.();
+
+      if (!this._isActive(revision)) {
+        return;
+      }
     }
 
     this._elapsed += deltaSeconds;
@@ -430,44 +485,36 @@ export class Tween<T extends object = object> {
     }
 
     // Apply interpolation.
-    if (!this._applyProgress()) {
+    if (this._applyProgress(revision) && this._elapsed >= this._duration) {
+      if (this._repeatCount === -1 || this._repeatCount > 0) {
+        this._repeatCycle(overflow, revision);
+      } else {
+        this._complete(revision);
+      }
+    }
+  }
+
+  private _repeatCycle(overflow: number, revision: number): void {
+    if (this._repeatCount !== -1) {
+      this._repeatCount--;
+    }
+
+    this._onRepeat?.();
+
+    // Pausing defers property writes, but still prepares the next cycle.
+    if (this._revision !== revision || !this._canPrepareNextCycle()) {
       return;
     }
 
-    if (this._elapsed >= this._duration) {
-      // Cycle complete.
-      const hasMoreRepeats = this._repeatCount === -1 || this._repeatCount > 0;
+    if (this._yoyo) {
+      this._direction = this._direction === 1 ? -1 : 1;
+    }
 
-      if (hasMoreRepeats) {
-        // Decrement repeat counter (skip for infinite).
-        if (this._repeatCount !== -1) {
-          this._repeatCount--;
-        }
+    // Carry the overshoot at most one extra cycle per update.
+    this._elapsed = overflow > 0 ? Math.min(overflow, this._duration) : 0;
 
-        this._onRepeat?.();
-
-        // Pausing defers property writes, but still prepares the next cycle.
-        if (!this._canPrepareNextCycle()) {
-          return;
-        }
-
-        // Flip direction for yoyo.
-        if (this._yoyo) {
-          this._direction = this._direction === 1 ? -1 : 1;
-        }
-
-        // Reset elapsed for next cycle; carry the overshoot (at most one
-        // extra cycle per update call).
-        this._elapsed = overflow > 0 ? Math.min(overflow, this._duration) : 0;
-
-        // Apply progress for any overflow.
-        if (overflow > 0) {
-          this._applyProgress();
-        }
-      } else {
-        // All cycles done.
-        this._complete();
-      }
+    if (overflow > 0) {
+      this._applyProgress(revision);
     }
   }
 
@@ -475,12 +522,20 @@ export class Tween<T extends object = object> {
     return this._state === TweenState.Active || this._state === TweenState.Paused;
   }
 
-  private _captureStartValues(): void {
+  private _isActive(revision: number): boolean {
+    return this._revision === revision && this._state === TweenState.Active;
+  }
+
+  private _captureStartValues(revision: number): void {
     const snap: Record<string, number> = {};
     const keys = Object.keys(this._properties) as Array<keyof T>;
 
     for (const key of keys) {
       const val = this._target[key];
+
+      if (!this._isActive(revision)) {
+        return;
+      }
 
       if (typeof val !== 'number') {
         logger.warn(`property "${String(key)}" is not a number on target (got ${typeof val}). It will be skipped.`, {
@@ -493,10 +548,12 @@ export class Tween<T extends object = object> {
       snap[String(key)] = val;
     }
 
-    this._startValues = snap;
+    if (this._isActive(revision)) {
+      this._startValues = snap;
+    }
   }
 
-  private _applyProgress(): boolean {
+  private _applyProgress(revision: number): boolean {
     if (this._startValues === null || this._state !== TweenState.Active) {
       return false;
     }
@@ -504,6 +561,10 @@ export class Tween<T extends object = object> {
     const rawT = this._duration === 0 ? 1 : Math.min(this._elapsed / this._duration, 1);
     const t = this._direction === 1 ? rawT : 1 - rawT;
     const easedT = this._easing(t);
+
+    if (!this._isActive(revision)) {
+      return false;
+    }
 
     const keys = Object.keys(this._startValues);
     const properties = this._properties as Partial<Record<string, number>>;
@@ -517,26 +578,38 @@ export class Tween<T extends object = object> {
       }
 
       (this._target as Record<string, unknown>)[key] = start + (end - start) * easedT;
+
+      if (!this._isActive(revision)) {
+        return false;
+      }
     }
 
     this._onUpdate?.(easedT);
 
-    return this.state === TweenState.Active;
+    return this._isActive(revision);
   }
 
-  private _complete(): void {
+  private _complete(revision: number): void {
     // Ensure the target is at its final interpolated position.
     this._elapsed = this._duration;
 
-    if (!this._applyProgress()) {
+    if (!this._applyProgress(revision)) {
       return;
     }
 
     this._state = TweenState.Complete;
     this._system?.remove(this);
+    this._settle(completed);
     this._onComplete?.();
 
     // Fire chained tween, if any.
-    this._chained?.start();
+    this._chained?.play();
+  }
+
+  private _settle(outcome: CompletionOutcome): void {
+    const run = this._run;
+
+    this._run = undefined;
+    run?._settle(outcome);
   }
 }

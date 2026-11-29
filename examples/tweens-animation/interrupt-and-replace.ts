@@ -16,7 +16,7 @@ class InterruptAndReplaceScene extends Scene {
         this.moveTween.stop();
       }
 
-      this.moveTween = app.tweens.create(this.sprite.position).to({ x: pointer.x, y: pointer.y }, 0.35).start();
+      this.moveTween = app.tweens.create(this.sprite.position).to({ x: pointer.x, y: pointer.y }, 0.35).play();
     });
   }
 }

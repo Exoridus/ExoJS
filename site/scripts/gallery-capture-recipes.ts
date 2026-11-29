@@ -36,4 +36,11 @@ export const GALLERY_CAPTURE_RECIPES: readonly GalleryCaptureRecipe[] = [
   },
   { path: 'physics/joint-driven-shadows.js', settleMs: 1200, durationMs: 3000 },
   { path: 'physics/materials-playground.js', settleMs: 1200, durationMs: 3000, key: 'r' },
+  {
+    path: 'scene-graph/parallax-starfield.js',
+    settleMs: 1200,
+    durationMs: 3000,
+    pointer: { x: 0.2, y: 0.5 },
+    drag: { from: { x: 0.2, y: 0.5 }, to: { x: 0.8, y: 0.5 }, durationMs: 1800 },
+  },
 ];

@@ -1,8 +1,8 @@
+import type { Cancelable, Completion } from '#core/Completion';
 import type { Signal } from '#core/Signal';
 import type { Seconds } from '#core/units';
 
 import type { SequenceHandle } from './SequenceHandle';
-import type { SequenceOperation } from './SequenceOperation';
 
 declare const sequenceYieldBrand: unique symbol;
 
@@ -47,7 +47,7 @@ export type SequenceBranchResult<B> = B extends SequenceHandle<infer T> ? T : B 
 
 /**
  * What a running step can do: wait on the sequencer's clock, wait for
- * signals, conditions, handles and operations, and start branches. Each step
+ * signals, conditions, completions and promises, and start branches. Each step
  * has its own context.
  *
  * Every wait is a generator, used with `yield*`; its result is the value of
@@ -101,13 +101,15 @@ export interface SequenceContext {
    *
    * - A {@link SequenceHandle}: the step continues at the point on the clock
    *   where the handle's step ended, if this sequencer ran it.
-   * - A {@link SequenceOperation}: polled once per tick; cancelled if the step
-   *   stops waiting first.
+   * - A {@link Completion}: checked once per tick, starting on the next tick.
+   *   Work keeps running when the step stops waiting.
    * - A promise: its value is delivered on the next tick after it settles. A
    *   promise cannot be cancelled, so a step that stops waiting only stops
    *   listening.
    */
-  waitFor<T>(source: SequenceHandle<T> | SequenceOperation<T> | PromiseLike<T>): SequenceGenerator<T>;
+  waitFor<T>(source: Completion<T> | PromiseLike<T>): SequenceGenerator<T>;
+  /** Wait for work this step owns. Cancel it if the step stops waiting before it ends. */
+  waitFor<T>(source: Completion<T> & Cancelable, options: { readonly cancelOnExit: true }): SequenceGenerator<T>;
   /**
    * Wait until `condition` returns `true`, checked once per tick, first on the
    * tick after the wait began. A frame-edge flag such as an input action's
