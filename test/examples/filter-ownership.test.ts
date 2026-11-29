@@ -76,6 +76,17 @@ const loadScene = (path: string): FilterScene => {
   return scene;
 };
 
+const expectSceneReleasesFilters = (scene: FilterScene, filters: readonly Exo.Filter[]): void => {
+  const releases = filters.map(filter => vi.spyOn(filter, 'destroy'));
+
+  scene.destroy();
+  scene._teardownInternals();
+
+  for (const release of releases) {
+    expect(release).toHaveBeenCalledTimes(1);
+  }
+};
+
 it.each([
   ['filters/custom-fragment-shader', ['filter']],
   ['filters/chromatic-aberration', ['filter']],
@@ -93,21 +104,29 @@ it.each([
   ['showcase/pause-blur', ['blur']],
   ['guides/filters/wave-filter', ['waveFilter']],
   ['guides/pause-menu/pause-scene', ['blur']],
-  ['guides/post-processing/blur-pipeline', ['blur']],
-  ['guides/post-processing/bloom-pipeline', ['blur']],
-  ['guides/post-processing/nested-passes', ['blur', 'color']],
 ] as const)('%s releases every owned filter when the scene ends', async (path, fields) => {
   const scene = loadScene(path);
   await scene.load();
   scene.init();
-  const releases = fields.map(field => vi.spyOn(scene[field] as Exo.Filter, 'destroy'));
+  expectSceneReleasesFilters(
+    scene,
+    fields.map(field => scene[field] as Exo.Filter),
+  );
+});
 
-  scene.destroy();
-  scene._teardownInternals();
+it.each([
+  ['guides/post-processing/blur-pipeline', [Exo.BlurFilter]],
+  ['guides/post-processing/bloom-pipeline', [Exo.BlurFilter]],
+  ['guides/post-processing/nested-passes', [Exo.BlurFilter, Exo.ColorMatrixFilter]],
+] as const)('%s releases each filter used by its pipeline when the scene ends', async (path, types) => {
+  const scene = loadScene(path);
+  await scene.load();
+  scene.init();
+  const pipeline = scene.pipeline as Exo.RenderPipeline;
+  const filters = [...pipeline].flatMap(pass => (pass instanceof Exo.FilterPass ? pass.filters : []));
+  expect(filters).toEqual(types.map(type => expect.any(type)));
 
-  for (const release of releases) {
-    expect(release).toHaveBeenCalledTimes(1);
-  }
+  expectSceneReleasesFilters(scene, filters);
 });
 
 it('keeps a shared example filter alive until its scene owner releases it exactly once', () => {
