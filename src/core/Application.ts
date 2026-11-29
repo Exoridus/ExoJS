@@ -1823,7 +1823,7 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
     const geometry = this._geometry;
 
     this._backend.resize(geometry.width, geometry.height);
-    this._backend.surfacePixelRatio = resolveSurfacePixelRatio(geometry.backingWidth / Math.max(1, geometry.width), geometry.pixelRatio);
+    this._backend.surfacePixelRatio = resolveSurfacePixelRatio(geometry.backingWidth, geometry.width, geometry.pixelRatio);
     this._rendering.resize(geometry.width, geometry.height);
   }
 

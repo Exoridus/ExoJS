@@ -27,10 +27,11 @@ export interface FilterPassOptions extends RenderPassOptions {
    *
    * Filters express their parameters in logical units, so a chain on targets
    * allocated at twice the logical size needs `2` here or every effect comes out
-   * half as wide. The default is `1` because the textures are the caller's and
-   * nothing about them states a density - the same reason
-   * {@link Filter.apply} documents `1` as the honest answer for a hand-rolled
-   * chain.
+   * half as wide. Omitted, it is read from the source on every execute: its
+   * texel width over the width of its view. That is `1` for a texture whose
+   * view matches its size, and the frame's own density for
+   * {@link Application.frameTexture}, which follows the backing store through
+   * every resize.
    */
   readonly resolution?: number;
 }
@@ -65,7 +66,8 @@ export class FilterPass extends RenderPass {
   private readonly _source: RenderTexture;
   private readonly _filters: readonly Filter[];
   private readonly _target: RenderTexture | null;
-  private readonly _resolution: number;
+  /** The caller's fixed density, or `null` to read the source's on every execute. */
+  private readonly _resolution: number | null;
   /** Staged by {@link execute} for the blit body, which takes no parameters. */
   private _blitInput: RenderTexture | null = null;
   private _blitWidth = 0;
@@ -80,7 +82,7 @@ export class FilterPass extends RenderPass {
     this._source = source;
     this._filters = Array.isArray(filters) ? [...(filters as readonly Filter[])] : [filters as Filter];
     this._target = options?.target ?? null;
-    this._resolution = options?.resolution ?? 1;
+    this._resolution = options?.resolution ?? null;
   }
 
   /** The chain this pass runs, in order. */
@@ -97,6 +99,9 @@ export class FilterPass extends RenderPass {
     if (width <= 0 || height <= 0) {
       return;
     }
+
+    const sourceViewWidth = this._source.view.width;
+    const resolution = this._resolution ?? (sourceViewWidth > 0 ? this._source.width / sourceViewWidth : 1);
 
     let input: RenderTexture = this._source;
     let scratchA: RenderTexture | null = null;
@@ -131,7 +136,7 @@ export class FilterPass extends RenderPass {
         }
 
         // In-bounds: `index` < `this._filters.length`.
-        this._filters[index]!.apply(backend, input, output, this._resolution);
+        this._filters[index]!.apply(backend, input, output, resolution);
         input = output;
       }
 

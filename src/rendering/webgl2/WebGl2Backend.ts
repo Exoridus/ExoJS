@@ -646,7 +646,7 @@ export class WebGl2Backend implements RenderBackend {
    *
    * Derived rather than stored: the root target carries the LOGICAL size while
    * the canvas backing store carries whatever the active sizing policy committed
-   * (the base geometry's `logical x pixelRatio` when there is none), so the
+   * (`logical x pixelRatio` while the render resolution equals the logical view), so the
    * ratio between them is always current - including after a `resize()` that
    * changes only one of the two.
    */

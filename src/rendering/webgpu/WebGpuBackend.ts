@@ -438,8 +438,9 @@ export class WebGpuBackend implements RenderBackend {
    * Device pixels per logical unit of the canvas root target.
    *
    * Derived rather than stored: the root target carries the LOGICAL size while
-   * the canvas backing store carries `logical × pixelRatio`, so the ratio
-   * between them is always current - including after a `resize()` that changes
+   * the canvas backing store carries whatever the active sizing policy committed
+   * (`logical x pixelRatio` while the render resolution equals the logical view),
+   * so the ratio between them is always current - including after a `resize()` that changes
    * only one of the two.
    */
   public get rootResolution(): number {
@@ -1823,7 +1824,7 @@ export class WebGpuBackend implements RenderBackend {
   /**
    * Physical pixel size of `target`'s colour attachment. The root target's colour
    * attachment is `context.getCurrentTexture()`, sized to the canvas backing
-   * store (logical × pixelRatio), so a geometric stencil attachment for the root
+   * store, so a geometric stencil attachment for the root
    * must match these dimensions. RenderTexture targets back their colour and
    * stencil attachments with the same (logical) size.
    *

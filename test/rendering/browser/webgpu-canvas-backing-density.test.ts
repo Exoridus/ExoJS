@@ -145,6 +145,23 @@ const describeBackend = (backend: BackendChoice): void => {
       stripes.destroy();
     });
 
+    test('the frame and the glyph raster density follow a host resize across a quarter step', async () => {
+      const app = await runFrame(backend, new ResponsiveCanvasSizing(), 96, 54, () => {});
+      const host = (app.canvas as HTMLCanvasElement).parentElement!;
+
+      host.style.width = '128px';
+      host.style.height = '72px';
+      // Observed after layout; a host change may also wait for a quiet period.
+      await new Promise<void>(resolve => {
+        setTimeout(resolve, 400);
+      });
+      app.update();
+
+      expect([app.canvas.width, app.canvas.height]).toEqual([128, 72]);
+      expect([app.frameTexture.width, app.frameTexture.height]).toEqual([128, 72]);
+      expect(surfacePixelRatio(app)).toBe(2);
+    });
+
     test('a capped canvas below the base resolution renders no more pixels than it shows', async () => {
       const app = await runFrame(backend, new CappedResolutionCanvasSizing(), 32, 18, () => {});
 

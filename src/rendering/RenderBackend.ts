@@ -74,8 +74,10 @@ export interface RenderBackend {
    * Device pixels per logical unit of the canvas root target - the
    * application's effective `pixelRatio`.
    *
-   * The root target is sized in LOGICAL units while the canvas backing store is
-   * `logical x pixelRatio`, so this is the ratio between them. It is the
+   * The root target is sized in LOGICAL units while the canvas backing store
+   * carries whatever the sizing policy committed (`logical x pixelRatio` when
+   * the render resolution equals the logical view), so this is the ratio
+   * between them. It is the
    * resolution an effect or cache target inherits when nothing overrides it (see
    * {@link TargetResolution}); without it an internal target would be pinned at
    * 1 and rasterize at `1/pixelRatio` of the detail it is sampled over.
@@ -405,20 +407,29 @@ export const sanitizeSurfacePixelRatio = (pixelRatio: number | undefined): numbe
  * The {@link RenderBackend.surfacePixelRatio} for a committed geometry: the
  * root target's device pixels per logical unit, rounded up to the next quarter.
  *
- * `pixelRatio` is returned unchanged while the root resolution matches it,
- * which is the case whenever the render resolution equals the logical view.
- * Otherwise the sizing policy has moved the backing store away from `logical x
- * pixelRatio`, and the quantization keeps a cache from minting a fresh entry
- * for every backing size a resize passes through. Rounding up means a glyph is
- * never magnified by more than the quantization step.
+ * `pixelRatio` is returned unchanged while the backing store is `logical x
+ * pixelRatio` up to its integer rounding, which is the case whenever the render
+ * resolution equals the logical view. Otherwise the sizing policy has moved the
+ * backing store away from it, and the quantization keeps a cache from minting a
+ * fresh entry for every backing size a resize passes through. Rounding up means
+ * a glyph is never magnified by more than the quantization step.
  * @internal
  */
-export const resolveSurfacePixelRatio = (rootResolution: number, pixelRatio: number): number => {
-  if (!(Number.isFinite(rootResolution) && rootResolution > 0) || Math.abs(rootResolution - pixelRatio) <= pixelRatio * 0.005) {
+export const resolveSurfacePixelRatio = (backingWidth: number, logicalWidth: number, pixelRatio: number): number => {
+  if (!(backingWidth > 0 && logicalWidth > 0)) {
     return pixelRatio;
   }
 
-  // The slack (0.005) absorbs the backing store's integer rounding, which can
-  // leave a resolution a hair above an exact quarter.
-  return Math.max(0.25, Math.ceil(rootResolution * 4 - 0.02) / 4);
+  const rootResolution = backingWidth / logicalWidth;
+  // A backing store is a whole number of pixels, so it can sit up to half a
+  // pixel away from the size its resolution was asked for.
+  const rounding = 0.5 / logicalWidth + 1e-9;
+
+  if (Math.abs(rootResolution - pixelRatio) <= rounding) {
+    return pixelRatio;
+  }
+
+  // Within half a percent of a step counts as that step: magnifying a distance
+  // field by 1.005 is invisible, and an atlas at the next step is not.
+  return Math.max(0.25, Math.ceil(rootResolution * 4 * 0.995) / 4);
 };
