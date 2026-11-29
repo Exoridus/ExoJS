@@ -6,10 +6,10 @@
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 93,
+  "memberCount": 94,
   "counts": {
     "constructors": 0,
-    "methods": 55,
+    "methods": 56,
     "properties": 38,
     "events": 0
   },
