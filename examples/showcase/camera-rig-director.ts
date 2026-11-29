@@ -1,0 +1,207 @@
+import {
+  ActionMap,
+  Application,
+  CameraBehaviors,
+  CameraController,
+  CameraRig,
+  CameraTargets,
+  Color,
+  Ease,
+  FixedResolutionCanvasSizing,
+  Graphics,
+  Keyboard,
+  type RenderingContext,
+  Scene,
+  type Seconds,
+  type SequenceContext,
+  type SequenceGenerator,
+  type SequenceHandle,
+  Sequencer,
+  Spline2D,
+  Text,
+  Time,
+  Vector,
+  VectorAction,
+  View,
+} from '@codexo/exojs';
+import { startExample } from '@examples/runtime';
+
+const width = 960;
+const height = 540;
+const worldWidth = 2200;
+const worldHeight = 1000;
+
+const marker = (x: number, y: number, radius: number, color: Color): Graphics => {
+  const node = new Graphics();
+
+  node.fillColor = color;
+  node.drawCircle(0, 0, radius);
+
+  return node.setPosition(x, y);
+};
+
+class CameraRigDirectorScene extends Scene {
+  private readonly view = new View(530, 495, width, height);
+  private readonly camera = new CameraController(this.view);
+  private readonly sequencer = new Sequencer();
+  private readonly terrain = new Graphics();
+  private readonly rail = new Graphics();
+  private readonly player = marker(530, 495, 26, new Color(111, 231, 175));
+  private readonly scout = marker(880, 540, 24, new Color(114, 196, 255));
+  private readonly boss = marker(1660, 510, 74, new Color(255, 149, 106));
+  private readonly hud = new Text('', { fillColor: Color.white, fontSize: 19 });
+  private readonly move = new ActionMap({
+    axis: new VectorAction([
+      {
+        up: [Keyboard.W, Keyboard.Up],
+        down: [Keyboard.S, Keyboard.Down],
+        left: [Keyboard.A, Keyboard.Left],
+        right: [Keyboard.D, Keyboard.Right],
+      },
+    ]),
+  });
+  private readonly worldBounds = CameraBehaviors.bounds({ x: 0, y: 0, width: worldWidth, height: worldHeight });
+  // #region guide:player-rig
+  private readonly playerRig = new CameraRig({
+    target: this.player,
+    state: { zoom: 1, rotation: 0 },
+    behaviors: [
+      CameraBehaviors.lookAhead(Time.seconds(0.15), 80),
+      CameraBehaviors.deadZone(150, 100),
+      CameraBehaviors.damping(Time.seconds(0.18)),
+      this.worldBounds,
+    ],
+  });
+  // #endregion guide:player-rig
+  private readonly groupRig = new CameraRig({
+    target: CameraTargets.group([{ target: this.player, weight: 2 }, { target: this.scout }]),
+    state: { rotation: 0 },
+    behaviors: [
+      CameraBehaviors.autoFrame(100, 1.25),
+      CameraBehaviors.zoomLimits(0.4, 1.25),
+      CameraBehaviors.damping(Time.seconds(0.24)),
+      this.worldBounds,
+    ],
+  });
+  private readonly bossRig = new CameraRig({
+    target: this.boss,
+    state: { zoom: 1.35, rotation: -8 },
+    behaviors: [this.worldBounds],
+  });
+  private sequence: SequenceHandle | undefined;
+  private elapsed = 0;
+
+  public override init(): void {
+    this.track(this.view);
+    this.terrain.fillColor = new Color(26, 37, 56);
+    this.terrain.drawRectangle(0, 0, worldWidth, worldHeight);
+    this.terrain.lineWidth = 2;
+    this.terrain.lineColor = new Color(52, 70, 96);
+
+    for (let x = 0; x < worldWidth; x += 100) {
+      this.terrain.drawLine(x, 0, x, worldHeight);
+    }
+
+    for (let y = 0; y < worldHeight; y += 100) {
+      this.terrain.drawLine(0, y, worldWidth, y);
+    }
+
+    this.root.addChild(this.terrain);
+    this.root.addChild(this.rail);
+    this.root.addChild(this.boss);
+    this.root.addChild(this.scout);
+    this.root.addChild(this.player);
+    this.systems.add(this.sequencer);
+    this.systems.add(this.camera);
+    this.inputs.attach(this.move);
+
+    this.inputs.onTrigger(Keyboard.One, () => this.cutToPlayer());
+    this.inputs.onTrigger(Keyboard.Two, () => {
+      this.sequence?.cancel();
+      this.status('Weighted group: player counts twice as much as scout');
+      this.camera.setRig(this.groupRig, { duration: 1.2, easing: Ease.cubicInOut });
+    });
+    this.inputs.onTrigger(Keyboard.Three, () => {
+      this.sequence?.cancel();
+      this.status('Boss cut');
+      this.camera.setRig(this.bossRig);
+    });
+    this.inputs.onTrigger(Keyboard.Four, () => {
+      this.sequence?.cancel();
+      this.sequence = this.sequencer.play(context => this.bossBeat(context));
+    });
+    this.inputs.onTrigger(Keyboard.Five, () => this.rideRail());
+    this.cutToPlayer();
+  }
+
+  public override update(delta: Seconds): void {
+    this.elapsed += delta;
+    const { x, y } = this.move.axis.value;
+
+    this.player.setPosition(
+      Math.min(worldWidth - 80, Math.max(80, this.player.x + x * delta * 390)),
+      Math.min(worldHeight - 80, Math.max(80, this.player.y + y * delta * 390)),
+    );
+    this.scout.setPosition(1050 + Math.cos(this.elapsed * 1.5) * 230, 480 + Math.sin(this.elapsed * 1.9) * 200);
+  }
+
+  public override draw(context: RenderingContext): void {
+    context.render(this.root, { view: this.view });
+    context.render(this.hud, { view: context.screenView });
+  }
+
+  private cutToPlayer(): void {
+    this.sequence?.cancel();
+    this.status('Player follow: dead zone, look-ahead and damping');
+    this.camera.setRig(this.playerRig);
+  }
+
+  // #region guide:boss-transition
+  private *bossBeat(context: SequenceContext): SequenceGenerator {
+    this.status('Sequence: boss blend. Press 2 to retarget mid-flight');
+    yield* context.waitFor(this.camera.setRig(this.bossRig, { duration: 2, easing: Ease.cubicInOut }), { cancelOnExit: true });
+    this.status('Sequence: boss impact');
+    this.camera.shake(19, 0.65);
+    yield* context.wait(0.65);
+    this.status('Sequence: return to the player');
+    yield* context.waitFor(this.camera.setRig(this.playerRig, { duration: 1.4, easing: Ease.cubicInOut }), { cancelOnExit: true });
+    this.status('Player follow');
+  }
+  // #endregion guide:boss-transition
+
+  private rideRail(): void {
+    this.sequence?.cancel();
+    const { x, y } = this.camera.baseState;
+    const end = { x: this.boss.x, y: this.boss.y };
+    const path = Spline2D.cubic({ x, y }, { x, y: 130 }, { x: end.x - 250, y: 780 }, end);
+    const sample = new Vector();
+
+    this.rail.clear();
+    this.rail.lineColor = new Color(217, 193, 112);
+    this.rail.lineWidth = 4;
+
+    for (let index = 1; index <= 36; index++) {
+      path.positionAt((index - 1) / 36, sample);
+      const { x: fromX, y: fromY } = sample;
+
+      path.positionAt(index / 36, sample);
+      this.rail.drawLine(fromX, fromY, sample.x, sample.y);
+    }
+
+    this.status('Spline rail: fixed curve sampled by distance');
+    this.camera.setRig(this.bossRig, { duration: 2.6, path });
+  }
+
+  private status(message: string): void {
+    this.hud.setPosition(20, 16);
+    this.hud.text = `WASD / arrows: move  |  1: player  2: group  3: boss cut  4: sequence  5: rail\n${message}`;
+  }
+}
+
+const app = new Application({
+  scenes: { CameraRigDirectorScene },
+  canvas: { width, height, mount: document.body, sizing: new FixedResolutionCanvasSizing() },
+  clearColor: new Color(16, 22, 34),
+});
+
+await startExample(app, () => app.start(CameraRigDirectorScene));

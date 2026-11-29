@@ -1,4 +1,3 @@
-import { tweenOperation } from '#animation/tweenOperation';
 import { TweenSystem } from '#animation/TweenSystem';
 import { TweenState } from '#animation/types';
 import type { Application } from '#core/Application';
@@ -8,7 +7,6 @@ import { SceneScope } from '#core/scene/SceneScope';
 import { SequenceCancelledError } from '#core/sequence/SequenceCancelledError';
 import type { SequenceContext, SequenceGenerator } from '#core/sequence/SequenceContext';
 import type { SequenceHandle } from '#core/sequence/SequenceHandle';
-import type { SequenceOperation } from '#core/sequence/SequenceOperation';
 import { Sequencer } from '#core/sequence/Sequencer';
 import { Signal } from '#core/Signal';
 import { type Seconds, seconds } from '#core/units';
@@ -473,13 +471,19 @@ describe('Sequencer', () => {
     expect(all).toEqual([...all].sort((a, b) => a - b));
   });
 
-  test('a custom operation is polled once per tick from the tick after the wait, and cancelled once when it loses', () => {
+  test('an owned completion is read once per tick and cancelled once when it loses a race', () => {
     const sequencer = new Sequencer();
-    const poll = vi.fn<SequenceOperation['poll']>(() => undefined);
+    const poll = vi.fn(() => undefined);
     const cancel = vi.fn();
+    const completion = {
+      get outcome() {
+        return poll();
+      },
+      cancel,
+    };
 
     sequencer.play(function* (context) {
-      yield* context.race([(c: SequenceContext) => c.waitFor({ poll, cancel }), (c: SequenceContext) => c.wait(0.25)]);
+      yield* context.race([(c: SequenceContext) => c.waitFor(completion, { cancelOnExit: true }), (c: SequenceContext) => c.wait(0.25)]);
     });
 
     tick(sequencer);
@@ -695,14 +699,14 @@ describe('Sequencer availability in a scene', () => {
   });
 });
 
-describe('tweenOperation', () => {
-  test('starts an idle tween and completes the wait when the tween completes', () => {
+describe('Tween completion', () => {
+  test('resumes the wait when a native tween run completes', () => {
     const tweens = new TweenSystem();
     const sequencer = new Sequencer();
     const target = { x: 0 };
     const tween = tweens.create(target).to({ x: 10 }, 0.2);
     const run = sequencer.play(function* (context) {
-      yield* context.waitFor(tweenOperation(tween));
+      yield* context.waitFor(tween.start());
 
       return target.x;
     });
@@ -720,7 +724,7 @@ describe('tweenOperation', () => {
     const sequencer = new Sequencer();
     const owned = tweens.create({ x: 0 }).to({ x: 10 }, 1);
     const run = sequencer.play(function* (context) {
-      yield* context.waitFor(tweenOperation(owned));
+      yield* context.waitFor(owned.start(), { cancelOnExit: true });
     });
 
     tick(sequencer);
@@ -730,7 +734,7 @@ describe('tweenOperation', () => {
     const external = tweens.create({ x: 0 }).to({ x: 10 }, 1);
     const observer = sequencer.play(function* (context) {
       try {
-        yield* context.waitFor(tweenOperation(external));
+        yield* context.waitFor(external.start());
       } catch (error) {
         return error instanceof SequenceCancelledError;
       }

@@ -30,6 +30,7 @@ export * from './Rectangle';
 export type * from './RectangleLike';
 export type * from './ShapeLike';
 export * from './Size';
+export { Spline2D } from './Spline2D';
 export type { SweptHit } from './sweptCollision';
 export { Sweep } from './sweptCollision';
 export { triangulate } from './triangulate';

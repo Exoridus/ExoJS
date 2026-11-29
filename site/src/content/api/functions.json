@@ -273,6 +273,127 @@
           "description": "Sample a cubic Bézier curve at len evenly-spaced t values and append the resulting (x, y) pairs to path. The starting point (fromX, fromY) is always pushed first. Returns path for chaining."
         },
         {
+          "name": "bindProperty",
+          "signature": "bindProperty(target: T, key: K, source: BindableSource<T[K]>): () => void",
+          "signatureTokens": [
+            {
+              "text": "bindProperty",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "target",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "key",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "K",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BindableSource",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "K",
+              "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "target",
+              "type": "T",
+              "optional": false
+            },
+            {
+              "name": "key",
+              "type": "K",
+              "optional": false
+            },
+            {
+              "name": "source",
+              "type": "BindableSource<T[K]>",
+              "optional": false
+            }
+          ],
+          "returnType": "() => void",
+          "description": "Writes source.value to target[key] now and after every change of source, through the property's own setter, until the returned function is called. The property keeps its ordinary type and value; nothing about it becomes observable. ts const unbind = bindProperty(label, 'text', liveHealth: ${health});  A value assigned to the property directly stays until the source changes again; the binding does not watch the property. When the property holds a string at bind time, numbers from the source are converted with String; every other value, such as null, is written unchanged. When the initial write itself changes the source, for example through a setter that clamps the value back into it, the property receives the changed value too. A binding on a SceneNode ends when the node is destroyed; a binding on any other object lasts until it is unbound or the source is destroyed. Unbinding more than once is safe."
+        },
+        {
           "name": "browserNetworkHints",
           "signature": "browserNetworkHints(): OwnedNetworkHintSource",
           "signatureTokens": [
@@ -3523,65 +3644,6 @@
           ],
           "returnType": "number",
           "description": "Normalise a rotation in degrees to the range [0, 360). Negative values are wrapped into the positive range."
-        },
-        {
-          "name": "tweenOperation",
-          "signature": "tweenOperation(tween: Tween<T>): SequenceOperation",
-          "signatureTokens": [
-            {
-              "text": "tweenOperation",
-              "kind": "name"
-            },
-            {
-              "text": "(",
-              "kind": "punctuation"
-            },
-            {
-              "text": "tween",
-              "kind": "param"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "Tween",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "T",
-              "kind": "type"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            },
-            {
-              "text": ")",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "SequenceOperation",
-              "kind": "type"
-            }
-          ],
-          "params": [
-            {
-              "name": "tween",
-              "type": "Tween<T>",
-              "optional": false
-            }
-          ],
-          "returnType": "SequenceOperation",
-          "description": "Adapt tween for a sequence to wait on and own: yield* context.waitFor(tweenOperation(tween)). Starts the tween if it is idle. The wait completes when the tween completes and throws a SequenceCancelledError when something else stops it; a step that stops waiting first - cancelled, a lost race, the sequencer's teardown - stops the tween where it is. A tween that repeats forever never completes, so race it against a bound."
         }
       ],
       "paragraphs": [],

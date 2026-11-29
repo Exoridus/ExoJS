@@ -6,11 +6,11 @@
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 6,
+  "memberCount": 7,
   "counts": {
     "constructors": 0,
     "methods": 1,
-    "properties": 5,
+    "properties": 6,
     "events": 0
   },
   "sections": [
@@ -68,7 +68,7 @@
       "members": [
         {
           "name": "done",
-          "signature": "done: Promise<SequenceSettlement<T>>",
+          "signature": "done: Promise<CompletionOutcome<T>>",
           "signatureTokens": [
             {
               "text": "done",
@@ -87,7 +87,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "SequenceSettlement",
+              "text": "CompletionOutcome",
               "kind": "type"
             },
             {
@@ -131,6 +131,47 @@
           "params": [],
           "returnType": null,
           "description": "What the step failed with once failed, otherwise undefined."
+        },
+        {
+          "name": "outcome",
+          "signature": "outcome: CompletionOutcome<T> | undefined",
+          "signatureTokens": [
+            {
+              "text": "outcome",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CompletionOutcome",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
         },
         {
           "name": "result",

@@ -6,10 +6,10 @@
   "subsystem": "animation",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 19,
+  "memberCount": 20,
   "counts": {
     "constructors": 1,
-    "methods": 15,
+    "methods": 16,
     "properties": 3,
     "events": 0
   },
@@ -144,7 +144,7 @@
             }
           ],
           "returnType": "Tween",
-          "description": "When this tween completes naturally, automatically start next. Returns next for fluent chaining: fadeIn.chain(moveOut).start() - note that start() here starts moveOut, so typically you only call start() on the first tween."
+          "description": "When this tween completes naturally, automatically start next. Returns next for fluent chaining: fadeIn.chain(moveOut).play() - note that play() here starts moveOut, so typically you only call start() on the first tween."
         },
         {
           "name": "delay",
@@ -458,6 +458,35 @@
           "description": "Pause the tween. update() calls are ignored while paused."
         },
         {
+          "name": "play",
+          "signature": "play(): this",
+          "signatureTokens": [
+            {
+              "text": "play",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "this",
+          "description": "Start or restart the tween and retain it for fluent configuration or imperative control."
+        },
+        {
           "name": "repeat",
           "signature": "repeat(count: number): this",
           "signatureTokens": [
@@ -535,7 +564,7 @@
         },
         {
           "name": "start",
-          "signature": "start(): this",
+          "signature": "start(): TweenRun",
           "signatureTokens": [
             {
               "text": "start",
@@ -554,13 +583,13 @@
               "kind": "punctuation"
             },
             {
-              "text": "this",
-              "kind": "keyword"
+              "text": "TweenRun",
+              "kind": "type"
             }
           ],
           "params": [],
-          "returnType": "this",
-          "description": "Start or restart the tween. Resets all elapsed time, the start-value snapshot, playback direction, and repeat counter. Registers the tween with its system, if one is assigned - both for the first start and after an eviction caused by natural completion or Tween.stop, so it (re)starts receiving frame updates either way. Stand-alone tweens (no system) are unaffected."
+          "returnType": "TweenRun",
+          "description": "Start a new execution, cancelling any previous execution. The handle tracks this execution across pauses and repeats. Zero-duration tweens apply their final values on the first update after their delay. Registers the tween with its system, if one is assigned - both for the first start and after an eviction caused by natural completion or Tween.stop, so it (re)starts receiving frame updates either way. Stand-alone tweens (no system) are unaffected."
         },
         {
           "name": "stop",

@@ -783,7 +783,7 @@ describe('SceneDirector — retention', () => {
     let tween!: Tween;
     const FirstScene = makeSceneClass({
       init() {
-        tween = this.tweens.create(target, { when: SceneAvailability.Active }).to({ x: 100 }, 1).start();
+        tween = this.tweens.create(target, { when: SceneAvailability.Active }).to({ x: 100 }, 1).play();
       },
     });
     const SecondScene = makeSceneClass();

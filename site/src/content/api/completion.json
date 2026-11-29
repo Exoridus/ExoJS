@@ -1,0 +1,91 @@
+{
+  "title": "Completion",
+  "description": "Observes a single execution. Once set, the outcome stays the same.",
+  "symbol": "Completion",
+  "kind": "interface",
+  "subsystem": "core",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Observes a single execution. Once set, the outcome stays the same."
+      ],
+      "importLine": "import { Completion } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "outcome",
+          "signature": "outcome: CompletionOutcome<T> | undefined",
+          "signatureTokens": [
+            {
+              "text": "outcome",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CompletionOutcome",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/core/Completion.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/core/Completion.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/core/Completion.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/core/Completion.ts"
+}

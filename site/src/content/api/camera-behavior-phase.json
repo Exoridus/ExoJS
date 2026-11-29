@@ -1,0 +1,87 @@
+{
+  "title": "CameraBehaviorPhase",
+  "description": "Evaluation stage of a CameraBehavior.",
+  "symbol": "CameraBehaviorPhase",
+  "kind": "type",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Evaluation stage of a CameraBehavior."
+      ],
+      "importLine": "import { CameraBehaviorPhase } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "CameraBehaviorPhase",
+          "signature": "\"constraint\" | \"effect\" | \"framing\" | \"motion\"",
+          "signatureTokens": [
+            {
+              "text": "\"constraint\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"effect\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"framing\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"motion\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/rendering/camera/CameraBehavior.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/camera/CameraBehavior.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/rendering/camera/CameraBehavior.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/camera/CameraBehavior.ts"
+}

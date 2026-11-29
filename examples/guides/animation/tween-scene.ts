@@ -11,7 +11,7 @@ class Level extends Scene {
     this.sprite.setAnchor(0.5);
     this.sprite.setPosition(100, 300);
 
-    this.app.tweens.create(this.sprite.position).to({ x: 700 }, 1.5).easing(Ease.cubicInOut).start();
+    this.app.tweens.create(this.sprite.position).to({ x: 700 }, 1.5).easing(Ease.cubicInOut).play();
   }
   // #endregion guide:tween-init
 
@@ -33,7 +33,7 @@ class Level extends Scene {
     // #region guide:tween-interrupt
     // Interrupt the current move and slide to a new position
     this._activeTween?.stop();
-    this._activeTween = this.app.tweens.create(this.sprite.position).to({ x: this._newTarget }, 0.3).easing(Ease.cubicOut).start();
+    this._activeTween = this.app.tweens.create(this.sprite.position).to({ x: this._newTarget }, 0.3).easing(Ease.cubicOut).play();
     // #endregion guide:tween-interrupt
   }
 }
