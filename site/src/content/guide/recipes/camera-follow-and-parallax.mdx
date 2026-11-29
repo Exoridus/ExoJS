@@ -39,7 +39,7 @@ A larger response catches up faster. `View.follow(target, { lerp })` instead use
 
 ## Compose a camera rig
 
-Use a `CameraController` when the same View needs several shots, such as gameplay follow, a framed group, or a boss reveal. Register one controller per View with the owning scene. It advances in seconds after gameplay, components, and normal physics presentation, before drawing. Each split-screen or minimap View can have its own controller. A standalone controller uses the same API and advances through `camera.update(deltaSeconds)`.
+Use a `CameraController` when the same View needs several shots, such as gameplay follow, a framed group, or a boss reveal. Create `const camera = new CameraController(view)`, then call `this.systems.add(camera)` in the owning scene. Render the world with that same `view`. It advances in seconds after gameplay, components, and normal physics presentation, before drawing. Each split-screen or minimap View can have its own controller. A standalone controller uses the same API and advances through `camera.update(deltaSeconds)`.
 
 <SourceSnippet source="examples/showcase/camera-rig-director.ts" region="player-rig" language="ts" title="Look-ahead, dead zone, damping, and bounds" />
 
@@ -51,9 +51,17 @@ Rigs resolve targets, then run framing, motion, constraints, and effects in orde
 
 A `Spline2D` gives a transition an authored world-space position path. Start it at `camera.baseState` and pass it as `{ duration, path }`. The transition samples by distance and uses the authored endpoint even if the destination target moves. Destination constraints can clamp the sampled pose. After the endpoint, normal rig motion resumes from that pose, so use damping when a moving target should be reacquired smoothly. Use a regular transition to follow a live destination throughout the blend.
 
+For example, pan up over an obstacle and finish at a fixed landmark. Supply its world position as `end`. Beginning at `baseState` keeps a temporary shake out of the path.
+
+<SourceSnippet source="examples/guides/camera-follow-and-parallax/landmark-reveal.ts" region="landmark-reveal" language="ts" title="A curved reveal ending at a fixed landmark" />
+
+The middle point bends the curve; the shot passes through the two endpoints. Create the spline when the reveal starts so its cached lengths can be reused for the whole shot. To move another object along the same rail at a speed in world units per second, accumulate distance from `speed * delta` and sample `path.positionAtDistance(distance, position)` into a reusable vector. At `path.length` the sample reaches the endpoint. For a sequence that owns the shot, use `yield* context.waitFor(revealLandmark(camera, landmark), { cancelOnExit: true })`.
+
 While a controller owns a View, the View's legacy follow, shake, and bounds update is suspended. Use the corresponding rig behaviors and `camera.shake()` for the controlled shot. Registered controllers freeze with a paused scene and release the View when retained or detached. Destroy a standalone controller to release its View.
 
 <ExamplePreview chapter="showcase" slug="camera-rig-director" />
+
+Move with WASD, press 4 for the boss sequence, then tap 2 during the approach. The camera blends into the player/scout group and the cancelled sequence skips the boss impact. Press 5 to see the authored rail drawn and traveled; press 1 to return to player follow.
 
 ## Pointer-driven parallax
 

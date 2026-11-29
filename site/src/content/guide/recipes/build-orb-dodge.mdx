@@ -178,7 +178,7 @@ To give a successful pickup a distinct sound and a short pulse on the score, ins
 
 In `src/main.ts`, import `loadPickupFeedback` from `'./pickup-feedback'`. Add a field `private pickup!: (label: Text) => void;` to `PlayScene` and a load hook `override async load(): Promise<void> { this.pickup = await loadPickupFeedback(this); }`. Call `this.pickup(this.scoreText)` immediately after assigning the new score text in the green-orb branch.
 
-Click the canvas to allow browser audio, then collect two green orbs in quick succession. Each scores and plays a coin sound. The second pickup restarts the pulse and the score returns to its normal size. Ending the round releases the scene's sound claim and stops its tweens and voices. For sprite-frame animation, use the [named clips and registration example](/ExoJS/en/guide/rendering/animation/#a-complete-sprite-and-animation-scene) to replace the player's drawing while preserving its position and circular hit test.
+Click the canvas to allow browser audio, then collect two green orbs in quick succession. Each scores and plays a coin sound. The second pickup cancels the previous `TweenRun` before playing its own pulse and the score returns to its normal size. Ending the round releases the scene's sound claim and stops its tweens and voices. For sprite-frame animation, use the [named clips and registration example](/ExoJS/en/guide/rendering/animation/#a-complete-sprite-and-animation-scene) to replace the player's drawing while preserving its position and circular hit test.
 
 ## Where to go next
 

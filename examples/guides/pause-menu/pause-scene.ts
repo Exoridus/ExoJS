@@ -51,7 +51,7 @@ class GameScene extends Scene {
       this.app.scenes.pause();
       this.blur.strength = 0;
       this.root.filters = [this.blur];
-      this.blurIn.start();
+      this.blurIn.play();
       this.pausePanel.visible = true;
     }
   }

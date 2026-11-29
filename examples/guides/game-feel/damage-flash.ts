@@ -22,7 +22,7 @@ class DamageScene extends Scene {
       recover.stop();
       flash.set(255, 80, 80, 1);
       player.setTint(flash);
-      recover.start();
+      recover.play();
     });
   }
   // #endregion guide:damage-flash
@@ -35,10 +35,10 @@ class PunchScene extends Scene {
   private punch(): void {
     // #region guide:tween-punch
     // Scale up and return to the starting scale.
-    this.tweens.create(this.sprite.scale).to({ x: 1.4, y: 1.4 }, 0.08).yoyo().repeat(1).easing(Ease.cubicOut).start();
+    this.tweens.create(this.sprite.scale).to({ x: 1.4, y: 1.4 }, 0.08).yoyo().repeat(1).easing(Ease.cubicOut).play();
 
     // Tilt and return to the starting rotation.
-    this.tweens.create(this.sprite).to({ rotation: 8 }, 0.06).easing(Ease.cubicOut).yoyo().repeat(1).start();
+    this.tweens.create(this.sprite).to({ rotation: 8 }, 0.06).easing(Ease.cubicOut).yoyo().repeat(1).play();
 
     // Fade an overlay and notify the renderer on every tint change.
     const tint = Color.white.clone();
@@ -47,7 +47,7 @@ class PunchScene extends Scene {
       .create(tint)
       .to({ a: 0 }, 0.3)
       .onUpdate(() => this.overlay.setTint(tint))
-      .start();
+      .play();
     // #endregion guide:tween-punch
   }
 }
