@@ -70,6 +70,26 @@ export const Counter = (): JSX.Element => {
 };
 `;
 
+const CURRENT_COUNTER = `import { Button, Label, live, Observable, Stack } from '@codexo/exojs';
+import type { JSX } from '@codexo/exojs/jsx';
+
+// Native nodes are constructed once. Observable props update them in place.
+export const Counter = (): JSX.Element => {
+  const count = new Observable(0);
+
+  return (
+    <Stack x={280} y={380} spacing={12}>
+      <Label text="Native ExoJS TSX" style={{ fontSize: 24 }} />
+      <Label text={live\`Count: \${count}\`} />
+      <Stack direction="row" spacing={8}>
+        <Button label="Add one" onClick={() => count.value++} />
+        <Button label="Reset" visible={count.map(value => value !== 0)} onClick={() => (count.value = 0)} />
+      </Stack>
+    </Stack>
+  );
+};
+`;
+
 export const createTemplateProject = (template: string, versionId: string): PlaygroundProject => {
   const tsx = template === 'tsx';
   const blank = template === 'blank';
@@ -88,7 +108,9 @@ export const createTemplateProject = (template: string, versionId: string): Play
         kind: 'text',
         content: tsx ? TSX_SCENE : plainSource,
       },
-      ...(tsx ? { 'src/widgets/Counter.tsx': { kind: 'text' as const, content: COUNTER } } : {}),
+      ...(tsx
+        ? { 'src/widgets/Counter.tsx': { kind: 'text' as const, content: versionId === 'current' ? CURRENT_COUNTER : COUNTER } }
+        : {}),
     },
     folders: ['public/assets'],
   });

@@ -95,8 +95,11 @@ suggestions are not a Worker-specific API reference.
 The TSX template uses native ExoJS nodes and widgets. It emits
 `@codexo/exojs/jsx-runtime` and relies on the selected version's declarations;
 it does not install React or substitute React's JSX contract. A version without
-the native runtime gets an explicit unsupported-version error. The ordinary
-TypeScript templates use the same project workflow.
+the native runtime gets an explicit unsupported-version error. The Current
+starter binds counter text with `Observable` and `live`, and derives the Reset
+button's visibility from that same value. Historical versions keep the manual
+ref callback starter, so native JSX support does not imply observable prop
+support. The ordinary TypeScript templates use the same project workflow.
 
 Historical selections use the selected release's source and Core runtime.
 Shared support and extensions come from the current site deployment, and

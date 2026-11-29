@@ -102,6 +102,8 @@ export class View {
   private _shakeOffsetY = 0;
   private _updateId = 0;
   private _isDestroyed = false;
+  private _cameraOwner: (() => void) | null = null;
+  private _cameraDestruction: Set<() => void> | null = null;
 
   public constructor(centerX: number, centerY: number, width: number, height: number) {
     this._center = new ObservableVector(this, 0, centerX, centerY);
@@ -412,11 +414,52 @@ export class View {
   }
 
   public update(deltaMilliseconds: number): this {
+    if (this._cameraOwner !== null || this._isDestroyed) {
+      return this;
+    }
+
     this._updateFollowTarget();
     this._updateShake(deltaMilliseconds);
     this._applyBoundsConstraint();
 
     return this;
+  }
+
+  /** Suspend legacy follow, bounds and shake advancement while managed. @internal */
+  public _claimCamera(owner: () => void): void {
+    if (this._isDestroyed) {
+      throw new Error('A camera controller cannot acquire a destroyed View.');
+    }
+
+    if (this._cameraOwner === owner) {
+      return;
+    }
+
+    if (this._cameraOwner !== null) {
+      throw new Error('This View already has an active CameraController.');
+    }
+
+    this.clearShake();
+    this._cameraOwner = owner;
+    this._watchCamera(owner);
+  }
+
+  /** Keep destruction observable even when a scene-owned controller releases its claim. @internal */
+  public _watchCamera(owner: () => void): void {
+    (this._cameraDestruction ??= new Set()).add(owner);
+  }
+
+  /** @internal */
+  public _unwatchCamera(owner: () => void): void {
+    this._cameraDestruction?.delete(owner);
+  }
+
+  /** @internal */
+  public _releaseCamera(owner: () => void): void {
+    if (this._cameraOwner === owner) {
+      this.clearShake();
+      this._cameraOwner = null;
+    }
   }
 
   public rotate(degrees: number): this {
@@ -685,6 +728,17 @@ export class View {
     }
 
     this._isDestroyed = true;
+    const cameras = this._cameraDestruction;
+
+    this._cameraDestruction = null;
+    this._cameraOwner = null;
+
+    if (cameras !== null) {
+      for (const onDestroy of cameras) {
+        onDestroy();
+      }
+    }
+
     this.clearShake();
     this.clearFollow();
 

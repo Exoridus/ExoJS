@@ -1,3 +1,4 @@
+import type { Cancelable, Completion, CompletionOutcome } from '#core/Completion';
 import { invariant } from '#core/dev';
 import { logger } from '#core/Logger';
 import { Signal } from '#core/Signal';
@@ -6,7 +7,6 @@ import { type Seconds, seconds } from '#core/units';
 import { SequenceCancelledError } from './SequenceCancelledError';
 import type { Sequence, SequenceBranch, SequenceBranchResult, SequenceContext, SequenceGenerator, SequenceYield } from './SequenceContext';
 import { SequenceHandle } from './SequenceHandle';
-import type { SequenceOperation, SequenceSettlement } from './SequenceOperation';
 
 /** Resumes one step may take within a single tick before it fails as a loop that never lets time pass. */
 const immediateResumeLimit = 1000;
@@ -16,18 +16,24 @@ const epsilon = 1e-9;
 type TaskState = 'starting' | 'ready' | 'timed' | 'polled' | 'joining' | 'running' | 'ended';
 type JoinMode = 'one' | 'all' | 'race';
 
+interface WaitPoll<T = void> {
+  poll(delta: Seconds): CompletionOutcome<T> | undefined;
+  cancel?(): void;
+}
+
 class TimeWait {
   public constructor(public readonly duration: number) {}
 }
 
 class OperationWait {
-  public constructor(public readonly operation: SequenceOperation<unknown>) {}
+  public constructor(public readonly operation: WaitPoll<unknown>) {}
 }
 
 class JoinWait {
   public constructor(
     public readonly mode: JoinMode,
     public readonly branches: readonly SequenceBranch[],
+    public readonly owner: Cancelable | null = null,
   ) {}
 }
 
@@ -37,20 +43,21 @@ interface Join {
   /** The branches this join started, and so cancels when it is decided or abandoned. */
   readonly owned: readonly Task[];
   readonly watcher: () => void;
+  readonly owner: Cancelable | null;
 }
 
-const completedVoid: SequenceSettlement<void> = Object.freeze({ status: 'completed', value: undefined });
+const completedVoid: CompletionOutcome = Object.freeze({ status: 'completed', value: undefined });
 
-const frameOperation: SequenceOperation<Seconds> = {
+const frameOperation: WaitPoll<Seconds> = {
   poll: delta => ({ status: 'completed', value: delta }),
 };
 
-const conditionOperation = (condition: () => boolean): SequenceOperation => ({
+const conditionOperation = (condition: () => boolean): WaitPoll => ({
   poll: () => (condition() ? completedVoid : undefined),
 });
 
-const signalOperation = <Args extends unknown[]>(signal: Signal<Args>): SequenceOperation<Args> => {
-  let settlement: SequenceSettlement<Args> | undefined;
+const signalOperation = <Args extends unknown[]>(signal: Signal<Args>): WaitPoll<Args> => {
+  let settlement: CompletionOutcome<Args> | undefined;
   let released = false;
 
   // Added and removed under one identity: Signal.once wraps its handler, so
@@ -77,8 +84,8 @@ const signalOperation = <Args extends unknown[]>(signal: Signal<Args>): Sequence
   };
 };
 
-const promiseOperation = <T>(promise: PromiseLike<T>): SequenceOperation<T> => {
-  let settlement: SequenceSettlement<T> | undefined;
+const promiseOperation = <T>(promise: PromiseLike<T>): WaitPoll<T> => {
+  let settlement: CompletionOutcome<T> | undefined;
 
   promise.then(
     value => {
@@ -97,6 +104,9 @@ const before = (a: Task, b: Task): boolean => a.readyAt < b.readyAt || (a.readyA
 const isGenerator = (value: unknown): value is SequenceGenerator<unknown> =>
   typeof value === 'object' && value !== null && typeof (value as Partial<SequenceGenerator<unknown>>).next === 'function';
 
+const isThenable = (value: unknown): value is PromiseLike<unknown> =>
+  typeof value === 'object' && value !== null && typeof (value as Partial<PromiseLike<unknown>>).then === 'function';
+
 const reportError = (message: string, error: unknown): void => {
   logger.error(message, { source: 'Sequencer', ...(error instanceof Error && { error }) });
 };
@@ -113,7 +123,7 @@ class Task {
   /** The task's point on the clock: where its last wait ended. */
   public cursor = 0;
   public deadline = 0;
-  public operation: SequenceOperation<unknown> | null = null;
+  public operation: WaitPoll<unknown> | null = null;
   /** Tick in which the current operation wait began; it is first polled on the tick after. */
   public since = 0;
   /** Last tick that scanned this task in the timed list, and in the polled list: a stale duplicate entry is dropped. */
@@ -184,27 +194,35 @@ class StepContext implements SequenceContext {
   }
 
   public waitFor<Args extends unknown[]>(signal: Signal<Args>): SequenceGenerator<Args>;
-  public waitFor<T>(source: SequenceHandle<T> | SequenceOperation<T> | PromiseLike<T>): SequenceGenerator<T>;
+  public waitFor<T>(source: Completion<T> | PromiseLike<T>): SequenceGenerator<T>;
+  public waitFor<T>(source: Completion<T> & Cancelable, options: { readonly cancelOnExit: true }): SequenceGenerator<T>;
   public waitFor(condition: () => boolean): SequenceGenerator;
   public *waitFor(
-    source: Signal<unknown[]> | SequenceHandle<unknown> | SequenceOperation<unknown> | PromiseLike<unknown> | (() => boolean),
+    source: Signal<unknown[]> | Completion<unknown> | PromiseLike<unknown> | (() => boolean),
+    options?: { readonly cancelOnExit: true },
   ): SequenceGenerator<unknown> {
     if (source instanceof SequenceHandle) {
-      return yield new JoinWait('one', [source]) as unknown as SequenceYield;
+      return yield new JoinWait('one', [source], options?.cancelOnExit ? source : null) as unknown as SequenceYield;
     }
 
-    let operation: SequenceOperation<unknown>;
+    let operation: WaitPoll<unknown>;
 
     if (source instanceof Signal) {
       operation = signalOperation(source);
+    } else if (source != null && (typeof source === 'object' || typeof source === 'function') && 'outcome' in source) {
+      const owner = source as Completion<unknown> & Partial<Cancelable>;
+
+      if (options?.cancelOnExit && typeof owner.cancel !== 'function') {
+        throw new TypeError('SequenceContext.waitFor(): owned completion must support cancel().');
+      }
+
+      operation = { poll: () => owner.outcome, ...(options?.cancelOnExit && { cancel: () => owner.cancel!() }) };
     } else if (typeof source === 'function') {
       operation = conditionOperation(source);
-    } else if (typeof (source as Partial<SequenceOperation<unknown>>).poll === 'function') {
-      operation = source as SequenceOperation<unknown>;
-    } else if (typeof (source as Partial<PromiseLike<unknown>>).then === 'function') {
-      operation = promiseOperation(source as PromiseLike<unknown>);
+    } else if (isThenable(source)) {
+      operation = promiseOperation(source);
     } else {
-      throw new TypeError('SequenceContext.waitFor(): expected a Signal, a SequenceHandle, a SequenceOperation, a promise or a condition.');
+      throw new TypeError('SequenceContext.waitFor(): expected a Signal, a Completion, a promise or a condition.');
     }
 
     return yield new OperationWait(operation) as unknown as SequenceYield;
@@ -326,8 +344,10 @@ class Executor {
       return;
     }
 
-    this._abandon(task);
+    const previous = task.state;
+
     task.state = 'ended';
+    this._abandon(task, previous);
 
     const children = task.children;
 
@@ -375,6 +395,10 @@ class Executor {
   }
 
   private _schedule(task: Task, at: number, value?: unknown, error?: unknown, throws = false): void {
+    if (task.state === 'ended') {
+      return;
+    }
+
     task.state = 'ready';
     task.readyAt = Math.max(at, this.now);
     task.readyOrder = this._order++;
@@ -541,12 +565,19 @@ class Executor {
         continue;
       }
 
-      let settlement: SequenceSettlement<unknown> | undefined;
+      const operation = task.operation!;
+      let settlement: CompletionOutcome<unknown> | undefined;
 
       try {
-        settlement = task.operation!.poll(delta);
+        settlement = operation.poll(delta);
       } catch (error) {
-        settlement = { status: 'failed', error };
+        if (task.state === 'polled') {
+          task.operation = null;
+          this._cancelWait(operation);
+          this._schedule(task, this.time, undefined, error, true);
+        }
+
+        continue;
       }
 
       // The poll may have ended the task.
@@ -634,6 +665,10 @@ class Executor {
 
     if (task.state !== 'running') {
       // Cancelled while its own code ran: close it at the yield it reached.
+      if (result.done !== true) {
+        this._discardWait(result.value);
+      }
+
       this._close(task);
 
       return;
@@ -644,6 +679,11 @@ class Executor {
 
       task.hasPendingError = false;
       task.pendingError = undefined;
+
+      if (result.done !== true) {
+        this._discardWait(result.value);
+      }
+
       this._schedule(task, task.cursor, undefined, error, true);
 
       return;
@@ -714,7 +754,7 @@ class Executor {
       }
     }
 
-    const join: Join = { mode: request.mode, handles, owned, watcher: () => this._checkJoin(task) };
+    const join: Join = { mode: request.mode, handles, owned, watcher: () => this._checkJoin(task), owner: request.owner };
 
     task.join = join;
 
@@ -772,6 +812,7 @@ class Executor {
     } else if (decisive.status === 'completed') {
       this._schedule(task, decisiveAt, decisive.result);
     } else {
+      decisive._observed = true;
       this._schedule(task, decisiveAt, undefined, decisive.status === 'failed' ? decisive.error : new SequenceCancelledError(), true);
     }
 
@@ -798,8 +839,8 @@ class Executor {
   }
 
   /** Release whatever `task` waits on. Stale entries in the timed and polled lists are dropped when next scanned. */
-  private _abandon(task: Task): void {
-    switch (task.state) {
+  private _abandon(task: Task, state = task.state): void {
+    switch (state) {
       case 'ready':
         this._removeReady(task);
         break;
@@ -808,11 +849,7 @@ class Executor {
 
         task.operation = null;
 
-        try {
-          operation?.cancel?.();
-        } catch (error) {
-          reportError('A sequence operation threw while being cancelled.', error);
-        }
+        this._cancelWait(operation);
 
         break;
       }
@@ -826,6 +863,8 @@ class Executor {
             handle._unwatch(join.watcher);
           }
 
+          this._cancelWait(join.owner);
+
           for (const branch of join.owned) {
             this.end(branch, 'cancelled');
           }
@@ -835,6 +874,22 @@ class Executor {
       }
       default:
         break;
+    }
+  }
+
+  private _discardWait(request: unknown): void {
+    if (request instanceof OperationWait) {
+      this._cancelWait(request.operation);
+    } else if (request instanceof JoinWait) {
+      this._cancelWait(request.owner);
+    }
+  }
+
+  private _cancelWait(wait: Partial<Cancelable> | null): void {
+    try {
+      wait?.cancel?.();
+    } catch (error) {
+      reportError('Sequence wait cleanup threw.', error);
     }
   }
 
@@ -850,9 +905,13 @@ class Executor {
 
     try {
       for (let i = 0; i < immediateResumeLimit; i++) {
-        if (generator.return(undefined).done === true) {
+        const result = generator.return(undefined);
+
+        if (result.done === true) {
           return;
         }
+
+        this._discardWait(result.value);
       }
 
       reportError('A sequence step kept waiting inside finally while being cancelled; its remaining cleanup was skipped.', undefined);

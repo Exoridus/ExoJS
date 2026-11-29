@@ -2,12 +2,29 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
+import type { Application, Button, Container, Label, RenderNode } from '@codexo/exojs';
 import type * as Monaco from 'monaco-editor';
 import type { Browser, Frame, Page } from 'playwright';
 
 import { importProjectArchive } from '../src/lib/project-archive.ts';
 
 type MonacoWindow = Window & { monaco?: typeof Monaco };
+
+interface WorkspaceTypeScriptWorker {
+  getEmitOutput(uri: string): Promise<{ outputFiles: Array<{ name: string; text: string }> }>;
+  getSemanticDiagnostics(uri: string): Promise<Array<{ code: number }>>;
+}
+
+interface TypeScriptLanguages {
+  typescript: {
+    getTypeScriptWorker(): Promise<(...uris: Monaco.Uri[]) => Promise<WorkspaceTypeScriptWorker>>;
+  };
+}
+
+interface CounterPreview {
+  __workspaceApp: Application;
+  __workspaceCounter: { root: Container; label: Label; increment: Button; reset: Button };
+}
 
 export interface WorkspaceCheckReport {
   checks: string[];
@@ -31,6 +48,30 @@ const typeSource = async (page: Page, source: string): Promise<void> => {
 
 const activePath = (page: Page): Promise<string> =>
   page.evaluate(() => (window as MonacoWindow).monaco!.editor.getEditors()[0].getModel()!.uri.path);
+
+const waitForSourceDiagnostics = async (page: Page, invalid: boolean): Promise<void> => {
+  const deadline = Date.now() + 30_000;
+  let codes: number[] = [];
+
+  while (Date.now() < deadline) {
+    codes = await page.evaluate(async () => {
+      const api = (window as MonacoWindow).monaco!;
+      const model = api.editor.getEditors()[0].getModel()!;
+      const factory = await (api.languages as unknown as TypeScriptLanguages).typescript.getTypeScriptWorker();
+      const worker = await factory(model.uri);
+
+      return (await worker.getSemanticDiagnostics(model.uri.toString())).map(diagnostic => diagnostic.code);
+    });
+
+    if (invalid ? codes.includes(2322) : codes.length === 0) {
+      return;
+    }
+
+    await page.waitForTimeout(100);
+  }
+
+  throw new Error(`Expected ${invalid ? 'TS2322' : 'valid source'} from the actual worker; received ${JSON.stringify(codes)}.`);
+};
 
 const runningFrame = async (page: Page): Promise<Frame> => {
   await page.waitForFunction(
@@ -103,30 +144,130 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     const emitted = await page.evaluate(async () => {
       const api = (window as MonacoWindow).monaco!;
       const models = api.editor.getModels().filter(model => model.uri.path.includes('/projects/') && model.uri.path.endsWith('.tsx'));
-      const factory = await (
-        api.languages as unknown as {
-          typescript: {
-            getTypeScriptWorker(): Promise<
-              (
-                ...uris: Array<import('monaco-editor').Uri>
-              ) => Promise<{ getEmitOutput(uri: string): Promise<{ outputFiles: Array<{ name: string; text: string }> }> }>
-            >;
-          };
-        }
-      ).typescript.getTypeScriptWorker();
+      const factory = await (api.languages as unknown as TypeScriptLanguages).typescript.getTypeScriptWorker();
       const worker = await factory(...models.map(model => model.uri));
 
       return Promise.all(
-        models.map(async model => (await worker.getEmitOutput(model.uri.toString())).outputFiles.map(file => file.text).join('\n')),
+        models.map(async model => ({
+          source: (await worker.getEmitOutput(model.uri.toString())).outputFiles.map(file => file.text).join('\n'),
+          diagnostics: (await worker.getSemanticDiagnostics(model.uri.toString())).map(diagnostic => diagnostic.code),
+        })),
       );
     });
     assert.equal(emitted.length, 2);
-    assert(emitted.every(source => source.includes('@codexo/exojs/jsx-runtime') && !source.includes('react/jsx-runtime')));
+    assert(
+      emitted.every(
+        file =>
+          file.source.includes('@codexo/exojs/jsx-runtime') && !file.source.includes('react/jsx-runtime') && file.diagnostics.length === 0,
+      ),
+    );
     passed('The actual browser TypeScript worker emits native automatic JSX for both TSX modules');
     await shots('after-workspace-tsx');
 
     await page.getByRole('button', { name: 'Files', exact: true }).click();
     const explorer = page.getByRole('navigation', { name: 'Project files' });
+    const automatic = page.getByRole('button', { name: 'Auto-run: On', exact: true });
+
+    if (await automatic.count()) {
+      await automatic.click();
+    }
+
+    await explorer.getByRole('button', { name: 'main.ts entry', exact: true }).click();
+    assert((await activePath(page)).endsWith('/src/main.ts'));
+    const originalMain = await sourceText(page);
+    await typeSource(page, `${originalMain}\nObject.assign(globalThis, { __workspaceApp: app });\n`);
+    await run(page);
+    const counterFrame = await runningFrame(page);
+    await counterFrame.waitForFunction(() => (globalThis as unknown as CounterPreview).__workspaceApp?.state === 'running');
+    await counterFrame.evaluate(async () => {
+      const { Button, Container, Label } = await import('@codexo/exojs');
+      const state = globalThis as unknown as CounterPreview;
+      const descendants = (node: RenderNode): RenderNode[] => [
+        node,
+        ...(node instanceof Container ? node.children.flatMap(descendants) : []),
+      ];
+      const nodes = descendants(state.__workspaceApp.scenes.currentScene!.ui);
+      const label = nodes.find((node): node is Label => node instanceof Label && node.text === 'Count: 0')!;
+      const buttons = nodes.filter((node): node is Button => node instanceof Button);
+      state.__workspaceCounter = {
+        root: label.parent!,
+        label,
+        increment: buttons.find(button => button.label === 'Add one')!,
+        reset: buttons.find(button => button.label === 'Reset')!,
+      };
+    });
+    const counterState = () =>
+      counterFrame.evaluate(async () => {
+        const { Container } = await import('@codexo/exojs');
+        const state = globalThis as unknown as CounterPreview;
+        const descendants = (node: RenderNode): RenderNode[] => [
+          node,
+          ...(node instanceof Container ? node.children.flatMap(descendants) : []),
+        ];
+        const nodes = descendants(state.__workspaceApp.scenes.currentScene!.ui);
+        const counter = state.__workspaceCounter;
+
+        return {
+          text: counter.label.text,
+          resetVisible: counter.reset.visible,
+          sameNodes: Object.values(counter).every(node => nodes.includes(node)),
+        };
+      });
+
+    const pressCounter = async (control: 'increment' | 'reset'): Promise<void> => {
+      await counterFrame.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const hit = await counterFrame.evaluate(key => {
+        const state = globalThis as unknown as CounterPreview;
+        const bounds = state.__workspaceCounter[key].getBounds();
+
+        return {
+          x: (bounds.x + bounds.width / 2) / state.__workspaceApp.width,
+          y: (bounds.y + bounds.height / 2) / state.__workspaceApp.height,
+        };
+      }, control);
+      const canvas = await counterFrame.locator('canvas').boundingBox();
+      assert(canvas, 'The native counter must have a visible canvas.');
+      await page.mouse.move(canvas.x + hit.x * canvas.width, canvas.y + hit.y * canvas.height);
+      await page.mouse.down();
+
+      try {
+        await counterFrame.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      } finally {
+        await page.mouse.up();
+      }
+    };
+
+    assert.deepEqual(await counterState(), { text: 'Count: 0', resetVisible: false, sameNodes: true });
+    await pressCounter('increment');
+    await counterFrame.waitForFunction(() => (globalThis as unknown as CounterPreview).__workspaceCounter.label.text === 'Count: 1');
+    assert.deepEqual(await counterState(), { text: 'Count: 1', resetVisible: true, sameNodes: true });
+    await pressCounter('reset');
+    await counterFrame.waitForFunction(() => (globalThis as unknown as CounterPreview).__workspaceCounter.label.text === 'Count: 0');
+    assert.deepEqual(await counterState(), { text: 'Count: 0', resetVisible: false, sameNodes: true });
+
+    await explorer.getByRole('button', { name: 'Counter.tsx', exact: true }).click();
+    const validCounter = await sourceText(page);
+
+    for (const invalidCounter of [
+      validCounter.replace('visible={count.map(value => value !== 0)}', 'visible={count}'),
+      validCounter.replace(
+        '<Label text="Native ExoJS TSX"',
+        '<Label ref={(node: Button) => console.info(node.label)} text="Native ExoJS TSX"',
+      ),
+    ]) {
+      assert.notEqual(invalidCounter, validCounter, 'The fixture must change the native prop or ref contract.');
+      await typeSource(page, invalidCounter);
+      await waitForSourceDiagnostics(page, true);
+      assert.equal((await runningFrame(page)).url(), counterFrame.url(), 'Type diagnostics must retain the valid native preview.');
+      await typeSource(page, validCounter);
+      await waitForSourceDiagnostics(page, false);
+    }
+
+    await explorer.getByRole('button', { name: 'main.ts entry', exact: true }).click();
+    await typeSource(page, originalMain);
+    await run(page);
+    passed('Current observable JSX updates existing text and visibility; invalid observable props and ref callbacks remain type errors');
+
     await explorer.getByRole('button', { name: 'New file', exact: true }).click();
     await explorer.getByLabel('Project path').fill('src/widgets/message.ts');
     await explorer.getByRole('button', { name: 'Create', exact: true }).click();

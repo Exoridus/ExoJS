@@ -2,17 +2,16 @@
 // race, the waitFor overloads, and what a sequence may yield.
 
 import {
+  type Completion,
+  type CompletionOutcome,
   type Seconds,
   type Sequence,
   type SequenceContext,
   type SequenceGenerator,
   type SequenceHandle,
-  type SequenceOperation,
   Sequencer,
-  type SequenceSettlement,
   Signal,
   type Tween,
-  tweenOperation,
 } from '@codexo/exojs';
 
 type Equal<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
@@ -31,7 +30,7 @@ const roar: Sequence<string> = function* (context) {
 };
 
 const confirm = new Signal<[button: string, repeat: boolean]>();
-declare const operation: SequenceOperation<boolean>;
+declare const completion: Completion<boolean>;
 declare const tween: Tween<{ x: number }>;
 
 const sequencer = new Sequencer();
@@ -58,10 +57,14 @@ const run = sequencer.play(function* (context) {
   const joined = yield* context.waitFor(shake);
   type _Joined = Expect<Equal<typeof joined, string>>;
 
-  const settled = yield* context.waitFor(operation);
+  const settled = yield* context.waitFor(completion);
   type _Settled = Expect<Equal<typeof settled, boolean>>;
 
-  yield* context.waitFor(tweenOperation(tween));
+  yield* context.waitFor(tween.start());
+  yield* context.waitFor(tween.start(), { cancelOnExit: true });
+
+  // @ts-expect-error - ownership requires an explicit cancellation capability.
+  yield* context.waitFor(completion, { cancelOnExit: true });
 
   const delta = yield* context.nextFrame();
   type _Delta = Expect<Equal<typeof delta, Seconds>>;
@@ -78,6 +81,6 @@ sequencer.play(function* () {
   yield 5;
 });
 
-const outcome: Promise<SequenceSettlement<number>> = run.done;
+const outcome: Promise<CompletionOutcome<number>> = run.done;
 
 export { outcome, run };

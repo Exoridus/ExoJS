@@ -1,4 +1,4 @@
-﻿import { Tween } from '#animation/Tween';
+import { Tween } from '#animation/Tween';
 import { TweenSequencerState } from '#animation/TweenSequencer';
 import { TweenSystem } from '#animation/TweenSystem';
 import { TweenState } from '#animation/types';
@@ -35,7 +35,7 @@ describe('Tween system ownership transfer', () => {
     const oldSystem = new TweenSystem();
     const nextSystem = new TweenSystem();
     const target = makeTarget();
-    const tween = oldSystem.create(target).to({ x: 100 }, 1).start();
+    const tween = oldSystem.create(target).to({ x: 100 }, 1).play();
 
     if (transfer === 'add') {
       nextSystem.add(tween);
@@ -69,8 +69,8 @@ describe('TweenSystem', () => {
     const a = makeTarget();
     const b = makeTarget();
 
-    system.create(a).to({ x: 100 }, 1).start();
-    system.create(b).to({ x: 200 }, 1).start();
+    system.create(a).to({ x: 100 }, 1).play();
+    system.create(b).to({ x: 200 }, 1).play();
 
     system.preFrame(sec(0.5));
     expect(a.x).toBeCloseTo(50, 5);
@@ -80,7 +80,7 @@ describe('TweenSystem', () => {
   test('completed tween self-removes from system', () => {
     const system = new TweenSystem();
     const target = makeTarget();
-    const tween = system.create(target).to({ x: 100 }, 1).start();
+    const tween = system.create(target).to({ x: 100 }, 1).play();
 
     system.preFrame(sec(1)); // completes
     expect(tween.state).toBe(TweenState.Complete);
@@ -93,7 +93,7 @@ describe('TweenSystem', () => {
   test('add() registers a stand-alone Tween', () => {
     const system = new TweenSystem();
     const target = makeTarget();
-    const tween = new Tween(target).to({ x: 100 }, 1).start();
+    const tween = new Tween(target).to({ x: 100 }, 1).play();
 
     system.add(tween);
     system.preFrame(sec(0.5));
@@ -103,7 +103,7 @@ describe('TweenSystem', () => {
   test('add() does not double-register a tween', () => {
     const system = new TweenSystem();
     const target = makeTarget();
-    const tween = system.create(target).to({ x: 100 }, 1).start();
+    const tween = system.create(target).to({ x: 100 }, 1).play();
 
     system.add(tween); // add again
     system.preFrame(sec(1)); // should complete once, not advance twice
@@ -114,7 +114,7 @@ describe('TweenSystem', () => {
   test('remove() evicts a tween; subsequent updates skip it', () => {
     const system = new TweenSystem();
     const target = makeTarget();
-    const tween = system.create(target).to({ x: 100 }, 1).start();
+    const tween = system.create(target).to({ x: 100 }, 1).play();
 
     system.preFrame(sec(0.3));
     system.remove(tween);
@@ -125,7 +125,7 @@ describe('TweenSystem', () => {
   test('remove() is a no-op when the tween is not present', () => {
     const system = new TweenSystem();
     const target = makeTarget();
-    const tween = system.create(target).to({ x: 100 }, 1).start();
+    const tween = system.create(target).to({ x: 100 }, 1).play();
 
     system.remove(tween); // remove once — present
     expect(() => system.remove(tween)).not.toThrow(); // remove again — not present
@@ -217,8 +217,8 @@ describe('TweenSystem', () => {
     const system = new TweenSystem();
     const onComplete = vi.fn();
 
-    system.create(makeTarget()).to({ x: 100 }, 1).onComplete(onComplete).start();
-    system.create(makeTarget()).to({ x: 200 }, 1).onComplete(onComplete).start();
+    system.create(makeTarget()).to({ x: 100 }, 1).onComplete(onComplete).play();
+    system.create(makeTarget()).to({ x: 200 }, 1).onComplete(onComplete).play();
 
     system.clear();
     system.preFrame(sec(1)); // no tweens remain — nothing should fire
@@ -229,8 +229,8 @@ describe('TweenSystem', () => {
 
   test('clear() transitions every evicted tween to Stopped — state no longer claims Active', () => {
     const system = new TweenSystem();
-    const active = system.create(makeTarget()).to({ x: 100 }, 1).start();
-    const paused = system.create(makeTarget()).to({ x: 100 }, 1).start().pause();
+    const active = system.create(makeTarget()).to({ x: 100 }, 1).play();
+    const paused = system.create(makeTarget()).to({ x: 100 }, 1).play().pause();
 
     system.clear();
 
@@ -241,7 +241,7 @@ describe('TweenSystem', () => {
   test('clear() leaves the system binding intact — a later start() re-enters the tween', () => {
     const system = new TweenSystem();
     const target = makeTarget();
-    const tween = system.create(target).to({ x: 100 }, 1).start();
+    const tween = system.create(target).to({ x: 100 }, 1).play();
 
     system.clear();
     expect(trackedCount(system)).toBe(0);
@@ -257,7 +257,7 @@ describe('TweenSystem', () => {
   test('resume() on a tween orphaned by clear() stays inert — resume() alone does not re-track it', () => {
     const system = new TweenSystem();
     const target = makeTarget();
-    const tween = system.create(target).to({ x: 100 }, 1).start().pause();
+    const tween = system.create(target).to({ x: 100 }, 1).play().pause();
 
     system.clear();
     tween.resume(); // Stopped — resume() only acts on Paused, so this is a no-op.
@@ -299,7 +299,7 @@ describe('TweenSystem', () => {
     const system = new TweenSystem();
     const target = makeTarget();
 
-    system.create(target).to({ x: 100 }, 1).start();
+    system.create(target).to({ x: 100 }, 1).play();
     system.destroy();
     system.preFrame(sec(1));
     expect(target.x).toBe(0); // never advanced
@@ -307,7 +307,7 @@ describe('TweenSystem', () => {
 
   test('destroy() transitions every tracked tween to Stopped', () => {
     const system = new TweenSystem();
-    const tween = system.create(makeTarget()).to({ x: 100 }, 1).start();
+    const tween = system.create(makeTarget()).to({ x: 100 }, 1).play();
 
     system.destroy();
 
@@ -319,10 +319,10 @@ describe('TweenSystem', () => {
     const a = makeTarget();
     const b = makeTarget();
 
-    const tweenA = system.create(a).to({ x: 100 }, 1).start();
+    const tweenA = system.create(a).to({ x: 100 }, 1).play();
     tweenA.onComplete(() => {
       // Add a new tween from within an onComplete callback.
-      system.create(b).to({ x: 200 }, 1).start();
+      system.create(b).to({ x: 200 }, 1).play();
     });
 
     expect(() => system.preFrame(sec(1))).not.toThrow();
@@ -345,7 +345,7 @@ describe('TweenSystem', () => {
     const system = new TweenSystem();
     const target = makeTarget();
 
-    const tween = system.create(target).to({ x: 100 }, 1).start();
+    const tween = system.create(target).to({ x: 100 }, 1).play();
 
     expect(trackedCount(system)).toBe(1);
     system.preFrame(sec(0.5));
@@ -355,7 +355,7 @@ describe('TweenSystem', () => {
 
   test('stop() evicts a running tween', () => {
     const system = new TweenSystem();
-    const tween = system.create(makeTarget()).to({ x: 100 }, 1).start();
+    const tween = system.create(makeTarget()).to({ x: 100 }, 1).play();
 
     expect(trackedCount(system)).toBe(1);
 
@@ -387,7 +387,7 @@ describe('TweenSystem', () => {
 
   test('add() does not retain an already-completed tween', () => {
     const system = new TweenSystem();
-    const tween = system.create(makeTarget()).to({ x: 100 }, 1).start();
+    const tween = system.create(makeTarget()).to({ x: 100 }, 1).play();
 
     system.preFrame(sec(1));
     expect(tween.state).toBe(TweenState.Complete);
@@ -400,7 +400,7 @@ describe('TweenSystem', () => {
 
   test('add() does not retain a stopped tween', () => {
     const system = new TweenSystem();
-    const tween = new Tween(makeTarget()).to({ x: 100 }, 1).start().stop();
+    const tween = new Tween(makeTarget()).to({ x: 100 }, 1).play().stop();
 
     system.add(tween);
 
@@ -409,7 +409,7 @@ describe('TweenSystem', () => {
 
   test('add() enters an already-running tween immediately', () => {
     const system = new TweenSystem();
-    const tween = new Tween(makeTarget()).to({ x: 100 }, 1).start();
+    const tween = new Tween(makeTarget()).to({ x: 100 }, 1).play();
 
     system.add(tween);
 
@@ -419,7 +419,7 @@ describe('TweenSystem', () => {
   test('add() enters a paused tween — it is live and must resume on the frame tick', () => {
     const system = new TweenSystem();
     const target = makeTarget();
-    const tween = new Tween(target).to({ x: 100 }, 1).start().pause();
+    const tween = new Tween(target).to({ x: 100 }, 1).play().pause();
 
     system.add(tween);
 
