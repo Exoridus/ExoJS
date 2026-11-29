@@ -3,6 +3,8 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { syncProjectPackages } from './sync-project-packages.ts';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, '..');
@@ -580,3 +582,4 @@ const syncVendor = (): void => {
 };
 
 syncVendor();
+syncProjectPackages();

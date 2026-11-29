@@ -167,6 +167,30 @@ export const getProjectPackageDependencies = (project: PlaygroundProject): strin
 const html = (value: string): string =>
   value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
+const WORKER_BOUNDARY_CHECK = `${String.raw`import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('.', import.meta.url));
+const compiler = fileURLToPath(new URL('./bin/tsc', import.meta.resolve('typescript/package.json')));
+const graph = spawnSync(process.execPath, [compiler, '-p', 'tsconfig.json', '--listFilesOnly', '--pretty', 'false'], {
+  cwd: root,
+  encoding: 'utf8',
+  windowsHide: true,
+  maxBuffer: 8 * 1024 * 1024,
+});
+if (graph.error) throw graph.error;
+if (graph.status !== 0) {
+  process.stdout.write(graph.stdout);
+  process.stderr.write(graph.stderr);
+  process.exit(graph.status ?? 1);
+}
+const workers = graph.stdout.split(/\r?\n/).map(file => file.trim()).filter(file => /\.worker\.(?:ts|js)$/.test(file));
+if (workers.length) {
+  console.error('Worker files cannot be imported as ordinary modules by main-thread sources, including import type:\n' + workers.join('\n') + '\nUse ?worker source-string imports or Worker URLs. Move shared types and helpers into a separate environment-neutral module.');
+  process.exit(1);
+}`}
+`;
+
 const scaffold = (project: PlaygroundProject, dependencies: Record<string, string>, recoveryOnly: boolean): Record<string, string> => {
   const source = project.engine.sourceSha || 'not recorded';
   const version = project.engine.packageVersion || project.engine.versionId;
@@ -179,6 +203,12 @@ const scaffold = (project: PlaygroundProject, dependencies: Record<string, strin
   }
 
   const usesBuild = Object.hasOwn(dependencies, '@codexo/exojs-build');
+  const workerPaths = projectTextFiles(project)
+    .map(file => file.path)
+    .filter(path => /\.worker\.(?:ts|js)$/.test(path));
+  const hasWorkers = workerPaths.length > 0;
+  const workerFiles = hasWorkers ? ['**/*.worker.ts', '**/*.worker.js', ...workerPaths] : [];
+  const excluded = ['node_modules', 'dist', 'vendor', 'vite.config.ts'];
   const runtimeDependencies = { ...dependencies };
   const developmentDependencies: Record<string, string> = { typescript: '^7.0.2', vite: '^8.3.1' };
 
@@ -199,7 +229,13 @@ const scaffold = (project: PlaygroundProject, dependencies: Record<string, strin
         private: true,
         type: 'module',
         engines: { node: '>=24' },
-        scripts: { dev: 'vite', build: 'tsc && vite build', preview: 'vite preview' },
+        scripts: {
+          dev: 'vite',
+          build: hasWorkers
+            ? 'node check-worker-boundaries.mjs && tsc -p tsconfig.json && tsc -p tsconfig.workers.json && vite build'
+            : 'tsc && vite build',
+          preview: 'vite preview',
+        },
         dependencies: runtimeDependencies,
         devDependencies: developmentDependencies,
       },
@@ -221,18 +257,35 @@ const scaffold = (project: PlaygroundProject, dependencies: Record<string, strin
           jsx: 'react-jsx',
           jsxImportSource: '@codexo/exojs',
           paths: { '@examples/*': ['./shared/*'] },
-          types: ['vite/client', ...(usesBuild ? ['@codexo/exojs-build/client'] : [])],
+          // The ExoJS plugin's ?worker source-string contract takes precedence
+          // over Vite's Worker-constructor declaration for the same query.
+          types: [...(usesBuild ? ['@codexo/exojs-build/client'] : []), 'vite/client'],
         },
         include: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
-        exclude: ['node_modules', 'dist', 'vendor', 'vite.config.ts'],
+        exclude: [...excluded, ...workerFiles],
       },
       null,
       2,
     )}\n`,
+    ...(hasWorkers
+      ? {
+          'tsconfig.workers.json': `${JSON.stringify(
+            {
+              extends: './tsconfig.json',
+              compilerOptions: { lib: ['ES2022', 'WebWorker'] },
+              include: [...workerFiles, '**/*.d.ts'],
+              exclude: excluded,
+            },
+            null,
+            2,
+          )}\n`,
+          'check-worker-boundaries.mjs': WORKER_BOUNDARY_CHECK,
+        }
+      : {}),
     'vite.config.ts': `import { fileURLToPath } from 'node:url';\nimport { defineConfig } from 'vite';\n${usesBuild ? "import { exojs } from '@codexo/exojs-build';\n" : ''}\nexport default defineConfig({\n  base: './',\n  resolve: { alias: { '@examples': fileURLToPath(new URL('./shared', import.meta.url)) } },\n${usesBuild ? '  plugins: [exojs()],\n' : ''}});\n`,
     'index.html': `<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>${html(project.name)}</title>\n    <style>*{box-sizing:border-box}body{margin:0;background:#101319;color:#eee;font-family:system-ui;min-height:100vh}canvas{display:block;max-width:100%}</style>\n  </head>\n  <body>\n    <script type="module" src="/${html(encodeURI(project.entryPath))}"></script>\n  </body>\n</html>\n`,
     '.gitignore': 'node_modules/\ndist/\n',
-    'PLAYGROUND-README.md': `${heading}Requires Node.js 24 or newer.\n\n\`\`\`sh\nnpm install\nnpm run dev\n\`\`\`\n\nRun \`npm run build\` for a production build and \`npm run preview\` to serve it. The project uses the same Vite and TypeScript setup as create-exo-app. The entry is \`${project.entryPath}\`; files under \`public/\` are served from the application root.\n\n${project.engine.versionId === 'current' ? 'The vendor directory contains the exact ExoJS package builds used by this Playground. Keep these tarballs with the project: the recorded source revision may include APIs that are not yet published to npm.\n\n' : 'Engine packages are pinned to the selected published release. Independent content and build tools use their recorded package versions or bundled tarballs.\n\n'}The exo-playground.json manifest preserves source ownership and editor state for reimport. Generated configuration files are outside that manifest; editing them locally does not alter the Playground source snapshot.\n`,
+    'PLAYGROUND-README.md': `${heading}Requires Node.js 24 or newer.\n\n\`\`\`sh\nnpm install\nnpm run dev\n\`\`\`\n\nRun \`npm run build\` for a production build and \`npm run preview\` to serve it. The project uses the same Vite and TypeScript setup as create-exo-app. The entry is \`${project.entryPath}\`; files under \`public/\` are served from the application root.\n\n${hasWorkers ? 'Files named *.worker.ts or *.worker.js (lowercase suffix) are checked separately against WebWorker globals through tsconfig.workers.json, including project .d.ts declarations. Main-thread sources keep DOM globals. The build rejects ordinary imports, re-exports, or import type references that pull a Worker file into the main-thread program; use ?worker source-string imports or Worker URLs and keep shared types/helpers in environment-neutral modules. JavaScript checking remains opt-in through // @ts-check in either context.\n\n' : ''}${project.engine.versionId === 'current' ? 'The vendor directory contains the exact ExoJS package builds used by this Playground. Keep these tarballs with the project: the recorded source revision may include APIs that are not yet published to npm.\n\n' : 'Engine packages are pinned to the selected published release. Independent content and build tools use their recorded package versions or bundled tarballs.\n\n'}The exo-playground.json manifest preserves source ownership and editor state for reimport. Generated configuration files are outside that manifest; editing them locally does not alter the Playground source snapshot.\n`,
   };
 };
 

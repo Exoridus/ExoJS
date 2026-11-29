@@ -268,3 +268,17 @@
     border-radius: 0;
   }
 }
+
+.root[data-embedded='true'] {
+  margin: 0;
+  border: 0;
+}
+
+.root[data-embedded='true'] .bar {
+  padding: 0 0 var(--s-2);
+}
+
+.root[data-embedded='true'] .tools {
+  margin-left: 0;
+  flex-wrap: wrap;
+}

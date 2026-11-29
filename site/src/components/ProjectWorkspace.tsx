@@ -1,0 +1,450 @@
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+
+import { findExampleCompanions } from '../lib/example-companions';
+import { getExampleByPath, hasExamplesFor, loadExamples, loadExampleSource } from '../lib/example-store';
+import { prepareExampleAssets } from '../lib/project-example-assets';
+import { downloadProject } from '../lib/project-export';
+import { duplicateProject } from '../lib/project-files';
+import { acquireProjectSession, discardProjectSession, getRetainedProject } from '../lib/project-session';
+import { loadExampleProject, projectEngine } from '../lib/project-source';
+import { playgroundProjects } from '../lib/project-store';
+import type { PlaygroundProject } from '../lib/project-types';
+import { siteBuild } from '../lib/site-build-info';
+import { buildPublicUrl } from '../lib/url-builder';
+import { getVersions, onVersionsLoaded } from '../lib/versions';
+import { Editor, type EditorProps } from './Editor';
+import { ProjectExplorer } from './ProjectExplorer';
+import styles from './ProjectWorkspace.module.scss';
+import { css } from './react-utils';
+
+export interface ProjectWorkspaceProps extends EditorProps {
+  projectId?: string;
+  onBack?(): void;
+  onOpenProject?(id: string): void;
+  runOnMount?: boolean;
+}
+
+export const ProjectWorkspace = (props: ProjectWorkspaceProps): JSX.Element => {
+  const [result, setResult] = useState<{ identity: string; retry: number; project: PlaygroundProject | null; error: string | null } | null>(
+    null,
+  );
+  const [retry, setRetry] = useState(0);
+  const example = props.activeExample;
+  const identity = props.projectId ?? `${props.selectedVersionId}/${example?.path ?? ''}`;
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!props.projectId && !example) {
+      return;
+    }
+
+    void (
+      props.projectId
+        ? Promise.resolve(getRetainedProject(props.projectId) ?? playgroundProjects.load(props.projectId))
+        : loadExampleProject(example!, props.selectedVersionId)
+    )
+      .then(project => {
+        if (!cancelled) {
+          if (!project) {
+            setResult({
+              identity,
+              retry,
+              project: null,
+              error: 'This local project could not be found in this browser. Import its archive or return to the gallery.',
+            });
+          } else {
+            setResult({ identity, retry, project, error: null });
+          }
+        }
+      })
+      .catch(error => {
+        if (!cancelled) {
+          setResult({ identity, retry, project: null, error: error instanceof Error ? error.message : String(error) });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [identity, retry, example, props.projectId, props.selectedVersionId]);
+
+  const initial = result?.identity === identity && result.retry === retry ? result.project : null;
+  const failure = result?.identity === identity && result.retry === retry ? result.error : null;
+
+  if (!props.projectId && !example) {
+    return <Editor {...props} />;
+  }
+
+  if (failure) {
+    return (
+      <section className={css(styles, 'loading')}>
+        <h1>Project unavailable</h1>
+        <p role="alert">{failure}</p>
+        <button type="button" onClick={() => setRetry(value => value + 1)}>
+          Retry
+        </button>
+        {!props.projectId && props.selectedVersionId !== 'current' && props.onRecoverCurrent && (
+          <button type="button" onClick={props.onRecoverCurrent}>
+            Open current Playground
+          </button>
+        )}
+        <button type="button" onClick={props.onBack}>
+          Back to gallery
+        </button>
+      </section>
+    );
+  }
+
+  return initial ? (
+    <LoadedWorkspace key={initial.id} {...props} initial={initial} onReload={() => setRetry(value => value + 1)} />
+  ) : (
+    <section className={css(styles, 'loading')} role="status">
+      Opening your workspace...
+    </section>
+  );
+};
+
+const LoadedWorkspace = ({
+  initial,
+  onReload,
+  ...props
+}: ProjectWorkspaceProps & { initial: PlaygroundProject; onReload(): void }): JSX.Element => {
+  const [session] = useState(() => acquireProjectSession(initial));
+  const { project, status, error } = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
+  const [operationError, setOperationError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const [versions, setVersions] = useState(getVersions);
+  const [copyVersion, setCopyVersion] = useState(project.engine.versionId);
+  const [name, setName] = useState(project.name);
+  const workspaceActiveRef = useRef(true);
+  const locale = typeof document !== 'undefined' && document.documentElement.lang === 'de' ? 'de' : 'en';
+  const galleryUrl = buildPublicUrl(`${locale}/playground/`);
+  useEffect(() => {
+    workspaceActiveRef.current = true;
+
+    return () => {
+      workspaceActiveRef.current = false;
+      session.dispose();
+    };
+  }, [session]);
+  useEffect(() => onVersionsLoaded(() => setVersions(getVersions())), []);
+  const update = useCallback((next: PlaygroundProject) => session.update(next), [session]);
+  const selectFile = useCallback(
+    (path: string) => {
+      const current = session.getSnapshot().project;
+      update({
+        ...current,
+        activeFile: path,
+        openFiles: current.openFiles.includes(path) ? current.openFiles : [...current.openFiles, path],
+      });
+    },
+    [session, update],
+  );
+  const explorerOpen = project.preferences.explorerOpen ?? false;
+  const oldBuild = project.engine.versionId === 'current' && project.engine.sourceSha !== siteBuild.sourceSha;
+  const example = useMemo(
+    () =>
+      props.activeExample ?? {
+        path: project.entryPath,
+        slug: project.id,
+        title: project.name,
+        description: 'Edit your files, then Run to update the preview.',
+        section: 'Local projects',
+        backend: 'core' as const,
+        language: /\.tsx?$/.test(project.entryPath) ? 'typescript' : 'javascript',
+      },
+    [props.activeExample, project.entryPath, project.id, project.name],
+  );
+
+  const saveCopy = async (adoptCurrentBuild = false, versionId?: string): Promise<void> => {
+    try {
+      const copy = duplicateProject(session.getSnapshot().project);
+
+      if (adoptCurrentBuild || versionId) {
+        copy.engine = projectEngine(versionId ?? 'current');
+      }
+
+      const saved = await playgroundProjects.save(copy, 0);
+      props.onOpenProject?.(saved.id);
+    } catch (failure) {
+      setOperationError(failure instanceof Error ? failure.message : String(failure));
+    }
+  };
+
+  const exportArchive = async (recoveryOnly = false): Promise<void> => {
+    setExporting(true);
+    setOperationError(null);
+
+    try {
+      await downloadProject(session.getSnapshot().project, recoveryOnly);
+    } catch (failure) {
+      setOperationError(failure instanceof Error ? failure.message : String(failure));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const resetFile = async (): Promise<void> => {
+    const current = session.getSnapshot().project;
+    const path = current.activeFile;
+    const file = current.files[path];
+
+    if (file?.kind !== 'text' || file.ownership === 'version' || file.ownership === 'generated') {
+      return;
+    }
+
+    setResetting(true);
+    setOperationError(null);
+
+    try {
+      const original = initial.files[path];
+      let source = original?.kind === 'text' ? original.content : '';
+      let fromExample = false;
+
+      if (current.origin?.examplePath) {
+        if (!hasExamplesFor(current.engine.versionId)) {
+          await loadExamples(current.engine.versionId);
+        }
+
+        const example = getExampleByPath(current.engine.versionId, current.origin.examplePath);
+
+        if (!example) {
+          throw new Error('The original example is unavailable in the selected version catalog. Your file has not been changed.');
+        }
+
+        const pending = [example.language === 'typescript' ? example.path.replace(/\.js$/, '.ts') : example.path];
+        const seen = new Set<string>();
+
+        while (pending.length && workspaceActiveRef.current) {
+          const originalPath = pending.shift()!;
+
+          if (seen.has(originalPath)) {
+            continue;
+          }
+
+          seen.add(originalPath);
+
+          if (seen.size > 100) {
+            throw new Error('The original example has too many companion files to reset safely.');
+          }
+
+          const originalSource = await loadExampleSource(current.engine.versionId, originalPath);
+
+          if (originalPath === path) {
+            source = prepareExampleAssets(path, originalSource).source;
+            fromExample = true;
+            break;
+          }
+
+          pending.push(...findExampleCompanions(originalSource, originalPath));
+        }
+      }
+
+      const latest = session.getSnapshot().project;
+      const latestFile = latest.files[path];
+
+      if (
+        !workspaceActiveRef.current ||
+        latestFile?.kind !== 'text' ||
+        latestFile.ownership === 'version' ||
+        latestFile.ownership === 'generated'
+      ) {
+        return;
+      }
+
+      let target = 'an empty file (it was added after this workspace opened)';
+
+      if (fromExample) {
+        target = 'the original example source for this version';
+      } else if (original?.kind === 'text') {
+        target = 'its contents when this workspace opened';
+      }
+
+      if (window.confirm(`Reset ${path} to ${target}? This replaces your edits in this file.`)) {
+        update({ ...latest, files: { ...latest.files, [path]: { ...latestFile, content: source } } });
+      }
+    } catch (failure) {
+      if (workspaceActiveRef.current) {
+        setOperationError(`Could not reset this file: ${failure instanceof Error ? failure.message : String(failure)}`);
+      }
+    } finally {
+      if (workspaceActiveRef.current) {
+        setResetting(false);
+      }
+    }
+  };
+
+  return (
+    <section className={css(styles, 'root')} aria-label="Project workspace" data-project-id={project.id}>
+      <header className={css(styles, 'header')}>
+        <a
+          className={css(styles, 'back')}
+          href={galleryUrl}
+          onClick={event => {
+            if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
+              event.preventDefault();
+              void session.flush().then(saved => {
+                if (saved) {
+                  props.onBack?.();
+                }
+              });
+            }
+          }}
+        >
+          ← Gallery
+        </a>
+        <h1 className={css(styles, 'project-title')} aria-label={project.name}>
+          <input
+            className={css(styles, 'name')}
+            aria-label="Project name"
+            value={name}
+            maxLength={160}
+            onChange={event => {
+              const value = event.target.value;
+              setName(value);
+
+              if (value.trim()) {
+                update({ ...session.getSnapshot().project, name: value.trim() });
+              }
+            }}
+            onBlur={() => {
+              if (name.trim() && name.trim() !== project.name) {
+                update({ ...session.getSnapshot().project, name: name.trim() });
+              } else {
+                setName(project.name);
+              }
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Enter') {
+                event.currentTarget.blur();
+              }
+            }}
+          />
+        </h1>
+        <span className={css(styles, 'save')} role="status" data-status={status}>
+          {{ saving: 'Saving...', saved: 'Saved in this browser', unsaved: 'Not saved', conflict: 'Changed in another tab' }[status]}
+        </span>
+        <button
+          type="button"
+          aria-expanded={explorerOpen}
+          onClick={() => update({ ...project, preferences: { ...project.preferences, explorerOpen: !explorerOpen } })}
+        >
+          Files
+        </button>
+        <button type="button" disabled={exporting} onClick={() => void exportArchive()}>
+          {exporting ? 'Exporting...' : 'Export project'}
+        </button>
+        <details className={css(styles, 'actions')}>
+          <summary>Project</summary>
+          <div>
+            <label>
+              Copy with Engine version
+              <select aria-label="Copy with Engine version" value={copyVersion} onChange={event => setCopyVersion(event.target.value)}>
+                {versions.map(version => (
+                  <option key={version.id} value={version.id}>
+                    {version.id === 'current' ? 'Current / Next' : version.id}
+                  </option>
+                ))}
+                {!versions.some(version => version.id === project.engine.versionId) && (
+                  <option value={project.engine.versionId}>{project.engine.versionId}</option>
+                )}
+              </select>
+            </label>
+            <button type="button" onClick={() => void saveCopy(false, copyVersion)}>
+              Create version copy
+            </button>
+            <button
+              type="button"
+              onClick={() => void resetFile()}
+              disabled={resetting || project.files[project.activeFile]?.kind !== 'text'}
+            >
+              {resetting ? 'Loading original...' : 'Reset file'}
+            </button>
+            <button type="button" onClick={() => void saveCopy()}>
+              Duplicate project
+            </button>
+            <button type="button" onClick={() => void exportArchive(true)}>
+              Download recovery archive
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm(`Delete the local project "${project.name}"? Export it first if you want to keep a copy.`)) {
+                  void session
+                    .flush()
+                    .then(async saved => {
+                      if (saved) {
+                        await playgroundProjects.remove(project.id, session.getSnapshot().project.revision);
+                        await discardProjectSession(project.id);
+                        props.onBack?.();
+                      }
+                    })
+                    .catch(failure => setOperationError(String(failure)));
+                }
+              }}
+            >
+              Delete project
+            </button>
+          </div>
+        </details>
+      </header>
+      {oldBuild && (
+        <div className={css(styles, 'recovery')}>
+          <p>
+            This project was created with Next build {project.engine.sourceSha.slice(0, 8)}. This site now runs{' '}
+            {siteBuild.sourceSha.slice(0, 8)}. Its source is preserved; review compatibility before running.
+          </p>
+          <button type="button" onClick={() => void saveCopy(true)}>
+            Copy for this build
+          </button>
+        </div>
+      )}
+      {(error ?? operationError) && (
+        <div className={css(styles, 'recovery')} role="alert">
+          <p>{operationError ?? error}</p>
+          {status === 'conflict' ? (
+            <>
+              <button type="button" onClick={() => void saveCopy()}>
+                Save my edits as a copy
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm('Replace this working copy with the version saved by the other tab?')) {
+                    void discardProjectSession(project.id).then(onReload);
+                  }
+                }}
+              >
+                Reload saved version
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => void session.flush()}>
+              Retry save
+            </button>
+          )}
+          <button type="button" onClick={() => void exportArchive(true)}>
+            Download recovery archive
+          </button>
+        </div>
+      )}
+      <div className={css(styles, 'body')} data-explorer={explorerOpen ? 'open' : 'closed'}>
+        {explorerOpen && <ProjectExplorer project={project} onChange={update} onSelect={selectFile} />}
+        <div className={css(styles, 'editor')}>
+          <Editor
+            {...props}
+            onRecoverCurrent={props.onRecoverCurrent ?? (() => void saveCopy(true))}
+            activeExample={example}
+            selectedVersionId={project.engine.versionId}
+            project={project}
+            onProjectChange={update}
+            activeProjectFile={project.activeFile}
+            onActiveProjectFileChange={selectFile}
+            runOnMount={!oldBuild && (props.runOnMount ?? Boolean(props.activeExample))}
+          />
+        </div>
+      </div>
+    </section>
+  );
+};

@@ -19,7 +19,7 @@
             }
         </style>
         <script>
-            (function () {
+            window.__EXO_PROJECT_PREVIEW_READY__ = (async function () {
                 var params = new URLSearchParams(window.location.search);
                 var noCache = encodeURIComponent(params.get('no-cache') || String(Date.now()));
 
@@ -40,6 +40,9 @@
                 var exoExtensionsEntry;
                 var exoRenderingEntry;
                 var exoRendererSdkEntry;
+                var exoJsxEntry;
+                var exoJsxRuntimeEntry;
+                var exoJsxDevRuntimeEntry;
                 var particlesEntry;
                 var audioFxEntry;
                 var tiledEntry;
@@ -57,6 +60,9 @@
                     exoExtensionsEntry = './vendor/exojs/esm/extensions/index.js?no-cache=' + noCache;
                     exoRenderingEntry = './vendor/exojs/esm/rendering.js?no-cache=' + noCache;
                     exoRendererSdkEntry = './vendor/exojs/esm/renderer-sdk.js?no-cache=' + noCache;
+                    exoJsxEntry = './vendor/exojs/esm/jsx/index.js?no-cache=' + noCache;
+                    exoJsxRuntimeEntry = './vendor/exojs/esm/jsx/runtime.js?no-cache=' + noCache;
+                    exoJsxDevRuntimeEntry = './vendor/exojs/esm/jsx/devRuntime.js?no-cache=' + noCache;
                     particlesEntry = './vendor/exojs/esm/particles/index.js?no-cache=' + noCache;
                     audioFxEntry = './vendor/exojs/esm/audio-fx/index.js?no-cache=' + noCache;
                     tiledEntry = './vendor/exojs-tiled/esm/index.js?no-cache=' + noCache;
@@ -76,6 +82,9 @@
                     exoExtensionsEntry = cdnBase + 'exojs@' + safeVersion + '/dist/esm/extensions/index.js';
                     exoRenderingEntry = cdnBase + 'exojs@' + safeVersion + '/dist/esm/rendering.js';
                     exoRendererSdkEntry = cdnBase + 'exojs@' + safeVersion + '/dist/esm/renderer-sdk.js';
+                    exoJsxEntry = cdnBase + 'exojs@' + safeVersion + '/dist/esm/jsx/index.js';
+                    exoJsxRuntimeEntry = cdnBase + 'exojs@' + safeVersion + '/dist/esm/jsx/runtime.js';
+                    exoJsxDevRuntimeEntry = cdnBase + 'exojs@' + safeVersion + '/dist/esm/jsx/devRuntime.js';
                     particlesEntry = cdnBase + 'exojs-particles@' + safeVersion + '/dist/esm/index.js';
                     audioFxEntry = cdnBase + 'exojs-audio-fx@' + safeVersion + '/dist/esm/index.js';
                     tiledEntry = cdnBase + 'exojs-tiled@' + safeVersion + '/dist/esm/index.js';
@@ -104,6 +113,9 @@
                         '@codexo/exojs/extensions': exoExtensionsEntry,
                         '@codexo/exojs/rendering': exoRenderingEntry,
                         '@codexo/exojs/renderer-sdk': exoRendererSdkEntry,
+                        '@codexo/exojs/jsx': exoJsxEntry,
+                        '@codexo/exojs/jsx-runtime': exoJsxRuntimeEntry,
+                        '@codexo/exojs/jsx-dev-runtime': exoJsxDevRuntimeEntry,
                         '@codexo/exojs/particles': subpathEntry('particles', particlesEntry),
                         '@codexo/exojs/audio-fx': subpathEntry('audio-fx', audioFxEntry),
                         '@codexo/exojs/tilemap': subpathEntry('tilemap', tilemapEntry),
@@ -134,14 +146,92 @@
                     },
                 };
                 var modulesKey = params.get('modules-key');
+                var projectKey = params.get('project-key');
                 var moduleUrls = [];
+                var retired = false;
+                var currentScript = document.currentScript;
                 var releaseModules = function () {
+                    retired = true;
                     moduleUrls.forEach(function (url) { URL.revokeObjectURL(url); });
                     moduleUrls = [];
                 };
 
-                if (modulesKey) {
+                if (modulesKey || projectKey) {
                     window.addEventListener('pagehide', releaseModules, { once: true });
+                }
+
+                if (projectKey) {
+                    try {
+                        var projectSnapshot = window.sessionStorage.getItem(projectKey);
+                        window.sessionStorage.removeItem(projectKey);
+                        if (!projectSnapshot) throw new Error('The project run is no longer available. Run the project again.');
+                        var project = JSON.parse(projectSnapshot);
+                        if (!project || project.version !== 1 || !project.modules || !project.assets ||
+                            typeof project.modules !== 'object' || Array.isArray(project.modules) ||
+                            typeof project.assets !== 'object' || Array.isArray(project.assets) ||
+                            !Object.prototype.hasOwnProperty.call(project.modules, project.entryPath)) {
+                            throw new Error('Invalid project run snapshot.');
+                        }
+                        var projectAssets = Object.create(null);
+                        var makeModule = function (source) {
+                            var url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+                            moduleUrls.push(url);
+                            return url;
+                        };
+                        await Promise.all(Object.keys(project.assets).map(async function (path) {
+                            var sourceUrl = project.assets[path];
+                            if (typeof sourceUrl !== 'string' || !sourceUrl.startsWith('blob:')) throw new Error('Invalid asset transfer: ' + path);
+                            var response = await fetch(sourceUrl);
+                            if (!response.ok) throw new Error('Could not load project asset: ' + path);
+                            var asset = await response.blob();
+                            if (retired) return;
+                            var assetUrl = URL.createObjectURL(asset);
+                            moduleUrls.push(assetUrl);
+                            projectAssets[path] = assetUrl;
+                            var urlModule = makeModule('export default ' + JSON.stringify(assetUrl) + ';');
+                            importMap.imports['@playground-assets/' + encodeURIComponent(path) + '?url'] = urlModule;
+                            if (/\.json$/i.test(path)) {
+                                var json = await asset.text();
+                                if (retired) return;
+                                importMap.imports['@playground-assets/' + encodeURIComponent(path)] = makeModule('export default JSON.parse(' + JSON.stringify(json) + ');');
+                            } else if (/\.(?:vert|frag|wgsl|css)$/i.test(path)) {
+                                var text = await asset.text();
+                                if (retired) return;
+                                var assetSource = 'export default ' + JSON.stringify(text) + ';';
+                                if (/\.css$/i.test(path)) {
+                                    assetSource += '\nconst style = document.createElement("style"); style.textContent = ' + JSON.stringify(text) + '; document.head.appendChild(style);';
+                                }
+                                importMap.imports['@playground-assets/' + encodeURIComponent(path)] = makeModule(assetSource);
+                            } else {
+                                importMap.imports['@playground-assets/' + encodeURIComponent(path)] = urlModule;
+                            }
+                        }));
+                        if (retired) return;
+                        if (project.workers) {
+                            if (typeof project.workers !== 'object' || Array.isArray(project.workers)) throw new Error('Invalid project worker modules.');
+                            Object.keys(project.workers).forEach(function (path) {
+                                if (typeof project.workers[path] !== 'string') throw new Error('Invalid project worker source: ' + path);
+                                importMap.imports['@playground-workers/' + encodeURIComponent(path)] = makeModule('export default ' + JSON.stringify(project.workers[path]) + ';');
+                            });
+                        }
+                        Object.keys(project.modules).forEach(function (path) {
+                            if (typeof project.modules[path] !== 'string') throw new Error('Invalid project module: ' + path);
+                            var modulePath = path.replace(/\.[jt]sx?$/, '.js').split('/').map(encodeURIComponent).join('/');
+                            var originalUrl = project.sourceBaseUrl
+                                ? new URL(modulePath, new URL(project.sourceBaseUrl, window.location.href)).href
+                                : new URL('./__project/' + modulePath, window.location.href).href;
+                            var source = 'import.meta.url = ' + JSON.stringify(originalUrl) + ';\n' +
+                                'import.meta.playgroundAssets = ' + JSON.stringify(projectAssets) + ';\n' +
+                                project.modules[path] + '\n//# sourceURL=playground/' + path.split('/').map(encodeURIComponent).join('/') + '\n';
+                            importMap.imports['@playground/' + encodeURIComponent(path)] = makeModule(source);
+                        });
+                    } catch (error) {
+                        releaseModules();
+                        document.documentElement.dataset.previewModulesError = 'Could not load the project preview. ' + error.message;
+                    }
+                }
+
+                if (modulesKey) {
 
                     try {
                         var snapshot = window.sessionStorage.getItem(modulesKey);
@@ -171,7 +261,7 @@
 
                 script.type = 'importmap';
                 script.textContent = JSON.stringify(importMap);
-                document.currentScript.after(script);
+                currentScript.after(script);
             })();
         </script>
         <link rel="icon" type="image/svg+xml" href="favicon.svg" />
@@ -179,7 +269,8 @@
     </head>
     <body>
         <script>
-            (function () {
+            (async function () {
+                await window.__EXO_PROJECT_PREVIEW_READY__;
                 var params = new URLSearchParams(window.location.search);
                 var modulesError = document.documentElement.dataset.previewModulesError;
                 if (modulesError) {

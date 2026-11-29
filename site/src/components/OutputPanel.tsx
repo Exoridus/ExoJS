@@ -9,6 +9,9 @@ export interface OutputPanelProps {
   output: PreviewConsole;
   /** Failures outside the preview - the catalog or the example source failed to load. */
   systemErrors: readonly PreviewErrorEntry[];
+  /** The workspace tool area owns visibility while this view retains its console behavior. */
+  embedded?: boolean;
+  open?: boolean;
 }
 
 type OutputFilter = 'error' | 'warn' | 'info' | 'log';
@@ -51,7 +54,7 @@ const subscribeNever = (): (() => void) => () => undefined;
  * Plain logs never open it; the first uncaught error of a preview run, or a
  * failed source load, does - unless the visitor collapsed it during that run.
  */
-export const OutputPanel = ({ output, systemErrors }: OutputPanelProps): JSX.Element | null => {
+export const OutputPanel = ({ output, systemErrors, embedded = false, open: controlledOpen }: OutputPanelProps): JSX.Element | null => {
   const snapshot = useSyncExternalStore(output.subscribe, output.getSnapshot, output.getSnapshot);
   const storedOpen = useSyncExternalStore(subscribeNever, readStoredOpen, () => false);
   const [openChoice, setOpenChoice] = useState<boolean | null>(null);
@@ -64,7 +67,7 @@ export const OutputPanel = ({ output, systemErrors }: OutputPanelProps): JSX.Ele
 
   const hasFailure = snapshot.exceptions > 0 || systemErrors.length > 0;
   const userOpen = openChoice ?? storedOpen;
-  const open = userOpen || (hasFailure && dismissedGeneration !== snapshot.generation);
+  const open = controlledOpen ?? (userOpen || (hasFailure && dismissedGeneration !== snapshot.generation));
 
   const visible = open ? snapshot.entries.filter(entry => filters.has(FILTER_OF[entry.severity])) : [];
   const errorCount = snapshot.counts.error + systemErrors.length;
@@ -129,27 +132,43 @@ export const OutputPanel = ({ output, systemErrors }: OutputPanelProps): JSX.Ele
   }
 
   return (
-    <section className={css(styles, 'root')} data-open={open ? 'true' : undefined} aria-label="Preview output">
+    <section
+      className={css(styles, 'root')}
+      data-open={open ? 'true' : undefined}
+      data-embedded={embedded ? 'true' : undefined}
+      aria-label="Preview output"
+    >
       <div className={css(styles, 'bar')}>
-        <button type="button" className={css(styles, 'toggle')} aria-expanded={open} aria-controls={listId} onClick={toggle}>
-          <svg className={css(styles, 'chevron')} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-            <path d="M4 2.5 7.5 6 4 9.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span className={css(styles, 'title')}>Output</span>
-          {errorCount > 0 && (
-            <span className={cx(css(styles, 'badge'), css(styles, 'badge--error'))}>
-              {errorCount} error{errorCount === 1 ? '' : 's'}
-            </span>
-          )}
-          {warningCount > 0 && (
-            <span className={cx(css(styles, 'badge'), css(styles, 'badge--warn'))}>
-              {warningCount} warning{warningCount === 1 ? '' : 's'}
-            </span>
-          )}
-          {errorCount === 0 && warningCount === 0 && (
-            <span className={css(styles, 'quiet-count')}>{total === 0 ? 'No messages' : `${total} message${total === 1 ? '' : 's'}`}</span>
-          )}
-        </button>
+        {!embedded && (
+          <button type="button" className={css(styles, 'toggle')} aria-expanded={open} aria-controls={listId} onClick={toggle}>
+            <svg className={css(styles, 'chevron')} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+              <path
+                d="M4 2.5 7.5 6 4 9.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span className={css(styles, 'title')}>Output</span>
+            {errorCount > 0 && (
+              <span className={cx(css(styles, 'badge'), css(styles, 'badge--error'))}>
+                {errorCount} error{errorCount === 1 ? '' : 's'}
+              </span>
+            )}
+            {warningCount > 0 && (
+              <span className={cx(css(styles, 'badge'), css(styles, 'badge--warn'))}>
+                {warningCount} warning{warningCount === 1 ? '' : 's'}
+              </span>
+            )}
+            {errorCount === 0 && warningCount === 0 && (
+              <span className={css(styles, 'quiet-count')}>
+                {total === 0 ? 'No messages' : `${total} message${total === 1 ? '' : 's'}`}
+              </span>
+            )}
+          </button>
+        )}
         {!open && latest && (
           <span className={css(styles, 'latest')} data-severity={latest.severity} title={latest.text}>
             {latest.text}
@@ -228,7 +247,11 @@ const EntryRow = ({ entry }: { entry: OutputEntry }): JSX.Element => (
       <span className={css(styles, 'sr-only')}>{entry.kind === 'exception' ? 'Uncaught error' : SEVERITY_LABEL[entry.severity]}: </span>
     </span>
     <div className={css(styles, 'body')}>
-      {entry.kind === 'exception' && <span className={css(styles, 'kind')}>Uncaught</span>}
+      {/\bAsset(?:Network|Decode|Cache)Error\b/.test(`${entry.text} ${entry.details ?? ''}`) ? (
+        <span className={css(styles, 'kind')}>Asset acquisition</span>
+      ) : (
+        entry.kind === 'exception' && <span className={css(styles, 'kind')}>Runtime exception</span>
+      )}
       <span className={css(styles, 'text')}>{entry.text}</span>
       {entry.count > 1 && (
         <span className={css(styles, 'repeat')} title={`Repeated ${entry.count} times`}>

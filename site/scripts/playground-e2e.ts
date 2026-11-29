@@ -37,14 +37,17 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
+import { strFromU8, unzipSync } from 'fflate';
 import { type Browser, chromium, firefox, type Frame, type Page } from 'playwright';
 import ts from 'typescript';
 
 import { resolveSiteChannel } from '../../scripts/pages/site-channel.ts';
 import { readSiteBuildManifest } from '../../scripts/pages/site-manifest.ts';
 import { exampleSceneOwnershipChecks } from './example-scene-ownership';
+import { runGalleryChecks } from './gallery-e2e';
 import { playgroundDiagnostics } from './playground-diagnostics';
 import { assertPlaygroundSuiteResults, type PlaygroundGroup, runPlaygroundGroups, selectPlaygroundGroups } from './playground-suites';
+import { runWorkspaceChecks } from './workspace-e2e';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const projectRoot = resolve(here, '..');
@@ -255,6 +258,10 @@ const openPlayground = async (
   await page.goto(`${origin}${base}/en/playground/?example=${encodeURIComponent(example)}`, { waitUntil: 'domcontentloaded' });
   await previewFrame(page);
 
+  if (viewport.width >= 1120) {
+    await openExampleList(page);
+  }
+
   return session;
 };
 
@@ -263,6 +270,7 @@ const previewFrame = async (page: Page): Promise<Frame> =>
     async () => page.frames().find(frame => frame !== page.mainFrame() && frame.url().includes('preview.html')) ?? null,
     frame => frame !== null,
     'the preview iframe',
+    60_000,
   ) as Promise<Frame>;
 
 const outputEntries = async (page: Page): Promise<Array<{ severity: string; kind: string; text: string; details: string }>> =>
@@ -275,14 +283,65 @@ const outputEntries = async (page: Page): Promise<Array<{ severity: string; kind
     })),
   );
 
-const outputToggle = (page: Page) => page.locator('[aria-label="Preview output"] button[aria-expanded]');
+const outputToggle = (page: Page) => page.getByRole('region', { name: 'Developer tools', exact: true }).locator('button[aria-expanded]');
 
-const outputOpen = async (page: Page): Promise<boolean> => (await outputToggle(page).getAttribute('aria-expanded')) === 'true';
+const outputOpen = async (page: Page): Promise<boolean> =>
+  (await outputToggle(page).getAttribute('aria-expanded')) === 'true' &&
+  (await page.getByRole('tab', { name: /^Console/ }).getAttribute('aria-selected')) === 'true';
 
 const setOutputOpen = async (page: Page, open: boolean): Promise<void> => {
-  if ((await outputOpen(page)) !== open) {
+  if (open) {
+    await page.getByRole('tab', { name: /^Console/ }).click();
+  } else if ((await outputToggle(page).getAttribute('aria-expanded')) === 'true') {
     await outputToggle(page).click();
   }
+};
+
+const openExampleList = async (page: Page): Promise<void> => {
+  if (!(await page.locator('#playground-navigation').isVisible())) {
+    await page.getByRole('button', { name: /^(Show example list|Examples)$/ }).click();
+  }
+};
+
+const openProjectFile = async (page: Page, path: string): Promise<void> => {
+  const code = page.getByRole('tab', { name: 'Code', exact: true });
+
+  if (await code.isVisible()) {
+    await code.click();
+  }
+
+  const tab = page.getByRole('tablist', { name: 'Project files', exact: true }).locator(`[role="tab"][title="${path}"]`);
+
+  if (await tab.count()) {
+    await tab.click();
+
+    return;
+  }
+
+  const files = page.getByRole('button', { name: 'Files', exact: true });
+  const wasOpen = (await files.getAttribute('aria-expanded')) === 'true';
+
+  if (!wasOpen) {
+    await files.click();
+  }
+
+  await page.getByRole('navigation', { name: 'Project files', exact: true }).getByTitle(path, { exact: true }).click();
+
+  if (!wasOpen) {
+    await files.click();
+  }
+};
+
+const resetProjectFile = async (page: Page): Promise<void> => {
+  const menu = page.getByRole('region', { name: 'Project workspace', exact: true }).locator(':scope > header > details');
+
+  if ((await menu.getAttribute('open')) === null) {
+    await menu.locator('summary').click();
+  }
+
+  await menu.getByRole('button', { name: 'Reset file', exact: true }).click();
+  await menu.getByRole('button', { name: 'Reset file', exact: true }).waitFor();
+  await menu.locator('summary').click();
 };
 
 /** Replaces the editor's source and reloads the preview, the way a visitor runs their own code. */
@@ -325,7 +384,7 @@ const panelLayout = (page: Page) =>
       const { x, y, width, height } = node.getBoundingClientRect();
       return { x, y, width, height };
     };
-    return { preview: bounds('Example preview'), output: bounds('Preview output'), editor: bounds('Source editor') };
+    return { preview: bounds('Example preview'), output: bounds('Developer tools'), editor: bounds('Source editor') };
   })()`);
 
 // --- Console bridge -------------------------------------------------------------
@@ -448,7 +507,10 @@ const consoleChecks = async (browser: Browser, origin: string, base: string): Pr
     assert(rejections.length === 1, `${rejections.length} entries for one rejection`);
     assert(rejections[0]!.kind === 'exception', `the rejection was recorded as ${rejections[0]!.kind}`);
 
-    const badge = await page.locator('[aria-label="Preview output"] [class*="badge--error"]').textContent();
+    const badge = await page
+      .getByRole('tab', { name: /^Console/ })
+      .getByLabel(/^\d+ errors?$/)
+      .getAttribute('aria-label');
 
     assert(badge?.startsWith('2 errors'), `error badge reads ${badge}`);
   });
@@ -457,7 +519,11 @@ const consoleChecks = async (browser: Browser, origin: string, base: string): Pr
     await outputToggle(page).click();
     assert(!(await outputOpen(page)), 'the panel did not collapse');
     await waitFor(
-      () => page.locator('[aria-label="Preview output"] [class*="badge--error"]').textContent(),
+      () =>
+        page
+          .getByRole('tab', { name: /^Console/ })
+          .getByLabel(/^\d+ errors?$/)
+          .getAttribute('aria-label'),
       text => text?.startsWith('3 errors') ?? false,
       'the second rejection',
     );
@@ -607,7 +673,7 @@ const consoleChecks = async (browser: Browser, origin: string, base: string): Pr
     await runSource(phone.page, "console.log('phone output');");
     await outputToggle(phone.page).waitFor({ state: 'visible' });
     const preview = await box(phone.page, 'section[aria-label="Example preview"]');
-    const output = await box(phone.page, '[aria-label="Preview output"]');
+    const output = await box(phone.page, '[aria-label="Developer tools"][class]');
     const scrollWidth = await phone.page.evaluate('document.documentElement.scrollWidth');
 
     assert(output.y >= preview.y + preview.height - 1, 'the panel overlaps the preview');
@@ -2317,18 +2383,21 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
 
     try {
       await page.goto(`${origin}${base}/en/playground/`, { waitUntil: 'domcontentloaded' });
-      await page.getByRole('heading', { name: 'Drag and Throw Physics', exact: true }).waitFor();
+      await page.locator('[data-playground-gallery]').waitFor();
+      await page.locator('[data-gallery-example]').first().waitFor();
+      assert((await page.locator('iframe').count()) === 0, 'The gallery does not start example runtimes');
       const header = await page.locator('[data-app-header]').boundingBox();
       assert(header?.y === 0, 'the site header has space above it');
-      assert((await page.locator('[data-layout]').getAttribute('data-layout')) === 'stacked', 'fresh entry did not retain stacked layout');
       const paths = await page
-        .locator('#playground-navigation nav a')
-        .evaluateAll(links => links.map(link => new URL((link as HTMLAnchorElement).href).hash.split('/').slice(2).join('/')));
+        .locator('[data-gallery-example]')
+        .evaluateAll(cards => cards.slice(0, 4).map(card => card.getAttribute('data-gallery-example')!.replace(/\.js$/, '')));
       assert(
         paths.join('|') ===
           'physics/sprite-follows-body|tweens-animation/tween-basics|filters/custom-fragment-shader|showcase/boss-intro-cinematic',
         `unexpected highlight order: ${paths.join(', ')}`,
       );
+      await page.locator('[data-gallery-example="physics/sprite-follows-body.js"] a').click();
+      await previewFrame(page);
       await page.getByRole('button', { name: 'View code', exact: true }).click();
       assert((await page.locator('[data-layout]').getAttribute('data-layout')) === 'split', 'View code did not reveal the workspace');
       assert(await page.locator('#playground-code').isVisible(), 'source is not visible');
@@ -2336,6 +2405,7 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
       await page.getByRole('heading', { name: 'Tweens and Easing', exact: true }).waitFor();
       await page.goBack();
       await page.getByRole('heading', { name: 'Drag and Throw Physics', exact: true }).waitFor();
+      await openExampleList(page);
       await page.locator('#playground-navigation').getByRole('button', { name: 'All examples', exact: true }).click();
       assert(
         await page
@@ -2366,6 +2436,7 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
 
       try {
         await page.goto(`${origin}${base}/en/playground/`, { waitUntil: 'domcontentloaded' });
+        await page.locator('[data-gallery-example="physics/sprite-follows-body.js"] a').click();
         await page.getByRole('heading', { name: 'Drag and Throw Physics', exact: true }).waitFor();
         const frame = await previewFrame(page);
         await frame.waitForFunction(
@@ -2392,7 +2463,7 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
     }
   });
 
-  await check('experience: mobile tabs and file menu provide complete keyboard navigation', async () => {
+  await check('experience: mobile view and source tabs provide complete keyboard navigation', async () => {
     const { page } = await openPlayground(browser, origin, base, 'getting-started/hello-world', { width: 390, height: 844 });
 
     try {
@@ -2408,22 +2479,30 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
       assert((await demo.getAttribute('aria-selected')) === 'true', 'Home did not select Demo');
       await page.keyboard.press('End');
       assert((await code.getAttribute('aria-selected')) === 'true', 'End did not select Code');
-      const trigger = page.getByRole('button', { name: 'File options', exact: true });
-      await trigger.click();
-      const menu = page.getByRole('menu', { name: 'File options', exact: true });
-      await waitFor(() => menu.evaluate(node => node.contains(document.activeElement)), Boolean, 'initial file menu focus');
-      await page.keyboard.press('End');
-      assert(
-        await menu.getByRole('menuitem', { name: 'Import main file', exact: true }).evaluate(node => node === document.activeElement),
-        'End did not focus last menu action',
-      );
+      await openProjectFile(page, 'shared/runtime.ts');
+      const tabs = page.getByRole('tablist', { name: 'Project files', exact: true });
+      const helper = tabs.getByRole('tab', { name: 'runtime.ts', exact: true });
+      const entry = tabs.getByRole('tab', { name: /hello-world\.ts.*Entry/ });
+      await helper.focus();
       await page.keyboard.press('Home');
       assert(
-        await menu.getByRole('menuitem', { name: 'Copy', exact: true }).evaluate(node => node === document.activeElement),
-        'Home did not focus first menu action',
+        (await entry.getAttribute('aria-selected')) === 'true' && (await entry.evaluate(node => node === document.activeElement)),
+        'Home did not select and focus the entry tab',
       );
-      await page.keyboard.press('Escape');
-      assert(await trigger.evaluate(node => node === document.activeElement), 'file menu Escape lost focus');
+      await page.keyboard.press('End');
+      assert(
+        (await helper.getAttribute('aria-selected')) === 'true' && (await helper.evaluate(node => node === document.activeElement)),
+        'End did not select and focus the helper tab',
+      );
+      await page.keyboard.press('ArrowRight');
+      assert((await entry.getAttribute('aria-selected')) === 'true', 'ArrowRight did not wrap to the entry tab');
+      await page.keyboard.press('ArrowLeft');
+      assert((await helper.getAttribute('aria-selected')) === 'true', 'ArrowLeft did not wrap to the helper tab');
+      await page.getByRole('button', { name: 'Copy', exact: true }).focus();
+      assert(
+        await page.getByRole('button', { name: 'Copy', exact: true }).evaluate(node => node === document.activeElement),
+        'The visible file actions are keyboard focusable',
+      );
     } catch (error) {
       await reportFailure(page, error);
 
@@ -2504,7 +2583,7 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
 
       await runSource(
         page,
-        `import { startExample } from './examples/shared/runtime.js';
+        `import { startExample } from '../shared/runtime.js';
         document.body.dataset.entryUrl = import.meta.url;
         document.body.dataset.relativeImport = typeof startExample;
         await new Promise(resolve => { (globalThis as any).finishRun = resolve; });
@@ -2513,16 +2592,23 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
       const awaiting = await previewFrame(page);
       await awaiting.waitForFunction("typeof globalThis.finishRun === 'function'");
       assert((await page.locator('[data-run-status]').getAttribute('data-run-status')) === 'running', 'pending await completed early');
-      assert((await awaiting.locator('body').getAttribute('data-entry-url')) === awaiting.url(), 'inline import.meta.url changed');
+      assert(
+        (await awaiting.locator('body').getAttribute('data-entry-url')) === `${origin}${base}/examples/getting-started/hello-world.js`,
+        'The project module retains its original resource URL',
+      );
       assert((await awaiting.locator('body').getAttribute('data-relative-import')) === 'function', 'relative import failed');
       await awaiting.evaluate('globalThis.finishRun()');
       await page.locator('[data-run-status="updated"]').waitFor();
       assert((await awaiting.locator('body').getAttribute('data-after-await')) === 'complete', 'completion preceded the final statement');
 
-      for (const source of ["await Promise.reject(new Error('EXPERIENCE_AWAIT_REJECTION'));", "import './missing-experience-module.js';"]) {
-        await runSource(page, source);
-        await page.locator('[data-run-status="error"]').waitFor();
-      }
+      await runSource(page, "await Promise.reject(new Error('EXPERIENCE_AWAIT_REJECTION'));");
+      await page.locator('[data-run-status="error"]').waitFor();
+      const lastPreview = (await previewFrame(page)).url();
+      await page.evaluate('window.monaco.editor.getEditors()[0].getModel().setValue("import \'./missing-experience-module.js\';")');
+      await page.getByRole('button', { name: 'Run', exact: true }).click();
+      await page.locator('[data-run-status="error"]').waitFor();
+      await page.getByRole('alert').filter({ hasText: 'Cannot find project file ./missing-experience-module.js' }).waitFor();
+      assert((await previewFrame(page)).url() === lastPreview, 'An unresolved project import retains the preceding preview');
 
       await runSource(page, 'await new Promise(() => {});');
       await page.locator('[data-run-status="running"]').waitFor();
@@ -3037,7 +3123,7 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
           assert(bounds && bounds.y >= 0 && bounds.y + bounds.height <= fixture.height, 'Code action is outside the initial viewport');
         }
 
-        await page.getByRole('group', { name: 'Example files' }).getByRole('button', { name: 'runtime.ts Editable' }).click();
+        await openProjectFile(page, 'shared/runtime.ts');
         await page.waitForFunction("window.monaco.editor.getEditors()[0].getModel().uri.path.endsWith('/shared/runtime.ts')");
         await page.locator('.monaco-editor [role="textbox"]').focus();
         await page.keyboard.press(endOfDocumentKey);
@@ -3127,18 +3213,21 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
 
       try {
         await page.goto(`${origin}${base}/en/playground/?example=getting-started/hello-world`, { waitUntil: 'domcontentloaded' });
-        await page.getByText('Failed to load example source', { exact: true }).first().waitFor();
-        const feedback = page.locator('[data-run-status]');
-        await page.getByText('Example source could not be loaded.', { exact: true }).waitFor();
-        assert((await feedback.getAttribute('data-run-status')) === 'error', 'settled source failure still claims an active run');
+        await page.getByRole('heading', { name: 'Project unavailable', exact: true }).waitFor();
+        assert((await page.locator('iframe').count()) === 0, 'A failed source load cannot leave an active preview');
         failSource = false;
-        await page.getByRole('link', { name: /^Next experiment Drag and Throw Physics/ }).click();
+        await page.getByRole('button', { name: 'Retry', exact: true }).click();
         await (await previewFrame(page)).locator('canvas').waitFor({ state: 'visible' });
-        await page.goBack();
         await page.getByRole('heading', { name: 'First Animated Sprite', exact: true }).waitFor();
-        await page.getByText('Ready to play', { exact: true }).waitFor();
-        assert((await feedback.getAttribute('data-run-status')) === 'idle', 'source recovery retained derived failure status');
-        assert(!(await feedback.textContent())?.includes('could not be loaded'), 'source recovery retained its failure message');
+        await page.locator('[data-run-status="updated"]').waitFor();
+        assert(
+          (await page.getByRole('heading', { name: 'Project unavailable', exact: true }).count()) === 0,
+          'Source recovery clears the failure surface',
+        );
+        assert(
+          !(await page.locator('[data-run-status]').textContent())?.includes('could not be loaded'),
+          'Source recovery clears its failure message',
+        );
       } catch (error) {
         await reportFailure(page, error);
 
@@ -3177,7 +3266,7 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
               .getByRole('link', { name: new RegExp(`^${title}`) })
               .click();
             await waitFor(
-              () => header.locator('h1').textContent(),
+              () => page.getByRole('textbox', { name: 'Project name', exact: true }).inputValue(),
               value => value === title,
               'selected example title',
             );
@@ -3241,8 +3330,7 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
             'navigation styles stretched the mobile actions',
           );
           await page.getByRole('tab', { name: 'Code', exact: true }).click();
-          await page.getByRole('button', { name: 'File options', exact: true }).click();
-          await page.getByRole('menuitem', { name: 'Copy', exact: true }).waitFor();
+          await page.getByRole('button', { name: 'Copy', exact: true }).waitFor();
         }
 
         assert(!(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), 'header overflows the viewport');
@@ -3347,7 +3435,7 @@ const nativeControlChecks = async (browser: Browser, origin: string, base: strin
       watchPage(page);
 
       try {
-        await page.route('**/examples/shared/runtime.js*', async route => {
+        await page.route('**/examples/shared/runtime.ts*', async route => {
           const response = await route.fetch();
           const source = await response.text();
           const hook = 'scene.track({ destroy: dispose });';
@@ -3415,9 +3503,8 @@ const fileTabChecks = async (browser: Browser, origin: string, base: string): Pr
       diagnostics = watchPage(page);
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('await startExample')");
       await diagnostics.observeEditor();
-      const tabs = page.getByRole('group', { name: 'Example files' });
-      const entry = tabs.locator('button').first();
-      const helper = tabs.getByRole('button', { name: 'runtime.ts Editable' });
+      const tabs = page.getByRole('tablist', { name: 'Project files' });
+      const entry = tabs.getByRole('tab', { name: /hello-world\.ts.*Entry/ });
       await page.locator('.monaco-editor').scrollIntoViewIfNeeded();
       await page.locator('.monaco-editor .overflow-guard').click({ position: { x: 350, y: 110 } });
       await page.keyboard.press(endOfDocumentKey);
@@ -3429,7 +3516,7 @@ const fileTabChecks = async (browser: Browser, origin: string, base: string): Pr
         return {source:e.getValue(),position:e.getPosition(),scroll:e.getScrollTop(),uri:e.getModel().uri.toString()};
       })()`);
       assert(before.source.includes('__fileTabRun'), 'The entry accepts keyboard edits');
-      await helper.click();
+      await openProjectFile(page, 'shared/runtime.ts');
       await page.waitForFunction("window.monaco.editor.getEditors()[0].getModel().uri.path.endsWith('/shared/runtime.ts')");
       assert(
         !(await page.evaluate('window.monaco.editor.getEditors()[0].getOption(window.monaco.editor.EditorOption.readOnly)')),
@@ -3471,9 +3558,8 @@ const fileTabChecks = async (browser: Browser, origin: string, base: string): Pr
       await page.keyboard.press(endOfDocumentKey);
       await page.keyboard.type('\n(window as any).__fileTabRun = "changed";');
       diagnostics.mark('entry-changed');
-      await page.getByRole('button', { name: 'File options', exact: true }).click();
-      await page.getByRole('menuitem', { name: 'Open compiled JavaScript', exact: true }).click();
-      await page.waitForFunction("window.monaco.editor.getEditors()[0].getModel().uri.path.endsWith('/hello-world.js')");
+      await page.getByRole('button', { name: 'JavaScript', exact: true }).click();
+      await page.waitForFunction("window.monaco.editor.getEditors()[0].getModel().uri.query === 'compiled-output'");
       diagnostics.mark('compiled-selected');
       assert(await page.getByRole('button', { name: 'Run', exact: true }).isEnabled(), 'Run stays available on compiled output');
       await page.getByRole('button', { name: 'Run', exact: true }).click();
@@ -3488,17 +3574,23 @@ const fileTabChecks = async (browser: Browser, origin: string, base: string): Pr
         (await page.evaluate<string>('window.monaco.editor.getEditors()[0].getValue()')).includes('"changed"'),
         'Opening compiled output preserves unrun edits',
       );
-      await helper.click();
-      await page.getByRole('button', { name: 'Reset', exact: true }).click();
+      await openProjectFile(page, 'shared/runtime.ts');
+      await resetProjectFile(page);
       assert(
         !(await page.evaluate<string>('window.monaco.editor.getEditors()[0].getValue()')).includes('__helperRun'),
         'Reset restores helper source',
       );
       await entry.click();
       assert(
-        !(await page.evaluate<string>('window.monaco.editor.getEditors()[0].getValue()')).includes('__fileTabRun'),
-        'Reset targets the entry',
+        (await page.evaluate<string>('window.monaco.editor.getEditors()[0].getValue()')).includes('__fileTabRun'),
+        'Resetting the helper preserves the edited entry',
       );
+      await resetProjectFile(page);
+      assert(
+        !(await page.evaluate<string>('window.monaco.editor.getEditors()[0].getValue()')).includes('__fileTabRun'),
+        'Resetting the entry restores its original source',
+      );
+      await page.getByRole('button', { name: 'Run', exact: true }).click();
       await page.waitForFunction(
         "document.querySelector('iframe')?.contentDocument?.querySelector('canvas') && !('__helperRun' in document.querySelector('iframe').contentWindow)",
       );
@@ -3526,16 +3618,18 @@ const fileTabChecks = async (browser: Browser, origin: string, base: string): Pr
     const { page, pageErrors } = await openPlayground(browser, origin, base, 'getting-started/hello-world');
 
     try {
-      await page.route('**/examples/shared/runtime.ts', route =>
-        route.fulfill({ contentType: 'text/plain', body: "export const broken: number = 'bad';" }),
-      );
-      await page.getByRole('group', { name: 'Example files' }).getByRole('button', { name: 'runtime.ts Editable' }).click();
-      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel()?.uri.path.endsWith('/shared/runtime.ts')");
-      await page.getByRole('button', { name: 'Jump to line 1', exact: true }).first().click({ timeout: 45000 });
-      assert(
-        await page.evaluate("window.monaco.editor.getEditors()[0].getModel().uri.path.endsWith('/shared/runtime.ts')"),
-        'The diagnostic belongs to the visible helper',
-      );
+      await page.evaluate(`(() => {
+        const helper=window.monaco.editor.getModels().find(model=>model.uri.path.endsWith('/shared/runtime.ts'));
+        helper.setValue(helper.getValue()+"\\nexport const broken: number = 'bad';");
+      })()`);
+      await page.getByRole('tab', { name: /^Problems/ }).click();
+      await page
+        .getByRole('region', { name: 'Developer tools', exact: true })
+        .getByRole('button')
+        .filter({ hasText: 'shared/runtime.ts:' })
+        .first()
+        .click({ timeout: 45000 });
+      await page.waitForFunction("window.monaco.editor.getEditors()[0].getModel().uri.path.endsWith('/shared/runtime.ts')");
       assert(pageErrors.length === 0, pageErrors.join('\n'));
     } catch (error) {
       await reportFailure(page, error);
@@ -3550,6 +3644,7 @@ const fileTabChecks = async (browser: Browser, origin: string, base: string): Pr
     const { page, pageErrors } = await openPlayground(browser, origin, base, 'getting-started/hello-world');
 
     try {
+      await page.getByRole('tab', { name: /^Assets/ }).click();
       await page.locator('[data-used-assets] summary').click({ timeout: 45000 });
       const source = await page.evaluate<string>(`(() => {
         const model=window.monaco.editor.getEditors()[0].getModel();
@@ -3648,7 +3743,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
       );
       assert(await page.evaluate('window.monaco.editor.getEditors()[0].hasTextFocus()'), 'Entry keeps Monaco text focus');
       await captureReliability(page, 'typed-entry');
-      await page.getByRole('group', { name: 'Example files' }).getByRole('button', { name: 'runtime.ts Editable' }).click();
+      await openProjectFile(page, 'shared/runtime.ts');
       await page.waitForFunction("window.monaco.editor.getEditors()[0].getModel().uri.path.endsWith('/shared/runtime.ts')");
       await typeEditorText(page, text);
       assert(
@@ -3681,15 +3776,17 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
     }
   });
 
-  await check('reliability: entry and helper drafts survive Run, history, reload, export and Reset', async () => {
+  await check('reliability: entry and helper edits survive Run, history, reload, export and per-file Reset', async () => {
     const { page } = await openPlayground(browser, origin, base, 'getting-started/hello-world');
     page.on('dialog', dialog => void dialog.accept());
+    const entryPath = 'getting-started/hello-world.ts';
+    const restored =
+      "window.monaco?.editor.getModels().some(model=>model.uri.path.endsWith('/getting-started/hello-world.ts') && model.getValue().includes('__draftEntry'))";
 
     try {
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('await startExample')");
       await typeEditorText(page, '\n// draft entry\n(window as any).__draftEntry = "kept";');
-      await page.getByRole('group', { name: 'Example files' }).getByRole('button', { name: 'runtime.ts Editable' }).click();
-      await page.waitForFunction("window.monaco.editor.getEditors()[0].getModel().uri.path.endsWith('/shared/runtime.ts')");
+      await openProjectFile(page, 'shared/runtime.ts');
       await typeEditorText(page, '\n// draft helper\n(window as any).__draftHelper = "kept";');
       await page.getByRole('button', { name: 'Run', exact: true }).click();
       await page.waitForFunction(
@@ -3698,34 +3795,41 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
       await page.locator('#playground-navigation a[href="#/current/scene-graph/nested-transforms"]').click();
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('nested-transforms')");
       await page.goBack();
-      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('__draftEntry')");
+      await page.waitForFunction(restored);
       await page.goForward();
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('nested-transforms')");
       await page.goBack();
-      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('__draftEntry')");
+      await page.waitForFunction(restored);
       await page.reload();
-      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('__draftEntry')");
-      assert((await page.locator('[data-draft-status]').textContent())?.includes('restored'), 'Reload reports a restored draft');
-      await captureReliability(page, 'draft-restored');
-      await page.getByRole('group', { name: 'Example files' }).getByRole('button', { name: 'runtime.ts Editable' }).click();
-      await page.waitForFunction("window.monaco.editor.getEditors()[0].getValue().includes('__draftHelper')");
-      const helper = await page.evaluate<string>('window.monaco.editor.getEditors()[0].getValue()');
-      await page.getByRole('button', { name: 'File options', exact: true }).click();
-      const downloadPromise = page.waitForEvent('download');
-      await page.getByRole('menuitem', { name: 'Export this file', exact: true }).click();
-      const download = await downloadPromise;
-      assert((await readFile((await download.path())!, 'utf8')) === helper, 'Export contains the selected edited helper');
-      await page.getByRole('button', { name: 'Reset', exact: true }).click();
+      await page.waitForFunction(restored);
+      await page.locator('[data-project-id] > header [data-status="saved"]').waitFor();
       assert(
-        !(await page.evaluate<string>('window.monaco.editor.getEditors()[0].getValue()')).includes('__draftHelper'),
-        'Reset restores helper source',
+        await page.evaluate("window.monaco.editor.getEditors()[0].getModel().uri.path.endsWith('/shared/runtime.ts')"),
+        'Reload restores the selected helper',
       );
+      await captureReliability(page, 'project-restored');
+      const helper = await page.evaluate<string>('window.monaco.editor.getEditors()[0].getValue()');
+      assert(helper.includes('__draftHelper'), 'Reload restores the edited helper');
+      const downloadPromise = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Export project', exact: true }).click();
+      const download = await downloadPromise;
+      const exported = unzipSync(new Uint8Array(await readFile((await download.path())!)));
+      assert(strFromU8(exported['shared/runtime.ts']) === helper, 'Export preserves the selected edited helper');
+      assert(strFromU8(exported[entryPath]).includes('__draftEntry'), 'Export preserves the unopened edited entry');
+      await resetProjectFile(page);
+      await page.waitForFunction("!window.monaco.editor.getEditors()[0].getValue().includes('__draftHelper')");
+      assert(await page.evaluate(restored), 'Resetting one file leaves edits in other files intact');
+      await openProjectFile(page, entryPath);
+      await resetProjectFile(page);
+      await page.waitForFunction("!window.monaco.editor.getEditors()[0].getValue().includes('__draftEntry')");
+      await page.locator('[data-project-id] > header [data-status="saved"]').waitFor();
       await page.reload();
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('await startExample')");
       assert(
         !(await page.evaluate<string>('window.monaco.editor.getEditors()[0].getValue()')).includes('__draftEntry'),
-        'Reset clears the stored entry draft',
+        'The explicit entry Reset is persisted',
       );
+      await previewFrame(page);
       assert((await page.locator('iframe').count()) === 1, 'Recovery retains one preview iframe');
     } catch (error) {
       await reportFailure(page, error);
@@ -3740,9 +3844,9 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
     await check(`reliability: source ${failure} is a transport error with retry`, async () => {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       watchPage(page);
-      let broken = failure !== 404;
+      let broken = true;
       let requests = 0;
-      await page.route(/\/examples\/getting-started\/hello-world\.(?:ts|js)(?:\?.*)?$/, async route => {
+      await page.route(/\/examples\/getting-started\/hello-world\.ts(?:\?.*)?$/, async route => {
         requests++;
 
         if (broken) {
@@ -3758,15 +3862,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
 
       try {
         await page.goto(`${origin}${base}/en/playground/?version=current&example=getting-started/hello-world`);
-
-        if (failure === 404) {
-          await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('await startExample')");
-          await typeEditorText(page, '\n// draft survives source recovery');
-          broken = true;
-          await page.reload();
-        }
-
-        await page.getByRole('button', { name: 'Retry source', exact: true }).waitFor();
+        await page.getByRole('heading', { name: 'Project unavailable', exact: true }).waitFor();
         await captureReliability(page, `source-${failure}`);
         assert((await page.locator('iframe').count()) === 0, 'A transport failure is not executed');
         assert(
@@ -3774,16 +3870,11 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
           'An error body never reaches Monaco',
         );
         broken = false;
-        await page.getByRole('button', { name: 'Retry source', exact: true }).click();
+        await page.getByRole('button', { name: 'Retry', exact: true }).click();
         await page.waitForFunction("document.querySelector('iframe')?.contentDocument?.querySelector('canvas')");
-        assert(requests === (failure === 404 ? 6 : 4), `Each TS/JS source loads once per attempt, got ${requests}`);
-
-        if (failure === 404) {
-          await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('draft survives source recovery')");
-        }
-
+        assert(requests === 2, `The authoritative TS source loads once per attempt, got ${requests}`);
         assert(
-          (await page.getByRole('button', { name: 'Retry source', exact: true }).count()) === 0,
+          (await page.getByRole('heading', { name: 'Project unavailable', exact: true }).count()) === 0,
           'Successful retry clears transport error',
         );
       } catch (error) {
@@ -3795,6 +3886,33 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
       }
     });
   }
+
+  await check('reliability: saved source survives an unavailable original example file', async () => {
+    const { page } = await openPlayground(browser, origin, base, 'getting-started/hello-world');
+
+    try {
+      await typeEditorText(page, '\n// preserved without the original source server');
+      await page.locator('[data-project-id] > header [data-status="saved"]').waitFor();
+      let sourceRequests = 0;
+      await page.route(/\/examples\/getting-started\/hello-world\.(?:ts|js)(?:\?.*)?$/, route => {
+        sourceRequests++;
+
+        return route.fulfill({ status: 404, contentType: 'text/html', body: '<h1>ORIGINAL_SOURCE_UNAVAILABLE</h1>' });
+      });
+      await page.reload();
+      await page.waitForFunction(
+        "window.monaco?.editor.getEditors()[0]?.getValue().includes('preserved without the original source server')",
+      );
+      await previewFrame(page);
+      assert(sourceRequests === 0, 'The complete saved project does not refetch original source files');
+      assert(
+        (await page.getByRole('heading', { name: 'Project unavailable', exact: true }).count()) === 0,
+        'Saved files remain editable and runnable',
+      );
+    } finally {
+      await page.context().close();
+    }
+  });
 
   await check('reliability: current starts while the registry is stalled and its timeout can retry', async () => {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -3941,43 +4059,40 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
     }
   });
 
-  await check('reliability: storage denial keeps the newest draft across navigation', async () => {
+  await check('reliability: storage denial keeps the newest working copy across navigation', async () => {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     watchPage(page);
     await page.addInitScript(() => {
-      const setItem = Storage.prototype.setItem;
+      const put = IDBObjectStore.prototype.put;
 
-      Storage.prototype.setItem = function (key, value): void {
-        if (key.includes('playground-drafts')) {
+      IDBObjectStore.prototype.put = function (...args): IDBRequest<IDBValidKey> {
+        if (this.name === 'projects') {
           throw new DOMException('Quota exceeded', 'QuotaExceededError');
         }
 
-        setItem.call(this, key, value);
+        return Reflect.apply(put, this, args);
       };
     });
 
     try {
       await page.goto(`${origin}${base}/en/playground/?version=current&example=getting-started/hello-world`);
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('await startExample')");
-      await typeEditorText(page, '\n// memory-only draft');
-      await page.waitForFunction("document.querySelector('[data-draft-status]')?.textContent?.includes('page only')");
-      assert(
-        (await page.locator('[data-draft-status]').textContent())?.includes('page only'),
-        'Storage failure reports limited durability',
-      );
+      await typeEditorText(page, '\n// memory-only working copy');
+      await page.locator('[data-project-id] > header [data-status="unsaved"]').waitFor();
+      await page
+        .getByRole('alert')
+        .filter({ hasText: 'Browser storage is full' })
+        .getByRole('button', { name: 'Download recovery archive', exact: true })
+        .waitFor({ state: 'visible' });
+      await openExampleList(page);
       await page.locator('#playground-navigation a[href="#/current/scene-graph/nested-transforms"]').click();
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('nested-transforms')");
-      await page.waitForFunction("document.querySelector('[data-draft-status]')?.textContent?.includes('Other drafts')");
-      assert(
-        (await page.locator('[data-draft-status]').textContent())?.includes('Other drafts'),
-        'A different example retains the warning for memory-only edits',
-      );
       await page.goBack();
-      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('memory-only draft')");
-      await page.waitForFunction("document.querySelector('[data-draft-status]')?.textContent?.includes('In-page draft restored')");
+      await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('memory-only working copy')");
+      await page.locator('[data-project-id] > header [data-status="unsaved"]').waitFor();
       assert(
-        (await page.locator('[data-draft-status]').textContent())?.includes('In-page draft restored'),
-        'Restored memory draft does not claim session persistence',
+        (await page.locator('[data-project-id] > header').textContent())?.includes('Not saved'),
+        'Retained edits never claim durable persistence',
       );
     } catch (error) {
       await reportFailure(page, error);
@@ -4006,8 +4121,8 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
       await page.locator('#playground-navigation a[href="#/current/getting-started/hello-world"]').click();
       await waitFor(
         async () => delayed,
-        count => count === 2,
-        'both delayed source requests',
+        count => count === 1,
+        'the delayed authoritative source request',
       );
       await page.locator('#playground-navigation a[href="#/current/scene-graph/nested-transforms"]').click();
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('nested-transforms')");
@@ -4020,6 +4135,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
         await page.evaluate("window.monaco.editor.getEditors()[0].getModel().uri.path.includes('nested-transforms')"),
         'Late source leaves the current model unchanged',
       );
+      await previewFrame(page);
       assert((await page.locator('iframe').count()) === 1, 'Only the current preview remains active');
     } catch (error) {
       await reportFailure(page, error);
@@ -4203,7 +4319,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
         }),
       );
       await page.goto(`${origin}${base}/en/playground/?version=0.19.0&example=getting-started/hello-world`);
-      await page.getByRole('button', { name: 'Retry source', exact: true }).waitFor();
+      await page.getByRole('button', { name: 'Retry', exact: true }).waitFor();
       assert(page.url().includes('0.19.0'), 'Historical failure retains the requested version');
       await page.getByRole('button', { name: 'Open current Playground', exact: true }).last().click();
       await page.waitForFunction("document.querySelector('iframe')?.contentDocument?.querySelector('canvas')");
@@ -4220,6 +4336,20 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
 
 /** The editor's go-to-end-of-document chord: macOS has no Control+End binding in the editor. */
 const endOfDocumentKey = process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End';
+
+const galleryChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('gallery discovery, keyboard navigation, motion and responsive cards', async () => {
+    const report = await runGalleryChecks(browser, `${origin}${base}/`, options.shots);
+    console.log(`[e2e] Gallery: ${report.checks.join('; ')}`);
+  });
+};
+
+const workspaceChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
+  await check('workspace durable files, native TSX, diagnostics, assets and responsive editor', async () => {
+    const report = await runWorkspaceChecks(browser, `${origin}${base}/`, options.shots);
+    console.log(`[e2e] Workspace: ${report.checks.join('; ')}`);
+  });
+};
 
 const main = async (): Promise<void> => {
   const build = options.origin ? resolveSiteChannel(process.env) : readSiteBuildManifest(distDir);
@@ -4238,6 +4368,8 @@ const main = async (): Promise<void> => {
 
   try {
     const groups: Record<PlaygroundGroup, () => Promise<void>> = {
+      gallery: () => galleryChecks(browser, origin, base),
+      workspace: () => workspaceChecks(browser, origin, base),
       'file-tabs': () => fileTabChecks(browser, origin, base),
       reliability: () => reliabilityChecks(browser, origin, base),
       header: () => headerChecks(browser, origin, base),

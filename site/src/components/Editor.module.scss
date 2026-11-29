@@ -31,6 +31,39 @@
   gap: var(--s-3);
 }
 
+.root[data-project-workspace='true'] .example-heading .code-link {
+  margin-right: auto;
+}
+
+.preview-empty {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 280px;
+  padding: var(--s-5);
+  box-sizing: border-box;
+  color: var(--fg);
+  background: var(--bg-panel);
+  text-align: center;
+}
+
+.preview-empty p {
+  max-width: 42ch;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  line-height: 1.6;
+}
+
+.preview-empty button {
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--accent-line);
+  border-radius: var(--r-2);
+  background: var(--accent-soft);
+  color: var(--fg);
+  font: inherit;
+  cursor: pointer;
+}
+
 .example-context {
   display: flex;
   align-items: center;

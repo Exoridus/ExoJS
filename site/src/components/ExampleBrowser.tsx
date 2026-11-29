@@ -28,19 +28,28 @@ import {
   type VersionInfo,
 } from '../lib/versions';
 import { BottomSheet } from './BottomSheet';
-import { Editor } from './Editor';
 import styles from './ExampleBrowser.module.scss';
 import { Navigation } from './Navigation';
 import { SidebarToggle } from './PlaygroundButtons';
+import { ProjectWorkspace } from './ProjectWorkspace';
 import { css, cx } from './react-utils';
 import { ToastStack } from './ToastStack';
 
 export interface ExampleBrowserProps {
   baseUrl: string;
   locale?: 'en' | 'de';
+  onBackToGallery?(): void;
+  onOpenProject?(id: string): void;
+  onExampleOpened?(path: string, version: string): void;
 }
 
-export const ExampleBrowser = ({ baseUrl, locale = 'en' }: ExampleBrowserProps): JSX.Element => {
+export const ExampleBrowser = ({
+  baseUrl,
+  locale = 'en',
+  onBackToGallery,
+  onOpenProject,
+  onExampleOpened,
+}: ExampleBrowserProps): JSX.Element => {
   const [examples, setExamples] = useState<ExamplesMap>(() => new Map());
   const [activeExample, setActiveExample] = useState<Example | null>(null);
   const [selectedVersion, setSelectedVersion] = useState<VersionInfo | null>(null);
@@ -49,7 +58,7 @@ export const ExampleBrowser = ({ baseUrl, locale = 'en' }: ExampleBrowserProps):
   const [selectionError, setSelectionError] = useState<string | null>(null);
   const [versionLoadError, setVersionLoadError] = useState<string | null>(null);
   const [searchRequest, setSearchRequest] = useState(0);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(!onBackToGallery);
   const [isCompactMobile, setIsCompactMobile] = useState(false);
   const [isDesktop, setIsDesktop] = useState(true);
   const [examplesSheetOpen, setExamplesSheetOpen] = useState(false);
@@ -81,7 +90,11 @@ export const ExampleBrowser = ({ baseUrl, locale = 'en' }: ExampleBrowserProps):
 
   useEffect(() => {
     activeExampleRef.current = activeExample;
-  }, [activeExample]);
+
+    if (activeExample && selectedVersion) {
+      onExampleOpened?.(activeExample.path, selectedVersion.id);
+    }
+  }, [activeExample, selectedVersion, onExampleOpened]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -276,7 +289,7 @@ export const ExampleBrowser = ({ baseUrl, locale = 'en' }: ExampleBrowserProps):
       /* eslint-disable @eslint-react/set-state-in-effect */
       setIsCompactMobile(compact);
       setIsDesktop(desktop);
-      setSidebarOpen(desktop && !compact);
+      setSidebarOpen(desktop && !compact && !onBackToGallery);
 
       if (!compact) {
         setExamplesSheetOpen(false);
@@ -292,7 +305,7 @@ export const ExampleBrowser = ({ baseUrl, locale = 'en' }: ExampleBrowserProps):
       desktopMediaQuery.removeEventListener('change', syncBreakpoints);
       compactMobileMediaQuery.removeEventListener('change', syncBreakpoints);
     };
-  }, []);
+  }, [onBackToGallery]);
 
   useEffect(() => {
     const onPopState = (): void => {
@@ -497,7 +510,10 @@ export const ExampleBrowser = ({ baseUrl, locale = 'en' }: ExampleBrowserProps):
               </button>
             </p>
           )}
-          <Editor
+          <ProjectWorkspace
+            onBack={onBackToGallery}
+            onOpenProject={onOpenProject}
+            runOnMount
             selectionError={selectionError}
             onSelectStartingExample={selectStartingExample}
             onRecoverCurrent={openCurrent}

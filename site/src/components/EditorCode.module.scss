@@ -44,7 +44,8 @@
     font-size: var(--text-sm);
     cursor: pointer;
 
-    &[aria-pressed='true'] {
+    &[aria-pressed='true'],
+    &[aria-selected='true'] {
       border-bottom-color: var(--accent);
       color: var(--fg);
     }
@@ -58,6 +59,58 @@
   span {
     font-size: var(--text-xs);
     opacity: 0.7;
+  }
+}
+
+.project-tab {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+
+  .close-tab {
+    padding-inline: var(--s-2);
+    font-size: 1.1rem;
+
+    &:disabled {
+      opacity: 0.25;
+      cursor: default;
+    }
+  }
+}
+
+.project-file-toolbar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-bottom: 1px solid var(--line-soft);
+  background: var(--bg-panel);
+
+  .file-tabs {
+    width: 100%;
+  }
+}
+
+.project-file-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+  padding: var(--s-1) var(--s-2);
+}
+
+.asset-preview {
+  display: grid;
+  gap: var(--s-3);
+  justify-items: center;
+  padding: var(--s-5);
+  min-height: 340px;
+  color: var(--fg-muted);
+
+  img {
+    max-width: 100%;
+    max-height: 360px;
+    object-fit: contain;
   }
 }
 

@@ -3,20 +3,21 @@ import { type CSSProperties, type FunctionComponent, lazy, type Ref, Suspense, u
 import type { ExampleRendererStatus } from '../../../examples/shared/runtime';
 import { loadExampleSource } from '../lib/example-store';
 import { GUIDE_CHAPTERS } from '../lib/guide-structure';
+import type { PlaygroundExecutionProject } from '../lib/playground-compiler';
 import { PreviewConsole } from '../lib/preview-console';
+import type { PlaygroundProject } from '../lib/project-types';
 import { getExampleAvailability } from '../lib/runtime-support';
 import type { Example, PreviewErrorEntry } from '../lib/types';
 import { buildPublicUrl } from '../lib/url-builder';
 import { buildExampleHref } from '../lib/url-state';
-import { type DiagnosticJumpEvent, DiagnosticsStrip } from './DiagnosticsStrip';
+import { type DiagnosticJumpEvent } from './DiagnosticsStrip';
 import styles from './Editor.module.scss';
 import type { EditorCodeHandle, EditorCodeProps, EditorDiagnostic, EditorRunStatus, ResetCodeEvent, UpdateCodeEvent } from './EditorCode';
 import { type CanvasSizeEvent, EditorPreview, type EditorPreviewHandle } from './EditorPreview';
-import { OutputPanel } from './OutputPanel';
 import { SidebarToggle } from './PlaygroundButtons';
 import { PreviewToolbar } from './PreviewToolbar';
 import { css, cx } from './react-utils';
-import { UsedAssets } from './UsedAssets';
+import { WorkspaceTools } from './WorkspaceTools';
 
 /**
  * Rendered in place of the editor while there is no DOM to attach Monaco to,
@@ -57,6 +58,11 @@ export interface EditorProps {
   sidebarToggleRef: Ref<HTMLButtonElement>;
   onToggleSidebar(): void;
   onSelectExample?(path: string): void;
+  project?: PlaygroundProject | null;
+  onProjectChange?(project: PlaygroundProject): void;
+  activeProjectFile?: string;
+  onActiveProjectFileChange?(path: string): void;
+  runOnMount?: boolean;
 }
 
 export const Editor = ({
@@ -74,6 +80,11 @@ export const Editor = ({
   sidebarToggleRef,
   onToggleSidebar,
   onSelectExample,
+  project,
+  onProjectChange,
+  activeProjectFile,
+  onActiveProjectFileChange,
+  runOnMount,
 }: EditorProps): JSX.Element => {
   const [rendererStatus, setRendererStatus] = useState<ExampleRendererStatus | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -81,6 +92,7 @@ export const Editor = ({
   const [originalSourceCode, setOriginalSourceCode] = useState<string | null>(null);
   const [executionCode, setExecutionCode] = useState<string | null>(null);
   const [executionModules, setExecutionModules] = useState<Record<string, string>>({});
+  const [executionProject, setExecutionProject] = useState<PlaygroundExecutionProject | null>(null);
   const [originalExecutionCode, setOriginalExecutionCode] = useState<string | null>(null);
   const [sourceRetry, setSourceRetry] = useState(0);
   const [sourceLoadError, setSourceLoadError] = useState<PreviewErrorEntry | null>(null);
@@ -108,6 +120,10 @@ export const Editor = ({
   const previewFrameRef = useRef<HTMLElement | null>(null);
   const examplePath = activeExample?.path;
   const exampleLanguage = activeExample?.language;
+  const projectRef = useRef(project);
+  useEffect(() => {
+    projectRef.current = project;
+  });
 
   useEffect(() => {
     // Reset the editor for the newly-selected example before loading its source
@@ -121,10 +137,25 @@ export const Editor = ({
     setOriginalSourceCode(null);
     setExecutionCode(null);
     setExecutionModules({});
+    setExecutionProject(null);
     setOriginalExecutionCode(null);
     setSourceLoadError(null);
     setDiagnostics([]);
+    output.begin();
     /* eslint-enable @eslint-react/set-state-in-effect, react-hooks/set-state-in-effect */
+
+    const currentProject = projectRef.current;
+
+    if (currentProject) {
+      const entry = currentProject.files[currentProject.entryPath];
+
+      if (entry?.kind === 'text') {
+        setSourceCode(entry.content);
+        setOriginalSourceCode(entry.content);
+      }
+
+      return;
+    }
 
     if (!examplePath || !selectedVersionId) {
       return;
@@ -180,7 +211,7 @@ export const Editor = ({
     return () => {
       cancelled = true;
     };
-  }, [exampleLanguage, examplePath, selectedVersionId, sourceRetry]);
+  }, [exampleLanguage, examplePath, selectedVersionId, sourceRetry, project?.id, project?.entryPath, output]);
 
   useEffect(() => () => output.dispose(), [output]);
 
@@ -202,13 +233,21 @@ export const Editor = ({
   }, []);
 
   useEffect(() => {
+    if (projectRef.current) {
+      setLayout(projectRef.current.preferences.layout ?? 'split');
+      setOrder(projectRef.current.preferences.order ?? 'preview-first');
+      setSplitPercent(projectRef.current.preferences.splitPercent ?? 50);
+
+      return;
+    }
+
     try {
       const stored = window.localStorage.getItem(LAYOUT_STORAGE_KEY);
 
       // Applying a stored preference is the canonical "sync with external
       // store on mount" effect.
       if (stored === 'split' || stored === 'stacked') {
-        // eslint-disable-next-line @eslint-react/set-state-in-effect, react-hooks/set-state-in-effect
+        // eslint-disable-next-line @eslint-react/set-state-in-effect
         setLayout(stored);
       }
 
@@ -234,6 +273,11 @@ export const Editor = ({
   const resizeSplit = (percent: number): void => {
     const next = Math.min(70, Math.max(35, percent));
     setSplitPercent(next);
+    const current = projectRef.current;
+
+    if (current) {
+      onProjectChange?.({ ...current, preferences: { ...current.preferences, splitPercent: next } });
+    }
 
     try {
       window.localStorage.setItem(SPLIT_STORAGE_KEY, String(next));
@@ -243,31 +287,35 @@ export const Editor = ({
   };
 
   const swapOrder = (): void => {
-    setOrder(current => {
-      const next: EditorOrder = current === 'preview-first' ? 'editor-first' : 'preview-first';
+    const next: EditorOrder = order === 'preview-first' ? 'editor-first' : 'preview-first';
+    setOrder(next);
+    const current = projectRef.current;
 
-      try {
-        window.localStorage.setItem(ORDER_STORAGE_KEY, next);
-      } catch {
-        // localStorage disabled - the swap still works for the session.
-      }
+    if (current) {
+      onProjectChange?.({ ...current, preferences: { ...current.preferences, order: next } });
+    }
 
-      return next;
-    });
+    try {
+      window.localStorage.setItem(ORDER_STORAGE_KEY, next);
+    } catch {
+      // localStorage disabled - the swap still works for the session.
+    }
   };
 
   const toggleLayout = (): void => {
-    setLayout(current => {
-      const next: EditorLayout = current === 'split' ? 'stacked' : 'split';
+    const next: EditorLayout = layout === 'split' ? 'stacked' : 'split';
+    setLayout(next);
+    const current = projectRef.current;
 
-      try {
-        window.localStorage.setItem(LAYOUT_STORAGE_KEY, next);
-      } catch {
-        // localStorage disabled - the toggle still works for the session.
-      }
+    if (current) {
+      onProjectChange?.({ ...current, preferences: { ...current.preferences, layout: next } });
+    }
 
-      return next;
-    });
+    try {
+      window.localStorage.setItem(LAYOUT_STORAGE_KEY, next);
+    } catch {
+      // localStorage disabled - the toggle still works for the session.
+    }
   };
 
   // The in-flow expand only exists in the stacked layout; split already
@@ -306,6 +354,7 @@ export const Editor = ({
     setSourceCode(event.code);
     setExecutionCode(event.executionCode ?? null);
     setExecutionModules(event.executionModules ?? {});
+    setExecutionProject(event.executionProject ?? null);
   };
 
   const onResetCode = (_event: ResetCodeEvent): void => {
@@ -316,6 +365,7 @@ export const Editor = ({
     setSourceCode(originalSourceCode);
     setExecutionCode(originalExecutionCode);
     setExecutionModules({});
+    setExecutionProject(null);
     setRunId(id => id + 1);
   };
 
@@ -370,7 +420,7 @@ export const Editor = ({
 
   const onDiagnosticJump = (event: DiagnosticJumpEvent): void => {
     setActiveView('code');
-    requestAnimationFrame(() => codeEditorRef.current?.jumpToLine(event.lineNumber, event.column));
+    requestAnimationFrame(() => codeEditorRef.current?.jumpToLine(event.lineNumber, event.column, event.path));
   };
 
   const combinedErrors = [
@@ -401,8 +451,9 @@ export const Editor = ({
   }
 
   const availability = getExampleAvailability(activeExample);
-  const editorLanguage = activeExample?.language === 'typescript' ? 'typescript' : 'javascript';
-  const displayPath = getDisplayPath(activeExample);
+  const usesTypeScript = project ? /\.tsx?$/.test(project.entryPath) : activeExample?.language === 'typescript';
+  const editorLanguage = usesTypeScript ? 'typescript' : 'javascript';
+  const displayPath = project?.entryPath ?? getDisplayPath(activeExample);
   const { status: feedbackStatus, message: runMessage } = getRunFeedback(runStatus, dirty, rendererStatus, sourceLoadError);
   const contextCollapsible = compact && activeView === 'code';
   const nextExampleLink = nextExample && onSelectExample && (
@@ -430,6 +481,7 @@ export const Editor = ({
       data-layout={layout}
       data-order={order}
       data-active-view={activeView}
+      data-project-workspace={project ? 'true' : undefined}
       style={{ '--split-percent': `${splitPercent}%` } as CSSProperties}
     >
       {selectedVersionId && selectedVersionId !== 'current' && (
@@ -445,7 +497,7 @@ export const Editor = ({
         <header className={css(styles, 'example-header')} data-example-header>
           <div className={css(styles, 'example-heading')} data-header-row="primary">
             {sidebarToggle}
-            <h1 title={activeExample.title}>{activeExample.title}</h1>
+            {!project && <h1 title={activeExample.title}>{activeExample.title}</h1>}
             <button type="button" className={css(styles, 'code-link')} onClick={showCode}>
               View code
             </button>
@@ -541,7 +593,7 @@ export const Editor = ({
       >
         <div className={css(styles, 'preview-surface')} data-preview-surface>
           <div className={css(styles, 'preview-component')}>
-            {sourceLoadError ? (
+            {sourceLoadError && (
               <div role="alert">
                 <p>{sourceLoadError.summary}</p>
                 <p>{sourceLoadError.details}</p>
@@ -554,11 +606,26 @@ export const Editor = ({
                   </button>
                 )}
               </div>
-            ) : (
+            )}
+            {!sourceLoadError && project && executionCode === null && (
+              <div className={css(styles, 'preview-empty')} data-preview-empty role="status">
+                <strong>{runStatus === 'compiling' ? 'Preparing your preview...' : 'Your preview starts here'}</strong>
+                <p>
+                  {runStatus === 'error'
+                    ? 'Resolve the reported problem, then run the project again.'
+                    : 'Run the project to see your scene. Source edits are saved independently.'}
+                </p>
+                <button type="button" onClick={() => codeEditorRef.current?.triggerRefresh()} disabled={runStatus === 'compiling'}>
+                  Start preview
+                </button>
+              </div>
+            )}
+            {!sourceLoadError && (!project || executionCode !== null) && (
               <EditorPreview
                 ref={previewRef}
-                sourceCode={executionCode ?? sourceCode}
+                sourceCode={project ? executionCode : (executionCode ?? sourceCode)}
                 executionModules={executionModules}
+                executionProject={executionProject}
                 runId={runId}
                 exampleMeta={activeExample}
                 selectedVersionId={selectedVersionId}
@@ -613,11 +680,17 @@ export const Editor = ({
           }
         }}
       />
-      <div className={css(styles, 'diagnostics-slot')}>
-        <DiagnosticsStrip diagnostics={diagnostics} onDiagnosticJump={onDiagnosticJump} />
-      </div>
       <div className={css(styles, 'output-slot')}>
-        <OutputPanel output={output} systemErrors={combinedErrors} />
+        <WorkspaceTools
+          versionId={selectedVersionId}
+          onRun={() => codeEditorRef.current?.triggerRefresh()}
+          diagnostics={diagnostics}
+          onDiagnosticJump={onDiagnosticJump}
+          output={output}
+          systemErrors={combinedErrors}
+          assetSources={assetSources}
+          project={project}
+        />
       </div>
       <section
         id="playground-code"
@@ -628,7 +701,6 @@ export const Editor = ({
         role={compact ? 'tabpanel' : undefined}
         aria-labelledby={compact ? 'code-view-tab' : undefined}
       >
-        <UsedAssets sources={assetSources} />
         {/*
           Held back until after hydration. The lazy loader resolves to an empty
           component on the server and to Monaco in the browser, so rendering it
@@ -700,6 +772,11 @@ export const Editor = ({
               canReset={originalSourceCode !== null && (dirty || sourceCode !== originalSourceCode)}
               exampleTitle={activeExample?.title ?? 'Loading...'}
               selectedVersionId={selectedVersionId}
+              project={project}
+              onProjectChange={onProjectChange}
+              activeProjectFile={activeProjectFile}
+              onActiveProjectFileChange={onActiveProjectFileChange}
+              runOnMount={runOnMount}
               onUpdateCode={onUpdateCode}
               onResetCode={onResetCode}
               onCursorChange={() => undefined}
@@ -742,7 +819,7 @@ const getRunMessage = (status: EditorRunStatus, dirty: boolean, ready: boolean):
     compiling: 'Compiling changes…',
     running: 'Running code…',
     updated: 'Demo updated',
-    error: 'Run failed. Check the editor and Output.',
+    error: 'Run failed. Check Problems and Console.',
   }[status];
 };
 

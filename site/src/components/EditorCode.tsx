@@ -3,6 +3,9 @@ import 'monaco-editor/min/vs/editor/editor.main.css';
 import MonacoReactEditor, { loader, type OnMount } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor';
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
+import CssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
+import HtmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker';
+import JsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
 import TsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
 import {
   type ChangeEvent,
@@ -20,13 +23,16 @@ import { createPortal } from 'react-dom';
 
 import { findExampleCompanions } from '../lib/example-companions';
 import { findFootgunCandidates, footgunMessage, type QuickInfoResponse, returnsPromise } from '../lib/footgun-diagnostics';
+import type { PlaygroundExecutionProject } from '../lib/playground-compiler';
 import { type PlaygroundDraft, playgroundDraftKey, playgroundDrafts } from '../lib/playground-drafts';
 import { isEditableSharedFile } from '../lib/preview-modules';
+import type { PlaygroundProject } from '../lib/project-types';
 import { createRequest } from '../lib/request-manager';
 import { siteBuild } from '../lib/site-build-info';
 import { buildExampleUrl, buildGithubRawExampleUrl, buildPublicUrl } from '../lib/url-builder';
 import { CURRENT_VERSION_ID, isCurrentVersion } from '../lib/versions';
 import styles from './EditorCode.module.scss';
+import { ProjectCode, type ProjectLanguageService } from './ProjectCode';
 import { css } from './react-utils';
 import { Toolbar } from './Toolbar';
 
@@ -36,6 +42,7 @@ export interface UpdateCodeEvent {
   code: string;
   executionCode?: string;
   executionModules?: Record<string, string>;
+  executionProject?: PlaygroundExecutionProject;
 }
 
 export interface ResetCodeEvent {
@@ -45,6 +52,8 @@ export interface ResetCodeEvent {
 export type EditorDiagnosticSeverity = 'error' | 'warning' | 'info' | 'hint';
 
 export interface EditorDiagnostic {
+  path?: string;
+  source?: 'typescript' | 'authoring' | 'module' | 'compile';
   code?: string;
   endColumn: number;
   endLineNumber: number;
@@ -61,11 +70,17 @@ export interface EditorCursorEvent {
 }
 
 export interface EditorCodeHandle {
-  jumpToLine(lineNumber: number, column?: number): void;
+  jumpToLine(lineNumber: number, column?: number, path?: string): void;
+  openFile?(path: string): void;
   triggerRefresh(): void;
 }
 
 export interface EditorCodeProps {
+  project?: PlaygroundProject | null;
+  onProjectChange?(project: PlaygroundProject): void;
+  activeProjectFile?: string;
+  onActiveProjectFileChange?(path: string): void;
+  runOnMount?: boolean;
   canReset: boolean;
   compiledCode?: string | null;
   exampleTitle: string;
@@ -108,6 +123,7 @@ interface MonacoTypeScriptApi {
   ModuleKind: { ESNext: number };
   ModuleResolutionKind: { NodeJs: number };
   ScriptTarget: { ES2020: number; ESNext: number };
+  JsxEmit: { ReactJSX: number };
 }
 
 declare global {
@@ -141,6 +157,30 @@ let monacoConfiguredPromise: Promise<void> | null = null;
 loader.config({ monaco });
 
 export const EditorCode = ({
+  project,
+  onProjectChange,
+  activeProjectFile,
+  onActiveProjectFileChange,
+  runOnMount,
+  ref,
+  ...props
+}: EditorCodeProps): JSX.Element =>
+  project ? (
+    <ProjectCode
+      {...props}
+      ref={ref}
+      project={project}
+      onProjectChange={onProjectChange}
+      activeProjectFile={activeProjectFile}
+      onActiveProjectFileChange={onActiveProjectFileChange}
+      runOnMount={runOnMount}
+      languageService={projectLanguageService}
+    />
+  ) : (
+    <ExampleCode {...props} ref={ref} />
+  );
+
+const ExampleCode = ({
   canReset,
   compiledCode,
   exampleTitle,
@@ -160,7 +200,10 @@ export const EditorCode = ({
   sourcePath,
   toolbarTarget,
   menuItems,
-}: EditorCodeProps): JSX.Element => {
+}: Omit<
+  EditorCodeProps,
+  'project' | 'onProjectChange' | 'activeProjectFile' | 'onActiveProjectFileChange' | 'runOnMount'
+>): JSX.Element => {
   const compiledPath = language === 'typescript' && sourcePath ? sourcePath.replace(/\.ts$/, '.js') : null;
   const [showCompiled, setShowCompiled] = useState(false);
   const [editorValue, setEditorValue] = useState(sourceCode ?? '');
@@ -645,16 +688,7 @@ export const EditorCode = ({
   };
 
   const beforeMount = (): void => {
-    window.MonacoEnvironment = {
-      getWorker(_workerId: string, label: string): Worker {
-        if (label === 'typescript' || label === 'javascript') {
-          return new TsWorker();
-        }
-
-        return new EditorWorker();
-      },
-    };
-    void configureMonacoOnce();
+    projectLanguageService.initialize();
   };
 
   const resetCode = (): void => {
@@ -1179,6 +1213,7 @@ const updateDiagnostics = (
   }
 
   const diagnostics = monaco.editor.getModelMarkers({ resource: model.uri }).map(marker => ({
+    source: marker.source === 'exo-footguns' || marker.owner === 'exo-footguns' ? ('authoring' as const) : ('typescript' as const),
     severity: monacoSeverityToString(marker.severity),
     message: marker.message,
     code: monacoMarkerCodeToString(marker.code),
@@ -1212,8 +1247,8 @@ type QuickInfoClient = {
  * warming-up worker or a buffer that changed mid-scan is not worth a message.
  * The next keystroke schedules another pass.
  */
-const updateFootgunMarkers = async (model: monaco.editor.ITextModel | null): Promise<void> => {
-  if (!model) {
+const updateFootgunMarkers = async (model: monaco.editor.ITextModel | null, isCurrent: () => boolean = () => true): Promise<void> => {
+  if (!model || !isCurrent()) {
     return;
   }
 
@@ -1257,7 +1292,7 @@ const updateFootgunMarkers = async (model: monaco.editor.ITextModel | null): Pro
     // The buffer moved while the worker was answering, so these positions
     // describe text that no longer exists. Drop them; the edit scheduled a
     // fresh pass of its own.
-    if (model.isDisposed() || model.getVersionId() !== versionAtStart) {
+    if (model.isDisposed() || model.getVersionId() !== versionAtStart || !isCurrent()) {
       return;
     }
 
@@ -1489,6 +1524,9 @@ const configureLanguageDefaults = (): void => {
     esModuleInterop: true,
     module: tsApi.ModuleKind.ESNext,
     moduleResolution: tsApi.ModuleResolutionKind.NodeJs,
+    jsx: tsApi.JsxEmit.ReactJSX,
+    jsxImportSource: '@codexo/exojs',
+    rewriteRelativeImportExtensions: true,
     noEmit: true,
     // ES2020 is below what the examples use (`String.replaceAll` is ES2021),
     // which surfaces as a ts2550 on an example that runs perfectly well.
@@ -1552,4 +1590,34 @@ const fetchTextFile = (url: string): Promise<string> => {
   }
 
   return pending;
+};
+
+const projectLanguageService: ProjectLanguageService = {
+  initialize(): void {
+    window.MonacoEnvironment = {
+      getWorker(_workerId: string, label: string): Worker {
+        if (label === 'typescript' || label === 'javascript') {
+          return new TsWorker();
+        }
+
+        if (label === 'json') {
+          return new JsonWorker();
+        }
+
+        if (['css', 'scss', 'less'].includes(label)) {
+          return new CssWorker();
+        }
+
+        if (['html', 'handlebars', 'razor'].includes(label)) {
+          return new HtmlWorker();
+        }
+
+        return new EditorWorker();
+      },
+    };
+    void configureMonacoOnce();
+  },
+  loadTypings: ensureTypingsForVersion,
+  clearTypings,
+  updateFootgunMarkers,
 };
