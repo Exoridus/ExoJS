@@ -1,37 +1,52 @@
-import { Scene, SceneNode, type Seconds, type Sound, type Voice } from '@codexo/exojs';
+import { Scene, SceneNode, type Sound, type Voice } from '@codexo/exojs';
 
 class TurretScene extends Scene {
   private voice!: Voice;
-  private turret = new SceneNode();
+  private readonly turret = this.track(new SceneNode());
 
   // #region guide:follow-orientation
-  update(delta: Seconds) {
-    this.voice.follow(this.turret); // position tracks automatically...
-    this.voice.orientation = this.turret.rotation; // ...orientation does not
+  attachAlarm(voice: Voice): void {
+    this.voice = voice;
+    this.voice.follow(this.turret);
+  }
+
+  override update(): void {
+    // The turret has no rotated parent in this example.
+    if (this.voice) {
+      this.voice.orientation = this.turret.rotation;
+    }
   }
   // #endregion guide:follow-orientation
 }
 
 class PickupScene extends Scene {
-  private pickupSfx!: Sound;
-  private player = new SceneNode();
-  private item = new SceneNode();
-  private pickupCollected = false;
+  private pickup!: Sound;
+  private readonly player = this.track(new SceneNode());
 
-  // #region guide:listener-and-pickup
-  init() {
-    this.pickupSfx = this.loader.get('audio/pickup.wav');
-    this.pickupSfx.volume = 0.6;
-
-    this.app.audio.listener.target = this.player;
+  override async load(): Promise<void> {
+    this.pickup = await this.assets.load({ type: 'sound', source: 'audio/pickup.wav' });
   }
 
-  update(delta: Seconds) {
-    // ... game logic ...
+  // #region guide:listener-and-pickup
+  override init(): void {
+    const listener = this.app.audio.listener;
 
-    if (this.pickupCollected) {
-      this.app.audio.play(this.pickupSfx, { position: { x: this.item.x, y: this.item.y } });
-    }
+    const releaseListener = (): void => {
+      if (listener.target === this.player) {
+        listener.target = null;
+      }
+    };
+
+    this.onActivate.add(() => {
+      listener.target = this.player;
+    });
+    this.onSuspend.add(releaseListener);
+    this.lifecycleSignal.addEventListener('abort', releaseListener, { once: true });
+  }
+
+  collect(item: SceneNode): void {
+    const world = item.getWorldTransform();
+    this.audio.play(this.pickup, { volume: 0.6, position: { x: world.x, y: world.y } });
   }
   // #endregion guide:listener-and-pickup
 }

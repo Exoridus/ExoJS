@@ -16,9 +16,9 @@ The analyser and detector tap a live bus, voice, node, or supported stream. They
 
 The following scene expects audio already playing on the application's music bus. Without that source it correctly draws a silent spectrum; it does not start a track itself:
 
-<SourceSnippet source="examples/guides/audio-reactive-visualization/spectrum-scene.ts" region="spectrum-scene" language="ts" title="A scene-owned analyser driving an existing graphics object" />
+<SourceSnippet source="examples/guides/audio-reactive-visualization/spectrum-scene.ts" region="spectrum-scene" language="ts" title="One analyser drives 32 persistent bars" />
 
-`this.track` releases the analyser with the scene. The scene root owns the graphics. Playback may have a different lifetime: application-owned music can continue after this visualizer ends, while a scene-owned voice should stop with its own scene.
+`this.track` releases the analyser with the scene. The scene root owns 32 unit rectangles. Each update fills the same byte array and scales the existing rectangles up from their lower edges. Playback may have a different lifetime: application-owned music can continue after this visualizer ends, while a scene-owned voice should stop with its own scene.
 
 Read the required analysis data once per update and use it for several visual properties. Recreating an analyser, texture, filter, or particle system every frame obscures the mapping and creates unrelated work.
 
@@ -73,6 +73,8 @@ The analyser reflects an audio analysis window, not a buffer synchronized exactl
 Keep playback ownership, analysis ownership, and rendering ownership explicit. Start from [Audio basics](/ExoJS/en/guide/audio/audio-basics/), add one analyser, then map one bounded visual property. Add beat-driven bursts only after the continuous response and its timing are understood.
 
 <ExamplePreview chapter="showcase" slug="audio-visualisation" />
+
+Play the Sine sweep and follow the narrow peak as the frequency rises and falls. Switch Source to Noise: many bands now respond together. That change shows why a high band value can drive a bar, but cannot by itself identify a beat.
 
 <ExamplePreview chapter="beat-detection" slug="beat-sync-pulse" />
 

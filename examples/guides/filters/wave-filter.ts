@@ -1,24 +1,24 @@
-import { Scene, type Seconds, ShaderFilter, Sprite, Texture } from '@codexo/exojs';
+import { Color, Graphics, Scene, type Seconds, ShaderFilter } from '@codexo/exojs';
 
 class WaveFilterScene extends Scene {
   private time = 0;
-  private sprite = new Sprite(Texture.empty);
+  private readonly stripes = new Graphics();
 
   // #region guide:wave-filter
   private waveFilter = this.track(
     new ShaderFilter({
       glsl: {
-        fragment: `
-        #version 300 es
+        fragment: `#version 300 es
         precision mediump float;
         uniform sampler2D uTexture;
         uniform float uTime;
+        uniform float uOrientation;
         in vec2 vUv;
         out vec4 fragColor;
 
         void main() {
             vec2 uv = vUv;
-            uv.y += sin(uv.x * 12.0 + uTime * 3.0) * 0.03;
+            uv.y += sin(uv.x * 12.0 + uTime * 3.0) * 0.03 * uOrientation;
             fragColor = texture(uTexture, uv);
         }
       `,
@@ -28,12 +28,13 @@ class WaveFilterScene extends Scene {
 
       @group(0) @binding(1) var uTexture: texture_2d<f32>;
       @group(0) @binding(2) var uSampler: sampler;
+      @group(0) @binding(3) var<uniform> uOrientation: f32;
       @group(1) @binding(0) var<uniform> uniforms: Uniforms;
 
       @fragment
       fn fragmentMain(@location(0) vUv: vec2<f32>) -> @location(0) vec4<f32> {
           var uv = vUv;
-          uv.y += sin(uv.x * 12.0 + uniforms.uTime * 3.0) * 0.03;
+          uv.y += sin(uv.x * 12.0 + uniforms.uTime * 3.0) * 0.03 * uOrientation;
           return textureSample(uTexture, uSampler, uv);
       }
     `,
@@ -42,7 +43,15 @@ class WaveFilterScene extends Scene {
   );
 
   override init(): void {
-    this.sprite.filters = [this.waveFilter];
+    this.stripes.fillColor = Color.cyan;
+
+    for (let i = 0; i < 8; i++) {
+      this.stripes.drawRectangle(0, i * 12, 192, 6);
+    }
+
+    this.stripes.setPosition(32, 32);
+    this.stripes.filters = [this.waveFilter];
+    this.root.addChild(this.stripes);
   }
 
   override update(delta: Seconds): void {

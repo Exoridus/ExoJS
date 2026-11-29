@@ -16,11 +16,23 @@ class AudioScene extends Scene {
     // Scene playback waits for activation; music additionally waits for unlock.
     this.audio.play(this.theme, { loop: true, volume: 0.6, when: SceneAvailability.Active });
 
-    const fire = (): void => {
-      if (!this.app.audio.locked) {
-        this.audio.play(this.laser, { when: SceneAvailability.Active });
-      }
+    const unlock = this.app.audio.onUnlock;
+
+    const playLaser = (): void => {
+      this.audio.play(this.laser, { when: SceneAvailability.Active });
     };
+
+    const fire = (): void => {
+      unlock.add(playLaser);
+    };
+
+    const cancel = (): void => {
+      unlock.remove(playLaser);
+    };
+
+    this.onSuspend.add(cancel);
+    this.onPause.add(cancel);
+    this.lifecycleSignal.addEventListener('abort', cancel, { once: true });
 
     const button = new Button({ label: 'Play sound', width: 180 });
 

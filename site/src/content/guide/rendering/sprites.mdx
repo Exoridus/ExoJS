@@ -22,11 +22,11 @@ A sprite needs a texture. The shortest path from file to visible quad:
   title="examples/guides/sprites/hero-scene.ts"
 />
 
-The sprite's rendered size defaults to the texture's pixel dimensions. The sprite draws a quad from `(0, 0)` to `(texture.width, texture.height)` in local space.
+With no explicit size the sprite starts at the texture's dimensions. This example loads the demo ship before sizing it to 64 by 64; the scene owns the texture claim, and its root owns the sprite. For art that can appear as soon as it loads, a sprite also accepts a source path directly. The sprite draws a quad from `(0, 0)` to `(texture.width, texture.height)` in local space.
 
 ## Positioning and anchor
 
-A sprite's position places its anchor point in the parent's coordinate space. By default the anchor is `(0, 0)` — the top-left corner — so `setPosition(400, 300)` places the top-left of the sprite at world position `(400, 300)`.
+A sprite's position places its anchor point in the parent's coordinate space. By default the anchor is `(0, 0)` — the top-left corner — so `setPosition(400, 300)` places the top-left of the sprite at parent-local position `(400, 300)`.
 
 `setAnchor(0.5)` centers the anchor at the sprite's middle, making `setPosition(400, 300)` place the sprite's center at `(400, 300)`:
 
@@ -244,7 +244,7 @@ Collision helpers — `sprite.contains(x, y)` for point tests and `sprite.getBou
 <a id="sprite-basics"></a>
 <ExamplePreview chapter="sprites-textures" slug="sprite-basics" />
 
-A single sprite in the center of the canvas, rotating and cycling through tints.
+Watch a rotation around the centred anchor. In the scene above, change the anchor to (0, 0) and rotate the sprite: the top-left corner now stays at the same parent-local position while the opposite corner swings around it.
 
 <a id="spritesheet-frames"></a>
 <ExamplePreview chapter="tweens-animation" slug="frame-animation" />

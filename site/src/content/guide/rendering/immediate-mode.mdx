@@ -90,7 +90,7 @@ A `Uint32Array` is never narrowed back for you, even when its values would fit. 
 
 ## Drawing one shape: drawGeometry
 
-`drawGeometry(geometry, transform, options?)` draws the geometry with `transform` as its raw world matrix. The matrix is taken verbatim as `a, b, c, d, tx, ty` — there is no position / rotation / scale / origin composition the way a node would apply. You build the world matrix yourself, which is the point: full control, zero overhead.
+`drawGeometry(geometry, transform, options?)` draws the geometry with `transform` as its raw world matrix. Build the affine transform explicitly. `Matrix.set(a, b, x, c, d, y)` takes the first row, then the second. For translation only, use `set(1, 0, x, 0, 1, y)`. This path does no node transform composition.
 
 <SourceSnippet
   source="examples/guides/immediate-mode/draw-calls.ts"
@@ -173,39 +173,7 @@ You should not have to know any of that, and it is not stable: the tint has alre
 
 So the engine exports the contract instead. Insert [`INSTANCE_TRANSFORM_GLSL`](/ExoJS/en/api/functions/) after your `#version` directive and position through `exoInstanceClipPosition` — it returns **clip space**, snapping included, because snapping is defined in device pixels and needs the projection and viewport together:
 
-```ts
-import { INSTANCE_TRANSFORM_GLSL, MeshMaterial, Shader } from '@codexo/exojs';
-
-const sparkMaterial = new MeshMaterial({
-    shader: new Shader({
-        glsl: {
-            vertex: `#version 300 es
-${INSTANCE_TRANSFORM_GLSL}
-
-in vec2 a_offset;
-in float a_phase;
-
-out vec4 v_tint;
-
-void main() {
-    vec2 local = a_position + a_offset;
-    gl_Position = vec4(exoInstanceClipPosition(local, a_nodeIndex), 0.0, 1.0);
-    v_tint = exoInstanceTint(a_nodeIndex) * (0.5 + 0.5 * sin(a_phase));
-}`,
-            fragment: `#version 300 es
-precision mediump float;
-
-in vec4 v_tint;
-
-out vec4 fragColor;
-
-void main() {
-    fragColor = vec4(v_tint.rgb * v_tint.a, v_tint.a);
-}`,
-        },
-    }),
-});
-```
+<SourceSnippet source="examples/guides/immediate-mode/instance-attributes.ts" region="batch-glsl" language="ts" title="Position each instance and pulse its opacity in GLSL" />
 
 The constant declares `a_position`, `a_texcoord`, `a_color` and `a_nodeIndex` for you, along with the uniforms behind the two helpers. Attributes you do not use are stripped when the shader links, which is fine — the batch binds only what survived.
 
@@ -218,14 +186,7 @@ Give the same `Shader` a `wgsl` body built on [`INSTANCE_TRANSFORM_WGSL`](/ExoJS
 - It has no global vertex inputs, so your entry point declares them in an input struct and passes `nodeIndex` to the helpers explicitly. The GLSL helpers take it as a parameter too, so both shader bodies read alike.
 - It has no name-based vertex binding, so **declaration order fixes the location**: the Nth declared instance attribute is `@location(7 + N)`, starting from [`FIRST_INSTANCE_ATTRIBUTE_LOCATION`](/ExoJS/en/api/functions/). Locations 0–2 carry the geometry and 6 carries the node index.
 
-```wgsl
-struct VertexInput {
-    @location(0) position: vec2<f32>,
-    @location(6) nodeIndex: u32,
-    @location(7) offset: vec2<f32>,   // first declared instanceAttribute
-    @location(8) phase: f32,          // second
-};
-```
+<SourceSnippet source="examples/guides/immediate-mode/instance-attributes.ts" region="batch-wgsl" language="ts" title="Use the same instance layout and colour in WGSL" />
 
 ## Proving the draw call: RenderStats
 

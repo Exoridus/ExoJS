@@ -1,52 +1,57 @@
-import { type AnimatedSprite, Ease, type ObservableVector, Scene, Sprite, type Tween } from '@codexo/exojs';
+import { type AnimatedSprite, Ease, type ObservableVector, Scene, SceneAvailability, Sprite, type Tween } from '@codexo/exojs';
+import { demoAssets } from '@codexo/exojs-demo-assets';
 
 class Level extends Scene {
   private sprite!: Sprite;
-  private _activeTween: Tween<ObservableVector> | null = null;
-  private _newTarget = 0;
+  private activeTween: Tween<ObservableVector> | null = null;
 
   // #region guide:tween-init
   override init(): void {
-    this.sprite = new Sprite(this.loader.get('image/hero.png'));
-    this.sprite.setAnchor(0.5);
-    this.sprite.setPosition(100, 300);
+    this.sprite = new Sprite(demoAssets.spaceShipBlue.source).setAnchor(0.5).setPosition(100, 300);
+    this.root.addChild(this.sprite);
 
-    this.app.tweens.create(this.sprite.position).to({ x: 700 }, 1.5).easing(Ease.cubicInOut).play();
+    this.activeTween = this.tweens
+      .create(this.sprite.position, { when: SceneAvailability.Active })
+      .to({ x: 700 }, 1.5)
+      .easing(Ease.cubicInOut)
+      .play();
   }
   // #endregion guide:tween-init
 
   private describeCallbacks(): void {
     // #region guide:tween-callbacks
-    this.app.tweens
-      .create(this.sprite)
+    this.tweens
+      .create(this.sprite, { when: SceneAvailability.Active })
       .to({ rotation: 360 }, 2)
       .onStart(() => console.log('started'))
       .onUpdate(t => console.log(`progress: ${t}`))
       .onComplete(() => console.log('finished'))
       .onRepeat(() => console.log('cycled'))
       .repeat(2)
-      .start();
+      .play();
     // #endregion guide:tween-callbacks
   }
 
-  private retarget(): void {
-    // #region guide:tween-interrupt
-    // Interrupt the current move and slide to a new position
-    this._activeTween?.stop();
-    this._activeTween = this.app.tweens.create(this.sprite.position).to({ x: this._newTarget }, 0.3).easing(Ease.cubicOut).play();
-    // #endregion guide:tween-interrupt
+  // #region guide:tween-interrupt
+  retarget(x: number): void {
+    this.activeTween?.stop();
+    this.activeTween = this.tweens
+      .create(this.sprite.position, { when: SceneAvailability.Active })
+      .to({ x }, 0.3)
+      .easing(Ease.cubicOut)
+      .play();
   }
+  // #endregion guide:tween-interrupt
 }
 
-// #region guide:animated-sprite-scene
 class AnimationScene extends Scene {
-  private player!: AnimatedSprite;
-
-  override init(): void {
-    this.addChild(this.player);
-    this.player.play('walk'); // advances automatically from here on
+  // #region guide:animated-sprite-scene
+  addPlayer(player: AnimatedSprite): void {
+    this.animations.add(player, { when: SceneAvailability.Active });
+    this.root.addChild(player);
+    player.play('walk');
   }
+  // #endregion guide:animated-sprite-scene
 }
-// #endregion guide:animated-sprite-scene
 
 export { AnimationScene, Level };

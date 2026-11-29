@@ -1,6 +1,6 @@
 // #region guide:basic-lightmap
 import { Application, Color, Graphics, Scene } from '@codexo/exojs';
-import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
+import { LightmapLighting, OccluderComponent, PointLight } from '@codexo/exojs/lighting';
 
 class LightingScene extends Scene {
   override init(): void {
@@ -12,7 +12,21 @@ class LightingScene extends Scene {
     floor.fillColor = new Color(180, 190, 210);
     floor.drawRectangle(0, 0, this.app.width, this.app.height);
     lamp.setPosition(this.app.width / 2, this.app.height / 2);
-    this.root.addChild(floor, lamp);
+
+    const wall = new Graphics();
+    wall.fillColor = new Color(90, 96, 110);
+    wall.drawRectangle(0, 0, 20, 100).setPosition(lamp.x + 80, lamp.y - 50);
+    wall.addComponent(
+      new OccluderComponent({
+        points: [
+          { x: 0, y: 0 },
+          { x: 20, y: 0 },
+          { x: 20, y: 100 },
+          { x: 0, y: 100 },
+        ],
+      }),
+    );
+    this.root.addChild(floor, lamp, wall);
   }
 }
 

@@ -4,6 +4,7 @@ description: 'Attach a custom GLSL or WGSL shader to a Mesh through a MeshMateri
 ---
 
 import ExamplePreview from '../../../components/ExamplePreview.astro';
+import SourceSnippet from '../../../components/SourceSnippet.astro';
 import Callout from '../../../components/Callout.astro';
 
 # Custom mesh shaders
@@ -28,105 +29,9 @@ A custom [`ShaderFilter`](/ExoJS/en/api/shader-filter/) applies a post-processin
 
 Build a `Shader` from the shader text, then wrap it in a `MeshMaterial` with the initial uniform values. At least one language source is required on the `Shader`. Pass `glsl` for WebGL2, `wgsl` for WebGPU, or both for cross-backend meshes:
 
-```ts
-import { MeshMaterial, Shader } from '@codexo/exojs';
+<SourceSnippet source="examples/guides/custom-mesh-shaders/wave.ts" region="wave-shader" language="ts" title="A waving ribbon on WebGL2 and WebGPU" />
 
-const waveMaterial = new MeshMaterial({
-    shader: new Shader({
-        glsl: {
-            vertex: `
-                #version 300 es
-                layout(location = 0) in vec2 a_position;
-                layout(location = 1) in vec2 a_texcoord;
-                layout(location = 2) in vec4 a_color;
-
-                uniform mat3 u_projection;
-                uniform mat3 u_translation;
-                uniform float u_time;
-
-                out vec2 v_texcoord;
-                out vec4 v_color;
-
-                void main() {
-                    vec2 pos = a_position;
-                    pos.y += sin(pos.x * 0.05 + u_time) * 10.0;
-
-                    gl_Position = vec4((u_projection * u_translation * vec3(pos, 1.0)).xy, 0.0, 1.0);
-                    v_texcoord = a_texcoord;
-                    v_color = a_color;
-                }
-            `,
-            fragment: `
-                #version 300 es
-                precision mediump float;
-
-                in vec2 v_texcoord;
-                in vec4 v_color;
-
-                uniform vec4 u_tint;
-                uniform sampler2D u_texture;
-
-                out vec4 fragColor;
-
-                void main() {
-                    vec4 texColor = texture(u_texture, v_texcoord);
-                    fragColor = texColor * v_color * u_tint;
-                }
-            `,
-        },
-        wgsl: `
-            struct VertexInput {
-                @location(0) position: vec2<f32>,
-                @location(1) texcoord: vec2<f32>,
-                @location(2) color: vec4<f32>,
-            };
-
-            struct VertexOutput {
-                @builtin(position) position: vec4<f32>,
-                @location(0) texcoord: vec2<f32>,
-                @location(1) color: vec4<f32>,
-            };
-
-            struct MeshUniforms {
-                projection: mat3x3<f32>,
-                translation: mat3x3<f32>,
-                tint: vec4<f32>,
-            };
-
-            struct UserUniforms {
-                time: f32,
-            };
-
-            @group(0) @binding(0) var<uniform> u_mesh: MeshUniforms;
-            @group(1) @binding(0) var u_texture: texture_2d<f32>;
-            @group(1) @binding(1) var u_sampler: sampler;
-            @group(2) @binding(0) var<uniform> u_user: UserUniforms;
-
-            @vertex
-            fn vertexMain(in: VertexInput) -> VertexOutput {
-                var out: VertexOutput;
-                var pos = in.position;
-                pos.y += sin(pos.x * 0.05 + u_user.time) * 10.0;
-
-                let clip = u_mesh.projection * u_mesh.translation * vec3<f32>(pos, 1.0);
-                out.position = vec4<f32>(clip.xy, 0.0, 1.0);
-                out.texcoord = in.texcoord;
-                out.color = in.color;
-                return out;
-            }
-
-            @fragment
-            fn fragmentMain(in: VertexOutput) -> @location(0) vec4<f32> {
-                let tex = textureSample(u_texture, u_sampler, in.texcoord);
-                return tex * in.color * u_mesh.tint;
-            }
-        `,
-    }),
-    uniforms: { u_time: 0 },
-});
-```
-
-The shader compiles lazily on first draw. If the active backend has no source for the given language, the renderer throws a clear error — it does not silently fall back to the default shader.
+Each language moves the same local vertex, projects it with the active view, then writes the same opaque linear colour. A vertex shader moves existing vertices. The ribbon in [Attaching to a Mesh](#attaching-to-a-mesh) includes a middle pair so it can bend between its ends.
 
 ## Vertex layout
 
@@ -158,21 +63,16 @@ The renderer automatically sets four uniforms when the shader declares them. You
 |---------|------------------|--------------|--------|
 | `u_projection` | `uniform mat3 u_projection;` | `u_mesh.projection` in `@group(0)` | Active view's projection matrix |
 | `u_translation` | `uniform mat3 u_translation;` | `u_mesh.translation` in `@group(0)` | Mesh's global transform (position + rotation + scale + origin) |
-| `u_tint` | `uniform vec4 u_tint;` | `u_mesh.tint` in `@group(0)` | `mesh.tint` as RGBA in 0–1 |
+| `u_tint` | `uniform vec4 u_tint;` | `u_mesh.tint` in `@group(0)` | Mesh tint; see the backend limitation below |
 | `u_texture` | `uniform sampler2D u_texture;` | `u_texture` + `u_sampler` in `@group(1)` | `mesh.texture` bound to slot 0 |
 
-You can omit any of them. If your fragment shader ignores the texture and samples nothing, leave `u_texture` undeclared and the renderer skips it. The auto-bound uniforms are detected by name — the shader declares them, the renderer provides them.
+You can omit any of them. If your fragment shader ignores the texture and samples nothing, leave `u_texture` undeclared and the renderer skips it. GLSL looks up the reserved names. WGSL uses the group, binding, and byte layout shown above.
 
 ## User uniforms
 
 Anything you put in `MeshMaterial.uniforms` is set after the auto-binds. Mutate the `uniforms` map between frames to drive animated effects:
 
-```ts
-update(delta: Seconds) {
-    this.waveMaterial.uniforms.u_time = this.clock.elapsedSeconds;
-    this.waveMaterial.uniforms.u_waveAmp = 10 + this.detector.pulse * 15;
-}
-```
+<SourceSnippet source="examples/guides/custom-mesh-shaders/wave.ts" region="wave-time" language="ts" title="Update one time uniform in seconds" />
 
 Accepted uniform value types:
 
@@ -196,10 +96,10 @@ const glowLinear = new Float32Array(4);
 glow.writeLinear(glowLinear);
 ```
 
-A texture you sample as data (a mask, normal map or lookup table) must resolve to `colorSpace: 'none'`; as `'srgb'` the sample is decoded before your shader sees it, and as `'linear-srgb'` it is still treated as colour. Declare `colorSpace: 'none'` on it. The engine-supplied `u_tint` is already the linear premultiplied tint.
+A texture you sample as data (a mask, normal map or lookup table) must resolve to `colorSpace: 'none'`; as `'srgb'` the sample is decoded before your shader sees it, and as `'linear-srgb'` it is still treated as colour. Declare `colorSpace: 'none'` on it. For a portable custom mesh colour, pass an explicit uniform. The current WebGL2 single-draw path supplies authored RGB bytes in `u_tint`, while WebGPU supplies normalized authored RGB in `u_mesh.tint`. Both preserve straight alpha. `writeLinear` decodes RGB and copies alpha; if that colour is your fragment output, multiply its linear RGB by its alpha once.
 
 <Callout type="debug" title="Catch GLSL/WGSL uniform drift in CI">
-When a uniform is spelled differently across your two shader sources it silently misbinds on one backend. `material.shader.detectUniformDrift()` reports names present in only one language — assert both lists empty in CI to catch the typo before it ships.
+For manual uniforms with matching top-level names, `material.shader.detectUniformDrift()` spots names present in only one language. It compares declarations, so also draw with each backend to check layout and output.
 </Callout>
 
 ### Declaring uniforms on the shader source
@@ -208,6 +108,9 @@ The record above is the manual mode: you write the GLSL declarations, you write 
 
 ```ts
 import { Matrix, MeshMaterial, Shader, UniformStruct, UniformType } from '@codexo/exojs';
+
+declare const glsl: { vertex: string; fragment: string };
+declare const wgsl: string;
 
 const waveShader = new Shader({
     uniforms: {
@@ -218,8 +121,8 @@ const waveShader = new Shader({
         }),
         u_uvTransform: UniformType.Mat3,
     },
-    glsl: { vertex: '/* vertex source */', fragment: '/* fragment source */' },
-    wgsl: '/* wgsl source */',
+    glsl,
+    wgsl,
 });
 
 const waveMaterial = new MeshMaterial({ shader: waveShader });
@@ -261,49 +164,7 @@ Declare `uniformBlocks` instead of `uniforms` for several named blocks; each tak
 
 Pass a `MeshMaterial` in the mesh constructor's `material` option:
 
-```ts
-import { Mesh, MeshMaterial, Shader } from '@codexo/exojs';
-
-// A minimal stand-in material — see the Construction section for the full
-// cross-backend shader. Only the wiring into `Mesh` matters here.
-const material = new MeshMaterial({
-    shader: new Shader({
-        glsl: {
-            vertex: `
-                #version 300 es
-                layout(location = 0) in vec2 a_position;
-                uniform mat3 u_projection;
-                uniform mat3 u_translation;
-                void main() {
-                    gl_Position = vec4((u_projection * u_translation * vec3(a_position, 1.0)).xy, 0.0, 1.0);
-                }
-            `,
-            fragment: `
-                #version 300 es
-                precision mediump float;
-                uniform vec4 u_tint;
-                out vec4 fragColor;
-                void main() { fragColor = u_tint; }
-            `,
-        },
-    }),
-    uniforms: { u_time: 0 },
-});
-
-const mesh = new Mesh({
-    material,
-    vertices: new Float32Array([
-         0,   0,
-       100,   0,
-         0, 100,
-    ]),
-    uvs: new Float32Array([
-        0, 0,
-        1, 0,
-        0, 1,
-    ]),
-});
-```
+<SourceSnippet source="examples/guides/custom-mesh-shaders/wave.ts" region="wave-mesh" language="ts" title="Give the ribbon enough vertices to bend" />
 
 The mesh's `material` is set at construction and is read-only afterward. It renders with the same transform, tint, blend mode, filters, masks, and `cacheAsTexture` behavior as a default mesh. Only the GPU program changes.
 
@@ -329,17 +190,20 @@ function reportUniformDrift(material: MeshMaterial): void {
 }
 ```
 
-Auto-bound uniforms (`u_projection`, `u_translation`, `u_tint`, `u_texture`, `u_mesh`) are excluded from the comparison — they are intentionally declared differently across languages. Use `detectUniformDrift` in a CI check to catch typos and mismatches:
+Auto-bound uniforms (`u_projection`, `u_translation`, `u_tint`, `u_texture`, `u_mesh`) are excluded from the comparison — they are intentionally declared differently across languages. For the matching manual bindings in the ribbon above, fail a check if either list has names:
 
-```ts no-check -- a Node assertion rather than browser code; waveMaterial comes from the example above
-import assert from 'node:assert';
+```ts
+import type { MeshMaterial } from '@codexo/exojs';
 
-const drift = waveMaterial.shader.detectUniformDrift();
-assert.deepStrictEqual(drift.onlyInGlsl, [], 'GLSL-only uniforms found');
-assert.deepStrictEqual(drift.onlyInWgsl, [], 'WGSL-only uniforms found');
+function checkUniformNames(material: MeshMaterial): void {
+    const { onlyInGlsl, onlyInWgsl } = material.shader.detectUniformDrift();
+    if (onlyInGlsl.length || onlyInWgsl.length) {
+        throw new Error(`Uniform names differ: GLSL [${onlyInGlsl}], WGSL [${onlyInWgsl}]`);
+    }
+}
 ```
 
-Reflection is best-effort regex parsing, not a full GLSL/WGSL grammar — it serves CI and editor tooling, not runtime binding decisions.
+Reflection reads WGSL group-2 binding names, not fields nested inside a uniform struct. Different names can be intentional for a manually packed block. It returns empty lists when either language is missing, so check both sources and render both versions before relying on this test.
 
 ## Where to go next
 

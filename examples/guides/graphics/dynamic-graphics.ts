@@ -1,36 +1,39 @@
 import { Color, Graphics, Scene, type Seconds } from '@codexo/exojs';
 
 class BarChartScene extends Scene {
-  private g = new Graphics();
-  private values: number[] = [];
+  private readonly chart = new Graphics();
+  private readonly ink = new Color(0xff6347);
+
+  override init(): void {
+    this.chart.setPosition(20, 220);
+    this.root.addChild(this.chart);
+    this.redraw([0.3, 0.9, 0.6, 0.2]);
+  }
 
   // #region guide:redraw-per-frame
-  override update(delta: Seconds): void {
-    this.g.clear();
+  redraw(values: readonly number[]): void {
+    this.chart.clear();
+    this.chart.fillColor = this.ink;
 
-    this.g.fillColor = new Color(0xff6347);
-
-    for (let i = 0; i < this.values.length; i++) {
-      const h = this.values[i] * 200;
-      this.g.drawRectangle(i * 30, -h, 26, h);
+    for (let i = 0; i < values.length; i++) {
+      const height = values[i] * 200;
+      this.chart.drawRectangle(i * 30, -height, 26, height);
     }
   }
   // #endregion guide:redraw-per-frame
 }
 
 class GroupedShapesScene extends Scene {
-  private group = new Graphics();
+  private readonly group = new Graphics();
 
   // #region guide:shape-group
   override init(): void {
-    this.group = new Graphics();
     this.group.fillColor = new Color(0xdaa520);
     this.group.drawCircle(-40, 0, 20);
     this.group.drawCircle(40, 0, 20);
     this.group.drawRectangle(-10, -15, 20, 30);
-
     this.group.setPosition(this.app.width / 2, this.app.height / 2);
-    this.addChild(this.group);
+    this.root.addChild(this.group);
   }
 
   override update(delta: Seconds): void {

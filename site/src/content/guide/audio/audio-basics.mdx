@@ -39,6 +39,8 @@ Preload both sources with `this.assets.load()`, then start scene-owned playback 
 
 A `Sound` is a data descriptor that holds a decoded buffer; each `app.audio.play(sound)` creates an independent pooled `Voice`, so overlapping concurrent playback is just multiple voices. A `Music` track has one `HTMLAudioElement` and therefore one playhead — playing it again stops the previous voice and returns a fresh one. Loading the same track twice returns the same `Music`.
 
+The button and Space binding subscribe the same one-shot handler to `onUnlock`. An already unlocked context runs it on a microtask. If the first click is still unlocking audio, that click is heard when the context is ready. Suspending, pausing, or closing the scene cancels a pending sound.
+
 ## Live streams
 
 An `AudioStream` is ready as soon as it can play; a live source never finishes downloading. Its `connection` reports `'connected'`, `'buffering'`, `'reconnecting'` or `'disconnected'` separately from playback. When a URL-backed stream loses its connection, through a network error or the server ending a live response, it reopens the URL with exponential backoff and resumes a voice that was playing. After the configured attempts it reports `'disconnected'` and dispatches `onError`; `reconnect()` starts a new round. Pass `reconnect: false` to disable it. A stream is never cached: with the network disallowed its load fails.
@@ -147,7 +149,7 @@ if ('seek' in soundVoice) {
 }
 ```
 
-<Callout type="note" title="Pausing a Sound is a restart, not a freeze">
+<Callout type="info" title="Pausing a Sound is a restart, not a freeze">
 A `Sound` plays through an `AudioBufferSourceNode`, which can be neither repositioned nor halted in place. `pause()` therefore reads the playhead and throws the source away; `resume()` starts a fresh one at exactly that offset. The offset is sample-exact, but the restart is not phase-continuous — on sustained tonal material (a held pad, a synth drone) the seam can be audible as a small click. Percussive and ambient material hides it. `Music` and `AudioStream` have no such caveat: the media element really does freeze.
 </Callout>
 
@@ -187,7 +189,7 @@ voice.stop(Time.seconds(0.8));
 voice.fade(0.7, Time.seconds(0.5));
 ```
 
-The `crossFade` utility fades one playing voice down while fading another up, in parallel:
+Keep a handle for each playing track. The `crossFade` utility ramps one down and the other up in parallel. Pass the current scene-owned music voice and keep the returned voice for the next switch. Both voices stop with the scene even if it closes during the fade:
 
 <SourceSnippet
   source="examples/guides/audio-basics/cross-fade.ts"
@@ -309,7 +311,7 @@ Four loaded `Sound` pads, played from on-screen buttons or the keys 1-4, routed 
 <a id="crossfade-tracks"></a>
 <ExamplePreview chapter="audio-basics" slug="crossfade-tracks" />
 
-Two looping `Music` tracks crossfading back and forth with `crossFade()`.
+Start the tracks, then crossfade. Listen to the overlap during the ramp: the outgoing track should recede as the other comes forward. A zero-volume looping voice can keep its playhead advancing if you will fade back to it.
 
 <TryIt
   examples={['audio-basics/play-sound', 'audio-basics/crossfade-tracks']}
