@@ -336,7 +336,7 @@ export class TweenSequencer {
           tween._attachSystem(this._system);
         }
 
-        tween.start();
+        tween.play();
       }
     }
     // Delay stages need only the elapsed counter reset (done above).

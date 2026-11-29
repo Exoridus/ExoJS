@@ -54,7 +54,7 @@ describe('SceneTweens', () => {
     const { system, tweens } = fixture();
     const target = { x: 0 };
 
-    const tween = tweens.create(target).to({ x: 100 }, 1).start();
+    const tween = tweens.create(target).to({ x: 100 }, 1).play();
 
     expect(tween).toBeInstanceOf(Tween);
     expect(tweenCount(system)).toBe(0);
@@ -67,7 +67,7 @@ describe('SceneTweens', () => {
   test('add() takes a running tween out of the application-wide system and under the scene', () => {
     const { system, tweens, setPaused } = fixture();
     const target = { x: 0 };
-    const tween = system.create(target).to({ x: 100 }, 1).start();
+    const tween = system.create(target).to({ x: 100 }, 1).play();
 
     tweens.add(tween, { when: SceneAvailability.Active });
     setPaused(true);
@@ -81,7 +81,7 @@ describe('SceneTweens', () => {
   test('add() again moves a tracked tween to the new policy instead of running it twice', () => {
     const { system, tweens, setPaused } = fixture();
     const target = { x: 0 };
-    const tween = tweens.create(target, { when: SceneAvailability.Active }).to({ x: 100 }, 1).start();
+    const tween = tweens.create(target, { when: SceneAvailability.Active }).to({ x: 100 }, 1).play();
 
     tweens.add(tween, { when: SceneAvailability.Always });
     system.preFrame(sec(0.25));
@@ -96,7 +96,7 @@ describe('SceneTweens', () => {
 
   test('clearing the application-wide system stops scene tweens and leaves the scene able to run new ones', () => {
     const { system, tweens } = fixture();
-    const stopped = tweens.create({ x: 0 }).to({ x: 100 }, 1).start();
+    const stopped = tweens.create({ x: 0 }).to({ x: 100 }, 1).play();
 
     system.clear();
 
@@ -104,7 +104,7 @@ describe('SceneTweens', () => {
 
     const target = { x: 0 };
 
-    tweens.create(target).to({ x: 100 }, 1).start();
+    tweens.create(target).to({ x: 100 }, 1).play();
     system.preFrame(sec(0.5));
 
     expect(target.x).toBeCloseTo(50, 5);
@@ -145,7 +145,7 @@ describe('SceneTweens', () => {
 
   test('destroy() stops every tracked tween and sequencer and detaches from the application-wide system', () => {
     const { system, tweens } = fixture();
-    const tween = tweens.create({ x: 0 }).to({ x: 100 }, 1).start();
+    const tween = tweens.create({ x: 0 }).to({ x: 100 }, 1).play();
     const sequencer = tweens.createSequencer({ when: SceneAvailability.Active });
 
     sequencer.then(new Tween({ x: 0 }).to({ x: 1 }, 1)).start();
@@ -173,7 +173,7 @@ describe('SceneTweens — policy gate', () => {
     const target = { x: 0 };
 
     setPaused(paused);
-    tweens.create(target, { when }).to({ x: 100 }, 1).start();
+    tweens.create(target, { when }).to({ x: 100 }, 1).play();
     system.preFrame(sec(0.5));
 
     expect(target.x > 0).toBe(advances);
@@ -185,7 +185,7 @@ describe('SceneTweens — policy gate', () => {
       const { system, tweens, setState } = fixture();
       const target = { x: 0 };
 
-      tweens.create(target).to({ x: 100 }, 1).start();
+      tweens.create(target).to({ x: 100 }, 1).play();
       setState(state);
       system.preFrame(sec(0.5));
 
@@ -195,8 +195,8 @@ describe('SceneTweens — policy gate', () => {
 
   test("the scene never changes a tween's own state", () => {
     const { system, tweens, setPaused } = fixture();
-    const running = tweens.create({ x: 0 }, { when: SceneAvailability.Active }).to({ x: 100 }, 1).start();
-    const paused = tweens.create({ x: 0 }, { when: SceneAvailability.Active }).to({ x: 100 }, 1).start().pause();
+    const running = tweens.create({ x: 0 }, { when: SceneAvailability.Active }).to({ x: 100 }, 1).play();
+    const paused = tweens.create({ x: 0 }, { when: SceneAvailability.Active }).to({ x: 100 }, 1).play().pause();
 
     setPaused(true);
     system.preFrame(sec(0.5));
@@ -213,7 +213,7 @@ describe('SceneTweens — before the first activation', () => {
     const { system, tweens } = fixture(SceneState.Ready);
     const target = { x: 0 };
 
-    tweens.create(target).to({ x: 100 }, 1).start();
+    tweens.create(target).to({ x: 100 }, 1).play();
     tweens.createSequencer().start();
     system.preFrame(sec(0.5));
 
@@ -226,7 +226,7 @@ describe('SceneTweens — before the first activation', () => {
     const { system, tweens, setState } = fixture(SceneState.Ready);
     const target = { x: 0 };
 
-    tweens.create(target).to({ x: 100 }, 1).start();
+    tweens.create(target).to({ x: 100 }, 1).play();
     tweens.create({ x: 0 }, { when: SceneAvailability.Active });
     setState(SceneState.Active);
     tweens.activate();
@@ -249,7 +249,7 @@ describe('SceneTweens — before the first activation', () => {
 
   test('a scope destroyed before it ever activated never touches the application-wide system', () => {
     const { system, tweens } = fixture(SceneState.Ready);
-    const tween = tweens.create({ x: 0 }).to({ x: 100 }, 1).start();
+    const tween = tweens.create({ x: 0 }).to({ x: 100 }, 1).play();
 
     tweens.destroy();
     tweens.activate();

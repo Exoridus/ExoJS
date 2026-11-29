@@ -19,7 +19,6 @@ import {
   Sprite,
   Text,
   Time,
-  tweenOperation,
   VectorAction,
   View,
 } from '@codexo/exojs';
@@ -93,7 +92,11 @@ class BossIntroSequenceScene extends Scene {
     try {
       // 2. Pan to the boss. The step owns the tween: skipping stops it where it is.
       yield* context.waitFor(
-        tweenOperation(this.tweens.create(view.center, { when: SceneAvailability.Active }).to({ x: boss.x - 140, y: boss.y }, 1.4)),
+        this.tweens
+          .create(view.center, { when: SceneAvailability.Active })
+          .to({ x: boss.x - 140, y: boss.y }, 1.4)
+          .start(),
+        { cancelOnExit: true },
       );
 
       // 3 + 4. A finite spatial roar and a shake together; the roar counts as done when it
@@ -115,7 +118,8 @@ class BossIntroSequenceScene extends Scene {
 
       // 7. Back to the player.
       yield* context.waitFor(
-        tweenOperation(this.tweens.create(view.center, { when: SceneAvailability.Active }).to({ x: player.x, y: player.y }, 0.8)),
+        this.tweens.create(view.center, { when: SceneAvailability.Active }).to({ x: player.x, y: player.y }, 0.8).start(),
+        { cancelOnExit: true },
       );
     } finally {
       this.inputs.popScope(this.cutscene);
