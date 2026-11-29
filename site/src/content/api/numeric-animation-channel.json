@@ -6,11 +6,11 @@
   "subsystem": "animation",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 3,
+  "memberCount": 5,
   "counts": {
     "constructors": 0,
     "methods": 1,
-    "properties": 2,
+    "properties": 4,
     "events": 0
   },
   "sections": [
@@ -85,6 +85,43 @@
       "title": "Properties",
       "members": [
         {
+          "name": "buffer",
+          "signature": "buffer?: Float64Array<ArrayBufferLike>",
+          "signatureTokens": [
+            {
+              "text": "buffer",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float64Array",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ArrayBufferLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "A typed array the value can be stored into directly, at offset, instead of calling write: the cheap path for targets that keep their state in typed arrays. write must have the same effect."
+        },
+        {
           "name": "kind",
           "signature": "kind: \"angle\" | \"number\"",
           "signatureTokens": [
@@ -106,6 +143,31 @@
             },
             {
               "text": "\"number\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "offset",
+          "signature": "offset?: number",
+          "signatureTokens": [
+            {
+              "text": "offset",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
               "kind": "keyword"
             }
           ],
