@@ -491,6 +491,144 @@ new Container().addComponent(new AnimationController({ states: { sway } }));
 
 `AnimatedSprite` keeps working unchanged. Move to a controller when the per-frame `if` chain that picks clips grows: each `addClip` definition becomes `AnimationClip.frames(frames, { fps, durations, loop })`, each `play()` decision becomes a transition, and `onComplete` handlers become `next` states or playback completions. A controller can drive a plain `Sprite`; do not run an `AnimatedSprite`'s own clips and a controller on the same sprite at once.
 
+## Skeletal and cutout animation
+
+`@codexo/exojs/skeleton` adds native rigs on top of the controller: hierarchical bones, slots that show rigid images or weighted meshes, sockets that let any node follow a bone, and IK. It ships inside Core and needs no extension; import it from the subpath.
+
+### A rig in code
+
+A `SkeletonData` is a validated, immutable rig built from a JSON-compatible `SkeletonDefinition`. Bones are positioned relative to their parent, in pixels and degrees (counter-clockwise on screen, like `SceneNode.rotation`). Slots draw in declaration order and show one attachment at a time. Build the data once and create any number of `Skeleton` instances from it.
+
+```ts
+import { Texture } from '@codexo/exojs';
+import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
+
+declare const parts: Texture;
+
+const rig = new SkeletonData(
+  {
+    bones: [
+      { name: 'hip' },
+      { name: 'torso', parent: 'hip', y: -40 },
+      { name: 'arm', parent: 'torso', x: 14, y: -30, rotation: -80, length: 36 },
+      { name: 'hand', parent: 'arm', x: 36 },
+    ],
+    slots: [
+      { name: 'torso', bone: 'torso', attachment: 'torso' },
+      { name: 'arm', bone: 'arm', attachment: 'arm' },
+      { name: 'weapon', bone: 'hand', attachment: null },
+    ],
+    skins: {
+      default: {
+        torso: { torso: { y: -20 } },
+        arm: { arm: { x: 18 } },
+        weapon: { sword: { x: 24, rotation: 90, pivotX: 0.1 } },
+      },
+    },
+    animations: {
+      wave: {
+        loop: true,
+        tracks: {
+          'arm/rotation': [
+            [0, -80, 'sineInOut'],
+            [0.5, 20, 'sineInOut'],
+            [1, -80],
+          ],
+        },
+      },
+    },
+  },
+  { regions: { torso: parts, arm: parts, sword: parts } },
+);
+
+const knight = new Skeleton(rig);
+const anim = knight.animate({ states: { idle: rig.animation('wave') } });
+
+knight.slot('weapon').setAttachment('sword');
+anim.play('idle');
+```
+
+`regions` maps region names to textures, `{ texture, frame }` pairs, or a `Spritesheet` (frame names). Rig clips address skeleton channels: `'<bone>/x|y|rotation|scaleX|scaleY'`, `'<slot>/attachment|red|green|blue|alpha|order'` and `'<constraint>/mix'`. Malformed rigs fail with a `SkeletonFormatError` naming the offending entry, for example `bones[3].parent: unknown bone "spine"` or a parent cycle.
+
+### Loading skeleton files
+
+Install `skeletonExtension` to load `.skeleton.json` files, the same `SkeletonDefinition` with an `images` map from region names to image paths. Images resolve against the file's location and are owned by the loaded `SkeletonData`.
+
+```ts
+import { Application, Scene } from '@codexo/exojs';
+import { Skeleton, skeletonExtension, skeletonType } from '@codexo/exojs/skeleton';
+
+class Arena extends Scene {
+  override async load(): Promise<void> {
+    const rig = await this.loader.load({ type: skeletonType, source: 'rigs/titan.skeleton.json' });
+
+    this.root.addChild(new Skeleton(rig));
+  }
+}
+
+const app = new Application({ scenes: { Arena }, extensions: [skeletonExtension] });
+
+await app.start(Arena);
+```
+
+### Cutout characters
+
+Region attachments place one image on a bone with an offset, rotation, scale, display size and pivot. Mirroring is a negative scale: flip a whole character with `skeleton.scale.x = -1`, or reuse one painted part for both sides with `scaleX: -1` on an attachment. Slot `order` sets the draw order and can be animated.
+
+Every slot with an attachment renders as an ordinary `Sprite` (or `Mesh`) child of the skeleton, so batching, tints, filters and masks behave as usual; bones without attachments cost only typed-array math. To swap equipment or damage states, call `slot.setAttachment(name)`, assign any attachment created at runtime to `slot.attachment`, or switch `skeleton.skin`. Setting an attachment to `null` hides a part without touching the rest of the rig.
+
+### Attaching nodes to bones
+
+`skeleton.attach(bone, node, options)` puts `node` into a `BoneSocket` that follows the bone's final pose: weapons, point lights, particle systems, sensors, gameplay markers.
+
+```ts
+import { Container } from '@codexo/exojs';
+import { PointLight } from '@codexo/exojs/lighting';
+import type { Skeleton } from '@codexo/exojs/skeleton';
+
+declare const titan: Skeleton;
+
+const eye = titan.attach('head', new PointLight({ radius: 200 }), { y: -30, inheritScale: false });
+const muzzle = titan.attach('cannon', new Container(), { x: 160 });
+
+muzzle.destroy();
+console.log(eye.bone.name);
+```
+
+Destroying a socket, or removing it from the skeleton, detaches everything in it while the skeleton keeps animating. Box attachments describe hit areas as data: `skeleton.getBoxPolygon('headHit')` returns the polygon in skeleton space for the current pose.
+
+**Physics.** Sockets move nodes; they never teleport physics bodies. For a sensor or hit box that follows a bone, use a manually managed kinematic or sensor body and set its transform from the socket in `fixedUpdate`. The animation pass runs before fixed steps, so every step of a frame sees that frame's pose. Dynamic bodies stay under the solver; a bone that must react to a dynamic body reads the body instead.
+
+### Procedural bones and constraints
+
+Bones expose their local pose (`x`, `y`, `rotation`, `scaleX`, `scaleY`) and their skeleton-space result (`skeletonX`, `skeletonRotation`, ...). Adjust them in `onPose`, which runs after the controller wrote the frame's pose and before constraints, so procedural offsets compose with authored animation instead of accumulating:
+
+```ts
+import type { Skeleton } from '@codexo/exojs/skeleton';
+
+declare const turret: Skeleton;
+declare const target: { x: number; y: number };
+
+turret.onPose.add(skeleton => {
+  skeleton.bone('aim').setGlobalPosition(target.x, target.y);
+  skeleton.bone('head').rotation += 4;
+});
+```
+
+Constraints run after `onPose`, in order. An `ik` constraint aims one bone or solves a two-bone limb analytically toward a target bone (`bend` picks the elbow side; an unreachable target straightens the limb toward it). A `chain` constraint solves longer chains with FABRIK; `fixedRoot: false` lets the whole chain trail its tip, which turns a list of bones into a body that follows its head. Each constraint has a `mix` (0..1) that blends between the animated pose and the solution and can be animated as `'<constraint>/mix'`. Push your own `SkeletonConstraint` onto `skeleton.constraints` for other solvers.
+
+### Weighted meshes
+
+A `mesh` attachment is a textured triangle mesh. Without `weights` its vertices live in the slot bone's space and move rigidly; with `weights` the vertices are given in skeleton space in the setup pose, and each blends the transforms of the bones that influence it (linear blend skinning). Skinning runs on the CPU into an ordinary `Mesh`, identical on WebGL2 and WebGPU. Deformation (free-form vertex) timelines are not supported yet.
+
+### Update order
+
+Once per frame, in the pre-frame animation pass: the controller writes bone and slot channels, `onPose` handlers run, constraints run, skeleton-space transforms are computed and slots and sockets move onto them, then timeline events dispatch. Physics, gameplay updates and rendering later in the frame all see that pose. Code that changes bones during `update()` and needs the result before the next frame calls `skeleton.updatePose()`.
+
+### Performance
+
+Clips, rigs and textures are shared; each instance owns its pose arrays and one sprite per visible slot. Steady-state animation does not allocate per frame: sampling uses cached key indices and blending runs over typed arrays. Weighted meshes cost one blend per influence per vertex every frame; keep influences per vertex low (two is usually enough) and prefer rigid slots where the art allows.
+
 ## Standing tween vs. frame-loop animation
 
 The application advances registered tweens each frame. You never call `update` on individual tweens unless you created them standalone (without a system).
@@ -508,6 +646,26 @@ Click or tap a target to move the sprite. Select Roundtrip from Mode to return t
 <ExamplePreview chapter="tweens-animation" slug="frame-animation" />
 
 Compare fixed and adjustable clip FPS, pause both clips, or advance the same 0.1 seconds of clip time. The immediate-mode sprites are advanced explicitly together.
+
+<a id="action-character"></a>
+<ExamplePreview chapter="animation" slug="action-character" />
+
+One controller graph drives both a cutout skeleton and a frame-animated sprite; press Tab to swap the look and watch the state name follow the physics character controller.
+
+<a id="mech-titan"></a>
+<ExamplePreview chapter="animation" slug="mech-titan" />
+
+A masked attack layer, an additive recoil layer, IK aiming and bone sockets for lights, particles and hit boxes. Click parts to damage them.
+
+<a id="mech-serpent"></a>
+<ExamplePreview chapter="animation" slug="mech-serpent" />
+
+A free-root FABRIK chain makes the body follow its head; generated clips add fins and jaw on top.
+
+<a id="weighted-deformation"></a>
+<ExamplePreview chapter="animation" slug="weighted-deformation" />
+
+The same rig and clip with a rigid cutout skin and a weighted mesh skin.
 
 ## Where to go next
 

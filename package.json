@@ -286,6 +286,16 @@
       "gzip": true
     },
     {
+      "name": "@codexo/exojs/skeleton",
+      "path": "dist/esm/skeleton/index.js",
+      "limit": "10 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js"
+      ]
+    },
+    {
       "name": "@codexo/exojs/lighting",
       "path": "dist/esm/lighting/index.js",
       "limit": "41 KB",

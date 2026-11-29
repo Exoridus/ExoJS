@@ -9,6 +9,7 @@ import {
   Component,
   Container,
   Mesh,
+  type RenderNode,
   Signal,
   Sprite,
 } from '@codexo/exojs';
@@ -254,7 +255,7 @@ export class Skeleton extends Container implements AnimationTarget {
    * Make `node` follow `bone`: returns a new {@link BoneSocket} holding it.
    * Pass no node to get an empty socket to fill later.
    */
-  public attach(bone: string | Bone, node?: Container | Sprite | Mesh | null, options: BoneSocketOptions = {}): BoneSocket {
+  public attach(bone: string | Bone, node?: RenderNode | null, options: BoneSocketOptions = {}): BoneSocket {
     const target = typeof bone === 'string' ? this.bone(bone) : bone;
 
     if (target !== this.bones[target.index]) {
