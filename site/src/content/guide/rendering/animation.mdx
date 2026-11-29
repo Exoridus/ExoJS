@@ -35,7 +35,27 @@ A [`Tween`](/ExoJS/en/api/tween/) interpolates numeric properties on any target 
   title="examples/guides/animation/tween-scene.ts"
 />
 
-The tween captures its starting values when interpolation begins, after any delay. If the sprite moves while it is waiting, it starts from that new position.
+`.play()` starts playback and returns the tween. The scene stores it so a later input can stop or retarget the movement. The tween captures its starting values when interpolation begins, after any delay. If the sprite moves during the delay, it starts from that new position.
+
+Use `.start()` when an action depends on the outcome of this particular playback. For example, a panel should disappear only if its exit animation reaches the end. Call this function from an active scene's dismissal handler:
+
+```ts
+import { type Scene, SceneAvailability, type Sprite } from '@codexo/exojs';
+
+async function dismissPanel(scene: Scene, panel: Sprite): Promise<void> {
+    const slide = scene.tweens.create(panel.position, { when: SceneAvailability.Active })
+        .to({ x: -panel.width }, 0.3);
+    const run = slide.start();
+    const outcome = await run.done;
+
+    if (outcome.status === 'completed') panel.visible = false;
+    if (outcome.status === 'failed') throw outcome.error;
+}
+```
+
+The returned `TweenRun` represents one execution. Its `outcome` is `undefined` while pending, including during pause. Its `done` promise resolves with the terminal outcome. Finishing every cycle yields `completed`; stopping the tween, calling `run.cancel()`, starting it again, or ending its owning scene yields `cancelled`. A failure during interpolation, such as a throwing easing function, yields `failed` with the original error. Cancelling an old run after a restart leaves the replacement running.
+
+Stable v0.20 returns the tween from `.start()` and uses lifecycle callbacks for completion. On the current development version, change fluent assignments such as `const move = tween.start()` to `const move = tween.play()` when later code calls `move.pause()` or `move.stop()`.
 
 ### Tween lifecycle
 
@@ -46,7 +66,8 @@ The tween captures its starting values when interpolation begins, after any dela
 | `.easing(fn)` | Easing function. Default `Ease.linear`. |
 | `.repeat(count)` | Extra cycles after the first. `-1` = infinite. |
 | `.yoyo(enabled)` | Reverse direction on each repeat. |
-| `.start()` | Begin playback. |
+| `.start()` | Start or restart playback and return its `TweenRun`. |
+| `.play()` | Start or restart playback and return the tween for fluent control. |
 | `.pause()` | Freeze at current position. |
 | `.resume()` | Continue from where it paused. |
 | `.stop()` | Halt without finishing. `onComplete` does not fire. |
@@ -100,10 +121,10 @@ const fadeOut = application.tweens.create(sprite.tint)
 
 moveRight.chain(moveDown);
 moveDown.chain(fadeOut);
-moveRight.start();
+moveRight.play();
 ```
 
-The fade mutates the alpha component of the existing tint. Its update callback marks the changed pixels for rendering; assigning a whole tint with `setTint` does that automatically. Start only the first tween. `chain(next)` returns the successor, so `first.chain(second).start()` would start the second tween immediately. Create each link through the same scene facade with the same availability policy if the whole chain must pause together.
+The fade mutates the alpha component of the existing tint. Its update callback marks the changed pixels for rendering; assigning a whole tint with `setTint` does that automatically. Start only the first tween. `chain(next)` returns the successor, so `first.chain(second).play()` would start the second tween immediately. Create each link through the same scene facade with the same availability policy if the whole chain must pause together.
 
 ### Sequencing with TweenSequencer
 
@@ -146,11 +167,11 @@ The sequencer also has lifecycle controls of its own, independent of any individ
 
 Reach for `.chain()` when you already have two tween references and just need one to follow the other. Reach for `TweenSequencer` when a step in the sequence involves multiple simultaneous tweens, needs a timed gap, or the sequence itself needs repeat/yoyo/callback control.
 
-Stable v0.20 includes `TweenSequencer` for tween-only stages. In the current development guide, a scripted sequence that also waits for input or dialogue can use `yield* context.waitFor(tweenOperation(tween))`. The adapter starts an idle tween and stops it if the waiting step is cancelled. Use the same scene availability policy for the tween and the script. See [Cinematics](/ExoJS/en/guide/recipes/cinematics/) for the complete sequence.
+Stable v0.20 includes `TweenSequencer` for tween-only stages. On the current development version, a generator script can wait for a tween alongside input or dialogue. Pass the run to `yield* context.waitFor(run)` to observe it. If the script owns the motion, use `yield* context.waitFor(tween.start(), { cancelOnExit: true })` so leaving that wait also cancels the unfinished run. A cancelled run raises `SequenceCancelledError` at the wait. Use the same scene availability policy for the tween and the script so they pause together. See [Cinematics](/ExoJS/en/guide/recipes/cinematics/) for a complete sequence.
 
 ### Interruption and replacement
 
-Calling `start()` on an active tween restarts it from zero. To replace a running animation cleanly, stop the old tween and start a new one on the same target:
+Calling `start()` or `play()` on an active tween restarts its clock and cancels the previous run. The example accepts a new destination on each call. It stops the previous tween before creating the replacement so both cannot write the same position on the next frame.
 
 <SourceSnippet
   source="examples/guides/animation/tween-scene.ts"
