@@ -1,8 +1,34 @@
-import { resolveAutoPixelRatio, watchAutoPixelRatio } from '#core/applicationCanvas';
+import { maxAutoPixelRatio, resolveAutoPixelRatio, watchAutoPixelRatio } from '#core/applicationCanvas';
+import { logger } from '#core/Logger';
 import type { CanvasSizing, CanvasSizingContext, CanvasSizingHostMetrics, CanvasSizingMetrics } from '#core/sizing/CanvasSizing';
+import { isAxisAligned, measureDisplayScale, unitDisplayScale } from '#core/sizing/HostTracker';
+import { ManualCanvasSizing } from '#core/sizing/ManualCanvasSizing';
 import type { PointLike } from '#math/PointLike';
 import type { PlatformAdapter, PlatformSubscription } from '#platform/PlatformAdapter';
 import type { RenderSurface } from '#platform/RenderSurface';
+
+/**
+ * Quiet period an automatic change of the backing store waits for before it is
+ * committed, and how it grows while further changes keep arriving. Resizing a
+ * canvas reallocates the backing store and every screen-sized render target,
+ * so a window drag or a CSS transition commits once at its end rather than on
+ * every frame; in between, the browser scales the last frame to the new box.
+ */
+const SETTLE_INITIAL_MS = 100;
+const SETTLE_STEP_MS = 50;
+const SETTLE_MAX_MS = 250;
+
+/** Interval and threshold of the development check for a display the configuration does not follow. */
+const DENSITY_CHECK_MS = 2000;
+const DENSITY_MISMATCH = 0.15;
+
+const isCommittable = (metrics: CanvasSizingMetrics): boolean =>
+  metrics.logicalWidth > 0 &&
+  metrics.logicalHeight > 0 &&
+  metrics.renderWidth > 0 &&
+  metrics.renderHeight > 0 &&
+  (metrics.cssWidth === null || metrics.cssWidth > 0) &&
+  (metrics.cssHeight === null || metrics.cssHeight > 0);
 
 /** How an {@link ApplicationSizing} reports geometry it has committed. */
 export interface ApplicationSizingHooks {
@@ -13,9 +39,9 @@ export interface ApplicationSizingHooks {
   onCommit: (logicalWidth: number, logicalHeight: number) => void;
   /**
    * The host's device pixel ratio changed, and only an auto-resolved ratio
-   * follows it. The geometry has not been re-derived yet - the owner is
-   * expected to re-run its own resize, so that whatever else it keys off the
-   * base resolution stays in step.
+   * follows it. {@link ApplicationSizing.pixelRatio} already reports the new
+   * value; the backing store follows once the change has settled, through an
+   * ordinary {@link ApplicationSizingHooks.onCommit}.
    */
   onPixelRatioChange: () => void;
 }
@@ -49,6 +75,19 @@ export class ApplicationSizing {
   private _pixelRatioSubscription: PlatformSubscription | null = null;
   private readonly _hooks: ApplicationSizingHooks;
   private readonly _explicitPixelRatio: boolean;
+  /** The geometry last asked for, committed or still settling - what a pixel-ratio change re-derives. */
+  private _requested: CanvasSizingMetrics;
+  /** An automatic change waiting for its quiet period, or `null`. */
+  private _pending: CanvasSizingMetrics | null = null;
+  private _settleTimer: ReturnType<typeof setTimeout> | null = null;
+  private _quietMs = SETTLE_INITIAL_MS;
+  /** Set while a policy runs `attach`: a commit made there is the policy's initial geometry, not a resize. */
+  private _attaching = false;
+  /** The last geometry a policy reported was not committable - a host with no layout yet, or a collapsed one. */
+  private _hostCollapsed = false;
+  private _densityCheckTimer: ReturnType<typeof setInterval> | null = null;
+  /** Bumped on every attach and detach, so a context handed to an earlier attach can no longer commit. */
+  private _contextGeneration = 0;
 
   /**
    * `pixelRatio` left undefined resolves from the host and follows it for the
@@ -78,8 +117,9 @@ export class ApplicationSizing {
     this._logicalWidth = options.baseWidth;
     this._logicalHeight = options.baseHeight;
     this._hooks = options.hooks;
+    this._requested = this._baseMetrics(!options.hasPolicy);
 
-    this._commit(this._baseMetrics(!options.hasPolicy));
+    this._commit(this._requested);
   }
 
   /**
@@ -96,6 +136,9 @@ export class ApplicationSizing {
     this._pixelRatioSubscription = watchAutoPixelRatio(platform, this._pixelRatio, ratio => {
       this._pixelRatio = ratio;
       this._hooks.onPixelRatioChange();
+      // A zoom step or a move between displays is an automatic change like any
+      // other, and zooming is often a burst of them.
+      this._applyAutomatic(this._pending ?? this._requested);
     });
   }
 
@@ -117,7 +160,11 @@ export class ApplicationSizing {
     return this._baseHeight;
   }
 
-  /** Device pixels per CSS pixel the backing store is scaled by. */
+  /**
+   * Device pixels per CSS pixel the backing store is scaled by. After a host
+   * ratio change this is the new ratio while the backing store may still be
+   * settling at the previous one.
+   */
   public get pixelRatio(): number {
     return this._pixelRatio;
   }
@@ -205,12 +252,20 @@ export class ApplicationSizing {
    * box out from under that is a visible artefact.
    */
   public detachPolicy(): void {
+    this._contextGeneration++;
+    this._cancelSettle();
+    this._stopDensityCheck();
     this._policy?.detach();
     this._policy = null;
   }
 
-  /** Release the host subscription. The policy, which the caller still owns, is left alone. */
+  /**
+   * Release the host subscription and drop a change still settling. The policy,
+   * which the caller still owns, is left alone.
+   */
   public destroy(): void {
+    this._cancelSettle();
+    this._stopDensityCheck();
     this._pixelRatioSubscription?.();
     this._pixelRatioSubscription = null;
   }
@@ -240,8 +295,21 @@ export class ApplicationSizing {
    * the surface still has to be a valid size when it does.
    */
   private _applyPolicy(): void {
+    this._cancelSettle();
+    this._hostCollapsed = false;
     this._apply(this._baseMetrics(this._policy === null));
-    this._policy?.attach(this._createContext());
+
+    if (this._policy !== null) {
+      this._attaching = true;
+
+      try {
+        this._policy.attach(this._createContext());
+      } finally {
+        this._attaching = false;
+      }
+    }
+
+    this._startDensityCheck();
   }
 
   /**
@@ -257,6 +325,7 @@ export class ApplicationSizing {
    * applies itself.
    */
   private _detachPolicyAndReclaimCssBox(): void {
+    this._contextGeneration++;
     this._policy?.detach();
 
     if (this._cssWidth === null) {
@@ -280,11 +349,188 @@ export class ApplicationSizing {
    * The policy reaches it through the context it was attached with.
    */
   private _apply(metrics: CanvasSizingMetrics): void {
+    if (isCommittable(metrics)) {
+      this._requested = metrics;
+    }
+
     if (!this._commit(metrics)) {
       return;
     }
 
     this._hooks.onCommit(this._logicalWidth, this._logicalHeight);
+  }
+
+  /**
+   * A geometry a policy reported on its own - a host resize, a display-scale
+   * change - or a pixel-ratio change re-derived from the last request.
+   *
+   * What is cheap happens at once: the CSS box follows immediately, so the page
+   * layout never waits, and a change that leaves the backing store and the
+   * logical view where they are commits on the spot. A change that would move
+   * either waits for a quiet period instead, restarted (and lengthened, up to
+   * {@link SETTLE_MAX_MS}) by every further change of the target, and only the
+   * latest target is committed. Until then the browser scales the last frame to
+   * the new box: softer for a moment, but the logical view, the rendering and
+   * pointer mapping stay consistent with each other throughout, since the whole
+   * logical view is always drawn across the whole backing store.
+   *
+   * The first geometry after a collapsed host - a canvas being revealed, or one
+   * whose host had no layout yet when the policy attached - is not a resize in
+   * progress and commits at once.
+   */
+  private _applyAutomatic(metrics: CanvasSizingMetrics): void {
+    if (!isCommittable(metrics)) {
+      this._hostCollapsed = true;
+
+      return;
+    }
+
+    const backingWidth = Math.max(1, Math.round(metrics.renderWidth * this._pixelRatio));
+    const backingHeight = Math.max(1, Math.round(metrics.renderHeight * this._pixelRatio));
+    const moves =
+      backingWidth !== this._surface.width ||
+      backingHeight !== this._surface.height ||
+      metrics.logicalWidth !== this._logicalWidth ||
+      metrics.logicalHeight !== this._logicalHeight;
+
+    if (this._hostCollapsed || !moves) {
+      this._hostCollapsed = false;
+      this._cancelSettle();
+      this._apply(metrics);
+
+      return;
+    }
+
+    this._requested = metrics;
+    this._writeCssBox(metrics);
+
+    const pending = this._pending;
+
+    if (
+      pending !== null &&
+      pending.logicalWidth === metrics.logicalWidth &&
+      pending.logicalHeight === metrics.logicalHeight &&
+      Math.round(pending.renderWidth * this._pixelRatio) === backingWidth &&
+      Math.round(pending.renderHeight * this._pixelRatio) === backingHeight
+    ) {
+      this._pending = metrics;
+
+      return;
+    }
+
+    this._quietMs = pending === null ? SETTLE_INITIAL_MS : Math.min(this._quietMs + SETTLE_STEP_MS, SETTLE_MAX_MS);
+    this._pending = metrics;
+
+    if (this._settleTimer !== null) {
+      clearTimeout(this._settleTimer);
+    }
+
+    this._settleTimer = setTimeout(() => {
+      const settled = this._pending;
+
+      this._settleTimer = null;
+      this._pending = null;
+      this._quietMs = SETTLE_INITIAL_MS;
+
+      if (settled !== null) {
+        this._apply(settled);
+      }
+    }, this._quietMs);
+  }
+
+  /**
+   * Development builds only: watch for a canvas the browser keeps resampling
+   * because nothing in the configuration follows its displayed size - no policy
+   * at all, or {@link ManualCanvasSizing} with a page that sizes the canvas
+   * differently from what it renders. Warns once, after the mismatch has held
+   * for two checks in a row.
+   *
+   * Everything that is a decision rather than an oversight stays quiet: an
+   * explicit `canvas.pixelRatio`, the built-in policies (which either follow
+   * the display or deliberately do not), `image-rendering: pixelated` or
+   * `crisp-edges` on the canvas, and rotation, skew or perspective.
+   */
+  private _startDensityCheck(): void {
+    this._stopDensityCheck();
+
+    if (!__DEV__ || this._explicitPixelRatio || this._element === null) {
+      return;
+    }
+
+    if (this._policy !== null && !(this._policy instanceof ManualCanvasSizing)) {
+      return;
+    }
+
+    const element = this._element;
+    let strikes = 0;
+
+    this._densityCheckTimer = setInterval(() => {
+      const view = element.ownerDocument.defaultView;
+
+      if (
+        view === null ||
+        this._pending !== null ||
+        element.ownerDocument.visibilityState === 'hidden' ||
+        !element.isConnected ||
+        element.offsetWidth <= 0 ||
+        element.offsetHeight <= 0
+      ) {
+        return;
+      }
+
+      // The backing store maps onto the content box, and the bounding
+      // rectangle includes border and padding, scaled with it.
+      const style = view.getComputedStyle(element);
+      const contentWidth = element.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0);
+      const contentHeight =
+        element.clientHeight - (Number.parseFloat(style.paddingTop) || 0) - (Number.parseFloat(style.paddingBottom) || 0);
+      const rect = element.getBoundingClientRect();
+      const shownWidth = (rect.width * contentWidth * this._pixelRatio) / element.offsetWidth;
+      const shownHeight = (rect.height * contentHeight * this._pixelRatio) / element.offsetHeight;
+
+      if (
+        Math.abs(shownWidth / this._surface.width - 1) <= DENSITY_MISMATCH &&
+        Math.abs(shownHeight / this._surface.height - 1) <= DENSITY_MISMATCH
+      ) {
+        strikes = 0;
+
+        return;
+      }
+
+      const rendering = style.imageRendering;
+
+      if (rendering === 'pixelated' || rendering === 'crisp-edges' || !isAxisAligned(element) || ++strikes < 2) {
+        return;
+      }
+
+      this._stopDensityCheck();
+      logger.warn(
+        `The canvas is shown at ${Math.round(shownWidth)}x${Math.round(shownHeight)} device pixels but renders ${this._surface.width}x${this._surface.height}, so the browser resamples every frame and it looks soft. ${
+          this._policy === null
+            ? 'Give the application a sizing policy that follows the display, such as CappedResolutionCanvasSizing or ResponsiveCanvasSizing,'
+            : 'Call app.resize() with the size the page gives the canvas,'
+        } or set image-rendering: pixelated on the canvas if the scaling is intended.`,
+        { source: 'Application' },
+      );
+    }, DENSITY_CHECK_MS);
+  }
+
+  private _stopDensityCheck(): void {
+    if (this._densityCheckTimer !== null) {
+      clearInterval(this._densityCheckTimer);
+      this._densityCheckTimer = null;
+    }
+  }
+
+  /** Drop an automatic change still waiting to commit. */
+  private _cancelSettle(): void {
+    if (this._settleTimer !== null) {
+      clearTimeout(this._settleTimer);
+      this._settleTimer = null;
+    }
+
+    this._pending = null;
+    this._quietMs = SETTLE_INITIAL_MS;
   }
 
   /**
@@ -333,14 +579,27 @@ export class ApplicationSizing {
       this._surface.height = backingHeight;
     }
 
-    if (cssChanged && this._element !== null && metrics.cssWidth !== null && metrics.cssHeight !== null) {
-      this._cssWidth = metrics.cssWidth;
-      this._cssHeight = metrics.cssHeight;
-      this._element.style.width = `${metrics.cssWidth}px`;
-      this._element.style.height = `${metrics.cssHeight}px`;
+    if (cssChanged) {
+      this._writeCssBox(metrics);
     }
 
     return true;
+  }
+
+  /** Write the CSS box `metrics` asks for onto the element, if it asks for one and it differs. */
+  private _writeCssBox(metrics: CanvasSizingMetrics): void {
+    if (this._element === null || metrics.cssWidth === null || metrics.cssHeight === null) {
+      return;
+    }
+
+    if (metrics.cssWidth === this._cssWidth && metrics.cssHeight === this._cssHeight) {
+      return;
+    }
+
+    this._cssWidth = metrics.cssWidth;
+    this._cssHeight = metrics.cssHeight;
+    this._element.style.width = `${metrics.cssWidth}px`;
+    this._element.style.height = `${metrics.cssHeight}px`;
   }
 
   /**
@@ -349,13 +608,19 @@ export class ApplicationSizing {
    * Rebuilt for every attach rather than kept live, which is why re-assigning
    * the policy is what makes one re-read a host it cannot observe: the base
    * resolution and the parent element are as they were when the policy took the
-   * context.
+   * context. The pixel ratio is the exception and reads through, because a host
+   * ratio change re-derives the backing store without re-attaching the policy.
    */
   private _createContext(): CanvasSizingContext {
+    const currentPixelRatio = (): number => this._pixelRatio;
+    const generation = ++this._contextGeneration;
+
     return {
       baseWidth: this._baseWidth,
       baseHeight: this._baseHeight,
-      pixelRatio: this._pixelRatio,
+      get pixelRatio(): number {
+        return currentPixelRatio();
+      },
       surface: this._surface,
       element: this._element,
       host: this._element?.parentElement ?? null,
@@ -364,7 +629,38 @@ export class ApplicationSizing {
 
         return host === null ? null : { width: host.clientWidth, height: host.clientHeight };
       },
+      measureDisplayScale: () => {
+        if (this._explicitPixelRatio || this._element === null) {
+          return unitDisplayScale;
+        }
+
+        const scale = measureDisplayScale(this._element);
+        // Enlarging is bounded like the auto ratio itself, so a canvas scaled up
+        // eightfold does not ask for a backing store no device can allocate.
+        const limit = Math.max(1, maxAutoPixelRatio / this._pixelRatio);
+
+        return scale === null || (scale.x <= limit && scale.y <= limit)
+          ? scale
+          : { x: Math.min(scale.x, limit), y: Math.min(scale.y, limit) };
+      },
       apply: (metrics: CanvasSizingMetrics): void => {
+        // A policy must not commit after its detach; one that still does - a
+        // callback queued before it was released - is ignored rather than
+        // allowed to move the geometry of whatever is attached now.
+        if (generation !== this._contextGeneration) {
+          return;
+        }
+
+        if (!this._attaching) {
+          this._applyAutomatic(metrics);
+
+          return;
+        }
+
+        if (!isCommittable(metrics)) {
+          this._hostCollapsed = true;
+        }
+
         this._apply(metrics);
       },
     };
