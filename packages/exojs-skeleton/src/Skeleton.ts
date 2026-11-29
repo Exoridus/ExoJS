@@ -39,7 +39,7 @@ const placeNode = (node: Container | Sprite | Mesh, m: Float64Array, o: number):
   const b = m[o + 1]!;
   const c = m[o + 2]!;
   const d = m[o + 3]!;
-  const scaleY = Math.hypot(b, d);
+  const scaleY = Math.sqrt(b * b + d * d);
   let rotation = 0;
   let scaleX = a;
   let shear = c;
@@ -417,16 +417,19 @@ export class Skeleton extends Container implements AnimationTarget {
 
     const owner = path.slice(0, separator);
     const property = path.slice(separator + 1);
+    // A bone and a slot may share a name; their property sets do not overlap.
     const bone = this._boneByName.get(owner);
+    const boneChannel = bone === undefined ? undefined : this._boneChannel(bone, property);
 
-    if (bone !== undefined) {
-      return this._boneChannel(bone, property);
+    if (boneChannel !== undefined) {
+      return boneChannel;
     }
 
     const slot = this._slotByName.get(owner);
+    const slotChannel = slot === undefined ? undefined : this._slotChannel(slot, property);
 
-    if (slot !== undefined) {
-      return this._slotChannel(slot, property);
+    if (slotChannel !== undefined) {
+      return slotChannel;
     }
 
     const constraint = this.constraint(owner);
@@ -473,6 +476,8 @@ export class Skeleton extends Container implements AnimationTarget {
     return {
       kind: property === 'rotation' ? 'angle' : 'number',
       rest,
+      buffer: array,
+      offset: index,
       write(value: number) {
         array[index] = value;
       },
@@ -662,8 +667,8 @@ export class Skeleton extends Container implements AnimationTarget {
 
     if (!socket.inheritScale || !socket.inheritRotation) {
       const rotation = socket.inheritRotation ? Math.atan2(-combined[2]!, combined[0]!) * degrees : socket.offsetRotation;
-      const scaleX = socket.inheritScale ? Math.hypot(combined[0]!, combined[2]!) : 1;
-      const scaleY = socket.inheritScale ? Math.hypot(combined[1]!, combined[3]!) : 1;
+      const scaleX = socket.inheritScale ? Math.sqrt(combined[0]! * combined[0]! + combined[2]! * combined[2]!) : 1;
+      const scaleY = socket.inheritScale ? Math.sqrt(combined[1]! * combined[1]! + combined[3]! * combined[3]!) : 1;
 
       writeLocal(combined, 0, combined[4]!, combined[5]!, rotation, scaleX, scaleY);
     }

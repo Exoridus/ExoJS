@@ -711,14 +711,12 @@ export class SkeletonData {
     const property = channel.slice(separator + 1);
     let valid = false;
 
+    // A bone and a slot may share a name (Spine rigs often do); their property sets do not overlap.
     if (separator > 0) {
-      if (this._boneIndex.has(owner)) {
-        valid = boneProperties.has(property);
-      } else if (this._slotIndex.has(owner)) {
-        valid = slotProperties.has(property);
-      } else if (this._constraintIndex.has(owner)) {
-        valid = constraintProperties.has(property);
-      }
+      valid =
+        (this._boneIndex.has(owner) && boneProperties.has(property)) ||
+        (this._slotIndex.has(owner) && slotProperties.has(property)) ||
+        (this._constraintIndex.has(owner) && constraintProperties.has(property));
     }
 
     if (!valid) {

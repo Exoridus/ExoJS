@@ -33,6 +33,8 @@ export interface SkeletonConstraint {
 }
 
 const scratch = new Float64Array(4);
+/** Aim arguments, passed through memory rather than as call arguments: a non-inlined call boxes double arguments. */
+const aim = new Float64Array(5);
 const identity = new Float64Array([1, 0, 0, 1, 0, 0]);
 
 /**
@@ -40,6 +42,21 @@ const identity = new Float64Array([1, 0, 0, 1, 0, 0]);
  * skeleton-space point `(x, y)`, blended by `mix`.
  */
 export const aimBone = (pose: ConstraintPose, bone: number, x: number, y: number, localX: number, localY: number, mix: number): void => {
+  aim[0] = x;
+  aim[1] = y;
+  aim[2] = localX;
+  aim[3] = localY;
+  aim[4] = mix;
+  aimFromScratch(pose, bone);
+};
+
+/** {@link aimBone} with its arguments in {@link aim}. */
+const aimFromScratch = (pose: ConstraintPose, bone: number): void => {
+  const x = aim[0]!;
+  const y = aim[1]!;
+  const localX = aim[2]!;
+  const localY = aim[3]!;
+  const mix = aim[4]!;
   const o = bone * 6;
   const parent = pose.parentOf(bone);
   const frame = parent < 0 || pose.inheritsTranslationOnly(bone) ? identity : pose.world;
@@ -108,9 +125,9 @@ export class IkConstraint implements SkeletonConstraint {
 
     applyPoint(world, l, this._tipLength, 0, scratch);
 
-    const l1 = Math.hypot(cx - px, cy - py);
-    const l2 = Math.hypot(scratch[0]! - cx, scratch[1]! - cy);
-    const distance = Math.hypot(gx - px, gy - py);
+    const l1 = Math.sqrt((cx - px) ** 2 + (cy - py) ** 2);
+    const l2 = Math.sqrt((scratch[0]! - cx) ** 2 + (scratch[1]! - cy) ** 2);
+    const distance = Math.sqrt((gx - px) ** 2 + (gy - py) ** 2);
 
     if (l1 > 0 && l2 > 0 && distance > 0) {
       const d = Math.min(l1 + l2, Math.max(Math.abs(l1 - l2) + 1e-6, distance));
@@ -145,6 +162,7 @@ export class ChainConstraint implements SkeletonConstraint {
 
   private readonly _joints: Float64Array;
   private readonly _lengths: Float64Array;
+  private _world: Float64Array | null = null;
 
   /** @param _tipLength Length of the last bone, from its data. */
   public constructor(
@@ -169,6 +187,8 @@ export class ChainConstraint implements SkeletonConstraint {
     const world = pose.world;
     const joints = this._joints;
     const lengths = this._lengths;
+
+    this._world = world;
     const count = this.bones.length;
     const gx = world[this.target * 6 + 4]!;
     const gy = world[this.target * 6 + 5]!;
@@ -184,7 +204,7 @@ export class ChainConstraint implements SkeletonConstraint {
     applyPoint(world, this.bones[count - 1]! * 6, this._tipLength, 0, joints, count * 2);
 
     for (let i = 0; i < count; i++) {
-      lengths[i] = Math.hypot(joints[i * 2 + 2]! - joints[i * 2]!, joints[i * 2 + 3]! - joints[i * 2 + 1]!);
+      lengths[i] = Math.sqrt((joints[i * 2 + 2]! - joints[i * 2]!) ** 2 + (joints[i * 2 + 3]! - joints[i * 2 + 1]!) ** 2);
       reach += lengths[i]!;
     }
 
@@ -192,8 +212,8 @@ export class ChainConstraint implements SkeletonConstraint {
     const rootY = joints[1]!;
 
     if (!this.fixedRoot) {
-      this._reachBackward(gx, gy);
-    } else if (Math.hypot(gx - rootX, gy - rootY) >= reach) {
+      this._reachBackward(this.target);
+    } else if (Math.sqrt((gx - rootX) ** 2 + (gy - rootY) ** 2) >= reach) {
       const angle = Math.atan2(gy - rootY, gx - rootX);
 
       for (let i = 0; i < count; i++) {
@@ -202,12 +222,12 @@ export class ChainConstraint implements SkeletonConstraint {
       }
     } else {
       for (let pass = 0; pass < this.iterations; pass++) {
-        this._reachBackward(gx, gy);
+        this._reachBackward(this.target);
         joints[0] = rootX;
         joints[1] = rootY;
         this._reachForward();
 
-        if (Math.hypot(joints[count * 2]! - gx, joints[count * 2 + 1]! - gy) < this.tolerance) {
+        if (Math.sqrt((joints[count * 2]! - gx) ** 2 + (joints[count * 2 + 1]! - gy) ** 2) < this.tolerance) {
           break;
         }
       }
@@ -216,16 +236,17 @@ export class ChainConstraint implements SkeletonConstraint {
     this._write(pose);
   }
 
-  /** Tip to target, then every joint toward its successor. */
-  private _reachBackward(gx: number, gy: number): void {
+  /** Tip to the target bone, then every joint toward its successor. */
+  private _reachBackward(target: number): void {
     const joints = this._joints;
     const count = this.bones.length;
+    const world = this._world!;
 
-    joints[count * 2] = gx;
-    joints[count * 2 + 1] = gy;
+    joints[count * 2] = world[target * 6 + 4]!;
+    joints[count * 2 + 1] = world[target * 6 + 5]!;
 
     for (let i = count - 1; i >= 0; i--) {
-      place(joints, i, i + 1, this._lengths[i]!);
+      place(joints, i, i + 1, this._lengths, i);
     }
   }
 
@@ -234,7 +255,7 @@ export class ChainConstraint implements SkeletonConstraint {
     const joints = this._joints;
 
     for (let i = 0; i < this.bones.length; i++) {
-      place(joints, i + 1, i, this._lengths[i]!);
+      place(joints, i + 1, i, this._lengths, i);
     }
   }
 
@@ -263,15 +284,12 @@ export class ChainConstraint implements SkeletonConstraint {
       const next = i + 1 < count ? this.bones[i + 1]! : -1;
 
       pose.updateBone(bone);
-      aimBone(
-        pose,
-        bone,
-        joints[i * 2 + 2]!,
-        joints[i * 2 + 3]!,
-        next < 0 ? 1 : pose.local[next * 5]!,
-        next < 0 ? 0 : pose.local[next * 5 + 1]!,
-        this.mix,
-      );
+      aim[0] = joints[i * 2 + 2]!;
+      aim[1] = joints[i * 2 + 3]!;
+      aim[2] = next < 0 ? 1 : pose.local[next * 5]!;
+      aim[3] = next < 0 ? 0 : pose.local[next * 5 + 1]!;
+      aim[4] = this.mix;
+      aimFromScratch(pose, bone);
       pose.updateBone(bone);
     }
 
@@ -279,13 +297,14 @@ export class ChainConstraint implements SkeletonConstraint {
   }
 }
 
-/** Move joint `index` to `length` from joint `anchor`, along their current direction. */
-const place = (joints: Float64Array, index: number, anchor: number, length: number): void => {
+/** Move joint `index` to segment length `lengths[segment]` from joint `anchor`, along their current direction. */
+const place = (joints: Float64Array, index: number, anchor: number, lengths: Float64Array, segment: number): void => {
+  const length = lengths[segment]!;
   const ax = joints[anchor * 2]!;
   const ay = joints[anchor * 2 + 1]!;
   const dx = joints[index * 2]! - ax;
   const dy = joints[index * 2 + 1]! - ay;
-  const distance = Math.hypot(dx, dy);
+  const distance = Math.sqrt(dx ** 2 + dy ** 2);
 
   if (distance === 0) {
     joints[index * 2] = ax + length;
