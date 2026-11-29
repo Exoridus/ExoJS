@@ -13,6 +13,7 @@ export interface DraftWriteResult {
 
 type DraftStorage = Pick<Storage, 'getItem' | 'setItem'>;
 interface DraftStore {
+  entries(): [string, PlaygroundDraft][];
   load(key: string): PlaygroundDraft | null;
   isPersisted(key: string): boolean;
   hasUnpersistedChanges(): boolean;
@@ -91,6 +92,11 @@ export const createDraftStore = (storage: () => DraftStorage, limits: { maxDraft
   };
 
   return {
+    entries(): [string, PlaygroundDraft][] {
+      read();
+
+      return structuredClone([...drafts]);
+    },
     load(key): PlaygroundDraft | null {
       read();
       const draft = drafts.get(key);
