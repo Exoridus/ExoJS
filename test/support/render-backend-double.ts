@@ -65,6 +65,7 @@ export const createRenderBackendDouble = (options: RenderBackendDoubleOptions = 
     stats,
     clearColor: new Color(0, 0, 0, 0),
     rootResolution: options.rootResolution ?? 1,
+    surfacePixelRatio: options.rootResolution ?? 1,
     maxTextureSize: options.maxTextureSize ?? 4096,
     supportedTextureFormats: options.supportedTextureFormats ?? [],
     maxColorAttachments: options.maxColorAttachments ?? 1,
