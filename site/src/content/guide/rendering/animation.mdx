@@ -621,6 +621,31 @@ Constraints run after `onPose`, in order. An `ik` constraint aims one bone or so
 
 A `mesh` attachment is a textured triangle mesh. Without `weights` its vertices live in the slot bone's space and move rigidly; with `weights` the vertices are given in skeleton space in the setup pose, and each blends the transforms of the bones that influence it (linear blend skinning). Skinning runs on the CPU into an ordinary `Mesh`, identical on WebGL2 and WebGPU. Deformation (free-form vertex) timelines are not supported yet.
 
+### Importing Spine data
+
+`convertSpineSkeleton()` reads Spine skeleton JSON and returns a native `SkeletonDefinition` plus a list of warnings for everything it dropped; `parseSpineAtlas()` and `spineAtlasRegions()` turn a Spine `.atlas` file and its page textures into the `regions` option. The converted rig plays on the native runtime; no Spine runtime code is involved.
+
+```ts
+import type { Texture } from '@codexo/exojs';
+import { convertSpineSkeleton, parseSpineAtlas, Skeleton, SkeletonData, spineAtlasRegions } from '@codexo/exojs/skeleton';
+
+declare const spineJson: unknown;
+declare const atlasText: string;
+declare const page: Texture;
+
+const { definition, warnings } = convertSpineSkeleton(spineJson);
+const regions = spineAtlasRegions(parseSpineAtlas(atlasText), { 'hero.png': page });
+const hero = new Skeleton(new SkeletonData(definition, { regions }));
+
+for (const warning of warnings) {
+  console.warn(warning);
+}
+
+console.log(hero.bones.length);
+```
+
+The importer reads the JSON layouts of Spine 3.8 through 4.2, covered by hand-written fixtures of both layouts rather than real-world exports. Supported: bones with the `normal` and `onlyTranslation` transform modes, slot colors, setup attachments and draw order, skins (3.8 object and 4.x array form), region, rigid and weighted mesh, linked mesh and bounding box attachments, IK constraints, and animations with bone rotate/translate/scale, slot attachment and color, draw order, IK mix and event timelines with linear, stepped and Bezier curves. Dropped with a warning: shear, other transform modes, blend modes, two-color tint, path, point and clipping attachments, transform and path constraints, deform timelines and IK softness, stretch and compress. Atlases must be exported without rotation and whitespace stripping. Spine is y-up: positions are mirrored into the engine's y-down space and rotations keep their sign, so the on-screen result matches. This is not complete Spine compatibility; check the warnings for every rig. Authoring Spine data requires a Spine Editor license.
+
 ### Update order
 
 Once per frame, in the pre-frame animation pass: the controller writes bone and slot channels, `onPose` handlers run, constraints run, skeleton-space transforms are computed and slots and sockets move onto them, then timeline events dispatch. Physics, gameplay updates and rendering later in the frame all see that pose. Code that changes bones during `update()` and needs the result before the next frame calls `skeleton.updatePose()`.

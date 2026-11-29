@@ -59,6 +59,8 @@ anim.play('wave');
 - **Weighted meshes**: per-vertex bone weights skinned on the CPU into a Core
   `Mesh`, identical on WebGL2 and WebGPU.
 - **Assets**: `skeletonExtension` loads `.skeleton.json` files with their images.
+- **Spine import**: `convertSpineSkeleton`, `parseSpineAtlas` and `spineAtlasRegions` convert
+  Spine 3.8 to 4.2 JSON and atlases into native rigs, reporting every dropped feature.
 
 See the Animation guide for the update order, gameplay synchronization and
 performance notes.

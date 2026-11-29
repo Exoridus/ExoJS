@@ -6,10 +6,10 @@
   "subsystem": "skeleton",
   "importPath": "@codexo/exojs/skeleton",
   "tier": "stable",
-  "memberCount": 4,
+  "memberCount": 7,
   "counts": {
     "constructors": 0,
-    "methods": 1,
+    "methods": 4,
     "properties": 3,
     "events": 0
   },
@@ -200,6 +200,241 @@
           ],
           "returnType": "void",
           "description": "Rotate bone so the local direction (localX, localY) points at the skeleton-space point (x, y), blended by mix."
+        },
+        {
+          "name": "convertSpineSkeleton",
+          "signature": "convertSpineSkeleton(json: unknown, options: SpineConversionOptions): SpineConversion",
+          "signatureTokens": [
+            {
+              "text": "convertSpineSkeleton",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "json",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpineConversionOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpineConversion",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "json",
+              "type": "unknown",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SpineConversionOptions",
+              "optional": false
+            }
+          ],
+          "returnType": "SpineConversion",
+          "description": "Convert Spine skeleton JSON (the format of Spine 3.8 to 4.2 exports) into a native SkeletonDefinition, for loading with SkeletonData. This is an independent reader of the documented export format; it contains no Spine Runtimes code, and the result plays on the native runtime. Authoring the source data still requires a Spine Editor license. Supported: bones (position, rotation, scale, length, normal and onlyTranslation transform modes), slots (color, setup attachment, draw order), skins in both the 3.8 object and the 4.x array form, region, mesh (rigid and weighted), linked mesh and bounding box attachments, IK constraints, and animations with bone rotate/translate/scale, slot attachment and color, draw order, IK mix and event timelines, with linear, stepped and Bezier curves. Dropped with a warning: shear, other transform modes, blend modes, dark (two-color) tint, path, point and clipping attachments, transform and path constraints, deform timelines, IK softness/stretch/compress, and weighted bounding boxes (converted to their setup pose on the slot bone). Spine is y-up; positions are mirrored into the engine's y-down space and rotations keep their sign, which preserves the on-screen direction."
+        },
+        {
+          "name": "parseSpineAtlas",
+          "signature": "parseSpineAtlas(text: string): SpineAtlas",
+          "signatureTokens": [
+            {
+              "text": "parseSpineAtlas",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "text",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpineAtlas",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "returnType": "SpineAtlas",
+          "description": "Parse a Spine (libGDX format) .atlas file, the 4.x bounds form and the 3.8 xy/size form. Rotated and whitespace-stripped regions are rejected, since the runtime samples regions verbatim; export with rotation and stripping disabled."
+        },
+        {
+          "name": "spineAtlasRegions",
+          "signature": "spineAtlasRegions(atlas: SpineAtlas, pages: Readonly<Record<string, Texture>>): Record<string, SkeletonRegion>",
+          "signatureTokens": [
+            {
+              "text": "spineAtlasRegions",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "atlas",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpineAtlas",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "pages",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Record",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Texture",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Record",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SkeletonRegion",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "atlas",
+              "type": "SpineAtlas",
+              "optional": false
+            },
+            {
+              "name": "pages",
+              "type": "Readonly<Record<string, Texture>>",
+              "optional": false
+            }
+          ],
+          "returnType": "Record<string, SkeletonRegion>",
+          "description": "Turn a parsed atlas into the regions option of SkeletonData, given a texture per page name."
         }
       ],
       "paragraphs": [],
