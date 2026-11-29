@@ -93,6 +93,7 @@ class CameraRigDirectorScene extends Scene {
 
   public override init(): void {
     this.track(this.view);
+    this.track(this.hud);
     this.terrain.fillColor = new Color(26, 37, 56);
     this.terrain.drawRectangle(0, 0, worldWidth, worldHeight);
     this.terrain.lineWidth = 2;
