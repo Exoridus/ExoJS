@@ -3,6 +3,7 @@ import {
   AnimationController,
   type AnimationControllerOptions,
   type AnimationParameters,
+  type AnimationParameterShape,
   AnimationPhase,
   type AnimationSystem,
   type AnimationTarget,
@@ -247,7 +248,9 @@ export class Skeleton extends Container implements AnimationTarget {
    * attach it as a component. Clips address bone and slot channels such as
    * `'arm/rotation'` and `'hand/attachment'`.
    */
-  public animate<P extends AnimationParameters, S extends string>(options: AnimationControllerOptions<P, S>): AnimationController<P, S> {
+  public animate<P extends AnimationParameterShape<P> = AnimationParameters, S extends string = string>(
+    options: AnimationControllerOptions<P, S>,
+  ): AnimationController<P, S> {
     return (this as Skeleton).addComponent(new AnimationController<P, S>({ ...options, target: this }));
   }
 
