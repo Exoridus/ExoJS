@@ -310,6 +310,18 @@ const openExampleList = async (page: Page): Promise<void> => {
   }
 };
 
+const selectExample = async (page: Page, path: string): Promise<void> => {
+  await openExampleList(page);
+  const link = page.locator(`#playground-navigation a[href$="#/current/${path}"]`);
+  const category = link.locator('xpath=ancestor::details[1]');
+
+  if ((await category.getAttribute('open')) === null) {
+    await category.locator('summary').click();
+  }
+
+  await link.click();
+};
+
 const editorAction = async (page: Page, name: string): Promise<void> => {
   const menu = page.getByRole('menu', { name: 'Editor options', exact: true });
 
@@ -452,15 +464,17 @@ const consoleChecks = async (browser: Browser, origin: string, base: string): Pr
     session.console.length = 0;
     await runSource(page, CONSOLE_SOURCE);
     // Failures update the access-bar count without opening the user's tools.
-    await waitFor(
-      async () => session.pageErrors.some(error => error.includes('first rejection ')),
-      failed => failed,
-      'the first uncaught rejection',
-    );
+    // The preview reports the rejection before preventing native default handling;
+    // Playwright's pageerror event is therefore not the Console's error contract.
+    await page.locator('[data-run-status="error"]').waitFor({ state: 'attached' });
     assert(!(await outputOpen(page)), 'an uncaught rejection opened the Console');
     await setOutputOpen(page, true);
 
-    const entries = await outputEntries(page);
+    const entries = await waitFor(
+      () => outputEntries(page),
+      entries => entries.some(entry => entry.kind === 'exception' && entry.text.includes('first rejection ')),
+      'the first uncaught rejection in Console',
+    );
     const logEntry = entries.find(entry => entry.text.startsWith('log '));
 
     assert(logEntry, `no log entry in ${JSON.stringify(entries.slice(0, 5))}`);
@@ -572,7 +586,8 @@ const consoleChecks = async (browser: Browser, origin: string, base: string): Pr
 
   await check('new messages keep Console dimensions and editor focus stable', async () => {
     await setOutputOpen(page, true);
-    await page.locator('[aria-label="Source editor"] .monaco-editor textarea').focus();
+    await page.evaluate('window.monaco.editor.getEditors()[0].focus()');
+    await page.waitForFunction('window.monaco.editor.getEditors()[0].hasTextFocus()');
     const before = await panelLayout(page);
     const frame = await previewFrame(page);
 
@@ -598,10 +613,7 @@ const consoleChecks = async (browser: Browser, origin: string, base: string): Pr
 
     assert(scrollable.scrollHeight > scrollable.clientHeight, 'Console content did not overflow its bounded viewport');
     assert(scrollable.overflow === 'auto', `Console scroll overflow is ${scrollable.overflow}`);
-    assert(
-      await page.evaluate(() => document.activeElement?.matches('.monaco-editor textarea') === true),
-      'a runtime warning moved focus out of the editor',
-    );
+    assert(await page.evaluate('window.monaco.editor.getEditors()[0].hasTextFocus()'), 'a runtime warning moved focus out of the editor');
   });
 
   await check('the Output panel works from the keyboard', async () => {
@@ -646,12 +658,21 @@ const consoleChecks = async (browser: Browser, origin: string, base: string): Pr
   });
 
   await check('Console stays between preview and editor in the optional stacked layout', async () => {
-    await page.locator('summary[aria-label="Preview options"]').click();
+    const previewOptions = page.locator('summary[aria-label="Preview options"]');
+
+    if ((await previewOptions.locator('..').getAttribute('open')) === null) {
+      await previewOptions.click();
+    }
+
     await page.getByRole('button', { name: 'Stacked layout', exact: true }).click();
     const { preview, output, editor } = await panelLayout(page);
     assert(output.y >= preview.y + preview.height - 1, 'Console overlaps the preview');
     assert(editor.y >= output.y + output.height - 1, 'the editor is not below Console');
-    await page.locator('summary[aria-label="Preview options"]').click();
+
+    if ((await previewOptions.locator('..').getAttribute('open')) === null) {
+      await previewOptions.click();
+    }
+
     await page.getByRole('button', { name: 'Side-by-side layout', exact: true }).click();
   });
 
@@ -1228,7 +1249,7 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
         'navigation away from the tool',
       );
       await page.locator('[data-playground-gallery]').waitFor();
-      const example = page.locator('[data-gallery-example="physics/sprite-follows-body.js"] a');
+      const example = page.locator('a[data-gallery-example="physics/sprite-follows-body.js"]');
       await example.waitFor({ state: 'visible' });
       assert((await page.locator('iframe').count()) === 0, 'The gallery does not keep the retired tool preview');
       release();
@@ -1752,8 +1773,12 @@ app.onError.add(error => (globalThis as any).__videoErrors.push(error.message));
       assert(inputErrors.length === 0, inputErrors.join('\n'));
 
       await page.setViewportSize({ width: 390, height: 844 });
-      const resized = await canvas.boundingBox();
-      assert(resized !== null && resized.width <= 390 && resized.height > 0, 'Video preview must fit the resized viewport');
+      // The responsive shell and Canvas sizing settle after the viewport event.
+      await waitFor(
+        () => canvas.boundingBox(),
+        resized => resized !== null && resized.width <= 390 && resized.height > 0,
+        'Video preview must fit the resized viewport',
+      );
       await frame.evaluate(`(() => {
         const scene = globalThis.__videoApp.scenes.currentScene;
         scene.panel.set('loop', false);
@@ -2474,7 +2499,7 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
       await page.locator('.monaco-editor [role="textbox"]').focus();
       await page.keyboard.press(endOfDocumentKey);
       await page.keyboard.type('\ndocument.body.dataset.experienceRun = "updated";');
-      await page.getByText('Changed — Run to update the demo', { exact: true }).waitFor();
+      await page.locator('[data-run-status="idle"][title="Changed — Run to update the demo"]').waitFor({ state: 'attached' });
       const snapshot = () =>
         page.evaluate<string>(
           'JSON.stringify({uri:window.monaco.editor.getEditors()[0].getModel().uri.toString(),source:window.monaco.editor.getEditors()[0].getValue(),cursor:window.monaco.editor.getEditors()[0].getPosition()})',
@@ -2578,7 +2603,7 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
       assert((await previewFrame(page)).url() === lastPreview, 'An unresolved project import retains the preceding preview');
 
       await runSource(page, 'await new Promise(() => {});');
-      await page.locator('[data-run-status="running"]').waitFor();
+      await page.locator('[data-run-status="running"]').waitFor({ state: 'attached' });
       await page.evaluate('window.__olderPreviewError = document.querySelector(\'iframe[title^="Live demo:"]\').contentWindow.onerror');
       await runSource(page, "document.body.dataset.newGeneration = 'complete';");
       await page.locator('[data-run-status="updated"]').waitFor({ state: 'attached' });
@@ -3047,8 +3072,14 @@ const fileTabChecks = async (browser: Browser, origin: string, base: string): Pr
       await editorAction(page, 'View compiled JavaScript');
       await page.waitForFunction("window.monaco.editor.getEditors()[0].getModel().uri.query === 'compiled-output'");
       diagnostics.mark('compiled-selected');
-      assert(await page.getByRole('button', { name: 'Run', exact: true }).isEnabled(), 'Run stays available on compiled output');
-      await page.getByRole('button', { name: 'Run', exact: true }).click();
+      const runButton = page.getByRole('button', { name: 'Run', exact: true });
+      await waitFor(
+        () => runButton.isEnabled(),
+        enabled => enabled,
+        'Run after the pending automatic compilation',
+      );
+      assert(await runButton.isEnabled(), 'Run stays available on compiled output');
+      await runButton.click();
       await page.waitForFunction("document.querySelector('iframe')?.contentWindow?.__fileTabRun === 'changed'");
       diagnostics.mark('changed-preview-running');
       assert(
@@ -3062,8 +3093,9 @@ const fileTabChecks = async (browser: Browser, origin: string, base: string): Pr
       );
       await openProjectFile(page, 'shared/runtime.ts');
       await resetProjectFile(page);
-      assert(
-        !(await page.evaluate<string>('window.monaco.editor.getEditors()[0].getValue()')).includes('__helperRun'),
+      await waitFor(
+        () => page.evaluate<string>('window.monaco.editor.getEditors()[0].getValue()'),
+        source => !source.includes('__helperRun'),
         'Reset restores helper source',
       );
       await entry.click();
@@ -3072,18 +3104,16 @@ const fileTabChecks = async (browser: Browser, origin: string, base: string): Pr
         'Resetting the helper preserves the edited entry',
       );
       await resetProjectFile(page);
-      assert(
-        !(await page.evaluate<string>('window.monaco.editor.getEditors()[0].getValue()')).includes('__fileTabRun'),
+      await waitFor(
+        () => page.evaluate<string>('window.monaco.editor.getEditors()[0].getValue()'),
+        source => !source.includes('__fileTabRun'),
         'Resetting the entry restores its original source',
       );
       await page.getByRole('button', { name: 'Run', exact: true }).click();
       await page.waitForFunction(
         "document.querySelector('iframe')?.contentDocument?.querySelector('canvas') && !('__helperRun' in document.querySelector('iframe').contentWindow)",
       );
-      await page
-        .locator('#playground-navigation')
-        .getByRole('link', { name: /^Bloom Threshold/ })
-        .click();
+      await selectExample(page, 'filters/bloom-filter');
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel()?.uri.path.includes('bloom-filter')");
       assert(
         await page.evaluate(
@@ -3130,6 +3160,7 @@ const fileTabChecks = async (browser: Browser, origin: string, base: string): Pr
     const { page, pageErrors } = await openPlayground(browser, origin, base, 'getting-started/hello-world');
 
     try {
+      await setOutputOpen(page, true);
       await page.getByRole('tab', { name: /^Assets/ }).click();
       await page.locator('[data-used-assets] summary').click({ timeout: 45000 });
       const source = await page.evaluate<string>(`(() => {
@@ -3278,7 +3309,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
       await page.waitForFunction(
         'document.querySelector("iframe")?.contentWindow?.__draftEntry === "kept" && document.querySelector("iframe")?.contentWindow?.__draftHelper === "kept"',
       );
-      await page.locator('#playground-navigation a[href$="#/current/scene-graph/nested-transforms"]').click();
+      await selectExample(page, 'scene-graph/nested-transforms');
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('nested-transforms')");
       await page.goBack();
       await page.waitForFunction(restored);
@@ -3487,7 +3518,7 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
         .getByRole('button', { name: 'Download recovery archive', exact: true })
         .waitFor({ state: 'visible' });
       await openExampleList(page);
-      await page.locator('#playground-navigation a[href$="#/current/scene-graph/nested-transforms"]').click();
+      await selectExample(page, 'scene-graph/nested-transforms');
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('nested-transforms')");
       await page.goBack();
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('memory-only working copy')");
@@ -3520,13 +3551,13 @@ const reliabilityChecks = async (browser: Browser, origin: string, base: string)
 
     try {
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('nested-transforms')");
-      await page.locator('#playground-navigation a[href$="#/current/getting-started/hello-world"]').click();
+      await selectExample(page, 'getting-started/hello-world');
       await waitFor(
         async () => delayed,
         count => count === 1,
         'the delayed authoritative source request',
       );
-      await page.locator('#playground-navigation a[href$="#/current/scene-graph/nested-transforms"]').click();
+      await selectExample(page, 'scene-graph/nested-transforms');
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getModel().uri.path.includes('nested-transforms')");
       const response = page.waitForResponse(url => url.url().includes('/hello-world.ts'));
       release();

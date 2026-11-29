@@ -310,11 +310,15 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     const entryFrame = await runningFrame(page);
     const entryFrameUrl = entryFrame.url();
     await entryFrame.evaluate(() => Reflect.set(globalThis, '__workspaceEntryToken', 'existing-runtime'));
-    await page.evaluate(() => {
+    const entryCursor = { lineNumber: 4, column: 2 };
+    const seededEntryCursor = await page.evaluate(position => {
       const editor = (window as MonacoWindow).monaco!.editor.getEditors()[0];
-      editor.setPosition({ lineNumber: 3, column: 2 });
+      editor.setPosition(position);
       Reflect.set(window, '__workspaceEntryModel', editor.getModel());
-    });
+
+      return editor.getPosition();
+    }, entryCursor);
+    assert.deepEqual(seededEntryCursor, entryCursor, 'The entry-selection fixture must seed a valid cursor position.');
 
     for (const path of ['src/widgets/Counter.tsx', 'src/main.ts']) {
       await explorer.getByRole('button', { name: `Actions for ${path}`, exact: true }).click();
@@ -334,7 +338,7 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
 
           return { line: position.lineNumber, column: position.column };
         }),
-        { line: 3, column: 2 },
+        { line: entryCursor.lineNumber, column: entryCursor.column },
         'Changing the entry file must preserve the cursor.',
       );
       assert.equal(entryFrame.url(), entryFrameUrl, 'Changing the entry file must retain the running preview URL.');
