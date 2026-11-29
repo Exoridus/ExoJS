@@ -299,7 +299,7 @@ describe('platform injection', () => {
     platform.emitPixelRatio(2);
 
     expect(app.pixelRatio).toBe(2);
-    expect(app.options.canvas.pixelRatio).toBe(2);
+    expect(app.options.canvas?.pixelRatio).toBe(2);
     // The backing store follows once the change has settled.
     expect(app.canvas.width).toBe(800);
     vi.advanceTimersByTime(100);
