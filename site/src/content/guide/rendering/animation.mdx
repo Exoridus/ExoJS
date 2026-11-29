@@ -26,7 +26,7 @@ Install `@codexo/exojs-demo-assets` alongside Core to run this program. Click or
 
 ## Tweens
 
-A [`Tween`](/ExoJS/en/api/tween/) interpolates numeric properties on any target object from their current value to configured end values over a duration in seconds. Create one through `app.tweens.create(target)`, configure it fluently, and call `play()`.
+A [`Tween`](/ExoJS/en/api/tween/) interpolates numeric properties on any target object from their current value to configured end values over a duration in seconds. Create one through `app.tweens.create(target)`, configure it fluently, and call `start()`:
 
 <SourceSnippet
   source="examples/guides/animation/tween-scene.ts"
@@ -35,13 +35,7 @@ A [`Tween`](/ExoJS/en/api/tween/) interpolates numeric properties on any target 
   title="examples/guides/animation/tween-scene.ts"
 />
 
-Playback captures start values on the first update. Changes to the target between starting playback and that update become the interpolation baseline.
-
-### Migrate from `Tween.start()` returning a tween
-
-Starting in v0.21, `Tween.start()` returns a [`TweenRun`](/ExoJS/en/api/tween-run/) for that execution. Change assignments such as `const tween = configuredTween.start()` to `const tween = configuredTween.play()` when you need the reusable tween for `.pause()`, `.resume()` or `.stop()`. Calls that discard the return value can keep `start()`.
-
-Use the handle to observe completion for a single execution. For example, a Sequence can use `yield* context.waitFor(tween.start())`. Restarting the tween cancels the previous handle, and cancelling an old handle leaves the new run alone. Pass `{ cancelOnExit: true }` to `waitFor()` if the Sequence owns the run and should cancel it when the wait exits early.
+Start values are captured lazily on the first update after `start()`, so you can configure a tween in `init` and mutate the target between construction and `start()` without affecting the baseline.
 
 ### Tween lifecycle
 
@@ -52,8 +46,7 @@ Use the handle to observe completion for a single execution. For example, a Sequ
 | `.easing(fn)` | Easing function. Default `Ease.linear`. |
 | `.repeat(count)` | Extra cycles after the first. `-1` = infinite. |
 | `.yoyo(enabled)` | Reverse direction on each repeat. |
-| `.play()` | Begin playback and return the tween for fluent control. |
-| `.start()` | Begin playback and return the handle for that execution. |
+| `.start()` | Begin playback. |
 | `.pause()` | Freeze at current position. |
 | `.resume()` | Continue from where it paused. |
 | `.stop()` | Halt without finishing. `onComplete` does not fire. |

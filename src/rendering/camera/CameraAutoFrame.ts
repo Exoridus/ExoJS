@@ -4,14 +4,16 @@ import type { CameraBehavior, CameraBehaviorApply } from './CameraBehavior';
 import { requireFinite } from './cameraBehaviorMath';
 
 /**
- * Fit all available targets around the framed center. Padding is in world units on each side.
+ * Fit all available targets around the framed center. Padding is in world units on each side and defaults to zero.
  * The zoom cap avoids magnifying tightly grouped targets without limit. Defaults to `1`.
  */
 export class CameraAutoFrame implements CameraBehavior {
   public readonly phase = 'framing';
   public readonly create: () => CameraBehaviorApply;
 
-  public constructor(padding = 0, maxZoom = 1) {
+  public constructor(padding?: number, maxZoom?: number) {
+    padding = padding === undefined ? 0 : padding;
+    maxZoom = maxZoom === undefined ? 1 : maxZoom;
     requireFinite(padding, 'frame padding', 0);
     requireFinite(maxZoom, 'frame zoom cap', 0.0001);
 

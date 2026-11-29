@@ -1,6 +1,6 @@
 {
   "title": "CameraLookAhead",
-  "description": "Predict the target's future position from consecutive samples, optionally limiting the world-space lead.",
+  "description": "Predict the target's future position from consecutive samples. Omit the distance to leave the world-space lead uncapped.",
   "symbol": "CameraLookAhead",
   "kind": "class",
   "subsystem": "rendering",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Predict the target's future position from consecutive samples, optionally limiting the world-space lead."
+        "Predict the target's future position from consecutive samples. Omit the distance to leave the world-space lead uncapped."
       ],
       "importLine": "import { CameraLookAhead } from '@codexo/exojs'",
       "sourceLink": null
@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(duration: Seconds, maxDistance: number): CameraLookAhead",
+          "signature": "new(duration: Seconds, maxDistance?: number): CameraLookAhead",
           "signatureTokens": [
             {
               "text": "new",
@@ -59,6 +59,10 @@
             {
               "text": "maxDistance",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -90,7 +94,7 @@
             {
               "name": "maxDistance",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "CameraLookAhead",

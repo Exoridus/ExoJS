@@ -1,6 +1,6 @@
 {
   "title": "CameraAutoFrame",
-  "description": "Fit all available targets around the framed center. Padding is in world units on each side. The zoom cap avoids magnifying tightly grouped targets without limit. Defaults to `1`.",
+  "description": "Fit all available targets around the framed center. Padding is in world units on each side and defaults to zero. The zoom cap avoids magnifying tightly grouped targets without limit. Defaults to `1`.",
   "symbol": "CameraAutoFrame",
   "kind": "class",
   "subsystem": "rendering",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Fit all available targets around the framed center. Padding is in world units on each side. The zoom cap avoids magnifying tightly grouped targets without limit. Defaults to `1`."
+        "Fit all available targets around the framed center. Padding is in world units on each side and defaults to zero. The zoom cap avoids magnifying tightly grouped targets without limit. Defaults to `1`."
       ],
       "importLine": "import { CameraAutoFrame } from '@codexo/exojs'",
       "sourceLink": null
@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(padding: number, maxZoom: number): CameraAutoFrame",
+          "signature": "new(padding?: number, maxZoom?: number): CameraAutoFrame",
           "signatureTokens": [
             {
               "text": "new",
@@ -43,6 +43,10 @@
             {
               "text": "padding",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -59,6 +63,10 @@
             {
               "text": "maxZoom",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -85,12 +93,12 @@
             {
               "name": "padding",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "maxZoom",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "CameraAutoFrame",

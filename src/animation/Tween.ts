@@ -304,6 +304,10 @@ export class Tween<T extends object = object> {
    * this execution across pauses and repeats. Zero-duration tweens apply their
    * final values on the first update after their delay.
    *
+   * Since v0.21 this returns a {@link TweenRun}. Replace `const tween = configured.start()`
+   * with `const tween = configured.play()` when keeping the tween for fluent or imperative
+   * control. Pass the run to a sequence's `waitFor()` to observe this execution.
+   *
    * Registers the tween with its system, if one is assigned - both for the
    * first start and after an eviction caused by natural completion or
    * {@link Tween.stop}, so it (re)starts receiving frame updates either way.

@@ -3,13 +3,14 @@ import type { Seconds } from '#core/units';
 import type { CameraBehavior, CameraBehaviorApply } from './CameraBehavior';
 import { requireFinite } from './cameraBehaviorMath';
 
-/** Predict the target's future position from consecutive samples, optionally limiting the world-space lead. */
+/** Predict the target's future position from consecutive samples. Omit the distance to leave the world-space lead uncapped. */
 export class CameraLookAhead implements CameraBehavior {
   public readonly phase = 'framing';
   private readonly _duration: Seconds;
   private readonly _maxDistance: number;
 
-  public constructor(duration: Seconds, maxDistance = Infinity) {
+  public constructor(duration: Seconds, maxDistance?: number) {
+    maxDistance = maxDistance === undefined ? Infinity : maxDistance;
     requireFinite(duration, 'look-ahead duration', 0);
 
     if (maxDistance !== Infinity) {
