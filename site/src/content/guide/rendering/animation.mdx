@@ -1,6 +1,6 @@
 ---
 title: 'Animation'
-description: 'Animate transforms and values with tweens and frame updates.'
+description: 'Animate transforms and values with tweens, frame updates and animation controllers.'
 ---
 
 import ExamplePreview from '../../../components/ExamplePreview.astro';
@@ -321,6 +321,175 @@ The spritesheet's `animations` map — ordered lists of frame names — becomes 
 ### When to use
 
 Use `AnimatedSprite` when you have frame strips from a texture atlas and want clip-based playback with names, speeds, and repeat counts. Use manual `sprite.setTextureFrame()` calls in `update` when you need per-frame logic beyond simple clip playback — responsive frame selection based on game state, for example.
+
+## Choosing an animation tool
+
+| Tool | Use it for |
+| --- | --- |
+| `Tween` / `TweenSequencer` | One property moving from here to there: UI, camera pans, scripted one-shots. |
+| `AnimatedSprite` | A single frame strip per clip with play, pause and repeat counts, nothing more. |
+| `Sequencer` | Gameplay scripts that wait for time, signals and completions, including animation playbacks. |
+| `AnimationController` | A character or object with named states, parameter-driven transitions, cross-fades, layers and timeline events. |
+| `@codexo/exojs/skeleton` | Cutout and skeletal characters, bone-attached nodes, IK and weighted meshes, driven by an `AnimationController`. |
+
+## Animation controller
+
+An `AnimationController` plays immutable, shareable `AnimationClip`s on one target and switches between named states. It is a component: attach it to a node and that node becomes the target, advanced once per frame by the application.
+
+### Clips
+
+A clip is plain data. Tracks map a channel path to keys of `[time, value, interpolation?]`; numeric tracks interpolate, any other value type holds until the next key. On an ordinary node a path is a property path (`'x'`, `'scale.y'`, `'tint.a'`), and `'frame'` is a sprite's texture frame.
+
+```ts
+import { AnimationClip, Rectangle } from '@codexo/exojs';
+
+const bob = new AnimationClip({
+  loop: true,
+  tracks: {
+    y: [
+      [0, 0],
+      [0.5, -8, 'sineInOut'],
+      [1, 0],
+    ],
+    rotation: [
+      [0, -3, 'stepped'],
+      [0.5, 3],
+    ],
+  },
+  events: [{ time: 0.5, name: 'peak' }],
+});
+
+const walk = AnimationClip.frames([new Rectangle(0, 0, 32, 32), new Rectangle(32, 0, 32, 32)], { fps: 8 });
+
+console.log(bob.duration, walk.loop);
+```
+
+Interpolations are `'linear'` (default), `'stepped'`, any `Ease` name or an easing function, applied to the segment that starts at the key. A track holds its first and last value outside its keys. Rotations interpolate as authored, so keys at 0 and 720 spin twice; blending between states takes the shortest arc. `AnimationClip.fromSpritesheet(sheet, 'walk')` turns a spritesheet animation into a frame clip.
+
+### States, parameters and transitions
+
+```ts
+import { AnimationClip, AnimationController, Rectangle, Sprite, Texture } from '@codexo/exojs';
+
+declare const sheet: Texture;
+
+const frames = (x: number): Rectangle[] => [new Rectangle(x, 0, 32, 32), new Rectangle(x + 32, 0, 32, 32)];
+const hero = new Sprite(sheet);
+const anim = hero.addComponent(
+  new AnimationController({
+    parameters: { speed: 0, grounded: true },
+    states: {
+      idle: AnimationClip.frames(frames(0), { fps: 4 }),
+      run: { clip: AnimationClip.frames(frames(64), { fps: 10 }), speed: p => Math.max(0.5, p.speed / 200) },
+      jump: AnimationClip.frames(frames(128), { loop: false }),
+      attack: { clip: AnimationClip.frames(frames(192), { fps: 12, loop: false }), next: 'idle', priority: 1 },
+    },
+    transitions: [
+      { from: ['idle', 'run'], to: 'jump', when: p => !p.grounded },
+      { from: 'jump', to: 'idle', when: p => p.grounded },
+      { from: 'idle', to: 'run', when: p => p.speed > 10 },
+      { from: 'run', to: 'idle', when: p => p.speed <= 10 },
+      { from: ['idle', 'run'], to: 'attack', trigger: 'attack' },
+    ],
+  }),
+);
+
+anim.set('speed', 120);
+anim.trigger('attack');
+```
+
+- **Parameters** are declared once with their initial values; `set()` rejects unknown names and wrong types. Conditions receive the parameters and the current state's `time`, `progress`, `completed` and `loops`.
+- **Transitions** are checked once per update in declaration order; the first that applies wins. Omitting `from` means any state.
+- **Triggers** are one-shot: `trigger('attack')` stays pending until the next update's transitions have been checked, and the transition that names it consumes it.
+- **`next`** follows a non-looping state when it completes, carrying the leftover time so a long frame does not stall the chain.
+- **Priorities** protect running one-shots: a request is refused unless the target state has a higher priority, or an equal one while the running state is `interruptible`. A completed state never blocks. `play(state, { force: true })` overrides.
+- Requesting the state that is already playing returns its playback; `{ restart: true }` starts it over.
+
+State names are typed: `play('jupm')` and a transition to an undeclared state are compile errors.
+
+### Cross-fades, layers and masks
+
+`fade` (seconds) on the controller, a state, a transition or a `play()` call cross-fades numeric channels. Interrupting a fade with a third state keeps the blended pose continuous: the older states shrink proportionally while the new one fades in. Discrete channels such as frames and attachments switch to the new state at once, so a frame animation should use `fade: 0`. Channels that the new state does not animate return to their rest value, read from the target when the controller first runs.
+
+Layers evaluate on top of the base layer. A `mask` limits a layer to some channels (path prefixes, or a function returning a weight); `blend: 'additive'` adds a layer's values as offsets, for recoil or breathing authored as deltas.
+
+```ts
+import { AnimationClip, AnimationController, Container } from '@codexo/exojs';
+
+declare const walk: AnimationClip;
+declare const shoot: AnimationClip;
+declare const recoil: AnimationClip;
+
+const soldier = new Container();
+const anim = soldier.addComponent(
+  new AnimationController({
+    states: { walk },
+    layers: {
+      upper: { states: { shoot }, mask: ['torso', 'arms'] },
+      kick: { states: { recoil }, blend: 'additive' },
+    },
+    fade: 0.12,
+  }),
+);
+
+anim.play('shoot', { fade: 0.08 });
+anim.stop('upper', 0.2);
+anim.setLayerWeight('kick', 0.5);
+```
+
+State names are unique across layers, so `play('shoot')` finds its layer by itself. Upper layers start idle unless they name an `initial` state.
+
+### Events and gameplay timing
+
+Timeline events fire once each when playback crosses them, also across loop boundaries and large frame steps. They are dispatched after the frame's pose has been written, so a handler reading a bone or a node position sees the pose of the frame that crossed the event. Only the state a layer is moving to fires events, never one that is fading out, so a hit marker cannot fire twice. A handler may play another state; events of the state it replaced are not dispatched any more.
+
+The controller runs in the application's pre-frame animation pass, before fixed steps. Physics and gameplay in the same frame therefore observe the pose that frame renders. Parameters and triggers set during `update()` take effect on the next frame. `seek()` moves without dispatching skipped events; `evaluate()` writes the current pose immediately.
+
+`onStateEnter`, `onStateExit` and `onStateComplete` report state changes on the same schedule.
+
+### Completion and sequences
+
+`play()` returns an `AnimationPlayback`, a `Completion`: it completes when a non-looping state reaches its end and is cancelled when the layer moves on first, when priority refuses the request, or when the controller is destroyed. Sequences wait for it like any other completion:
+
+```ts
+import { AnimationController, type SequenceContext, type SequenceGenerator } from '@codexo/exojs';
+
+declare const boss: AnimationController<{ enraged: boolean }, 'idle' | 'roar' | 'slam'>;
+
+const intro = function* (context: SequenceContext): SequenceGenerator {
+  yield* context.waitFor(boss.play('roar'));
+  boss.set('enraged', true);
+  yield* context.wait(0.4);
+  yield* context.waitFor(boss.play('slam'));
+};
+
+void intro;
+```
+
+### Procedural sources
+
+A state can play anything that implements `AnimationSource`. A source binds once per controller and contributes values while sampling:
+
+```ts
+import { AnimationController, type AnimationSource, Container } from '@codexo/exojs';
+
+const sway: AnimationSource = {
+  duration: Infinity,
+  loop: true,
+  events: [],
+  bind(pose) {
+    const rotation = pose.channel('rotation');
+
+    return { sample: (time, weight) => pose.add(rotation, Math.sin(time * 3) * 12, weight) };
+  },
+};
+
+new Container().addComponent(new AnimationController({ states: { sway } }));
+```
+
+### Migrating from AnimatedSprite
+
+`AnimatedSprite` keeps working unchanged. Move to a controller when the per-frame `if` chain that picks clips grows: each `addClip` definition becomes `AnimationClip.frames(frames, { fps, durations, loop })`, each `play()` decision becomes a transition, and `onComplete` handlers become `next` states or playback completions. A controller can drive a plain `Sprite`; do not run an `AnimatedSprite`'s own clips and a controller on the same sprite at once.
 
 ## Standing tween vs. frame-loop animation
 
