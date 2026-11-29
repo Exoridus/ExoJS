@@ -31,4 +31,18 @@ new AnimationController({
   transitions: [{ to: 'walk' }],
 });
 
+interface Locomotion {
+  speed: number;
+  grounded: boolean;
+}
+
+const typed: AnimationController<Locomotion, 'idle' | 'run'> = new AnimationController<Locomotion, 'idle' | 'run'>({
+  target,
+  parameters: { speed: 0, grounded: true },
+  states: { idle: clip, run: clip },
+  transitions: [{ to: 'run', when: p => p.grounded && p.speed > 0 }],
+});
+
+typed.set('grounded', false);
+
 void name;

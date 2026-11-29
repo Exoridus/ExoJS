@@ -10,8 +10,11 @@ import { AnimationPose } from './AnimationPose';
 /** Values a controller's transition conditions read. Set them with {@link AnimationController.set}. */
 export type AnimationParameters = Record<string, number | boolean>;
 
+/** The constraint on a parameter type: every property is a number or a boolean. Interfaces satisfy it as well as type literals. */
+export type AnimationParameterShape<P> = { readonly [K in keyof P]: number | boolean };
+
 /** Parameter values as declared, with literal `true`/`false`/number types widened. */
-export type AnimationParameterValues<P extends AnimationParameters> = {
+export type AnimationParameterValues<P extends AnimationParameterShape<P>> = {
   readonly [K in keyof P]: P[K] extends boolean ? boolean : number;
 };
 
@@ -29,7 +32,7 @@ export interface AnimationStateInfo {
 }
 
 /** A transition condition: parameters plus the state the layer is in. */
-export type AnimationCondition<P extends AnimationParameters> = (
+export type AnimationCondition<P extends AnimationParameterShape<P>> = (
   parameters: AnimationParameterValues<P>,
   state: AnimationStateInfo,
 ) => boolean;
@@ -42,7 +45,7 @@ export type AnimationCondition<P extends AnimationParameters> = (
 export type AnimationMask = readonly string[] | ((path: string) => number | boolean);
 
 /** A state: what to play and how it may be interrupted. */
-export interface AnimationStateOptions<P extends AnimationParameters, S extends string> {
+export interface AnimationStateOptions<P extends AnimationParameterShape<P>, S extends string> {
   readonly clip: AnimationSource;
   /** Defaults to the clip's own `loop`. */
   readonly loop?: boolean;
@@ -66,7 +69,7 @@ export interface AnimationStateOptions<P extends AnimationParameters, S extends 
  * An automatic transition, checked once per update in declaration order; the
  * first one that applies wins.
  */
-export interface AnimationTransitionOptions<P extends AnimationParameters, S extends string> {
+export interface AnimationTransitionOptions<P extends AnimationParameterShape<P>, S extends string> {
   /** States this transition leaves from; omitted means any state, including an idle layer. */
   readonly from?: NoInfer<S> | ReadonlyArray<NoInfer<S>>;
   readonly to: NoInfer<S>;
@@ -78,7 +81,7 @@ export interface AnimationTransitionOptions<P extends AnimationParameters, S ext
 }
 
 /** A group of states evaluated together and blended over the layers below it. */
-export interface AnimationLayerOptions<P extends AnimationParameters, S extends string> {
+export interface AnimationLayerOptions<P extends AnimationParameterShape<P>, S extends string> {
   readonly states: Readonly<Partial<Record<S, AnimationSource | AnimationStateOptions<P, S>>>>;
   readonly transitions?: ReadonlyArray<AnimationTransitionOptions<P, S>>;
   /** State entered on the first update. The base layer defaults to its first state; other layers start idle. */
@@ -95,7 +98,7 @@ export interface AnimationLayerOptions<P extends AnimationParameters, S extends 
 }
 
 /** Options for an {@link AnimationController}. The top-level states form the base layer. */
-export interface AnimationControllerOptions<P extends AnimationParameters, S extends string> extends AnimationLayerOptions<P, S> {
+export interface AnimationControllerOptions<P extends AnimationParameterShape<P>, S extends string> extends AnimationLayerOptions<P, S> {
   readonly parameters?: P;
   /** Additional layers above the base, in evaluation order. State names are unique across all layers. */
   readonly layers?: Readonly<Record<string, AnimationLayerOptions<P, S>>>;
@@ -305,7 +308,7 @@ const maskWeight = (mask: AnimationMask, path: string): number => {
  * yield* context.waitFor(anim.play('attack'));
  * ```
  */
-export class AnimationController<P extends AnimationParameters = AnimationParameters, S extends string = string> extends Component {
+export class AnimationController<P extends AnimationParameterShape<P> = AnimationParameters, S extends string = string> extends Component {
   /** Dispatched for every timeline event the playing state crosses. */
   public readonly onEvent = new Signal<[event: AnimationEvent, state: S]>();
   public readonly onStateEnter = new Signal<[state: S]>();

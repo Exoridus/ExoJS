@@ -15,6 +15,7 @@ export type {
   AnimationLayerOptions,
   AnimationMask,
   AnimationParameters,
+  AnimationParameterShape,
   AnimationParameterValues,
   AnimationPlayOptions,
   AnimationStateInfo,
