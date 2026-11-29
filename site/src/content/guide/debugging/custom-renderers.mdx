@@ -53,7 +53,7 @@ Raw WebGPU or WebGL2 work bypasses some high-level guarantees. A separate comman
 
 Recreate resources after backend loss, invalidate cached handles, and release everything on disconnect. Avoid retaining an application's lazily created pass coordinator across device recovery. Provide a supported alternative or a clear capability requirement when the custom path works on only one backend.
 
-The canonical [custom triangle example](/ExoJS/en/playground/?version=current&example=custom-renderers/custom-triangle-renderer) is an executable backend-specific demonstration, not a portable replacement for a material.
+The [custom triangle example](/ExoJS/en/playground/?example=custom-renderers/custom-triangle-renderer&version=current) demonstrates how a WebGPU command draws into the engine's current attachment and waits for the engine's pending work to be submitted in order.
 
 ## Validate in a composed scene
 
