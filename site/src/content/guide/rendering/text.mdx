@@ -504,7 +504,9 @@ const { height } = BitmapText.measure('Continue', font, { scale: 2 });
 
 ## HiDPI: glyph raster density
 
-Glyphs are rasterized onto a real pixel grid, so on a high-density display they need more of them. A text node therefore rasterizes at the `pixelRatio` of the [`Application`](/ExoJS/en/api/application/) that draws it — set `canvas.pixelRatio: 2` and its glyphs are rendered from a 2x font onto a 2x atlas tile. You do not have to do anything for that; it is the default, and it is deterministic: nothing in the text stack consults `window.devicePixelRatio`, so an application pinned at 2 renders text at 2 on a device that reports 3.
+Glyphs are rasterized onto a real pixel grid, so on a high-density display they need more of them. A text node therefore rasterizes at the `pixelRatio` of the [`Application`](/ExoJS/en/api/application/) that draws it — set `canvas.pixelRatio: 2` and its glyphs are rendered from a 2x font onto a 2x atlas tile (small text gets more, see below). You do not have to do anything for that; it is the default, and it is deterministic: nothing in the text stack consults `window.devicePixelRatio`, so an application pinned at 2 renders text at 2 on a device that reports 3.
+
+Small text gets twice that. When a glyph's em would cover fewer than 16 device pixels, such as a 12px label at ratio 1 or a 10px label at ratio 1.5, the node rasterizes at twice the surface ratio; colour glyphs keep the surface ratio. A distance field built from fewer texels rounds thin strokes into blobs and makes letter spacing look uneven. Measured against native canvas text at ratio 1, doubling removed the emboldening of 10 to 14px text, while 16px and larger text showed no gain and stays at the surface ratio. The cost is atlas memory for those sizes: an ASCII stress set of 95 glyphs at ten sizes from 9 to 24px in three weights grew from three to six 1024x1024 pages at ratio 1, and was unchanged at ratio 2. An explicit `pixelRatio` is never doubled.
 
 `Text.pixelRatio` decouples one node's glyph raster from the surface it is drawn on:
 
@@ -524,7 +526,7 @@ Both nodes lay out identically. The logical font size, the advances, kerning, wr
 
 **The value to want is usually the inherited one.** Lowering it lowers the raster resolution the distance field is built from, so the quality floor it eventually hits depends on the glyph — its size, the thinnest stroke in the typeface, the SDF radius, an outline — rather than on the ratio alone. Small text reaches that floor first: on an iPhone 13 Pro, 9 and 11px rows pinned to ratio 1 lost their stems while the 16px row held.
 
-Raising it costs roughly the square of the ratio. Measured over an ASCII set at 9, 11 and 16px: 146k atlas texels at ratio 1, 582k at ratio 2 and 1.29M at ratio 3, enough to push that set from one 1024x1024 page to two. For unscaled screen text at those sizes, the same device showed no visible gain from going above the inherited ratio — which is what makes `inherit` the right default rather than a compromise.
+Raising it costs roughly the square of the ratio. Measured over an ASCII set at 9, 11 and 16px: 146k atlas texels at ratio 1, 582k at ratio 2 and 1.29M at ratio 3, enough to push that set from one 1024x1024 page to two. For unscaled screen text at those sizes, the same ratio-3 device showed no visible gain from going above the inherited ratio — which is what makes `inherit` the right default rather than a compromise.
 
 The case for raising it is content whose **on-screen** density exceeds the surface ratio: a label scaled up at runtime, or one drawn through a zoomed camera, samples its atlas over more device pixels than the surface ratio suggests. The case for lowering it is trading sharpness for atlas memory — safe on large text, harmful on small.
 

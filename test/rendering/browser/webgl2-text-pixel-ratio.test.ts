@@ -468,6 +468,37 @@ describe('a node inherits the surface it is drawn by', () => {
     two.destroy();
     three.destroy();
   });
+
+  // A distance field built from an 11px raster rounds thin strokes into blobs;
+  // the inherited density doubles below a 16 device-pixel em instead.
+  test('doubles the inherited ratio for small text, pixel-identical to the explicit override', async () => {
+    const render = async (options: { pixelRatio?: number }): Promise<{ frame: Uint8Array; ratio: number | undefined }> => {
+      resetDefaultGlyphAtlasPool();
+
+      const backend = await createWebGl2TestBackend(size, 1);
+      const node = new Text('Hamburg 0123', { fontSize: 11, fillColor: Color.white, ...options });
+
+      node.setPosition(4, 40);
+      drawOnce(backend, node);
+
+      const frame = readWebGl2Frame(backend, size);
+      const ratio = node.atlas?.pixelRatio;
+
+      node.destroy();
+      backend.destroy();
+
+      return { frame, ratio };
+    };
+
+    const inherited = await render({});
+    const doubled = await render({ pixelRatio: 2 });
+    const single = await render({ pixelRatio: 1 });
+
+    expect(inherited.ratio).toBe(2);
+    expect(Array.from(inherited.frame)).toEqual(Array.from(doubled.frame));
+    // Different from the single-density raster: the doubling took effect.
+    expect(Array.from(inherited.frame)).not.toEqual(Array.from(single.frame));
+  });
 });
 
 // ---------------------------------------------------------------------------

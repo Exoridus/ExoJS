@@ -224,7 +224,8 @@ export interface ProbeCellResult {
    * `null` when the cell drew no runtime text. Recorded separately from
    * {@link textPixelRatio} because the inherit path is exactly the thing under
    * test: without an override this must come out equal to
-   * {@link enginePixelRatio}, and a capture where it does not is the finding.
+   * {@link enginePixelRatio}, or twice it when the reported 11px node spans
+   * fewer than 16 device pixels, and a capture where it does not is the finding.
    */
   readonly textRasterPixelRatio: number | null;
   /** CSS size of the canvas element, in CSS pixels. */
