@@ -1,11 +1,12 @@
-import { type MouseEvent, useState } from 'react';
+import { type MouseEvent, useEffect, useRef, useState } from 'react';
 
 import { appInfo } from '../lib/app-info';
+import { hasVisibleModal, isGlobalSearchShortcut } from '../lib/search-shortcuts';
 import { BottomSheet } from './BottomSheet';
 import styles from './ExoHeader.module.scss';
 import { GlobalSearch, GlobalSearchPanel } from './GlobalSearch';
 import { LanguagePicker } from './LanguagePicker';
-import { css } from './react-utils';
+import { css, cx } from './react-utils';
 import { ThemeToggle } from './ThemeToggle';
 
 export interface ExoHeaderProps {
@@ -16,6 +17,7 @@ export interface ExoHeaderProps {
 
 export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX.Element => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const searchTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [sheetOpener, setSheetOpener] = useState<HTMLElement | null>(null);
   const normalizedLocale = locale === 'de' ? 'de' : 'en';
@@ -38,6 +40,27 @@ export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX
     setSearchOpen(true);
   };
 
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      const trigger = searchTriggerRef.current;
+
+      if (event.defaultPrevented || event.isComposing || !trigger?.getClientRects().length || trigger.closest('[inert]')) {
+        return;
+      }
+
+      if (isGlobalSearchShortcut(event) && !hasVisibleModal()) {
+        event.preventDefault();
+        setSheetOpener(trigger);
+        setMenuOpen(false);
+        setSearchOpen(true);
+      }
+    };
+
+    window.addEventListener('keydown', onKey);
+
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const dismissSheets = (): void => {
     setMenuOpen(false);
     setSearchOpen(false);
@@ -46,6 +69,21 @@ export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX
   return (
     <div className={css(styles, 'root')} data-app-header>
       <header className={css(styles, 'header')} role="banner">
+        <button
+          className={cx(css(styles, 'mobile-tool'), css(styles, 'mobile-menu'))}
+          type="button"
+          aria-label="Open menu"
+          aria-haspopup="dialog"
+          aria-controls="global-menu-sheet"
+          aria-expanded={menuOpen}
+          onClick={openMenu}
+        >
+          <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true">
+            <rect x="2" y="4" width="16" height="2" rx="1" />
+            <rect x="2" y="9" width="16" height="2" rx="1" />
+            <rect x="2" y="14" width="16" height="2" rx="1" />
+          </svg>
+        </button>
         <a className={css(styles, 'brand')} href={homeHref} aria-label="exo.js home">
           <span className={css(styles, 'brand-name')}>
             <svg viewBox="0 -15 283.4 108" aria-hidden="true">
@@ -82,7 +120,7 @@ export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX
         <div className={css(styles, 'spacer')} />
         <div className={css(styles, 'tools')}>
           <div className={css(styles, 'search-slot')}>
-            <GlobalSearch baseUrl={baseUrl} />
+            <GlobalSearch baseUrl={baseUrl} locale={normalizedLocale} />
           </div>
           <ThemeToggle />
           <LanguagePicker baseUrl={baseUrl} locale={normalizedLocale} />
@@ -91,6 +129,7 @@ export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX
           <button
             className={css(styles, 'mobile-tool')}
             type="button"
+            ref={searchTriggerRef}
             aria-label="Open search"
             aria-haspopup="dialog"
             aria-controls="global-search-sheet"
@@ -102,26 +141,11 @@ export const ExoHeader = ({ baseUrl, currentPath, locale }: ExoHeaderProps): JSX
               <path d="M12.8 12.8L17 17" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
             </svg>
           </button>
-          <button
-            className={css(styles, 'mobile-tool')}
-            type="button"
-            aria-label="Open menu"
-            aria-haspopup="dialog"
-            aria-controls="global-menu-sheet"
-            aria-expanded={menuOpen}
-            onClick={openMenu}
-          >
-            <svg viewBox="0 0 20 20" width="20" height="20" fill="currentColor" aria-hidden="true">
-              <rect x="2" y="4" width="16" height="2" rx="1" />
-              <rect x="2" y="9" width="16" height="2" rx="1" />
-              <rect x="2" y="14" width="16" height="2" rx="1" />
-            </svg>
-          </button>
         </div>
       </header>
       <BottomSheet open={searchOpen} title="Search" opener={sheetOpener} onOpenChange={setSearchOpen}>
         <div id="global-search-sheet" className={css(styles, 'sheet-block')}>
-          {searchOpen && <GlobalSearchPanel baseUrl={baseUrl} onNavigate={dismissSheets} />}
+          {searchOpen && <GlobalSearchPanel baseUrl={baseUrl} locale={normalizedLocale} onNavigate={dismissSheets} />}
         </div>
       </BottomSheet>
       <BottomSheet open={menuOpen} title="Menu" opener={sheetOpener} onOpenChange={setMenuOpen}>

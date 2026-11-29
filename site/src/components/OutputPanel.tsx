@@ -1,260 +1,308 @@
-import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
+import { collectConsoleDiagnostics, type ConsoleDiagnostic, consoleDiagnosticSourceLabel } from '../lib/console-diagnostics';
 import type { ConsoleSeverity, OutputEntry, PreviewConsole } from '../lib/preview-console';
 import type { PreviewErrorEntry } from '../lib/types';
+import { buildPublicUrl } from '../lib/url-builder';
+import type { DiagnosticJumpEvent } from './DiagnosticsStrip';
+import type { EditorDiagnostic, EditorDiagnosticSeverity } from './EditorCode';
 import styles from './OutputPanel.module.scss';
-import { css, cx } from './react-utils';
+import { css } from './react-utils';
 
 export interface OutputPanelProps {
   output: PreviewConsole;
-  /** Failures outside the preview - the catalog or the example source failed to load. */
   systemErrors: readonly PreviewErrorEntry[];
+  diagnostics?: readonly EditorDiagnostic[];
+  onDiagnosticJump?(event: DiagnosticJumpEvent): void;
+  defaultPath?: string;
+  versionId?: string;
+  embedded?: boolean;
+  open?: boolean;
+  onOpenChange?(open: boolean): void;
 }
 
-type OutputFilter = 'error' | 'warn' | 'info' | 'log';
+type OutputFilter = 'all' | 'error' | 'warn' | 'info' | 'log';
 
-const FILTERS: ReadonlyArray<{ id: OutputFilter; label: string }> = [
-  { id: 'error', label: 'Errors' },
-  { id: 'warn', label: 'Warnings' },
-  { id: 'info', label: 'Info' },
-  { id: 'log', label: 'Logs' },
-];
+const emptyDiagnostics: readonly EditorDiagnostic[] = [];
+const filterOf: Record<ConsoleSeverity, OutputFilter> = { error: 'error', warn: 'warn', info: 'info', log: 'log', debug: 'log' };
+const diagnosticFilterOf: Record<EditorDiagnosticSeverity, OutputFilter> = { error: 'error', warning: 'warn', info: 'info', hint: 'info' };
+const severityLabels: Record<ConsoleSeverity, string> = { error: 'Error', warn: 'Warning', info: 'Info', log: 'Log', debug: 'Debug' };
 
-const FILTER_OF: Record<ConsoleSeverity, OutputFilter> = { error: 'error', warn: 'warn', info: 'info', log: 'log', debug: 'log' };
-
-const SEVERITY_LABEL: Record<ConsoleSeverity, string> = { error: 'Error', warn: 'Warning', info: 'Info', log: 'Log', debug: 'Debug' };
-
-const ALL_FILTERS: ReadonlySet<OutputFilter> = new Set(FILTERS.map(filter => filter.id));
-
-const STORAGE_KEY = 'exo-playground-output-open';
-
-const readStoredOpen = (): boolean => {
-  try {
-    return window.localStorage.getItem(STORAGE_KEY) === 'true';
-  } catch {
-    return false;
-  }
-};
-
-const storeOpen = (open: boolean): void => {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, String(open));
-  } catch {
-    // Storage disabled - the panel still toggles for the session.
-  }
-};
-
-const subscribeNever = (): (() => void) => () => undefined;
-
-/**
- * The preview's console, collapsed to one line under the preview by default.
- * Plain logs never open it; the first uncaught error of a preview run, or a
- * failed source load, does - unless the visitor collapsed it during that run.
- */
-export const OutputPanel = ({ output, systemErrors }: OutputPanelProps): JSX.Element | null => {
+/** Current authoring diagnostics and chronological preview messages share one explicitly opened console. */
+export const OutputPanel = ({
+  output,
+  systemErrors,
+  diagnostics = emptyDiagnostics,
+  onDiagnosticJump,
+  defaultPath,
+  versionId = 'current',
+  embedded = false,
+  open: controlledOpen,
+  onOpenChange,
+}: OutputPanelProps): JSX.Element => {
   const snapshot = useSyncExternalStore(output.subscribe, output.getSnapshot, output.getSnapshot);
-  const storedOpen = useSyncExternalStore(subscribeNever, readStoredOpen, () => false);
-  const [openChoice, setOpenChoice] = useState<boolean | null>(null);
-  const [dismissedGeneration, setDismissedGeneration] = useState(-1);
-  const [filters, setFilters] = useState<ReadonlySet<OutputFilter>>(ALL_FILTERS);
+  const [openChoice, setOpenChoice] = useState(false);
+  const [filter, setFilter] = useState<OutputFilter>('all');
   const [copied, setCopied] = useState(false);
   const listId = useId();
-  const listRef = useRef<HTMLOListElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
   const pinnedToBottomRef = useRef(true);
-
-  const hasFailure = snapshot.exceptions > 0 || systemErrors.length > 0;
-  const userOpen = openChoice ?? storedOpen;
-  const open = userOpen || (hasFailure && dismissedGeneration !== snapshot.generation);
-
-  const visible = open ? snapshot.entries.filter(entry => filters.has(FILTER_OF[entry.severity])) : [];
-  const errorCount = snapshot.counts.error + systemErrors.length;
-  const warningCount = snapshot.counts.warn;
-  const total = snapshot.counts.log + snapshot.counts.info + snapshot.counts.debug + warningCount + snapshot.counts.error;
-  const latest = snapshot.entries[snapshot.entries.length - 1] ?? null;
+  const open = controlledOpen ?? openChoice;
+  const currentDiagnostics = useMemo(() => collectConsoleDiagnostics(diagnostics, defaultPath), [diagnostics, defaultPath]);
+  const visibleDiagnostics = currentDiagnostics.filter(
+    diagnostic => filter === 'all' || filter === diagnosticFilterOf[diagnostic.severity],
+  );
+  const visibleEntries = snapshot.entries.filter(entry => filter === 'all' || filter === filterOf[entry.severity]);
+  const visibleSystemErrors = filter === 'all' || filter === 'error' ? systemErrors : [];
+  const errorCount = snapshot.counts.error + systemErrors.length + currentDiagnostics.filter(item => item.severity === 'error').length;
+  const hasMessages = currentDiagnostics.length > 0 || systemErrors.length > 0 || snapshot.entries.length > 0;
 
   useLayoutEffect(() => {
     const list = listRef.current;
 
-    if (list && pinnedToBottomRef.current) {
+    if (list && pinnedToBottomRef.current && currentDiagnostics.length === 0 && systemErrors.length === 0) {
       list.scrollTop = list.scrollHeight;
     }
-  }, [open, snapshot]);
+  }, [open, snapshot, currentDiagnostics.length, systemErrors.length]);
 
   const toggle = (): void => {
-    const next = !open;
-
-    setOpenChoice(next);
-    storeOpen(next);
-
-    if (!next) {
-      setDismissedGeneration(snapshot.generation);
+    if (controlledOpen === undefined) {
+      setOpenChoice(!open);
     }
+
+    onOpenChange?.(!open);
   };
 
-  const toggleFilter = (id: OutputFilter): void => {
-    setFilters(current => {
-      const next = new Set(current);
-
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-
-      return next;
-    });
-  };
-
-  // Clearing also clears the failure that may have opened the panel; the
-  // visitor is looking at it, so it stays open.
-  const clear = (): void => {
-    setOpenChoice(true);
-    output.clear();
-  };
-
-  const copyAll = (): void => {
+  const copyAll = async (): Promise<void> => {
     const text = [
-      ...systemErrors.map(error => `[error] ${error.summary}${error.details ? `\n${error.details}` : ''}`),
+      ...currentDiagnostics.map(diagnostic => {
+        const location = `${diagnostic.path ?? 'Source'}:${diagnostic.startLineNumber}:${diagnostic.startColumn}`;
+        const sources = diagnostic.sources.map(consoleDiagnosticSourceLabel).join(', ');
+
+        return `[${diagnostic.severity}] [${sources}] ${location} ${diagnostic.message}`;
+      }),
+      ...systemErrors.map(error => `[error] [Preview] ${error.summary}${error.details ? `\n${error.details}` : ''}`),
       ...snapshot.entries.map(formatEntryForCopy),
     ].join('\n');
 
-    void navigator.clipboard?.writeText(text).then(
-      () => setCopied(true),
-      () => setCopied(false),
-    );
+    try {
+      if (!navigator.clipboard) {
+        return;
+      }
+
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
   };
 
-  if (snapshot.entries.length === 0 && systemErrors.length === 0) {
-    return null;
-  }
-
   return (
-    <section className={css(styles, 'root')} data-open={open ? 'true' : undefined} aria-label="Preview output">
+    <section
+      className={css(styles, 'root')}
+      data-open={open ? 'true' : undefined}
+      data-embedded={embedded ? 'true' : undefined}
+      aria-label="Console"
+    >
       <div className={css(styles, 'bar')}>
-        <button type="button" className={css(styles, 'toggle')} aria-expanded={open} aria-controls={listId} onClick={toggle}>
-          <svg className={css(styles, 'chevron')} width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-            <path d="M4 2.5 7.5 6 4 9.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span className={css(styles, 'title')}>Output</span>
-          {errorCount > 0 && (
-            <span className={cx(css(styles, 'badge'), css(styles, 'badge--error'))}>
-              {errorCount} error{errorCount === 1 ? '' : 's'}
-            </span>
-          )}
-          {warningCount > 0 && (
-            <span className={cx(css(styles, 'badge'), css(styles, 'badge--warn'))}>
-              {warningCount} warning{warningCount === 1 ? '' : 's'}
-            </span>
-          )}
-          {errorCount === 0 && warningCount === 0 && (
-            <span className={css(styles, 'quiet-count')}>{total === 0 ? 'No messages' : `${total} message${total === 1 ? '' : 's'}`}</span>
-          )}
-        </button>
-        {!open && latest && (
-          <span className={css(styles, 'latest')} data-severity={latest.severity} title={latest.text}>
-            {latest.text}
-          </span>
+        {!embedded && (
+          <button type="button" className={css(styles, 'toggle')} aria-expanded={open} aria-controls={listId} onClick={toggle}>
+            <span>Console</span>
+            {errorCount > 0 && <span className={css(styles, 'error-count')}>{errorCount} errors</span>}
+            <span aria-hidden="true">{open ? '−' : '+'}</span>
+          </button>
         )}
         {open && (
           <div className={css(styles, 'tools')}>
-            <div className={css(styles, 'filters')} role="group" aria-label="Show messages">
-              {FILTERS.map(filter => (
-                <button
-                  key={filter.id}
-                  type="button"
-                  className={css(styles, 'filter')}
-                  data-filter={filter.id}
-                  aria-pressed={filters.has(filter.id)}
-                  onClick={() => toggleFilter(filter.id)}
-                >
-                  {filter.label}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              className={css(styles, 'action')}
-              onClick={copyAll}
-              onBlur={() => setCopied(false)}
-              disabled={total === 0 && systemErrors.length === 0}
+            <select
+              className={css(styles, 'filter')}
+              aria-label="Console severity"
+              value={filter}
+              onChange={event => setFilter(event.currentTarget.value as OutputFilter)}
             >
-              {copied ? 'Copied' : 'Copy'}
-            </button>
-            <button type="button" className={css(styles, 'action')} onClick={clear} disabled={snapshot.entries.length === 0}>
-              Clear
-            </button>
+              <option value="all">All levels</option>
+              <option value="error">Errors</option>
+              <option value="warn">Warnings</option>
+              <option value="info">Info</option>
+              <option value="log">Logs</option>
+            </select>
+            <details
+              className={css(styles, 'overflow')}
+              onKeyDown={event => {
+                if (event.key === 'Escape' && event.currentTarget.open) {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  event.currentTarget.open = false;
+                  event.currentTarget.querySelector('summary')?.focus();
+                }
+              }}
+            >
+              <summary aria-label="Console actions" title="Console actions">
+                <span aria-hidden="true">···</span>
+              </summary>
+              <div className={css(styles, 'menu')}>
+                <button type="button" onClick={() => void copyAll()} onBlur={() => setCopied(false)} disabled={!hasMessages}>
+                  {copied ? 'Copied' : 'Copy console'}
+                </button>
+                <button
+                  type="button"
+                  aria-label="Clear runtime messages"
+                  disabled={snapshot.entries.length === 0}
+                  onClick={event => {
+                    output.clear();
+                    event.currentTarget.closest('details')?.removeAttribute('open');
+                  }}
+                >
+                  Clear runtime messages
+                </button>
+              </div>
+            </details>
           </div>
         )}
       </div>
-      <ol
+      <div
         ref={listRef}
         id={listId}
         className={css(styles, 'list')}
         hidden={!open}
         tabIndex={open ? 0 : -1}
-        aria-label="Output messages"
+        role="region"
+        aria-label="Console messages"
         onScroll={event => {
           const list = event.currentTarget;
 
           pinnedToBottomRef.current = list.scrollHeight - list.scrollTop - list.clientHeight < 8;
         }}
       >
-        {open &&
-          filters.has('error') &&
-          systemErrors.map(error => <SystemErrorRow key={`${error.summary}::${error.details ?? ''}`} error={error} />)}
-        {open && snapshot.evicted > 0 && (
-          <li className={css(styles, 'notice')}>{snapshot.evicted} older messages were removed to keep the list short.</li>
+        {open && visibleDiagnostics.length > 0 && (
+          <>
+            <h3 className={css(styles, 'group-title')}>Current diagnostics</h3>
+            <ul className={css(styles, 'entries')} aria-label="Current diagnostics">
+              {visibleDiagnostics.map(diagnostic => (
+                <DiagnosticRow key={diagnostic.id} diagnostic={diagnostic} onJump={onDiagnosticJump} versionId={versionId} />
+              ))}
+            </ul>
+          </>
         )}
-        {visible.map(entry => (
-          <EntryRow key={entry.id} entry={entry} />
-        ))}
-        {open && visible.length === 0 && systemErrors.length === 0 && (
-          <li className={css(styles, 'notice')}>
-            {snapshot.entries.length === 0 ? 'The example has not logged anything yet.' : 'No messages match the selected filters.'}
-          </li>
+        {open && visibleSystemErrors.length > 0 && (
+          <ul className={css(styles, 'entries')} aria-label="Preview failures">
+            {visibleSystemErrors.map(error => (
+              <SystemErrorRow key={`${error.summary}::${error.details ?? ''}`} error={error} />
+            ))}
+          </ul>
         )}
-      </ol>
-      <span className={css(styles, 'sr-only')} role="status" aria-live="polite">
-        {snapshot.exceptions > 0 ? `${snapshot.exceptions} runtime error${snapshot.exceptions === 1 ? '' : 's'} in the preview` : ''}
-      </span>
+        {open && visibleEntries.length > 0 && (
+          <>
+            <h3 className={css(styles, 'group-title')}>Runtime</h3>
+            <ol className={css(styles, 'entries')} aria-label="Runtime messages">
+              {snapshot.evicted > 0 && (
+                <li className={css(styles, 'notice')}>{snapshot.evicted} older messages were removed to keep the list short.</li>
+              )}
+              {visibleEntries.map(entry => (
+                <EntryRow key={entry.id} entry={entry} versionId={versionId} />
+              ))}
+            </ol>
+          </>
+        )}
+        {open && visibleDiagnostics.length === 0 && visibleSystemErrors.length === 0 && visibleEntries.length === 0 && (
+          <p className={css(styles, 'notice')}>
+            {hasMessages ? 'No messages match this severity.' : 'No diagnostics or runtime messages.'}
+          </p>
+        )}
+      </div>
     </section>
   );
 };
 
-const EntryRow = ({ entry }: { entry: OutputEntry }): JSX.Element => (
-  <li className={css(styles, 'entry')} data-severity={entry.severity} data-kind={entry.kind}>
-    <span className={css(styles, 'time')}>{formatTime(entry.time)}</span>
-    <span className={css(styles, 'severity')}>
-      <span className={css(styles, 'sr-only')}>{entry.kind === 'exception' ? 'Uncaught error' : SEVERITY_LABEL[entry.severity]}: </span>
-    </span>
-    <div className={css(styles, 'body')}>
-      {entry.kind === 'exception' && <span className={css(styles, 'kind')}>Uncaught</span>}
-      <span className={css(styles, 'text')}>{entry.text}</span>
-      {entry.count > 1 && (
-        <span className={css(styles, 'repeat')} title={`Repeated ${entry.count} times`}>
-          x{entry.count}
+const DiagnosticRow = ({
+  diagnostic,
+  onJump,
+  versionId,
+}: {
+  diagnostic: ConsoleDiagnostic;
+  onJump?: (event: DiagnosticJumpEvent) => void;
+  versionId: string;
+}): JSX.Element => {
+  const location = `${diagnostic.path ?? 'Source'}:${diagnostic.startLineNumber}:${diagnostic.startColumn}`;
+
+  return (
+    <li className={css(styles, 'diagnostic')} data-kind="diagnostic" data-severity={diagnostic.severity}>
+      <button
+        type="button"
+        className={css(styles, 'diagnostic-link')}
+        title={`Go to ${location}`}
+        disabled={!onJump}
+        onClick={() => onJump?.({ path: diagnostic.path, lineNumber: diagnostic.startLineNumber, column: diagnostic.startColumn })}
+      >
+        <span className={css(styles, 'source')}>
+          <span className={css(styles, 'level')}>{diagnostic.severity}</span>
+          {diagnostic.sources.map(consoleDiagnosticSourceLabel).join(' · ')}
+          {diagnostic.code && <code>{diagnostic.code}</code>}
         </span>
+        <span className={css(styles, 'text')} data-message>
+          {diagnostic.message}
+        </span>
+        <span className={css(styles, 'location')}>{location}</span>
+      </button>
+      {versionId === 'current' && diagnostic.source === 'authoring' && /(?:app|application)\.start/.test(diagnostic.message) && (
+        <a className={css(styles, 'help')} href={apiUrl('application')} target="_blank" rel="noopener noreferrer">
+          Application lifecycle API
+        </a>
       )}
-      {entry.details && (
-        <details className={css(styles, 'details')}>
-          <summary>Stack</summary>
-          <pre>{entry.details}</pre>
-        </details>
-      )}
-    </div>
-  </li>
-);
+    </li>
+  );
+};
+
+const EntryRow = ({ entry, versionId }: { entry: OutputEntry; versionId: string }): JSX.Element => {
+  const assetFailure = /\bAsset(Network|Decode|Cache)Error\b/.exec(`${entry.text} ${entry.details ?? ''}`)?.[1].toLowerCase();
+  const runtimeSource = entry.kind === 'exception' ? 'Runtime exception' : 'Runtime';
+
+  return (
+    <li className={css(styles, 'entry')} data-severity={entry.severity} data-kind={entry.kind}>
+      <span className={css(styles, 'time')}>{formatTime(entry.time)}</span>
+      <div className={css(styles, 'body')}>
+        <span className={css(styles, 'source')}>
+          <span className={css(styles, 'level')}>{severityLabels[entry.severity]}</span>
+          {assetFailure ? 'Asset acquisition' : runtimeSource}
+        </span>
+        <span className={css(styles, 'text')} data-message>
+          {entry.text}
+        </span>
+        {entry.count > 1 && (
+          <span className={css(styles, 'repeat')} title={`Repeated ${entry.count} times`}>
+            x{entry.count}
+          </span>
+        )}
+        {entry.details && (
+          <details className={css(styles, 'details')}>
+            <summary>Details</summary>
+            <pre>{entry.details}</pre>
+          </details>
+        )}
+        {versionId === 'current' && assetFailure && (
+          <a className={css(styles, 'help')} href={apiUrl(`asset-${assetFailure}-error`)} target="_blank" rel="noopener noreferrer">
+            Asset {assetFailure} error API
+          </a>
+        )}
+      </div>
+    </li>
+  );
+};
 
 const SystemErrorRow = ({ error }: { error: PreviewErrorEntry }): JSX.Element => (
   <li className={css(styles, 'entry')} data-severity="error" data-kind="system">
     <span className={css(styles, 'time')} aria-hidden="true">
-      -
+      —
     </span>
-    <span className={css(styles, 'severity')} />
     <div className={css(styles, 'body')}>
-      <span className={css(styles, 'text')}>{error.summary}</span>
+      <span className={css(styles, 'source')}>
+        <span className={css(styles, 'level')}>Error</span>Preview
+      </span>
+      <span className={css(styles, 'text')} data-message>
+        {error.summary}
+      </span>
       {error.details && error.details !== error.summary && (
-        <details className={css(styles, 'details')} open>
+        <details className={css(styles, 'details')}>
           <summary>Details</summary>
           <pre>{error.details}</pre>
         </details>
@@ -262,6 +310,9 @@ const SystemErrorRow = ({ error }: { error: PreviewErrorEntry }): JSX.Element =>
     </div>
   </li>
 );
+
+const apiUrl = (path: string): string =>
+  buildPublicUrl(`${typeof document !== 'undefined' && document.documentElement.lang === 'de' ? 'de' : 'en'}/api/${path}/`);
 
 const formatTime = (milliseconds: number): string => `${(milliseconds / 1000).toFixed(2)}s`;
 

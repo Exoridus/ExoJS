@@ -1,31 +1,30 @@
-import type { MouseEvent } from 'react';
+import type { AnchorHTMLAttributes, MouseEvent } from 'react';
 
 import styles from './NavigationLink.module.scss';
-import { css, cx } from './react-utils';
+import { css } from './react-utils';
 
 export interface NavigationLinkProps {
   active: boolean;
   description: string;
   href: string;
-  /** Didactic difficulty from the catalog; renders a badge for the non-default levels. */
-  level?: 'intro' | 'intermediate' | 'advanced';
   path: string;
   title: string;
   unavailable: boolean;
   unavailableReason: string;
   onSelectExample(path: string): void;
+  previewBindings?: Pick<AnchorHTMLAttributes<HTMLAnchorElement>, 'onPointerEnter' | 'onPointerLeave' | 'onFocus' | 'onBlur' | 'onKeyDown'>;
 }
 
 export const NavigationLink = ({
   active,
   description,
   href,
-  level,
   path,
   title,
   unavailable,
   unavailableReason,
   onSelectExample,
+  previewBindings,
 }: NavigationLinkProps): JSX.Element => {
   const tooltip = unavailable ? `${title}\n${unavailableReason || 'Unavailable in this browser.'}` : description || title;
 
@@ -50,17 +49,20 @@ export const NavigationLink = ({
     <a
       href={href}
       className={css(styles, 'link')}
-      title={tooltip}
+      aria-description={tooltip}
       data-active={active ? 'true' : undefined}
       data-unavailable={unavailable ? 'true' : undefined}
       aria-current={active ? 'page' : undefined}
+      data-modal-initial-focus={active ? '' : undefined}
+      {...previewBindings}
       onClick={onClick}
     >
       <span className={css(styles, 'title')}>{title}</span>
-      {/* Intermediate is the catalog default — badging it too would turn
-                the list into noise; intro/advanced are the useful signals. */}
-      {!unavailable && level === 'advanced' && <span className={cx(css(styles, 'badge'), css(styles, 'badge--advanced'))}>Advanced</span>}
-      {unavailable && <span className={cx(css(styles, 'badge'))}>Unavailable</span>}
+      {unavailable && (
+        <span className={css(styles, 'unavailable')} aria-label={unavailableReason || 'Unavailable in this browser'}>
+          !
+        </span>
+      )}
     </a>
   );
 };

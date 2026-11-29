@@ -9,14 +9,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 7px;
   min-height: 32px;
   padding: 0 0.48rem;
   margin: 0;
   background: var(--bg-elevated);
+  list-style: none;
+  cursor: pointer;
 }
 
 .title {
   flex: 1 1 auto;
+  margin: 0;
   min-width: 0;
   font-size: 0.67rem;
   font-weight: 600;
@@ -51,4 +55,23 @@
   .heading {
     min-height: 44px;
   }
+}
+
+.heading::-webkit-details-marker {
+  display: none;
+}
+
+.heading:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+  border-radius: var(--r-2);
+}
+
+.chevron {
+  flex: none;
+  color: var(--fg-faint);
+}
+
+.root[open] > .heading .chevron {
+  transform: rotate(90deg);
 }

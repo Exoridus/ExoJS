@@ -1,5 +1,5 @@
 const FOCUSABLE_SELECTOR =
-  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])';
 
 let scrollLockCount = 0;
 let previousBodyOverflow = '';
@@ -29,12 +29,15 @@ export const activateModalFocus = (root: HTMLElement, onClose: () => void, getOp
   const focusables = (): HTMLElement[] =>
     Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
       element =>
-        !element.closest('[hidden], [inert]') && element.getClientRects().length > 0 && getComputedStyle(element).visibility !== 'hidden',
+        !element.closest('[hidden], [inert], details:not([open]) > :not(summary)') &&
+        element.getClientRects().length > 0 &&
+        getComputedStyle(element).visibility !== 'hidden',
     );
 
   const focusFirst = (): void => {
+    const elements = focusables();
     const initial = root.querySelector<HTMLElement>('[data-modal-initial-focus]');
-    (initial ?? focusables()[0] ?? root).focus({ preventScroll: true });
+    (initial && elements.includes(initial) ? initial : (elements[0] ?? root)).focus({ preventScroll: true });
   };
 
   let frame = 0;

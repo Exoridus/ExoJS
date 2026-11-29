@@ -1,0 +1,320 @@
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import type { Browser, Page } from 'playwright';
+
+import { parseGalleryMediaManifest } from '../src/lib/gallery-media';
+
+export interface GalleryCheckReport {
+  checks: string[];
+  initialCards: number;
+  expandedCards: number;
+  graphicsContexts: number;
+  readyMs: number;
+  motionSeconds: number;
+}
+
+/** Real browser checks; the caller owns the browser and the built-site server. */
+export const runGalleryChecks = async (browser: Browser, baseUrl: string, screenshotsDir?: string): Promise<GalleryCheckReport> => {
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 1000 },
+    colorScheme: 'dark',
+    reducedMotion: 'no-preference',
+  });
+  await context.addInitScript(() => {
+    const state = window as Window & { __galleryGraphicsCalls?: number };
+    state.__galleryGraphicsCalls = 0;
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...options: unknown[]) {
+      if (['webgl', 'webgl2', 'webgpu', 'experimental-webgl'].includes(kind)) {
+        state.__galleryGraphicsCalls = (state.__galleryGraphicsCalls ?? 0) + 1;
+      }
+
+      return Reflect.apply(original, this, [kind, ...options]);
+    } as typeof original;
+  });
+
+  const page = await context.newPage();
+  page.setDefaultTimeout(20_000);
+  const errors: string[] = [];
+  const movieRequests: string[] = [];
+  const monacoRequests: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('request', request => {
+    if (/\/playground-media\/.+\.(?:webm|mp4)(?:[?#]|$)/.test(request.url())) {
+      movieRequests.push(request.url());
+    }
+
+    if (/\/vendor-monaco(?:\.[^/]+)?\.js$/.test(new URL(request.url()).pathname)) {
+      monacoRequests.push(request.url());
+    }
+  });
+
+  if (screenshotsDir) {
+    await mkdir(screenshotsDir, { recursive: true });
+  }
+
+  const report: GalleryCheckReport = { checks: [], initialCards: 0, expandedCards: 0, graphicsContexts: 0, readyMs: 0, motionSeconds: 0 };
+  const graphicsCalls = (): Promise<number> =>
+    page.evaluate(() => (window as Window & { __galleryGraphicsCalls?: number }).__galleryGraphicsCalls ?? 0);
+
+  const screenshot = async (name: string): Promise<void> => {
+    if (screenshotsDir) {
+      await page.evaluate(async () => {
+        window.scrollTo(0, 0);
+        await Promise.all(
+          Array.from(document.images)
+            .filter(image => image.getBoundingClientRect().top < window.innerHeight)
+            .map(image => image.decode().catch(() => undefined)),
+        );
+      });
+      await page.waitForFunction(() =>
+        document
+          .getAnimations()
+          .every(animation => animation.playState !== 'running' || !Number.isFinite(animation.effect?.getComputedTiming().endTime)),
+      );
+      await page.evaluate(
+        () => new Promise<void>(resolveFrame => requestAnimationFrame(() => requestAnimationFrame(() => resolveFrame()))),
+      );
+      await page.screenshot({ path: join(screenshotsDir, `${name}.png`), animations: 'disabled' });
+    }
+  };
+
+  const revealExample = async (target: Page, section: string, path: string): Promise<void> => {
+    const gallery = target.locator('[data-playground-gallery]');
+    await gallery.getByRole('button', { name: 'All examples', exact: true }).click();
+    await gallery.getByRole('combobox', { name: 'Feature', exact: true }).selectOption('');
+    await gallery.getByRole('combobox', { name: 'Category', exact: true }).selectOption(section);
+    const card = gallery.locator(`[data-gallery-example="${path}"]`);
+
+    while ((await card.count()) === 0) {
+      const more = gallery.getByRole('button', { name: /Show more examples/ });
+      assert.ok(await more.count(), `The current catalog must contain ${path}.`);
+      await more.click();
+    }
+
+    await card.scrollIntoViewIfNeeded();
+  };
+
+  try {
+    const startedAt = Date.now();
+    await page.goto(new URL('en/playground/', baseUrl).toString(), { waitUntil: 'domcontentloaded' });
+    const gallery = page.locator('[data-playground-gallery]');
+    const cards = gallery.locator('[data-gallery-example]');
+    await cards.first().waitFor({ state: 'visible', timeout: 60_000 });
+    report.readyMs = Date.now() - startedAt;
+    report.initialCards = await cards.count();
+    report.graphicsContexts = await graphicsCalls();
+    assert.equal(report.initialCards, 12, 'The initial gallery must render only its first page.');
+    assert.equal(await page.locator('iframe, canvas').count(), 0, 'Cards must not create live engine surfaces.');
+    assert.equal(report.graphicsContexts, 0, 'Opening the gallery must not create graphics contexts.');
+    assert.equal(await cards.locator('video').count(), 0, 'Motion must wait for hover or keyboard focus.');
+    assert.equal(movieRequests.length, 0, 'The initial gallery must not request video files.');
+    assert.deepEqual(monacoRequests, [], 'The gallery must defer the Monaco runtime until an editor opens.');
+    assert.equal(await gallery.getByRole('searchbox').count(), 0, 'Example search belongs to the global website search.');
+    assert.equal(await gallery.getByRole('combobox', { name: 'Engine', exact: true }).count(), 0);
+    assert.ok(
+      await cards.evaluateAll(items => items.every(item => item.tagName === 'A' && !item.querySelector('a, button, input'))),
+      'The entire card must be one native link.',
+    );
+    assert.ok(await cards.locator('img').evaluateAll(images => images.every(image => image.getAttribute('loading') === 'lazy')));
+    report.checks.push('Bounded initial native-link cards, lazy posters, no graphics contexts, eager movies or Monaco runtime');
+
+    await gallery.getByRole('button', { name: 'All examples', exact: true }).click();
+    await gallery.getByRole('button', { name: /Show more examples/ }).click();
+    report.expandedCards = await cards.count();
+    assert.equal(report.expandedCards, 24);
+    assert.equal(await graphicsCalls(), 0, 'Adding cards must not allocate graphics contexts.');
+    report.checks.push('Show more grows by one bounded page without additional graphics contexts');
+
+    await gallery.getByRole('combobox', { name: 'Category', exact: true }).selectOption('effects-rendering');
+    await gallery.getByRole('combobox', { name: 'Feature', exact: true }).selectOption('shader');
+    assert.ok((await cards.count()) > 0);
+    assert.ok(
+      await cards
+        .locator('p')
+        .allTextContents()
+        .then(contents => contents.some(text => text === 'Effects & rendering')),
+    );
+    await gallery.getByRole('button', { name: 'Clear filters', exact: true }).click();
+    assert.equal(await gallery.getByRole('combobox', { name: 'Category', exact: true }).inputValue(), '');
+    assert.equal(await gallery.getByRole('combobox', { name: 'Feature', exact: true }).inputValue(), '');
+    assert.equal(await cards.count(), 12);
+    report.checks.push('Category and capability filters compose and clearing restores the first page');
+
+    await gallery.getByRole('button', { name: 'New project', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'New project', exact: true });
+    await dialog.waitFor();
+    assert.equal(await dialog.getByRole('radio').count(), 3);
+    assert.equal(await dialog.getByRole('radio', { name: /Native ExoJS TSX/ }).isEnabled(), true);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    assert.ok(
+      await gallery.getByRole('button', { name: 'New project', exact: true }).evaluate(element => document.activeElement === element),
+    );
+    report.checks.push('Secondary new-project action retains native template selection, keyboard focus and Escape');
+
+    const mediaResponse = await context.request.get(new URL('playground-media/manifest.json', baseUrl).toString());
+    const manifest = parseGalleryMediaManifest(await mediaResponse.json());
+    assert.ok(manifest, 'The served capture manifest must be valid.');
+    const movie = manifest.entries
+      .filter(entry => entry.version === 'current' && entry.video)
+      .sort((left, right) => Date.parse(right.capturedAt) - Date.parse(left.capturedAt))[0];
+    assert.ok(movie, 'Capture at least one real current motion preview before running gallery checks.');
+    const catalogResponse = await context.request.get(new URL('examples/examples.json', baseUrl).toString());
+    const catalog = (await catalogResponse.json()) as Record<string, Array<{ path: string; title: string }>>;
+    const examples = Object.entries(catalog).flatMap(([section, entries]) => entries.map(entry => ({ ...entry, section })));
+    const example = examples.find(entry => entry.path === movie.examplePath);
+    assert.ok(example);
+
+    await page.getByRole('heading', { name: 'Playground', exact: true }).click();
+    await page.keyboard.press('/');
+    const search = page.getByRole('dialog', { name: 'Search site', exact: true });
+    await search.getByRole('combobox', { name: 'Search site', exact: true }).fill(example.title);
+    const searchLink = search.locator(`a[href$="#/current/${example.path.replace(/\.js$/, '')}"]`);
+    await searchLink.waitFor();
+    assert.ok((await searchLink.textContent())?.includes(example.title));
+    await page.keyboard.press('Escape');
+    await search.waitFor({ state: 'hidden' });
+    assert.deepEqual(monacoRequests, [], 'Global example search must not load the editor.');
+    report.checks.push('The single global search finds an example and exposes its direct current-runtime link');
+
+    await revealExample(page, example.section, example.path);
+    const movieCard = gallery.locator(`[data-gallery-example="${example.path}"]`);
+    await movieCard.locator('img').waitFor();
+    await movieCard.locator('img').evaluate(image => (image as HTMLImageElement).decode());
+    await movieCard.hover();
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(350);
+    assert.equal(movieRequests.length, 0, 'Crossing a card briefly must not fetch its movie.');
+    await movieCard.hover();
+    await page.waitForFunction(() => {
+      const videos = document.querySelectorAll<HTMLVideoElement>('[data-gallery-example] video');
+
+      return videos.length === 1 && !videos[0].paused && videos[0].currentTime > 0.1;
+    });
+    report.motionSeconds = await movieCard.locator('video').evaluate(video => (video as HTMLVideoElement).duration);
+    assert.ok(report.motionSeconds > 0);
+    await page.mouse.move(0, 0);
+    await page.waitForFunction(() => document.querySelectorAll('[data-gallery-example] video').length === 0);
+    assert.equal(await movieCard.locator('img').count(), 1, 'Leaving a card must restore its poster.');
+    await page.keyboard.press('Tab');
+    await movieCard.focus();
+    await movieCard.locator('video').waitFor();
+    assert.equal(await page.locator('[data-gallery-example] video').count(), 1, 'Keyboard focus must retain one preview.');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForFunction(() => document.querySelectorAll('[data-gallery-example] video').length === 0);
+    assert.equal(await movieCard.locator('img').count(), 1);
+    assert.equal(await graphicsCalls(), 0, 'Capture previews must not allocate engine graphics contexts.');
+    report.checks.push(
+      'Real captured movie plays on delayed fine-pointer hover and keyboard focus, remains singular, restores its poster on exit and respects reduced motion',
+    );
+
+    const touchContext = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      reducedMotion: 'no-preference',
+    });
+
+    try {
+      const touchPage = await touchContext.newPage();
+      touchPage.on('pageerror', error => errors.push(error.message));
+      const touchMovies: string[] = [];
+      touchPage.on('request', request => {
+        if (/\/playground-media\/.+\.(?:webm|mp4)(?:[?#]|$)/.test(request.url())) {
+          touchMovies.push(request.url());
+        }
+      });
+      await touchPage.goto(new URL('en/playground/', baseUrl).toString(), { waitUntil: 'domcontentloaded' });
+      await touchPage.locator('[data-gallery-example]').first().waitFor();
+      const menuBox = await touchPage.getByRole('button', { name: 'Open menu', exact: true }).boundingBox();
+      const brandBox = await touchPage.getByRole('link', { name: 'exo.js home', exact: true }).boundingBox();
+      const searchBox = await touchPage.getByRole('button', { name: 'Open search', exact: true }).boundingBox();
+      assert.ok(menuBox && brandBox && searchBox && menuBox.x < brandBox.x && brandBox.x < searchBox.x);
+      assert.ok(Math.abs(brandBox.x + brandBox.width / 2 - 195) < 2, 'The mobile brand must be centered.');
+      await touchPage.evaluate(() => window.scrollTo(0, 500));
+      const headerBox = await touchPage.locator('[data-app-header]').boundingBox();
+      assert.ok(headerBox && headerBox.y + headerBox.height <= 0, 'The website header must scroll naturally on a phone.');
+      await revealExample(touchPage, example.section, example.path);
+      const touchCard = touchPage.locator(`[data-gallery-example="${example.path}"]`);
+      assert.equal(await touchPage.locator('[data-gallery-example] video').count(), 0);
+      assert.deepEqual(touchMovies, [], 'Touch scrolling must not fetch preview movies.');
+      await touchCard.tap();
+      await touchPage.locator('iframe[src*="preview.html"]').first().waitFor({ state: 'visible', timeout: 60_000 });
+      assert.ok(touchPage.url().endsWith(`#/current/${example.path.replace(/\.js$/, '')}`));
+      report.checks.push(
+        'Phone header is menu / centered brand / search and scrolls naturally; tapping the whole card opens its workspace directly without preview movies',
+      );
+    } finally {
+      await touchContext.close();
+    }
+
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await gallery.getByRole('button', { name: 'Clear filters', exact: true }).click();
+    await gallery.getByRole('button', { name: 'Featured', exact: true }).click();
+    await page.mouse.move(0, 0);
+    await page.getByRole('heading', { name: 'Playground', exact: true }).click();
+    await screenshot('gallery-desktop-dark');
+    await page.getByRole('button', { name: 'Use light theme', exact: true }).click();
+    await screenshot('gallery-desktop-light');
+    await page.getByRole('button', { name: 'Use dark theme', exact: true }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      'The phone gallery must not scroll horizontally.',
+    );
+    const first = await cards.nth(0).boundingBox();
+    const second = await cards.nth(1).boundingBox();
+    assert.ok(first && second && second.y >= first.y + first.height, 'Phone cards must form one column.');
+    await screenshot('gallery-mobile');
+    await gallery.getByRole('button', { name: 'New project', exact: true }).click();
+    await screenshot('gallery-template-mobile');
+    await page.keyboard.press('Escape');
+    report.checks.push('Desktop dark/light and 390px phone layout, including template chooser, remain usable');
+
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await revealExample(page, example.section, example.path);
+    const href = await movieCard.getAttribute('href');
+    assert.ok(href?.endsWith(`#/current/${movie.examplePath.replace(/\.js$/, '')}`));
+    assert.deepEqual(monacoRequests, [], 'Gallery interactions must keep the Monaco runtime deferred until the workspace opens.');
+    await movieCard.click();
+    await page.locator('iframe[src*="preview.html"]').first().waitFor({ state: 'visible', timeout: 60_000 });
+    await page.waitForFunction(
+      () => {
+        const editor = (window as Window & { monaco?: { editor: { getEditors(): Array<{ getModel(): unknown }> } } }).monaco?.editor;
+
+        return editor?.getEditors().some(instance => instance.getModel());
+      },
+      null,
+      { timeout: 60_000 },
+    );
+    assert.ok(monacoRequests.length > 0, 'Opening the workspace must load the deferred Monaco runtime.');
+    await page.goBack();
+    await gallery.waitFor();
+    await gallery.getByRole('button', { name: 'Recently opened', exact: true }).click();
+    await movieCard.waitFor();
+    assert.equal(await page.locator('iframe').count(), 0);
+    report.checks.push('Native example deep link opens the workspace; browser Back restores the gallery and recent entry');
+    assert.deepEqual(errors, [], 'Gallery interactions must not raise uncaught page errors.');
+
+    if (screenshotsDir) {
+      await writeFile(join(screenshotsDir, 'gallery-checks.json'), `${JSON.stringify(report, null, 2)}\n`);
+    }
+
+    return report;
+  } catch (error) {
+    await screenshot('gallery-check-failure');
+
+    if (screenshotsDir) {
+      await writeFile(
+        join(screenshotsDir, 'gallery-check-failure.json'),
+        `${JSON.stringify({ report, errors, message: String(error) }, null, 2)}\n`,
+      );
+    }
+
+    throw error;
+  } finally {
+    await context.close();
+  }
+};

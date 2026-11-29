@@ -5,6 +5,8 @@ export type PlaygroundSuite = (typeof PLAYGROUND_SUITES)[number];
 
 // Preserve the original full-run order, including the asset/snippet dependency.
 const GROUPS = [
+  { name: 'gallery', suite: 'shell' },
+  { name: 'workspace', suite: 'shell' },
   { name: 'file-tabs', suite: 'shell' },
   { name: 'reliability', suite: 'shell' },
   { name: 'header', suite: 'shell' },

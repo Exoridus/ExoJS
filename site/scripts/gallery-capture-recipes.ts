@@ -1,0 +1,46 @@
+export interface GalleryCaptureRecipe {
+  path: string;
+  settleMs: number;
+  durationMs: number;
+  pointer?: { x: number; y: number };
+  click?: { x: number; y: number };
+  prepareKey?: string;
+  key?: string;
+  drag?: { from: { x: number; y: number }; to: { x: number; y: number }; durationMs: number };
+}
+
+/** Explicit product-media selection. Review evidence is captured separately. */
+export const GALLERY_CAPTURE_RECIPES: readonly GalleryCaptureRecipe[] = [
+  { path: 'getting-started/lazy-sprite.js', settleMs: 1000, durationMs: 0 },
+  { path: 'getting-started/hello-world.js', settleMs: 1000, durationMs: 3000 },
+  { path: 'showcase/orb-dodge.js', settleMs: 1200, durationMs: 3000 },
+  { path: 'application-scenes/multiple-scenes.js', settleMs: 1200, durationMs: 0 },
+  { path: 'application-scenes/transition-gallery.js', settleMs: 1200, durationMs: 3000, key: 'Space' },
+  { path: 'input/keyboard.js', settleMs: 1000, durationMs: 0 },
+  { path: 'input/gamepad.js', settleMs: 1000, durationMs: 0 },
+  { path: 'sprites-textures/sprite-basics.js', settleMs: 1200, durationMs: 3000 },
+  { path: 'tweens-animation/tween-basics.js', settleMs: 1000, durationMs: 3000, click: { x: 0.44, y: 0.26 } },
+  { path: 'showcase/gamepad-spaceship.js', settleMs: 1200, durationMs: 3000 },
+  { path: 'showcase/boss-intro-cinematic.js', settleMs: 1800, durationMs: 3000, prepareKey: 'Space', key: 'r' },
+  { path: 'geometry-graphics/graphics-gradient.js', settleMs: 1200, durationMs: 0 },
+  { path: 'filters/custom-fragment-shader.js', settleMs: 1200, durationMs: 3000, pointer: { x: 0.62, y: 0.44 } },
+  { path: 'lighting/shadow-casters.js', settleMs: 1200, durationMs: 3000 },
+  { path: 'showcase/audio-reactive-particles.js', settleMs: 1200, durationMs: 0 },
+  { path: 'audio-basics/play-sound.js', settleMs: 1200, durationMs: 0 },
+  { path: 'pathfinding/grid-navigation.js', settleMs: 1200, durationMs: 0 },
+  {
+    path: 'physics/sprite-follows-body.js',
+    settleMs: 1200,
+    durationMs: 3000,
+    drag: { from: { x: 0.5, y: 0.74 }, to: { x: 0.67, y: 0.32 }, durationMs: 800 },
+  },
+  { path: 'physics/joint-driven-shadows.js', settleMs: 1200, durationMs: 3000 },
+  { path: 'physics/materials-playground.js', settleMs: 1200, durationMs: 3000, key: 'r' },
+  {
+    path: 'scene-graph/parallax-starfield.js',
+    settleMs: 1200,
+    durationMs: 3000,
+    pointer: { x: 0.2, y: 0.5 },
+    drag: { from: { x: 0.2, y: 0.5 }, to: { x: 0.8, y: 0.5 }, durationMs: 1800 },
+  },
+];
