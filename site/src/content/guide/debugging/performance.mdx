@@ -42,7 +42,7 @@ A filter is a logical operation, not necessarily one hardware pass. Blur, bloom,
 
 Start by removing work whose result is not used. Reduce an effect's working resolution where the image permits it. Cache truly stable output when that avoids repeated work, remembering that content changes invalidate the cache. Avoid keeping a large offscreen target merely because it was convenient during prototyping.
 
-Changing DPR changes backing-store area quadratically. Set a deliberate quality policy instead of assuming maximum native density is free. [Resize, DPR and the canvas](/ExoJS/en/guide/getting-started/resize-dpr-and-canvas/) distinguishes logical size from backing resolution.
+Changing DPR changes backing-store area quadratically. To diagnose pixel work, run the same scene with `canvas.pixelRatio: 1` and `canvas.pixelRatio: 2` while holding its logical dimensions and workload constant. The second run shades up to four times the area for full-surface effects. A large GPU-time change points toward pixel work or bandwidth. Stable GPU time alongside rising JavaScript time points toward a different bottleneck. Use [Resize, DPR and the canvas](/ExoJS/en/guide/getting-started/resize-dpr-and-canvas/) to check which dimensions the selected sizing policy controls.
 
 ## Bound simulation and allocation
 
@@ -60,7 +60,7 @@ A `cullArea` replaces the bounds used for the visibility check. It is a world-sp
 
 <SourceSnippet source="examples/guides/performance/cull-area.ts" region="cull-area" language="ts" title="Provide a deliberate world-space culling area" />
 
-Keep it current when the object moves or reserve it for fixed placement. It does not replace collision or hit-test geometry. An undersized culling area can improve a counter by incorrectly hiding content.
+Keep it current when the object moves or reserve it for fixed placement. Pan across the debris field with and without `cullArea` and compare the edges of the visible field. An undersized culling area can improve a counter by incorrectly hiding content. Collision and hit testing use their own geometry.
 
 ## Reproduce the result
 

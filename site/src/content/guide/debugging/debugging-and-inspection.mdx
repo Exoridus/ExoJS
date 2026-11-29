@@ -29,7 +29,7 @@ export const attachDebugTools = (app: Application): (() => void) => {
 };
 ```
 
-Call the returned disposer when the development host no longer needs the tools. Hiding a layer skips that layer's drawing and collection, but a constructed overlay still owns subscriptions and shortcuts. Destroy it before final performance measurements rather than treating hidden diagnostics as a zero-cost guarantee.
+Call the returned disposer before destroying the app or replacing its development host. Hiding a layer skips that layer's drawing and collection. The overlay still owns subscriptions and shortcuts until destruction, so dispose it before final performance measurements.
 
 | Tool | Use it to inspect | Shortcut |
 | --- | --- | --- |
@@ -46,6 +46,8 @@ Shortcuts apply while the canvas has focus. F5 remains available for the browser
 
 Enable `debug.layers.assetCache.visible` or press F7 to inspect the application's loader. `app.loader.inspect()` provides resident entries and their claims/owners; `app.loader.stats()` provides aggregate status and estimated residency sizes. Use these to check whether a scene, child scope, or application claim still holds a resource after a transition.
 
+If memory grows after repeatedly entering a scene, inspect the same asset before opening that scene, while it is active, and after a replacement transition finishes. A scene claim should disappear with its owner. A surviving application or child-scope claim explains continuing residency and identifies which owner to inspect next.
+
 The [Asset Browser](/ExoJS/en/tools/asset-browser/) is a media catalog and preview tool, while the AssetCacheLayer describes this application's live residency. Estimated payload bytes are not measured GPU memory. Performance counters and available GPU timing answer different questions; the render-pass inspector describes structure, not hardware time per pass.
 
 ## Visibility and input
@@ -56,13 +58,15 @@ For pointer problems, enable both the hit-test and pointer-stack layers. Check w
 
 <ExamplePreview chapter="debug-layer" slug="pointer-and-hittest" />
 
+Focus the example's canvas, turn on F3 and F4, and move over the interactive objects. Use the pointer stack to identify the candidates and the hit-test layer to see which one is hovered or captured. If they disagree with your expectation, check the candidates' draw order, hit geometry, and active input scope before changing the event handler.
+
 ## Inspect filter structure, not imaginary GPU timings
 
 The render-pass inspector walks visible nodes beneath the current scene's `root` and collects nodes that have at least one filter. Each entry contains the filter sequence, bounds, a mask flag, and a texture-cache flag. A node with only a mask and no filter is not included in that list.
 
 `totalPasses` is a **structural count**: the number of attached filters in the collected entries, plus one for each entry with a mask. It is not a measured hardware-pass count. It does not expand a multi-step blur or bloom, subtract cached work, or inventory all application-level passes. A `[cached]` flag describes configuration, not proof that no cache rebuild happened in the current frame.
 
-Use the panel to find unexpected attachments or large filtered bounds. Confirm actual work with renderer counters or a GPU capture before claiming a pass reduction. To inspect an explicit `RenderPipeline`, set it on the inspector; the resulting rows describe enabled state and nesting, not execution time.
+Use the panel to find unexpected attachments or large filtered bounds. Confirm actual work with renderer counters or a GPU capture before claiming a pass reduction. To inspect an explicit `RenderPipeline`, call `debug.layers.renderPassInspector.setPipeline(pipeline)`. Clear that reference with `setPipeline(null)` when the pipeline's owner ends. The resulting rows show enabled state and nesting.
 
 The `entries` array is reused on update. Copy the values you need before retaining a history, and remember that filter objects in an entry are live objects rather than immutable serialized state.
 
