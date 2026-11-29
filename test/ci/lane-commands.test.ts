@@ -88,10 +88,12 @@ describe('lane table', () => {
 
   it('keeps a lane deadline above the sum of its rows, so the row deadline is the one that fires', () => {
     for (const lane of LANES.filter(candidate => candidate.ciRun?.includes('pnpm qualify'))) {
-      const minutes = [...(lane.ciRun ?? '').matchAll(/--timeout (\d+)/g)].map(match => Number(match[1]));
-      const total = minutes.reduce((sum, value) => sum + value, 0);
+      for (const command of [lane.ciRun, lane.coverageRun]) {
+        const minutes = [...(command ?? '').matchAll(/--timeout (\d+)/g)].map(match => Number(match[1]));
+        const total = minutes.reduce((sum, value) => sum + value, 0);
 
-      expect(laneTimeoutMinutes(lane), `${lane.id}: rows total ${total} min`).toBeGreaterThan(total);
+        expect(laneTimeoutMinutes(lane), `${lane.id}: rows total ${total} min`).toBeGreaterThan(total);
+      }
     }
   });
 

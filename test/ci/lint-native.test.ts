@@ -46,7 +46,9 @@ const delegatedPlugins = [
   },
 ];
 
-describe('native lint ownership through the real CLI', () => {
+// Every test spawns the lint CLI, which runs oxlint and ESLint in child processes
+// that compete for CPU with the other unit workers.
+describe('native lint ownership through the real CLI', { timeout: 60_000 }, () => {
   let root: string;
 
   const write = (file: string, contents: string): void => {
@@ -90,7 +92,8 @@ export default [
       // generated plan, ESLint cache and source. Disable Jiti's disk cache too.
       env: { ...childEnv, JITI_FS_CACHE: '0', FORCE_COLOR: '0' },
       encoding: 'utf8',
-      timeout: 25_000,
+      // Below the test timeout, so a hung child reports its own status.
+      timeout: 50_000,
       maxBuffer: 8 * 1024 * 1024,
     });
 
@@ -139,7 +142,7 @@ export default [
     }
 
     configure();
-  });
+  }, 30_000);
 
   afterEach(() => {
     rmSync(root, { recursive: true, force: true });
