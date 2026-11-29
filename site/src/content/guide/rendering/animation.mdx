@@ -42,7 +42,7 @@ Use `.start()` when an action depends on the outcome of this particular playback
 ```ts
 import { type Scene, SceneAvailability, type Sprite } from '@codexo/exojs';
 
-async function dismissPanel(scene: Scene, panel: Sprite): Promise<void> {
+const dismissPanel = async (scene: Scene, panel: Sprite): Promise<void> => {
     const slide = scene.tweens.create(panel.position, { when: SceneAvailability.Active })
         .to({ x: -panel.width }, 0.3);
     const run = slide.start();
@@ -50,7 +50,7 @@ async function dismissPanel(scene: Scene, panel: Sprite): Promise<void> {
 
     if (outcome.status === 'completed') panel.visible = false;
     if (outcome.status === 'failed') throw outcome.error;
-}
+};
 ```
 
 The returned `TweenRun` represents one execution. Its `outcome` is `undefined` while pending, including during pause. Its `done` promise resolves with the terminal outcome. Finishing every cycle yields `completed`; stopping the tween, calling `run.cancel()`, starting it again, or ending its owning scene yields `cancelled`. A failure during interpolation, such as a throwing easing function, yields `failed` with the original error. Cancelling an old run after a restart leaves the replacement running.
