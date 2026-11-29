@@ -6,8 +6,8 @@ import { isProjectRuntimeCompatible, releaseArtifactHref } from '../lib/playgrou
 import { prepareExampleAssets } from '../lib/project-example-assets';
 import { downloadProject } from '../lib/project-export';
 import { duplicateProject } from '../lib/project-files';
-import { acquireProjectSession, discardProjectSession, getRetainedProject } from '../lib/project-session';
-import { loadExampleProject, projectEngine } from '../lib/project-source';
+import { acquireStoredProjectSession, discardProjectSession, type ProjectSession } from '../lib/project-session';
+import { loadExampleProjectSession, projectEngine } from '../lib/project-source';
 import { playgroundProjects } from '../lib/project-store';
 import type { PlaygroundProject } from '../lib/project-types';
 import { siteBuild } from '../lib/site-build-info';
@@ -29,13 +29,24 @@ export interface ProjectWorkspaceProps extends EditorProps {
 }
 
 export const ProjectWorkspace = (props: ProjectWorkspaceProps): JSX.Element => {
-  const [result, setResult] = useState<{ identity: string; retry: number; project: PlaygroundProject | null; error: string | null } | null>(
-    null,
-  );
-  const [retry, setRetry] = useState(0);
   const example = props.activeExample;
   const sourcePath = example?.language === 'typescript' ? example.path.replace(/\.js$/, '.ts') : example?.path;
   const identity = props.projectId ? `project:${props.projectId}` : `example:${props.selectedVersionId}/${sourcePath ?? ''}`;
+
+  // Back to an example starts a new acquisition, never an earlier result for its id.
+  return <WorkspaceAcquisition key={identity} identity={identity} {...props} />;
+};
+
+const WorkspaceAcquisition = ({ identity, ...props }: ProjectWorkspaceProps & { identity: string }): JSX.Element => {
+  const [result, setResult] = useState<{
+    identity: string;
+    retry: number;
+    project: PlaygroundProject | null;
+    session: ProjectSession | null;
+    error: string | null;
+  } | null>(null);
+  const [retry, setRetry] = useState(0);
+  const example = props.activeExample;
   const acquisitionRef = useRef({ example, projectId: props.projectId, versionId: props.selectedVersionId });
   // Catalog refreshes replace metadata objects without changing the source.
   // Keep the latest committed metadata for a real selection change or Retry.
@@ -44,6 +55,8 @@ export const ProjectWorkspace = (props: ProjectWorkspaceProps): JSX.Element => {
   }, [example, props.projectId, props.selectedVersionId]);
   useEffect(() => {
     let cancelled = false;
+    let acquired: ProjectSession | null = null;
+    const controller = new AbortController();
     const { example: selectedExample, projectId, versionId } = acquisitionRef.current;
 
     if (!projectId && !selectedExample) {
@@ -52,35 +65,45 @@ export const ProjectWorkspace = (props: ProjectWorkspaceProps): JSX.Element => {
 
     void (
       projectId
-        ? Promise.resolve(getRetainedProject(projectId) ?? playgroundProjects.load(projectId))
-        : loadExampleProject(selectedExample!, versionId)
+        ? acquireStoredProjectSession(projectId, controller.signal)
+        : loadExampleProjectSession(selectedExample!, versionId, controller.signal)
     )
-      .then(project => {
-        if (!cancelled) {
-          if (!project) {
-            setResult({
-              identity,
-              retry,
-              project: null,
-              error: 'This local project could not be found in this browser. Import its archive or return to the gallery.',
-            });
-          } else {
-            setResult({ identity, retry, project, error: null });
-          }
+      .then(session => {
+        if (cancelled) {
+          session?.dispose();
+
+          return;
+        }
+
+        acquired = session;
+
+        if (!session) {
+          setResult({
+            identity,
+            retry,
+            project: null,
+            session: null,
+            error: 'This local project could not be found in this browser. Import its archive or return to the gallery.',
+          });
+        } else {
+          setResult({ identity, retry, project: session.getSnapshot().project, session, error: null });
         }
       })
       .catch(error => {
         if (!cancelled) {
-          setResult({ identity, retry, project: null, error: error instanceof Error ? error.message : String(error) });
+          setResult({ identity, retry, project: null, session: null, error: error instanceof Error ? error.message : String(error) });
         }
       });
 
     return () => {
       cancelled = true;
+      controller.abort();
+      acquired?.dispose();
     };
   }, [identity, retry]);
 
   const initial = result?.identity === identity && result.retry === retry ? result.project : null;
+  const session = result?.identity === identity && result.retry === retry ? result.session : null;
   const failure = result?.identity === identity && result.retry === retry ? result.error : null;
 
   if (!props.projectId && !example) {
@@ -107,8 +130,8 @@ export const ProjectWorkspace = (props: ProjectWorkspaceProps): JSX.Element => {
     );
   }
 
-  return initial ? (
-    <LoadedWorkspace key={initial.id} {...props} initial={initial} onReload={() => setRetry(value => value + 1)} />
+  return initial && session ? (
+    <LoadedWorkspace key={initial.id} {...props} initial={initial} session={session} onReload={() => setRetry(value => value + 1)} />
   ) : (
     <section className={css(styles, 'loading')} role="status">
       Opening your workspace...
@@ -118,11 +141,11 @@ export const ProjectWorkspace = (props: ProjectWorkspaceProps): JSX.Element => {
 
 const LoadedWorkspace = ({
   initial,
+  session,
   onReload,
   sidebarToggleRef,
   ...props
-}: ProjectWorkspaceProps & { initial: PlaygroundProject; onReload(): void }): JSX.Element => {
-  const [session] = useState(() => acquireProjectSession(initial));
+}: ProjectWorkspaceProps & { initial: PlaygroundProject; session: ProjectSession; onReload(): void }): JSX.Element => {
   const { project, status, error } = useSyncExternalStore(session.subscribe, session.getSnapshot, session.getSnapshot);
   const [operationError, setOperationError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -135,7 +158,6 @@ const LoadedWorkspace = ({
 
     return () => {
       workspaceActiveRef.current = false;
-      session.dispose();
     };
   }, [session]);
   const update = useCallback((next: PlaygroundProject) => session.update(next), [session]);

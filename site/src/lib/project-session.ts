@@ -271,6 +271,23 @@ export const acquireProjectSession = (project: PlaygroundProject): ProjectSessio
   return new ProjectSession(project);
 };
 
+/** Holds the live working copy across storage, promise and editor-mount boundaries. */
+export const acquireStoredProjectSession = async (id: string, signal?: AbortSignal): Promise<ProjectSession | null> => {
+  signal?.throwIfAborted();
+  const existing = sessions.get(id);
+
+  if (existing) {
+    existing.retain(existing.getSnapshot().project);
+
+    return existing;
+  }
+
+  const stored = await playgroundProjects.load(id);
+  signal?.throwIfAborted();
+
+  return stored ? acquireProjectSession(stored) : null;
+};
+
 export const releaseProjectSession = (session: ProjectSession): void => session.dispose();
 
 export const discardProjectSession = async (id: string): Promise<void> => {

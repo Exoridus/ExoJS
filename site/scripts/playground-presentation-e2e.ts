@@ -127,6 +127,8 @@ export const runPresentationChecks = async (browser: Browser, baseUrl: string, c
         assert(Math.abs(geometry.height - geometry.innerHeight) <= 1, 'iframe viewport differs from its displayed height');
 
         const navigation = page.locator('#playground-navigation');
+        const projectId = await page.locator('[data-project-id]').getAttribute('data-project-id');
+        assert(projectId, 'the example workspace has no durable identity');
         const next = navigation.locator('a[href*="#/current/"]:not([aria-current="page"])').first();
         const destination = await next.getAttribute('href');
         assert(destination, 'a direct example destination is missing');
@@ -134,6 +136,28 @@ export const runPresentationChecks = async (browser: Browser, baseUrl: string, c
         await page.waitForURL(url => url.hash === new URL(destination, page.url()).hash);
         await page.goBack();
         await page.waitForURL(/hello-world/);
+        // Do not wait for a save or the intervening example before going Back:
+        // that would hide the acquisition/session handoff race this exercises.
+        await page.waitForFunction(
+          expectedId => {
+            const status = document.querySelector('[data-example-header] [data-status]')?.getAttribute('data-status');
+
+            if (status === 'conflict') {
+              throw new Error('Rapid example navigation created a conflict without another tab.');
+            }
+
+            const iframe = document.querySelector<HTMLIFrameElement>('iframe[title^="Live demo:"]');
+
+            return (
+              status === 'saved' &&
+              document.querySelector('[data-project-id]')?.getAttribute('data-project-id') === expectedId &&
+              document.querySelector('[data-run-status="updated"]') !== null &&
+              Boolean(iframe?.contentDocument?.querySelector('canvas'))
+            );
+          },
+          projectId,
+          { timeout: 60_000 },
+        );
 
         await page.getByRole('button', { name: 'Toggle example navigation', exact: true }).click();
         assert(!(await navigation.isVisible()), 'example navigation did not collapse');

@@ -4,9 +4,8 @@ import { playgroundDraftKey, playgroundDrafts } from './playground-drafts';
 import { ProjectError } from './project-errors';
 import { prepareExampleAssets } from './project-example-assets';
 import { createProject } from './project-files';
-import { getRetainedProject } from './project-session';
-import { playgroundProjects } from './project-store';
-import type { PlaygroundProject, ProjectEngine, ProjectFile } from './project-types';
+import { acquireProjectSession, acquireStoredProjectSession, type ProjectSession } from './project-session';
+import type { ProjectEngine, ProjectFile } from './project-types';
 import { siteBuild } from './site-build-info';
 import type { Example } from './types';
 import { buildPublicUrl } from './url-builder';
@@ -17,25 +16,23 @@ export const projectEngine = (versionId: string): ProjectEngine => ({
   sourceSha: versionId === 'current' ? siteBuild.sourceSha : `v${versionId}`,
 });
 
-/** An example keeps its own durable workspace for this precise source/runtime provenance. */
-export const loadExampleProject = async (example: Example, versionId: string): Promise<PlaygroundProject> => {
+/** The caller owns the returned session until its acquisition or mounted workspace ends. */
+export const loadExampleProjectSession = async (example: Example, versionId: string, signal?: AbortSignal): Promise<ProjectSession> => {
+  signal?.throwIfAborted();
   const entryPath = example.language === 'typescript' ? example.path.replace(/\.js$/, '.ts') : example.path;
   const draftKey = playgroundDraftKey(versionId, entryPath);
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(draftKey));
   const id = `example-${Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')}`;
-  const retained = getRetainedProject(id);
-
-  if (retained) {
-    return retained;
-  }
 
   try {
-    const stored = await playgroundProjects.load(id);
+    const stored = await acquireStoredProjectSession(id, signal);
 
     if (stored) {
       return stored;
     }
   } catch (error) {
+    signal?.throwIfAborted();
+
     if (error instanceof ProjectError && (error.code === 'corrupt' || error.code === 'schema')) {
       throw error;
     }
@@ -47,6 +44,7 @@ export const loadExampleProject = async (example: Example, versionId: string): P
   const seen = new Set<string>();
 
   while (queue.length) {
+    signal?.throwIfAborted();
     const file = queue.shift()!;
 
     if (seen.has(file)) {
@@ -80,6 +78,8 @@ export const loadExampleProject = async (example: Example, versionId: string): P
   }
 
   for (const [path, file] of Object.entries(files)) {
+    signal?.throwIfAborted();
+
     if (file.kind !== 'text') {
       continue;
     }
@@ -88,7 +88,7 @@ export const loadExampleProject = async (example: Example, versionId: string): P
     files[path] = { ...file, content: prepared.source };
 
     for (const asset of prepared.assets) {
-      const response = await fetch(buildPublicUrl(asset));
+      const response = await fetch(buildPublicUrl(asset), { signal });
 
       if (!response.ok) {
         throw new Error(`Could not copy the example resource ${asset} (${response.status}). Retry opening the example.`);
@@ -108,5 +108,7 @@ export const loadExampleProject = async (example: Example, versionId: string): P
     origin: { examplePath: example.path, draftKey },
   });
 
-  return { ...project, id, preferences: { autoRun: !draft, layout: 'split', order: 'editor-first' } };
+  signal?.throwIfAborted();
+
+  return acquireProjectSession({ ...project, id, preferences: { autoRun: !draft, layout: 'split', order: 'editor-first' } });
 };

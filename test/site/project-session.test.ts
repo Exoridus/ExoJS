@@ -5,6 +5,7 @@ import { ProjectError } from '../../site/src/lib/project-errors';
 import { createProject } from '../../site/src/lib/project-files';
 import {
   acquireProjectSession,
+  acquireStoredProjectSession,
   discardProjectSession,
   flushProjectSessions,
   getRetainedProject,
@@ -31,6 +32,16 @@ const fixture = (revision = 1) => ({
 const acquire = (project = fixture()): ProjectSession => {
   const session = acquireProjectSession(project);
   sessions.push(session);
+
+  return session;
+};
+
+const acquireStored = async (id: string, signal?: AbortSignal): Promise<ProjectSession | null> => {
+  const session = await acquireStoredProjectSession(id, signal);
+
+  if (session) {
+    sessions.push(session);
+  }
 
   return session;
 };
@@ -192,6 +203,89 @@ it('does not retire a session reopened while its unmount save is still pending',
   releaseProjectSession(session);
   await session.flush();
   expect(getRetainedProject(project.id)).toBeNull();
+});
+
+it('retains an acquired session through the unmount-save handoff until every owner releases it', async () => {
+  const write = deferred();
+  let durable = fixture();
+  let firstWrite = true;
+  const load = vi.spyOn(playgroundProjects, 'load').mockResolvedValue(durable);
+  vi.spyOn(playgroundProjects, 'save').mockImplementation(async (project, expectedRevision = project.revision) => {
+    if (expectedRevision !== durable.revision) {
+      throw new ProjectError('conflict', 'The expected revision is stale.');
+    }
+
+    if (firstWrite) {
+      firstWrite = false;
+      durable = await write.promise;
+    } else {
+      durable = { ...structuredClone(project), revision: expectedRevision + 1 };
+    }
+
+    return structuredClone(durable);
+  });
+  const original = acquire(durable);
+  original.update({ ...original.getSnapshot().project, name: 'Pending local edit' });
+  releaseProjectSession(original);
+  const acquisition = acquireStored(durable.id);
+  write.resolve({ ...original.getSnapshot().project, revision: 2 });
+  expect(await original.flush()).toBe(true);
+  expect(getRetainedProject(durable.id)).toMatchObject({ name: 'Pending local edit', revision: 2 });
+  const acquired = (await acquisition)!;
+  expect(acquired).toBe(original);
+  expect(load).not.toHaveBeenCalled();
+  acquired.update({ ...acquired.getSnapshot().project, preferences: { layout: 'stacked' } });
+  expect(await acquired.flush()).toBe(true);
+  expect(acquired.getSnapshot()).toMatchObject({
+    status: 'saved',
+    project: { name: 'Pending local edit', revision: 3, preferences: { layout: 'stacked' } },
+  });
+  expect(durable).toMatchObject({ name: 'Pending local edit', revision: 3, preferences: { layout: 'stacked' } });
+  const anotherOwner = (await acquireStored(durable.id))!;
+  expect(anotherOwner).toBe(acquired);
+  releaseProjectSession(acquired);
+  await acquired.flush();
+  expect(getRetainedProject(durable.id)?.revision).toBe(3);
+  releaseProjectSession(anotherOwner);
+  await anotherOwner.flush();
+  expect(getRetainedProject(durable.id)).toBeNull();
+  expect(hasUnsavedProjects()).toBe(false);
+});
+
+it('does not create a session when a durable load is cancelled before it completes', async () => {
+  const read = deferred();
+  const project = fixture(0);
+  const controller = new AbortController();
+  vi.spyOn(playgroundProjects, 'load').mockReturnValue(read.promise);
+  const save = vi.spyOn(playgroundProjects, 'save').mockResolvedValue({ ...project, revision: 1 });
+  const acquisition = acquireStored(project.id, controller.signal);
+  controller.abort();
+  read.resolve(project);
+  await expect(acquisition).rejects.toMatchObject({ name: 'AbortError' });
+  expect(getRetainedProject(project.id)).toBeNull();
+  expect(hasUnsavedProjects()).toBe(false);
+  expect(save).not.toHaveBeenCalled();
+});
+
+it('does not retain an extra owner for an already-aborted acquisition', async () => {
+  const project = fixture();
+  const session = acquire(project);
+  const controller = new AbortController();
+  const load = vi.spyOn(playgroundProjects, 'load').mockResolvedValue(project);
+  controller.abort();
+  await expect(acquireStored(project.id, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+  releaseProjectSession(session);
+  await session.flush();
+  expect(getRetainedProject(project.id)).toBeNull();
+  expect(load).not.toHaveBeenCalled();
+});
+
+it('returns no session when the durable project is missing', async () => {
+  const project = fixture();
+  vi.spyOn(playgroundProjects, 'load').mockResolvedValue(null);
+  expect(await acquireStored(project.id)).toBeNull();
+  expect(getRetainedProject(project.id)).toBeNull();
+  expect(hasUnsavedProjects()).toBe(false);
 });
 
 it('releases a retained failed snapshot only after an explicit discard', async () => {
