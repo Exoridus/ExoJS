@@ -10,10 +10,19 @@
 export type { BackendRenderPass } from './BackendRenderPass';
 export type { CallbackRenderPassOptions } from './CallbackRenderPass';
 export { CallbackRenderPass } from './CallbackRenderPass';
+export { CameraAutoFrame } from './camera/CameraAutoFrame';
+export { CameraAxisLock } from './camera/CameraAxisLock';
 export type { CameraBehavior, CameraBehaviorApply, CameraBehaviorContext, CameraBehaviorPhase } from './camera/CameraBehavior';
-export { CameraBehaviors } from './camera/CameraBehaviors';
+export { CameraBounds } from './camera/CameraBounds';
 export { CameraController, type CameraTransitionOptions } from './camera/CameraController';
+export { CameraDamping } from './camera/CameraDamping';
+export { CameraDeadZone } from './camera/CameraDeadZone';
+export { CameraEffect } from './camera/CameraEffect';
+export { CameraLookAhead } from './camera/CameraLookAhead';
+export { CameraOffset } from './camera/CameraOffset';
 export { CameraRig, type CameraRigOptions } from './camera/CameraRig';
+export { CameraScreenAnchor } from './camera/CameraScreenAnchor';
+export { CameraSpring } from './camera/CameraSpring';
 export type { CameraState } from './camera/CameraState';
 export {
   type CameraTarget,
@@ -24,6 +33,7 @@ export {
   type CameraTargetSource,
 } from './camera/CameraTargets';
 export { CameraTransition } from './camera/CameraTransition';
+export { CameraZoomLimits } from './camera/CameraZoomLimits';
 export { Container, type FindNodeOptions } from './Container';
 export { Drawable } from './Drawable';
 export type { DrawContext, RenderToOptions } from './DrawContext';

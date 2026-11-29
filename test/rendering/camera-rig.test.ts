@@ -1,10 +1,20 @@
 import { Time } from '#core/units';
 import { Rectangle } from '#math/Rectangle';
+import { CameraAutoFrame } from '#rendering/camera/CameraAutoFrame';
+import { CameraAxisLock } from '#rendering/camera/CameraAxisLock';
 import type { CameraBehavior } from '#rendering/camera/CameraBehavior';
-import { CameraBehaviors } from '#rendering/camera/CameraBehaviors';
+import { CameraBounds } from '#rendering/camera/CameraBounds';
+import { CameraDamping } from '#rendering/camera/CameraDamping';
+import { CameraDeadZone } from '#rendering/camera/CameraDeadZone';
+import { CameraEffect } from '#rendering/camera/CameraEffect';
+import { CameraLookAhead } from '#rendering/camera/CameraLookAhead';
+import { CameraOffset } from '#rendering/camera/CameraOffset';
 import { CameraRig } from '#rendering/camera/CameraRig';
+import { CameraScreenAnchor } from '#rendering/camera/CameraScreenAnchor';
+import { CameraSpring } from '#rendering/camera/CameraSpring';
 import type { CameraState } from '#rendering/camera/CameraState';
 import { CameraTargets } from '#rendering/camera/CameraTargets';
+import { CameraZoomLimits } from '#rendering/camera/CameraZoomLimits';
 import { Container } from '#rendering/Container';
 import { View } from '#rendering/View';
 
@@ -65,7 +75,7 @@ describe('CameraRig', () => {
 
         return true;
       },
-      behaviors: [CameraBehaviors.lookAhead(Time.seconds(0.5), 8)],
+      behaviors: [new CameraLookAhead(Time.seconds(0.5), 8)],
     })._createEvaluator();
 
     expect(step(rig, pose(), 1)).toEqual(pose());
@@ -80,10 +90,25 @@ describe('CameraRig', () => {
     expect(step(rig, pose(50), 0)).toEqual(pose(60));
   });
 
+  test('shares a look-ahead configuration across rigs with independent target histories', () => {
+    const lookAhead = new CameraLookAhead(Time.seconds(1));
+    const firstTarget = { x: 0, y: 0 };
+    const secondTarget = { x: 100, y: 0 };
+    const first = new CameraRig({ target: firstTarget, behaviors: [lookAhead] })._createEvaluator();
+    const second = new CameraRig({ target: secondTarget, behaviors: [lookAhead] })._createEvaluator();
+
+    expect(step(first, pose(), 1)).toEqual(pose());
+    expect(step(second, pose(), 1)).toEqual(pose(100));
+    firstTarget.x = 5;
+    secondTarget.x = 90;
+    expect(step(first, pose(), 1)).toEqual(pose(10));
+    expect(step(second, pose(), 1)).toEqual(pose(80));
+  });
+
   test('composes a world offset and normalized screen anchor with zoom and rotation', () => {
     const rig = new CameraRig({
       target: { x: 30, y: 50 },
-      behaviors: [CameraBehaviors.offset(10, 0), CameraBehaviors.screenAnchor(0.25, 0.75)],
+      behaviors: [new CameraOffset(10, 0), new CameraScreenAnchor(0.25, 0.75)],
     })._createEvaluator();
     const framed = step(rig, pose(0, 0, 90, 2), 1);
     const view = new View(framed.x, framed.y, 200, 100).setZoom(framed.zoom).setRotation(framed.rotation);
@@ -95,7 +120,7 @@ describe('CameraRig', () => {
 
   test('dead zone moves only enough to keep the target inside its screen-space extent', () => {
     const target = { x: 0, y: 15 };
-    const rig = new CameraRig({ target, behaviors: [CameraBehaviors.deadZone(40, 20)] })._createEvaluator();
+    const rig = new CameraRig({ target, behaviors: [new CameraDeadZone(40, 20)] })._createEvaluator();
     const base = pose(0, 0, 90, 2);
 
     expect(step(rig, base, 1).y).toBeCloseTo(5);
@@ -106,7 +131,7 @@ describe('CameraRig', () => {
   test('auto-frame fits every valid target around the weighted center with world padding', () => {
     const rig = new CameraRig({
       target: CameraTargets.group([{ target: { x: -15, y: 0 }, weight: 3 }, { target: { x: 45, y: 0 } }]),
-      behaviors: [CameraBehaviors.autoFrame(5, 3)],
+      behaviors: [new CameraAutoFrame(5, 3)],
     })._createEvaluator();
 
     expect(step(rig, pose(), 1)).toEqual(pose(0, 0, 0, 2));
@@ -114,7 +139,7 @@ describe('CameraRig', () => {
   });
 
   test('damping crosses the shortest rotation arc and is invariant under time subdivision', () => {
-    const rig = new CameraRig({ state: { x: 100, rotation: 10, zoom: 3 }, behaviors: [CameraBehaviors.damping(Time.seconds(0.5))] });
+    const rig = new CameraRig({ state: { x: 100, rotation: 10, zoom: 3 }, behaviors: [new CameraDamping(Time.seconds(0.5))] });
     const initial = pose(0, 0, 350);
     const whole = step(rig._createEvaluator(), initial, 0.5);
     const split = rig._createEvaluator();
@@ -124,7 +149,7 @@ describe('CameraRig', () => {
   });
 
   test('spring uses independent velocities and stays stable across long frames', () => {
-    const rig = new CameraRig({ target: { x: 100, y: 0 }, behaviors: [CameraBehaviors.spring(2)] });
+    const rig = new CameraRig({ target: { x: 100, y: 0 }, behaviors: [new CameraSpring(2)] });
     const first = rig._createEvaluator();
     const second = rig._createEvaluator();
     const partial = step(first, pose(), 0.1);
@@ -141,7 +166,7 @@ describe('CameraRig', () => {
   test('hard constraints apply the zoom before rotated bounds and keep the locked coordinate', () => {
     const rig = new CameraRig({
       state: { x: 500, y: 500, rotation: 90, zoom: 5 },
-      behaviors: [CameraBehaviors.zoomLimits(1, 2), CameraBehaviors.axisLock('x'), CameraBehaviors.bounds(new Rectangle(0, 0, 200, 180))],
+      behaviors: [new CameraZoomLimits(1, 2), new CameraAxisLock('x'), new CameraBounds(new Rectangle(0, 0, 200, 180))],
     })._createEvaluator();
 
     expect(step(rig, pose(80, 100), 1)).toEqual(pose(80, 130, 90, 2));
@@ -161,12 +186,12 @@ describe('CameraRig', () => {
       target: { x: 30, y: 0 },
       behaviors: [
         motion,
-        CameraBehaviors.effect((offset, context) => {
+        new CameraEffect((offset, context) => {
           phases.push('effect');
           offset.x = context.elapsed;
           offset.zoom = 0.25;
         }),
-        CameraBehaviors.effect(offset => {
+        new CameraEffect(offset => {
           offset.x = 3;
           offset.y = 2;
         }),

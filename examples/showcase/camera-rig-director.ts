@@ -1,10 +1,15 @@
 import {
   ActionMap,
   Application,
-  CameraBehaviors,
+  CameraAutoFrame,
+  CameraBounds,
   CameraController,
+  CameraDamping,
+  CameraDeadZone,
+  CameraLookAhead,
   CameraRig,
   CameraTargets,
+  CameraZoomLimits,
   Color,
   Ease,
   FixedResolutionCanvasSizing,
@@ -60,15 +65,15 @@ class CameraRigDirectorScene extends Scene {
       },
     ]),
   });
-  private readonly worldBounds = CameraBehaviors.bounds({ x: 0, y: 0, width: worldWidth, height: worldHeight });
+  private readonly worldBounds = new CameraBounds({ x: 0, y: 0, width: worldWidth, height: worldHeight });
   // #region guide:player-rig
   private readonly playerRig = new CameraRig({
     target: this.player,
     state: { zoom: 1, rotation: 0 },
     behaviors: [
-      CameraBehaviors.lookAhead(Time.seconds(0.15), 80),
-      CameraBehaviors.deadZone(150, 100),
-      CameraBehaviors.damping(Time.seconds(0.18)),
+      new CameraLookAhead(Time.seconds(0.15), 80),
+      new CameraDeadZone(150, 100),
+      new CameraDamping(Time.seconds(0.18)),
       this.worldBounds,
     ],
   });
@@ -76,12 +81,7 @@ class CameraRigDirectorScene extends Scene {
   private readonly groupRig = new CameraRig({
     target: CameraTargets.group([{ target: this.player, weight: 2 }, { target: this.scout }]),
     state: { rotation: 0 },
-    behaviors: [
-      CameraBehaviors.autoFrame(100, 1.25),
-      CameraBehaviors.zoomLimits(0.4, 1.25),
-      CameraBehaviors.damping(Time.seconds(0.24)),
-      this.worldBounds,
-    ],
+    behaviors: [new CameraAutoFrame(100, 1.25), new CameraZoomLimits(0.4, 1.25), new CameraDamping(Time.seconds(0.24)), this.worldBounds],
   });
   private readonly bossRig = new CameraRig({
     target: this.boss,
