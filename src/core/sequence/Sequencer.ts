@@ -104,6 +104,9 @@ const before = (a: Task, b: Task): boolean => a.readyAt < b.readyAt || (a.readyA
 const isGenerator = (value: unknown): value is SequenceGenerator<unknown> =>
   typeof value === 'object' && value !== null && typeof (value as Partial<SequenceGenerator<unknown>>).next === 'function';
 
+const isThenable = (value: unknown): value is PromiseLike<unknown> =>
+  typeof value === 'object' && value !== null && typeof (value as Partial<PromiseLike<unknown>>).then === 'function';
+
 const reportError = (message: string, error: unknown): void => {
   logger.error(message, { source: 'Sequencer', ...(error instanceof Error && { error }) });
 };
@@ -216,7 +219,7 @@ class StepContext implements SequenceContext {
       operation = { poll: () => owner.outcome, ...(options?.cancelOnExit && { cancel: () => owner.cancel!() }) };
     } else if (typeof source === 'function') {
       operation = conditionOperation(source);
-    } else if (typeof (source as Partial<PromiseLike<unknown>> | null)?.then === 'function') {
+    } else if (isThenable(source)) {
       operation = promiseOperation(source);
     } else {
       throw new TypeError('SequenceContext.waitFor(): expected a Signal, a Completion, a promise or a condition.');
