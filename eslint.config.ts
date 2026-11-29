@@ -745,6 +745,15 @@ export default defineConfig([
     },
   },
 
+  // Skeleton pose, constraint and skinning math indexes typed arrays laid out
+  // per bone, slot and vertex by the rig that sized them.
+  {
+    files: ['packages/exojs-skeleton/src/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+
   // Particle extension descriptor - backend-type comparison is intentional.
   {
     files: ['packages/exojs-particles/src/particlesExtension.ts', 'packages/exojs-particles/src/modules/BurstSpawn.ts'],

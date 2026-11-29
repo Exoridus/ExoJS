@@ -110,6 +110,11 @@
       "import": "./dist/esm/pathfinding/index.js",
       "default": "./dist/esm/pathfinding/index.js"
     },
+    "./skeleton": {
+      "types": "./dist/esm/skeleton/index.d.ts",
+      "import": "./dist/esm/skeleton/index.js",
+      "default": "./dist/esm/skeleton/index.js"
+    },
     "./package.json": "./package.json"
   },
   "imports": {

@@ -1,0 +1,64 @@
+# @codexo/exojs/skeleton
+
+Native 2D skeletal and cutout animation for ExoJS: reusable rigs, slots with
+rigid or weighted attachments, bone sockets for ordinary scene nodes, IK and
+chain constraints, and a native JSON format. Animation playback uses the Core
+`AnimationController` and `AnimationClip`.
+
+Ships inside `@codexo/exojs`; import it from the `/skeleton` subpath.
+
+```ts
+import { AnimationClip, Container, Texture } from '@codexo/exojs';
+import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
+
+declare const parts: Texture;
+
+const rig = new SkeletonData(
+  {
+    bones: [{ name: 'body' }, { name: 'arm', parent: 'body', x: 12, y: -20, length: 40 }, { name: 'hand', parent: 'arm', x: 40 }],
+    slots: [
+      { name: 'arm', bone: 'arm', attachment: 'arm' },
+      { name: 'body', bone: 'body', attachment: 'body' },
+    ],
+    skins: { default: { body: { body: {} }, arm: { arm: { x: 20 } } } },
+    animations: {
+      wave: {
+        loop: true,
+        tracks: {
+          'arm/rotation': [
+            [0, -20, 'sineInOut'],
+            [0.5, 40, 'sineInOut'],
+            [1, -20],
+          ],
+        },
+      },
+    },
+  },
+  { regions: { body: parts, arm: parts } },
+);
+
+const robot = new Skeleton(rig);
+const anim = robot.animate({ states: { wave: rig.animation('wave') } });
+
+robot.attach('hand', new Container());
+anim.play('wave');
+```
+
+## What it covers
+
+- **Rigs** (`SkeletonData`): validated, immutable bones, slots, skins,
+  constraints and clips, shared by any number of `Skeleton` instances.
+- **Cutout characters**: region attachments with pivots, offsets, mirroring and
+  draw order, rendered as ordinary sprites so batching and materials apply.
+- **Sockets** (`Skeleton.attach`): containers that follow a bone's final pose,
+  for weapons, lights, particle emitters, sensors and gameplay points.
+- **Procedural control**: write bone values in `onPose`, aim bones, add your
+  own `SkeletonConstraint`s.
+- **Constraints**: one- and two-bone IK (`ik`) and FABRIK chains (`chain`)
+  with fixed or trailing roots.
+- **Weighted meshes**: per-vertex bone weights skinned on the CPU into a Core
+  `Mesh`, identical on WebGL2 and WebGPU.
+- **Assets**: `skeletonExtension` loads `.skeleton.json` files with their images.
+
+See the Animation guide for the update order, gameplay synchronization and
+performance notes.

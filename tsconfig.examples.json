@@ -72,6 +72,7 @@
       "@codexo/exojs/tilemap-physics": ["./packages/exojs-tilemap-physics/src/index.ts"],
       "@codexo/exojs/lighting": ["./packages/exojs-lighting/src/index.ts"],
       "@codexo/exojs/pathfinding": ["./packages/exojs-pathfinding/src/index.ts"],
+      "@codexo/exojs/skeleton": ["./packages/exojs-skeleton/src/index.ts"],
       "@codexo/exojs/audio-fx": ["./packages/exojs-audio-fx/src/index.ts"],
       "@examples/runtime": ["./examples/shared/runtime.ts"],
       "@examples/terrain-noise": ["./examples/shared/terrain-noise.ts"],
