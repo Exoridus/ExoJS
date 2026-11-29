@@ -36,7 +36,11 @@ A view can follow a plain object with world-space `x`/`y`, or a `SceneNode`. For
 
 `getGlobalTransform()` can stop at a retained render-group boundary and is not a universal synonym for world coordinates. `getWorldTransform()` composes the full chain. Its translation transforms the local origin; to obtain the node's position pivot, transform `node.origin` with that matrix. Public `contains`, `intersectsWith`, and `collidesWith` queries use world geometry, while render-group bounds/caches keep their own space.
 
-For smoothing, keep a separate world-space camera target and move it toward the subject in `update`. A frame-rate-aware exponential weight is `1 - Math.exp(-response * delta)`; unlike an unbounded `response * delta` weight, it does not overshoot simply because one frame was long. The [camera-follow recipe](/ExoJS/en/guide/recipes/camera-follow-and-parallax/) combines follow and parallax without changing the subject's simulated position.
+For a camera that combines smooth tracking, framing, bounds and shot transitions, Next provides [`CameraRig`](/ExoJS/en/api/camera-rig/) and [`CameraController`](/ExoJS/en/api/camera-controller/). A rig describes the target and behaviors; a controller evaluates that recipe and writes the view. Register the controller in `scene.systems` so it advances with the scene. The [camera-follow recipe](/ExoJS/en/guide/recipes/camera-follow-and-parallax/) supplies the working setup and connects its camera position to parallax.
+
+Only one active controller can own a view. While it does, the view's legacy follow, bounds and shake advancement is suspended; configure those behaviors on the rig or controller. Keep separate controllers for separate views. Target nodes still use their transformed local origin, so the same anchor and world-space rules apply.
+
+For a small custom camera, or Stable v0.20, keep a separate world-space target and move it toward the subject in `update`. A frame-rate-aware exponential weight is `1 - Math.exp(-response * delta)`; unlike an unbounded `response * delta` weight, it does not overshoot simply because one frame was long. On Next, `CameraBehaviors.damping(Time.seconds(0.18))` expresses a similar response as a half-life: after 0.18 seconds, half the distance to a stationary goal remains.
 
 ## Convert input using the same view
 
@@ -52,7 +56,7 @@ Do not multiply pointer coordinates by DPR to repair a camera mismatch. The inpu
 
 Move a target with WASD, arrows or a stick while View follows it; press F for free-camera dragging, zoom at the pointer and compare screen/world coordinates. The wheel and + / - zoom around the pointer, including while following: the view keeps the resulting offset from the target. Press F again to return to centered follow. The small pointer readout uses both `screenToWorld()` and `worldToScreen()`; it does not place markers. Movement requires a keyboard or controller; free-camera dragging also accepts touch.
 
-This example uses `view.follow(target)` with its default immediate tracking. The optional `lerp` is a factor per rendered frame, so the same value gives different smoothing at 60 and 144 Hz. For smoothing measured in seconds, use the exponential target described above.
+This example uses `view.follow(target)` with its default immediate tracking. The optional `lerp` is a factor per rendered frame, so the same value gives different smoothing at 60 and 144 Hz. For smoothing measured in seconds, use a rig's damping behavior or the explicit exponential target described above.
 
 ## Draw one world through multiple views
 

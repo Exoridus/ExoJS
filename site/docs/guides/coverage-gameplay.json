@@ -86,11 +86,12 @@
       "page": "site/src/content/guide/pathfinding/waypoint-graphs.mdx",
       "slug": "pathfinding/waypoint-graphs",
       "status": "improved",
-      "reason": "Dispatches one edge on each confirmed arrival. Checks graph revision to avoid acting on a changed route. A walk then a jump now demonstrates execution order instead of firing every command synchronously.",
+      "reason": "Preserves the maintained waypoint graph and explains route selection, costs and movement; distinguishes geometric spline sampling from collision-aware pathfinding.",
       "evidence": [
         "packages/exojs-pathfinding/src/spaces/WaypointGraph.ts",
         "packages/exojs-pathfinding/test/WaypointGraph.test.ts",
-        "examples/guides/pathfinding/waypoint-graph.ts"
+        "examples/guides/pathfinding/waypoint-graph.ts",
+        "src/math/Spline2D.ts"
       ],
       "milestone": "gameplay"
     },
@@ -136,7 +137,7 @@
       "page": "site/src/content/guide/recipes/build-orb-dodge.mdx",
       "slug": "recipes/build-orb-dodge",
       "status": "improved",
-      "reason": "Adds a standalone movement checkpoint, canonical complete local-game workflow, difficulty and lifecycle experiments, optional real coin asset plus overlapping HUD-tween replacement and exact sprite-clip follow-on. Connects asset-free and featured maintained games with distinct roles.",
+      "reason": "Builds a small-game path around Collect & Survive with a complete movement checkpoint and precise pickup audio/HUD feedback; restarts feedback through a per-execution TweenRun.",
       "evidence": [
         "examples/showcase/collect-survive.ts",
         "examples/showcase/orb-dodge.ts",
@@ -144,7 +145,9 @@
         "packages/exojs-demo-assets/src/standard.generated.ts",
         "src/core/scene/SceneTweens.ts",
         "src/core/scene/SceneAudio.ts",
-        "src/animation/Tween.ts"
+        "src/animation/Tween.ts",
+        "examples/guides/build-orb-dodge/pickup-feedback.ts",
+        "src/animation/TweenRun.ts"
       ],
       "milestone": "gameplay"
     },
@@ -152,12 +155,18 @@
       "page": "site/src/content/guide/recipes/camera-follow-and-parallax.mdx",
       "slug": "recipes/camera-follow-and-parallax",
       "status": "improved",
-      "reason": "Demonstrates View.follow with generated artwork, separates manual time-based smoothing, explains clearing follow for camera takeover, and gives a measurable parallax experiment.",
+      "reason": "Teaches scene-owned camera rigs, world-space tracking, behavior order, interruption and a spline landmark reveal; preserves direct View follow and source-backed parallax.",
       "evidence": [
         "src/rendering/View.ts",
         "src/rendering/RenderingContext.ts",
         "test/rendering/view-follow-scenenode.test.ts",
-        "examples/guides/camera-follow-and-parallax/parallax.ts"
+        "examples/guides/camera-follow-and-parallax/parallax.ts",
+        "src/rendering/camera/CameraController.ts",
+        "src/rendering/camera/CameraRig.ts",
+        "src/rendering/camera/CameraBehaviors.ts",
+        "src/math/Spline2D.ts",
+        "examples/showcase/camera-rig-director.ts",
+        "examples/guides/camera-follow-and-parallax/landmark-reveal.ts"
       ],
       "milestone": "gameplay"
     },
@@ -165,14 +174,18 @@
       "page": "site/src/content/guide/recipes/cinematics.mdx",
       "slug": "recipes/cinematics",
       "status": "improved",
-      "reason": "Uses distributable boss/music assets and scene-owned letterbox tweens. Distinguishes scheduled generator ticks from synchronous cancellation cleanup, tests pause/skip during a pan, and accounts for already-ended locked audio.",
+      "reason": "Teaches generator-first scene-owned scripts and native Completion waits, observing versus owning cancellation, and TweenRun settlement; preserves the complete cinematic asset and cleanup example.",
       "evidence": [
         "src/core/sequence/Sequencer.ts",
         "src/core/sequence/SequenceHandle.ts",
         "src/core/scene/SceneTweens.ts",
         "src/core/scene/SceneAudio.ts",
         "examples/showcase/boss-intro-sequence.ts",
-        "test/core/sequencer-integration.test.ts"
+        "test/core/sequencer-integration.test.ts",
+        "src/core/Completion.ts",
+        "src/core/sequence/SequenceContext.ts",
+        "src/animation/TweenRun.ts",
+        "test/animation/tween-completion.test.ts"
       ],
       "milestone": "gameplay"
     },
@@ -235,5 +248,6 @@
       ],
       "milestone": "gameplay"
     }
-  ]
+  ],
+  "reconciledSource": "6d427cf1f0eb707635071659838aa533cbf37e01"
 }

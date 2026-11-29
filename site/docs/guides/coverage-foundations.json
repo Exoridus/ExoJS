@@ -138,8 +138,14 @@
       "page": "site/src/content/guide/runtime/coordinates-and-views.mdx",
       "slug": "runtime/coordinates-and-views",
       "status": "improved",
-      "reason": "Add an exact parent-transform diagram while preserving view/pointer and multi-view source examples.",
-      "evidence": ["examples/guides/coordinates-and-views/split-views.ts", "src/rendering/View.ts"],
+      "reason": "Add an exact parent-transform diagram, preserve view/pointer and multi-view examples, and distinguish scene-owned rig control from legacy View follow and explicit smoothing.",
+      "evidence": [
+        "examples/guides/coordinates-and-views/split-views.ts",
+        "src/rendering/View.ts",
+        "src/rendering/camera/CameraController.ts",
+        "src/rendering/camera/CameraRig.ts",
+        "src/rendering/camera/CameraBehaviors.ts"
+      ],
       "milestone": "foundations"
     },
     {
@@ -198,5 +204,6 @@
       "evidence": ["src/core/scene/SceneTransition.ts", "examples/application-scenes/custom-transition.ts"],
       "milestone": "foundations"
     }
-  ]
+  ],
+  "reconciledSource": "6d427cf1f0eb707635071659838aa533cbf37e01"
 }

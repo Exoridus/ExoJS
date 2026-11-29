@@ -170,16 +170,19 @@
       "page": "site/src/content/guide/rendering/animation.mdx",
       "slug": "rendering/animation",
       "status": "improved",
-      "reason": "Distinguishes clip cycles from tween repeats, explains restart and delayed capture, scopes movement and clips to gameplay pause, and distinguishes stable TweenSequencer from current generator operations. Eliminates the skipped Ease listing and a duplicate chain.",
+      "reason": "Shows scene-owned tween timing and retargeting, fluent play() versus single-execution start(), completed/cancelled/failed outcomes, and observing or owning a run in a generator. Distinguishes Stable v0.20 callbacks and attached versus scene-gated sprite playback.",
       "evidence": [
         "src/animation/Tween.ts",
-        "src/animation/tweenOperation.ts",
         "src/core/scene/SceneTweens.ts",
         "src/rendering/sprite/AnimatedSprite.ts",
         "test/animation/tween.test.ts",
         "test/rendering/animated-sprite.test.ts",
         "examples/tweens-animation/tween-basics.ts",
-        "examples/tweens-animation/frame-animation.ts"
+        "examples/tweens-animation/frame-animation.ts",
+        "src/animation/TweenRun.ts",
+        "src/core/Completion.ts",
+        "src/core/sequence/SequenceContext.ts",
+        "test/animation/tween-completion.test.ts"
       ],
       "milestone": "presentation"
     },
@@ -309,5 +312,6 @@
       ],
       "milestone": "presentation"
     }
-  ]
+  ],
+  "reconciledSource": "6d427cf1f0eb707635071659838aa533cbf37e01"
 }
