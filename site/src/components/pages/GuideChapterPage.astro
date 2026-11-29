@@ -130,7 +130,7 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
       <ul>
         {primaryExample && (
           <li>
-            <a href={`${import.meta.env.BASE_URL}${locale}/playground/?example=${primaryExample}`}>↗ Playground</a>
+            <a href={`${import.meta.env.BASE_URL}${locale}/playground/?version=current&example=${primaryExample}`}>↗ Playground</a>
           </li>
         )}
         <li>
@@ -160,6 +160,7 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 
     <GuideMeta
       level={chapterMeta.level}
+      kind={chapterMeta.kind}
       readingMinutes={readingMinutes}
       learningGoals={chapterMeta.learningGoals}
       prerequisites={prerequisites}
@@ -279,6 +280,12 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 <style>
   .chapter-prose {
     max-width: 720px;
+  }
+
+  .chapter-content :global(table) {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
   }
 
   .chapter-prose .crumbs {

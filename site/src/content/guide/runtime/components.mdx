@@ -58,6 +58,8 @@ A plain component is never called per frame. Behaviour that must run every frame
 
 The type parameter is the node type the component needs: `BehaviorComponent<Sprite>` gives `this.node` the type `Sprite`, and attaching it to a node that is not a sprite is a compile error.
 
+In native JSX, pass an instance in `components={[spin]}`. A reusable list for a sprite can be typed `ComponentFor<Sprite>[]`. Keep the concrete component reference for imperative calls to `sprite.addComponent(spin)`. JSX attaches the list in order after the children and before the `ref`. If the `ref` throws, JSX detaches components from the list and leaves them available for reuse. See [JSX construction](/ExoJS/en/guide/runtime/jsx-construction/#components).
+
 The scene calls behaviours inside its own frame phases, between the scene's hook and its systems:
 
 ```text
@@ -105,9 +107,29 @@ Pausing a scene stops behaviours from being called, nothing more. Components sta
   title="examples/guides/components/components.ts"
 />
 
-Iterate with `for...of` for `[node, ...components]` rows, or with `forEach()`, which passes the components as arguments and allocates no row per match. Rows are typed in the order you listed the classes and never contain `null`. A query looks candidates up in an index per component class and starts from the rarest class you asked for, so its cost follows the number of matching nodes, not the size of the scene.
+Iterate with `for...of` for `[node, ...components]` rows, or with `forEach()`, which passes the components as arguments and allocates no row per match. Rows are typed in the order you listed the classes and never contain `null`. A query looks candidates up in an index per component class and starts from the rarest class you asked for, so it visits candidates from that class rather than walking the whole scene. Additional classes and filters are checked on those candidates.
 
 Members a running iteration did not start with are not visited, and members removed meanwhile are skipped. Finish a `for...of` loop within the frame it started in, and never keep one open across an `await`.
+
+### Filters and changed state
+
+A base query includes disabled components. Choose the filter that matches the work:
+
+| Query | Use it for |
+|---|---|
+| `scene.query(Velocity).active()` | Movement that should affect only components enabled in an active scene. Scene pause still controls whether the system runs. |
+| `scene.query(Health).enabled()` | Work that excludes explicitly disabled components, even during preparation. |
+| `scene.query(Health).without(Invulnerable)` | Nodes without an exact component class. |
+| `scene.query(Health).where((_node, health) => health.current > 0)` | A game-specific predicate. Create this derived query once; the predicate runs on each pass. |
+| `scene.query(Health).changed()` | A consumer that needs the first snapshot and subsequent reported changes, such as redrawing health bars. |
+
+`Health.damage()` above calls `markChanged()` after an actual change. Writing a field alone does not notify a changed query. Keep one `.changed()` query per consumer, outside `update()`: each has an independent cursor. Completing `forEach()` or a full `for...of` pass consumes its changes; leaving a loop with `break` does not. Filters select what is returned, but a completed pass consumes changes for excluded candidates too. Mark a component changed when re-entering a filtered selection should trigger a refresh.
+
+### Systems receive their owner
+
+`onAttach({ scene, app, systems })` receives the registry's context, so the movement system can acquire its query when registered. `scene` is `null` for `app.systems`; this system deliberately requires a scene. `onAttach()` can run during scene preparation. Acquire resources that require an active scene in `onEnable()` and release them in `onDisable()`; clear references in `onDetach()`. A retained scene disables its systems and re-enables them on restore, while pause only gates frame work.
+
+The registry calls `destroy()` for systems still registered when it is destroyed. Removing a system detaches it; it does not call its `destroy()` method. See the [`System`](/ExoJS/en/api/system/) contract for phase order and registration during a frame.
 
 ## Putting it together
 
@@ -117,6 +139,12 @@ Members a running iteration did not start with are not visited, and members remo
   language="ts"
   title="examples/guides/components/components.ts"
 />
+
+Start the scene from the same module:
+
+<SourceSnippet source="examples/guides/components/components.ts" region="bootstrap" language="ts" title="Run the component example" />
+
+The white sprite spins inside a moving container; the yellow ring is a separate component-owned visual. Try `this.heroHealth.damage(80)` at the end of `init()`: the next update removes the ring while movement and spinning continue. Damage the remaining health to destroy the whole node and all its components. Keep shared asset textures owned by their asset scope; a component should only destroy resources it created or acquired for itself.
 
 ## Saving scenes with components
 

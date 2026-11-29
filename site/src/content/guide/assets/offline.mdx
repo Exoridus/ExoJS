@@ -43,12 +43,12 @@ That is what makes one `AssetCache` safe to share between two applications - eac
   title="examples/guides/offline/warm-sources.ts"
 />
 
-Nothing is constructed, nothing is claimed, and nothing stays in memory. What remains is a cache record, which a later `load()` of the same asset finds because both derive the same source identity from the same descriptor.
+No resident Engine resource or asset claim is created. The source still occupies cache storage, and fetching or decoding can use temporary memory. What remains is a cache record, which a later `load()` of the same asset finds because both derive the same source identity from the same descriptor.
 
 Run it where a delay is acceptable and a connection is likely: a title screen, a settings toggle, the pause before a chapter.
 
 <Callout type="hint" title="Media is warmed the same way">
-Music and video are streamed by the browser while the network is available: the element owns the transfer and never holds more than it is playing, so an ordinary `load()` acquires nothing and caches nothing. `cacheSource` is you asking for the acquisition by name, so it applies to media too, from the very same descriptor:
+Music and video normally use a browser media URL while the network is available. The browser controls transfer and buffering; that path does not populate the Engine's persistent source cache. `cacheSource` is you asking for the acquisition by name, so it applies to media too, from the very same descriptor:
 
 <SourceSnippet
   source="examples/guides/offline/warm-sources.ts"
@@ -125,7 +125,7 @@ The same object drives an offline banner. It is an ordinary runtime service - no
 
 ## Where media data lives
 
-Media the application owns - warmed, unpacked from a container, or read back from the cache - is persisted as a `Blob`, not as bytes on the JavaScript heap, which is the difference between caching a large video and running out of memory trying. The element is then pointed at an object URL over that blob, and the URL lives exactly as long as the resource does:
+Media the application owns - warmed, unpacked from a container, or read back from the cache - is persisted as a `Blob`. This avoids retaining an additional JavaScript byte-array copy, but does not promise zero memory use or unlimited storage; browsers still enforce quotas and may evict cached data. The element is then pointed at an object URL over that blob, and the URL lives exactly as long as the resource does:
 
 ```
 Blob -> URL.createObjectURL -> <audio> / <video>

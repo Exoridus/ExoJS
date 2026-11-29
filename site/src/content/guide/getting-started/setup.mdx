@@ -18,6 +18,8 @@ npm run dev
 
 Open the local URL printed by Vite. Keep the development server running while editing the scene. Use a Node version supported by the generated project's tooling; contributing to the ExoJS repository itself requires Node 24.
 
+`@latest` installs the published starter. Use the site's Stable documentation with that release. When reading Next, check the installed Engine version before adopting an unreleased feature such as native JSX or the new component APIs; changing a documentation or Playground version does not upgrade a local project. The generated `package.json` records the versions your project actually uses.
+
 ## Choose a starting point
 
 Omit `--template` to use the interactive picker, or choose one explicitly:
@@ -70,7 +72,7 @@ npm run preview
 npm install --save-exact @codexo/exojs
 ```
 
-Use the package's ESM entry point from your bundler. TypeScript declarations are included and resolve with `"moduleResolution": "bundler"`, the setting the starters use; `node16` and `nodenext` resolution are not supported. Pin compatible exact versions for any official runtime packages you add.
+Use the package's ESM entry point from your bundler. TypeScript declarations are included. The Vite starters use `"moduleResolution": "bundler"`; the shipped declarations also support `node16` and `nodenext` resolution without consumer path aliases. Module resolution does not make browser rendering available in a Node-only process. Pin compatible exact versions for separately published adapters such as `@codexo/exojs-tiled` or `@codexo/exojs-react`.
 
 A canvas can be supplied or created by the application:
 

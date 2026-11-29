@@ -1,0 +1,251 @@
+---
+interface Props {
+  kind: 'coordinates' | 'ownership' | 'scene-lifetime';
+}
+
+const { kind } = Astro.props;
+---
+
+<figure class="guide-diagram" data-guide-diagram={kind}>
+  {kind === 'coordinates' && (
+    <>
+      <div class="coordinate-pair">
+        <div>
+          <p class="diagram-label">Parent rotation: 0 degrees</p>
+          <svg
+            viewBox="0 0 280 170"
+            role="img"
+            aria-label="Parent at world 100, 50. Child at local 20, 0 lies to its right at world 120, 50."
+          >
+            <path class="axis" d="M50 35 V140 M30 55 H240 M234 51 L240 55 L234 59 M46 134 L50 140 L54 134" />
+            <path class="connection" d="M90 75 H150" />
+            <circle class="parent" cx="90" cy="75" r="7" />
+            <circle class="child" cx="150" cy="75" r="7" />
+            <text x="60" y="102">
+              Parent
+            </text>
+            <text x="135" y="102">
+              Child
+            </text>
+            <text x="103" y="38">
+              local +20 x
+            </text>
+            <text x="246" y="60">
+              x
+            </text>
+            <text x="45" y="160">
+              y
+            </text>
+          </svg>
+          <p>
+            Child world position: <code>(120, 50)</code>
+          </p>
+        </div>
+        <div>
+          <p class="diagram-label">Parent rotation: 90 degrees</p>
+          <svg
+            viewBox="0 0 280 170"
+            role="img"
+            aria-label="The same parent rotates clockwise. Child at local 20, 0 is now below it at world 100, 70."
+          >
+            <path class="axis" d="M50 35 V140 M30 55 H240 M234 51 L240 55 L234 59 M46 134 L50 140 L54 134" />
+            <path class="connection" d="M90 75 V135" />
+            <circle class="parent" cx="90" cy="75" r="7" />
+            <circle class="child" cx="90" cy="135" r="7" />
+            <text x="110" y="80">
+              Parent
+            </text>
+            <text x="110" y="140">
+              Child
+            </text>
+            <text x="246" y="60">
+              x
+            </text>
+            <text x="45" y="160">
+              y
+            </text>
+          </svg>
+          <p>
+            Child world position: <code>(100, 70)</code>
+          </p>
+        </div>
+      </div>
+      <figcaption>
+        Same local position, different world position. Parent position is (100, 50), scale is 1 and origins are zero. Positive y points
+        down; the sketches are not to scale. A camera changes the view of these points, not their world coordinates.
+      </figcaption>
+    </>
+  )}
+  {kind === 'ownership' && (
+    <>
+      <div class="ownership-grid">
+        <div class="diagram-node">
+          <strong>Scene A scope</strong>
+          <span>Holds a claim on hero.png</span>
+        </div>
+        <div class="diagram-node">
+          <strong>Scene B scope</strong>
+          <span>Holds its own claim on hero.png</span>
+        </div>
+        <div class="shared-resource">
+          <span aria-hidden="true">↓ &nbsp; ↓</span>
+          <strong>One shared resident resource</strong>
+          <span>Same loader, compatible request</span>
+        </div>
+      </div>
+      <ol class="diagram-steps">
+        <li>Scene A ends. Its claim is released; Scene B still keeps the resource resident.</li>
+        <li>Scene B ends. The final claim is released; the loader can release the resident resource.</li>
+      </ol>
+      <figcaption>
+        Ownership is a claim, not a copy. A source cache may retain downloaded bytes independently; cached bytes do not keep a GPU texture
+        resident.
+      </figcaption>
+    </>
+  )}
+  {kind === 'scene-lifetime' && (
+    <>
+      <ol class="lifetime-flow">
+        <li>
+          <strong>Prepare</strong>
+          <span>load() awaits assets; init() builds nodes and registers systems.</span>
+        </li>
+        <li>
+          <strong>Activate</strong>
+          <span>Components and systems enable. Frame work can run.</span>
+        </li>
+        <li class="lifetime-branches">
+          <div>
+            <strong>Pause / resume</strong>
+            <span>Same active scene. Frame work is gated; components stay enabled.</span>
+          </div>
+          <div>
+            <strong>Retain / restore</strong>
+            <span>Keep the scene instance and its state. Disable now; enable on restore.</span>
+          </div>
+        </li>
+        <li>
+          <strong>End permanently</strong>
+          <span>Disable, destroy owned nodes and tracked resources, release scene asset claims.</span>
+        </li>
+      </ol>
+      <figcaption>
+        Choose retention for state you intend to restore. Pause changes scheduling; it does not transfer ownership or dispose resources.
+      </figcaption>
+    </>
+  )}
+</figure>
+
+<style>
+  .guide-diagram {
+    margin: var(--s-6) 0;
+    padding: var(--s-5);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-3);
+    background: var(--bg-elevated);
+    color: var(--fg);
+  }
+
+  .coordinate-pair,
+  .ownership-grid,
+  .lifetime-branches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-4);
+  }
+
+  .coordinate-pair p {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .diagram-label {
+    font-weight: 600;
+  }
+
+  svg {
+    display: block;
+    width: 100%;
+    max-height: 200px;
+    margin: var(--s-2) 0;
+    overflow: visible;
+  }
+
+  svg text {
+    fill: var(--fg);
+    font: 12px var(--f-sans);
+  }
+
+  .axis {
+    fill: none;
+    stroke: var(--fg-muted);
+    stroke-width: 1;
+  }
+
+  .connection {
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-dasharray: 4 3;
+  }
+
+  .parent {
+    fill: var(--fg);
+  }
+
+  .child {
+    fill: var(--accent);
+  }
+
+  .diagram-node,
+  .shared-resource,
+  .lifetime-flow > li:not(.lifetime-branches),
+  .lifetime-branches > div {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    padding: var(--s-3);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-2);
+  }
+
+  .shared-resource {
+    grid-column: 1 / -1;
+    text-align: center;
+    border-color: var(--accent);
+  }
+
+  span,
+  .diagram-steps,
+  figcaption {
+    color: var(--fg-muted);
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  .lifetime-flow {
+    display: grid;
+    gap: var(--s-3);
+    padding: 0;
+    list-style: none;
+  }
+
+  .diagram-steps {
+    padding-left: 1.25rem;
+  }
+
+  figcaption {
+    margin-top: var(--s-4);
+  }
+
+  @media (width <= 600px) {
+    .coordinate-pair,
+    .ownership-grid,
+    .lifetime-branches {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .guide-diagram {
+      padding: var(--s-4);
+    }
+  }
+</style>

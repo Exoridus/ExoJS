@@ -18,7 +18,9 @@ import {
   getAdjacentChapters,
   GUIDE_CHAPTER_BY_PATH,
   GUIDE_CHAPTERS,
+  GUIDE_KIND_LABEL,
   GUIDE_LEARNING_PATH,
+  GUIDE_LEARNING_PATHS,
   GUIDE_LEVELS,
   GUIDE_PARTS,
   GUIDE_TOPICS,
@@ -103,6 +105,12 @@ describe('guide structure ↔ content reconciliation', () => {
 });
 
 describe('guide metadata', () => {
+  it('gives every chapter a recognized content kind', () => {
+    expect(GUIDE_KIND_LABEL).toBeDefined();
+    const invalid = GUIDE_CHAPTERS.filter(chapter => !Object.hasOwn(GUIDE_KIND_LABEL, chapter.kind));
+    expect(invalid.map(chapter => chapter.path)).toEqual([]);
+  });
+
   it('uses only valid level values', () => {
     const invalid = GUIDE_CHAPTERS.filter(chapter => !GUIDE_LEVELS.includes(chapter.level));
     expect(invalid.map(chapter => chapter.path)).toEqual([]);
@@ -193,6 +201,35 @@ describe('previous / next navigation', () => {
 });
 
 describe('guide landing references', () => {
+  it('provides distinct routes for the five developer audiences', () => {
+    expect(GUIDE_LEARNING_PATHS).toBeDefined();
+    expect(GUIDE_LEARNING_PATHS.map(path => path.id)).toEqual([
+      'first-scene',
+      'adopting-exojs',
+      'ui-apps',
+      '2d-games',
+      'rendering-extensions',
+    ]);
+
+    for (const path of GUIDE_LEARNING_PATHS) {
+      expect(path.steps.length).toBeGreaterThan(2);
+      expect(new Set(path.steps.map(step => step.path)).size).toBe(path.steps.length);
+      expect(path.description.trim()).not.toBe('');
+      expect(path.outcome.trim()).not.toBe('');
+    }
+  });
+
+  it('resolves every audience route to current guide chapters and examples', () => {
+    expect(GUIDE_LEARNING_PATHS).toBeDefined();
+    const broken = GUIDE_LEARNING_PATHS.flatMap(path =>
+      path.steps.flatMap(step => [
+        ...(!GUIDE_CHAPTER_BY_PATH.has(step.path) ? [`${path.id}: ${step.path}`] : []),
+        ...(step.example && !exampleExists(step.example) ? [`${path.id}: ${step.example}`] : []),
+      ]),
+    );
+    expect(broken).toEqual([]);
+  });
+
   it('points every learning-path step at a real chapter', () => {
     const broken = GUIDE_LEARNING_PATH.filter(step => !GUIDE_CHAPTER_BY_PATH.has(step.path));
     expect(broken.map(step => step.path)).toEqual([]);

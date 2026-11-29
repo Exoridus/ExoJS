@@ -56,22 +56,31 @@ LDtk worlds have independent coordinate spaces, so a multi-world project yields 
 `ldtkProject` is the streaming entry point. It loads the document and every tileset atlas, and **no** level payload — external `.ldtkl` files are fetched only when the level they belong to is loaded.
 
 ```ts
-import { type Container, type LoaderScope } from '@codexo/exojs';
+import { type Container, type Destroyable, type LoaderScope } from '@codexo/exojs';
 
-export async function enterForest(root: Container, scope: LoaderScope): Promise<void> {
+export async function enterForest(root: Container, scope: LoaderScope): Promise<Destroyable> {
     const project = await scope.load({ type: 'ldtkProject', source: 'https://example.com/world.ldtk' });
     const runtime = project.createRuntime({ scope });
 
-    const forest = await runtime.loadLevel('level-forest');
+    try {
+        const forest = await runtime.loadLevel('level-forest');
+        const view = forest.map.createView();
+        for (const layer of view.layers) root.addChild(layer);
 
-    for (const layer of forest.map.createView().layers) root.addChild(layer);
-
-    forest.map;       // the level's runtime TileMap
-    forest.scope;     // the level's own LoaderScope
-    forest.spawns;    // the spawn session, when the load ran with a spawner
-    forest.destroy(); // unloads all of it
+        return {
+            destroy() {
+                view.destroy(); // detach rendering before its map is released
+                runtime.destroy(); // unload the level and the runtime's child scope
+            },
+        };
+    } catch (error) {
+        runtime.destroy();
+        throw error;
+    }
 }
 ```
+
+Track the returned lifetime with `scene.track(await enterForest(scene.root, scene.loader))`, or call its `destroy()` when leaving this area. The caller still owns the scope passed into the function.
 
 [`loadLevel`](/ExoJS/en/api/map-world-runtime/) returns a `MapLevelRuntime`: one object that owns everything the load produced. There is no second handle to remember. `destroy()` tears the level down in the order that is always safe — spawned objects first (in reverse spawn order), then the map, then the asset scope last, because everything before it may still be reading a texture the scope keeps resident.
 
@@ -189,7 +198,7 @@ export function describe(object: MapObjectDescriptor): void {
 
 ### Dependencies
 
-There is no dependency injection in the engine. Whatever your entities need travels through `Context`, which you define and pass per spawn — a services bag, the savegame, the difficulty.
+The spawner receives your `Context` for each spawn. Pass the services and state these entities need, such as a physics world, savegame or difficulty, without requiring the spawner to look up global state.
 
 ### Choosing the factory yourself
 

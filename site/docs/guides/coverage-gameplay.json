@@ -1,0 +1,253 @@
+{
+  "reviewedSource": "0d4c1a568d4bdd13453eca2145a356f75eb00165",
+  "scope": "gameplay",
+  "chapters": [
+    {
+      "page": "site/src/content/guide/input/chords-and-sequences.mdx",
+      "slug": "input/chords-and-sequences",
+      "status": "improved",
+      "reason": "Distinguishes frame completions from fixed-step trigger counts when a combo launches a physics action. Keeps atomic batches, alternation, IME, timing and mismatch details.",
+      "evidence": [
+        "src/input/actions/SequenceAction.ts",
+        "src/input/actions/TickLedger.ts",
+        "test/input/input-tick-delivery.test.ts",
+        "test/input/action-patterns.test.ts"
+      ],
+      "milestone": "gameplay"
+    },
+    {
+      "page": "site/src/content/guide/input/gamepad.mdx",
+      "slug": "input/gamepad",
+      "status": "improved",
+      "reason": "Teaches optional device prompts, first-connected handoff and teardown, and starts rumble on impact rather than stopping it immediately. Distinguishes a stable slot from a saved player identity.",
+      "evidence": [
+        "src/input/Gamepad.ts",
+        "src/input/InputSystem.ts",
+        "test/input/gamepad.test.ts",
+        "examples/guides/gamepad/capability-probe.ts"
+      ],
+      "milestone": "gameplay"
+    },
+    {
+      "page": "site/src/content/guide/input/keyboard-and-actions.mdx",
+      "slug": "input/keyboard-and-actions",
+      "status": "improved",
+      "reason": "Replaces a large manual per-axis device merger and a pause flag that could not resume from update with a scene-attached vector action and a single fixed-step jump rule. The rebinding listener is removed. Distinguishes frame-indexed callbacks and application-owned gamepad slots.",
+      "evidence": [
+        "src/core/scene/SceneInputs.ts",
+        "src/input/actions/VectorAction.ts",
+        "test/input/actions.test.ts",
+        "test/core/scene/scene-inputs.test.ts",
+        "examples/guides/keyboard-and-actions/player-scene.ts"
+      ],
+      "milestone": "gameplay"
+    },
+    {
+      "page": "site/src/content/guide/input/mouse-and-pointer.mdx",
+      "slug": "input/mouse-and-pointer",
+      "status": "improved",
+      "reason": "Shows focal-point-preserving pinch zoom through a real View, expected off-center behavior, contact identity and cancellation. The multi-touch snippet releases global subscriptions and updates existing points on move.",
+      "evidence": [
+        "src/input/InputSystem.ts",
+        "src/rendering/View.ts",
+        "test/input/gesture-recognizer.test.ts",
+        "test/input/pointer-frame-snapshot.test.ts",
+        "test/rendering/view-projection-exactness.test.ts"
+      ],
+      "milestone": "gameplay"
+    },
+    {
+      "page": "site/src/content/guide/pathfinding/grid-pathfinding.mdx",
+      "slug": "pathfinding/grid-pathfinding",
+      "status": "improved",
+      "reason": "Explains unchanged revisions for same-cost/out-of-window writes, snapped results versus exact arrival, progress with budgeted prefixes, and the actual unit-cost requirement for automatic jump-point search.",
+      "evidence": [
+        "packages/exojs-pathfinding/src/spaces/GridSpace.ts",
+        "packages/exojs-pathfinding/src/Pathfinder.ts",
+        "packages/exojs-pathfinding/test/Pathfinder.test.ts",
+        "packages/exojs-pathfinding/test/jumpPointSearch.test.ts"
+      ],
+      "milestone": "gameplay"
+    },
+    {
+      "page": "site/src/content/guide/pathfinding/navigation-agents.mdx",
+      "slug": "pathfinding/navigation-agents",
+      "status": "improved",
+      "reason": "Uses the actual three-member movement contract, an observed status label and one follow command with contact-radius tolerance. Distinguishes disabling, re-enabling, explicit repath requests, route reuse and stopping.",
+      "evidence": [
+        "packages/exojs-pathfinding/src/navigation/NavigationAgentComponent.ts",
+        "packages/exojs-pathfinding/src/navigation/NavigationMovement.ts",
+        "packages/exojs-pathfinding/test/NavigationAgentComponent.test.ts",
+        "examples/guides/pathfinding/navigation-agents.ts"
+      ],
+      "milestone": "gameplay"
+    },
+    {
+      "page": "site/src/content/guide/pathfinding/waypoint-graphs.mdx",
+      "slug": "pathfinding/waypoint-graphs",
+      "status": "improved",
+      "reason": "Preserves the maintained waypoint graph and explains route selection, costs and movement; distinguishes geometric spline sampling from collision-aware pathfinding.",
+      "evidence": [
+        "packages/exojs-pathfinding/src/spaces/WaypointGraph.ts",
+        "packages/exojs-pathfinding/test/WaypointGraph.test.ts",
+        "examples/guides/pathfinding/waypoint-graph.ts",
+        "src/math/Spline2D.ts"
+      ],
+      "milestone": "gameplay"
+    },
+    {
+      "page": "site/src/content/guide/physics/character-movement.mdx",
+      "slug": "physics/character-movement",
+      "status": "improved",
+      "reason": "Adds a walk-against-a-wall and second-airborne-jump experiment to connect animation intent, motor blockage, tick edges and the grounded rule. Preserves the complete atlas-backed platformer and surface/one-way platform material.",
+      "evidence": [
+        "examples/guides/character-movement/animated-character.ts",
+        "packages/exojs-physics/src/CharacterMovementComponent.ts",
+        "packages/exojs-physics/src/KinematicMovementComponent.ts",
+        "packages/exojs-physics/test/character-movement.test.ts"
+      ],
+      "milestone": "gameplay"
+    },
+    {
+      "page": "site/src/content/guide/physics/joints-and-dynamics.mdx",
+      "slug": "physics/joints-and-dynamics",
+      "status": "improved",
+      "reason": "Explains choosing manual membership for jointed bodies and distinguishes removing a joint before removing its body from permanently destroying a body and its joints.",
+      "evidence": [
+        "packages/exojs-physics/src/PhysicsWorld.ts",
+        "packages/exojs-physics/test/joints.test.ts",
+        "packages/exojs-physics/test/physics-body-component.test.ts"
+      ],
+      "milestone": "gameplay"
+    },
+    {
+      "page": "site/src/content/guide/physics/physics-basics.mdx",
+      "slug": "physics/physics-basics",
+      "status": "improved",
+      "reason": "Clarifies automatic association before first activation, activeWorld versus world after selection, and the pivot used to initialize the body. Preserves existing explicit ownership, detach, fixed-phase and query contracts.",
+      "evidence": [
+        "packages/exojs-physics/src/PhysicsBodyComponent.ts",
+        "packages/exojs-physics/src/binding/nodeWorldTransform.ts",
+        "packages/exojs-physics/test/physics-body-component.test.ts",
+        "examples/guides/physics-basics/body-component.ts"
+      ],
+      "milestone": "gameplay"
+    },
+    {
+      "page": "site/src/content/guide/recipes/build-orb-dodge.mdx",
+      "slug": "recipes/build-orb-dodge",
+      "status": "improved",
+      "reason": "Builds a small-game path around Collect & Survive with a complete movement checkpoint and precise pickup audio/HUD feedback; restarts feedback through a per-execution TweenRun.",
+      "evidence": [
+        "examples/showcase/collect-survive.ts",
+        "examples/showcase/orb-dodge.ts",
+        "packages/create-exo-app/templates/minimal/src/main.ts",
+        "packages/exojs-demo-assets/src/standard.generated.ts",
+        "src/core/scene/SceneTweens.ts",
+        "src/core/scene/SceneAudio.ts",
+        "src/animation/Tween.ts",
+        "examples/guides/build-orb-dodge/pickup-feedback.ts",
+        "src/animation/TweenRun.ts"
+      ],
+      "milestone": "gameplay"
+    },
+    {
+      "page": "site/src/content/guide/recipes/camera-follow-and-parallax.mdx",
+      "slug": "recipes/camera-follow-and-parallax",
+      "status": "improved",
+      "reason": "Teaches scene-owned camera rigs, world-space tracking, behavior order, interruption and a spline landmark reveal; preserves direct View follow and source-backed parallax.",
+      "evidence": [
+        "src/rendering/View.ts",
+        "src/rendering/RenderingContext.ts",
+        "test/rendering/view-follow-scenenode.test.ts",
+        "examples/guides/camera-follow-and-parallax/parallax.ts",
+        "src/rendering/camera/CameraController.ts",
+        "src/rendering/camera/CameraRig.ts",
+        "src/rendering/camera/CameraBehaviors.ts",
+        "src/math/Spline2D.ts",
+        "examples/showcase/camera-rig-director.ts",
+        "examples/guides/camera-follow-and-parallax/landmark-reveal.ts"
+      ],
+      "milestone": "gameplay"
+    },
+    {
+      "page": "site/src/content/guide/recipes/cinematics.mdx",
+      "slug": "recipes/cinematics",
+      "status": "improved",
+      "reason": "Teaches generator-first scene-owned scripts and native Completion waits, observing versus owning cancellation, and TweenRun settlement; preserves the complete cinematic asset and cleanup example.",
+      "evidence": [
+        "src/core/sequence/Sequencer.ts",
+        "src/core/sequence/SequenceHandle.ts",
+        "src/core/scene/SceneTweens.ts",
+        "src/core/scene/SceneAudio.ts",
+        "examples/showcase/boss-intro-sequence.ts",
+        "test/core/sequencer-integration.test.ts",
+        "src/core/Completion.ts",
+        "src/core/sequence/SequenceContext.ts",
+        "src/animation/TweenRun.ts",
+        "test/animation/tween-completion.test.ts"
+      ],
+      "milestone": "gameplay"
+    },
+    {
+      "page": "site/src/content/guide/recipes/game-feel.mdx",
+      "slug": "recipes/game-feel",
+      "status": "improved",
+      "reason": "Shows a scene-owned flash tween that can be retriggered, tracked tint writes, coordinate-correct pointer bursts, one persistent unlocked generator voice, and a single particle clock.",
+      "evidence": [
+        "src/rendering/Drawable.ts",
+        "src/rendering/View.ts",
+        "src/animation/Tween.ts",
+        "src/core/scene/SceneTweens.ts",
+        "examples/showcase/screen-shake-on-explosion.ts",
+        "test/core/scene/scene-tweens.test.ts"
+      ],
+      "milestone": "gameplay"
+    },
+    {
+      "page": "site/src/content/guide/recipes/gameplay-collision.mdx",
+      "slug": "recipes/gameplay-collision",
+      "status": "improved",
+      "reason": "Corrects exact rounded-corner sweeps, initial-overlap normals, transformed sprite containment, the hit-test dynamic AABB tree, and the optional in-package physics route. Reuses quadtree queries and clears the caller buffer.",
+      "evidence": [
+        "src/math/sweptCollision.ts",
+        "src/math/Quadtree.ts",
+        "src/input/InteractionSystem.ts",
+        "src/core/SceneNode.ts",
+        "test/math/swept-collision.test.ts",
+        "test/math/quadtree.test.ts"
+      ],
+      "milestone": "gameplay"
+    },
+    {
+      "page": "site/src/content/guide/recipes/pause-menu.mdx",
+      "slug": "recipes/pause-menu",
+      "status": "improved",
+      "reason": "Includes a complete mounted, asset-free rotating bar the reader can pause. Uses a scene-owned paused-only blur tween, nests the label under its panel, and resumes button/Escape through the same cleanup in the original app. Covers ongoing drawing and fixed-step pause boundaries.",
+      "evidence": [
+        "src/core/scene/SceneScope.ts",
+        "src/core/scene/SceneTweens.ts",
+        "src/core/scene/SceneInteraction.ts",
+        "src/ui/Widget.ts",
+        "test/core/scene/scene-tweens.test.ts",
+        "examples/guides/pause-menu/pause-scene.ts"
+      ],
+      "milestone": "gameplay"
+    },
+    {
+      "page": "site/src/content/guide/recipes/ui-patterns.mdx",
+      "slug": "recipes/ui-patterns",
+      "status": "improved",
+      "reason": "Preloads real portrait/voice-tick substitute assets, separates reveal and advance, and catches up several characters with only one text assignment and sound per frame. Preserves the progress-ring and DOM choices.",
+      "evidence": [
+        "examples/guides/ui-patterns/dialog.ts",
+        "examples/showcase/dialog-system.ts",
+        "examples/showcase/loading-progress-with-shader.ts",
+        "src/core/scene/SceneAudio.ts",
+        "packages/exojs-demo-assets/src/standard.generated.ts"
+      ],
+      "milestone": "gameplay"
+    }
+  ],
+  "reconciledSource": "6d427cf1f0eb707635071659838aa533cbf37e01"
+}

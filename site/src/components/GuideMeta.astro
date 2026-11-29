@@ -8,23 +8,25 @@
  * empty field, so chapters without goals or prerequisites stay clean.
  */
 
-import type { GuideLevel } from '../lib/guide-structure';
-import { GUIDE_LEVEL_LABEL } from '../lib/guide-structure';
+import type { GuideKind, GuideLevel } from '../lib/guide-structure';
+import { GUIDE_KIND_LABEL, GUIDE_LEVEL_LABEL } from '../lib/guide-structure';
 
 interface Props {
   level: GuideLevel;
+  kind: GuideKind;
   readingMinutes?: number;
   learningGoals?: readonly string[];
   prerequisites?: ReadonlyArray<{ label: string; href: string }>;
 }
 
-const { level, readingMinutes, learningGoals = [], prerequisites = [] } = Astro.props;
+const { level, kind, readingMinutes, learningGoals = [], prerequisites = [] } = Astro.props;
 const hasGoals = learningGoals.length > 0;
 const hasPrerequisites = prerequisites.length > 0;
 ---
 
 <div class="guide-meta">
   <p class="guide-meta__row">
+    <span class="guide-meta__badge">{GUIDE_KIND_LABEL[kind]}</span>
     <span class="guide-meta__badge" data-level={level}>
       <span class="guide-meta__badge-dot" aria-hidden="true"></span>
       {GUIDE_LEVEL_LABEL[level]}

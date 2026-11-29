@@ -3,6 +3,7 @@ title: 'LDtk levels'
 description: 'Load LDtk (.ldtk) level files and convert each level to a renderable TileMap through the official @codexo/exojs-ldtk extension.'
 ---
 
+import SourceSnippet from '../../../components/SourceSnippet.astro';
 import Callout from '../../../components/Callout.astro';
 
 # LDtk levels
@@ -17,6 +18,14 @@ import Callout from '../../../components/Callout.astro';
 Because each LDtk level becomes a generic `TileMap`, you render LDtk worlds with the same tilemap node used everywhere else in the engine — there is no LDtk-specific renderer.
 
 Like all extensions, the core ships nothing LDtk-specific — an `Application` only understands `.ldtk` files once you activate the extension.
+
+## Put a level on screen
+
+Save a project to `public/levels/world.ldtk` with a level named `Level_Harbor` and a visible tile layer. Keep the exported tilesets and any external level files at the paths LDtk recorded. This complete module loads the project before activation and adds one level to the scene:
+
+<SourceSnippet source="examples/guides/ldtk/level-scene.ts" region="level-scene" language="ts" title="Load and display one LDtk level" />
+
+Replace the identifier with another exported level to change the scene. A missing identifier fails startup explicitly instead of leaving a blank canvas. Entity layers provide spawn data; they do not draw game characters automatically. For large worlds, use the on-demand `ldtkProject` path described in [Worlds and level streaming](/ExoJS/en/guide/assets/worlds-and-spawning/).
 
 ## Activation
 
@@ -33,7 +42,7 @@ const app = new Application({ extensions: [ldtkExtension] });
 
 ### Core-only
 
-An `Application` constructed with an explicit empty list takes **no** extensions — not even globally registered ones — and will not recognise `.ldtk` files:
+An `Application` constructed with an explicit empty list takes **no** extensions and will not recognise `.ldtk` files:
 
 ```ts
 import { Application } from '@codexo/exojs';
@@ -56,8 +65,8 @@ const world = await loader.load({ type: 'ldtkMap', source: 'https://example.com/
 const sameWorld = await loader.load('https://example.com/levels/world.ldtk');
 ```
 
-<Callout type="pitfall" title="Load .ldtk by an absolute URL, or tileset images fail to resolve">
-The loader resolves each tileset image against the map's own URL with `new URL(...)`, which needs an origin-qualified address. Pass an absolute `https://…` path, or set `loader.basePath` to an absolute origin — a bare relative or root-relative path fails tileset resolution.
+<Callout type="pitfall" title="Keep the exported folder layout">
+Absolute, root-relative and relative map URLs are supported. Tileset images and external level files resolve relative to the file that references them. Copy the exported map, level files and images together, preserving those relative paths; inspect the failed request URL if loading reports a missing dependency.
 </Callout>
 
 <Callout type="info" title="External .ldtkl level files load automatically">
@@ -84,9 +93,12 @@ A level's background colour — its own, or the project's default level colour �
 
 World-space placement is stored in `TileMap.properties` (`worldX` / `worldY`), alongside `ldtkUid` / `ldtkIid` identifiers and any custom fields set on the **level itself** in the LDtk editor (the level's own "Custom fields" tab — distinct from fields on the entities placed inside it), merged in under their own field identifier:
 
-```ts no-check -- property tour written before the page introduces level
-level.properties.worldX;       // number — level's world-space X position in pixels
-level.properties.musicTrack;   // whatever value the level's own custom field carries
+```ts
+import type { TileMap } from '@codexo/exojs/tilemap';
+
+declare const inspectedLevel: TileMap;
+inspectedLevel.properties.worldX;       // number — level's world-space X position in pixels
+inspectedLevel.properties.musicTrack;   // whatever value the level's own custom field carries
 ```
 
 ## Multi-world projects
@@ -95,8 +107,8 @@ LDtk projects can enable "Multi-Worlds" (an advanced project setting) to hold se
 
 The overwhelming majority of projects use a single world and never touch this setting — for those, nothing below applies and `world.levels` behaves exactly as shown above. When multi-world **is** in use, ExoJS handles it transparently: `LdtkMap.levels` and `getLevelByName()` flatten every world's levels into the same single ordered list, so the rest of this guide's API is unchanged either way. The only difference is that each converted level's `TileMap.properties` additionally carries the owning world's id under the reserved `ldtkWorldIid` key:
 
-```ts no-check -- property tour written before the page introduces level
-level.properties.ldtkWorldIid; // string | undefined — set only for multi-world projects
+```ts
+inspectedLevel.properties.ldtkWorldIid; // string | undefined — set only for multi-world projects
 ```
 
 ## Rendering a level
@@ -110,11 +122,14 @@ const level = world.getLevelByName('Level_0') ?? world.levels[0];
 scene.root.addChild(new TileMapNode(level));
 ```
 
-To stream a multi-level world, add a node per level — each level is its own `TileMap`:
+For an eagerly loaded multi-level world, place a node per level at its authored world position. This displays the already loaded levels; it does not stream assets. For a multi-world project, select one owning world first because independent worlds can reuse coordinates:
 
 ```ts
 for (const level of world.levels) {
-    scene.root.addChild(new TileMapNode(level));
+    const node = new TileMapNode(level);
+    const { worldX, worldY } = level.properties;
+    node.position.set(typeof worldX === 'number' ? worldX : 0, typeof worldY === 'number' ? worldY : 0);
+    scene.root.addChild(node);
 }
 ```
 
@@ -197,7 +212,9 @@ Without an `options.tilesets` map, tile layers are created with correct dimensio
 
 ## Texture ownership
 
-Tileset textures are loaded through the `Loader` and owned by the **loader cache** — not by the `LdtkMap`. `LdtkMap.destroy()` destroys the owned runtime `TileMap`s but deliberately does **not** unload tileset textures (they may be shared) or remove any scene nodes — the application owns those.
+Load the map through `this.assets` or a child loader scope so its claim has an explicit lifetime. Its dependency scope keeps tileset textures alive while the map needs them; compatible requests can share those resources with other owners. Release your scope or claim at teardown instead of manually destroying a shared loader-owned map. The loader disposes the map and its dependencies when their final claims end.
+
+For a map you constructed and own yourself, `LdtkMap.destroy()` destroys its runtime `TileMap`s, not borrowed textures or scene nodes. Destroy its views separately. See [Loading and resource lifetimes](/ExoJS/en/guide/assets/loading-and-resources/) for the distinction between a resident resource and cached source bytes.
 
 ## Where to look next
 

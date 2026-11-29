@@ -15,6 +15,22 @@ Game state changes at specific moments: a hit lowers health, a pickup adds ammo,
 
 All of them share one small contract, `ReadonlyObservable<T>`: a `value`, a `subscribe` method, and `map` for derived values. There is no proxy, no hidden dependency tracking and no per-frame work.
 
+## Connect health to a HUD
+
+Use observables for values that change on events, such as health and inventory. Keep continuously simulated movement in components or ordinary fields unless another consumer needs change notifications.
+
+The damage button changes one health value. Two property bindings project it into the HUD: a formatted label and a progress bar between zero and one.
+
+<SourceSnippet source="examples/guides/observable-values/health-hud.ts" region="health-hud" language="ts" title="A HUD that updates when health changes" />
+
+<SourceSnippet source="examples/guides/observable-values/health-hud.ts" region="bootstrap" language="ts" title="Start the HUD scene" />
+
+Click **Take damage**. Each click subtracts ten until health reaches zero. Change the initial health to `50` and reload. The label shows `Health: 50 / 100` and the bar is half full before the first click because binding writes the current value immediately.
+
+The widgets own their bindings. Destroying the bar ends its subscription while the label can keep observing. The scene tracks the health observable because it created it. A retained HUD still receives changes from a shared observable while off-screen. Gate expensive side effects on scene availability if they should run only during play.
+
+Use an explicit subscription when a change triggers an action, such as playing a sound on damage. For a hand-written display callback, call `drawHealth(health.value)` before `health.subscribe(drawHealth)` to seed the display, and keep the returned unsubscribe function with the owner of that callback.
+
 ## Observable
 
 ```ts
@@ -168,13 +184,13 @@ Vectors print as `120, 80`, sizes as `1920 × 1080` and rectangles as `10, 20, 2
 
 <ExamplePreview chapter="ui" slug="observable-counter" />
 
-- **Initial value**: applied immediately.
-- **Types**: TypeScript accepts only writable, non-function properties and a source of the property's type. For a property of type `string` it also accepts a number source, which the binding converts with `String`. Nullable strings and restricted string types such as `'left' | 'right'` accept sources of their own type only, so `null` stays `null`; convert numbers for them explicitly with `map`.
+- **Initial value**: the setter receives the current value immediately. If that write throws, the error reaches the caller and the binding leaves no subscription behind.
+- **Types**: The key must name a writable field or setter. `BindableSource<V>` accepts a read-only observable of the property's value type `V`. For a property of type `string` it also accepts a number source, which the binding converts with `String`. Nullable strings and restricted string types such as `'left' | 'right'` accept sources of their own type only, so `null` stays `null`; convert numbers for them explicitly with `map`.
 - **Redundant writes**: a derived source notifies only when its result changes, so an unchanged result never reaches the setter. An observed object that changes in place, such as a vector, is written again on every change.
 - **Manual writes**: a value you assign directly stays until the source changes again. The binding does not watch the property.
 - **Lifetime**: `bindProperty` returns the function that removes the binding. A binding on a scene node also ends when the node is destroyed, including through its parent or its scene, so a destroyed node never keeps a subscription. A retained, inactive scene keeps its bindings and stays current while it is not shown. A binding on any other object lasts until you unbind it.
 
-The same works with a struct, where a batch updates every bound label once, and with a node's own vectors:
+In the player stats example, changing health and ammo inside one `Observable.batch()` updates their combined label once when the outer batch ends. The debug inspector binds text to a moving node's own vectors:
 
 <SourceSnippet source="examples/ui/player-stats.ts" region="player-stats" title="examples/ui/player-stats.ts" />
 
