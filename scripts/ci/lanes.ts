@@ -100,7 +100,9 @@ const webgl2Row = (coverage: boolean): QualifiedRow => ({
   name: 'Chromium / WebGL2 Core',
   preflight: 'chromium-webgl2',
   requires: ['webgl2'],
-  timeoutMinutes: 10,
+  // Istanbul instrumentation stretches a healthy run of this sequential suite
+  // from 270-370 s to 470-700 s, depending on the runner it lands on.
+  timeoutMinutes: coverage ? 15 : 10,
   command: `node scripts/ci/affected-run.ts --project=browser-webgl-chromium ${junit('webgl')}${coverage ? ` ${coverageFlags}` : ''}`,
 });
 
