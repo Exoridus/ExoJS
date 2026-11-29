@@ -90,7 +90,7 @@ class ScreenShakeOnExplosionScene extends Scene {
     this.view.shake(8 * this.scale, Time.seconds(0.28), { frequency: 26, decay: true });
     this.flashTween?.stop();
     this.flash.set(255, 100, 100, 1);
-    this.flashTween = this.tweens.create(this.flash, { when: SceneAvailability.Active }).to({ r: 255, g: 255, b: 255 }, 0.25).start();
+    this.flashTween = this.tweens.create(this.flash, { when: SceneAvailability.Active }).to({ r: 255, g: 255, b: 255 }, 0.25).play();
     this.impacts++;
     this.hud.setStatus(`Impact ${this.impacts} | Burst + tint + shake`);
   }

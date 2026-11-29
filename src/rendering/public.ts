@@ -10,6 +10,20 @@
 export type { BackendRenderPass } from './BackendRenderPass';
 export type { CallbackRenderPassOptions } from './CallbackRenderPass';
 export { CallbackRenderPass } from './CallbackRenderPass';
+export type { CameraBehavior, CameraBehaviorApply, CameraBehaviorContext, CameraBehaviorPhase } from './camera/CameraBehavior';
+export { CameraBehaviors } from './camera/CameraBehaviors';
+export { CameraController, type CameraTransitionOptions } from './camera/CameraController';
+export { CameraRig, type CameraRigOptions } from './camera/CameraRig';
+export type { CameraState } from './camera/CameraState';
+export {
+  type CameraTarget,
+  type CameraTargetEntry,
+  type CameraTargetGroup,
+  type CameraTargetProvider,
+  CameraTargets,
+  type CameraTargetSource,
+} from './camera/CameraTargets';
+export { CameraTransition } from './camera/CameraTransition';
 export { Container, type FindNodeOptions } from './Container';
 export { Drawable } from './Drawable';
 export type { DrawContext, RenderToOptions } from './DrawContext';

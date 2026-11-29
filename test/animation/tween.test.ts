@@ -1,4 +1,4 @@
-﻿import { Ease } from '#animation/Ease';
+import { Ease } from '#animation/Ease';
 import { Tween } from '#animation/Tween';
 import { TweenSystem } from '#animation/TweenSystem';
 import { TweenState } from '#animation/types';
@@ -22,7 +22,7 @@ describe('Tween lifecycle callback stops', () => {
       tween.onRepeat(stop);
     }
 
-    tween.start();
+    tween.play();
     tween.update(1.5);
     expect(tween.state).toBe(TweenState.Stopped);
     expect(target.x).toBe(callback === 'start' ? 0 : 10);
@@ -36,7 +36,7 @@ describe('Tween paused callback completion', () => {
       .to({ x: 1 }, 1)
       .onUpdate(() => tween.pause())
       .onComplete(complete)
-      .start();
+      .play();
     tween.update(1);
     expect(tween.state).toBe(TweenState.Paused);
     tween.stop();
@@ -60,7 +60,7 @@ describe('Tween callback cancellation', () => {
       })
       .onComplete(complete);
     tween.chain(next);
-    tween.start();
+    tween.play();
     tween.update(1);
 
     expect(tween.state).toBe(TweenState.Stopped);
@@ -77,7 +77,7 @@ describe('Tween', () => {
     });
 
     test('start() transitions state to Active', () => {
-      const tween = new Tween(makeSprite()).to({ x: 100 }, 1).start();
+      const tween = new Tween(makeSprite()).to({ x: 100 }, 1).play();
       expect(tween.state).toBe(TweenState.Active);
     });
   });
@@ -85,7 +85,7 @@ describe('Tween', () => {
   describe('basic interpolation', () => {
     test('x is approximately 50 at t=0.5 with linear easing', () => {
       const sprite = makeSprite();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).play();
 
       tween.update(0.5);
       expect(sprite.x).toBeCloseTo(50, 10);
@@ -93,7 +93,7 @@ describe('Tween', () => {
 
     test('x === 100 exactly after full duration; state is Complete', () => {
       const sprite = makeSprite();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).play();
 
       tween.update(0.5);
       tween.update(0.5);
@@ -104,7 +104,7 @@ describe('Tween', () => {
     test('onComplete fires when tween finishes naturally', () => {
       const sprite = makeSprite();
       const onComplete = vi.fn();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).onComplete(onComplete).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).onComplete(onComplete).play();
 
       tween.update(1);
       expect(onComplete).toHaveBeenCalledTimes(1);
@@ -114,7 +114,7 @@ describe('Tween', () => {
   describe('multiple properties', () => {
     test('x, y, alpha all interpolate in lockstep', () => {
       const sprite = makeSprite(0, 0, 0);
-      const tween = new Tween(sprite).to({ x: 100, y: 200, alpha: 0.5 }, 1).start();
+      const tween = new Tween(sprite).to({ x: 100, y: 200, alpha: 0.5 }, 1).play();
 
       tween.update(0.5);
       expect(sprite.x).toBeCloseTo(50, 10);
@@ -126,7 +126,7 @@ describe('Tween', () => {
   describe('delay', () => {
     test('progress does not advance during delay', () => {
       const sprite = makeSprite();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).delay(0.5).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).delay(0.5).play();
 
       tween.update(0.3);
       expect(sprite.x).toBe(0); // still in delay
@@ -135,7 +135,7 @@ describe('Tween', () => {
     test('onStart fires after delay, not before', () => {
       const sprite = makeSprite();
       const onStart = vi.fn();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).delay(0.5).onStart(onStart).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).delay(0.5).onStart(onStart).play();
 
       tween.update(0.4);
       expect(onStart).not.toHaveBeenCalled();
@@ -147,7 +147,7 @@ describe('Tween', () => {
     test('overflow past delay is applied to progress', () => {
       const sprite = makeSprite();
       // delay 0.5s, duration 1.0s; after 1.0s total: 0.5s into tween
-      const tween = new Tween(sprite).to({ x: 100 }, 1).delay(0.5).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).delay(0.5).play();
 
       tween.update(1);
       expect(sprite.x).toBeCloseTo(50, 5);
@@ -157,11 +157,11 @@ describe('Tween', () => {
   describe('easing', () => {
     test('quadOut produces non-linear progression at t=0.5', () => {
       const spriteLinear = makeSprite();
-      const tweenLinear = new Tween(spriteLinear).to({ x: 100 }, 1).easing(Ease.linear).start();
+      const tweenLinear = new Tween(spriteLinear).to({ x: 100 }, 1).easing(Ease.linear).play();
       tweenLinear.update(0.5);
 
       const spriteQuadOut = makeSprite();
-      const tweenQuadOut = new Tween(spriteQuadOut).to({ x: 100 }, 1).easing(Ease.quadOut).start();
+      const tweenQuadOut = new Tween(spriteQuadOut).to({ x: 100 }, 1).easing(Ease.quadOut).play();
       tweenQuadOut.update(0.5);
 
       expect(spriteQuadOut.x).not.toBeCloseTo(spriteLinear.x, 1);
@@ -174,7 +174,7 @@ describe('Tween', () => {
       const sprite = makeSprite();
       const onRepeat = vi.fn();
       const onComplete = vi.fn();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).repeat(2).onRepeat(onRepeat).onComplete(onComplete).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).repeat(2).onRepeat(onRepeat).onComplete(onComplete).play();
 
       // Cycle 1
       tween.update(1);
@@ -195,7 +195,7 @@ describe('Tween', () => {
 
     test('repeat(-1) runs indefinitely — stays Active after 100+ updates', () => {
       const sprite = makeSprite();
-      const tween = new Tween(sprite).to({ x: 100 }, 0.01).repeat(-1).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 0.01).repeat(-1).play();
 
       for (let i = 0; i < 100; i++) {
         tween.update(0.01);
@@ -209,7 +209,7 @@ describe('Tween', () => {
     test('an overshooting update() applies the leftover time to the next cycle', () => {
       const sprite = makeSprite();
       const onRepeat = vi.fn();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).repeat(1).onRepeat(onRepeat).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).repeat(1).onRepeat(onRepeat).play();
 
       tween.update(1.5); // 1.0s completes cycle 1; 0.5s carries into cycle 2
 
@@ -222,7 +222,7 @@ describe('Tween', () => {
       // Drives the yoyo direction-flip twice with exact-duration updates to
       // independently cover both the 1 -> -1 and -1 -> 1 flip branches.
       const sprite = makeSprite();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).repeat(2).yoyo().start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).repeat(2).yoyo().play();
 
       tween.update(1); // cycle 1 end: direction flips 1 -> -1
       expect(tween.state).toBe(TweenState.Active);
@@ -238,7 +238,7 @@ describe('Tween', () => {
   describe('yoyo', () => {
     test('yoyo + repeat(1): cycle 1 forward, cycle 2 backward — x returns to start', () => {
       const sprite = makeSprite(0);
-      const tween = new Tween(sprite).to({ x: 100 }, 1).repeat(1).yoyo().start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).repeat(1).yoyo().play();
 
       // End of cycle 1 - x should be at target
       tween.update(1);
@@ -253,7 +253,7 @@ describe('Tween', () => {
   describe('pause and resume', () => {
     test('pause() — update() does nothing while paused', () => {
       const sprite = makeSprite();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).play();
 
       tween.update(0.3);
       tween.pause();
@@ -266,7 +266,7 @@ describe('Tween', () => {
 
     test('resume() continues from saved position', () => {
       const sprite = makeSprite();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).play();
 
       tween.update(0.3);
       tween.pause();
@@ -284,7 +284,7 @@ describe('Tween', () => {
     });
 
     test('resume() is a no-op when the tween is not Paused (e.g. Active)', () => {
-      const tween = new Tween(makeSprite()).to({ x: 100 }, 1).start();
+      const tween = new Tween(makeSprite()).to({ x: 100 }, 1).play();
 
       tween.resume();
       expect(tween.state).toBe(TweenState.Active);
@@ -294,7 +294,7 @@ describe('Tween', () => {
   describe('stop', () => {
     test('stop() does not reset target values', () => {
       const sprite = makeSprite();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).play();
 
       tween.update(0.5);
       const xBeforeStop = sprite.x;
@@ -304,7 +304,7 @@ describe('Tween', () => {
 
     test('stop() sets state to Stopped', () => {
       const sprite = makeSprite();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).play();
 
       tween.stop();
       expect(tween.state).toBe(TweenState.Stopped);
@@ -313,7 +313,7 @@ describe('Tween', () => {
     test('stop() does not fire onComplete', () => {
       const sprite = makeSprite();
       const onComplete = vi.fn();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).onComplete(onComplete).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).onComplete(onComplete).play();
 
       tween.stop();
       expect(onComplete).not.toHaveBeenCalled();
@@ -321,7 +321,7 @@ describe('Tween', () => {
 
     test('update() after stop() is a no-op', () => {
       const sprite = makeSprite();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).play();
       tween.update(0.5);
       tween.stop();
       const xAtStop = sprite.x;
@@ -338,7 +338,7 @@ describe('Tween', () => {
     });
 
     test('stop() works when the tween is Paused', () => {
-      const tween = new Tween(makeSprite()).to({ x: 100 }, 1).start();
+      const tween = new Tween(makeSprite()).to({ x: 100 }, 1).play();
 
       tween.pause();
       tween.stop();
@@ -348,7 +348,7 @@ describe('Tween', () => {
     test('stop() removes tween from system', () => {
       const system = new TweenSystem();
       const sprite = makeSprite();
-      const tween = system.create(sprite).to({ x: 100 }, 1).start();
+      const tween = system.create(sprite).to({ x: 100 }, 1).play();
 
       tween.stop();
       // After stop, updating system should not move sprite.
@@ -361,7 +361,7 @@ describe('Tween', () => {
   describe('target lifetime', () => {
     test('update() stops the tween once the target reports destroyed', () => {
       const target = { ...makeSprite(), destroyed: false };
-      const tween = new Tween(target).to({ x: 100 }, 1).start();
+      const tween = new Tween(target).to({ x: 100 }, 1).play();
 
       tween.update(0.5);
       expect(tween.state).toBe(TweenState.Active);
@@ -375,7 +375,7 @@ describe('Tween', () => {
     test('an infinitely repeating tween releases from its system once the target is destroyed', () => {
       const system = new TweenSystem();
       const target = { ...makeSprite(), destroyed: false };
-      system.create(target).to({ x: 100 }, 1).repeat(-1).start();
+      system.create(target).to({ x: 100 }, 1).repeat(-1).play();
 
       system.preFrame(sec(1));
       expect(system['_tweens']).toHaveLength(1);
@@ -390,7 +390,7 @@ describe('Tween', () => {
     test('onComplete does not fire when a tween stops because its target was destroyed', () => {
       const onComplete = vi.fn();
       const target = { ...makeSprite(), destroyed: false };
-      const tween = new Tween(target).to({ x: 100 }, 1).onComplete(onComplete).start();
+      const tween = new Tween(target).to({ x: 100 }, 1).onComplete(onComplete).play();
 
       target.destroyed = true;
       tween.update(1);
@@ -400,7 +400,7 @@ describe('Tween', () => {
 
     test('a target without a destroyed property is unaffected', () => {
       const sprite = makeSprite();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).play();
 
       tween.update(0.5);
       expect(tween.state).toBe(TweenState.Active);
@@ -415,7 +415,7 @@ describe('Tween', () => {
       const second = new Tween(sprite).to({ x: 200 }, 1);
 
       first.chain(second);
-      first.start();
+      first.play();
 
       first.update(1); // first completes
       expect(second.state).toBe(TweenState.Active);
@@ -427,7 +427,7 @@ describe('Tween', () => {
       const second = new Tween(sprite).to({ x: 200 }, 1);
 
       first.chain(second);
-      first.start();
+      first.play();
       first.stop();
 
       expect(second.state).toBe(TweenState.Idle);
@@ -447,7 +447,7 @@ describe('Tween', () => {
     test('onStart fires once per lifecycle (not per repeat)', () => {
       const sprite = makeSprite();
       const onStart = vi.fn();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).repeat(2).onStart(onStart).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).repeat(2).onStart(onStart).play();
 
       tween.update(1); // cycle 1 end
       tween.update(1); // cycle 2 end
@@ -458,7 +458,7 @@ describe('Tween', () => {
     test('onUpdate fires each update while active', () => {
       const sprite = makeSprite();
       const onUpdate = vi.fn();
-      const tween = new Tween(sprite).to({ x: 100 }, 1).onUpdate(onUpdate).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 1).onUpdate(onUpdate).play();
 
       tween.update(0.3);
       tween.update(0.3);
@@ -472,7 +472,7 @@ describe('Tween', () => {
       const tween = new Tween(sprite).to({ x: 100 }, 1);
 
       sprite.x = 50; // mutate after to()
-      tween.start(); // snapshot should use x=50
+      tween.play(); // snapshot should use x=50
 
       tween.update(0.5);
       // from 50 -> 100 over 1s; at 0.5s: 50 + (100-50)*0.5 = 75
@@ -488,7 +488,7 @@ describe('Tween', () => {
       const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
       const target = { x: 0, label: 'hello' };
-      const tween = new Tween(target).to({ x: 100, label: 999 } as never, 1).start();
+      const tween = new Tween(target).to({ x: 100, label: 999 } as never, 1).play();
 
       tween.update(0.5);
       expect(warnSpy).toHaveBeenCalled();
@@ -503,7 +503,7 @@ describe('Tween', () => {
       // real number, so it IS captured into _startValues; the guard that
       // must trigger is the `end === undefined` check in _applyProgress().
       const target = { x: 0, y: 0 };
-      const tween = new Tween(target).to({ x: undefined, y: 100 } as never, 1).start();
+      const tween = new Tween(target).to({ x: undefined, y: 100 } as never, 1).play();
 
       tween.update(0.5);
       expect(target.x).toBe(0); // skipped — end value was undefined
@@ -513,18 +513,18 @@ describe('Tween', () => {
 
   describe('progress getter', () => {
     test('progress is 1 when duration is 0 (edge case)', () => {
-      const tween = new Tween(makeSprite()).to({ x: 100 }, 0).start();
+      const tween = new Tween(makeSprite()).to({ x: 100 }, 0).play();
       expect(tween.progress).toBe(1);
     });
 
     test('progress reflects the eased t while playing forward', () => {
-      const tween = new Tween(makeSprite()).to({ x: 100 }, 1).start();
+      const tween = new Tween(makeSprite()).to({ x: 100 }, 1).play();
       tween.update(0.5);
       expect(tween.progress).toBeCloseTo(0.5, 10); // linear easing, direction 1
     });
 
     test('progress reflects the reversed t after a yoyo direction flip', () => {
-      const tween = new Tween(makeSprite()).to({ x: 100 }, 1).repeat(1).yoyo().start();
+      const tween = new Tween(makeSprite()).to({ x: 100 }, 1).repeat(1).yoyo().play();
 
       tween.update(1); // cycle 1 completes; direction flips to -1
       tween.update(0.3); // 0.3s into the reversed cycle
@@ -545,7 +545,7 @@ describe('Tween', () => {
 
     test('_applyProgress() with duration 0 takes the duration-0 rawT branch and completes immediately', () => {
       const sprite = makeSprite();
-      const tween = new Tween(sprite).to({ x: 100 }, 0).start();
+      const tween = new Tween(sprite).to({ x: 100 }, 0).play();
 
       tween.update(0.1);
       expect(sprite.x).toBe(100);
@@ -559,13 +559,13 @@ describe('Tween', () => {
       // start() must re-register it so the system drives the next run.
       const system = new TweenSystem();
       const target = makeSprite();
-      const tween = system.create(target).to({ x: 100 }, 1).start();
+      const tween = system.create(target).to({ x: 100 }, 1).play();
 
       system.preFrame(sec(1)); // complete — tween removed from system
       expect(tween.state).toBe(TweenState.Complete);
 
       const secondComplete = vi.fn();
-      tween.onComplete(secondComplete).start();
+      tween.onComplete(secondComplete).play();
       expect(tween.state).toBe(TweenState.Active);
 
       system.preFrame(sec(1)); // system must drive it — second completion fires
@@ -576,14 +576,14 @@ describe('Tween', () => {
     test('managed tween driven to completion after start() following stop()', () => {
       const system = new TweenSystem();
       const target = makeSprite();
-      const tween = system.create(target).to({ x: 100 }, 1).start();
+      const tween = system.create(target).to({ x: 100 }, 1).play();
 
       system.preFrame(sec(0.3));
       tween.stop();
       expect(tween.state).toBe(TweenState.Stopped);
 
       const onComplete = vi.fn();
-      tween.onComplete(onComplete).start();
+      tween.onComplete(onComplete).play();
       expect(tween.state).toBe(TweenState.Active);
 
       system.preFrame(sec(1)); // system drives the restarted tween
@@ -596,9 +596,9 @@ describe('Tween', () => {
       // register the tween twice, causing double-speed advancement.
       const system = new TweenSystem();
       const target = makeSprite();
-      const tween = system.create(target).to({ x: 100 }, 1).start();
+      const tween = system.create(target).to({ x: 100 }, 1).play();
 
-      tween.start(); // re-call while active — resets elapsed, no double-registration
+      tween.play(); // re-call while active — resets elapsed, no double-registration
       system.preFrame(sec(0.5));
       expect(target.x).toBeCloseTo(50, 5); // exactly one advancement
     });
@@ -606,7 +606,7 @@ describe('Tween', () => {
     test('ping-pong pattern cycles multiple times with small-step updates', () => {
       // Uses 0.1s steps to avoid both tweens completing in the same frame
       // (which happens with a 1.0s single-step due to the snapshot-update order).
-      // Before M1: forward.start() from backward's onComplete was a no-op because
+      // Before M1: forward.play() from backward's onComplete was a no-op because
       // forward had been evicted from the system, so the ping-pong stopped after
       // one round trip. After M1 it should cycle at least twice each.
       const system = new TweenSystem();
@@ -620,13 +620,13 @@ describe('Tween', () => {
 
       forward.onComplete(() => {
         forwardCompleteCount++;
-        backward.start();
+        backward.play();
       });
       backward.onComplete(() => {
         backwardCompleteCount++;
-        forward.start();
+        forward.play();
       });
-      forward.start();
+      forward.play();
 
       // 50 × 0.1s = 5 seconds; enough for ≥2 complete cycles of each tween
       for (let i = 0; i < 50; i++) {

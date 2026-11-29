@@ -551,6 +551,17 @@
       "tags": ["animation", "audio", "input", "scene"],
       "capabilities": ["audio"],
       "level": "intermediate"
+    },
+    {
+      "slug": "camera-rig-director",
+      "path": "showcase/camera-rig-director.js",
+      "language": "typescript",
+      "title": "Camera Rig Director",
+      "description": "Move with WASD or arrow keys. Press 1 for damped follow, 2 for weighted group framing, 3 for a boss cut, 4 for a sequenced reveal, or 5 for a spline rail. Select another shot during a transition to retarget from the current pose.",
+      "backend": "core",
+      "featured": false,
+      "tags": ["animation", "camera", "input", "scene"],
+      "level": "intermediate"
     }
   ],
   "graphics-text": [

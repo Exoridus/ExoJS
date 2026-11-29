@@ -1,4 +1,4 @@
-import type { SequenceSettlement } from './SequenceOperation';
+import type { Cancelable, Completion, CompletionOutcome } from '#core/Completion';
 
 /** Where a {@link SequenceHandle} is in its life. Every state but `running` is final. */
 export type SequenceStatus = 'running' | 'completed' | 'cancelled' | 'failed';
@@ -9,11 +9,9 @@ export type SequenceStatus = 'running' | 'completed' | 'cancelled' | 'failed';
  * another step joins it with `yield* context.waitFor(handle)`,
  * {@link SequenceContext.all} or {@link SequenceContext.race}.
  */
-export class SequenceHandle<T = void> {
-  private _status: SequenceStatus = 'running';
-  private _value: unknown = undefined;
-  private _error: unknown = undefined;
-  private _done: Promise<SequenceSettlement<T>> | null = null;
+export class SequenceHandle<T = void> implements Completion<T>, Cancelable {
+  private _outcome: CompletionOutcome<T> | undefined;
+  private _done: Promise<CompletionOutcome<T>> | null = null;
   // Typed loosely so a handle stays covariant in T: `SequenceHandle<string>` must pass where `SequenceHandle<unknown>` is expected.
   private _resolveDone: ((settlement: never) => void) | null = null;
   private _watchers: Array<() => void> | null = null;
@@ -30,22 +28,26 @@ export class SequenceHandle<T = void> {
   ) {}
 
   public get status(): SequenceStatus {
-    return this._status;
+    return this._outcome?.status ?? 'running';
+  }
+
+  public get outcome(): CompletionOutcome<T> | undefined {
+    return this._outcome;
   }
 
   /** Whether the step has ended, in any way. */
   public get settled(): boolean {
-    return this._status !== 'running';
+    return this._outcome !== undefined;
   }
 
   /** The result once `completed`, otherwise `undefined`. */
   public get result(): T | undefined {
-    return this._status === 'completed' ? (this._value as T) : undefined;
+    return this._outcome?.status === 'completed' ? this._outcome.value : undefined;
   }
 
   /** What the step failed with once `failed`, otherwise `undefined`. */
   public get error(): unknown {
-    return this._error;
+    return this._outcome?.status === 'failed' ? this._outcome.error : undefined;
   }
 
   /**
@@ -55,14 +57,14 @@ export class SequenceHandle<T = void> {
    * also marks a failure as observed, so a failed root sequence is not
    * logged.
    */
-  public get done(): Promise<SequenceSettlement<T>> {
+  public get done(): Promise<CompletionOutcome<T>> {
     this._observed = true;
     this._done ??=
-      this._status === 'running'
-        ? new Promise<SequenceSettlement<T>>(resolve => {
+      this._outcome === undefined
+        ? new Promise<CompletionOutcome<T>>(resolve => {
             this._resolveDone = resolve;
           })
-        : Promise.resolve(this._settlement());
+        : Promise.resolve(this._outcome);
 
     return this._done;
   }
@@ -81,22 +83,30 @@ export class SequenceHandle<T = void> {
    * accept an `AbortSignal` to stop it.
    */
   public cancel(): void {
-    if (this._status === 'running') {
+    if (this._outcome === undefined) {
       this._cancel();
     }
   }
 
   /** @internal */
   public _settle(status: Exclude<SequenceStatus, 'running'>, value: unknown, error: unknown, endTime: number): void {
-    this._status = status;
-    this._value = value;
-    this._error = error;
+    let outcome: CompletionOutcome<T>;
+
+    if (status === 'completed') {
+      outcome = { status, value: value as T };
+    } else if (status === 'failed') {
+      outcome = { status, error };
+    } else {
+      outcome = { status };
+    }
+
+    this._outcome = outcome;
     this._endTime = endTime;
 
-    const resolve = this._resolveDone as ((settlement: SequenceSettlement<T>) => void) | null;
+    const resolve = this._resolveDone as ((settlement: CompletionOutcome<T>) => void) | null;
 
     this._resolveDone = null;
-    resolve?.(this._settlement());
+    resolve?.(outcome);
 
     const watchers = this._watchers;
 
@@ -120,17 +130,6 @@ export class SequenceHandle<T = void> {
 
     if (index !== -1) {
       this._watchers!.splice(index, 1);
-    }
-  }
-
-  private _settlement(): SequenceSettlement<T> {
-    switch (this._status) {
-      case 'completed':
-        return { status: 'completed', value: this._value as T };
-      case 'failed':
-        return { status: 'failed', error: this._error };
-      default:
-        return { status: 'cancelled' };
     }
   }
 }

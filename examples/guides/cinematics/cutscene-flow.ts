@@ -23,7 +23,7 @@ class CutsceneFlowScene extends CinematicScene {
         .to({ v: 70 }, 0.6)
         .delay(3.5) // start closing bars after the sequence plays
         .onComplete(() => this.finish())
-        .start(),
+        .play(),
     );
     // #endregion guide:return-to-game
   }
