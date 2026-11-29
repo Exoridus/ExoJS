@@ -81,6 +81,45 @@ describe('a node inherits the surface it is drawn by', () => {
     one.destroy();
     three.destroy();
   });
+  // A distance field built from an 11px raster rounds thin strokes into blobs;
+  // the inherited density doubles below a 16 device-pixel em instead.
+  test('doubles the inherited ratio for small text, pixel-identical to the explicit override', async ctx => {
+    const render = async (options: { pixelRatio?: number }): Promise<{ frame: Uint8ClampedArray; ratio: number | undefined } | null> => {
+      resetDefaultGlyphAtlasPool();
+
+      const backend = await createWebGpuTestBackend(size, 1);
+      const node = new Text('Hamburg 0123', { fontSize: 11, fillColor: Color.white, ...options });
+
+      node.setPosition(4, 40);
+
+      if (!(await renderWebGpuOnce(ctx, backend, node))) {
+        return null;
+      }
+
+      const frame = readWebGpuFrame(backend, size);
+      const ratio = node.atlas?.pixelRatio;
+
+      node.destroy();
+      backend.destroy();
+
+      return { frame, ratio };
+    };
+
+    const inherited = await render({});
+    const doubled = await render({ pixelRatio: 2 });
+    const single = await render({ pixelRatio: 1 });
+
+    if (inherited === null || doubled === null || single === null) {
+      return;
+    }
+
+    const ink = (frame: Uint8ClampedArray): number => frame.reduce((sum, value, index) => (index % 4 === 1 ? sum + value : sum), 0);
+
+    expect(inherited.ratio).toBe(2);
+    expect(Array.from(inherited.frame)).toEqual(Array.from(doubled.frame));
+    // The single-density raster emboldens small glyphs.
+    expect(ink(inherited.frame)).toBeLessThan(ink(single.frame));
+  });
 });
 
 describe('style lengths stated in logical pixels', () => {
