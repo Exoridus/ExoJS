@@ -1,0 +1,853 @@
+import {
+  type AnimationClipDefinition,
+  type AnimationEvent,
+  type AnimationInterpolation,
+  type AnimationKey,
+  Rectangle,
+  type Texture,
+} from '@codexo/exojs';
+
+import type { SkeletonRegion } from './attachments';
+import { apply, multiply, writeLocal } from './math';
+import type {
+  AttachmentDefinition,
+  BoneDefinition,
+  BoneInherit,
+  ConstraintDefinition,
+  SkeletonDefinition,
+  SkinDefinition,
+  SlotDefinition,
+} from './SkeletonDefinition';
+
+/** Result of {@link convertSpineSkeleton}. */
+export interface SpineConversion {
+  readonly definition: SkeletonDefinition;
+  /** Spine features the conversion dropped or approximated, one human-readable line each. */
+  readonly warnings: readonly string[];
+}
+
+/** Options for {@link convertSpineSkeleton}. */
+export interface SpineConversionOptions {
+  /** Multiplies every position, length and size. Default 1. */
+  readonly scale?: number;
+}
+
+type Json = Record<string, unknown>;
+
+const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value);
+const num = (value: unknown, fallback: number): number => (typeof value === 'number' && Number.isFinite(value) ? value : fallback);
+const str = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined);
+const list = (value: unknown): unknown[] => (Array.isArray(value) ? (value as unknown[]) : []);
+/** Spine is y-up; the engine is y-down. Avoids producing `-0`. */
+const flip = (value: number): number => (value === 0 ? 0 : -value);
+
+/** `RRGGBBAA` hex to engine channels. */
+const parseColor = (hex: string | undefined): { rgb: number; alpha: number } => {
+  if (hex === undefined || (hex.length !== 6 && hex.length !== 8) || !/^[\da-f]+$/i.test(hex)) {
+    return { rgb: 0xffffff, alpha: 1 };
+  }
+
+  return { rgb: Number.parseInt(hex.slice(0, 6), 16), alpha: hex.length === 8 ? Number.parseInt(hex.slice(6), 16) / 255 : 1 };
+};
+
+/** A cubic Bezier easing through (0,0), (x1,y1), (x2,y2), (1,1), solved for x by Newton iteration with a bisection fallback. */
+const bezierEase = (x1: number, y1: number, x2: number, y2: number): ((t: number) => number) => {
+  const coordinate = (t: number, a: number, b: number): number => 3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t;
+  const slope = (t: number, a: number, b: number): number => 3 * (1 - t) * (1 - t) * a + 6 * (1 - t) * t * (b - a) + 3 * t * t * (1 - b);
+
+  return (x: number) => {
+    if (x <= 0 || x >= 1) {
+      return x <= 0 ? 0 : 1;
+    }
+
+    let t = x;
+
+    for (let i = 0; i < 6; i++) {
+      const derivative = slope(t, x1, x2);
+
+      if (Math.abs(derivative) < 1e-6) {
+        break;
+      }
+
+      t -= (coordinate(t, x1, x2) - x) / derivative;
+    }
+
+    if (!(t >= 0 && t <= 1) || Math.abs(coordinate(t, x1, x2) - x) > 1e-4) {
+      let low = 0;
+      let high = 1;
+
+      t = x;
+
+      for (let i = 0; i < 30; i++) {
+        if (coordinate(t, x1, x2) < x) {
+          low = t;
+        } else {
+          high = t;
+        }
+
+        t = (low + high) / 2;
+      }
+    }
+
+    return coordinate(t, y1, y2);
+  };
+};
+
+/**
+ * The interpolation of the segment that starts at `key`, for value channel
+ * `channel` (0 for x or a single value, 1 for y). Spine 4 stores absolute
+ * `[time, value]` control points, four numbers per channel; Spine 3.8 stores
+ * normalized points in `curve`, `c2`, `c3`, `c4`.
+ */
+const curveOf = (key: Json, next: Json | undefined, channel: number, from: number, to: number): AnimationInterpolation => {
+  const curve = key.curve;
+
+  if (curve === 'stepped') {
+    return 'stepped';
+  }
+
+  if (next === undefined) {
+    return 'linear';
+  }
+
+  if (Array.isArray(curve)) {
+    const points = curve as number[];
+    const o = channel * 4;
+
+    if (points.length < o + 4) {
+      return 'linear';
+    }
+
+    const start = num(key.time, 0);
+    const span = num(next.time, 0) - start;
+    const range = to - from;
+    const nx = (value: number): number => (span > 0 ? (value - start) / span : 0);
+    const ny = (value: number): number => (range !== 0 ? (value - from) / range : 0);
+    const cx1 = nx(points[o]!);
+    const cx2 = nx(points[o + 2]!);
+
+    // A flat channel has no value curve to follow; its timing still eases.
+    return range === 0 ? bezierEase(cx1, cx1, cx2, cx2) : bezierEase(cx1, ny(points[o + 1]!), cx2, ny(points[o + 3]!));
+  }
+
+  if (typeof curve === 'number') {
+    return bezierEase(curve, num(key.c2, 0), num(key.c3, 1), num(key.c4, 1));
+  }
+
+  return 'linear';
+};
+
+const inheritOf = (transform: unknown, bone: string, warnings: string[]): BoneInherit => {
+  if (transform === undefined || transform === 'normal') {
+    return 'all';
+  }
+
+  if (transform === 'onlyTranslation') {
+    return 'translation';
+  }
+
+  warnings.push(`bone "${bone}": transform mode ${JSON.stringify(transform)} is not supported; it inherits everything.`);
+
+  return 'all';
+};
+
+/**
+ * Convert Spine skeleton JSON (the format of Spine 3.8 to 4.2 exports) into a
+ * native {@link SkeletonDefinition}, for loading with {@link SkeletonData}.
+ *
+ * This is an independent reader of the documented export format; it contains
+ * no Spine Runtimes code, and the result plays on the native runtime.
+ * Authoring the source data still requires a Spine Editor license.
+ *
+ * Supported: bones (position, rotation, scale, length, `normal` and
+ * `onlyTranslation` transform modes), slots (color, setup attachment, draw
+ * order), skins in both the 3.8 object and the 4.x array form, region, mesh
+ * (rigid and weighted), linked mesh and bounding box attachments, IK
+ * constraints, and animations with bone rotate/translate/scale, slot
+ * attachment and color, draw order, IK mix and event timelines, with linear,
+ * stepped and Bezier curves.
+ *
+ * Dropped with a warning: shear, other transform modes, blend modes, dark
+ * (two-color) tint, path, point and clipping attachments, transform and path
+ * constraints, deform timelines, IK softness/stretch/compress, and weighted
+ * bounding boxes (converted to their setup pose on the slot bone). Spine is
+ * y-up; positions are mirrored into the engine's y-down space and rotations
+ * keep their sign, which preserves the on-screen direction.
+ *
+ * @throws When `json` has no bone list.
+ */
+export const convertSpineSkeleton = (json: unknown, options: SpineConversionOptions = {}): SpineConversion => {
+  if (!isObject(json) || !Array.isArray(json.bones)) {
+    throw new Error('convertSpineSkeleton(): the input is not Spine skeleton JSON (no "bones" array).');
+  }
+
+  const scale = options.scale ?? 1;
+  const warnings: string[] = [];
+  const header = isObject(json.skeleton) ? json.skeleton : {};
+  const version = str(header.spine) ?? 'unknown';
+
+  if (!/^(3\.8|4\.[0-2])\b/.test(version)) {
+    warnings.push(`Spine version ${version} is outside the tested 3.8 to 4.2 range.`);
+  }
+
+  const spineBones = list(json.bones).filter(isObject);
+  const boneNames = spineBones.map(bone => String(bone.name));
+  const bones: BoneDefinition[] = spineBones.map(bone => {
+    const name = String(bone.name);
+
+    if (num(bone.shearX, 0) !== 0 || num(bone.shearY, 0) !== 0) {
+      warnings.push(`bone "${name}": shear is not supported and was dropped.`);
+    }
+
+    return {
+      name,
+      ...(str(bone.parent) !== undefined ? { parent: str(bone.parent)! } : {}),
+      x: num(bone.x, 0) * scale,
+      y: flip(num(bone.y, 0) * scale),
+      rotation: num(bone.rotation, 0),
+      scaleX: num(bone.scaleX, 1),
+      scaleY: num(bone.scaleY, 1),
+      length: num(bone.length, 0) * scale,
+      inherit: inheritOf(bone.transform ?? bone.inherit, name, warnings),
+    };
+  });
+
+  const setupWorld = computeSetupWorld(bones);
+  const slotBone = new Map<string, number>();
+  const slots: SlotDefinition[] = list(json.slots)
+    .filter(isObject)
+    .map(slot => {
+      const name = String(slot.name);
+      const color = parseColor(str(slot.color));
+
+      if (slot.blend !== undefined && slot.blend !== 'normal') {
+        warnings.push(`slot "${name}": blend mode ${JSON.stringify(slot.blend)} is not supported.`);
+      }
+
+      if (slot.dark !== undefined) {
+        warnings.push(`slot "${name}": two-color tint is not supported.`);
+      }
+
+      slotBone.set(name, boneNames.indexOf(String(slot.bone)));
+
+      return { name, bone: String(slot.bone), attachment: str(slot.attachment) ?? null, color: color.rgb, alpha: color.alpha };
+    });
+
+  const skins = convertSkins(json.skins, { scale, warnings, boneNames, setupWorld, slotBone });
+  const constraints: ConstraintDefinition[] = list(json.ik)
+    .filter(isObject)
+    .map(ik => ({
+      type: 'ik',
+      name: String(ik.name),
+      bones: list(ik.bones).map(String) as [string] | [string, string],
+      target: String(ik.target),
+      bend: ik.bendPositive === false ? -1 : 1,
+      mix: num(ik.mix, 1),
+    }));
+
+  for (const key of ['transform', 'path'] as const) {
+    if (list(json[key]).length > 0) {
+      warnings.push(`${key} constraints are not supported and were dropped.`);
+    }
+  }
+
+  const eventDefaults = isObject(json.events) ? json.events : {};
+  const animations: Record<string, AnimationClipDefinition> = {};
+
+  for (const [name, animation] of Object.entries(isObject(json.animations) ? json.animations : {})) {
+    if (isObject(animation)) {
+      animations[name] = convertAnimation(name, animation, { scale, warnings, spineBones, slots, eventDefaults });
+    }
+  }
+
+  return {
+    definition: { format: 'exojs-skeleton', version: 1, name: str(header.name) ?? '', bones, slots, skins, constraints, animations },
+    warnings,
+  };
+};
+
+const computeSetupWorld = (bones: readonly BoneDefinition[]): Float64Array => {
+  const world = new Float64Array(bones.length * 6);
+  const local = new Float64Array(6);
+  const index = new Map(bones.map((bone, i) => [bone.name, i]));
+
+  for (const [i, bone] of bones.entries()) {
+    writeLocal(local, 0, bone.x ?? 0, bone.y ?? 0, bone.rotation ?? 0, bone.scaleX ?? 1, bone.scaleY ?? 1);
+
+    const parent = bone.parent === undefined ? -1 : (index.get(bone.parent) ?? -1);
+
+    if (parent < 0) {
+      world.set(local, i * 6);
+    } else {
+      multiply(world, i * 6, world, parent * 6, local, 0);
+    }
+  }
+
+  return world;
+};
+
+interface SkinContext {
+  readonly scale: number;
+  readonly warnings: string[];
+  readonly boneNames: readonly string[];
+  readonly setupWorld: Float64Array;
+  readonly slotBone: ReadonlyMap<string, number>;
+}
+
+const convertSkins = (input: unknown, context: SkinContext): Record<string, SkinDefinition> => {
+  // 3.8: { skinName: { slot: { attachment } } }; 4.x: [{ name, attachments }].
+  const entries: Array<[string, Json]> = Array.isArray(input)
+    ? input.filter(isObject).map(skin => [String(skin.name), isObject(skin.attachments) ? skin.attachments : {}])
+    : Object.entries(isObject(input) ? input : {}).map(([name, skin]) => [name, isObject(skin) ? skin : {}]);
+  const skins: Record<string, Record<string, Record<string, AttachmentDefinition>>> = {};
+  const meshes = new Map<string, Json>();
+
+  for (const [, slotsOfSkin] of entries) {
+    for (const [slot, attachments] of Object.entries(slotsOfSkin)) {
+      for (const [name, attachment] of Object.entries(isObject(attachments) ? attachments : {})) {
+        if (isObject(attachment) && (attachment.type ?? 'region') === 'mesh') {
+          meshes.set(`${slot}/${name}`, attachment);
+        }
+      }
+    }
+  }
+
+  for (const [skinName, slotsOfSkin] of entries) {
+    const skin: Record<string, Record<string, AttachmentDefinition>> = {};
+
+    for (const [slot, attachments] of Object.entries(slotsOfSkin)) {
+      const converted: Record<string, AttachmentDefinition> = {};
+
+      for (const [name, attachment] of Object.entries(isObject(attachments) ? attachments : {})) {
+        if (!isObject(attachment)) {
+          continue;
+        }
+
+        const result = convertAttachment(slot, name, attachment, meshes, context);
+
+        if (result !== null) {
+          converted[name] = result;
+        }
+      }
+
+      skin[slot] = converted;
+    }
+
+    skins[skinName] = skin;
+  }
+
+  return skins;
+};
+
+const convertAttachment = (
+  slot: string,
+  name: string,
+  attachment: Json,
+  meshes: ReadonlyMap<string, Json>,
+  context: SkinContext,
+): AttachmentDefinition | null => {
+  const { scale, warnings } = context;
+  const type = str(attachment.type) ?? 'region';
+  const path = str(attachment.path) ?? name;
+
+  switch (type) {
+    case 'region':
+      return {
+        region: path,
+        x: num(attachment.x, 0) * scale,
+        y: flip(num(attachment.y, 0) * scale),
+        rotation: num(attachment.rotation, 0),
+        scaleX: num(attachment.scaleX, 1),
+        scaleY: num(attachment.scaleY, 1),
+        width: num(attachment.width, 32) * scale,
+        height: num(attachment.height, 32) * scale,
+      };
+    case 'mesh':
+      return convertMesh(slot, name, path, attachment, context);
+    case 'linkedmesh': {
+      const parent = meshes.get(`${slot}/${String(attachment.parent)}`);
+
+      if (parent === undefined) {
+        warnings.push(`slot "${slot}" attachment "${name}": linked mesh parent "${String(attachment.parent)}" not found.`);
+
+        return null;
+      }
+
+      return convertMesh(slot, name, path, parent, context);
+    }
+    case 'boundingbox': {
+      const vertices = vertexPositions(slot, name, list(attachment.vertices).map(Number), num(attachment.vertexCount, 0), context, true);
+
+      return vertices === null ? null : { type: 'box', vertices: vertices.local };
+    }
+    default:
+      warnings.push(`slot "${slot}" attachment "${name}": ${type} attachments are not supported.`);
+
+      return null;
+  }
+};
+
+const convertMesh = (slot: string, name: string, path: string, mesh: Json, context: SkinContext): AttachmentDefinition | null => {
+  const uvs = list(mesh.uvs).map(Number);
+  const vertexCount = uvs.length / 2;
+  const positions = vertexPositions(slot, name, list(mesh.vertices).map(Number), vertexCount, context, false);
+
+  if (positions === null) {
+    return null;
+  }
+
+  return {
+    type: 'mesh',
+    region: path,
+    uvs,
+    triangles: list(mesh.triangles).map(Number),
+    vertices: positions.weights === null ? positions.local : positions.skeleton,
+    ...(positions.weights === null ? {} : { weights: positions.weights }),
+  };
+};
+
+/**
+ * Decode Spine vertices: `x, y` pairs (rigid), or per vertex
+ * `count, (bone, x, y, weight) * count` in each bone's setup space (weighted).
+ * Weighted positions are resolved into skeleton space with the setup pose.
+ */
+const vertexPositions = (
+  slot: string,
+  name: string,
+  raw: readonly number[],
+  vertexCount: number,
+  context: SkinContext,
+  rigidOnly: boolean,
+): { local: number[]; skeleton: number[]; weights: Array<Array<[string, number]>> | null } | null => {
+  const { scale, warnings, boneNames, setupWorld, slotBone } = context;
+
+  if (raw.length === vertexCount * 2) {
+    const local = raw.map((value, index) => (index % 2 === 0 ? value * scale : flip(value * scale)));
+
+    return { local, skeleton: local, weights: null };
+  }
+
+  const skeleton: number[] = [];
+  const weights: Array<Array<[string, number]>> = [];
+  const point = new Float64Array(2);
+  let cursor = 0;
+
+  for (let vertex = 0; vertex < vertexCount; vertex++) {
+    const count = raw[cursor++] ?? 0;
+    const influences: Array<[string, number]> = [];
+    let x = 0;
+    let y = 0;
+
+    for (let i = 0; i < count; i++) {
+      const bone = raw[cursor]!;
+      const weight = raw[cursor + 3]!;
+
+      apply(setupWorld, bone * 6, raw[cursor + 1]! * scale, flip(raw[cursor + 2]! * scale), point);
+      x += point[0]! * weight;
+      y += point[1]! * weight;
+      influences.push([boneNames[bone] ?? String(bone), weight]);
+      cursor += 4;
+    }
+
+    skeleton.push(x, y);
+    weights.push(influences);
+  }
+
+  if (cursor !== raw.length) {
+    warnings.push(`slot "${slot}" attachment "${name}": malformed weighted vertices; skipped.`);
+
+    return null;
+  }
+
+  if (!rigidOnly) {
+    return { local: skeleton, skeleton, weights };
+  }
+
+  // A box cannot be weighted natively: keep its setup shape on the slot bone.
+  warnings.push(`slot "${slot}" attachment "${name}": weighted bounding box follows its slot bone only.`);
+
+  const bone = slotBone.get(slot) ?? 0;
+  const a = setupWorld[bone * 6]!;
+  const b = setupWorld[bone * 6 + 1]!;
+  const c = setupWorld[bone * 6 + 2]!;
+  const d = setupWorld[bone * 6 + 3]!;
+  const det = a * d - b * c || 1;
+  const local: number[] = [];
+
+  for (let i = 0; i < skeleton.length; i += 2) {
+    const dx = skeleton[i]! - setupWorld[bone * 6 + 4]!;
+    const dy = skeleton[i + 1]! - setupWorld[bone * 6 + 5]!;
+
+    local.push((d * dx - b * dy) / det, (a * dy - c * dx) / det);
+  }
+
+  return { local, skeleton: local, weights: null };
+};
+
+interface AnimationContext {
+  readonly scale: number;
+  readonly warnings: string[];
+  readonly spineBones: readonly Json[];
+  readonly slots: readonly SlotDefinition[];
+  readonly eventDefaults: Json;
+}
+
+const keysOf = (timeline: unknown): Json[] => list(timeline).filter(isObject);
+
+/** Convert one value channel of a timeline into absolute engine keys. */
+const channel = (keys: readonly Json[], read: (key: Json) => number, index: number, toEngine: (value: number) => number): AnimationKey[] =>
+  keys.map((key, i) => {
+    const next = keys[i + 1];
+    const value = read(key);
+
+    return [num(key.time, 0), toEngine(value), curveOf(key, next, index, value, next === undefined ? value : read(next))];
+  });
+
+const convertAnimation = (name: string, animation: Json, context: AnimationContext): AnimationClipDefinition => {
+  const { scale, warnings, spineBones, slots, eventDefaults } = context;
+  const tracks: Record<string, AnimationKey[]> = {};
+  let end = 0;
+
+  const track = (path: string, keys: AnimationKey[]): void => {
+    if (keys.length > 0) {
+      tracks[path] = keys;
+      end = Math.max(end, keys[keys.length - 1]![0]);
+    }
+  };
+
+  for (const [boneName, timelines] of Object.entries(isObject(animation.bones) ? animation.bones : {})) {
+    const bone = spineBones.find(candidate => candidate.name === boneName) ?? {};
+    const setup = {
+      x: num(bone.x, 0),
+      y: num(bone.y, 0),
+      rotation: num(bone.rotation, 0),
+      scaleX: num(bone.scaleX, 1),
+      scaleY: num(bone.scaleY, 1),
+    };
+    const groups = isObject(timelines) ? timelines : {};
+
+    // Spine bone timelines are relative to the setup pose: rotation and translation add, scale multiplies.
+    const rotate = keysOf(groups.rotate);
+
+    track(
+      `${boneName}/rotation`,
+      channel(
+        rotate,
+        key => num(key.value ?? key.angle, 0),
+        0,
+        value => setup.rotation + value,
+      ),
+    );
+
+    const translate = keysOf(groups.translate);
+
+    track(
+      `${boneName}/x`,
+      channel(
+        translate,
+        key => num(key.x, 0),
+        0,
+        value => (setup.x + value) * scale,
+      ),
+    );
+    track(
+      `${boneName}/y`,
+      channel(
+        translate,
+        key => num(key.y, 0),
+        1,
+        value => flip((setup.y + value) * scale),
+      ),
+    );
+
+    const scaling = keysOf(groups.scale);
+
+    track(
+      `${boneName}/scaleX`,
+      channel(
+        scaling,
+        key => num(key.x, 1),
+        0,
+        value => setup.scaleX * value,
+      ),
+    );
+    track(
+      `${boneName}/scaleY`,
+      channel(
+        scaling,
+        key => num(key.y, 1),
+        1,
+        value => setup.scaleY * value,
+      ),
+    );
+
+    for (const [kind, keys] of [
+      ['translatex', 'x'],
+      ['translatey', 'y'],
+    ] as const) {
+      const single = keysOf(groups[kind]);
+
+      track(
+        `${boneName}/${keys}`,
+        channel(
+          single,
+          key => num(key.value, 0),
+          0,
+          value => (keys === 'x' ? (setup.x + value) * scale : flip((setup.y + value) * scale)),
+        ),
+      );
+    }
+
+    for (const unsupported of Object.keys(groups).filter(
+      kind => !['rotate', 'translate', 'scale', 'translatex', 'translatey'].includes(kind),
+    )) {
+      warnings.push(`animation "${name}" bone "${boneName}": ${unsupported} timelines are not supported.`);
+    }
+  }
+
+  for (const [slotName, timelines] of Object.entries(isObject(animation.slots) ? animation.slots : {})) {
+    const groups = isObject(timelines) ? timelines : {};
+    const attachment = keysOf(groups.attachment);
+
+    if (attachment.length > 0) {
+      track(
+        `${slotName}/attachment`,
+        attachment.map(key => [num(key.time, 0), str(key.name) ?? null]),
+      );
+    }
+
+    const color = keysOf(groups.rgba ?? groups.color);
+
+    if (color.length > 0) {
+      const decoded = color.map(key => ({ key, color: parseColor(str(key.color)) }));
+      const channelKeys = (pick: (rgb: number, alpha: number) => number, index: number): AnimationKey[] =>
+        decoded.map(({ key, color: value }, i) => {
+          const next = decoded[i + 1];
+          const current = pick(value.rgb, value.alpha);
+
+          return [
+            num(key.time, 0),
+            current,
+            curveOf(key, next?.key, index, current, next === undefined ? current : pick(next.color.rgb, next.color.alpha)),
+          ];
+        });
+
+      track(
+        `${slotName}/red`,
+        channelKeys(rgb => (rgb >> 16) & 0xff, 0),
+      );
+      track(
+        `${slotName}/green`,
+        channelKeys(rgb => (rgb >> 8) & 0xff, 1),
+      );
+      track(
+        `${slotName}/blue`,
+        channelKeys(rgb => rgb & 0xff, 2),
+      );
+      track(
+        `${slotName}/alpha`,
+        channelKeys((_rgb, alpha) => alpha, 3),
+      );
+    }
+
+    for (const unsupported of Object.keys(groups).filter(kind => !['attachment', 'rgba', 'color'].includes(kind))) {
+      warnings.push(`animation "${name}" slot "${slotName}": ${unsupported} timelines are not supported.`);
+    }
+  }
+
+  for (const [constraint, keys] of Object.entries(isObject(animation.ik) ? animation.ik : {})) {
+    track(
+      `${constraint}/mix`,
+      channel(
+        keysOf(keys),
+        key => num(key.mix, 1),
+        0,
+        value => value,
+      ),
+    );
+  }
+
+  const drawOrder = keysOf(animation.drawOrder ?? animation.draworder);
+
+  if (drawOrder.length > 0) {
+    const orders = drawOrder.map(key => ({ time: num(key.time, 0), order: resolveDrawOrder(slots, list(key.offsets).filter(isObject)) }));
+
+    for (const [index, slot] of slots.entries()) {
+      track(
+        `${slot.name}/order`,
+        orders.map(({ time, order }) => [time, order[index]!, 'stepped']),
+      );
+    }
+  }
+
+  const events: AnimationEvent[] = keysOf(animation.events).map(key => {
+    const eventName = String(key.name);
+    const defaults = isObject(eventDefaults[eventName]) ? eventDefaults[eventName] : {};
+    const time = num(key.time, 0);
+
+    end = Math.max(end, time);
+
+    return {
+      name: eventName,
+      time,
+      data: {
+        int: num(key.int ?? defaults.int, 0),
+        float: num(key.float ?? defaults.float, 0),
+        string: str(key.string ?? defaults.string) ?? '',
+      },
+    };
+  });
+
+  for (const unsupported of ['deform', 'transform', 'path', 'attachments'].filter(kind => animation[kind] !== undefined)) {
+    warnings.push(`animation "${name}": ${unsupported} timelines are not supported.`);
+  }
+
+  return { duration: end, tracks, events };
+};
+
+/**
+ * Each slot's draw position for one draw-order key. Every listed slot moves
+ * `offset` places from its setup position; the remaining positions are filled
+ * by the other slots in setup order.
+ */
+const resolveDrawOrder = (slots: readonly SlotDefinition[], offsets: readonly Json[]): number[] => {
+  const position = Array.from({ length: slots.length }, () => -1);
+  const taken = new Set<number>();
+
+  for (const offset of offsets) {
+    const index = slots.findIndex(slot => slot.name === offset.slot);
+    const target = index + num(offset.offset, 0);
+
+    if (index !== -1 && target >= 0 && target < slots.length && !taken.has(target)) {
+      position[index] = target;
+      taken.add(target);
+    }
+  }
+
+  let free = 0;
+
+  for (let index = 0; index < slots.length; index++) {
+    if (position[index] !== -1) {
+      continue;
+    }
+
+    while (taken.has(free)) {
+      free++;
+    }
+
+    position[index] = free;
+    taken.add(free);
+  }
+
+  return position;
+};
+
+/** One region of a Spine (libGDX) texture atlas. */
+export interface SpineAtlasRegion {
+  readonly page: string;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** A parsed Spine `.atlas` file: its page image names and regions. */
+export interface SpineAtlas {
+  readonly pages: readonly string[];
+  readonly regions: ReadonlyMap<string, SpineAtlasRegion>;
+}
+
+/**
+ * Parse a Spine (libGDX format) `.atlas` file, the 4.x `bounds` form and the
+ * 3.8 `xy`/`size` form. Rotated and whitespace-stripped regions are rejected,
+ * since the runtime samples regions verbatim; export with rotation and
+ * stripping disabled.
+ *
+ * @throws On rotated or stripped regions and on lines that cannot be read.
+ */
+export const parseSpineAtlas = (text: string): SpineAtlas => {
+  const pages: string[] = [];
+  const regions = new Map<string, SpineAtlasRegion>();
+  let page: string | null = null;
+  let region: { name: string; values: Map<string, string> } | null = null;
+
+  const flush = (): void => {
+    if (region === null || page === null) {
+      return;
+    }
+
+    const values = region.values;
+    const numbers = (key: string): number[] => (values.get(key) ?? '').split(',').map(part => Number(part.trim()));
+    const rotate = values.get('rotate');
+
+    if (rotate !== undefined && rotate !== 'false' && rotate !== '0') {
+      throw new Error(`Spine atlas region "${region.name}" is rotated; export the atlas with rotation disabled.`);
+    }
+
+    const [x, y, width, height] = values.has('bounds') ? numbers('bounds') : [...numbers('xy'), ...numbers('size')];
+    const original = values.has('offsets') ? numbers('offsets').slice(2) : numbers('orig');
+
+    if ([x, y, width, height].some(value => value === undefined || !Number.isFinite(value))) {
+      throw new Error(`Spine atlas region "${region.name}" has no readable bounds.`);
+    }
+
+    if (original.length === 2 && Number.isFinite(original[0]) && (original[0] !== width || original[1] !== height)) {
+      throw new Error(`Spine atlas region "${region.name}" is whitespace-stripped; export the atlas with stripping disabled.`);
+    }
+
+    regions.set(region.name, { page, x: x!, y: y!, width: width!, height: height! });
+    region = null;
+  };
+
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trimEnd();
+
+    if (line.trim() === '') {
+      flush();
+      page = null;
+      continue;
+    }
+
+    const colon = line.indexOf(':');
+
+    if (colon !== -1 && (region !== null || page !== null)) {
+      const key = line.slice(0, colon).trim();
+      const value = line.slice(colon + 1).trim();
+
+      if (region !== null) {
+        region.values.set(key, value);
+      }
+
+      continue;
+    }
+
+    if (page === null) {
+      page = line.trim();
+      pages.push(page);
+    } else {
+      flush();
+      region = { name: line.trim(), values: new Map() };
+    }
+  }
+
+  flush();
+
+  return { pages, regions };
+};
+
+/** Turn a parsed atlas into the `regions` option of {@link SkeletonData}, given a texture per page name. */
+export const spineAtlasRegions = (atlas: SpineAtlas, pages: Readonly<Record<string, Texture>>): Record<string, SkeletonRegion> => {
+  const regions: Record<string, SkeletonRegion> = {};
+
+  for (const [name, region] of atlas.regions) {
+    const texture = pages[region.page];
+
+    if (texture === undefined) {
+      throw new Error(`Spine atlas page "${region.page}" has no texture.`);
+    }
+
+    regions[name] = { texture, frame: new Rectangle(region.x, region.y, region.width, region.height) };
+  }
+
+  return regions;
+};
