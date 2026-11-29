@@ -48,9 +48,11 @@ const computeResponsiveView = (
  * Gives the canvas the whole parent element and derives the logical view from
  * the shape it ends up with.
  *
- * The CSS box is the parent's size, and the backing store is that size times
- * the pixel ratio, so the render resolution follows the display in both
- * directions. The canvas therefore takes the parent's aspect ratio, and the
+ * The CSS box is the parent's size, and the backing store is the size that box
+ * is shown at times the pixel ratio, so the render resolution follows the
+ * display in both directions - including an axis-aligned CSS transform on the
+ * canvas or an ancestor, which would otherwise have the browser resample every
+ * frame. The canvas therefore takes the parent's aspect ratio, and the
  * logical coordinate system adapts to it rather than the canvas being letter-
  * boxed inside it: nothing is stretched, nothing is cropped, and the axis the
  * host has spare simply shows more world.
@@ -88,18 +90,22 @@ export class ResponsiveCanvasSizing extends CanvasSizing {
       );
     }
 
-    this._tracker.start(host, (width, height) => {
-      const view = computeResponsiveView(width, height, context.baseHeight, minAspect);
+    this._tracker.start(
+      host,
+      (width, height, scale) => {
+        const view = computeResponsiveView(width, height, context.baseHeight, minAspect);
 
-      context.apply({
-        cssWidth: width,
-        cssHeight: height,
-        logicalWidth: view.width,
-        logicalHeight: view.height,
-        renderWidth: width,
-        renderHeight: height,
-      });
-    });
+        context.apply({
+          cssWidth: width,
+          cssHeight: height,
+          logicalWidth: view.width,
+          logicalHeight: view.height,
+          renderWidth: width * scale.x,
+          renderHeight: height * scale.y,
+        });
+      },
+      () => context.measureDisplayScale(),
+    );
   }
 
   public override detach(): void {

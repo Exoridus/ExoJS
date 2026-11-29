@@ -9,6 +9,16 @@ export interface CanvasSizingHostMetrics {
 }
 
 /**
+ * How many CSS pixels the canvas covers on screen per CSS pixel of its layout
+ * box, per axis. Above 1 when a CSS transform on the canvas or an ancestor
+ * enlarges it, below 1 when one shrinks it.
+ */
+export interface CanvasSizingDisplayScale {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
  * One complete description of how the canvas is sized, in the three axes the
  * engine keeps apart.
  *
@@ -38,7 +48,8 @@ export interface CanvasSizingMetrics {
  * What a {@link CanvasSizing} is given to work with, and the one channel
  * through which it changes the canvas.
  *
- * A context describes the application as it stood when the policy was attached.
+ * A context describes the application as it stood when the policy was attached,
+ * except for {@link CanvasSizingContext.pixelRatio}, which is always current.
  * The application hands out a fresh one on every attach, so a change it cannot
  * express - a new base resolution, a canvas moved to another parent - reaches a
  * policy by re-attaching it rather than by mutating what it already holds.
@@ -48,7 +59,11 @@ export interface CanvasSizingContext {
   readonly baseWidth: number;
   /** Base (design) resolution the application was configured with. */
   readonly baseHeight: number;
-  /** Device pixels per CSS pixel the backing store is scaled by. */
+  /**
+   * Device pixels per CSS pixel the backing store is scaled by. Current rather
+   * than captured at attach: on the auto default it follows the host. A policy
+   * never applies it itself.
+   */
   readonly pixelRatio: number;
   /** Surface being sized. */
   readonly surface: RenderSurface;
@@ -63,9 +78,29 @@ export interface CanvasSizingContext {
    */
   measureHost(): CanvasSizingHostMetrics | null;
   /**
+   * How much larger or smaller than its CSS layout box the canvas is shown,
+   * for a policy whose render resolution follows the displayed size: multiply
+   * the render resolution by it, and the backing store matches what the screen
+   * shows instead of being resampled by the browser.
+   *
+   * Only axis-aligned scaling is reported. Rotation, skew and perspective, a
+   * transform outside the canvas's own document (a scaled iframe), an explicit
+   * `canvas.pixelRatio` - a fixed density decision - and a surface with no
+   * document element all report `{ x: 1, y: 1 }`. `null` while the canvas is
+   * detached or hidden, when there is no displayed size to measure. Reads
+   * layout, like {@link CanvasSizingContext.measureHost}.
+   */
+  measureDisplayScale(): CanvasSizingDisplayScale | null;
+  /**
    * Commit a new geometry. Resizes the backing store, writes the CSS box where
    * one is requested, moves the application's logical coordinate system and
    * dispatches {@link Application.onResize}.
+   *
+   * A commit made during {@link CanvasSizing.attach} takes effect at once. One
+   * made later, in response to the host, writes the CSS box at once but moves the
+   * backing store and the logical view only after a short quiet period (100 to
+   * 250 ms), so a continuous resize reallocates render resources once at its end
+   * rather than on every frame.
    *
    * A commit whose logical or render size is not positive is ignored, so a
    * policy may forward a zero-sized host measurement unconditionally.

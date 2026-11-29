@@ -480,7 +480,9 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
           this._onGeometryCommit(logicalWidth, logicalHeight);
         },
         onPixelRatioChange: () => {
-          this.resize(this._geometry.baseWidth, this._geometry.baseHeight);
+          // The backing store follows on its own once the change settles; what
+          // mirrors the ratio here has to report the new one straight away.
+          this.options.canvas = { ...this.options.canvas, pixelRatio: this._geometry.pixelRatio };
         },
       },
     });
