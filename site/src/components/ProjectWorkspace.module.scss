@@ -299,8 +299,9 @@
   .header {
     display: grid;
     grid-template-columns: 1fr 1fr auto;
-    gap: var(--s-2);
-    margin-bottom: var(--s-1);
+    gap: var(--s-1);
+    margin-bottom: 0;
+    padding-block: var(--s-1);
   }
 
   .project-title {

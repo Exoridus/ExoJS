@@ -616,6 +616,17 @@
     }
   }
 
+  .root[data-project-workspace='true'][data-active-view='code'] .example-header {
+    gap: var(--s-1);
+    padding-block: var(--s-1);
+    margin-bottom: var(--s-1);
+
+    .view-tabs button,
+    .preview-options summary {
+      min-height: 44px;
+    }
+  }
+
   .code-link {
     display: none;
   }

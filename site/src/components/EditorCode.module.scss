@@ -263,6 +263,32 @@
 }
 
 @media (width <= 760px) {
+  .project-file-toolbar .project-file-actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    padding: var(--s-1);
+
+    &:has(> :nth-child(4)) {
+      grid-template-columns: minmax(44px, 0.9fr) minmax(44px, 1.2fr) minmax(44px, 0.8fr) minmax(44px, 1.1fr);
+    }
+
+    > * {
+      min-width: 0;
+    }
+
+    button {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 44px;
+      min-height: 44px;
+      padding: var(--s-1);
+      font-size: var(--text-xs);
+      line-height: 1.4;
+      overflow-wrap: normal;
+    }
+  }
+
   .action-button[data-action='copy'] {
     display: none;
   }

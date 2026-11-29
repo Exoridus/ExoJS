@@ -30,18 +30,26 @@ export const ProjectWorkspace = (props: ProjectWorkspaceProps): JSX.Element => {
   );
   const [retry, setRetry] = useState(0);
   const example = props.activeExample;
-  const identity = props.projectId ?? `${props.selectedVersionId}/${example?.path ?? ''}`;
+  const sourcePath = example?.language === 'typescript' ? example.path.replace(/\.js$/, '.ts') : example?.path;
+  const identity = props.projectId ? `project:${props.projectId}` : `example:${props.selectedVersionId}/${sourcePath ?? ''}`;
+  const acquisitionRef = useRef({ example, projectId: props.projectId, versionId: props.selectedVersionId });
+  // Catalog refreshes replace metadata objects without changing the source.
+  // Keep the latest committed metadata for a real selection change or Retry.
+  useEffect(() => {
+    acquisitionRef.current = { example, projectId: props.projectId, versionId: props.selectedVersionId };
+  }, [example, props.projectId, props.selectedVersionId]);
   useEffect(() => {
     let cancelled = false;
+    const { example: selectedExample, projectId, versionId } = acquisitionRef.current;
 
-    if (!props.projectId && !example) {
+    if (!projectId && !selectedExample) {
       return;
     }
 
     void (
-      props.projectId
-        ? Promise.resolve(getRetainedProject(props.projectId) ?? playgroundProjects.load(props.projectId))
-        : loadExampleProject(example!, props.selectedVersionId)
+      projectId
+        ? Promise.resolve(getRetainedProject(projectId) ?? playgroundProjects.load(projectId))
+        : loadExampleProject(selectedExample!, versionId)
     )
       .then(project => {
         if (!cancelled) {
@@ -66,7 +74,7 @@ export const ProjectWorkspace = (props: ProjectWorkspaceProps): JSX.Element => {
     return () => {
       cancelled = true;
     };
-  }, [identity, retry, example, props.projectId, props.selectedVersionId]);
+  }, [identity, retry]);
 
   const initial = result?.identity === identity && result.retry === retry ? result.project : null;
   const failure = result?.identity === identity && result.retry === retry ? result.error : null;

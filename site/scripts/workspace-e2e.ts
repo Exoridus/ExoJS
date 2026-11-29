@@ -167,7 +167,7 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     await run(page);
     passed('Syntax errors navigate to the correct file and line and retain the last valid preview');
 
-    const media = resolve(import.meta.dirname, '../public/vendor/exojs-demo-assets/media/images/space-ship-blue.png');
+    const media = resolve(import.meta.dirname, '../dist/vendor/exojs-demo-assets/media/images/space-ship-blue.png');
     const chooser = page.waitForEvent('filechooser');
     await explorer.getByRole('button', { name: 'Import', exact: true }).click();
     await (await chooser).setFiles(media);

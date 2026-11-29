@@ -1215,11 +1215,19 @@ const assetChecks = async (browser: Browser, origin: string, base: string): Prom
         url => new URL(url).pathname.endsWith('/en/playground/'),
         'navigation away from the tool',
       );
+      await page.locator('[data-playground-gallery]').waitFor();
+      const example = page.locator('[data-gallery-example="physics/sprite-follows-body.js"] a');
+      await example.waitFor({ state: 'visible' });
+      assert((await page.locator('iframe').count()) === 0, 'The gallery does not keep the retired tool preview');
       release();
       await page.waitForTimeout(2000);
       assert(session.pageErrors.length === errorsBefore, `errors: ${session.pageErrors.slice(errorsBefore).join(' | ')}`);
+      await example.click();
       const nextFrame = await previewFrame(page);
+      await nextFrame.locator('canvas').waitFor({ state: 'visible' });
+      await nextFrame.waitForFunction("['active', 'fallback'].includes(window.__EXAMPLE_RENDERER_STATUS__?.phase)");
       assert(!(await nextFrame.locator('body').getAttribute('data-preview-blanked')), 'an uncaught error blanked the new preview');
+      assert(session.pageErrors.length === errorsBefore, `errors: ${session.pageErrors.slice(errorsBefore).join(' | ')}`);
     } finally {
       release();
       await page.unroute('**/video/high-fps.webm*');
@@ -1889,9 +1897,23 @@ const clickNativeControl = async (frame: Frame, label: string, kind: string): Pr
     return {x:(bounds.x+bounds.width/2)/app.width,y:(bounds.y+bounds.height/2)/app.height};
   })()`);
   const canvas = (await frame.locator('canvas').first().boundingBox())!;
-  await frame.page().mouse.click(canvas.x + hit.x * canvas.width, canvas.y + hit.y * canvas.height);
+  const mouse = frame.page().mouse;
+  await mouse.move(canvas.x + hit.x * canvas.width, canvas.y + hit.y * canvas.height);
+  await mouse.down();
+
+  try {
+    // Let the engine handle the press before delivering its release. Sliders
+    // subscribe to the global release signal while handling pointer-down.
+    await frame.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+    await frame.waitForFunction(`globalThis.__acceptanceApp.interaction.focused === globalThis.__clickedNativeControl &&
+      (globalThis.__clickedNativeControl.constructor.name !== 'Slider' || globalThis.__clickedNativeControl.dragging)`);
+  } finally {
+    await mouse.up();
+  }
+
   await frame.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
   await frame.waitForFunction('globalThis.__acceptanceApp.interaction.focused === globalThis.__clickedNativeControl');
+  await frame.waitForFunction('globalThis.__clickedNativeControl.dragging !== true');
 };
 
 const workerChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
@@ -2638,6 +2660,9 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
     await context.addInitScript(`(() => {
       Object.defineProperty(Navigator.prototype, 'gpu', { configurable: true, value: undefined });
       localStorage.setItem('exo-playground-layout', 'split');
+      window.addEventListener('exo-preview-complete', () => {
+        document.documentElement.dataset.recoveryModuleComplete = 'true';
+      });
     })()`);
     const page = await context.newPage();
     watchPage(page);
@@ -2646,6 +2671,12 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
       await page.goto(`${origin}${base}/en/playground/?example=getting-started/hello-world`, { waitUntil: 'domcontentloaded' });
       const frame = await previewFrame(page);
       await frame.waitForFunction('window.__EXAMPLE_RENDERER_STATUS__?.actual === "webgl2"');
+      await frame.waitForFunction('document.documentElement.dataset.recoveryModuleComplete === "true"');
+      const initialRunStatus = await waitFor(
+        () => page.locator('[data-run-status]').getAttribute('data-run-status'),
+        status => status === 'idle' || status === 'updated',
+        'the completed initial Run outcome',
+      );
       const generation = frame.url();
 
       for (const runtimeError of [false, true]) {
@@ -2697,7 +2728,7 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
         assert(runtimeError || result.connected, 'renderer recovery detached the live canvas');
         await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
         assert(
-          (await page.locator('[data-run-status]').getAttribute('data-run-status')) === (runtimeError ? 'error' : 'idle'),
+          (await page.locator('[data-run-status]').getAttribute('data-run-status')) === (runtimeError ? 'error' : initialRunStatus),
           runtimeError ? 'renderer recovery cleared a real execution error' : 'renderer recovery left a false Run failure',
         );
       }
@@ -3093,7 +3124,9 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
       await page.route('https://registry.npmjs.org/**', route => route.fulfill({ status: 500, body: 'Controlled registry failure' }));
 
       try {
-        await page.goto(`${origin}${base}/${fixture.locale}/playground/`, { waitUntil: 'domcontentloaded' });
+        await page.goto(`${origin}${base}/${fixture.locale}/playground/?example=physics/sprite-follows-body`, {
+          waitUntil: 'domcontentloaded',
+        });
         const frame = await previewFrame(page);
         await frame.locator('canvas').waitFor({ state: 'visible' });
         const generation = frame.url();

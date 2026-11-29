@@ -201,7 +201,7 @@ describe('source and execution feedback', () => {
     expect(feedback('idle', null, { phase: 'active', actual: 'webgl2' })).toEqual({ status: 'idle', message: 'Ready to play' });
     expect(feedback('error', null, { phase: 'active', actual: 'webgl2' })).toEqual({
       status: 'error',
-      message: 'Run failed. Check the editor and Output.',
+      message: 'Run failed. Check Problems and Console.',
     });
     expect(feedback('compiling', null)).toEqual({ status: 'compiling', message: 'Compiling changes…' });
   });
