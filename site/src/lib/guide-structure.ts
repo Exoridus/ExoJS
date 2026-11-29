@@ -530,7 +530,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
           'tweens-animation/tween-basics',
           'tweens-animation/tween-chains',
         ],
-        apiLinks: ['tween', 'tween-system', 'animated-sprite'],
+        apiLinks: ['tween', 'tween-system', 'animated-sprite', 'animation-controller', 'animation-clip', 'animation-playback'],
       },
       {
         path: 'effects/filters',
