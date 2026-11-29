@@ -177,7 +177,13 @@ export type {
   SerializeOptions,
 } from '#core/serialization/types';
 export { SERIALIZATION_VERSION, type SerializedComponent } from '#core/serialization/types';
-export { CanvasSizing, type CanvasSizingContext, type CanvasSizingHostMetrics, type CanvasSizingMetrics } from '#core/sizing/CanvasSizing';
+export {
+  CanvasSizing,
+  type CanvasSizingContext,
+  type CanvasSizingDisplayScale,
+  type CanvasSizingHostMetrics,
+  type CanvasSizingMetrics,
+} from '#core/sizing/CanvasSizing';
 export { CappedResolutionCanvasSizing } from '#core/sizing/CappedResolutionCanvasSizing';
 export { FixedResolutionCanvasSizing } from '#core/sizing/FixedResolutionCanvasSizing';
 export { ManualCanvasSizing } from '#core/sizing/ManualCanvasSizing';
