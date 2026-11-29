@@ -1,5 +1,5 @@
 // #region guide:health-hud
-import { Application, Button, Color, Label, Observable, ProgressBar, Scene } from '@codexo/exojs';
+import { Application, bindProperty, Button, Color, Label, live, Observable, ProgressBar, Scene } from '@codexo/exojs';
 
 class HealthHudScene extends Scene {
   private readonly health = new Observable(100);
@@ -14,15 +14,12 @@ class HealthHudScene extends Scene {
     hit.anchorIn(this.ui, 'top-left', 24, 108);
     this.ui.addChild(label, bar, hit);
 
-    const drawHealth = (health: number): void => {
-      label.text = `Health: ${health} / 100`;
-      bar.value = health / 100;
-    };
-
-    // subscribe reports changes; seed the initial display explicitly.
-    drawHealth(this.health.value);
-    const unsubscribe = this.health.subscribe(drawHealth);
-    this.track({ destroy: unsubscribe });
+    bindProperty(label, 'text', live`Health: ${this.health} / 100`);
+    bindProperty(
+      bar,
+      'value',
+      this.health.map(hp => hp / 100),
+    );
     this.track(this.health);
 
     hit.onClick.add(() => {

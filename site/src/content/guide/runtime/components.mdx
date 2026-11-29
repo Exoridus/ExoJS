@@ -58,6 +58,8 @@ A plain component is never called per frame. Behaviour that must run every frame
 
 The type parameter is the node type the component needs: `BehaviorComponent<Sprite>` gives `this.node` the type `Sprite`, and attaching it to a node that is not a sprite is a compile error.
 
+In native JSX, pass an instance in `components={[spin]}`. A reusable list for a sprite can be typed `ComponentFor<Sprite>[]`. Keep the concrete component reference for imperative calls to `sprite.addComponent(spin)`. JSX attaches the list in order after the children and before the `ref`. If the `ref` throws, JSX detaches components from the list and leaves them available for reuse. See [JSX construction](/ExoJS/en/guide/runtime/jsx-construction/#components).
+
 The scene calls behaviours inside its own frame phases, between the scene's hook and its systems:
 
 ```text

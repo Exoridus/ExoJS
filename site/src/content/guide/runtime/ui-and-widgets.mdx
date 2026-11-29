@@ -60,6 +60,8 @@ The API reference owns each widget's exact options, defaults, and events. The no
 
 `ProgressBar.value` represents normalized progress. Feed it actual health or loading state. A decorative timer that fills a bar is not evidence that an asset batch succeeded; [Loading and resources](/ExoJS/en/guide/assets/loading-and-resources/) explains settled, ready, and failed loads.
 
+For a live health display, `bindProperty(bar, 'value', health.map(hp => hp / 100))` sets the initial fill and follows later damage. The widget releases its binding when destroyed. Keep the input direction explicit: the button changes health, and the bar displays the result. The [health HUD](/ExoJS/en/guide/runtime/observable-values/#connect-health-to-a-hud) includes both widgets and the scene setup.
+
 <ExamplePreview chapter="ui" slug="hud-and-widgets" />
 
 ## Focus and modal interaction

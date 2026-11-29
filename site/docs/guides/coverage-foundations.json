@@ -130,9 +130,18 @@
       "page": "site/src/content/guide/runtime/components.mdx",
       "slug": "runtime/components",
       "status": "improved",
-      "reason": "Teach filtered and changed queries, explicit change reporting and system context with a runnable scene.",
-      "evidence": ["src/core/ComponentQuery.ts", "src/core/System.ts", "examples/guides/components/components.ts"],
-      "milestone": "foundations"
+      "reason": "Teach filtered and changed queries, explicit change reporting, system context and component host typing for imperative and JSX attachment. Explain who owns attached components on success and rollback.",
+      "evidence": [
+        "src/core/ComponentQuery.ts",
+        "src/core/System.ts",
+        "examples/guides/components/components.ts",
+        "src/core/Component.ts",
+        "src/jsx/types.ts",
+        "test/jsx/jsx-components.test.tsx",
+        "test/type-tests/jsx-components.type-test.tsx"
+      ],
+      "milestone": "foundations",
+      "reviewedSource": "79769b991e243e465da51b0bfb0b3b36ac896aa0"
     },
     {
       "page": "site/src/content/guide/runtime/coordinates-and-views.mdx",
@@ -152,17 +161,37 @@
       "page": "site/src/content/guide/runtime/jsx-construction.mdx",
       "slug": "runtime/jsx-construction",
       "status": "improved",
-      "reason": "Distinguish native JSX, React and shipped compiler/runtime versions; retain current ref composition.",
-      "evidence": ["src/jsx/index.ts", "packages/create-exo-app/templates/minimal/tsconfig.json"],
-      "milestone": "foundations"
+      "reason": "Distinguish native JSX, React and compiler versions. Show observable props, constructor-time values, node-owned teardown, rollback and host-typed component lists with a ref for instance-dependent setup.",
+      "evidence": [
+        "src/jsx/index.ts",
+        "packages/create-exo-app/templates/minimal/tsconfig.json",
+        "src/jsx/jsx.ts",
+        "src/jsx/types.ts",
+        "test/jsx/jsx-bindings.test.tsx",
+        "test/jsx/jsx-components.test.tsx",
+        "examples/guides/jsx/counter.tsx",
+        "examples/guides/jsx/reusable-widgets.tsx"
+      ],
+      "milestone": "foundations",
+      "reviewedSource": "79769b991e243e465da51b0bfb0b3b36ac896aa0"
     },
     {
       "page": "site/src/content/guide/runtime/observable-values.mdx",
       "slug": "runtime/observable-values",
       "status": "improved",
-      "reason": "Add a runnable health HUD, initial snapshot handling and explicit subscription ownership.",
-      "evidence": ["src/core/Observable.ts", "examples/guides/observable-values/health-hud.ts"],
-      "milestone": "foundations"
+      "reason": "Bind a runnable health HUD to formatted text and normalized progress. Verify the initial write, batched updates, explicit subscriptions for side effects, and removal of node bindings at destruction.",
+      "evidence": [
+        "src/core/Observable.ts",
+        "examples/guides/observable-values/health-hud.ts",
+        "src/core/bindProperty.ts",
+        "src/core/nodeTeardown.ts",
+        "test/core/bind-property.test.ts",
+        "examples/ui/observable-counter.ts",
+        "examples/ui/player-stats.ts",
+        "examples/ui/debug-inspector.ts"
+      ],
+      "milestone": "foundations",
+      "reviewedSource": "79769b991e243e465da51b0bfb0b3b36ac896aa0"
     },
     {
       "page": "site/src/content/guide/runtime/scene-graph.mdx",
@@ -192,9 +221,15 @@
       "page": "site/src/content/guide/runtime/ui-and-widgets.mdx",
       "slug": "runtime/ui-and-widgets",
       "status": "improved",
-      "reason": "Correct UI root terminology and preserve practical controls, layout, focus and overlay guidance.",
-      "evidence": ["examples/guides/ui-and-widgets/widgets.ts", "src/core/scene/Scene.ts"],
-      "milestone": "foundations"
+      "reason": "Correct UI root terminology and preserve practical controls, layout, focus and overlay guidance. Connect one-way progress binding and input events to the runnable health HUD.",
+      "evidence": [
+        "examples/guides/ui-and-widgets/widgets.ts",
+        "src/core/scene/Scene.ts",
+        "src/core/bindProperty.ts",
+        "examples/guides/observable-values/health-hud.ts"
+      ],
+      "milestone": "foundations",
+      "reviewedSource": "79769b991e243e465da51b0bfb0b3b36ac896aa0"
     },
     {
       "page": "site/src/content/guide/runtime/writing-your-own-transition.mdx",
@@ -205,5 +240,5 @@
       "milestone": "foundations"
     }
   ],
-  "reconciledSource": "6d427cf1f0eb707635071659838aa533cbf37e01"
+  "reconciledSource": "79769b991e243e465da51b0bfb0b3b36ac896aa0"
 }
