@@ -61,6 +61,30 @@ describe('native Tween completion', () => {
     expect(retry.outcome?.status).toBe('completed');
   });
 
+  it('does not stop a replacement started from the target destroyed getter', () => {
+    let next: ReturnType<Tween['start']> | undefined;
+    const target = {
+      x: 0,
+      get destroyed(): boolean {
+        if (next !== undefined) {
+          return false;
+        }
+
+        next = tween.start();
+
+        return true;
+      },
+    };
+    const tween = new Tween(target).to({ x: 10 }, 1);
+    const first = tween.start();
+
+    tween.update(0.5);
+    expect(first.outcome?.status).toBe('cancelled');
+    expect(next?.outcome).toBeUndefined();
+    tween.update(1);
+    expect(next?.outcome?.status).toBe('completed');
+  });
+
   it('completes a zero-duration run on its first update and cancels on system destruction', () => {
     const system = new TweenSystem();
     const target = { x: 0 };
@@ -77,9 +101,54 @@ describe('native Tween completion', () => {
     expect(second.outcome?.status).toBe('cancelled');
     expect(tween.start().outcome?.status).toBe('cancelled');
   });
+
+  it('cancels a run started by a ticker while its system is shutting down', () => {
+    const system = new TweenSystem();
+    const tween = system.create({ x: 0 }).to({ x: 10 }, 1);
+    let replacement: ReturnType<typeof tween.start> | undefined;
+    system.addTicker({
+      update() {},
+      stop() {
+        replacement = tween.start();
+      },
+    });
+
+    system.destroy();
+    expect(replacement?.outcome?.status).toBe('cancelled');
+    expect(tween.state).toBe(TweenState.Stopped);
+  });
 });
 
 describe('Sequencer native completion waits', () => {
+  it('releases owned work if reading its outcome throws', () => {
+    const sequencer = new Sequencer();
+    const error = new Error('outcome failed');
+    let stopped = false;
+    const work = {
+      get outcome(): undefined {
+        throw error;
+      },
+      cancel() {
+        stopped = true;
+      },
+    };
+    const observer = sequencer.play(function* (context) {
+      try {
+        yield* context.waitFor(work, { cancelOnExit: true });
+      } catch (caught) {
+        return caught;
+      }
+
+      return;
+    });
+
+    sequencer.update(seconds(0.1));
+    expect(stopped).toBe(false);
+    sequencer.update(seconds(0.1));
+    expect(stopped).toBe(true);
+    expect(observer.result).toBe(error);
+  });
+
   it('keeps observed work running and cancels owned work when waiting ends', () => {
     const sequencer = new Sequencer();
     const observed = new Tween({ x: 0 }).to({ x: 10 }, 1);
