@@ -110,6 +110,11 @@ export default defineConfig({
         },
         output: {
           manualChunks(id) {
+            // Shared preload calls must not pull the editor into unrelated pages.
+            if (id === '\0vite/preload-helper.js') {
+              return 'shared-runtime';
+            }
+
             // Monaco editor core - isolated so its hash is stable across
             // app-code changes and workers/language-packs are kept separate
             // by Monaco's own internal dynamic imports.

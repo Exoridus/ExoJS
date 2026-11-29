@@ -39,10 +39,15 @@ export const runGalleryChecks = async (browser: Browser, baseUrl: string, screen
   page.setDefaultTimeout(20_000);
   const errors: string[] = [];
   const movieRequests: string[] = [];
+  const monacoRequests: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => {
     if (/\/playground-media\/.+\.(?:webm|mp4)(?:[?#]|$)/.test(request.url())) {
       movieRequests.push(request.url());
+    }
+
+    if (/\/vendor-monaco(?:\.[^/]+)?\.js$/.test(new URL(request.url()).pathname)) {
+      monacoRequests.push(request.url());
     }
   });
 
@@ -73,13 +78,14 @@ export const runGalleryChecks = async (browser: Browser, baseUrl: string, screen
     assert.equal(await page.locator('iframe, canvas').count(), 0, 'Cards must not create live engine surfaces.');
     assert.equal(await page.locator('[data-gallery-example] video').count(), 0, 'Motion must wait for hover or focus.');
     assert.equal(movieRequests.length, 0, 'The initial gallery must not request video files.');
+    assert.deepEqual(monacoRequests, [], 'The gallery must defer the Monaco runtime until an editor opens.');
     assert.ok(report.graphicsContexts < report.initialCards, 'The gallery must not allocate one graphics context per card.');
     assert.ok(
       await page
         .locator('[data-gallery-example] img')
         .evaluateAll(images => images.every(image => image.getAttribute('loading') === 'lazy')),
     );
-    report.checks.push('Bounded initial cards, lazy images, no live card surfaces or eager movie downloads');
+    report.checks.push('Bounded initial cards, lazy images, no live card surfaces, eager movies or Monaco runtime');
 
     await page.getByRole('button', { name: 'All examples', exact: true }).click();
     await page.getByRole('button', { name: /Show more examples/ }).click();
@@ -215,8 +221,19 @@ export const runGalleryChecks = async (browser: Browser, baseUrl: string, screen
     await search.fill(example.title);
     const href = await movieCard.locator('a').getAttribute('href');
     assert.ok(href?.endsWith(`#/current/${movie.examplePath.replace(/\.js$/, '')}`));
+    assert.deepEqual(monacoRequests, [], 'Gallery interactions must keep the Monaco runtime deferred until the workspace opens.');
     await movieCard.locator('a').click();
     await page.locator('iframe[src*="preview.html"]').first().waitFor({ state: 'visible', timeout: 60_000 });
+    await page.waitForFunction(
+      () => {
+        const editor = (window as Window & { monaco?: { editor: { getEditors(): Array<{ getModel(): unknown }> } } }).monaco?.editor;
+
+        return editor?.getEditors().some(instance => instance.getModel());
+      },
+      null,
+      { timeout: 60_000 },
+    );
+    assert.ok(monacoRequests.length > 0, 'Opening the workspace must load the deferred Monaco runtime.');
     await page.goBack();
     await page.locator('[data-playground-gallery]').waitFor();
     await page.getByRole('button', { name: 'Recently opened', exact: true }).click();
