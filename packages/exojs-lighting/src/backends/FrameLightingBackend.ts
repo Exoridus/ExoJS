@@ -1601,7 +1601,14 @@ ${sunQuadWgsl}`,
     // Ahead of the guard below, and off the frame rather than off the logical
     // size: what a filter reads has to match the frame texel for texel, and the
     // density it is rasterized at is the application's to decide.
-    this._shaded?.setSize(this._app.frameTexture.width, this._app.frameTexture.height);
+    if (this._shaded !== null) {
+      this._shaded.setSize(this._app.frameTexture.width, this._app.frameTexture.height);
+      // The logical extent, like the frame's own view: the post chain reads the
+      // density it runs at from it. The composite draws through the screen view
+      // and never uses this one.
+      this._shaded.view.resize(logicalWidth, logicalHeight).setCenter(logicalWidth / 2, logicalHeight / 2);
+    }
+
     // The light shader reads the normals at its own fragment position, so the
     // two targets must agree texel for texel. Held at one texel while nothing
     // describes a surface, which is what keeps the attachment free for a scene

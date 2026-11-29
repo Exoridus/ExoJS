@@ -31,7 +31,8 @@ export interface FilterPassOptions extends RenderPassOptions {
    * texel width over the width of its view. That is `1` for a texture whose
    * view matches its size, and the frame's own density for
    * {@link Application.frameTexture}, which follows the backing store through
-   * every resize.
+   * every resize. A source drawn through a zoomed or custom view states no
+   * density that way; pass the resolution for it explicitly.
    */
   readonly resolution?: number;
 }
