@@ -9,6 +9,7 @@ import codecovAstroPlugin from '@codecov/astro-plugin';
 import { defineConfig } from 'astro/config';
 
 import { isGeneratedAstroDirective } from './scripts/astro-warning-policy';
+import { getGalleryRuntimeFingerprint } from './scripts/gallery-runtime-fingerprint';
 import { installSiteBaseLinks } from './scripts/site-base-links';
 import { resolveSiteBuild, writeProvisionalSiteBuild } from './scripts/write-site-build';
 import { SHIKI_THEMES } from './src/lib/shiki-theme';
@@ -73,6 +74,7 @@ export default defineConfig({
   vite: {
     define: {
       __EXOJS_SITE_BUILD__: JSON.stringify(siteBuild),
+      __EXOJS_GALLERY_FINGERPRINT__: JSON.stringify(getGalleryRuntimeFingerprint()),
     },
     resolve: {
       alias: {
