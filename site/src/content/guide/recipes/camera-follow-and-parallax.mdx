@@ -13,7 +13,7 @@ Parallax means layers at different depths move at different rates relative to th
 
 ## Camera follow
 
-A `View` controls what portion of the world is visible. Use `view.follow(node)` for immediate tracking of a SceneNode's transformed local origin, including its full parent chain. A node's anchor can make that origin different from its position pivot; an origin-free parent Container is useful when that parent is the intended target. For explicit axis constraints or smoothing, compute that same world point in `update` before `draw`:
+A `View` controls what portion of the world is visible. Use `view.follow(node)` for immediate tracking of a SceneNode's transformed local origin, including its full parent chain. A node's anchor can make that origin different from its position pivot; an origin-free parent Container is useful when that parent is the intended target. The first example renders the world through the same view that follows the player:
 
 <Callout type="hint" title="Lerp the camera centre for a smooth follow">
 Snapping `view.setCenter` onto the player every frame feels rigid. Use `weight = 1 - Math.exp(-response * delta)` and `cur += (target - cur) * weight`. This exponential response remains bounded for long frames; the response is measured per second.
@@ -26,7 +26,7 @@ Snapping `view.setCenter` onto the player every frame feels rigid. Use `weight =
   title="examples/guides/camera-follow-and-parallax/camera.ts"
 />
 
-For smooth following, lerp the camera center instead of snapping:
+For a time-based follow, leave automatic following disabled and interpolate the center in `update`. If a view already follows the player, call `clearFollow()` before taking control of its center for a pan or cutscene:
 
 <SourceSnippet
   source="examples/guides/camera-follow-and-parallax/camera.ts"
@@ -83,7 +83,7 @@ For side-scrolling games, offset background layers relative to the camera positi
   title="examples/guides/camera-follow-and-parallax/parallax.ts"
 />
 
-Define `factor` as the fraction of camera travel visible on screen. With a shared unrotated, fixed-zoom View, set each layer to `base + (1 - factor) * travel`, where `travel = camera.center.x - initialCenterX`. The View subtracts the camera travel, leaving a screen displacement of `-factor * travel`. Factor 1 leaves an object fixed in the world; factor 0 cancels scrolling so it remains fixed on screen. Use `scene.ui` for a real screen-space HUD.
+Define `factor` as the fraction of camera travel visible on screen. With a shared unrotated, fixed-zoom View, set each layer to `base + (1 - factor) * travel`, where `travel = camera.center.x - initialCenterX`. The View subtracts the camera travel, leaving a screen displacement of `-factor * travel`. For 100 units of camera travel, a layer at factor 0.3 moves 30 units left on screen while a foreground object at factor 1 moves 100. Try swapping the sky and hills factors in the program below and watch their apparent depths reverse. Factor 1 leaves an object fixed in the world; factor 0 cancels scrolling so it remains fixed on screen. Use `scene.ui` for a real screen-space HUD.
 
 ## Complete scrolling scene and picking
 

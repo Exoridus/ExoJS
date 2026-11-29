@@ -1,72 +1,67 @@
-import { Application, BlurFilter, Color, Keyboard, Label, Panel, Scene, SceneAvailability, type Seconds, Sprite } from '@codexo/exojs';
-
 // #region guide:pause-scene
+import {
+  Application,
+  BlurFilter,
+  Color,
+  Graphics,
+  Keyboard,
+  Label,
+  Panel,
+  Scene,
+  SceneAvailability,
+  type Seconds,
+  type Tween,
+} from '@codexo/exojs';
+
 class GameScene extends Scene {
-  private player!: Sprite;
+  private readonly player = new Graphics();
   private blur!: BlurFilter;
+  private blurIn!: Tween<BlurFilter>;
   private pausePanel!: Panel;
-  private pauseLabel!: Label;
 
   override init(): void {
-    // Background - the engine clears to this before every `draw`.
-    this.app.clearColor.set(20, 24, 34);
-
-    this.player = new Sprite(this.loader.get('image/hero.png'));
-    this.addChild(this.player);
-    // ... game setup ...
+    this.player.fillColor = new Color(90, 175, 240);
+    this.player.drawRectangle(-180, -15, 360, 30).setPosition(this.app.width / 2, this.app.height / 2);
+    this.root.addChild(this.player);
 
     this.blur = this.track(new BlurFilter({ strength: 0 }));
-
-    // Pause overlay on the UI layer, hidden until paused.
-    this.pausePanel = new Panel({ width: 420, height: 140, cornerRadius: 18, color: new Color(0, 0, 0, 0.6) });
+    this.blurIn = this.tweens.create(this.blur, { when: SceneAvailability.Paused }).to({ strength: 3 }, 0.35);
+    this.pausePanel = new Panel({ width: 260, height: 90, cornerRadius: 12, color: new Color(0, 0, 0, 0.7) });
     this.pausePanel.anchorIn(this.ui, 'center');
+    const label = new Label('PAUSED', { fontSize: 36 });
+
+    label.setPosition((this.pausePanel.uiWidth - label.uiWidth) / 2, (this.pausePanel.uiHeight - label.uiHeight) / 2);
+    this.pausePanel.addChild(label);
     this.pausePanel.visible = false;
     this.ui.addChild(this.pausePanel);
-
-    this.pauseLabel = new Label('PAUSED', { fontSize: 56, fontWeight: 'bold' });
-    this.pauseLabel.anchorIn(this.ui, 'center');
-    this.pauseLabel.visible = false;
-    this.ui.addChild(this.pauseLabel);
-
-    // `SceneAvailability.Always` keeps this binding live in both Active and Paused -
-    // otherwise a 'active'-only binding (the default) would stop firing
-    // the moment the scene pauses, and Escape could never resume it.
-    this.inputs.onTrigger(Keyboard.Escape, () => this.togglePause(), { when: SceneAvailability.Always });
+    this.inputs.onStart(Keyboard.Escape, () => this.togglePause(), { when: SceneAvailability.Always });
   }
 
-  override update(_delta: Seconds): void {
-    // Not called while paused - the director skips update() + systems.
-    // ... normal game logic ...
-  }
-
-  override destroy(): void {
-    this.root.clearFilters();
-    super.destroy();
+  override update(delta: Seconds): void {
+    this.player.rotate(90 * delta);
   }
 
   private togglePause(): void {
-    const pausing = !this.paused;
-
-    if (pausing) {
-      this.app.scenes.pause();
-    } else {
+    if (this.paused) {
       this.app.scenes.resume();
-    }
-
-    this.pausePanel.visible = pausing;
-    this.pauseLabel.visible = pausing;
-
-    if (pausing) {
+      this.blurIn.stop();
+      this.root.clearFilters();
+      this.pausePanel.visible = false;
+    } else {
+      this.app.scenes.pause();
       this.blur.strength = 0;
       this.root.filters = [this.blur];
-      this.app.tweens.create(this.blur).to({ strength: 3 }, 0.35).start();
-    } else {
-      this.root.clearFilters();
+      this.blurIn.start();
+      this.pausePanel.visible = true;
     }
   }
 }
 
-const app = new Application({ scenes: { GameScene } /* , ...other options */ });
+const app = new Application({
+  scenes: { GameScene },
+  canvas: { width: 800, height: 450, mount: document.body, tabIndex: 0 },
+  clearColor: new Color(20, 24, 34),
+});
 
 await app.start(GameScene);
 // #endregion guide:pause-scene

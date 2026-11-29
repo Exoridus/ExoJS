@@ -32,6 +32,8 @@ Edges are **directed**: falling off a platform is not the same move as jumping o
   title="examples/guides/pathfinding/waypoint-graph.ts"
 />
 
+Start the walk to the gap. When the actor reaches it, call `beginNextEdge()` again to launch. Calling it in a loop would issue the launch while the actor was still on the starting ledge. If the revision changes between arrivals, plan again from the current node. The game decides when a landing counts as complete.
+
 `WaypointGraph<Move>` carries the payload type through to `result.edges[i].data`, so the controller reads a typed value rather than casting one.
 
 <Callout type="info" title="Authoring the graph">

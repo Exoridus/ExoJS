@@ -1,52 +1,33 @@
 import { type Gamepad, GamepadAxis, GamepadButton, Scene } from '@codexo/exojs';
 
-interface Camera {
-  rotate(radians: number): void;
-}
+// #region guide:capability-probe
+const controlsFor = (pad: Gamepad): string[] => {
+  const controls: string[] = [];
 
-interface Player {
-  dash(): void;
-}
-
-class ProbeScene extends Scene {
-  private camera!: Camera;
-  private player!: Player;
-
-  // #region guide:capability-probe
-  override init(): void {
-    const pad = this.app.input.getGamepad(0);
-
-    if (pad.hasChannel(GamepadAxis.RightStickX)) {
-      pad.onActive(GamepadAxis.RightStickX, value => {
-        this.camera.rotate(value * 2);
-      });
-    }
-
-    if (pad.hasChannel(GamepadButton.Paddle1)) {
-      pad.onActive(GamepadButton.Paddle1, () => {
-        this.player.dash();
-      });
-    }
+  if (pad.hasChannel(GamepadAxis.RightStickX)) {
+    controls.push('Aim with the right stick');
   }
-  // #endregion guide:capability-probe
-}
+
+  if (pad.hasChannel(GamepadButton.Paddle1)) {
+    controls.push('Dash with paddle 1');
+  }
+
+  return controls;
+};
+// #endregion guide:capability-probe
 
 class VibrationScene extends Scene {
   // #region guide:vibration
-  override init(): void {
-    const pad = this.app.input.getGamepad(0);
+  private onImpact(): void {
+    const pad = this.inputs.getGamepad(0);
 
     if (pad.canVibrate) {
-      void pad.vibrate({
-        duration: 200, // ms
-        weakMagnitude: 0.5, // low-frequency rumble 0..1
-        strongMagnitude: 0.8, // high-frequency rumble 0..1
-        startDelay: 0,
-      });
+      void pad.vibrate({ duration: 200, weakMagnitude: 0.5, strongMagnitude: 0.8 });
     }
+  }
 
-    // Stop rumble early
-    pad.stopVibration();
+  override destroy(): void {
+    this.inputs.getGamepad(0).stopVibration();
   }
   // #endregion guide:vibration
 }
@@ -56,23 +37,23 @@ class HotplugScene extends Scene {
 
   // #region guide:hotplug
   override init(): void {
-    const pad = this.app.input.firstConnectedGamepad;
+    const input = this.app.input;
 
-    if (pad) {
-      this.bindPad(pad);
-    }
+    const refresh = (): void => {
+      this._activePad = input.firstConnectedGamepad;
+    };
 
-    this.app.input.onGamepadConnected.add(p => {
-      if (!this._activePad) {
-        this.bindPad(p);
-      }
+    refresh();
+    input.onGamepadConnected.add(refresh);
+    input.onGamepadDisconnected.add(refresh);
+    this.track({
+      destroy: () => {
+        input.onGamepadConnected.remove(refresh);
+        input.onGamepadDisconnected.remove(refresh);
+      },
     });
   }
   // #endregion guide:hotplug
-
-  private bindPad(pad: Gamepad): void {
-    this._activePad = pad;
-  }
 }
 
-export { HotplugScene, ProbeScene, VibrationScene };
+export { controlsFor, HotplugScene, VibrationScene };

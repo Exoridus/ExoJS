@@ -17,8 +17,8 @@ class LetterboxScene extends Scene {
     this.bottomBar.anchorIn(this.ui, 'bottom-left');
     this.ui.addChild(this.bottomBar);
 
-    this.app.tweens.create(this.topBar).to({ height: 70 }, 0.6).start();
-    this.app.tweens.create(this.bottomBar).to({ height: 70 }, 0.6).start();
+    this.tweens.create(this.topBar).to({ height: 70 }, 0.6).start();
+    this.tweens.create(this.bottomBar).to({ height: 70 }, 0.6).start();
   }
   // #endregion guide:letterbox-bars
 }

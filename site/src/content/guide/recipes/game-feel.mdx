@@ -13,7 +13,7 @@ Game feel is the layer of feedback that makes actions feel tangible: a flash whe
 
 ## Damage flash
 
-When the player takes damage, flash the sprite red for a fraction of a second and tween back to normal. For a single drawable this is a tint, not a filter:
+Bind Space to test the same effect that a damage callback would start. In this scene `load()` first awaits the `spaceBossRed` texture from `@codexo/exojs-demo-assets`. The hit flashes the sprite red for a fraction of a second and tweens back to normal. For a single drawable this is a tint, not a filter:
 
 <Callout type="hint" title="A one-drawable flash needs no filter at all">
 `Drawable.tint` multiplies the drawable's own output in the sprite shader — no render target, no extra pass. Reach for `ColorMatrixFilter` when the flash has to cover a whole subtree as one image, or when it is more than a multiply.
@@ -26,7 +26,7 @@ When the player takes damage, flash the sprite red for a fraction of a second an
   title="examples/guides/game-feel/damage-flash.ts"
 />
 
-The key insight: the tint multiplies the sprite's rendered output. White (`[255, 255, 255, 1]`) is identity — no tint. Red mutes green and blue. The tween interpolates the `r`, `g`, `b` components of the `Color` object back to 255 over 200ms, producing a smooth recovery.
+Tap Space again during recovery. Stopping the previous run and restarting the same tween gives the new hit a full flash. Each tween update calls `setTint` to notify the renderer. The tint multiplies the sprite's rendered output. White (`[255, 255, 255, 1]`) is identity - no tint. Red mutes green and blue. The tween interpolates the `r`, `g`, `b` components of the `Color` object back to 255 over 200ms, producing a smooth recovery.
 
 ## Screen shake on explosion
 
@@ -39,7 +39,7 @@ The key insight: the tint multiplies the sprite's rendered output. White (`[255,
   title="examples/guides/game-feel/screen-shake.ts"
 />
 
-Combine it with a particle burst for a complete explosion feel — particles provide the visual debris, the shake provides the impact. The shake displaces the view center; the particles render inside that view, so they move with the shake. The effect is coherent: the whole scene rattles.
+Render the particle system with the view you shake. This tap handler converts the pointer to world coordinates, then to coordinates relative to the translated particle system; it assumes no rotated or scaled parent. A HUD on `scene.ui` stays still. Combine the shake with a particle burst for a complete explosion feel - particles provide the visual debris, the shake provides the impact. The shake displaces the view center; the particles render inside that view, so they move with the shake. The effect is coherent: the whole scene rattles.
 
 ## Tween-heavy feedback
 
@@ -65,7 +65,7 @@ For held actions — thrust, charging, spinning up — continuous feedback creat
   title="examples/guides/game-feel/thrust.ts"
 />
 
-A `RateSpawn` with a `Constant` rate lets you dynamically change `rate.value` each frame — the spawn module reads the current value, not a snapshot. The engine hum is a `Voice` from `this.app.audio.play(new AudioGenerator({ type: 'sawtooth', frequency: 90 }), { volume: 0 })`, with `this.engine.volume` tied to thrust magnitude each frame. The combined effect: moving produces particles and sound; stopping kills both. The player *feels* the connection between input and response.
+Give `RateSpawn` a `Constant` and update its `value` as thrust changes. Start one engine voice after [audio unlock](/ExoJS/en/guide/audio/audio-basics/#audiocontext-auto-unlock) with `this.audio.play(new AudioGenerator({ type: 'sawtooth', frequency: 90 }), { volume: 0, when: SceneAvailability.Active })`. Raising and lowering that voice's volume avoids restarting the oscillator every frame. Releasing thrust stops new particles; the existing trail fades over its lifetime. This excerpt manually updates the particle system. If you register it with `this.systems`, remove that manual update so it advances once.
 
 ## Layering timing
 
