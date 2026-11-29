@@ -1,0 +1,77 @@
+{
+  "title": "Attachment",
+  "description": "",
+  "symbol": "Attachment",
+  "kind": "type",
+  "subsystem": "skeleton",
+  "importPath": "@codexo/exojs/skeleton",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [],
+      "importLine": "import { Attachment } from '@codexo/exojs/skeleton'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "Attachment",
+          "signature": "BoxAttachment | MeshAttachment | RegionAttachment",
+          "signatureTokens": [
+            {
+              "text": "BoxAttachment",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MeshAttachment",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RegionAttachment",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-skeleton/src/attachments.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-skeleton/src/attachments.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-skeleton/src/attachments.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-skeleton/src/attachments.ts"
+}
