@@ -83,6 +83,20 @@ export interface RenderBackend {
   readonly rootResolution: number;
 
   /**
+   * Raster density, in device pixels per logical unit, that a cache keyed on
+   * the canvas root - a glyph atlas - uses for content that inherits it.
+   *
+   * Starts at the application's `canvas.pixelRatio`, and the application moves
+   * it on every geometry commit (see {@link resolveSurfacePixelRatio}). Not
+   * {@link rootResolution} itself: that is an arbitrary float under a policy
+   * that holds the logical view while the backing store follows the host, and a
+   * cache keyed on it would mint a fresh entry for every backing size a resize
+   * passes through.
+   * @internal
+   */
+  surfacePixelRatio: number;
+
+  /**
    * Largest texture extent, in texels, this device accepts on either axis
    * (`gl.MAX_TEXTURE_SIZE` / `maxTextureDimension2D`).
    *
@@ -386,3 +400,25 @@ export interface RenderBackend {
  */
 export const sanitizeSurfacePixelRatio = (pixelRatio: number | undefined): number =>
   pixelRatio !== undefined && Number.isFinite(pixelRatio) && pixelRatio > 0 ? pixelRatio : 1;
+
+/**
+ * The {@link RenderBackend.surfacePixelRatio} for a committed geometry: the
+ * root target's device pixels per logical unit, rounded up to the next quarter.
+ *
+ * `pixelRatio` is returned unchanged while the root resolution matches it,
+ * which is the case whenever the render resolution equals the logical view.
+ * Otherwise the sizing policy has moved the backing store away from `logical x
+ * pixelRatio`, and the quantization keeps a cache from minting a fresh entry
+ * for every backing size a resize passes through. Rounding up means a glyph is
+ * never magnified by more than the quantization step.
+ * @internal
+ */
+export const resolveSurfacePixelRatio = (rootResolution: number, pixelRatio: number): number => {
+  if (!(Number.isFinite(rootResolution) && rootResolution > 0) || Math.abs(rootResolution - pixelRatio) <= pixelRatio * 0.005) {
+    return pixelRatio;
+  }
+
+  // The slack (0.005) absorbs the backing store's integer rounding, which can
+  // leave a resolution a hair above an exact quarter.
+  return Math.max(0.25, Math.ceil(rootResolution * 4 - 0.02) / 4);
+};

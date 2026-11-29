@@ -249,8 +249,8 @@ export class WebGpuBackend implements RenderBackend {
   // and re-applied by every `context.configure()`, including the one that
   // follows device-loss recovery.
   private readonly _alphaMode: CanvasAlphaMode;
-  /** The application's `canvas.pixelRatio`, sanitized once - see {@link surfacePixelRatio}. */
-  private readonly _surfacePixelRatio: number;
+  /** Starts at the application's `canvas.pixelRatio` - see {@link surfacePixelRatio}. */
+  private _surfacePixelRatio: number;
   private readonly _rootRenderTarget: RenderTarget;
   private _clearColor: Color = new Color();
   private _deviceLost = false;
@@ -449,18 +449,15 @@ export class WebGpuBackend implements RenderBackend {
   }
 
   /**
-   * The application's configured `canvas.pixelRatio`.
-   *
-   * Deliberately NOT {@link rootResolution}, even though the two agree while
-   * the logical view and the render resolution are the same size. This is the
-   * number a rasterizer keys a cache on, and it has to be stable and quantized
-   * to be safe there: a sizing policy that holds the logical view while the
-   * backing store follows the host makes `rootResolution` an arbitrary float
-   * that moves on every window resize, and keying a glyph atlas on it would
-   * mint a fresh set of pages per resize step.
+   * The raster density a cache keyed on the canvas root uses for content that
+   * inherits it - see {@link RenderBackend.surfacePixelRatio}.
    */
   public get surfacePixelRatio(): number {
     return this._surfacePixelRatio;
+  }
+
+  public set surfacePixelRatio(ratio: number) {
+    this._surfacePixelRatio = sanitizeSurfacePixelRatio(ratio);
   }
 
   /**
