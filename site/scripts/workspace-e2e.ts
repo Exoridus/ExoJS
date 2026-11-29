@@ -182,11 +182,14 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     await counterFrame.evaluate(async () => {
       const { Button, Container, Label } = await import('@codexo/exojs');
       const state = globalThis as unknown as CounterPreview;
-      const descendants = (node: RenderNode): RenderNode[] => [
-        node,
-        ...(node instanceof Container ? node.children.flatMap(descendants) : []),
-      ];
-      const nodes = descendants(state.__workspaceApp.scenes.currentScene!.ui);
+      const nodes: RenderNode[] = [state.__workspaceApp.scenes.currentScene!.ui];
+
+      for (const node of nodes) {
+        if (node instanceof Container) {
+          nodes.push(...node.children);
+        }
+      }
+
       const label = nodes.find((node): node is Label => node instanceof Label && node.text === 'Count: 0')!;
       const buttons = nodes.filter((node): node is Button => node instanceof Button);
       state.__workspaceCounter = {
@@ -200,11 +203,14 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
       counterFrame.evaluate(async () => {
         const { Container } = await import('@codexo/exojs');
         const state = globalThis as unknown as CounterPreview;
-        const descendants = (node: RenderNode): RenderNode[] => [
-          node,
-          ...(node instanceof Container ? node.children.flatMap(descendants) : []),
-        ];
-        const nodes = descendants(state.__workspaceApp.scenes.currentScene!.ui);
+        const nodes: RenderNode[] = [state.__workspaceApp.scenes.currentScene!.ui];
+
+        for (const node of nodes) {
+          if (node instanceof Container) {
+            nodes.push(...node.children);
+          }
+        }
+
         const counter = state.__workspaceCounter;
 
         return {
