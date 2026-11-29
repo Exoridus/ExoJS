@@ -3,6 +3,7 @@ title: 'Loading and resource lifetimes'
 description: 'Choose awaited or placeholder-based loading, handle failures, and give assets the lifetime of their actual owner.'
 ---
 
+import GuideDiagram from '../../../components/GuideDiagram.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 import TryIt from '../../../components/TryIt.astro';
 import ExamplePreview from '../../../components/ExamplePreview.astro';
@@ -35,6 +36,8 @@ A `Texture(path)` or `Sound(path)` alone names a resource; construction does not
 | Filter, lighting, mesh, or particle texture input | Each consumer has its own borrowed/owned resource contract. | Do not infer Sprite-style acquisition from a field named `texture`. |
 
 An acquired path handle binds to its first loader. Reuse the source path or passive descriptor in a second application to create a fresh handle there; do not share a bound handle across applications. See [Serialization and prefabs](/ExoJS/en/guide/runtime/serialization-and-prefabs/#asset-readiness-by-serializer) for the corresponding per-serializer rules.
+
+<GuideDiagram kind="ownership" />
 
 ## Scope the owner explicitly
 
@@ -126,7 +129,7 @@ Catching an error should lead to an intentional fallback or a retry UI, not an u
 | Pending queue cancellation | `queue.cancel()` rejects with `AbortError`, withdraws only this operation's stake, and does not report a loader failure. | Stop the loading UI; keep unrelated owners and already-settled scope claims. |
 | Sound not ready or audio locked | A `play` call may return an already-ended voice; it does not enqueue a sound load. | Await the asset separately and use an unlock-aware playback path. |
 
-Do not label every rejected load as cancelled. Cancellation only aborts the underlying request when no other owner still needs it. Cancelling an already-settled queue does not release the scope's successful claim. [The preload example](/ExoJS/en/playground/?example=application-scenes/explicit-preload) separates cancellation from load failure.
+Do not label every rejected load as cancelled. Cancellation only aborts the underlying request when no other owner still needs it. Cancelling an already-settled queue does not release the scope's successful claim. [The preload example](/ExoJS/en/playground/?version=current&example=application-scenes/explicit-preload) separates cancellation from load failure.
 
 `onLoadComplete` means the batch has **settled**, including failures; it is not proof that every asset succeeded. A loading screen can display progress while the awaited queue remains responsible for success or failure. Keep subscriptions owned and remove them when the loading UI ends.
 

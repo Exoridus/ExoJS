@@ -3,6 +3,7 @@ title: 'Coordinates, cameras, and split views'
 description: 'Distinguish local, world, logical canvas, and backing-pixel coordinates, then render and interact through the intended view.'
 ---
 
+import GuideDiagram from '../../../components/GuideDiagram.astro';
 import SourceSnippet from '../../../components/SourceSnippet.astro';
 import ExamplePreview from '../../../components/ExamplePreview.astro';
 
@@ -18,6 +19,8 @@ A position needs a coordinate space. Most placement and camera bugs come from pa
 | Backing pixels | The actual render-surface resolution after sizing and pixel ratio. |
 
 `node.setPosition(...)` sets a **local** position. It coincides with world position only when the parent transform makes that true. A sprite's anchor or a container's origin affects where its geometry lies relative to that position; neither removes the parent transform.
+
+<GuideDiagram kind="coordinates" />
 
 ## A view maps world to canvas
 

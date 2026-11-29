@@ -50,6 +50,8 @@ Now moving `this.player` moves the head and body together. Rotating the player r
 
 Each node carries its own transform — helpers such as `setPosition`, `setRotation`, `setScale`, `setSkew`, and `setOrigin` describe where the node lives relative to its parent (positions are pixels, rotations and skew angles are degrees). Sprites add `setAnchor(...)` on top of that, which controls which point of the texture is placed at the sprite's position. Local transforms are what you set; the global transform is the local one composed with every ancestor up the tree, which is what the renderer uses.
 
+For an origin-free parent at `(100, 50)`, a child at local `(20, 0)` is at world `(120, 50)`. Rotate that parent by 90 degrees and the same child origin becomes world `(100, 70)`. The child's stored position has not changed. Keep camera conversion separate: a `View` maps this world result onto the canvas.
+
 ## Skew
 
 Skew (shear) slants the local shape along one or both axes without scaling or rotating it. Two properties control it:
@@ -140,7 +142,7 @@ const player = level.find(Sprite, { name: 'player' });   // Sprite | null
 const sleepers = level.findAll(Sprite, { name: 'enemy', where: sprite => !isAwake(sprite) });
 ```
 
-Both walk the subtree depth-first in child-list order, visiting a node before its children, and never match the container they are called on. A subclass counts as its base class, names match exactly and need not be unique, and the first match in walk order wins. There is no index behind them: each call visits every descendant, so call them when the scene is set up rather than every frame. For per-frame work over many entities, use a [component query](/ExoJS/en/guide/runtime/components/) instead — it is index-driven.
+Both walk the subtree depth-first in child-list order, visiting a node before its children, and never match the container they are called on. A subclass counts as its base class, names match exactly and need not be unique, and the first match in walk order wins. There is no index behind them: `find` stops at its first match and `findAll` visits the whole subtree. Resolve stable references during setup instead of searching a large tree every frame. For per-frame work over many entities, use a [component query](/ExoJS/en/guide/runtime/components/) instead — it is index-driven.
 
 ## Why this stays composable
 
@@ -170,15 +172,7 @@ This pattern is useful for HUD windows, minimaps, and any area where you want to
 
 <ExamplePreview chapter="scene-graph" slug="nested-transforms" />
 
-Two containers, each holding several sprites. Rotating the parent moves the whole group.
-
-<ExamplePreview chapter="scene-graph" slug="nested-transforms" />
-
-A solar-system style hierarchy: planet rotates around sun, moon rotates around planet.
-
-<ExamplePreview chapter="scene-graph" slug="nested-transforms" />
-
-The same drawable shown twice — once inside a transformed parent, once at root — to make the difference between local and global transforms visible.
+Watch the nested transforms, then change a child's local position while leaving its parent unchanged. Next change only the parent's rotation. The child's local numbers stay the same while its world position moves. Use the source's hierarchy to predict which descendants inherit each change.
 
 <ExamplePreview chapter="scene-graph" slug="pivot-and-anchor" />
 

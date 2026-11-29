@@ -53,9 +53,17 @@ The starter's entry point creates the application after defining or importing th
 
 ## Make three small changes
 
-Change the rotation rate, the rectangle size, and the clear color. Each edit should affect one visible property. Then move the object by changing its position. This is the basic loop of an ExoJS scene: create state, change it during updates, and render it explicitly.
+Make one change at a time and predict the result before running it:
 
-The [Hello World playground example](/ExoJS/en/playground/?example=getting-started/hello-world.js) extends the idea with a texture-backed sprite. Its tap control pauses the rotation and changes the tint. Loading is deliberately not required for this first tutorial; [Loading and resources](/ExoJS/en/guide/assets/loading-and-resources/) teaches when to await an asset and when a placeholder is appropriate.
+| Change | What to observe |
+| --- | --- |
+| Change the rotation rate from `90` to `45`. | One revolution takes eight seconds instead of four. |
+| Move the rectangle's local coordinates away from its center. | The shape orbits its origin as it rotates; changing geometry is different from moving the node. |
+| Change `clearColor`, then move the node to `(200, 150)`. | The background and node position change independently. |
+
+This is the basic loop: create state, change it during updates, and let the scene's default draw render the root. If nothing appears, check that the scene is registered and started, its node is attached, and the canvas is mounted. A custom `draw` override replaces the default and must submit the content it wants to show.
+
+The [Hello World playground example](/ExoJS/en/playground/?version=current&example=getting-started/hello-world.js) extends the idea with a texture-backed sprite. Its tap control pauses the rotation and changes the tint. Loading is deliberately not required for this first tutorial; [Loading and resources](/ExoJS/en/guide/assets/loading-and-resources/) teaches when to await an asset and when a placeholder is appropriate.
 
 <TryIt examples={['getting-started/hello-world']} api={['application', 'scene', 'graphics']} />
 

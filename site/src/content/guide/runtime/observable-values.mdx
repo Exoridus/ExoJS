@@ -15,6 +15,20 @@ Game state changes at specific moments: a hit lowers health, a pickup adds ammo,
 
 All of them share one small contract, `ReadonlyObservable<T>`: a `value`, a `subscribe` method, and `map` for derived values. There is no proxy, no hidden dependency tracking and no per-frame work.
 
+## Connect health to a HUD
+
+Use observables for values that change on events, such as health and inventory. Keep continuously simulated movement in components or ordinary fields unless another consumer needs change notifications.
+
+This complete scene renders a health label, a bar and a damage button. It uses the current explicit subscription contract; native JSX and React are separate authoring choices.
+
+<SourceSnippet source="examples/guides/observable-values/health-hud.ts" region="health-hud" language="ts" title="A HUD that updates when health changes" />
+
+<SourceSnippet source="examples/guides/observable-values/health-hud.ts" region="bootstrap" language="ts" title="Start the HUD scene" />
+
+Click **Take damage**: each click subtracts ten, the label and bar change together, and the value stops at zero. Change the initial health to `50` and verify that both controls are correct before the first click. `subscribe()` sends changes, not the initial snapshot, so the first `drawHealth()` call matters.
+
+The scene tracks the unsubscribe function and its own observable for permanent teardown. For application-wide state, track only the scene's subscription; its creator owns the observable. Retaining a scene keeps these subscriptions, so an off-screen retained HUD can still receive shared-state changes. Gate expensive work with the scene lifecycle if it should run only while active.
+
 ## Observable
 
 ```ts

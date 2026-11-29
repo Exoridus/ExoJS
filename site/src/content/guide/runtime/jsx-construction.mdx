@@ -23,7 +23,7 @@ JSX is optional. The compiler pulls in the runtime only for files that use it, s
 }
 ```
 
-Projects scaffolded by `create-exo-app` already have these two options. Vite reads them from `tsconfig.json` and needs no plugin. The compiler imports `@codexo/exojs/jsx-runtime` (`@codexo/exojs/jsx-dev-runtime` in development builds). Type-only helpers for your own element functions and classes come from `@codexo/exojs/jsx`.
+The Next starter templates already have these two options. The Stable v0.20 package does not include the native JSX runtime; adding compiler options cannot supply missing package exports. Use imperative construction with that release, and adopt this chapter with a version that exports `@codexo/exojs/jsx-runtime`. Vite reads them from `tsconfig.json` and needs no plugin. The compiler imports `@codexo/exojs/jsx-runtime` (`@codexo/exojs/jsx-dev-runtime` in development builds). Type-only helpers for your own element functions and classes come from `@codexo/exojs/jsx`.
 
 ## A menu
 
@@ -111,6 +111,19 @@ The transaction only knows what JSX attached. A node you attach yourself with `a
 ## Serialization
 
 JSX builds the same nodes as `new`, so `Prefab.from` and the scene serializers capture a JSX tree exactly like an imperative one. As always, they capture structure and data, not behaviour: signal handlers and `ref` callbacks are code, and are not serialized. Re-attach behaviour after `instantiate`, as with any prefab. See [Serialization & prefabs](/ExoJS/en/guide/runtime/serialization-and-prefabs/).
+
+## Native JSX and React
+
+Both use TSX syntax, but the result and lifetime are different:
+
+| Native ExoJS JSX | React JSX |
+| --- | --- |
+| Constructs an Engine node once. | Describes React elements for React to reconcile. |
+| Attach the returned node to `scene.root` or `scene.ui`. | Mount a component through the React host. |
+| Update the node through Engine properties and APIs. | Update React state or props to render again. |
+| Destroy nodes through their Engine owner. | Let React unmount the host and dispose its application. |
+
+An ExoJS element function is a node factory, not a React component: it cannot use React hooks. Choose the JSX compiler source for each authored surface deliberately. The [React integration](/ExoJS/en/guide/integrations/react/) provides the canvas host; it does not turn native nodes into DOM elements.
 
 ## Where to go next
 

@@ -88,7 +88,7 @@ Set `snapToNearest` when "get as close as you can" is the right behaviour — a 
 
 ## Jump-point search comes for free
 
-On a uniform-cost grid with a one-cell actor and the default diagonal policy, the grid hands the search a **pruned expansion**: jump-point search. It skips whole runs of forced steps and returns the same cost-optimal path from a fraction of the expanded nodes. `result.expandedNodes` shows the difference, and the [Grid Navigation](/ExoJS/en/playground/?example=pathfinding/grid-navigation) example puts that counter on screen.
+On a uniform-cost grid with a one-cell actor and the default diagonal policy, the grid hands the search a **pruned expansion**: jump-point search. It skips whole runs of forced steps and returns the same cost-optimal path from a fraction of the expanded nodes. `result.expandedNodes` shows the difference, and the [Grid Navigation](/ExoJS/en/playground/?version=current&example=pathfinding/grid-navigation) example puts that counter on screen.
 
 Nothing has to be switched on. Painting a single weighted cell switches it back off by itself, because its pruning rules only hold while every walkable cell costs the same.
 
@@ -112,7 +112,7 @@ Keep the two in step wherever you edit the map:
   title="examples/guides/pathfinding/tilemap-bridge.ts"
 />
 
-For a [`TileLayer`](/ExoJS/en/api/tile-layer/), [`TileNavigationSpace`](/ExoJS/en/api/tile-navigation-space/) packages this bridge as a class: it takes the same cost callback, follows edits, chunk loads and evictions on its own, and resamples only what changed — see [Navigation agents](/ExoJS/en/guide/pathfinding/navigation-agents/), and the [Tilemap Navigation](/ExoJS/en/playground/?example=pathfinding/tilemap-navigation) example that uses it.
+For a [`TileLayer`](/ExoJS/en/api/tile-layer/), [`TileNavigationSpace`](/ExoJS/en/api/tile-navigation-space/) packages this bridge as a class: it takes the same cost callback, follows edits, chunk loads and evictions on its own, and resamples only what changed — see [Navigation agents](/ExoJS/en/guide/pathfinding/navigation-agents/), and the [Tilemap Navigation](/ExoJS/en/playground/?version=current&example=pathfinding/tilemap-navigation) example that uses it.
 
 ## Reachable areas
 

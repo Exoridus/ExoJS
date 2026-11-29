@@ -1,0 +1,313 @@
+{
+  "reviewedSource": "0d4c1a568d4bdd13453eca2145a356f75eb00165",
+  "scope": "presentation",
+  "chapters": [
+    {
+      "page": "site/src/content/guide/audio/audio-basics.mdx",
+      "slug": "audio/audio-basics",
+      "status": "improved",
+      "reason": "Recovers first-gesture SFX using onUnlock, removes pending callbacks when unavailable, crossfades an already playing scene-owned voice rather than starting the old track over, and isolates playback from loading.",
+      "evidence": [
+        "src/audio/AudioSystem.ts",
+        "src/audio/crossFade.ts",
+        "src/core/scene/SceneAudio.ts",
+        "test/audio/audio-unlock-signal.test.ts",
+        "test/audio/cross-fade.test.ts",
+        "examples/audio-basics/play-sound.ts",
+        "examples/audio-basics/crossfade-tracks.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/audio/audio-effects.mdx",
+      "slug": "audio/audio-effects",
+      "status": "improved",
+      "reason": "Attaches the meter compressor to the music bus during activation and removes it during retention/teardown. Distinguishes each effect\u2019s parameters and shared readiness contract, and makes worklet constructors typecheck.",
+      "evidence": [
+        "src/audio/AudioBus.ts",
+        "src/audio/AudioEffect.ts",
+        "src/audio/WorkletEffect.ts",
+        "packages/exojs-audio-fx/src/effects/VocoderEffect.ts",
+        "test/audio/audio-bus.test.ts",
+        "examples/audio-fx/compressor.ts",
+        "examples/audio-fx/reverb-and-delay.ts",
+        "examples/audio-fx/signal-graph.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/audio/audio-reactive-visualization.mdx",
+      "slug": "audio/audio-reactive-visualization",
+      "status": "improved",
+      "reason": "Reuses the byte buffer, mapped spectrum and 32 bar geometries; transforms bars instead of clearing geometry every frame. Sine sweep versus noise separates spectral energy from beat evidence.",
+      "evidence": [
+        "packages/exojs-audio-fx/src/AudioAnalyser.ts",
+        "packages/exojs-audio-fx/test/audio-analyser.test.ts",
+        "src/audio/AudioOutputClock.ts",
+        "examples/showcase/audio-visualisation.ts",
+        "examples/beat-detection/beat-sync-pulse.ts",
+        "examples/showcase/audio-reactive-particles.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/audio/beat-detection.mdx",
+      "slug": "audio/beat-detection",
+      "status": "improved",
+      "reason": "Replaces an unconnected detector and incomplete destruction override with scene tracking on a real bus and a live tempo label. Connects provisional events with the observable waiting-for-tempo state.",
+      "evidence": [
+        "packages/exojs-audio-fx/src/BeatDetector.ts",
+        "packages/exojs-audio-fx/test/beat-detector-lifecycle.test.ts",
+        "packages/exojs-audio-fx/test/beat-detector-schedule-validity.test.ts",
+        "examples/beat-detection/beat-sync-pulse.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/audio/spatial-audio.mdx",
+      "slug": "audio/spatial-audio",
+      "status": "improved",
+      "reason": "Owns the application listener target across activation, retention and teardown. Triggers a pickup once in world space, attaches follow once, and clarifies nonspatial gain, rolloff and HRTF as an optional panning model.",
+      "evidence": [
+        "src/audio/AudioListener.ts",
+        "src/audio/BaseVoice.ts",
+        "test/audio/voice-spatial.test.ts",
+        "test/audio/listener-virtualization.test.ts",
+        "examples/spatial-audio/listener-and-source.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/effects/custom-mesh-shaders.mdx",
+      "slug": "effects/custom-mesh-shaders",
+      "status": "improved",
+      "reason": "One maintained portable waving ribbon replaces duplicated sample shaders; explains raw auto-tint backend discrepancy, straight-alpha writeLinear, shader-name reflection limitations and a real portable CI assertion. No skipped code.",
+      "evidence": [
+        "src/rendering/material/MeshMaterial.ts",
+        "src/rendering/shader/Shader.ts",
+        "src/core/Color.ts",
+        "src/rendering/webgl2/WebGl2MeshRenderer.ts",
+        "src/rendering/webgpu/WebGpuMeshRenderer.ts",
+        "test/rendering/browser/webgl2-custom-mesh-material.test.ts",
+        "examples/geometry-graphics/mesh-typed-uniforms.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/effects/filters.mdx",
+      "slug": "effects/filters",
+      "status": "improved",
+      "reason": "Corrects filter pass-count budgeting, removes two typecheck exemptions, and renders a real wave on stripes with backend-aware direction and deterministic ownership.",
+      "evidence": [
+        "src/rendering/filters/ShaderFilter.ts",
+        "src/rendering/filters/BlurFilter.ts",
+        "src/rendering/filters/LutFilter.ts",
+        "src/rendering/filters/DisplacementFilter.ts",
+        "test/rendering/effect-color-format.test.ts",
+        "examples/filters/crt-scanlines.ts",
+        "examples/filters/blur-filter.ts",
+        "examples/filters/bloom-filter.ts",
+        "examples/filters/metaballs.ts",
+        "examples/render-targets/water-mirror.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/effects/lighting.mdx",
+      "slug": "effects/lighting",
+      "reviewedSource": "96efb418bd6d6811a7b69d68ff88e4c2f83b1106",
+      "status": "improved",
+      "reason": "Shows a scene-owned lightmap, automatic light membership and a local polygon OccluderComponent. Explains activation, retention, ambiguous registry choices, manual lifetimes, and the Stable v0.20 host-based alternative.",
+      "evidence": [
+        "packages/exojs-lighting/src/LightmapLighting.ts",
+        "packages/exojs-lighting/src/Lighting.ts",
+        "packages/exojs-lighting/src/sceneLighting.ts",
+        "packages/exojs-lighting/src/occluders/OccluderComponent.ts",
+        "test/lighting/scene-membership.test.ts",
+        "examples/guides/lighting/basic-lightmap.ts",
+        "packages/exojs-lighting/test/occluders.test.ts",
+        "packages/exojs-lighting/test/frameLighting.test.ts",
+        "examples/lighting/shadow-casters.ts",
+        "examples/lighting/lightmap-normals.ts",
+        "examples/lighting/light-cookies.ts",
+        "examples/lighting/radiance-rooms.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/effects/particles.mdx",
+      "slug": "effects/particles",
+      "status": "improved",
+      "reason": "Preserves bounded rate/lifetime, CPU/GPU routing and system/texture ownership. Varying the primary rate to zero demonstrates that existing particles drain while an independently registered spark emitter continues.",
+      "evidence": [
+        "packages/exojs-particles/src/ParticleSystem.ts",
+        "packages/exojs-particles/test/particle-system.test.ts",
+        "packages/exojs-particles/test/particle-system-lifecycle.test.ts",
+        "examples/particles/emitter-basics.ts",
+        "examples/particles/gpu-particles.ts",
+        "examples/particles/custom-wgsl-module.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/effects/post-processing.mdx",
+      "slug": "effects/post-processing",
+      "status": "improved",
+      "reason": "Replaces undefined texture feedback with alternating targets and a frame trace, demonstrates correct colour intermediates, pass and filter ownership, scene activation and UI order, and replaces false fixed GPU-pass and bloom assertions.",
+      "evidence": [
+        "src/rendering/FilterPass.ts",
+        "src/rendering/RenderPipeline.ts",
+        "src/rendering/CallbackRenderPass.ts",
+        "src/core/Application.ts",
+        "src/core/scene/Scene.ts",
+        "test/rendering/render-pipeline.test.ts",
+        "examples/filters/bloom-filter.ts",
+        "examples/render-targets/render-pipeline.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/rendering/animation.mdx",
+      "slug": "rendering/animation",
+      "status": "improved",
+      "reason": "Distinguishes clip cycles from tween repeats, explains restart and delayed capture, scopes movement and clips to gameplay pause, and distinguishes stable TweenSequencer from current generator operations. Eliminates the skipped Ease listing and a duplicate chain.",
+      "evidence": [
+        "src/animation/Tween.ts",
+        "src/animation/tweenOperation.ts",
+        "src/core/scene/SceneTweens.ts",
+        "src/rendering/sprite/AnimatedSprite.ts",
+        "test/animation/tween.test.ts",
+        "test/rendering/animated-sprite.test.ts",
+        "examples/tweens-animation/tween-basics.ts",
+        "examples/tweens-animation/frame-animation.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/rendering/color-pipeline.mdx",
+      "slug": "rendering/color-pipeline",
+      "status": "improved",
+      "reason": "Preserves the colour/alpha/working-format progression and the numeric midpoint demonstration. Corrects data-only map validation: the linear-sRGB colour interpretation is rejected too.",
+      "evidence": [
+        "src/core/Color.ts",
+        "src/rendering/filters/LutFilter.ts",
+        "src/rendering/filters/DisplacementFilter.ts",
+        "packages/exojs-lighting/test/color-contract.test.ts",
+        "examples/render-targets/color-pipeline.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/rendering/graphics.mdx",
+      "slug": "rendering/graphics",
+      "status": "improved",
+      "reason": "Makes redraw dependent on changed values and keeps the chart attached and visible. Distinguishes changing paint endpoints from changing geometry in the draggable gradient.",
+      "evidence": [
+        "src/rendering/primitives/Graphics.ts",
+        "src/rendering/primitives/GraphicsPath.ts",
+        "test/rendering/graphics-live-shapes.test.ts",
+        "examples/geometry-graphics/graphics-gradient.ts",
+        "examples/geometry-graphics/mesh-deformed-grid.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/rendering/immediate-mode.mdx",
+      "slug": "rendering/immediate-mode",
+      "status": "improved",
+      "reason": "Replaces the non-rendering material skeleton with a real 64-instance scene, reusable copied instance data and complete matching GLSL/WGSL vertex and fragment programs. Preserves the independent catalog draw-count experiment.",
+      "evidence": [
+        "src/rendering/RenderingContext.ts",
+        "src/rendering/RenderBatch.ts",
+        "src/rendering/shader/instanceContract.ts",
+        "test/rendering/browser/webgpu-draw-geometry.test.ts",
+        "examples/geometry-graphics/immediate-mode-rendering.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/rendering/infinite-maps.mdx",
+      "slug": "rendering/infinite-maps",
+      "status": "improved",
+      "reason": "Corrects first-update behavior for asynchronous providers: requests are issued at once but completion can pop in later. Supplies the real layer, source and view; scene registry updates and releases the streamer. Pins both direct example links.",
+      "evidence": [
+        "packages/exojs-tilemap/src/ChunkStreamer.ts",
+        "packages/exojs-tilemap/test/ChunkStreamer.test.ts",
+        "examples/tilemap/worker-streamed-terrain.ts",
+        "examples/tilemap/tiled-infinite-map.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/rendering/pixel-snapping.mdx",
+      "slug": "rendering/pixel-snapping",
+      "status": "improved",
+      "reason": "Preserves the render-only coordinate contract. The texture sampling control applies to both rows; experiment compares geometry snapping with filtration while keeping magnification fixed.",
+      "evidence": [
+        "src/rendering/shader/instanceContract.ts",
+        "test/rendering/pixel-snap.test.ts",
+        "packages/exojs-tilemap/test/pixel-snap.test.ts",
+        "examples/sprites-textures/texture-sampling.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/rendering/render-targets.mdx",
+      "slug": "rendering/render-targets",
+      "status": "improved",
+      "reason": "Replaces raw backend binding/reset with restored scope via renderTo, a live display connected to the target, and a one-time owned capture. Corrects raw readback alpha semantics.",
+      "evidence": [
+        "src/rendering/RenderingContext.ts",
+        "src/rendering/texture/RenderTexture.ts",
+        "test/rendering/render-to-texture.test.ts",
+        "test/rendering/display-readback.test.ts",
+        "examples/render-targets/render-to-texture.ts",
+        "examples/render-targets/mini-map.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/rendering/retained-containers.mdx",
+      "slug": "rendering/retained-containers",
+      "status": "improved",
+      "reason": "Clarifies transform/tint row patching versus structural invalidation, removes unqualified timing measurements, shows a populated and scene-owned retained field plus a world-space marker. Keeps the historic heading anchor.",
+      "evidence": [
+        "src/rendering/RetainedContainer.ts",
+        "src/rendering/plan/retainedTransformRowPatch.ts",
+        "test/rendering/retained-transform-row-patch.test.ts",
+        "examples/scene-graph/retained-container.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/rendering/sprites.mdx",
+      "slug": "rendering/sprites",
+      "status": "improved",
+      "reason": "The introductory scene now shows, centres and sizes one real demo texture with a scene-owned claim. Distinguishes anchor coordinates in the parent from world space. Retains the texture-type and blend material.",
+      "evidence": [
+        "src/rendering/sprite/Sprite.ts",
+        "src/core/scene/Scene.ts",
+        "test/assets/texture-factory.test.ts",
+        "examples/sprites-textures/sprite-basics.ts",
+        "examples/tweens-animation/frame-animation.ts"
+      ],
+      "milestone": "presentation"
+    },
+    {
+      "page": "site/src/content/guide/rendering/text.mdx",
+      "slug": "rendering/text",
+      "status": "improved",
+      "reason": "Preserves font path selection and lifetime, script shaping, layout, HiDPI and rendering distinctions. Supplies a controlled experiment separating line wrap, font advances and node scale.",
+      "evidence": [
+        "src/rendering/text/Text.ts",
+        "src/rendering/text/BitmapText.ts",
+        "src/rendering/text/TextStyle.ts",
+        "examples/text-fonts/typographic-styling.ts",
+        "examples/text-fonts/multiline-and-wrap.ts",
+        "examples/guide-fixtures/text-styles.ts",
+        "examples/guide-fixtures/bitmap-layout.ts"
+      ],
+      "milestone": "presentation"
+    }
+  ]
+}

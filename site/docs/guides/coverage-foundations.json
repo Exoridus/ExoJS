@@ -1,0 +1,202 @@
+{
+  "reviewedSource": "0d4c1a568d4bdd13453eca2145a356f75eb00165",
+  "scope": "foundations",
+  "chapters": [
+    {
+      "page": "site/src/content/guide/assets/aseprite.mdx",
+      "slug": "assets/aseprite",
+      "status": "improved",
+      "reason": "Preserve tag, frame-duration and slice detail; explain opt-in scene pause behavior.",
+      "evidence": ["examples/guides/aseprite/hero-sheet.ts", "src/core/scene/SceneAnimations.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/assets/asset-catalogs.mdx",
+      "slug": "assets/asset-catalogs",
+      "status": "preserved",
+      "reason": "Preserve ready/unready, catalog adoption and lease distinctions.",
+      "evidence": ["examples/guides/loading-and-resources/catalogs.ts", "src/assets/Assets.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/assets/device-variants.mdx",
+      "slug": "assets/device-variants",
+      "status": "improved",
+      "reason": "Correct compression ratios, backend capability claims and readiness timing.",
+      "evidence": ["src/assets/Loader.ts", "src/core/Application.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/assets/ldtk.mdx",
+      "slug": "assets/ldtk",
+      "status": "improved",
+      "reason": "Add a complete level entry; correct URL resolution, world placement and dependency lifetimes.",
+      "evidence": ["packages/exojs-ldtk/src/url.ts", "packages/exojs-ldtk/src/ldtkToTileMap.ts", "examples/guides/ldtk/level-scene.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/assets/loading-and-resources.mdx",
+      "slug": "assets/loading-and-resources",
+      "status": "improved",
+      "reason": "Add a shared-resource claim diagram and retain B+ readiness, release and cancellation rules.",
+      "evidence": ["src/assets/LoaderScope.ts", "examples/guides/model-b-plus/lazy-sprite.ts", "src/assets/ApplicationAssets.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/assets/migrating-to-model-b-plus.mdx",
+      "slug": "assets/migrating-to-model-b-plus",
+      "status": "improved",
+      "reason": "Replace an obsolete positional texture tuple with the current descriptor shape.",
+      "evidence": ["examples/guides/model-b-plus/custom-type.ts", "src/assets/ApplicationAssets.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/assets/offline.mdx",
+      "slug": "assets/offline",
+      "status": "improved",
+      "reason": "Distinguish cached source bytes from resident resources and avoid zero-memory claims.",
+      "evidence": ["src/assets/Loader.ts", "src/assets/LoaderScope.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/assets/tiled-maps.mdx",
+      "slug": "assets/tiled-maps",
+      "status": "improved",
+      "reason": "Add a complete load-and-draw entry; fix image-layer composition, ownership and typed custom-property narrowing.",
+      "evidence": [
+        "packages/exojs-tilemap/src/TileMapView.ts",
+        "packages/exojs-tiled/src/loadTiledMap.ts",
+        "examples/guides/tiled-maps/map-scene.ts"
+      ],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/assets/worlds-and-spawning.mdx",
+      "slug": "assets/worlds-and-spawning",
+      "status": "improved",
+      "reason": "Give streamed view/runtime cleanup an explicit returned lifetime and clarify spawner context.",
+      "evidence": ["examples/guides/worlds-and-spawning/spawner.ts", "packages/exojs-tilemap/src/TileMapView.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/getting-started/migration-v020.mdx",
+      "slug": "getting-started/migration-v020",
+      "status": "preserved",
+      "reason": "Preserve published v0.20 migration facts and compatibility-shim boundaries.",
+      "evidence": ["package.json", "scripts/codemods/migrate-v020-imports.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/getting-started/resize-dpr-and-canvas.mdx",
+      "slug": "getting-started/resize-dpr-and-canvas",
+      "status": "preserved",
+      "reason": "Preserve correct sizing, backing-store, input and teardown explanations.",
+      "evidence": ["examples/getting-started/resize-and-dpr.ts", "examples/guides/resize-dpr-and-canvas/custom-sizing.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/getting-started/setup.mdx",
+      "slug": "getting-started/setup",
+      "status": "improved",
+      "reason": "Distinguish published starters from Next, and correct supported TypeScript module resolution.",
+      "evidence": ["packages/create-exo-app/templates/minimal/tsconfig.json", "scripts/release/external-consumers.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/getting-started/what-is-exojs.mdx",
+      "slug": "getting-started/what-is-exojs",
+      "status": "improved",
+      "reason": "Clarify Core subpaths, default drawing and goal-based paths.",
+      "evidence": ["src/core/scene/Scene.ts", "package.json"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/getting-started/your-first-scene.mdx",
+      "slug": "getting-started/your-first-scene",
+      "status": "improved",
+      "reason": "Add expected outcomes, blank-canvas recovery and a version-pinned playground link.",
+      "evidence": ["examples/getting-started/hello-world.ts", "src/core/scene/Scene.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/runtime/application.mdx",
+      "slug": "runtime/application",
+      "status": "improved",
+      "reason": "Correct startup completion and application/scene subsystem ownership.",
+      "evidence": ["src/core/Application.ts", "src/core/scene/Scene.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/runtime/components.mdx",
+      "slug": "runtime/components",
+      "status": "improved",
+      "reason": "Teach filtered and changed queries, explicit change reporting and system context with a runnable scene.",
+      "evidence": ["src/core/ComponentQuery.ts", "src/core/System.ts", "examples/guides/components/components.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/runtime/coordinates-and-views.mdx",
+      "slug": "runtime/coordinates-and-views",
+      "status": "improved",
+      "reason": "Add an exact parent-transform diagram while preserving view/pointer and multi-view source examples.",
+      "evidence": ["examples/guides/coordinates-and-views/split-views.ts", "src/rendering/View.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/runtime/jsx-construction.mdx",
+      "slug": "runtime/jsx-construction",
+      "status": "improved",
+      "reason": "Distinguish native JSX, React and shipped compiler/runtime versions; retain current ref composition.",
+      "evidence": ["src/jsx/index.ts", "packages/create-exo-app/templates/minimal/tsconfig.json"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/runtime/observable-values.mdx",
+      "slug": "runtime/observable-values",
+      "status": "improved",
+      "reason": "Add a runnable health HUD, initial snapshot handling and explicit subscription ownership.",
+      "evidence": ["src/core/Observable.ts", "examples/guides/observable-values/health-hud.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/runtime/scene-graph.mdx",
+      "slug": "runtime/scene-graph",
+      "status": "improved",
+      "reason": "Explain numeric local/world composition, correct search cost and remove duplicate previews.",
+      "evidence": ["src/core/SceneNode.ts", "src/rendering/Container.ts", "examples/scene-graph/nested-transforms.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/runtime/scenes-and-lifecycle.mdx",
+      "slug": "runtime/scenes-and-lifecycle",
+      "status": "improved",
+      "reason": "Preserve detailed director contracts and add a prepare/activate/pause/retain/teardown diagram.",
+      "evidence": ["src/core/scene/Scene.ts", "src/core/scene/SceneScope.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/runtime/serialization-and-prefabs.mdx",
+      "slug": "runtime/serialization-and-prefabs",
+      "status": "improved",
+      "reason": "Align the video-source example with its stated protocol-and-host validation.",
+      "evidence": ["src/core/scene/Scene.ts", "examples/guides/serialization-and-prefabs/registered-component.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/runtime/ui-and-widgets.mdx",
+      "slug": "runtime/ui-and-widgets",
+      "status": "improved",
+      "reason": "Correct UI root terminology and preserve practical controls, layout, focus and overlay guidance.",
+      "evidence": ["examples/guides/ui-and-widgets/widgets.ts", "src/core/scene/Scene.ts"],
+      "milestone": "foundations"
+    },
+    {
+      "page": "site/src/content/guide/runtime/writing-your-own-transition.mdx",
+      "slug": "runtime/writing-your-own-transition",
+      "status": "preserved",
+      "reason": "Preserve the complete transition, covered boundary, cancellation and compositing guidance.",
+      "evidence": ["src/core/scene/SceneTransition.ts", "examples/application-scenes/custom-transition.ts"],
+      "milestone": "foundations"
+    }
+  ]
+}

@@ -9,7 +9,7 @@ import Callout from '../../../components/Callout.astro';
 
 # Application
 
-The [`Application`](/ExoJS/en/api/application/) is the runtime host. One instance per browser tab owns the canvas, the render backend, the asset loader, the input system, the scene director, the tween system, and the per-frame loop. Everything else in your project plugs into it.
+The [`Application`](/ExoJS/en/api/application/) is the runtime host. An instance owns its canvas, render backend, asset loader, input system, scene director, tween system, and frame loop. Most games use one application; independent canvases can use separate applications with separate teardown. Everything else in your project plugs into it.
 
 ## Construction
 
@@ -175,7 +175,7 @@ const app = new Application({
 
 ## Starting the frame loop
 
-The frame loop only runs once you give the application a scene to run:
+Register a scene class and await startup to enter the game:
 
 <SourceSnippet
   source="examples/guides/application/start-loop.ts"
@@ -184,7 +184,7 @@ The frame loop only runs once you give the application a scene to run:
   title="examples/guides/application/start-loop.ts"
 />
 
-The `app.start(scene)` call is asynchronous — it initializes the render backend, runs the scene's `load` hook, then `init`, then drives the frame loop until you stop it. You normally don't need to await the returned promise; fire-and-forget is the common pattern.
+`await app.start(SceneClass)` initializes the backend, prepares and activates the scene, and starts the frame loop. The promise resolves after startup; it does not wait for the game to finish. Await it or attach a rejection handler so a failed asset load or activation reaches your error UI. A reusable canvas tool may call `await app.start()` without a scene and render through application systems instead.
 
 To stop the loop, call `app.stop()`. To release the canvas and all GPU resources, call `app.destroy()`.
 
@@ -212,7 +212,7 @@ Once an application exists, its subsystems are accessible as properties:
 - `app.tweens` — the global `TweenSystem`.
 - `app.coroutines` — the [`CoroutineSystem`](/ExoJS/en/api/coroutine-system/) that spreads heavy work over frames.
 
-Most code reaches these through the active scene (`this.app.input`, `this.app.tweens`) rather than holding a top-level reference, but both work.
+In a scene, prefer its scoped services such as `this.inputs`, `this.tweens`, `this.audio`, and `this.assets`. They follow the scene lifetime and availability policy. Reach for `this.app` services when the work intentionally survives a scene change, such as shared background music or a persistent diagnostic overlay.
 
 ## Spreading work over frames
 

@@ -24,7 +24,7 @@ This complete scene renders only UI, so it does not need a world `draw` hook:
 
 <SourceSnippet source="examples/guides/ui/basic-hud.ts" region="basic-hud" language="ts" title="Screen-fixed labels, a health bar, and a button" />
 
-The root owns the widgets and releases them with the scene. The button's signal belongs to that button. A subscription to an external application event or DOM object is a different lifetime and must be released explicitly.
+The UI layer owns the widgets and releases them with the scene. The button's signal belongs to that button. A subscription to an external application event or DOM object is a different lifetime and must be released explicitly.
 
 Do not render `scene.ui` again from `draw`; that would duplicate the automatic overlay. Add world content to `root` and render that root normally when the scene also has gameplay.
 
@@ -84,7 +84,7 @@ Text-input widgets use a DOM bridge for browser editing and composition. They ar
 
 A world-space nameplate belongs with its world object or must be projected through the active view each frame. A screen-fixed quest panel belongs on `ui`. [Coordinates and views](/ExoJS/en/guide/runtime/coordinates-and-views/) explains that mapping and multi-view layouts.
 
-A minimap is another rendering of world content, often into a smaller viewport or render texture. It is not a special health-bar widget. Use [Render targets](/ExoJS/en/guide/rendering/render-targets/) for its texture lifetime and [the minimap example](/ExoJS/en/playground/?example=render-targets/mini-map) for a complete composition.
+A minimap is another rendering of world content, often into a smaller viewport or render texture. It is not a special health-bar widget. Use [Render targets](/ExoJS/en/guide/rendering/render-targets/) for its texture lifetime and [the minimap example](/ExoJS/en/playground/?version=current&example=render-targets/mini-map) for a complete composition.
 
 A DOM overlay can provide native document semantics and controls while ExoJS renders the world. Define which layer owns pointer and keyboard input. Applying `pointer-events: none` to all DOM UI makes it noninteractive; use that only for genuinely display-only content.
 

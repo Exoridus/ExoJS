@@ -33,7 +33,7 @@ const redirectLabel = locale === 'de' ? 'Weiterleitung zu' : 'Redirecting to';
     <link rel="canonical" href={targetHref} />
     <title>{chapterTitle} | ExoJS Guide</title>
     <script is:inline define:vars={{ targetHref }}>
-      window.location.replace(targetHref);
+      window.location.replace(targetHref + window.location.search + window.location.hash);
     </script>
     <noscript>
       <meta http-equiv="refresh" content={`0;url=${targetHref}`} />
