@@ -3,26 +3,33 @@ title: 'Build and deploy'
 description: 'Ship the static production output with correct asset bases, versioned dependencies, capability handling, and host-side checks.'
 ---
 
+import SourceSnippet from '../../../components/SourceSnippet.astro';
+
 # Build and deploy
 
 A `create-exo-app` project produces static HTML, JavaScript, and assets. Deploy the production output, not the source tree or the development server. No ExoJS server process is required for a client-only application; any backend services your game uses remain a separate concern.
 
 ## Verify the production output
 
+For an asset-backed standalone example, build the stable v0.20 platformer template with Node 24 or newer. It includes the scene, physics code, and the art it loads.
+
 ```sh
+npm create exo-app@0.20 my-game -- --template platformer
+cd my-game
+npm install
 npm run build
 npm run preview
 ```
 
-The build writes `dist/`. Preview serves that output locally so you can check compilation and asset paths. It does not reproduce every production header, cache rule, MIME mapping, or cross-origin policy. Check the deployed URL as well.
+The template's build type-checks the project and writes `dist/`. Open the URL printed by preview, focus the canvas, and move the player. In the Network panel, check that `platformer-characters.json` and `platformer-characters.png` load from `assets/`. These exercise loader requests in addition to Vite's JavaScript chunk requests. Preview serves the production files locally. Check the deployed URL again for host-specific headers, cache rules, MIME mappings, and cross-origin policies.
 
 Use the lockfile and pinned compatible package versions in CI. Run the project's typecheck and tests before publishing. Serve the result over HTTP or HTTPS rather than opening `index.html` with `file://`.
 
 ## Configure a subdirectory deployment
 
-Vite's `base` controls generated bundle URLs. A site hosted at `/my-game/` needs a matching base before building:
+The template already pairs Vite's `base: './'` with `loader.basePath: 'assets/'`, so it can be deployed as a directory with a trailing slash. For a fixed site path such as `/my-game/`, you can set an absolute Vite base before building.
 
-```ts no-check -- this is the consumer project's Vite configuration, not the engine TypeScript program
+```ts
 import { defineConfig } from 'vite';
 
 export default defineConfig({
@@ -30,17 +37,11 @@ export default defineConfig({
 });
 ```
 
-Vite does **not** rewrite every arbitrary string passed to an asset loader. Resolve the loader's base from the deployment base as well:
+Vite rewrites its own bundle URLs and exposes the configured value as `import.meta.env.BASE_URL`. It does not rewrite strings passed to the ExoJS loader. Set `loader.basePath` from the same value so the template's asset requests also follow the deployment base.
 
-```ts no-check -- import.meta.env.BASE_URL is supplied and typed by Vite in the consumer project
-import { Application } from '@codexo/exojs';
+<SourceSnippet source="examples/guides/deployment/asset-base.ts" region="asset-base" language="ts" title="Resolve the asset directory below the deployment base" />
 
-const deploymentBase = new URL(import.meta.env.BASE_URL, document.baseURI);
-const assetBase = new URL('assets/', deploymentBase).href;
-const app = new Application({ loader: { basePath: assetBase } });
-```
-
-Add the scene and canvas options from your application entry point; the fragment above isolates URL configuration. A descriptor such as `image/hero.png` then resolves below that asset base. Do not prefix it again with `assets/` or `public/`.
+Add `vite/client` to `compilerOptions.types` in the platformer scaffold's `tsconfig.json`. In `src/main.ts`, pass `loader: { basePath: assetBaseFor(import.meta.env.BASE_URL) }` to `new Application({ ... })` alongside the existing scene and canvas options. Keep the filenames in the descriptors unchanged. At `/my-game/`, `platformer-characters.png` will now be requested as `/my-game/assets/platformer-characters.png`.
 
 Files under `public/` are copied unchanged. Imported assets follow the bundler's asset pipeline. Check exact filename casing and ensure that a missing asset returns a real failure rather than the host's HTML application fallback.
 
@@ -48,7 +49,7 @@ Files under `public/` are copied unchanged. Imported assets follow the bundler's
 
 Use a static host that can serve the entire output with correct relative paths and headers. For an embedded HTML game, package the contents of `dist/` at the archive root and configure the embedding surface to match the application's sizing policy.
 
-For GitHub Pages or another CI-based host, use its maintained deployment workflow and publish only after the build succeeds. Keep hosting credentials in the host's secret store, not in application JavaScript. A browser bundle cannot keep a secret from its user.
+For GitHub Pages or another CI-based host, use its maintained deployment workflow and publish the contents of `dist/` as the site root. A publish directory containing `dist/index.html` one level down produces the wrong URL layout. Keep hosting credentials in the host's secret store, outside the JavaScript bundle.
 
 Verify JavaScript MIME types, font and media responses, HTTPS, and any required CORS headers. Both `text/javascript` and other standards-compatible JavaScript MIME types can be valid; an HTML fallback or `text/plain` response for a module is a common failure.
 
@@ -87,7 +88,7 @@ Audio needs a user-gesture path. Fonts and cross-origin media need successful re
 
 ## Final smoke test
 
-Check the deployed production URL on representative devices: first load, refresh on the intended route, resize, input focus, audio unlock, scene navigation, and return from a hidden tab. Exercise a failed asset and unsupported optional capability deliberately. Inspect the Network panel for missing or unexpectedly repeated requests.
+Visit the deployed URL with the intended subdirectory and reload it directly. Confirm that the canvas draws, responds to input, and resizes on representative devices. Check the Network panel for missing or unexpectedly repeated requests. For a failed atlas request, verify the path and the response body even if the status is `200`. Some hosts serve an HTML fallback for missing files. Include audio unlock, scene navigation, hidden-tab return, and unsupported optional capabilities when the game uses them.
 
 When embedding in a framework, let the host own its DOM and destroy the application when the host is permanently removed. Await asynchronous application teardown where the hosting API permits it, and handle its rejection at that boundary. See [React integration](/ExoJS/en/guide/integrations/react/) for the maintained React host.
 

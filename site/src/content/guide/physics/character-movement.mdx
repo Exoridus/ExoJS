@@ -17,6 +17,8 @@ This complete application loads the shipped character atlas, mounts the canvas, 
 
 <SourceSnippet source="examples/guides/character-movement/animated-character.ts" region="animated-character" language="ts" title="Fixed-step controls, grounded state, and named animation clips" />
 
+Hold D against an obstacle: with this example's input-driven rule the walk clip keeps playing even when the motor is blocked. Release D to see idle. Tap Space on the floor, then tap it again in mid-air: the grounded check admits only the first launch.
+
 The clip priority is airborne first, then walking intent, then idle. `play` normally restarts a clip, so it is called only when `currentClip` changes. Use actual movement velocity instead of input intent when walking into a wall should display idle. Animation is registered with `SceneAvailability.Active`; physics, inputs, nodes, and assets have the scene's lifetime. The capsule deliberately fits the visible body inside transparent atlas padding rather than the whole cell. Jump count, coyote time, and buffering remain project rules.
 
 The `platformer` starter demonstrates the other valid approach: a dynamic body with a ground ray and direct frame selection. Choose dynamic simulation when forces/contact response should drive the player; choose this kinematic character path for motor-controlled slopes, steps, and grounding. Neither requires another Actor or state-controller abstraction.
@@ -53,7 +55,7 @@ Read presses from fixed-step code through an action's `tick` view, as `jump.tick
 
 Walking speed and airborne velocity are separate. A launch is not capped by `maxSpeed`, and walking input keeps steering sideways in the air. Gravity integrates once per fixed step, so a world advanced by a manual `PhysicsWorld.step` call that runs several fixed steps falls exactly as far as one stepped by the scene; a launch applies once, to the first of them.
 
-<Callout type="tip" title="Read state in fixedUpdate">
+<Callout type="hint" title="Read state in fixedUpdate">
 `grounded`, `groundNormal`, `groundBody`, `onWall`, `wallNormal`, `onCeiling` and `velocity` describe the end of the latest completed physics step. A behaviour's `fixedUpdate` runs right before the world steps, so it sees the pose the character is actually in — not the one from a step earlier. `velocity` is what the character actually moved at, after collisions and including a platform carrying it.
 </Callout>
 

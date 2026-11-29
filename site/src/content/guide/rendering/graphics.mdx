@@ -184,7 +184,7 @@ Filling closes each subpath implicitly, as a canvas fill does; stroking follows 
 
 ## Clearing and reusing
 
-`clear()` removes all child meshes and resets the pen state (position, colors, line width). The `Graphics` object itself stays alive. This is the right pattern for per-frame redrawing:
+`clear()` removes all child meshes and resets the pen state (position, colors, line width). The `Graphics` object itself stays alive. For a small chart, rebuild the bars when the values change. Reset the fill after clearing, then draw the new bars in the same local coordinates:
 
 <SourceSnippet
   source="examples/guides/graphics/dynamic-graphics.ts"
@@ -219,7 +219,7 @@ Each draw method on `Graphics` creates a new `Mesh` child. A tight loop that cal
 <a id="graphics-primitives"></a>
 <ExamplePreview chapter="geometry-graphics" slug="graphics-gradient" />
 
-Solid and gradient-filled shapes on one canvas, with a gradient stroke around the ring.
+Drag gradient handle A or B, or focus it and use the arrow keys. The colour transition follows the line between the handles while the shape outline stays fixed. This example redraws when the controls change; stationary shapes need no per-frame rebuild.
 
 <a id="mesh-deformed-grid"></a>
 <ExamplePreview chapter="geometry-graphics" slug="mesh-deformed-grid" />

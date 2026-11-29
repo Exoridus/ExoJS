@@ -123,7 +123,7 @@ import { Scene, type SerializedScene } from '@codexo/exojs';
 declare const scene: Scene;
 declare const document: SerializedScene;
 
-scene.deserialize(document, { allowVideoSource: source => source.hostname === 'cdn.example.com' });
+scene.deserialize(document, { allowVideoSource: source => source.protocol === 'https:' && source.hostname === 'cdn.example.com' });
 ```
 
 The check looks at the URL only, so it cannot see a same-origin redirect that leads elsewhere.

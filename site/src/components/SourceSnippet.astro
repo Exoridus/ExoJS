@@ -25,6 +25,7 @@
 import { Code } from 'astro:components';
 
 import { SHIKI_THEMES } from '../lib/shiki-theme';
+import { siteBuild } from '../lib/site-build-info';
 import { extractSnippetRegion } from '../lib/source-snippets';
 
 /** The syntax-highlighting language union accepted by Astro's <Code> component. */
@@ -42,6 +43,7 @@ interface Props {
 }
 
 const { source, region, language = 'ts', title } = Astro.props;
+const sourceHref = `https://github.com/Exoridus/ExoJS/blob/${siteBuild.sourceSha}/${source}`;
 
 let code: string;
 
@@ -56,7 +58,10 @@ try {
 ---
 
 <figure class="source-snippet">
-  {title && <figcaption class="source-snippet__title">{title}</figcaption>}
+  <figcaption class="source-snippet__title">
+    <span>{title ?? source}</span>
+    <a href={sourceHref}>Full source</a>
+  </figcaption>
   <Code code={code} lang={language} themes={SHIKI_THEMES} />
 </figure>
 
@@ -66,7 +71,10 @@ try {
   }
 
   .source-snippet__title {
-    display: block;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 16px;
     font-family: var(--f-mono, monospace);
     font-size: 12px;
     color: var(--fg-muted, #6e7781);
@@ -78,6 +86,15 @@ try {
     border-bottom: none;
     border-radius: var(--r-4, 6px) var(--r-4, 6px) 0 0;
     background: var(--bg-canvas, #fff);
+  }
+
+  .source-snippet__title span {
+    overflow-wrap: anywhere;
+  }
+
+  .source-snippet__title a {
+    flex-shrink: 0;
+    color: var(--accent);
   }
 
   /* When a title is present, remove the top border-radius of the code block

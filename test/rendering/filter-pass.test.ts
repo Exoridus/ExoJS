@@ -242,3 +242,32 @@ test.each([false, true])('blitting to the active target uses its full pixel exte
   input.destroy();
   camera.destroy();
 });
+
+describe('FilterPass resolution', () => {
+  test('without a resolution it reads the density of its source on every execute', () => {
+    const backend = new BackendStub();
+    const source = new RenderTexture(64, 32);
+    const filter = backend.track(new RecordingFilter('density'));
+    const pass = new FilterPass(source, filter, { target: new RenderTexture(96, 54) });
+
+    pass.execute(contextFor(backend));
+
+    // A frame texture: 96x54 texels across a 64x36 logical view.
+    source.setSize(96, 54);
+    source.view.resize(64, 36);
+    pass.execute(contextFor(backend));
+
+    expect(backend.applications.map(entry => entry.resolution)).toEqual([1, 1.5]);
+  });
+
+  test('an explicit resolution is passed as given', () => {
+    const backend = new BackendStub();
+    const source = new RenderTexture(96, 54);
+    const filter = backend.track(new RecordingFilter('fixed'));
+
+    source.view.resize(64, 36);
+    new FilterPass(source, filter, { target: new RenderTexture(96, 54), resolution: 2 }).execute(contextFor(backend));
+
+    expect(backend.applications[0]!.resolution).toBe(2);
+  });
+});

@@ -61,7 +61,7 @@ const workingTargetApp = (color: { workingFormat?: 'sdr' | 'hdr' } = {}): Applic
 
   record['options'] = { rendering: resolveRenderingOptions({ color }) };
   record['_backend'] = createRenderBackendDouble();
-  record['_geometry'] = { width: 8, height: 8, pixelRatio: 1 } as unknown as ApplicationSizing;
+  record['_geometry'] = { width: 8, height: 8, pixelRatio: 1, backingWidth: 8, backingHeight: 8 } as unknown as ApplicationSizing;
   record['_frameTexture'] = null;
   record['_workingSampleCountCache'] = 1;
 

@@ -572,6 +572,25 @@ describe('Lighting', () => {
     expect(lightmapApp.framePasses.size).toBe(0);
   });
 
+  test('the shaded frame a filter chain reads carries the frame density in its view', () => {
+    const app = fakeApp();
+
+    // A frame rasterized at twice the logical 64x64 view.
+    app.frameTexture.setSize(128, 128);
+    app.frameTexture.view.resize(64, 64).setCenter(32, 32);
+
+    const lighting = new LightmapLighting(app, { post: [new ColorMatrixFilter()] });
+
+    (app.onResize as unknown as Signal<[number, number]>).dispatch(64, 64);
+
+    const shaded = (lighting.backend as unknown as { _shaded: RenderTexture })._shaded;
+
+    expect([shaded.width, shaded.height]).toEqual([128, 128]);
+    expect([shaded.view.width, shaded.view.height]).toEqual([64, 64]);
+
+    lighting.destroy();
+  });
+
   test('a source may hand a drawable over only while the renderer rasterises occluders', () => {
     const lighting = lightmapLighting();
     const backend = lighting.backend as FrameLightingBackend;

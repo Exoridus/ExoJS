@@ -1,6 +1,6 @@
 ---
 title: 'Authoring extensions'
-description: 'Package custom renderers, asset handlers, and node serializers as a distributable ExoJS extension — the descriptor model, per-application selection, and the package policy the official extensions follow.'
+description: 'Package custom renderers, asset handlers, and node serializers as a distributable ExoJS extension - the descriptor model, per-application selection, and the package policy the official extensions follow.'
 ---
 
 import Callout from '../../../components/Callout.astro';
@@ -8,13 +8,13 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Authoring extensions
 
-The [Custom renderers chapter](/ExoJS/en/guide/debugging/custom-renderers/) showed how to register a custom renderer against one running `Application`. An **extension** packages that same work — plus custom asset handlers and node serializers — into a single immutable descriptor you can publish as an npm package and drop into any project. The built-in `@codexo/exojs/particles` and `@codexo/exojs/tilemap` subpaths and the separately published `@codexo/exojs-tiled` adapter use this descriptor mechanism. Physics, pathfinding, and lighting are constructed directly instead; an optional package does not necessarily contribute an extension descriptor.
+Use an extension when several applications should be able to opt into the same drawable renderer, asset type, serializer, or application-level behavior. The built-in `@codexo/exojs/particles` and `@codexo/exojs/tilemap` subpaths and the separately published `@codexo/exojs-tiled` adapter use this descriptor mechanism. A scene-owned service such as a physics world belongs to the scene that uses it. For an application-local asset type, `ApplicationOptions.assetTypes` or `app.assets.define()` can be sufficient. See [Custom rendering](/ExoJS/en/guide/debugging/custom-renderers/) for choosing an extension point before packaging it.
 
-The model is deliberately small and **add-only**: an extension can only *contribute* capabilities (a new drawable type's renderer, a new asset type, a new serializable node). It never patches or replaces core behaviour. The core ships nothing extension-specific — an `Application` understands your drawable or asset type only once its extension is active.
+An extension adds capabilities to the application that selects it. The descriptor groups the contributions without holding the mutable resources they need.
 
 ## Extension anatomy
 
-An [`Extension`](/ExoJS/en/api/extension/) is a plain, immutable descriptor. It holds **no** `Application`, backend, GPU, or loader instances — only *bindings* that describe how to build those things later. The registry reads it exactly once, at `Application` construction, and never touches it on a hot path.
+An [`Extension`](/ExoJS/en/api/extension/) is a plain, immutable descriptor. It holds **no** `Application`, backend, GPU, or loader instances - only *bindings* that describe how to build those things later. The registry reads it exactly once, at `Application` construction, and never touches it on a hot path.
 
 ```ts
 import type { Extension } from '@codexo/exojs/extensions';
@@ -22,26 +22,26 @@ import type { Extension } from '@codexo/exojs/extensions';
 const myExtension: Extension = {
     id: 'com.example.confetti', // globally unique; reverse-DNS or the npm package name
     dependencies: [], // other Extensions this one needs materialised first
-    renderers: [], // RendererBinding[] — drawable type → renderer factory
-    assets: [], // AssetType[] — installed on this application, and on no other
-    serializers: [], // SerializerBinding[] — node type ↔ serialize/deserialize pair
+    renderers: [], // RendererBinding[] - drawable type to renderer factory
+    assets: [], // AssetType[] - installed on this application, and on no other
+    serializers: [], // SerializerBinding[] - node type and serialize/deserialize pair
     install(app) {
-        /* anything the arrays cannot express; return a disposer to undo it */
+        return undefined; // return a disposer if setup acquires resources
     },
 };
 ```
 
 Every field except `id` is optional, so the smallest possible extension is just an id. The three binding arrays are the interesting part:
 
-- **`renderers`** — a [`RendererBinding`](/ExoJS/en/api/extension/) maps one or more `Drawable` constructors to a renderer factory. This is the typesafe custom-renderer path (below).
-- **`assets`** — an `AssetType` carries a stable id, the file suffixes it claims, how its data is read, and the factory that builds its resource. This is how `@codexo/exojs-tiled` teaches the `Loader` about `.tmj` files. Importing the package installs nothing; listing the type here does.
-- **`serializers`** — a `SerializerBinding` maps a custom `SceneNode` type to a `NodeSerializer`, so your node type survives [`Scene.serialize`/`deserialize`](/ExoJS/en/guide/runtime/serialization-and-prefabs/).
+- **`renderers`** - a [`RendererBinding`](/ExoJS/en/api/extension/) maps one or more `Drawable` constructors to a renderer factory. This is the typesafe custom-renderer path (below).
+- **`assets`** - an `AssetType` carries a stable id, the file suffixes it claims, how its data is read, and the factory that builds its resource. This is how `@codexo/exojs-tiled` teaches the `Loader` about `.tmj` files. Importing the package installs nothing; listing the type here does.
+- **`serializers`** - a `SerializerBinding` maps a custom `SceneNode` type to a `NodeSerializer`, so your node type survives [`Scene.serialize`/`deserialize`](/ExoJS/en/guide/runtime/serialization-and-prefabs/).
 
-Bindings are **pure descriptors** — no active renderer, no GPU resources, no side effects until their `create(...)` is called once per backend/loader during `Application` construction. `install` is the escape hatch for the rest — see [Lifetime](#lifetime-install-and-dispose) below.
+Each backend constructs its renderer instances from the renderer bindings. A fallback backend runs those factories again. Each application constructs its own asset factories on its loader. A serializer binding supplies a stateless serializer object directly. See [Lifetime](#lifetime-install-and-dispose) for work outside those contributions.
 
 ## Equipping an application
 
-An extension does nothing until an `Application` is given it. There is exactly one way to do that — `ApplicationOptions.extensions`:
+An extension does nothing until an `Application` is given it. There is exactly one way to do that - `ApplicationOptions.extensions`:
 
 ```ts
 import { Application } from '@codexo/exojs';
@@ -54,24 +54,24 @@ const app = new Application({ extensions: [confettiExtension] });
 
 Omitting `extensions`, or passing `[]`, gives you a core-only application.
 
-This is deliberately the only path. What an application can do is decided where it is constructed, not by which modules happened to get imported somewhere in the program — so two applications in one process can hold different sets. An editor beside its runtime preview, two canvases with different renderers, a test that must not see what a neighbouring test installed: all of those need the selection to be local, and a process-wide catalogue cannot give it.
+What an application can do is visible at its construction. An editor and its runtime preview, for example, can select different extension sets on the same page.
 
 ### Snapshot semantics
 
 The selection is flattened once per `Application`, at construction, into an immutable **snapshot**:
 
-- **Dependency ordering** — descriptors listed in `dependencies` are materialised *before* their dependents (stable depth-first, post-order). A binding can safely assume its dependencies' bindings already exist.
-- **De-duplication** — the same descriptor object reached by several paths (a diamond dependency) is materialised once.
-- **Loud failures** — the same id provided by two *different* objects, or a dependency *cycle*, throws with a descriptive path rather than silently winning.
-- **Immutability** — in development builds every visited descriptor and its nested binding arrays are frozen, so an accidental post-construction mutation fails fast.
+- **Dependency ordering** - descriptors listed in `dependencies` are materialised *before* their dependents (stable depth-first, post-order). A binding can safely assume its dependencies' bindings already exist.
+- **De-duplication** - the same descriptor object reached by several paths (a diamond dependency) is materialised once.
+- **Loud failures** - the same id provided by two *different* objects, or a dependency *cycle*, throws with a descriptive path rather than silently winning.
+- **Immutability** - in development builds every visited descriptor and its nested binding arrays are frozen, so an accidental post-construction mutation fails fast.
 
 <Callout type="pitfall" title="An id collision means a duplicate install">
-Two *different* objects under the same id throw. That is not a bug to work around — it is how a snapshot surfaces two copies (or mismatched versions) of your package in one dependency tree. Keep your descriptor a single module-level singleton.
+Two different descriptor objects with the same id throw. Export a single module-level descriptor and check the dependency tree for duplicate copies when this happens.
 </Callout>
 
 ## Lifetime: install and dispose
 
-The binding arrays cover contributions the engine knows how to materialise for you. `install(app)` covers the rest: an app-level `System` on `app.systems`, a subscription on an application signal, a debug overlay next to the canvas, a worker, an observer. It runs once per `Application`, as the **final** construction step — every core system and every materialised binding already exists — and dependencies listed in `dependencies` are installed before their dependents.
+The binding arrays cover contributions the engine materializes for you. Use `install(app)` for other application-owned work such as a system, a signal subscription, a worker, or a debug overlay. It runs once per `Application` as the final synchronous construction step, after its core systems and bindings exist. Dependencies install before their dependents. Backend initialization happens later during `app.start()`, so allocate GPU resources in `connect()` or after startup. Read `app.backend` and `app.rendering` when you use them because automatic fallback can replace both during startup.
 
 Return a function to undo it. The application holds those disposers and runs them in **reverse installation order** when it goes down:
 
@@ -92,7 +92,7 @@ const frameCounterExtension: Extension = {
 
         app.onFrame.add(onFrame);
 
-        // Everything the install did, undone — nothing else.
+        // Everything the install did, undone - nothing else.
         return () => {
             app.onFrame.remove(onFrame);
             readout.remove();
@@ -106,10 +106,10 @@ const app = new Application({ extensions: [frameCounterExtension] });
 
 Four rules follow from where in the lifecycle those two calls sit:
 
-- **Per-application state lives in the closure, never on the descriptor.** The descriptor is a shared, frozen singleton — the same object equips as many applications as you hand it to, and each gets its own `install` call and its own disposer.
+- **Per-application state lives in the closure, never on the descriptor.** The descriptor is a shared, frozen singleton - the same object equips as many applications as you hand it to, and each gets its own `install` call and its own disposer.
 - **An extension's lifetime is its application's lifetime.** There is no `unregister` and no scene-level scope: extensions equip an *application*, not a scene. A contribution that should come and go with a scene belongs on `scene.systems` or in the scene's own `track` scope.
 - **Disposers are synchronous.** `Application.destroy()` does not await them. Asynchronous work that must be stopped belongs behind an `AbortSignal` your extension owns and aborts from the disposer.
-- **A throwing disposer is contained.** It is reported through the log and the remaining disposers — and the rest of the engine's teardown — still run.
+- **A throwing disposer is contained.** It is reported through the log and the remaining disposers - and the rest of the engine's teardown - still run.
 
 <Callout type="pitfall" title="A throwing install() must clean up after itself">
 If `install` throws, construction is aborted and every extension installed *before* it is disposed in reverse order. But the failing one never returned a disposer, so whatever it had already done is beyond the engine's reach. Do the fallible work first and take ownership of resources last, or wrap the body in your own `try`/`catch`.
@@ -117,51 +117,25 @@ If `install` throws, construction is aborted and every extension installed *befo
 
 ## Typesafe renderer registration
 
-A `RendererBinding` is `{ targets, create }`: the drawable constructors it renders, and a factory that receives the live `RenderBackend` and returns a matching renderer — or `undefined` when the backend is unsupported (the binding is then skipped for that backend). Write it with `defineRendererBinding`, which infers the drawable union from `targets`, so a renderer that does not handle every target is rejected where you write it rather than at draw time. Branch on `backend.backendType` to build the right per-backend renderer; the `satisfies never` exhaustiveness check makes an unhandled backend a *compile* error, not a runtime surprise:
+A `RendererBinding` pairs drawable constructors with a factory. `defineRendererBinding` infers the drawable union from `targets` and checks that the returned renderer accepts those drawables. Create a fresh renderer for the supplied backend and let the registry connect it when that backend is initialized. The helper below accepts your two renderer factories and checks that its backend selection is exhaustive.
 
-```ts no-check -- the Confetti drawable and its two renderers are the reader's own types
-import type { Extension, RendererBinding } from '@codexo/exojs/extensions';
-import { defineRendererBinding, RenderBackendType } from '@codexo/exojs/renderer-sdk';
+<SourceSnippet source="examples/guides/authoring-extensions/renderer-binding.ts" region="renderer-binding" language="ts" title="Create a binding for a drawable class" />
 
-// `Confetti` is your own Drawable subtype; `WebGl2ConfettiRenderer` /
-// `WebGpuConfettiRenderer` extend the ABSTRACT SDK base renderers.
-const confettiRenderer: RendererBinding = defineRendererBinding([Confetti], backend => {
-    if (backend.backendType === RenderBackendType.WebGl2) {
-        return new WebGl2ConfettiRenderer();
-    }
-    if (backend.backendType === RenderBackendType.WebGpu) {
-        return new WebGpuConfettiRenderer();
-    }
-    throw new Error(`Unsupported render backend: ${String(backend.backendType satisfies never)}`);
-});
+Add the resulting binding to your extension's `renderers` array. Returning `undefined` from the factory skips the binding on that backend. Use that only when the application can avoid drawing this type there or supplies another supported path.
 
-export const confettiExtension: Extension = {
-    id: 'com.example.confetti',
-    renderers: [confettiRenderer],
-};
-```
-
-A renderer implements the [`Renderer`](/ExoJS/en/guide/debugging/custom-renderers/) contract — `connect(backend)`, `disconnect()`, `render(drawable)`, `flush()`, and optionally `destroy()` — mapping to GPU resource acquisition, release, per-drawable recording, batch submission, and final teardown (called once on registry destruction, after `disconnect()`).
+A renderer implements the [`Renderer`](/ExoJS/en/guide/debugging/custom-renderers/) contract - `connect(backend)`, `disconnect()`, `render(drawable)`, `flush()`, and optionally `destroy()` - mapping to GPU resource acquisition, release, per-drawable recording, batch submission, and final teardown (called once on registry destruction, after `disconnect()`).
 
 <Callout type="warning" title="Extend the abstract SDK renderers, not the concrete ones">
-Build your renderer by subclassing the abstract base renderers from `@codexo/exojs/renderer-sdk` (`AbstractWebGpuRenderer`, `AbstractWebGl2Renderer` / `AbstractWebGl2BatchedRenderer`) — exactly how the particles and tilemap packages build theirs. The engine's *concrete* renderers (e.g. `WebGl2SpriteRenderer`) are internal, coupled to private data paths, and not part of the SDK surface; subclassing them will break.
+Build your renderer by subclassing the abstract base renderers from `@codexo/exojs/renderer-sdk` (`AbstractWebGpuRenderer`, `AbstractWebGl2Renderer` / `AbstractWebGl2BatchedRenderer`) - exactly how the particles and tilemap packages build theirs. The engine's *concrete* renderers (e.g. `WebGl2SpriteRenderer`) are internal, coupled to private data paths, and not part of the SDK surface; subclassing them will break.
 </Callout>
 
-A serializer binding follows the same shape — a descriptor plus a factory. An asset type is a class instead: its option type flows from the class to every call site, so nothing has to be repeated. See the [Loader](/ExoJS/en/api/loader/) reference for the factory lifecycle and the [serialization chapter](/ExoJS/en/guide/runtime/serialization-and-prefabs/) for registering a serializer for a custom node type.
+A serializer binding is `{ typeName, target, serializer }`. Its `typeName` is persisted in serialized scenes, `target` identifies the node constructor, and `serializer` is the stateless read/write implementation. Use a stable type name and keep it compatible with saved data. [Serialization and prefabs](/ExoJS/en/guide/runtime/serialization-and-prefabs/)
 
 ## Packaging policy
 
 For a separately published adapter, study `@codexo/exojs-tiled`. Built-in runtime modules such as `@codexo/exojs/particles` instead ship inside Core; their private workspace implementations are not separate npm products.
 
-**One entry point, no side effects.** The package root exports the descriptor and the public API and does nothing else — importing it must not change any application's behaviour. There is no registration module, because there is nothing global to register into; the consumer decides by passing the descriptor to the application that should have it.
-
-```ts no-check -- package-layout sketch; the re-exported modules are the reader's own
-// src/index.ts — exports only, no side effects
-export { confettiExtension } from './confettiExtension';
-export * from './public';
-```
-
-**`package.json`.** One entry under `exports`, `sideEffects: false` (the package has none, so a bundler may drop anything the consumer does not reach), and the core as a **peer** dependency — never a regular one, or a project could end up with two copies of `@codexo/exojs`:
+Export the descriptor and API from the package root without performing registration at import time. Declare `sideEffects: false` if imports have no side effects. ExoJS belongs in `peerDependencies` so the application and its adapter share Core's constructor identities. Use the package as a development dependency too, so you can compile and test the adapter against its supported release.
 
 ```jsonc
 {
@@ -177,47 +151,31 @@ export * from './public';
     },
     "files": ["dist/esm/", "README.md", "LICENSE"],
     "peerDependencies": {
-        "@codexo/exojs": "0.18.x"
+        "@codexo/exojs": "0.20.x"
     },
     "devDependencies": {
-        "@codexo/exojs": "workspace:*"
+        "@codexo/exojs": "0.20.x"
     }
 }
 ```
 
-**Import the SDK, not internals.** Author against the three public entry points only: `@codexo/exojs` (core runtime types), `@codexo/exojs/extensions` (the `Extension` and binding types), and `@codexo/exojs/renderer-sdk` (the abstract base renderers, `RenderBackend`, and `RenderBackendType`). Anything reached by a deep path is internal and unstable.
+**Use public package entry points.** The relevant entries for a renderer adapter are `@codexo/exojs` (core runtime types), `@codexo/exojs/extensions` (the `Extension` and binding types), and `@codexo/exojs/renderer-sdk` (the abstract base renderers, `RenderBackend`, and `RenderBackendType`). Anything reached by a deep path is internal and unstable.
 
 ## Versioning pre-1.0
 
-ExoJS is pre-1.0, so every minor release is a **clean break** — no back-compat shims. Extensions track the core in **lockstep**:
-
-- Pin the peer range to the core's current minor (`"@codexo/exojs": "0.18.x"`), and publish a matching minor of your extension for each core minor.
-- Publish your extension version to move in step with the core version it targets; document the compatibility in a small table in your README (`0.18.x ↔ 0.18.x`), as the official packages do.
-- Because the id-collision check is by descriptor identity, a mismatched-version duplicate install throws loudly at registration rather than failing subtly at draw time.
+ExoJS is pre-1.0. Treat Core minor versions as compatibility boundaries. The official separately published adapters track Core in lockstep. For your own adapter, choose and test a peer range such as `0.20.x`, and record the supported Core minor in your README. Test again before broadening that range. An extension id collision detects duplicate descriptor objects in the same application. Use the peer range and tests to check API compatibility.
 
 ## A tiny extension end to end
 
-Putting the pieces together, the smallest useful extension is a descriptor plus one binding, handed to an `Application`:
+This extension installs a text asset type whose resources are arrays of lines. The input is a data URL so you can run the example in a browser project without creating an asset file. It prints `['Ready', 'Go']` and then destroys the application that owns the loader. Try removing `linesExtension` from `extensions` and confirm that the loader rejects the unregistered type.
 
-```ts
-import { Application } from '@codexo/exojs';
-import type { Extension } from '@codexo/exojs/extensions';
+<SourceSnippet source="examples/guides/authoring-extensions/lines-extension.ts" region="lines-extension" language="ts" title="Install and load a custom text asset" />
 
-// 1. Define one immutable, module-level descriptor.
-export const confettiExtension: Extension = {
-    id: 'com.example.confetti',
-    // renderers: [confettiRenderer]  // ← the RendererBinding shown above
-};
-
-// 2. Equip the application that should have it.
-const app = new Application({ extensions: [confettiExtension] });
-```
-
-From here, add real bindings: subclass an abstract SDK renderer for your `Drawable` type (see [Custom renderers](/ExoJS/en/guide/debugging/custom-renderers/)), wire it into a `RendererBinding`, keep the package root side-effect-free, and pin the peer range. The result installs and activates exactly like the official extensions.
+An extension package would export `linesType` and `linesExtension`. The consuming application would construct the application and decide when to load the asset and destroy its owner.
 
 ## Custom asset types
 
-An application, or an extension through its descriptor, defines an asset type with a class, a stable `type` string and a `decode` function. Pass `assetTypes` to the `Application` or call `app.assets.define()`:
+The `AssetType` subclass above is the descriptor API for an extension's `assets` array. For an application-local type, you can declare a resource class with a stable `type` string and a `decode` function via `ApplicationOptions.assetTypes` or `app.assets.define()`. This scene shows the application-level options form.
 
 <SourceSnippet source="examples/guides/model-b-plus/custom-type.ts" region="custom-type" language="ts" title="Define an asset type" />
 

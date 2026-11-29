@@ -34,7 +34,7 @@ The package root is side-effect-free: importing it changes nothing on its own. Y
 
 ### Core-only
 
-An `Application` constructed with an explicit empty list takes **no** extensions — not even globally registered ones — and will not recognise the `asepriteSheet` type:
+An `Application` constructed with an explicit empty list takes **no** extensions and will not recognise the `asepriteSheet` type:
 
 ```ts
 import { Application } from '@codexo/exojs';
@@ -81,6 +81,8 @@ sheet.clips.keys();        // iterate tag names
 
 sheet.spritesheet;         // the underlying Spritesheet (frames keyed by index string)
 ```
+
+To make character playback follow gameplay pause, register the playing sprite with `this.animations.add(this.player, { when: SceneAvailability.Active })` and import `SceneAvailability` from Core. A playing sprite attached to the tree otherwise advances through the application animation system, including while its scene is paused. See [Animation](/ExoJS/en/guide/rendering/animation/) for the timing choices.
 
 ## Playback direction (reverse & ping-pong tags)
 

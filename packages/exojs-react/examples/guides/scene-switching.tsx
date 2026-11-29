@@ -1,13 +1,16 @@
+// #region guide:scene-switching
 import { FadeSceneTransition, Time } from '@codexo/exojs';
 import { ExoCanvas, Scene, Scenes } from '@codexo/exojs-react';
 
 import { Hud } from './active-scene-hud';
 import { GameScene, TitleScene } from './scenes';
 
-// #region guide:scene-switching
-const Game = ({ screen }: { screen: 'title' | 'game' }) => (
-  <ExoCanvas options={{ canvas: { width: 1280, height: 720 } }} style={{ width: 1280, height: 720 }}>
-    <Scenes active={screen} transition={new FadeSceneTransition({ duration: Time.seconds(0.3) })}>
+const options = { scenes: { TitleScene, GameScene }, canvas: { width: 1280, height: 720 } };
+const transition = new FadeSceneTransition({ duration: Time.seconds(0.3) });
+
+export const Game = ({ screen }: { screen: 'title' | 'game' }) => (
+  <ExoCanvas options={options} style={{ width: 1280, height: 720 }} onError={console.error}>
+    <Scenes active={screen} transition={transition}>
       <Scene name="title" component={TitleScene} />
       <Scene name="game" component={GameScene}>
         <Hud />
@@ -16,5 +19,3 @@ const Game = ({ screen }: { screen: 'title' | 'game' }) => (
   </ExoCanvas>
 );
 // #endregion guide:scene-switching
-
-export { Game };

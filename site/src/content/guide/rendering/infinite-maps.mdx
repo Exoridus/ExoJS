@@ -37,7 +37,7 @@ Because there is no finite extent, there is nothing to clamp a camera to. Do not
 
 ## Streaming chunks with ChunkStreamer
 
-A `ChunkStreamer` watches a `View` and keeps the chunks near it resident: chunks that scroll into range are requested from a `ChunkSource` and installed, chunks that scroll far enough away are evicted. It touches only the layer's data — the tilemap scene node reacts to adopt/evict on its own — so it has no rendering dependency. Construct one with the layer, a source, and the view, then tick it once per frame from your update loop:
+A `ChunkStreamer` watches a `View` and keeps the chunks near it resident: chunks that scroll into range are requested from a `ChunkSource` and installed, chunks that scroll far enough away are evicted. It touches only the layer's data — the tilemap scene node reacts to adopt/evict on its own — so it has no rendering dependency. Give the streamer the same view the player sees. Register it with the scene so it issues requests each update and releases its resident chunks when the scene ends:
 
 <SourceSnippet
   source="examples/guides/infinite-maps/chunk-streaming.ts"
@@ -46,7 +46,7 @@ A `ChunkStreamer` watches a `View` and keeps the chunks near it resident: chunks
   title="examples/guides/infinite-maps/chunk-streaming.ts"
 />
 
-Chunks within `loadRadius` chunk-units (Chebyshev distance) of the visible range are loaded; own-resident chunks beyond `unloadRadius` are evicted. The `maxChunkLoadsPerFrame` budget spreads the cost of a fast camera across frames rather than loading an unbounded burst in one — with the deliberate exception of the first `update()`, which loads everything the starting view wants at once. The streamer tracks only its _own_ resident set, so several sources can coexist on one layer without fighting over each other's chunks.
+Chunks within `loadRadius` chunk-units (Chebyshev distance) of the visible range are loaded; own-resident chunks beyond `unloadRadius` are evicted. The `maxChunkLoadsPerFrame` budget spreads the cost of a fast camera across frames rather than loading an unbounded burst in one — with the deliberate exception of the first `update()`, which issues requests for the entire starting region. A synchronous source can fill that region immediately. With a worker source, a chunk appears only after its request completes. The streamer tracks only its _own_ resident set, so several sources can coexist on one layer without fighting over each other's chunks.
 
 It works on bounded layers too. A large finite map that you do not want fully resident benefits from the same eviction; there the wanted range is simply clamped to the layer's [`chunkRange()`](/ExoJS/en/api/tile-layer/) so the streamer never asks for chunks outside the grid.
 
@@ -250,7 +250,7 @@ From there it is the same `ChunkStreamer` loop as the procedural providers — t
 
 ## Where to go next
 
-- The [Streamed Terrain](/ExoJS/en/playground/?example=tilemap/worker-streamed-terrain) example explores an endless value-noise world, rerolls the seed, and compares sync and worker providers under a tunable sample cost.
-- The [Tiled Infinite Map Streaming](/ExoJS/en/playground/?example=tilemap/tiled-infinite-map) example streams a hand-authored Tiled map instead of procedural terrain — a free-flying camera with two independently chunked layers.
+- The [Streamed Terrain](/ExoJS/en/playground/?version=current&example=tilemap/worker-streamed-terrain) example explores an endless value-noise world, rerolls the seed, and compares sync and worker providers under a tunable sample cost.
+- The [Tiled Infinite Map Streaming](/ExoJS/en/playground/?version=current&example=tilemap/tiled-infinite-map) example streams a hand-authored Tiled map instead of procedural terrain — a free-flying camera with two independently chunked layers.
 - [Retained containers](/ExoJS/en/guide/rendering/retained-containers/) covers the group-invalidation rule a streamed layer interacts with.
 - [Tiled maps](/ExoJS/en/guide/assets/tiled-maps/) covers loading `.tmj` maps and `toTileMap()` in full.

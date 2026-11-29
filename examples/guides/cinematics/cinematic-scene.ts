@@ -11,6 +11,7 @@ import {
   View,
   type Voice,
 } from '@codexo/exojs';
+import { demoAssets } from '@codexo/exojs-demo-assets';
 
 // #region guide:cinematic-scene
 const TITLE = 'VOID EMPEROR';
@@ -28,12 +29,9 @@ class CinematicScene extends Scene {
   private titleText!: Text;
 
   override async load(): Promise<void> {
-    // Music has no bare-path form, so use a `{ type, source }` descriptor - and since
-    // `get({ type: 'music', source })` isn't supported, keep the loaded
-    // instances as direct references instead of looking them up later.
     [this.bossTexture, this.trackStream] = await Promise.all([
-      this.loader.load('image/boss.png'),
-      this.loader.load({ type: 'music', source: 'audio/track.ogg' }),
+      this.loader.load(demoAssets.spaceBossRed),
+      this.loader.load(demoAssets.musicLoopA),
     ]);
   }
 

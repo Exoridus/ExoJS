@@ -812,8 +812,12 @@ describe('Application lifecycle / getters / sizing', () => {
       expect(app.width).toBe(600);
       expect(app.height).toBe(600);
 
+      vi.useFakeTimers();
       Object.defineProperty(parent, 'clientWidth', { value: 300, configurable: true });
       MockResizeObserver.instances[0]!.trigger();
+      // A host resize settles before the logical view moves.
+      vi.advanceTimersByTime(250);
+      vi.useRealTimers();
 
       expect(app.width).toBe(600);
       expect(app.height).toBe(1200);

@@ -1,0 +1,175 @@
+{
+  "reviewedSource": "0d4c1a568d4bdd13453eca2145a356f75eb00165",
+  "scope": "extensions",
+  "chapters": [
+    {
+      "page": "site/src/content/guide/debugging/authoring-extensions.mdx",
+      "slug": "debugging/authoring-extensions",
+      "status": "improved",
+      "reason": "Distinguishes scene ownership, app-local definitions, and shared extensions. Corrects construction, serializer and backend factory timing, shows an actual asset binding with an observable outcome, and aligns packaging with the v0.20 peer contract.",
+      "evidence": [
+        "src/extensions/Extension.ts",
+        "src/extensions/materialize.ts",
+        "src/extensions/snapshot.ts",
+        "src/assets/AssetType.ts",
+        "src/core/Application.ts",
+        "test/extensions/asset-materialisation.test.ts",
+        "packages/exojs-tiled/package.json"
+      ],
+      "milestone": "extensions"
+    },
+    {
+      "page": "site/src/content/guide/debugging/backend-comparison.mdx",
+      "slug": "debugging/backend-comparison",
+      "status": "improved",
+      "reason": "Explains the actual WebGPU initialization retry, observes the selected backend and its format capabilities after startup, and uses the same sprite and texture counts for a backend comparison. Preserves measured parity provenance.",
+      "evidence": [
+        "src/core/application/backendSelection.ts",
+        "src/core/Application.ts",
+        "src/rendering/RenderingContext.ts",
+        "test/core/application-backend-selection.test.ts",
+        "test/core/application.test.ts",
+        "examples/performance/backend-comparison.ts"
+      ],
+      "milestone": "extensions"
+    },
+    {
+      "page": "site/src/content/guide/debugging/custom-renderers.mdx",
+      "slug": "debugging/custom-renderers",
+      "status": "improved",
+      "reason": "Uses PassContext and scene-owned assets-free geometry for a visible ordering experiment. Separates a scoped clear from backend commands and explains the color and pass ownership of raw draws.",
+      "evidence": [
+        "src/rendering/CallbackRenderPass.ts",
+        "src/rendering/PassContext.ts",
+        "src/rendering/RenderPass.ts",
+        "src/core/scene/Scene.ts",
+        "examples/custom-renderers/custom-triangle-renderer.ts"
+      ],
+      "milestone": "extensions"
+    },
+    {
+      "page": "site/src/content/guide/debugging/debugging-and-inspection.mdx",
+      "slug": "debugging/debugging-and-inspection",
+      "status": "improved",
+      "reason": "Adds focused asset-retention and pointer investigations, explicitly points at setPipeline, and covers teardown order. Preserves the distinction between structure, statistics and GPU timings.",
+      "evidence": [
+        "src/debug/DebugOverlay.ts",
+        "src/debug/AssetCacheLayer.ts",
+        "src/debug/RenderPassInspectorLayer.ts",
+        "test/debug/debug-overlay.test.ts",
+        "test/debug/render-pass-inspector-layer.test.ts",
+        "examples/debug-layer/pointer-and-hittest.ts"
+      ],
+      "milestone": "extensions"
+    },
+    {
+      "page": "site/src/content/guide/debugging/performance.mdx",
+      "slug": "debugging/performance",
+      "status": "improved",
+      "reason": "Adds a controlled pixel-ratio experiment and corrects the culling rectangle to include shard radii. Preserves profiling, batching, residency and allocation distinctions.",
+      "evidence": [
+        "src/core/Application.ts",
+        "src/core/application/ApplicationSizing.ts",
+        "src/rendering/RenderNode.ts",
+        "src/debug/PerformanceLayer.ts",
+        "examples/guides/performance/cull-area.ts"
+      ],
+      "milestone": "extensions"
+    },
+    {
+      "page": "site/src/content/guide/debugging/renderer-sdk-contract.mdx",
+      "slug": "debugging/renderer-sdk-contract",
+      "status": "improved",
+      "reason": "Clarifies entry replay, backend-specific drawable binding, borrowed row data, handle generation, and the repository-only conformance helper. Provides a checked abstract recording policy and a browser verification scenario.",
+      "evidence": [
+        "src/renderer-sdk.ts",
+        "src/rendering/Renderer.ts",
+        "src/rendering/RendererRegistry.ts",
+        "src/rendering/coreRendererBindings.ts",
+        "src/rendering/plan/RetainedInstructionSet.ts",
+        "src/rendering/plan/retainedTransformRowPatch.ts",
+        "test/support/renderer-conformance.ts"
+      ],
+      "milestone": "extensions"
+    },
+    {
+      "page": "site/src/content/guide/integrations/react.mdx",
+      "slug": "integrations/react",
+      "status": "improved",
+      "reason": "Shows registered visible scenes, headless startup, activation errors, direct scene children, hook teardown and a score-specific subscription. Distinguishes stable React bindings from next-only native JSX and keeps resizing and canvas ownership explicit.",
+      "evidence": [
+        "packages/exojs-react/README.md",
+        "packages/exojs-react/src/ExoCanvas.tsx",
+        "packages/exojs-react/src/Scenes.tsx",
+        "packages/exojs-react/src/useExoApplication.ts",
+        "packages/exojs-react/src/useScene.ts",
+        "packages/exojs-react/src/useSignal.ts",
+        "packages/exojs-react/test/Scenes.test.tsx",
+        "packages/create-exo-app/templates/minimal/tsconfig.json"
+      ],
+      "milestone": "extensions"
+    },
+    {
+      "page": "site/src/content/guide/shipping/deployment.mdx",
+      "slug": "shipping/deployment",
+      "status": "improved",
+      "reason": "Uses the stable platformer scaffold end to end with real atlas requests, distinguishes relative and fixed subdirectory bases, and preserves the stable release ESM import-map workflow.",
+      "evidence": [
+        "packages/create-exo-app/README.md",
+        "packages/create-exo-app/templates/platformer/package.json",
+        "packages/create-exo-app/templates/platformer/vite.config.ts",
+        "packages/create-exo-app/templates/platformer/src/main.ts",
+        "packages/create-exo-app/templates/platformer/src/scenes/PlatformerScene.ts",
+        "src/assets/canonicalKey.ts",
+        "scripts/release/full-zip.ts"
+      ],
+      "milestone": "extensions"
+    },
+    {
+      "page": "site/src/content/guide/shipping/troubleshooting.mdx",
+      "slug": "shipping/troubleshooting",
+      "status": "improved",
+      "reason": "Adds a default-view shape test, installed package version diagnosis, and a focus-versus-hit-testing check after modal dismissal. Retains the existing symptom map and reproduction guidance.",
+      "evidence": [
+        "src/core/Application.ts",
+        "src/core/scene/Scene.ts",
+        "src/core/scene/SceneDirector.ts",
+        "src/assets/Loader.ts",
+        "src/input/InputSystem.ts",
+        "src/debug/PointerStackLayer.ts",
+        "examples/guides/troubleshooting/draw-hook.ts"
+      ],
+      "milestone": "extensions"
+    },
+    {
+      "page": "site/src/content/guide/shipping/typed-shaders.mdx",
+      "slug": "shipping/typed-shaders",
+      "status": "improved",
+      "reason": "Adds a dual-backend uniform experiment and explains that the full build ambient bundle conflicts with vite/client over ?worker. Retains source strings, transform ownership, compilation, and GPU lifetime explanations.",
+      "evidence": [
+        "packages/exojs-build/README.md",
+        "packages/exojs-build/client.d.ts",
+        "packages/exojs-build/src/shaderPlugin.ts",
+        "packages/exojs-build/test/shaderPlugin.test.ts",
+        "src/rendering/filters/ShaderFilter.ts"
+      ],
+      "milestone": "extensions"
+    },
+    {
+      "page": "site/src/content/guide/shipping/typed-worklets-and-workers.mdx",
+      "slug": "shipping/typed-worklets-and-workers",
+      "status": "improved",
+      "reason": "Replaces unchecked snippets with six source regions using separate worker, worklet and app scopes. Uses public lifetime helpers, documents a visible worker result and explains the reproduced Vite declaration conflict and hosted CSP diagnostics.",
+      "evidence": [
+        "packages/exojs-build/README.md",
+        "packages/exojs-build/client.d.ts",
+        "packages/exojs-build/test/externalConsumer.test.ts",
+        "packages/exojs-build/test/browser/inlineSources.test.ts",
+        "src/audio/worklet/registerWorklet.ts",
+        "src/core/InlineWorker.ts",
+        "tsconfig.workers.json"
+      ],
+      "milestone": "extensions"
+    }
+  ]
+}

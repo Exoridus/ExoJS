@@ -240,7 +240,7 @@ const detector = new BeatDetector({
 
 ## Lifecycle
 
-Create one detector per scene (or share across scenes if the same source persists). Destroy it when you're done:
+If the visual belongs to one scene, track the detector there and tap the bus carrying the track. Tracking calls `destroy()` when the scene ends. The readout below assumes music playback already belongs to the application:
 
 <SourceSnippet
   source="examples/guides/beat-detection/detector-scene.ts"
@@ -256,7 +256,7 @@ Create one detector per scene (or share across scenes if the same source persist
 <a id="beat-sync-pulse"></a>
 <ExamplePreview chapter="beat-detection" slug="beat-sync-pulse" />
 
-A sprite pulses on every beat and particles burst on the `onBeat` signal. The same example displays the live BPM estimate, confidence, and onset strength.
+Click or press a key to start the music. The beat callback can flash the sprite and reset the burst while the tempo label still says "Listening for tempo...". A provisional beat is already useful for a flash; wait for lock before displaying a BPM.
 
 <a id="tempo-tracking"></a>
 The beat and tempo example also demonstrates the `tempo`, `confidence`, and `onsetStrength` getters.

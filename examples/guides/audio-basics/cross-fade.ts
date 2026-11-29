@@ -1,18 +1,14 @@
-import { crossFade, type Music, Scene, Time } from '@codexo/exojs';
+import { crossFade, type Music, Scene, Time, type Voice } from '@codexo/exojs';
 
 class CrossFadeScene extends Scene {
-  private trackA!: Music;
-  private trackB!: Music;
-
-  private async swapTracks(): Promise<void> {
-    // #region guide:cross-fade
-    const current = this.app.audio.play(this.trackA, { volume: 0.7 });
-    const next = this.app.audio.play(this.trackB, { volume: 0 });
-
+  // #region guide:cross-fade
+  async switchTrack(current: Voice, incoming: Music): Promise<Voice> {
+    const next = this.audio.play(incoming, { loop: true, volume: 0 });
     await crossFade(current, next, Time.seconds(2));
-    // next is at full volume; current has faded out and stopped (stopAfter defaults to true)
-    // #endregion guide:cross-fade
+
+    return next;
   }
+  // #endregion guide:cross-fade
 }
 
 export { CrossFadeScene };

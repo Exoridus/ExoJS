@@ -34,13 +34,15 @@ The application clears the frame by default. If an overriding `draw` never submi
 
 The scene's `ui` layer is automatic and separate from `root`. A visible HUD with an empty world is a useful clue that startup succeeded but the world draw or camera is wrong.
 
+To isolate an asset from a drawing problem, temporarily add an unfiltered `Graphics` shape at the center of the default view in a minimal scene. If the shape appears, reintroduce the camera and custom passes first, then the asset. This tells you which layer to inspect when the first failure returns.
+
 ## API or lifecycle errors
 
 Inspect the installed dependency tree and use the public package entry points. A package's README states its peers; importing a second Core copy or mismatched runtime packages can break identity-based registration.
 
 Scene-bound services are unavailable in constructors and field initializers. Move `this.app`, `this.loader`, or `this.inputs` access into the appropriate attached lifecycle hook. Await asynchronous prerequisites in `load`; keep `init`, update hooks, and `destroy` synchronous. See [Scenes and lifecycle](/ExoJS/en/guide/runtime/scenes-and-lifecycle/).
 
-A missing method is not a reason to add an old alias to the application. Check the current API reference and release notes for the installed version.
+If a method from the Guide is missing, check the installed version first. In an npm project, `npm ls @codexo/exojs` shows which version each package resolves. Compare that release's API reference and notes with the code sample's version.
 
 ## Assets not loading
 
@@ -69,6 +71,8 @@ Give the canvas focus and inspect whether another element, modal interaction sco
 `Keyboard` names physical key positions, not typed characters. Its arrow keys are `Left`, `Up`, `Right`, and `Down`. For text entry and IME composition, use the appropriate text-input widget or DOM input rather than reconstructing text from gameplay channels.
 
 Use action signals for transitions and read held values during the frame loop. A one-time read in `init` cannot track later movement. For a gamepad, press a button to make it visible to the browser, then check connection state and the selected slot. A slot is not a persistent physical-controller identity.
+
+If a canvas stops responding after a dialog closes, test both keyboard and pointer input. Click the canvas to check keyboard focus. If the pointer still misses the target, use the hit-test and pointer-stack overlays to inspect capture and modal filtering. [Debugging and inspection](/ExoJS/en/guide/debugging/debugging-and-inspection/)
 
 <ExamplePreview chapter="input" slug="action-mapping" />
 

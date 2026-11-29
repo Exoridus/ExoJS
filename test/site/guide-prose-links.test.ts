@@ -200,6 +200,39 @@ const collectTryItRefs = (body: string): { api: string[]; examples: string[] } =
 };
 
 describe('guide prose links', () => {
+  it('opens direct example links with the same engine and sources as the guide', () => {
+    const broken: string[] = [];
+    let checked = 0;
+
+    for (const file of guideFiles) {
+      const body = readFileSync(file, 'utf8');
+
+      for (const match of body.matchAll(MD_LINK_RE)) {
+        const raw = match[1];
+
+        if (!/^\/(?:ExoJS\/)?(?:en\/|de\/)?playground\//.test(raw)) {
+          continue;
+        }
+
+        const url = new URL(raw, 'https://guide.example');
+        const example = url.searchParams.get('example');
+
+        if (example === null) {
+          continue;
+        }
+
+        checked++;
+
+        if (url.searchParams.get('version') !== 'current' || !exampleExists(example.replace(/\.js$/, ''))) {
+          broken.push(`${rel(file)} → ${raw}`);
+        }
+      }
+    }
+
+    expect(checked).toBeGreaterThan(0);
+    expect(broken).toEqual([]);
+  });
+
   it('actually collects internal links (guards against a vacuous regex)', () => {
     let api = 0;
     let guide = 0;

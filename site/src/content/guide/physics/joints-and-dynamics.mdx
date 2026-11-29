@@ -21,6 +21,8 @@ A [`Joint`](/ExoJS/en/api/joint/) is a constraint between two bodies, solved alo
   title="examples/guides/joints-and-dynamics/joint-lifecycle.ts"
 />
 
+The two bodies in this example were added with `world.add`. A `PhysicsBodyComponent` can leave its world when the component is disabled, its node is detached or its scene is retained, so the world rejects a joint on a component-managed body, including a mouse joint. For an authored hinge, use manually managed bodies, bind the artwork with `world.bind`, and remove the joint before calling `world.remove(body)`. If the body is ending permanently, `world.destroyBody(body)` also removes its joints.
+
 Many joints take a `hertz` (and `dampingRatio`) pair: leaving `hertz` at `0` makes the constraint **rigid**, while `hertz > 0` turns it into a **damped spring** at that frequency. Anchors are given in **world space at construction** and stored body-locally, so they travel with the bodies afterwards.
 
 ### Distance joints
@@ -209,7 +211,7 @@ Four behaviours follow from the design, and knowing them explains most surprises
 | The sweep is translation-only | A body whose *rotation* alone carries it past an obstacle within one step is not swept, `isBullet` or not. |
 | Tolerances are absolute lengths | A 2 px shape experiences the same slop as a 200 px one, so tiny bodies look mushy while huge ones look exact. Scale the world, not the tolerance. |
 
-<Callout type="note" title="Mass ratio is about thickness, not the ratio">
+<Callout type="info" title="Mass ratio is about thickness, not the ratio">
 A heavy body resting on a light one degrades gradually. What decides whether it degrades or fails is how thick the supporting geometry is compared to the lighter body: a light body pressed against a boundary thinner than itself is the case that gives way first, and it gives way by sinking through. Give thin platforms a collider thicker than the smallest body that will ever be pressed against them.
 </Callout>
 

@@ -107,7 +107,7 @@ A path may name its candidates: `'hero@{1,2,3}x.{webp,png}'` expands to concrete
 
 ## When to keep the loader APIs
 
-Prefer paths and handles with `assets.load()` for everything you load. Streamed media and other types without a placeholder load the same way with a typed request, `await this.assets.load({ type: Video, source: 'intro.mp4' })`, and per-asset options ride on it: `[Texture, path, { textureOptions }]`. Keep the lower-level APIs for:
+Prefer paths and handles with `assets.load()` for everything you load. Streamed media and other types without a placeholder load the same way with a typed request, `await this.assets.load({ type: Video, source: 'intro.mp4' })`, and per-asset options ride on that same object: `{ type: Texture, source: path, textureOptions }`. Keep the lower-level APIs for:
 
 - **Shared leaves.** An `Assets.from()` catalog whose properties several scenes hold before they load.
 - **Synchronous placeholders.** `scope.get(path)` returns a handle that fills in place.

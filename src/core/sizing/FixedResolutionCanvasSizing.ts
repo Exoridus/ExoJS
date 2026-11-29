@@ -13,7 +13,9 @@ import { fitToHost, HostTracker, resolveHost } from './HostTracker';
  *
  * The mode for a deliberately constant internal resolution: retro and pixel-art
  * rendering, a fixed GPU cost per frame, or any presentation where the canvas is
- * an image that is merely scaled to the viewport.
+ * an image that is merely scaled to the viewport. A CSS transform that scales
+ * the canvas is left to the browser for the same reason: the render resolution
+ * is the decision, not the display.
  *
  * Requires a canvas element with a parent in the document.
  */

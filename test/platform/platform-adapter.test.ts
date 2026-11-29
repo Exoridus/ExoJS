@@ -295,9 +295,15 @@ describe('platform injection', () => {
     expect(app.pixelRatio).toBe(1);
     expect(app.canvas.width).toBe(800);
 
+    vi.useFakeTimers();
     platform.emitPixelRatio(2);
 
     expect(app.pixelRatio).toBe(2);
+    expect(app.options.canvas?.pixelRatio).toBe(2);
+    // The backing store follows once the change has settled.
+    expect(app.canvas.width).toBe(800);
+    vi.advanceTimersByTime(100);
+    vi.useRealTimers();
     expect(app.canvas.width).toBe(1600);
     expect(app.canvas.height).toBe(1200);
     // The logical view is unaffected - only how many device pixels it is
@@ -312,7 +318,10 @@ describe('platform injection', () => {
     const platform = createRecordingPlatform();
     const app = new Application({ platform, canvas: { width: 400, height: 400 } });
 
+    vi.useFakeTimers();
     platform.emitPixelRatio(3);
+    vi.advanceTimersByTime(100);
+    vi.useRealTimers();
 
     expect(app.pixelRatio).toBe(2);
     expect(app.canvas.width).toBe(800);

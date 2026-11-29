@@ -106,6 +106,26 @@ Omitting `sizing` is the fixed case, so there is no class to pass for it and no 
 A policy measures the parent element and sizes the canvas inside it. It never writes to the parent's own styles, so centring, background and page layout stay yours — including the area left over when a fixed-aspect canvas does not fill a differently proportioned container.
 </Callout>
 
+### Displayed size and sharpness
+
+The CSS size is what the page lays out, but not always what the screen shows. A CSS `transform: scale()` on the canvas or on any element around it changes how large the canvas appears without changing its layout box. If the backing store stays at the layout size, the browser has to resample every finished frame to the size it is shown at, and resampling an already rendered image softens edges and thin text strokes. Rendering more pixels into the same backing store cannot undo that; only a backing store sized to what the screen shows can.
+
+`CappedResolutionCanvasSizing` and `ResponsiveCanvasSizing` handle this automatically. Their render resolution follows the size the canvas is shown at, so a canvas scaled to 81.25% renders 81.25% of the pixels and the browser shows them one to one. ExoJS checks the displayed size whenever the parent resizes and twice a second otherwise, because no event reports a transform change. Enlarging is capped like the automatic pixel ratio, at two device pixels per CSS pixel. Only plain axis-aligned scaling is compensated: rotation, skew and perspective keep the backing store at the layout size, and a transform applied outside the canvas's own document, such as a scaled `<iframe>`, cannot be seen from inside it. Size the iframe itself instead of transforming it.
+
+Three configurations deliberately leave the scaling to the browser:
+
+- `FixedResolutionCanvasSizing`, whose constant render resolution is the point of choosing it;
+- an explicit `canvas.pixelRatio`, which fixes the density;
+- `CappedResolutionCanvasSizing` above the base resolution, which is the cap it promises.
+
+If you scale a canvas with no sizing policy, or one under `ManualCanvasSizing`, and the displayed size stays well away from what the canvas renders, a development build logs a warning once. Pick a policy that follows the display, size the canvas through `app.resize()` instead of CSS, or set `image-rendering: pixelated` on the canvas if the scaling is intentional.
+
+#### Resizing settles before it reallocates
+
+Changing the backing store reallocates it together with every screen-sized render target, which is too expensive to repeat on every frame of a window drag or a CSS transition. When the parent, the displayed size or the device pixel ratio changes on its own, the CSS box follows at once, but the backing store and the logical view wait until the changes have paused for 100 ms. Each further change extends the pause by 50 ms, up to 250 ms. In between, the browser stretches the last rendered frame to the new box, so the canvas can look soft for a moment. Pointer coordinates stay correct the whole time, because the whole logical view is always drawn across the whole backing store.
+
+The first size a policy sets when it attaches, the first size after a hidden parent becomes visible again, and an explicit `app.resize()` all take effect immediately.
+
 ### Responsive views and `minAspect`
 
 `ResponsiveCanvasSizing` is the only built-in whose logical view changes shape. Rather than letterboxing a fixed view inside the parent, it keeps the base view visible and opens up the axis the host has spare. With a base of `1280×720`:

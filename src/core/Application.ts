@@ -50,7 +50,7 @@ import { isDomCanvas, type RenderSurface } from '#platform/RenderSurface';
 import { BackendTargetPass } from '#rendering/BackendTargetPass';
 import { buildCoreRendererBindings } from '#rendering/coreRendererBindings';
 import { OutputTransform, validateWorkingColorFormatSupport, workingColorTextureFormat } from '#rendering/OutputTransform';
-import type { RenderBackend } from '#rendering/RenderBackend';
+import { type RenderBackend, resolveSurfacePixelRatio } from '#rendering/RenderBackend';
 import { type CaptureOptions, RenderingContext } from '#rendering/RenderingContext';
 import { type RenderNode } from '#rendering/RenderNode';
 import { RenderPipeline } from '#rendering/RenderPipeline';
@@ -480,7 +480,9 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
           this._onGeometryCommit(logicalWidth, logicalHeight);
         },
         onPixelRatioChange: () => {
-          this.resize(this._geometry.baseWidth, this._geometry.baseHeight);
+          // The backing store follows on its own once the change settles; what
+          // mirrors the ratio here has to report the new one straight away.
+          this.options.canvas = { ...this.options.canvas, pixelRatio: this._geometry.pixelRatio };
         },
       },
     });
@@ -954,9 +956,9 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
    * The off-screen target the frame is drawn into while {@link framePasses}
    * holds passes - the source a frame pass reads.
    *
-   * Sized to the logical surface times {@link pixelRatio} in texels, with a view
-   * in logical units, so the frame is rasterized at the density the canvas is
-   * and a pass sees the coordinates the scene was drawn in. It follows every
+   * Sized to the canvas backing store in texels, with a view in logical units,
+   * so the frame is rasterized at the density the canvas is and a pass sees the
+   * coordinates the scene was drawn in. It follows every
    * resize, so a pass built once against it stays valid for the application's
    * life.
    *
@@ -1790,9 +1792,11 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
 
     const logicalWidth = Math.max(1, geometry.width);
     const logicalHeight = Math.max(1, geometry.height);
-    const ratio = geometry.pixelRatio;
 
-    texture.setSize(Math.max(1, Math.round(logicalWidth * ratio)), Math.max(1, Math.round(logicalHeight * ratio)));
+    // The backing store, not `logical x pixelRatio`: a policy that holds the
+    // logical view while the render resolution follows the host would otherwise
+    // have the frame resampled once more on its way to the canvas.
+    texture.setSize(Math.max(1, geometry.backingWidth), Math.max(1, geometry.backingHeight));
     texture.view.resize(logicalWidth, logicalHeight);
     texture.view.setCenter(logicalWidth / 2, logicalHeight / 2);
   }
@@ -1809,12 +1813,20 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
       return;
     }
 
-    this._backend.resize(logicalWidth, logicalHeight);
-    this._rendering.resize(logicalWidth, logicalHeight);
+    this._resizeRenderRoot();
     this._resizeFrameTexture();
     this._resizeOutputTexture();
     this._framePasses?.resize(logicalWidth, logicalHeight);
     this.onResize.dispatch(logicalWidth, logicalHeight, this);
+  }
+
+  /** Bring the backend's root target, its raster density and the rendering views onto the committed geometry. */
+  private _resizeRenderRoot(): void {
+    const geometry = this._geometry;
+
+    this._backend.resize(geometry.width, geometry.height);
+    this._backend.surfacePixelRatio = resolveSurfacePixelRatio(geometry.backingWidth, geometry.width, geometry.pixelRatio);
+    this._rendering.resize(geometry.width, geometry.height);
   }
 
   /** Undo the host subscriptions held directly rather than through a destroy scope. */
@@ -2257,8 +2269,7 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
       // where a sizing policy may have taken the logical view by now - and the
       // surface it is about to configure already carries that policy's backing
       // store.
-      this._backend.resize(this._geometry.width, this._geometry.height);
-      this._rendering.resize(this._geometry.width, this._geometry.height);
+      this._resizeRenderRoot();
 
       await this._backend.initialize();
       const formats = await imageFormats;

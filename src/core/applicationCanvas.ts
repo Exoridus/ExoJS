@@ -8,9 +8,12 @@ import { assert } from './dev';
  * blow-up on very high-density screens (e.g. DPR-3 phones would otherwise
  * allocate 9x the logical pixels -> fill-rate / memory pressure and frame
  * drops) while keeping rendering crisp where it matters. Bypassed by an
- * explicit `canvas.pixelRatio` option.
+ * explicit `canvas.pixelRatio` option, and the bound display-scale
+ * compensation may raise the backing store to.
+ *
+ * @internal
  */
-const maxAutoPixelRatio = 2;
+export const maxAutoPixelRatio = 2;
 
 /**
  * The canvas an {@link Application} draws into when the caller named none.

@@ -23,21 +23,21 @@ Read [Custom mesh shaders](/ExoJS/en/guide/effects/custom-mesh-shaders/) before 
 
 ## Insert drawing into a pipeline
 
-A `CallbackRenderPass` receives the high-level `RenderingContext` and executes where it appears in a pipeline. The surrounding passes retain their ordering:
+A `CallbackRenderPass` executes where it appears in a pipeline. It receives a `PassContext` scoped to the active target and view. Use `pass.render(node)` or `pass.drawGeometry(...)` to draw through that scope. This scene draws the rotating arc between two normal node passes.
 
 <SourceSnippet source="examples/guides/custom-renderers/custom-pass-scene.ts" region="custom-pass-scene" language="ts" title="A callback between normal drawing passes" />
 
-Keep the callback focused on submission. Create long-lived resources outside the per-frame callback, update state during the scene's update phase, and draw that state when the pass executes. Use the context's explicit view and target mechanisms instead of relying on whichever raw backend state a previous pass left behind.
+Register and start `CustomPassScene` in an 800 by 600 canvas. Move the ring pass after the last `RenderNodePass` and watch the arc draw over the right rectangle as it rotates. The update changes the transform of existing geometry, and `this.track` gives the pipeline and its separately owned geometry the same lifetime as the scene. A pass does not destroy injected nodes or caller-owned targets.
 
 <ExamplePreview chapter="render-targets" slug="render-pipeline" />
 
 ## Bridge a backend-only command
 
-`BackendRenderPass` is a lower-level command whose `execute` method receives a backend rather than a scene-aware context. A `RenderPipeline` contains high-level `RenderPass` objects; bridge a backend command through a callback rather than putting the wrong pass type directly into the pipeline:
+`BackendRenderPass.execute(backend)` receives a backend. To run one from a `RenderPipeline`, adapt it with `CallbackRenderPass` and `pass.backend.execute(...)`. This example clears the active target. Place that operation at the beginning of the intended target's passes if earlier pixels should be discarded.
 
 <SourceSnippet source="examples/guides/custom-renderers/backend-pass.ts" region="backend-pass" language="ts" title="Run a backend command from a context-aware pass" />
 
-A backend command does not automatically acquire a camera, a scene lifetime, or ownership of the application's frame. It must respect the target, view, clipping, and pass boundaries established by its caller.
+For ordinary clears use `pass.clear(color)`. A raw backend command is responsible for coordinating with the caller's target, view, clip state, and color domain. Raw draws into the engine's working target must match its linear, premultiplied-alpha output contract.
 
 ## Contribute a drawable renderer
 
@@ -53,7 +53,7 @@ Raw WebGPU or WebGL2 work bypasses some high-level guarantees. A separate comman
 
 Recreate resources after backend loss, invalidate cached handles, and release everything on disconnect. Avoid retaining an application's lazily created pass coordinator across device recovery. Provide a supported alternative or a clear capability requirement when the custom path works on only one backend.
 
-The canonical [custom triangle example](/ExoJS/en/playground/?example=custom-renderers/custom-triangle-renderer) is an executable backend-specific demonstration, not a portable replacement for a material.
+The [custom triangle example](/ExoJS/en/playground/?example=custom-renderers/custom-triangle-renderer&version=current) demonstrates how a WebGPU command draws into the engine's current attachment and waits for the engine's pending work to be submitted in order.
 
 ## Validate in a composed scene
 

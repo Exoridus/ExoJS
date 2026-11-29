@@ -21,6 +21,8 @@ A dialog system shows text one character at a time, accompanied by a subtle soun
   title="examples/guides/ui-patterns/dialog.ts"
 />
 
+The example loads both the speaker image and click sound from `@codexo/exojs-demo-assets` before constructing the dialog. At 35 ms per character, a slow frame may reveal several letters at once. Updating the text and playing at most one click for that frame avoids a burst of overlapping sounds.
+
 A click advances to the next line or skips the current reveal to show the full line immediately:
 
 <SourceSnippet
@@ -30,7 +32,7 @@ A click advances to the next line or skips the current reveal to show the full l
   title="examples/guides/ui-patterns/dialog.ts"
 />
 
-The pattern is self-contained: the scene owns the dialog state, `update` drives the reveal, input handles progression. No modal state system, no extra scenes — just a flag and a counter.
+Click halfway through a sentence: the current line fills immediately and remains on screen. Click again to start the next line at its first letter. The raw tap signal belongs to the application input system, so the scene removes its handler at teardown. If the dialog is modal, also gate gameplay controls while it is open.
 
 ## Tween-driven progress indicator
 

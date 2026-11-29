@@ -8,7 +8,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # JSX construction
 
-JSX is another way to write the constructors you already use. `<Button label="Continue" onClick={resume} />` calls `new Button({ label: 'Continue' })` and adds `resume` to `button.onClick`. The tag returns that button. Nothing else is involved: there is no virtual DOM, no reconciliation, no re-rendering, no hooks, and no per-frame work. After construction, a node built with JSX is indistinguishable from one built with `new`. The renderer, layout, input, lifecycle and ownership rules stay exactly as they are.
+JSX is another way to write the constructors you already use. `<Button label="Continue" onClick={resume} />` calls `new Button({ label: 'Continue' })` and adds `resume` to `button.onClick`. The tag returns that button. The compiler constructs the button once. A literal label stays fixed; an observable label keeps updating that same button through a binding. After construction, a node built with JSX is indistinguishable from one built with `new`. The renderer, layout, input, lifecycle and ownership rules stay exactly as they are.
 
 ## Setup
 
@@ -23,7 +23,7 @@ JSX is optional. The compiler pulls in the runtime only for files that use it, s
 }
 ```
 
-Projects scaffolded by `create-exo-app` already have these two options. Vite reads them from `tsconfig.json` and needs no plugin. The compiler imports `@codexo/exojs/jsx-runtime` (`@codexo/exojs/jsx-dev-runtime` in development builds). Type-only helpers for your own element functions and classes come from `@codexo/exojs/jsx`.
+The Next starter templates already have these two options. The Stable v0.20 package does not include the native JSX runtime; adding compiler options cannot supply missing package exports. Use imperative construction with that release, and adopt this chapter with a version that exports `@codexo/exojs/jsx-runtime`. Vite reads them from `tsconfig.json` and needs no plugin. The compiler imports `@codexo/exojs/jsx-runtime` (`@codexo/exojs/jsx-dev-runtime` in development builds). Type-only helpers for your own element functions and classes come from `@codexo/exojs/jsx`.
 
 ## A menu
 
@@ -31,7 +31,7 @@ Projects scaffolded by `create-exo-app` already have these two options. Vite rea
 
 Each tag maps to one constructor call:
 
-- **Constructor options.** Props that are not node properties or handlers go to the constructor as its options object: `width`, `label` and `spacing` above. Classes whose constructor takes positional arguments ship an adapter: `<Sprite texture>`, `<Text text>`, `<Label text style>`, `<NineSliceSprite texture>`, `<RepeatingSprite texture>`, `<AnimatedSprite texture clips>`, `<BitmapText text font fontScale>` and `<HTMLText html>`. Node property names (below) and `on*` names are reserved: JSX assigns them through setters or treats them as signal handlers, so they never reach a constructor. A class whose options use such a name is rejected at compile time until an adapter renames the prop.
+- **Constructor options.** Props that are not node properties or handlers go to the constructor as its options object: `width`, `label` and `spacing` above. Classes whose constructor takes positional arguments ship an adapter: `<Sprite texture>`, `<Text text>`, `<Label text style>`, `<NineSliceSprite texture>`, `<RepeatingSprite texture>`, `<AnimatedSprite texture clips>`, `<BitmapText text font fontScale>` and `<HTMLText html>`. Node property names (below), `components` and `on*` names are reserved: JSX applies node properties, attaches components and registers signal handlers itself, so those names never reach a constructor. A class whose options use such a name is rejected at compile time until an adapter renames the prop.
 - **Node properties.** `name`, `x`, `y`, `rotation`, `scale`, `origin`, `skewX`, `skewY`, `visible`, `zIndex`, `interactive`, `draggable`, `cursor`, `focusable`, `tabIndex`, `hitArea`, `filters`, `mask` and `cullable` are assigned through the node's own setters after construction. Drawables also accept `tint`, `blendMode` and `anchor`. `scale`, `origin` and `anchor` take one number for both axes or an `{ x, y }` pair.
 - **Signal handlers.** An `on*` prop adds the function to the signal of that name, so `onClick` goes to `button.onClick` and `onPointerDown` to `node.onPointerDown`. The handler is typed with that signal's arguments.
 - **Children.** Children are added with `addChild` in the order written. Only containers take children: `<Sprite>` with children is a compile error, because a sprite is not a container. A container that restricts its children, such as `Graphics`, which takes only meshes, rejects the rest when the element is built.
@@ -54,7 +54,7 @@ A prop can take an [observable value](/ExoJS/en/guide/runtime/observable-values/
 - **Text**: `text` and `label` properties of type `string` also accept an observable number, converted with `String`, so `<Label text={health} />` works. Other properties get no conversion: `visible={health}` is a type error. `live`, the tagged template, builds text from several values.
 - **Handlers**: `on*` props stay functions.
 
-When an element fails, the failing node is destroyed and its bindings with it. In a `jsxTransaction`, every node of the failed tree is destroyed, so no binding survives.
+If an element fails after construction, its node is destroyed and its bindings end. A failed `jsxTransaction` destroys the nodes JSX constructed inside it and releases their bindings. A caller-owned child passed into the tree is detached and keeps its own bindings.
 
 ## Existing instances
 
@@ -111,6 +111,19 @@ The transaction only knows what JSX attached. A node you attach yourself with `a
 ## Serialization
 
 JSX builds the same nodes as `new`, so `Prefab.from` and the scene serializers capture a JSX tree exactly like an imperative one. As always, they capture structure and data, not behaviour: signal handlers and `ref` callbacks are code, and are not serialized. Re-attach behaviour after `instantiate`, as with any prefab. See [Serialization & prefabs](/ExoJS/en/guide/runtime/serialization-and-prefabs/).
+
+## Native JSX and React
+
+Both use TSX syntax, but the result and lifetime are different:
+
+| Native ExoJS JSX | React JSX |
+| --- | --- |
+| Constructs an Engine node once. | Describes React elements for React to reconcile. |
+| Attach the returned node to `scene.root` or `scene.ui`. | Mount a component through the React host. |
+| Update the existing node through Engine setters or observable props. | Update React state or props to render again. |
+| Destroy nodes through their Engine owner. | Let React unmount the host and dispose its application. |
+
+An ExoJS element function is a node factory, not a React component: it cannot use React hooks. Choose the JSX compiler source for each authored surface deliberately. The [React integration](/ExoJS/en/guide/integrations/react/) provides the canvas host; it does not turn native nodes into DOM elements.
 
 ## Where to go next
 

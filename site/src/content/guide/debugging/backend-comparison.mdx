@@ -12,23 +12,28 @@ ExoJS has WebGL2 and WebGPU backends behind the same high-level drawing API. Bac
 
 ## Start with automatic selection
 
-The default `backend.type` is `auto`. Automatic selection considers WebGPU availability and deliberately selects WebGL2 for detected WebKit user agents. Explicitly requesting WebGPU bypasses that selection policy; it does not make an unavailable or failing adapter usable.
+The default `backend.type` is `auto`. It tries WebGPU when the browser exposes `navigator.gpu` and the detected user agent is outside WebKit. In `auto`, if the WebGPU backend fails during initialization, ExoJS tries WebGL2. Explicitly requesting WebGPU skips both automatic selection and this retry.
 
 ```ts
-import { Application, RenderBackendType } from '@codexo/exojs';
+import { Application, RenderBackendType, TextureFormat } from '@codexo/exojs';
 
 const app = new Application({
   backend: { type: 'auto' },
   canvas: { width: 800, height: 600, mount: 'body' },
 });
 
-await app.start();
-console.log(app.backend.backendType === RenderBackendType.WebGpu ? 'WebGPU' : 'WebGL2');
+try {
+  await app.start();
+  console.log(app.backend.backendType === RenderBackendType.WebGpu ? 'WebGPU' : 'WebGL2');
+  console.log(app.rendering.getColorFormatCapabilities(TextureFormat.Rgba16F));
+} finally {
+  await app.destroy();
+}
 ```
 
 This starts an application without a scene so that the example isolates backend initialization. A normal project registers and starts a scene as in [Your first scene](/ExoJS/en/guide/getting-started/your-first-scene/). Handle a rejected startup at the application boundary; do not continue as though a backend exists.
 
-Inspect `app.backend` and `app.capabilities` after startup resolves. Set `backend: { type: 'webgl2' }` or `{ type: 'webgpu' }` to test a particular path. Pinning a backend makes that path a requirement instead of an automatic choice. Changing the backend requires a new application; an example's backend switch is not an in-place mutation of the running renderer.
+Inspect `app.backend` and the backend's format capabilities after startup resolves. Ask `app.rendering.supportsReadbackFormat(format)` separately if you need CPU readback. Set `backend: { type: 'webgl2' }` or `{ type: 'webgpu' }` to test a required path. For a manual backend switch, create a new application with a fresh canvas.
 
 ## Read parity as evidence
 
@@ -66,4 +71,4 @@ Exercise startup failure, the fallback you intend to support, resize, hidden-tab
 
 <ExamplePreview chapter="performance" slug="backend-comparison" />
 
-The seeded workload helps compare the two backend paths while controlling the scene. Its result is about that workload, not an overall backend winner.
+Keep **Sprites** and **Textures** fixed while you switch the backend. The example recreates the app with the same workload. Compare the counters after the new app starts, then repeat on your actual scene before relying on the result.

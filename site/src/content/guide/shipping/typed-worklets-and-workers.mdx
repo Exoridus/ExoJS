@@ -4,18 +4,17 @@ description: 'Author AudioWorklet processors and Web Workers as real TypeScript 
 ---
 
 import Callout from '../../../components/Callout.astro';
+import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Typed Worklets and Workers
 
-An AudioWorklet processor and a Web Worker both run outside the module that created them. The platform takes them as source text - `audioWorklet.addModule(url)` and `new Worker(url)` - which is why this code is so often written as a template literal full of JavaScript. That string is invisible to TypeScript, ESLint and your formatter, and it cannot import anything, so every helper it needs gets copied in beside it and the two copies drift.
-
-`@codexo/exojs-build` removes the trade-off. You author a normal `.worklet.ts` or `.worker.ts` module, import it through a query, and the build hands you its bundled source as a string.
+Use an AudioWorklet for code that must run on the audio rendering thread, and a Web Worker for background jobs such as procedural data generation. Both run in their own global scope and load code from a URL. `@codexo/exojs-build` bundles a TypeScript entry and its imports into a source string. At runtime ExoJS can create a short-lived Blob URL from that string for the platform to load.
 
 ```bash
 npm install --save-dev @codexo/exojs-build
 ```
 
-<Callout type="note" title="Build-time only">
+<Callout type="info" title="Build-time only">
 Nothing this package produces depends on it at run time, and ExoJS itself never imports it. It belongs in `devDependencies` and stays out of your shipped bundle.
 </Callout>
 
@@ -45,7 +44,7 @@ export default {
 
 The `.ts` modules behind the import queries are bundled by esbuild, so Rollup needs no TypeScript plugin for them.
 
-Then tell TypeScript about the two import queries, once, in your `tsconfig.json`:
+Add the query declarations to the app's `tsconfig.json`.
 
 ```json
 {
@@ -55,123 +54,65 @@ Then tell TypeScript about the two import queries, once, in your `tsconfig.json`
 }
 ```
 
-`exojs()` takes one option, `minify`, off by default so the inlined source stays readable in the dev server and in stack traces. Turn it on for production builds - in Vite, `defineConfig(({ mode }) => ({ plugins: [exojs({ minify: mode === 'production' })] }))`. There is no automatic detection: Rollup has no mode of its own, and guessing one would make the same config behave differently in the two bundlers.
+This configuration uses ExoJS's `?worker` transform and type declarations. Vite's `vite/client` also declares `?worker`, with a different meaning: it returns a worker constructor. Loading both declaration sets produces conflicting types for that query. For this example use `@codexo/exojs-build/client` without `vite/client`. If your project relies on Vite's worker loader and only needs ExoJS worklets, configure `createWorkletPlugin()` and declare the `?worklet` import locally as a string.
+
+`exojs()` takes one option, `minify`, which defaults to `false`. Set it from Vite's production mode with `defineConfig(({ mode }) => ({ plugins: [exojs({ minify: mode === 'production' })] }))`. Set it explicitly in Rollup as well.
 
 ## Typed AudioWorklet
 
-Write the DSP as an ordinary module. Nothing about it is worklet-specific, which means your tests can import it directly:
+Start with a pure function in `dsp.ts`. Its input and output are single audio samples, so you can test it in an ordinary TypeScript program.
 
-```ts no-check -- a standalone helper module with no imports and no engine surface; there is nothing here for the drift gate to compare against
-// dsp.ts
-export const saturate = (sample: number, drive: number): number => Math.tanh(sample * drive) / Math.tanh(drive);
-```
+<SourceSnippet source="examples/guides/typed-worklets-and-workers/dsp.ts" region="dsp" language="ts" title="dsp.ts" />
 
-The processor imports it like any other module:
+The processor imports the helper normally and processes one output channel. The `declare` lines tell TypeScript about the worklet globals it needs and emit no JavaScript.
 
-```ts no-check -- an AudioWorkletGlobalScope declares AudioWorkletProcessor and registerProcessor, which the app's own TypeScript program cannot also declare
-// saturator.worklet.ts
-import { saturate } from './dsp';
+<SourceSnippet source="examples/guides/typed-worklets-and-workers/saturator.worklet.ts" region="saturator-worklet" language="ts" title="saturator.worklet.ts" />
 
-class SaturatorProcessor extends AudioWorkletProcessor {
-    process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
-        const input = inputs[0]?.[0];
-        const output = outputs[0]?.[0];
+The `?worklet` import includes the DSP helper in the emitted source. `registerAudioWorkletProcessor` loads it through a Blob URL and shares one registration per audio context and processor name. Create a new `AudioWorkletNode` for each place the effect is connected in the graph.
 
-        if (output) {
-            for (let i = 0; i < output.length; i++) output[i] = saturate(input?.[i] ?? 0, 4);
-        }
+<SourceSnippet source="examples/guides/typed-worklets-and-workers/add-saturator.ts" region="add-saturator" language="ts" title="add-saturator.ts" />
 
-        return true;
-    }
-}
-
-registerProcessor('saturator', SaturatorProcessor);
-```
-
-On the main thread, the `?worklet` query gives you that whole module - the imported `dsp` helper included - as one string:
-
-```ts
-import processorSource from './saturator.worklet.ts?worklet';
-
-export const addSaturator = async (context: BaseAudioContext): Promise<AudioWorkletNode> => {
-    const url = URL.createObjectURL(new Blob([processorSource], { type: 'text/javascript' }));
-
-    try {
-        await context.audioWorklet.addModule(url);
-    } finally {
-        URL.revokeObjectURL(url);
-    }
-
-    return new AudioWorkletNode(context, 'saturator');
-};
-```
-
-No separate worklet file is emitted and nothing is fetched at run time.
+Await this setup at your audio boundary and handle a rejected registration. Connect the returned node to an already-ready upstream before resuming the context. This stateless mono processor follows its input lifetime: silence still has an input channel, but disconnecting upstream lets it finish. When removing the effect, disconnect both edges with `upstream.disconnect(node)` and `node.disconnect()`. Create a fresh node to use the effect again after disconnection. For real-time playback, resume the audio context from a user interaction. Keep the processor's `process()` loop free of allocations and asynchronous work.
 
 ## Typed inline worker
 
-The worker side works the same way. A shared module, imported by both halves:
+Share a message type and a pure calculation between the entry points. The worker runs the calculation and sends a reply with `postMessage`.
 
-```ts no-check -- a standalone helper module with no imports and no engine surface; there is nothing here for the drift gate to compare against
-// shared.ts
-export const GENERATOR_TAG = 'generator';
+<SourceSnippet source="examples/guides/typed-worklets-and-workers/shared.ts" region="worker-helper" language="ts" title="shared.ts" />
 
-export const fibonacci = (n: number): number => {
-    let previous = 0;
-    let current = 1;
+<SourceSnippet source="examples/guides/typed-worklets-and-workers/generator.worker.ts" region="generator-worker" language="ts" title="generator.worker.ts" />
 
-    for (let step = 0; step < n; step++) [previous, current] = [current, previous + current];
+`InlineWorker` creates the worker from the bundled source, revokes the Blob URL, and terminates the worker on `destroy()`. Its `worker` property is the platform `Worker`, so message events, structured clone, and transfer lists still apply.
 
-    return previous;
-};
-```
+<SourceSnippet source="examples/guides/typed-worklets-and-workers/run-generator.ts" region="run-generator" language="ts" title="run-generator.ts" />
 
-```ts no-check -- a worker module is checked against lib: webworker, where self is the worker global rather than the window
-// generator.worker.ts
-import { fibonacci, GENERATOR_TAG } from './shared';
-
-self.onmessage = (event: MessageEvent<number>): void => {
-    self.postMessage({ tag: GENERATOR_TAG, value: fibonacci(event.data) });
-};
-```
-
-```ts
-import { InlineWorker } from '@codexo/exojs';
-
-import workerSource from './generator.worker.ts?worker';
-
-const generator = new InlineWorker(workerSource, { name: 'generator' });
-
-generator.worker.onmessage = (event: MessageEvent<{ tag: string; value: number }>): void => {
-    console.log(event.data.value);
-};
-
-generator.postMessage(30);
-```
-
-`InlineWorker` owns the object URL for you: it builds the Blob, constructs the worker, revokes the URL again, and terminates on `destroy()`. It adds no message protocol - `generator.worker` is the real `Worker`, so `onmessage`, transfer lists and structured clone behave exactly as they always do.
-
-The emitted source is classic-script compatible, so a plain `new Worker(url)` works too and `{ type: 'module' }` is never required.
+Call `startGenerator()` once when its owner starts and look for `832040` in the browser console. Call the returned disposer when that owner ends. Termination discards queued work. The emitted source is also compatible with a plain `new Worker(url)` if you manage the Blob URL and termination yourself.
 
 ## Type-checking the two odd scopes
 
-Worklet and worker code belongs to a global scope your app's program cannot select: an `AudioWorkletGlobalScope` has `registerProcessor` but no `document`, and a worker needs `lib: webworker`, which cannot be combined with `lib: dom`. Give each its own small `tsconfig` rather than widening the app's:
+Keep separate TypeScript programs for the app, the worker, and the worklet. The worker project needs the `WebWorker` library in place of `DOM`. A worklet uses `ES2022` and declarations for the `AudioWorkletGlobalScope` values it calls, like the two in `saturator.worklet.ts` above. Both projects follow imports into the ordinary helper modules, so a helper that accidentally uses the DOM fails the check.
 
 ```json
 {
-    "compilerOptions": { "lib": ["es2022", "webworker"], "types": [], "noEmit": true },
+    "compilerOptions": {
+        "target": "ES2022",
+        "module": "ESNext",
+        "moduleResolution": "bundler",
+        "lib": ["ES2022", "WebWorker"],
+        "types": [],
+        "strict": true,
+        "noEmit": true
+    },
     "include": ["src/**/*.worker.ts"]
 }
 ```
 
-Exclude those files from your app's `tsconfig.json`. The import query still type-checks there, because it resolves through the ambient declarations rather than through the file.
+For the worklet project use `"lib": ["ES2022"]` and `"include": ["src/**/*.worklet.ts"]`. Exclude both entry patterns from the app's program, and run `tsc` against all three configurations. The query imports in the app still resolve through the ambient declarations. The bundler strips TypeScript syntax, so a successful bundle alone does not check the worker's or worklet's scope.
 
 <Callout type="pitfall" title="A Blob worker needs blob: in your CSP">
-Creating a worker or worklet from an object URL is a `blob:` script load. A Content Security Policy without `blob:` in `script-src` and `worker-src` blocks it, and the failure shows up only in production where the policy is set.
+Check the deployed Content Security Policy if a Blob-backed script works in preview and fails on the host. Workers need permission through `worker-src` or its fallback directives, and worklet modules use the site's script policy. Test the actual host policy and handle failures at the worker or audio setup boundary.
 </Callout>
 
 ## What the query does and does not change
 
-The query, not the filename, selects the transform. `./saturator.worklet.ts` imported without `?worklet` is still an ordinary module, so a unit test can import the processor's helpers directly.
-
-What you get from the query is a `string`, and nothing more. The plugin itself has no opinion about lifetime, termination or messaging; ExoJS supplies the two runtime helpers that string usually needs - `InlineWorker` for the worker half and `registerAudioWorkletProcessor` for the worklet half - and anything beyond them stays your code.
+The import query selects the transform. Import `./dsp` and `./shared` normally in tests to exercise their pure logic. The build emits the transformed entries as strings inside the host bundle, with no separate `.worker.js` or `.worklet.js` file to deploy. Check execution separately in the browser by observing a worker reply and confirming that the audio node processes a known input.

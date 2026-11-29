@@ -23,24 +23,37 @@ class PointerStateScene extends Scene {
 
   // #region guide:multi-touch
   override init(): void {
-    this.pointers = new Map();
+    const input = this.app.input;
 
-    this.app.input.onPointerDown.add(p => {
+    const start = (p: Pointer): void => {
       this.pointers.set(p.id, { x: p.x, y: p.y });
-    });
+    };
 
-    this.app.input.onPointerMove.add(p => {
-      if (this.pointers.has(p.id)) {
-        this.pointers.set(p.id, { x: p.x, y: p.y });
+    const move = (p: Pointer): void => {
+      const point = this.pointers.get(p.id);
+
+      if (point) {
+        point.x = p.x;
+        point.y = p.y;
       }
-    });
+    };
 
-    this.app.input.onPointerUp.add(p => {
+    const end = (p: Pointer): void => {
       this.pointers.delete(p.id);
-    });
+    };
 
-    this.app.input.onPointerCancel.add(p => {
-      this.pointers.delete(p.id);
+    input.onPointerDown.add(start);
+    input.onPointerMove.add(move);
+    input.onPointerUp.add(end);
+    input.onPointerCancel.add(end);
+    this.track({
+      destroy: () => {
+        input.onPointerDown.remove(start);
+        input.onPointerMove.remove(move);
+        input.onPointerUp.remove(end);
+        input.onPointerCancel.remove(end);
+        this.pointers.clear();
+      },
     });
   }
   // #endregion guide:multi-touch

@@ -1,24 +1,17 @@
-import { type RenderingContext, Scene, type Seconds, Sprite, View } from '@codexo/exojs';
+import { Color, Graphics, type RenderingContext, Scene, type Seconds, View } from '@codexo/exojs';
 
 class CameraScene extends Scene {
   private _view!: View;
-  private player!: Sprite;
+  private player = new Graphics();
   private worldLayer = this.root;
 
   // #region guide:camera-follow
   override init(): void {
     this._view = this.track(new View(400, 300, 800, 600));
-    this.player = new Sprite('image/hero.png');
+    this.player.fillColor = Color.white;
+    this.player.drawCircle(0, 0, 12).setPosition(400, 300);
     this.worldLayer.addChild(this.player);
-  }
-
-  override update(delta: Seconds): void {
-    // ... move player based on input ...
-
-    // Camera follows player
-    const target = this.player.getWorldTransform();
-
-    this._view.setCenter(target.x, target.y);
+    this._view.follow(this.player);
   }
 
   override draw(context: RenderingContext): void {
@@ -29,7 +22,7 @@ class CameraScene extends Scene {
 
 class SmoothCameraScene extends Scene {
   private _view = this.track(new View(400, 300, 800, 600));
-  private player = new Sprite();
+  private player = new Graphics();
   private _cameraX = 400;
   private _cameraY = 300;
 

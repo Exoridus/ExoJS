@@ -1,12 +1,19 @@
 // #region guide:headless-hook
 import { useExoApplication } from '@codexo/exojs-react';
 
-const Game = () => {
-  const { app, canvasRef } = useExoApplication({ canvas: { width: 800, height: 600 } });
+import { TitleScene } from './scenes';
 
-  // `app` is null until the canvas is mounted; render it however you like.
+const options = { scenes: { TitleScene }, canvas: { width: 1280, height: 720 } };
+
+export const Game = () => {
+  const { canvasRef } = useExoApplication(
+    options,
+    app => {
+      void app.start(TitleScene).catch(console.error);
+    },
+    console.error,
+  );
+
   return <canvas ref={canvasRef} className="game-surface" />;
 };
 // #endregion guide:headless-hook
-
-export { Game };

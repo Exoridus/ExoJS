@@ -73,7 +73,7 @@ const compressor = new CompressorEffect({
 application.audio.master.addEffect(compressor);
 ```
 
-All properties are live get/set. The `compressor.reduction` getter returns the current gain reduction in dB (always ≤ 0) — useful for live level metering:
+With a track playing on the music bus, this meter grows while the compressor attenuates peaks. Its `reduction` is a non-positive decibel value, so a silent or uncompressed signal gives a zero-height bar. The scene installs its effect while active and detaches it before the tracked effect is destroyed:
 
 <SourceSnippet
   source="examples/guides/audio-effects/compressor-meter.ts"
@@ -112,7 +112,7 @@ const delay = new DelayEffect({
 });
 ```
 
-Both expose live `wet`, `delaySeconds`, `feedback`, `decay`, and `durationSeconds` properties.
+Both effects expose a live `wet` mix. Adjust `delaySeconds` and `feedback` on the delay. Changes to the reverb's `decay` or `durationSeconds` rebuild its impulse response.
 
 ## DuckingEffect
 
@@ -163,7 +163,7 @@ All parameters on these effects are live get/set. The [`EqualizerEffect` API ref
 
 ## Distortion and modulation effects
 
-Like `ChorusEffect`, the six filters below are built from native Web Audio nodes — they're ready the instant you construct them, with no worklet loading or `ready` promise involved. All expose a live `wet` dry/wet mix; see each API reference for the full option list.
+Like `ChorusEffect`, the six filters below are built from native Web Audio nodes — they set up when the audio context becomes available. Each inherits `AudioEffect.ready`, with no additional worklet download. All expose a live `wet` dry/wet mix; see each API reference for the full option list.
 
 ### DistortionEffect
 
@@ -302,14 +302,17 @@ Convolution cost scales with IR length. A two-second hall is already expensive o
 
 ## Worklet-based effects
 
-Four filters use `AudioWorkletProcessor` and load asynchronously. They extend `WorkletEffect`, which exposes a `ready` promise — the engine registers the worklet, you construct the filter and add it to a bus, and the chain rewires automatically once the processor is loaded.
+The following four effects use `AudioWorkletProcessor` and load asynchronously. They extend `WorkletEffect`, which exposes a `ready` promise — the engine registers the worklet, you construct the filter and add it to a bus, and the chain rewires automatically once the processor is loaded.
 
 <Callout type="hint" title="Await ready before you depend on a worklet effect">
 A `WorkletEffect` loads its processor asynchronously — the bus rewires itself once it's ready, but until then the effect passes audio through untouched. `await effect.ready` before you rely on its output or read state from it. Every effect's `ready` also waits for the audio context to unlock, so before the first user gesture it stays pending rather than resolving early. It rejects if a worklet fails to load (the effect then keeps passing audio through dry) or if the effect is destroyed before it became ready.
 </Callout>
 
-```ts no-check -- effect-constructor tour; modulatorBus is the caller's own bus
+```ts
+import type { AudioBus } from '@codexo/exojs';
 import { BitCrusherEffect, GranularEffect, PitchShiftEffect, VocoderEffect } from '@codexo/exojs/audio-fx';
+
+declare const modulatorBus: AudioBus;
 
 // Granular pitch shifting (0.25x to 4x)
 const shifter = new PitchShiftEffect({ pitch: 1.2, wet: 1.0 });

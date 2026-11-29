@@ -1,44 +1,40 @@
-import { Container, type RenderingContext, RetainedContainer, Scene, Sprite, Texture } from '@codexo/exojs';
-
-interface DecorTile {
-  x: number;
-  y: number;
-}
+import { Color, Graphics, RetainedContainer, Scene, type Seconds, Sprite, Texture } from '@codexo/exojs';
 
 class DecorScene extends Scene {
-  private decor = new RetainedContainer();
-  private atlas = new Texture();
-  private cameraX = 0;
-  private cameraY = 0;
-  private level: { decorTiles: DecorTile[] } = { decorTiles: [] };
-  private enemyInsideGroup = new Container();
-  private enemyVoice = new Container();
+  private readonly decor = new RetainedContainer();
+  private readonly landmark = new Sprite(Texture.white);
+  private readonly marker = new Graphics();
+  private elapsed = 0;
 
   // #region guide:retained-layer
   override init(): void {
-    this.decor = new RetainedContainer();
-
-    for (const tile of this.level.decorTiles) {
-      const sprite = new Sprite(this.atlas);
-      sprite.setPosition(tile.x, tile.y);
-      this.decor.addChild(sprite);
+    for (let i = 0; i < 1000; i++) {
+      const star = new Sprite(Texture.white);
+      star.width = 2;
+      star.height = 2;
+      star.setPosition((i * 137) % 800, (i * 73) % 450);
+      this.decor.addChild(star);
     }
-  }
 
-  override draw(context: RenderingContext): void {
-    // Panning the camera over the world is ONE group-matrix update - no
-    // descendant transform is recomputed, no child is re-collected.
-    this.decor.setPosition(-this.cameraX, -this.cameraY);
-    context.render(this.decor);
+    this.landmark.setTint(Color.cyan).setPosition(180, 120);
+    this.landmark.width = 8;
+    this.landmark.height = 8;
+    this.decor.addChild(this.landmark);
+
+    this.marker.fillColor = Color.yellow;
+    this.marker.drawCircle(0, 0, 2);
+    this.root.addChild(this.decor, this.marker);
   }
   // #endregion guide:retained-layer
 
   // #region guide:group-local-bounds
-  override update(): void {
-    // getBounds() here is group-local. For a real world position, compose
-    // through the boundary:
-    const worldMatrix = this.enemyInsideGroup.getWorldTransform();
-    this.enemyVoice.setPosition(worldMatrix.x, worldMatrix.y);
+  override update(delta: Seconds): void {
+    this.elapsed += delta;
+    this.decor.x = 30 * Math.sin(this.elapsed);
+
+    // The marker is a sibling of the group. Place it at the landmark's world position.
+    const world = this.landmark.getWorldTransform();
+    this.marker.setPosition(world.x, world.y);
   }
   // #endregion guide:group-local-bounds
 }

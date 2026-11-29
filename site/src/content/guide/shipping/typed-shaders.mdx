@@ -33,7 +33,7 @@ Add its ambient declarations alongside the types your application already uses:
 }
 ```
 
-Merge this with existing `types` entries rather than deleting the framework or bundler types the project needs. The same plugin also handles the queries described in [Typed worklets and workers](/ExoJS/en/guide/shipping/typed-worklets-and-workers/).
+These declarations include the worker query as well. If the project already uses `vite/client`, the two declarations for `?worker` conflict. For shaders alone, use `createShaderPlugin()` and declare only the shader file imports in the project's own `.d.ts` file. The [Typed worklets and workers](/ExoJS/en/guide/shipping/typed-worklets-and-workers/) chapter explains the query types.
 
 ## Keep backend counterparts together
 
@@ -60,7 +60,7 @@ Providing both languages prevents a missing-backend implementation, but does not
 
 TypeScript checks that the import is a string and that the receiving JavaScript API is used correctly. A typed uniform schema can check host-side values and generated declarations. Neither replaces GLSL or WGSL compilation, interface checks, device limits, or visual validation.
 
-Keep shader compilation checks in the build or test pipeline and include a small rendering test for an effect's intended output. A successful application typecheck is not evidence that a GPU accepted the shader.
+Keep shader compilation checks in the build or test pipeline and include a small rendering test for an effect's intended output. Use a recognizable input image and check it with zero and nonzero amplitude. Run the same cases with explicit WebGL2 and WebGPU selection so both shader sources are exercised. A TypeScript import check can succeed even when the GPU rejects one of the two programs.
 
 ## Inlining and minification
 
