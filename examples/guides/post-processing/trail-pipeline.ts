@@ -1,45 +1,54 @@
 import {
-  CallbackRenderPass,
   Color,
+  Container,
+  Graphics,
   type RenderingContext,
-  RenderNodePass,
-  RenderPipeline,
   RenderTexture,
   Scene,
+  type Seconds,
   Sprite,
+  TextureFormat,
 } from '@codexo/exojs';
 
 // #region guide:trail-pipeline
 class TrailScene extends Scene {
-  private feedbackRt!: RenderTexture;
-  private decay!: Sprite;
-  private hero!: Sprite;
-  private final!: Sprite;
-  private pipeline!: RenderPipeline;
+  private previous = this.track(new RenderTexture(320, 180, { format: TextureFormat.Rgba8Srgb }));
+  private next = this.track(new RenderTexture(320, 180, { format: TextureFormat.Rgba8Srgb }));
+  private readonly stamps = this.track(new Container());
+  private readonly history = new Sprite();
+  private readonly fadeTint = this.track(Color.white.clone());
+  private readonly dot = new Graphics();
+  private readonly display = new Sprite();
+  private elapsed = 0;
 
   override init(): void {
-    this.feedbackRt = new RenderTexture(800, 600);
-    this.decay = new Sprite(this.feedbackRt).setTint(new Color(255, 255, 255, 0.93)); // 93% opaque = 7% fade per frame
-    this.hero = new Sprite(this.loader.get('image/hero.png')).setAnchor(0.5);
-    this.final = new Sprite(this.feedbackRt);
+    this.history.visible = false;
+    this.dot.fillColor = Color.cyan;
+    this.dot.drawCircle(0, 0, 5).setPosition(240, 90);
+    this.stamps.addChild(this.history, this.dot);
+    this.root.addChild(this.display);
+  }
 
-    this.pipeline = new RenderPipeline()
-      // Draw the previous frame (at 93% opacity) plus the hero on top - no clear, so it accumulates
-      .addPass(
-        new CallbackRenderPass(
-          context => {
-            context.render(this.decay);
-            context.render(this.hero);
-          },
-          { target: this.feedbackRt },
-        ),
-      )
-      // Display the result
-      .addPass(new RenderNodePass(this.final, { clear: Color.black }));
+  override update(delta: Seconds): void {
+    this.elapsed += delta;
+    this.dot.setPosition(160 + 80 * Math.cos(this.elapsed * 2), 90 + 50 * Math.sin(this.elapsed * 2));
+    // Keep half of a stamp's brightness after 0.15 seconds.
+    this.fadeTint.a = Math.pow(0.5, delta / 0.15);
+    this.history.setTint(this.fadeTint);
   }
 
   override draw(context: RenderingContext): void {
-    this.pipeline.execute(context);
+    if (!this.paused) {
+      this.history.texture = this.previous;
+      context.renderTo(this.stamps, { target: this.next, clear: Color.black });
+      this.display.texture = this.next;
+      const completed = this.next;
+      this.next = this.previous;
+      this.previous = completed;
+      this.history.visible = true;
+    }
+
+    super.draw(context);
   }
 }
 // #endregion guide:trail-pipeline

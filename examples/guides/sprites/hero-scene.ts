@@ -1,34 +1,24 @@
-import { Scene, Sprite } from '@codexo/exojs';
+import { Scene, Sprite, type Texture } from '@codexo/exojs';
+import { demoAssets } from '@codexo/exojs-demo-assets';
 
 // #region guide:hero-scene
 class HeroScene extends Scene {
-  private hero!: Sprite;
+  private texture!: Texture;
 
   override async load(): Promise<void> {
-    await this.loader.load('image/hero.png');
+    this.texture = await this.assets.load(demoAssets.spaceShipBlue);
   }
 
   override init(): void {
-    this.hero = new Sprite(this.loader.get('image/hero.png'));
-    this.addChild(this.hero);
-  }
-
-  private centerHero(): void {
+    const hero = new Sprite(this.texture);
     // #region guide:anchor-center
-    const { width, height } = this.app;
-
-    this.hero = new Sprite(this.loader.get('image/hero.png'));
-    this.hero.setAnchor(0.5);
-    this.hero.setPosition(width / 2, height / 2);
-    this.addChild(this.hero);
+    hero.setAnchor(0.5).setPosition(this.app.width / 2, this.app.height / 2);
     // #endregion guide:anchor-center
-  }
-
-  private resizeHero(): void {
     // #region guide:size-from-scale
-    this.hero.width = 64; // scale.x becomes 64 / textureFrame.width
-    this.hero.height = 64; // scale.y becomes 64 / textureFrame.height
+    hero.width = 64;
+    hero.height = 64;
     // #endregion guide:size-from-scale
+    this.root.addChild(hero);
   }
 }
 // #endregion guide:hero-scene

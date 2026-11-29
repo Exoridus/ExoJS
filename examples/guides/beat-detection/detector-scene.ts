@@ -1,21 +1,23 @@
-import { Scene, type Seconds } from '@codexo/exojs';
+import { Scene, Text } from '@codexo/exojs';
 import { BeatDetector } from '@codexo/exojs/audio-fx';
 
 class DetectorScene extends Scene {
-  private detector = new BeatDetector();
-
-  // #region guide:tempo-readout
-  update(delta: Seconds) {
-    const bpm = this.detector.tempo; // 0 before lock-in
-    const confidence = this.detector.confidence; // 0..1
-  }
-  // #endregion guide:tempo-readout
+  private detector!: BeatDetector;
+  private readonly label = new Text('Listening...');
 
   // #region guide:detector-teardown
-  destroy() {
-    this.detector.destroy();
+  override init(): void {
+    this.detector = this.track(new BeatDetector({ source: this.app.audio.music }));
+    this.ui.addChild(this.label);
   }
   // #endregion guide:detector-teardown
+
+  // #region guide:tempo-readout
+  override update(): void {
+    const bpm = this.detector.tempo;
+    this.label.text = bpm > 0 ? `${Math.round(bpm)} BPM (${this.detector.confidence.toFixed(2)} confidence)` : 'Listening...';
+  }
+  // #endregion guide:tempo-readout
 }
 
 export { DetectorScene };

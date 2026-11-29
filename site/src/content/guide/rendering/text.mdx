@@ -425,7 +425,7 @@ The shared-glyph path is unchanged. A HUD counter going from `1234` to `1235` st
 
 Browser-shaped text has a different cost model on purpose. Its unit is a line, so a line whose text changes is rasterized again, and the raster belongs to the node rather than to the shared atlas — which is why it is worth forcing `shaping: 'simple'` for content you know is simple, and worth not putting contextual text in a per-frame readout.
 
-<Callout type="note">
+<Callout type="info">
 A browser-shaped line is one glyph as far as layout is concerned. `align: 'justify'` therefore cannot stretch it, `letterSpacing` is applied inside the shaping rather than between placements, and caret geometry resolves to line granularity. The editing widgets ([`TextInput`](/ExoJS/en/api/text-input/), [`TextArea`](/ExoJS/en/api/text-area/)) pin `shaping: 'simple'` for that reason.
 </Callout>
 
@@ -544,7 +544,7 @@ Antialiasing is not part of this decision. The shader derives its edge width fro
 <a id="typographic-styling"></a>
 <ExamplePreview chapter="text-fonts" slug="typographic-styling" />
 
-A live text-layout sample with a draggable wrap boundary, font selection, heading effects and a genuine missing-font fallback.
+Drag the wrap boundary narrower while keeping the font fixed. The line breaks change while the glyphs stay the same size. Then change the font at the same width: its advances change the fit. Use a width constraint for a reflowing paragraph and a node transform when you want to scale the whole label.
 
 <a id="multiline-and-wrap"></a>
 <ExamplePreview chapter="text-fonts" slug="multiline-and-wrap" />

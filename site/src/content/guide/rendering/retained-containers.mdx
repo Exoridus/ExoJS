@@ -78,12 +78,12 @@ The engine has no inherited alpha, so a group-wide fade is not a property you se
 
 ## Invalidation: any mutation drops the fragment
 
-The retained fragment is kept in lockstep with the subtree by the same revision contract every node already uses. **Any mutation inside the subtree drops the fragment for one frame** — that frame re-walks and re-collects normally, then the fragment is recaptured. Adding or removing a child, changing a sprite's texture, moving a descendant: each one invalidates automatically. You never manage the cache by hand.
+A structural edit, such as adding or removing a sprite, invalidates the recording. When the backend can patch a recorded drawable's transform or tint row, moving that child can reuse the other rows. Moving the group itself updates the shared transform. These paths preserve the picture automatically.
 
 If you mutate through a custom `Drawable` backed by externally mutable data (the pattern the tilemap package uses), call [`invalidateContent()`](/ExoJS/en/api/scene-node/) after the mutation so the skip does not serve a stale frame.
 
 <Callout type="pitfall" title="A group that changes every frame is pure overhead">
-The tier pays off only while the subtree holds still. If a child mutates on every frame, the fragment is dropped on every frame — you pay the full walk _plus_ the retention bookkeeping, and a reference build measured the retained path ~1.5× slower than immediate mode on fully-dynamic content. In a development build the engine watches for this and warns once if a group invalidates on effectively every frame. If you see that warning, split the moving children out into a sibling plain container and keep only the static remainder retained.
+Repeated structural edits force repeated walks and recording. If you add and remove projectiles while the background stays still, keep the projectiles in a sibling container. A development build warns when the group repeatedly invalidates.
 </Callout>
 
 ## From entries to recorded batches
@@ -92,7 +92,7 @@ The whole-range splice described above is the fragment's first tier — call it 
 
 On the first clean frame after a capture, each backend (WebGL2 and WebGPU alike, across every renderer — sprites, nine-slices, repeating sprites, meshes, tilemap chunks, and text) uses that entry replay as the source for a second, faster tier: it **records** a compact, backend-native instruction set — the batches it would submit to the GPU — instead of re-deriving them from entries every frame. Every subsequent clean frame **replays that recorded instruction set directly**: no entries, no per-drawable material-key resolution, just the already-batched GPU work reissued with the group's current matrix.
 
-That is what makes the cost **O(batches)** rather than O(nodes) in the group. It is also why rendering the same retained subtree through more than one [`View`](/ExoJS/en/api/view/) at once — split-screen, a minimap, picture-in-picture — stays cheap: each additional view replays the same recorded batches, it does not re-walk or re-collect the subtree per view. A single descendant transform move still patches just that node's row in place (see below) rather than dropping the whole recording; any structural change (add/remove/texture swap) drops the recording and the next clean frame re-records it from a fresh entry replay.
+That is what makes the cost **O(batches)** rather than O(nodes) in the group. It is also why rendering the same retained subtree through more than one [`View`](/ExoJS/en/api/view/) at once — split-screen, a minimap, picture-in-picture — stays cheap: each additional view replays the same recorded batches, it does not re-walk or re-collect the subtree per view. An eligible descendant transform move can patch that node's row in place; any structural change (add/remove/texture swap) drops the recording and the next clean frame re-records it from a fresh entry replay.
 
 ### Adaptive WebGPU command reuse
 
@@ -100,8 +100,8 @@ WebGPU can promote sufficiently large, stable recorded groups to native render b
 
 Recording replacement or resource identity changes discard native commands and restart observation. Stencil, writable-depth and multiple-color-attachment passes use ordinary recorded replay. Device invalidation and group destruction release the cached commands. There is no application setting to enable this tier, and WebGL2 continues to use recorded-batch replay. Measure your actual workload: stable history does not guarantee enough future reuse to recover native construction cost.
 
-<Callout type="hint" title="Measured, not assumed">
-On a real-GPU run (WebGL2 and WebGPU, both backends), a 100k-sprite retained `static-heavy` scene costs 0.215 ms (WebGL2) and 0.252 ms (WebGPU) per frame — the two backends within ~1.17× of each other, both near the CPU-timer floor. On `batch-breaking` (a scene deliberately designed to defeat sprite-batching with many distinct textures) at 25k retained nodes, WebGL2 costs 23.7 ms and WebGPU 4.6 ms — WebGPU is the faster backend on this workload. Both are the recorded-batch tier at work: cost tracks batch count, not node count.
+<Callout type="hint" title="Measure after the field is built">
+The example rebuilds the field when you switch container type. Let that frame pass, then compare steady panning at the same viewport size and backend. Timing the switch includes creation and teardown of thousands of sprites.
 </Callout>
 
 ## Lifecycle

@@ -26,7 +26,7 @@ Install `@codexo/exojs-demo-assets` alongside Core to run this program. Click or
 
 ## Tweens
 
-A [`Tween`](/ExoJS/en/api/tween/) interpolates numeric properties on any target object from their current value to configured end values over a duration in seconds. Create one through `app.tweens.create(target)`, configure it fluently, and call `start()`:
+A [`Tween`](/ExoJS/en/api/tween/) interpolates numeric properties on any target object from their current value to configured end values over a duration in seconds. For a scene object, use `this.tweens.create(target, { when: SceneAvailability.Active })`. Gameplay pause withholds time, retention freezes the tween and permanent teardown stops it. The default scene policy also runs during gameplay pause, useful for animating the pause menu. Use `app.tweens` for motion with an application-wide lifetime.
 
 <SourceSnippet
   source="examples/guides/animation/tween-scene.ts"
@@ -35,7 +35,7 @@ A [`Tween`](/ExoJS/en/api/tween/) interpolates numeric properties on any target 
   title="examples/guides/animation/tween-scene.ts"
 />
 
-Start values are captured lazily on the first update after `start()`, so you can configure a tween in `init` and mutate the target between construction and `start()` without affecting the baseline.
+The tween captures its starting values when interpolation begins, after any delay. If the sprite moves while it is waiting, it starts from that new position.
 
 ### Tween lifecycle
 
@@ -52,7 +52,7 @@ Start values are captured lazily on the first update after `start()`, so you can
 | `.stop()` | Halt without finishing. `onComplete` does not fire. |
 | `.chain(nextTween)` | Automatically start `nextTween` when this one completes. |
 
-State is readable at `tween.state`: `'idle'`, `'active'`, `'paused'`, `'stopped'`, or `'complete'`. Progress is readable at `tween.progress` (0–1, already eased).
+State is readable at `tween.state`: `'idle'`, `'active'`, `'paused'`, `'stopped'`, or `'complete'`. Progress is readable at `tween.progress` (already eased, so an overshooting easing can go outside 0 to 1).
 
 ### Callbacks
 
@@ -64,7 +64,7 @@ State is readable at `tween.state`: `'idle'`, `'active'`, `'paused'`, `'stopped'
 />
 
 - `onStart` fires once when interpolation begins (after any delay).
-- `onUpdate` fires every active frame, receiving the eased progress 0–1.
+- `onUpdate` fires every active frame, receiving eased progress.
 - `onRepeat` fires at each repeat cycle boundary.
 - `onComplete` fires when all cycles finish naturally. Does not fire on `stop()`.
 
@@ -72,21 +72,7 @@ State is readable at `tween.state`: `'idle'`, `'active'`, `'paused'`, `'stopped'
 
 `Ease` provides 31 standard Penner easing functions (including `linear`). All accept normalized time `t` in [0, 1] and return an eased value that starts at 0 and ends at 1:
 
-```ts no-check -- listing of the Ease members, not runnable code
-import { Ease } from '@codexo/exojs';
-
-Ease.linear
-Ease.quadIn     Ease.quadOut     Ease.quadInOut
-Ease.cubicIn    Ease.cubicOut    Ease.cubicInOut
-Ease.quartIn    Ease.quartOut    Ease.quartInOut
-Ease.quintIn    Ease.quintOut    Ease.quintInOut
-Ease.sineIn     Ease.sineOut     Ease.sineInOut
-Ease.expoIn     Ease.expoOut     Ease.expoInOut
-Ease.circIn     Ease.circOut     Ease.circInOut
-Ease.backIn     Ease.backOut     Ease.backInOut
-Ease.bounceIn   Ease.bounceOut   Ease.bounceInOut
-Ease.elasticIn  Ease.elasticOut  Ease.elasticInOut
-```
+For example, `Ease.cubicOut` decelerates a panel into place. `Ease.backOut` overshoots its target before settling. For an opacity you must keep in range, choose an easing without overshoot.
 
 `In` variants start slow and accelerate. `Out` variants start fast and decelerate. `InOut` combines both — slow at both ends, fast in the middle.
 
@@ -109,36 +95,15 @@ const moveDown = application.tweens.create(sprite.position)
     .easing(Ease.cubicOut);
 
 const fadeOut = application.tweens.create(sprite.tint)
-    .to({ a: 0 }, 0.5);
+    .to({ a: 0 }, 0.5)
+    .onUpdate(() => sprite.invalidateContent());
 
 moveRight.chain(moveDown);
 moveDown.chain(fadeOut);
 moveRight.start();
 ```
 
-Because `chain()` returns the next tween, keep a reference to the first tween and start that first tween:
-
-```ts
-import { type Application, Sprite } from '@codexo/exojs';
-
-declare const application: Application;
-declare const sprite: Sprite;
-
-const first = application.tweens.create(sprite.position)
-    .to({ x: 700 }, 1.0)
-
-const second = application.tweens.create(sprite.position)
-    .to({ y: 500 }, 0.8);
-
-const third = application.tweens.create(sprite.tint)
-    .to({ a: 0 }, 0.5);
-
-first.chain(second);
-second.chain(third);
-first.start();
-```
-
-Only the first tween in the chain needs a `start()` call — each chained tween automatically starts when its predecessor completes.
+The fade mutates the alpha component of the existing tint. Its update callback marks the changed pixels for rendering; assigning a whole tint with `setTint` does that automatically. Start only the first tween. `chain(next)` returns the successor, so `first.chain(second).start()` would start the second tween immediately. Create each link through the same scene facade with the same availability policy if the whole chain must pause together.
 
 ### Sequencing with TweenSequencer
 
@@ -151,7 +116,8 @@ declare const application: Application;
 declare const sprite: Sprite;
 
 const fadeIn = application.tweens.create(sprite.tint)
-    .to({ a: 1 }, 0.4);
+    .to({ a: 1 }, 0.4)
+    .onUpdate(() => sprite.invalidateContent());
 
 const moveLeft = application.tweens.create(sprite.position)
     .to({ x: 200 }, 0.6)
@@ -162,7 +128,8 @@ const scaleUp = application.tweens.create(sprite.scale)
     .easing(Ease.cubicOut);
 
 const fadeOut = application.tweens.create(sprite.tint)
-    .to({ a: 0 }, 0.4);
+    .to({ a: 0 }, 0.4)
+    .onUpdate(() => sprite.invalidateContent());
 
 application.tweens.createSequencer()
     .then(fadeIn)
@@ -178,6 +145,8 @@ Each `.then()` call adds a stage. Pass a single tween to run it alone, or an arr
 The sequencer also has lifecycle controls of its own, independent of any individual tween's: `.repeat(count)` and `.yoyo()` replay the whole stage sequence (optionally reversed), `.onStart()` / `.onComplete()` fire once for the sequence as a whole, and `.pause()` / `.resume()` / `.stop()` act on whichever stage is currently active. `createSequencer()` binds the sequencer to `app.tweens`, so — like tweens created via `app.tweens.create()` — it's ticked automatically once `start()` is called; no manual `update()` calls needed.
 
 Reach for `.chain()` when you already have two tween references and just need one to follow the other. Reach for `TweenSequencer` when a step in the sequence involves multiple simultaneous tweens, needs a timed gap, or the sequence itself needs repeat/yoyo/callback control.
+
+Stable v0.20 includes `TweenSequencer` for tween-only stages. In the current development guide, a scripted sequence that also waits for input or dialogue can use `yield* context.waitFor(tweenOperation(tween))`. The adapter starts an idle tween and stops it if the waiting step is cancelled. Use the same scene availability policy for the tween and the script. See [Cinematics](/ExoJS/en/guide/recipes/cinematics/) for the complete sequence.
 
 ### Interruption and replacement
 
@@ -219,7 +188,7 @@ player.addClip('walk', {
 });
 ```
 
-`repeat` counts full cycles through every frame: `-1` (the default when omitted) loops indefinitely, `1` plays the clip once and stops on its last frame, and any other positive integer plays exactly that many cycles before `onComplete` fires. This is the same `-1` = infinite convention [`Tween.repeat()`](#tweens) uses above — `AnimatedSprite.repeat` now agrees with `Tween` on what "loop forever" means.
+`repeat` counts full cycles through every frame: `-1` (the default when omitted) loops indefinitely, `1` plays the clip once and stops on its last frame, and any other positive integer plays exactly that many cycles before `onComplete` fires. Finite counts differ: clip `repeat: 1` plays once, while `tween.repeat(1)` adds one repeat and plays twice.
 
 Multiple clips can be registered on the same `AnimatedSprite`:
 
@@ -275,7 +244,7 @@ player.resume();   // continue
 player.stop();     // stop and rewind to frame 0
 ```
 
-The `onFrame` signal fires on every frame advance; `onComplete` fires when the clip completes its final `repeat` cycle:
+Call `play` when the state changes. Calling `play('walk')` from every update resets the clip to frame zero. A long update can cross several clip frames before the screen is drawn. The `onFrame` signal fires on restart and for each crossed frame; `onComplete` fires when the clip completes its final `repeat` cycle:
 
 ```ts
 import { AnimatedSprite } from '@codexo/exojs';
@@ -334,7 +303,7 @@ Use `AnimatedSprite` when you have frame strips from a texture atlas and want cl
 
 ## Standing tween vs. frame-loop animation
 
-Tweens are driven by the `TweenSystem` on every frame via `app.tweens.update(delta)`, which happens automatically. You never call `update` on individual tweens unless you created them standalone (without a system).
+The application advances registered tweens each frame. You never call `update` on individual tweens unless you created them standalone (without a system).
 
 Frame-loop animation — the `update(delta)` pattern where you read `delta` and multiply transforms — is the right choice for continuous motion that doesn't have a defined endpoint: character movement, physics, any state that evolves based on input or simulation. Tweens are the right choice for motion with a clear start and end: UI transitions, camera pans, scripted sequences, one-shot effects.
 
