@@ -623,11 +623,12 @@ A `mesh` attachment is a textured triangle mesh. Without `weights` its vertices 
 
 ### Importing Spine data
 
-`convertSpineSkeleton()` reads Spine skeleton JSON and returns a native `SkeletonDefinition` plus a list of warnings for everything it dropped; `parseSpineAtlas()` and `spineAtlasRegions()` turn a Spine `.atlas` file and its page textures into the `regions` option. The converted rig plays on the native runtime; no Spine runtime code is involved.
+The importer is its own entry, `@codexo/exojs/skeleton/spine`, so it costs nothing unless imported. `convertSpineSkeleton()` reads Spine skeleton JSON and returns a native `SkeletonDefinition` plus a list of warnings for everything it dropped; `parseSpineAtlas()` and `spineAtlasRegions()` turn a Spine `.atlas` file and its page textures into the `regions` option. The converted rig plays on the native runtime; no Spine runtime code is involved.
 
 ```ts
 import type { Texture } from '@codexo/exojs';
-import { convertSpineSkeleton, parseSpineAtlas, Skeleton, SkeletonData, spineAtlasRegions } from '@codexo/exojs/skeleton';
+import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
+import { convertSpineSkeleton, parseSpineAtlas, spineAtlasRegions } from '@codexo/exojs/skeleton/spine';
 
 declare const spineJson: unknown;
 declare const atlasText: string;

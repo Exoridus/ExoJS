@@ -27,5 +27,3 @@ export { skeletonFormatVersion } from './SkeletonDefinition';
 export { skeletonExtension } from './skeletonExtension';
 export { SkeletonAssetType, skeletonType } from './skeletonType';
 export { Slot } from './Slot';
-export type { SpineAtlas, SpineAtlasRegion, SpineConversion, SpineConversionOptions } from './spine';
-export { convertSpineSkeleton, parseSpineAtlas, spineAtlasRegions } from './spine';

@@ -115,6 +115,11 @@
       "import": "./dist/esm/skeleton/index.js",
       "default": "./dist/esm/skeleton/index.js"
     },
+    "./skeleton/spine": {
+      "types": "./dist/esm/skeleton/spine.d.ts",
+      "import": "./dist/esm/skeleton/spine.js",
+      "default": "./dist/esm/skeleton/spine.js"
+    },
     "./package.json": "./package.json"
   },
   "imports": {
@@ -289,6 +294,16 @@
       "name": "@codexo/exojs/skeleton",
       "path": "dist/esm/skeleton/index.js",
       "limit": "10 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/skeleton/spine",
+      "path": "dist/esm/skeleton/spine.js",
+      "limit": "5 KB",
       "gzip": true,
       "ignore": [
         "../index.js",

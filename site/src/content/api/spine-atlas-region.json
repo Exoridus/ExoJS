@@ -3,8 +3,8 @@
   "description": "One region of a Spine (libGDX) texture atlas.",
   "symbol": "SpineAtlasRegion",
   "kind": "interface",
-  "subsystem": "skeleton",
-  "importPath": "@codexo/exojs/skeleton",
+  "subsystem": "skeleton-spine",
+  "importPath": "@codexo/exojs/skeleton/spine",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "One region of a Spine (libGDX) texture atlas."
       ],
-      "importLine": "import { SpineAtlasRegion } from '@codexo/exojs/skeleton'",
+      "importLine": "import { SpineAtlasRegion } from '@codexo/exojs/skeleton/spine'",
       "sourceLink": null
     },
     {

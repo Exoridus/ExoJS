@@ -146,6 +146,13 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-skeleton/src/',
   },
   {
+    importPath: '@codexo/exojs/skeleton/spine',
+    subsystem: 'skeleton-spine',
+    entryPoint: 'packages/exojs-skeleton/src/spine.ts',
+    tsconfig: 'packages/exojs-skeleton/tsconfig.json',
+    sourceMarker: 'packages/exojs-skeleton/src/spine',
+  },
+  {
     importPath: '@codexo/exojs-ldtk',
     subsystem: 'ldtk',
     entryPoint: 'packages/exojs-ldtk/src/index.ts',

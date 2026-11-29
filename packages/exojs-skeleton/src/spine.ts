@@ -1,3 +1,5 @@
+// Entry of the @codexo/exojs/skeleton/spine subpath: the Spine importer, kept apart from the runtime.
+
 import {
   type AnimationClipDefinition,
   type AnimationEvent,

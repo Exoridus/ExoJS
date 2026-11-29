@@ -3,8 +3,8 @@
   "description": "Options for convertSpineSkeleton.",
   "symbol": "SpineConversionOptions",
   "kind": "interface",
-  "subsystem": "skeleton",
-  "importPath": "@codexo/exojs/skeleton",
+  "subsystem": "skeleton-spine",
+  "importPath": "@codexo/exojs/skeleton/spine",
   "tier": "stable",
   "memberCount": 1,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for convertSpineSkeleton."
       ],
-      "importLine": "import { SpineConversionOptions } from '@codexo/exojs/skeleton'",
+      "importLine": "import { SpineConversionOptions } from '@codexo/exojs/skeleton/spine'",
       "sourceLink": null
     },
     {

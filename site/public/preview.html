@@ -112,6 +112,7 @@
                         '@codexo/exojs/lighting': subpathEntry('lighting', lightingEntry),
                         '@codexo/exojs/pathfinding': subpathEntry('pathfinding', pathfindingEntry),
                         '@codexo/exojs/skeleton': subpathEntry('skeleton', './vendor/exojs/esm/skeleton/index.js?no-cache=' + noCache),
+                        '@codexo/exojs/skeleton/spine': currentBuild ? './vendor/exojs/esm/skeleton/spine.js?no-cache=' + noCache : cdnBase + 'exojs@' + safeVersion + '/dist/esm/skeleton/spine.js',
                         '@codexo/exojs-particles': particlesEntry,
                         '@codexo/exojs-audio-fx': audioFxEntry,
                         '@codexo/exojs-tiled': tiledEntry,
