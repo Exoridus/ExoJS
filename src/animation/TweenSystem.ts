@@ -156,6 +156,12 @@ export class TweenSystem {
   public add(tween: Tween): this {
     tween._attachSystem(this);
 
+    if (this._destroyed) {
+      tween.stop();
+
+      return this;
+    }
+
     const isLive = tween.state === TweenState.Active || tween.state === TweenState.Paused;
 
     if (isLive && !this._tweens.includes(tween)) {

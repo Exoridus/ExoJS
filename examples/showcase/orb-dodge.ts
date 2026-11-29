@@ -83,7 +83,7 @@ class PlayScene extends Scene {
     if (pausing) {
       this.app.scenes.pause();
       this.world.filters = [this.blur];
-      this.blurTween = this.app.tweens.create(this.blur).to({ strength: 3 }, 0.35).start();
+      this.blurTween = this.app.tweens.create(this.blur).to({ strength: 3 }, 0.35).play();
     } else {
       this.app.scenes.resume();
       this.world.clearFilters();

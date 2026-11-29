@@ -85,7 +85,7 @@ class GameScene extends Scene {
     if (pausing) {
       this.blur.strength = 0;
       this.root.filters = [this.blur];
-      this.blurTween = this.app.tweens.create(this.blur).to({ strength: PAUSE_BLUR_STRENGTH }, PAUSE_FADE_SECONDS).start();
+      this.blurTween = this.app.tweens.create(this.blur).to({ strength: PAUSE_BLUR_STRENGTH }, PAUSE_FADE_SECONDS).play();
     } else {
       this.root.clearFilters();
       this.blurTween = null;

@@ -1,7 +1,7 @@
 {
-  "title": "SequenceSettlement",
-  "description": "How a SequenceOperation or a SequenceHandle ended: completed with a value, cancelled, or failed with an error.",
-  "symbol": "SequenceSettlement",
+  "title": "CompletionOutcome",
+  "description": "The terminal result of a single execution.",
+  "symbol": "CompletionOutcome",
   "kind": "type",
   "subsystem": "core",
   "importPath": "@codexo/exojs",
@@ -19,9 +19,9 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "How a SequenceOperation or a SequenceHandle ended: completed with a value, cancelled, or failed with an error."
+        "The terminal result of a single execution."
       ],
-      "importLine": "import { SequenceSettlement } from '@codexo/exojs'",
+      "importLine": "import { CompletionOutcome } from '@codexo/exojs'",
       "sourceLink": null
     },
     {
@@ -29,7 +29,7 @@
       "title": "Definition",
       "members": [
         {
-          "name": "SequenceSettlement",
+          "name": "CompletionOutcome",
           "signature": "{ error: unknown; status: \"failed\" } | { status: \"cancelled\" } | { status: \"completed\"; value: T }",
           "signatureTokens": [
             {
@@ -149,11 +149,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "src/core/sequence/SequenceOperation.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/core/sequence/SequenceOperation.ts"
+        "label": "src/core/Completion.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/core/Completion.ts"
       }
     }
   ],
-  "sourcePath": "src/core/sequence/SequenceOperation.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/core/sequence/SequenceOperation.ts"
+  "sourcePath": "src/core/Completion.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/core/Completion.ts"
 }

@@ -1,15 +1,15 @@
 {
   "title": "SequenceContext",
-  "description": "What a running step can do: wait on the sequencer's clock, wait for signals, conditions, handles and operations, and start branches. Each step has its own context. Every wait is a generator, used with `yield*`; its result is the value of the `yield*` expression. A step that waits resumes inside a later tick of the sequencer, in the frame phase the sequencer runs in, never in a promise continuation.",
+  "description": "What a running step can do: wait on the sequencer's clock, wait for signals, conditions, completions and promises, and start branches. Each step has its own context. Every wait is a generator, used with `yield*`; its result is the value of the `yield*` expression. A step that waits resumes inside a later tick of the sequencer, in the frame phase the sequencer runs in, never in a promise continuation.",
   "symbol": "SequenceContext",
   "kind": "interface",
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 10,
+  "memberCount": 11,
   "counts": {
     "constructors": 0,
-    "methods": 8,
+    "methods": 9,
     "properties": 2,
     "events": 0
   },
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "What a running step can do: wait on the sequencer's clock, wait for signals, conditions, handles and operations, and start branches. Each step has its own context.",
+        "What a running step can do: wait on the sequencer's clock, wait for signals, conditions, completions and promises, and start branches. Each step has its own context.",
         "Every wait is a generator, used with `yield*`; its result is the value of the `yield*` expression. A step that waits resumes inside a later tick of the sequencer, in the frame phase the sequencer runs in, never in a promise continuation."
       ],
       "importLine": "import { SequenceContext } from '@codexo/exojs'",
@@ -411,7 +411,7 @@
         },
         {
           "name": "waitFor",
-          "signature": "waitFor(source: PromiseLike<T> | SequenceHandle<T> | SequenceOperation<T>): SequenceGenerator<T>",
+          "signature": "waitFor(source: Completion<T> | PromiseLike<T>): SequenceGenerator<T>",
           "signatureTokens": [
             {
               "text": "waitFor",
@@ -430,47 +430,27 @@
               "kind": "punctuation"
             },
             {
+              "text": "Completion",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
               "text": "PromiseLike",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "T",
-              "kind": "type"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            },
-            {
-              "text": " | ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "SequenceHandle",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "T",
-              "kind": "type"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            },
-            {
-              "text": " | ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "SequenceOperation",
               "kind": "type"
             },
             {
@@ -513,12 +493,128 @@
           "params": [
             {
               "name": "source",
-              "type": "PromiseLike<T> | SequenceHandle<T> | SequenceOperation<T>",
+              "type": "Completion<T> | PromiseLike<T>",
               "optional": false
             }
           ],
           "returnType": "SequenceGenerator<T>",
-          "description": "Wait until source ends and return its value; its failure is thrown here, and its cancellation as a SequenceCancelledError. - A SequenceHandle: the step continues at the point on the clock where the handle's step ended, if this sequencer ran it. - A SequenceOperation: polled once per tick; cancelled if the step stops waiting first. - A promise: its value is delivered on the next tick after it settles. A promise cannot be cancelled, so a step that stops waiting only stops listening."
+          "description": "Wait until source ends and return its value; its failure is thrown here, and its cancellation as a SequenceCancelledError. - A SequenceHandle: the step continues at the point on the clock where the handle's step ended, if this sequencer ran it. - A Completion: checked once per tick, starting on the next tick. Work keeps running when the step stops waiting. - A promise: its value is delivered on the next tick after it settles. A promise cannot be cancelled, so a step that stops waiting only stops listening."
+        },
+        {
+          "name": "waitFor",
+          "signature": "waitFor(source: Completion<T> & Cancelable, options: { cancelOnExit: true }): SequenceGenerator<T>",
+          "signatureTokens": [
+            {
+              "text": "waitFor",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Completion",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Cancelable",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "cancelOnExit",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "true",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SequenceGenerator",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "Completion<T> & Cancelable",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "{ cancelOnExit: true }",
+              "optional": false
+            }
+          ],
+          "returnType": "SequenceGenerator<T>",
+          "description": "Wait for work this step owns. Cancel it if the step stops waiting before it ends."
         },
         {
           "name": "waitFor",
