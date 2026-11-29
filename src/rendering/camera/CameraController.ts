@@ -1,6 +1,7 @@
 import { Ease, type EasingFunction } from '#animation/Ease';
 import type { CompletionOutcome } from '#core/Completion';
 import { Observable } from '#core/Observable';
+import { requireSynchronousHook } from '#core/syncHooks';
 import { SystemOrder } from '#core/SystemOrder';
 import { type Seconds, seconds } from '#core/units';
 import type { Spline2D } from '#math/Spline2D';
@@ -447,6 +448,8 @@ export class CameraController {
     const eased = t === 1 || t === 0 ? t : request.ease(t);
 
     if (!Number.isFinite(eased)) {
+      requireSynchronousHook(eased, 'Camera transition easing', 'Prepare asynchronous data before the camera update.');
+
       throw new RangeError('Camera transition easing must return finite progress.');
     }
 

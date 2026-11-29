@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { Ease } from '#animation/Ease';
+import { Ease, type EasingFunction } from '#animation/Ease';
 import { Sequencer } from '#core/sequence/Sequencer';
 import { SystemOrder } from '#core/SystemOrder';
 import { SystemRegistry } from '#core/SystemRegistry';
@@ -196,6 +196,23 @@ describe('CameraController transitions', () => {
     const failed = camera.setRig(new CameraRig({ state: { x: 80 }, behaviors: [{ phase: 'effect', create: () => asyncEffect }] }));
 
     expect(failed.outcome?.status).toBe('failed');
+    expect(view.center.x).toBe(0);
+    view.destroy();
+  });
+
+  it('fails a transition without leaving a rejected easing promise unhandled', () => {
+    const view = new View(0, 0, 200, 100);
+    const camera = new CameraController(view);
+    const easing = (async () => {
+      throw new Error('asynchronous easing failed');
+    }) as unknown as EasingFunction;
+    const run = camera.setRig(new CameraRig({ state: { x: 80 } }), { duration: 1, easing });
+
+    camera.update(0.5);
+    expect(run.outcome).toEqual({
+      status: 'failed',
+      error: expect.objectContaining({ message: expect.stringContaining('must be synchronous') }),
+    });
     expect(view.center.x).toBe(0);
     view.destroy();
   });
