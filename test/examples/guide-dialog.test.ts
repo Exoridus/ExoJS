@@ -1,24 +1,41 @@
-import { type Application, Color, Signal, Text, Texture, Time } from '@codexo/exojs';
+import { type Application, Color, Signal, Sound, Text, Texture, Time } from '@codexo/exojs';
+import { demoAssets } from '@codexo/exojs-demo-assets';
 
 import type { SceneScope } from '#core/scene/SceneScope';
 
 import { DialogScene } from '../../examples/guides/ui-patterns/dialog';
 
-test('dialog tap completes the visible line immediately and detaches when the scene ends', () => {
+test('dialog tap completes the visible line immediately and detaches when the scene ends', async () => {
   const taps = new Signal<[]>();
   const texture = Texture.fromColor(Color.white, 1);
+  const beep = new Sound();
+  const play = vi.fn();
   const app = { input: { onPointerTap: taps }, audio: { play: vi.fn() } } as unknown as Application;
   const scope = {
-    loader: { get: (path: string) => (path.endsWith('.png') ? texture : {}) },
-    audio: { play: vi.fn() },
+    loader: {
+      load: async (descriptor: unknown) => {
+        if (descriptor === demoAssets.spaceBossRed) {
+          return texture;
+        }
+
+        if (descriptor === demoAssets.soundUiClick) {
+          return beep;
+        }
+
+        throw new Error('Unexpected dialog asset');
+      },
+    },
+    audio: { play },
   } as unknown as SceneScope<void>;
   const scene = new DialogScene();
   scene._attach(app, scope);
+  await scene.load();
   scene.init();
   scene.update(Time.seconds(0.08));
   const text = scene.root.children.find(node => node instanceof Text)!;
 
   expect(text?.text).toBe('Co');
+  expect(play).toHaveBeenCalledExactlyOnceWith(beep, { playbackRate: 1.9, volume: 0.14 });
   taps.dispatch();
   expect(text.text).toBe('Commander, the anomaly has entered low orbit.');
   scene.update(Time.seconds(1));
@@ -31,4 +48,5 @@ test('dialog tap completes the visible line immediately and detaches when the sc
   scene._teardownInternals();
   expect(taps.count).toBe(0);
   texture.destroy();
+  beep.destroy();
 });
