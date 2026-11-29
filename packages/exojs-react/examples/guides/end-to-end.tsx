@@ -1,32 +1,45 @@
 // #region guide:end-to-end
-import { FadeSceneTransition, Time } from '@codexo/exojs';
-import { ExoCanvas, Scene, Scenes, useActiveScene } from '@codexo/exojs-react';
+import { FadeSceneTransition, FixedResolutionCanvasSizing, Time } from '@codexo/exojs';
+import { ExoCanvas, Scene, Scenes } from '@codexo/exojs-react';
 import { useState } from 'react';
 
+import { Hud } from './active-scene-hud';
 import { GameScene, TitleScene } from './scenes';
 
-const Hud = () => {
-  const scene = useActiveScene();
-
-  return <div style={{ position: 'absolute', top: 8, left: 8, color: 'white' }}>{scene?.constructor.name}</div>;
-};
+const transition = new FadeSceneTransition({ duration: Time.seconds(0.3) });
 
 export const App = () => {
+  const [options] = useState(() => ({
+    scenes: { TitleScene, GameScene },
+    canvas: { width: 1280, height: 720, sizing: new FixedResolutionCanvasSizing() },
+  }));
   const [screen, setScreen] = useState<'title' | 'game'>('title');
+  const [error, setError] = useState<string | null>(null);
 
   return (
-    <ExoCanvas options={{ canvas: { width: 1280, height: 720 } }} style={{ width: 1280, height: 720 }}>
-      <Scenes active={screen} transition={new FadeSceneTransition({ duration: Time.seconds(0.3) })}>
-        <Scene name="title" component={TitleScene}>
-          <button style={{ position: 'absolute', inset: 0 }} onClick={() => setScreen('game')}>
-            Start
-          </button>
-        </Scene>
-        <Scene name="game" component={GameScene}>
-          <Hud />
-        </Scene>
-      </Scenes>
-    </ExoCanvas>
+    <>
+      <nav aria-label="Game screens">
+        <button type="button" onClick={() => setScreen('title')}>
+          Title
+        </button>
+        <button type="button" onClick={() => setScreen('game')}>
+          Play
+        </button>
+      </nav>
+      {error !== null && <p role="alert">{error}</p>}
+      <ExoCanvas
+        options={options}
+        style={{ width: '100%', height: 480 }}
+        onError={failure => setError(failure instanceof Error ? failure.message : String(failure))}
+      >
+        <Scenes active={screen} transition={transition}>
+          <Scene name="title" component={TitleScene} />
+          <Scene name="game" component={GameScene}>
+            <Hud />
+          </Scene>
+        </Scenes>
+      </ExoCanvas>
+    </>
   );
 };
 // #endregion guide:end-to-end
