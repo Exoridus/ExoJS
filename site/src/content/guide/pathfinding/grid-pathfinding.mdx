@@ -42,7 +42,7 @@ Everything outside the window counts as blocked. That is deliberate, and it is t
   title="examples/guides/pathfinding/grid-setup.ts"
 />
 
-Every edit bumps `grid.revision`, which is how anything holding an older path finds out that the world moved under it.
+Changing a stored cost inside the window advances `grid.revision`. Repeating the same cost or setting a cell outside the window leaves it unchanged. Close a door on the current route and compare its stored revision to the grid: the mismatch tells the actor to plan from where it is now.
 
 ## Querying
 
@@ -57,13 +57,13 @@ Every edit bumps `grid.revision`, which is how anything holding an older path fi
 
 | `status`          | What you get                                                          |
 | ----------------- | --------------------------------------------------------------------- |
-| `found`           | A complete, cost-optimal path.                                        |
-| `unreachable`     | An empty path. The search exhausted the space.                        |
+| `found`           | A path to the requested goal, or a reachable substitute when snapping.                                        |
+| `unreachable`     | An empty path. No route or unresolved endpoints.                        |
 | `budget-exceeded` | The best partial path, when `maxExpandedNodes` ran out first.         |
 
-A `budget-exceeded` result is not a guess: it is a real, traversable prefix towards the goal, so an actor can start walking it and ask again next frame. That is the shape a frame budget wants.
+A `budget-exceeded` result is not a guess: it is a real, traversable prefix towards the goal, so an actor can follow it and request another path from its new position. Repeating the same query with the same start, goal and budget repeats the search from scratch. If the prefix makes no progress, increase the budget or change the route policy.
 
-Set `snapToNearest` when "get as close as you can" is the right behaviour — a click on a wall, or a target that has since been walled in.
+Set `snapToNearest` for a click on a wall or an unreachable goal when the actor should stop nearby. A snapped route can report `found`; compare its last node to the intended goal before triggering gameplay that requires an exact arrival.
 
 <SourceSnippet
   source="examples/guides/pathfinding/queries.ts"
@@ -133,6 +133,6 @@ One `Pathfinder` reuses its search buffers across every query, including queries
 
 Share a pathfinder freely; just do not mutate a space while a query against it is running.
 
-<Callout type="tip" title="Next">
+<Callout type="hint" title="Next">
 A grid cannot express "jump across this gap". [Waypoint graphs](/ExoJS/en/guide/pathfinding/waypoint-graphs/) can.
 </Callout>

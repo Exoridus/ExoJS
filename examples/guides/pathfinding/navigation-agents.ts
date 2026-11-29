@@ -1,4 +1,4 @@
-import { BehaviorComponent, type Container, type PointLike, type Seconds, type VectorAction } from '@codexo/exojs';
+import { BehaviorComponent, type Container, type Label, type PointLike, type Seconds, type VectorAction } from '@codexo/exojs';
 import { NavigationAgentComponent, type NavigationMovement, TileNavigationSpace, WaypointGraph } from '@codexo/exojs/pathfinding';
 import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, type PhysicsWorld } from '@codexo/exojs/physics';
 import type { ResolvedTile, TileLayer } from '@codexo/exojs/tilemap';
@@ -8,6 +8,7 @@ declare const ground: TileLayer;
 declare const hero: Container;
 declare const hunter: Container;
 declare const courier: Container;
+declare const statusLabel: Label;
 declare const moveAction: VectorAction;
 
 // #region guide:kinematic-movement
@@ -62,13 +63,10 @@ const agent = hunter.addComponent(
   }),
 );
 
-agent.moveTo({ x: 500, y: 300 });
-agent.follow(heroPhysics.body);
 agent.onStatusChange.add(status => {
-  if (status === 'unreachable') {
-    agent.stop();
-  }
+  statusLabel.text = status;
 });
+agent.follow(heroPhysics.body);
 // #endregion guide:navigation-agent
 
 // #region guide:custom-movement

@@ -1,0 +1,38 @@
+// #region guide:first-movement
+import { ActionMap, Application, Color, Graphics, Keyboard, Scene, type Seconds, VectorAction } from '@codexo/exojs';
+
+const radius = 18;
+
+class MovementScene extends Scene {
+  private readonly player = new Graphics();
+  private readonly controls = new ActionMap({
+    move: new VectorAction({ left: Keyboard.A, right: Keyboard.D, up: Keyboard.W, down: Keyboard.S }),
+  });
+
+  override init(): void {
+    this.inputs.attach(this.controls);
+    this.player.fillColor = new Color(80, 160, 255);
+    this.player.drawCircle(0, 0, radius);
+    this.player.setPosition(this.app.width / 2, this.app.height / 2);
+    this.root.addChild(this.player);
+  }
+
+  override update(delta: Seconds): void {
+    const { x, y } = this.controls.move.value;
+    const distance = 260 * delta;
+
+    this.player.setPosition(
+      Math.max(radius, Math.min(this.app.width - radius, this.player.x + x * distance)),
+      Math.max(radius, Math.min(this.app.height - radius, this.player.y + y * distance)),
+    );
+  }
+}
+
+const app = new Application({
+  scenes: { MovementScene },
+  canvas: { width: 800, height: 450, mount: document.body, tabIndex: 0 },
+  clearColor: new Color(10, 14, 26),
+});
+
+await app.start(MovementScene);
+// #endregion guide:first-movement

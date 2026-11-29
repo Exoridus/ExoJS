@@ -21,16 +21,27 @@ graph.addEdge(platform, gap, { kind: 'fall', cost: 30 });
 // #region guide:waypoint-follow
 const route = new Pathfinder().findPath(graph, ledge, platform);
 
-for (let index = 0; index < route.edges.length; index++) {
-  const step = route.edges[index]!;
-  const arrival = route.points[index + 1]!;
+let nextEdge = 0;
+
+// Call at the starting ledge, then on each confirmed arrival.
+const beginNextEdge = (): void => {
+  const step = route.edges[nextEdge];
+  const arrival = route.points[nextEdge + 1];
+
+  if (route.revision !== graph.revision || !step || !arrival) {
+    return;
+  }
+
+  nextEdge++;
 
   if (step.kind === 'jump' && step.data !== null) {
     controller.jump(step.data.impulse);
   } else {
     controller.walkTo(arrival.x, arrival.y);
   }
-}
+};
+
+beginNextEdge();
 // #endregion guide:waypoint-follow
 
 // #region guide:dijkstra-mode

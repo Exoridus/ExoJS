@@ -189,11 +189,7 @@ The callback receives the sampled value (0..1 for buttons, -1..1 for bipolar axe
 
 ### Combined keyboard and gamepad
 
-Per-pad bindings on `Gamepad` (`pad.onTrigger`, `pad.onActive`, etc.) coexist with scene-scoped keyboard bindings. The typical pattern is to set up both in `init`, track the input state in simple variables, and let `update` consume whichever device is active:
-
-<Callout type="pitfall" title="Per-pad bindings don't auto-dispose">
-Scene-scoped bindings from `this.inputs` are cleaned up when the scene unloads, but `pad.onTrigger`/`pad.onActive` bindings live on the long-lived `Gamepad` and are not. Keep their `InputBinding` handles and call `unbind()` in `destroy`, or they stack up across scene changes.
-</Callout>
+Give the player one movement action with two bindings. Read the vector once per frame and scale it by speed and elapsed seconds:
 
 <SourceSnippet
   source="examples/guides/keyboard-and-actions/player-scene.ts"
@@ -202,11 +198,11 @@ Scene-scoped bindings from `this.inputs` are cleaned up when the scene unloads, 
   title="examples/guides/keyboard-and-actions/player-scene.ts"
 />
 
-The "best input wins" logic — `Math.abs(this.stick.x) > Math.abs(keyX)` — picks whichever device is being used more actively at any given moment. A player can transition from keyboard to gamepad mid-frame without any state discontinuity.
+Hold D and push the stick slightly upward. The full keyboard vector wins; releasing D hands control to the stick. Each binding contributes a whole vector. For a runnable version with a canvas and arena boundaries, see [the first movement checkpoint](/ExoJS/en/guide/recipes/build-orb-dodge/#what-you-need).
 
 ### Structuring input in production scenes
 
-A clean pattern for larger projects is to centralise input state in a small plain object and let each device category write into it:
+Put the device choices in an action map and leave the gameplay decision with the player. Here the player supplies its grounded state and jump operation. The fixed step that receives the press decides whether jumping is allowed:
 
 <SourceSnippet
   source="examples/guides/keyboard-and-actions/movement.ts"
@@ -215,7 +211,7 @@ A clean pattern for larger projects is to centralise input state in a small plai
   title="examples/guides/keyboard-and-actions/movement.ts"
 />
 
-This keeps input handling in one location, makes it easy to add a third device (touch controls, arcade stick), and avoids scattered `onTrigger` callbacks that directly call game logic.
+A controller press and a keyboard press follow the same jump rule. To change the rule, edit the grounded check. To change which control requests a jump, edit the binding.
 
 ### Per-pad cleanup
 
@@ -243,7 +239,7 @@ Attaching through `this.inputs` ties the map to the scene: it is detached when t
 
 ### Which input object to use
 
-Inside a scene, reach for `this.inputs` for everything — action maps, scopes, per-channel bindings, and the gamepad slots (`this.inputs.gamepads`, `this.inputs.connectedGamepads`, `this.inputs.getGamepad(0)`). Everything it creates dies with the scene, which is what you want for gameplay.
+Inside a scene, reach for `this.inputs` for everything - action maps, scopes, per-channel bindings, and the gamepad slots (`this.inputs.gamepads`, `this.inputs.connectedGamepads`, `this.inputs.getGamepad(0)`). Bindings and maps registered through this facade follow the scene. The gamepad accessors return application-lifetime slots: a listener you register directly on a returned pad still needs the [per-pad cleanup](#per-pad-cleanup) above.
 
 `app.input` is the application-lifetime surface. Use it for input that must outlive any single scene — a debug overlay's hotkeys, a global pause key, a device-configuration screen that watches every pad — via `app.input.attach(map)`. Nothing there is scoped to a scene, and nothing there takes part in a scene's scope stack.
 
@@ -266,7 +262,7 @@ An action's `threshold` is its own, separate from a gamepad's device-level deadz
 
 ### When you still want raw bindings
 
-The listener-based API below is still the right tool when you need a callback at the exact moment an edge happens rather than a value polled in `update()`, or when you are reacting to a channel that is not part of a named control scheme.
+Choose a listener when an edge should call a handler during the input phase, before `update()`, or when a shortcut needs only one channel. Use a named action when several devices or bindings should drive the same gameplay rule.
 
 ## Examples
 

@@ -14,7 +14,7 @@ A path is a list of points. Getting an actor along it — progressing from waypo
 - [`NavigationAgentComponent`](/ExoJS/en/api/navigation-agent-component/) in `@codexo/exojs/pathfinding` decides motion: it plans routes through any navigation space and tells a movement where to go next.
 - [`TileNavigationSpace`](/ExoJS/en/api/tile-navigation-space/) in `@codexo/exojs/pathfinding` turns a tile layer into a navigation space that keeps up with edits.
 
-None of them imports another. The agent talks to its movement through the four-member [`NavigationMovement`](/ExoJS/en/api/navigation-movement/) contract, and the tile space reads the layer through a structural [`TileNavigationSource`](/ExoJS/en/api/tile-navigation-source/), so a `TileLayer` fits without the pathfinding package depending on the tilemap package.
+None of them imports another. The agent talks to its movement through the [`NavigationMovement`](/ExoJS/en/api/navigation-movement/) contract, and the tile space reads the layer through a structural [`TileNavigationSource`](/ExoJS/en/api/tile-navigation-source/), so a `TileLayer` fits without the pathfinding package depending on the tilemap package.
 
 ## Movement that respects walls
 
@@ -65,11 +65,13 @@ Routes are in the layer's logical space — the space its physics colliders live
   title="examples/guides/pathfinding/navigation-agents.ts"
 />
 
-`moveTo` copies a fixed destination; `follow` reads a target's position every fixed step — a physics body, a vector you update, anything with `x` and `y`. On the final node the agent steers onto the exact point, and it reports its progress through `status` and `onStatusChange`: `navigating`, `arrived`, `unreachable` when no route exists, or `blocked` when a route exists but the movement made no progress along it.
+`moveTo` copies a fixed destination; `follow` reads a target's position every fixed step - a physics body, a vector you update, anything with `x` and `y`. On the final stretch it steers toward the point and stops within `arrivalDistance`. In the example the two bodies cannot occupy the same point, so the tolerance includes both radii plus a small margin. It reports its progress through `status` and `onStatusChange`: `navigating`, `arrived`, `unreachable` when no route exists, or `blocked` when a route exists but the movement made no progress along it.
 
 The agent searches when it is given a new command and otherwise only when the route went stale: the space's revision changed, a followed target entered another node, a budget-limited partial route ran out, or the actor stopped making progress. Those automatic searches are limited to one per `repathInterval` per agent and staggered between agents, so a crowd following one player does not search every frame — or all in the same one.
 
-<Callout type="tip" title="Positions belong to one space">
+Issue `follow` once when the hunter picks a target. The agent reads that target on its own. Repeating a command to the same goal node can reuse an existing route; supplying a new goal node explicitly requests a new plan. Disable the component to stop steering while keeping the command. Enabling it plans again. Call `agent.stop()` to forget the goal entirely.
+
+<Callout type="hint" title="Positions belong to one space">
 The agent reads its own position, its target and its destination in navigation coordinates, and hands its movement directions in the same space. Pass the physics body as `position` rather than relying on the node: the node is where the body was last drawn, and with a projected or interpolated presentation that is a different place.
 </Callout>
 

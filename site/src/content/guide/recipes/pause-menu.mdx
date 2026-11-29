@@ -13,11 +13,9 @@ A pause menu can freeze the game, display a menu overlay, and resume cleanly whe
 
 ## Approach
 
-One scene, one UI layer. The pause overlay (a `Panel` + `Label`) lives on `scene.ui` and is hidden until paused. Pausing stops `update()` and all scene systems while the scene keeps drawing — so the world stays visible behind the overlay. A `BlurFilter` on `scene.root` provides visual separation.
+One scene, one UI layer. The pause overlay (a `Panel` + `Label`) lives on `scene.ui` and is hidden until paused. Pausing freezes simulation. The scene and its systems still draw, so the world stays visible behind the overlay. A `BlurFilter` on `scene.root` provides visual separation.
 
-<Callout type="info" title="Tweens keep running while paused">
-`app.tweens` keeps advancing even while the scene is paused — only `update()` and scene-level systems freeze. That is what lets a blur ramp or menu transition animate smoothly over the frozen world.
-</Callout>
+Click the canvas and press Escape. The blue bar stops rotating while the world blurs and the PAUSED label stays sharp. Press Escape again: the bar continues from the angle where it stopped. The label is a child of the panel, so hiding the panel hides the entire overlay.
 
 <SourceSnippet
   source="examples/guides/pause-menu/pause-scene.ts"
@@ -25,10 +23,6 @@ One scene, one UI layer. The pause overlay (a `Panel` + `Label`) lives on `scene
   language="ts"
   title="examples/guides/pause-menu/pause-scene.ts"
 />
-
-<Callout type="warning" title="Clear filters in destroy">
-Any filter you set in `init` or `togglePause` — the `BlurFilter` here — must be cleared in `destroy`. Otherwise it stays attached to `scene.root` and bleeds into the next scene after `app.scenes.change(...)`.
-</Callout>
 
 <Callout type="hint" title="Modal menus that must block clicks">
 This recipe's overlay is informational only — `scene.ui` widgets stay clickable regardless of pause state, which is fine here since nothing else is interactive underneath. For a menu that must swallow clicks so they never reach gameplay nodes beneath it, register it once with `this.interaction.scope(this.pausePanel, { when: SceneAvailability.Paused })`: the scope is pushed while the scene is paused and released when it resumes. An interaction scope is a real focus trap: it confines hit-testing, `Tab` traversal, and programmatic `focus(node)` calls to that subtree, blurs anything focused outside it the instant it activates, and restores that prior focus when it releases.
@@ -38,20 +32,20 @@ This recipe's overlay is informational only — `scene.ui` widgets stay clickabl
 
 `app.scenes.pause()` sets `app.scenes.paused` (and `scene.paused`) to `true` — the scene's `state` stays `Active`:
 
-- **Freezes `update()`** — the director skips `update()` and all scene-level systems. No game logic runs.
+- **Freezes scene simulation.** The director skips the frame and fixed updates of the scene, its behaviours, and its registered systems on subsequent steps. The current fixed step finishes if it already started.
 - **Keeps drawing** — the scene still renders every frame, so the world remains visible behind the overlay.
-- **Tweens on `app.tweens` still run** — the application-level tween system is unaffected, so blur animations and UI transitions animate smoothly while the game is frozen.
+- **Animates the menu while paused.** The blur tween belongs to `this.tweens` and uses `SceneAvailability.Paused`. It receives time during the pause and the scene releases it on teardown. An application-owned tween would outlive the scene.
 - **Scene input bindings default to `SceneAvailability.Active` only** — pass `{ when: SceneAvailability.Paused }` for a binding that should fire only while paused (e.g. a menu confirm button), or `{ when: SceneAvailability.Always }` for one that must work in both states (the Escape toggle above).
 
 `scene.ui` widgets are always interactive regardless of pause state, so the pause panel's buttons remain clickable during the pause.
 
 ## Cleanup
 
-The `destroy` hook clears the blur filter from `scene.root`. Without this, the filter array would linger if the scene is ever replaced via `app.scenes.change(...)`. As a rule, any filter applied in `init` or `togglePause` should be cleaned up in `destroy`.
+Resuming stops the blur tween and clears the filter from the world root. Try pressing Escape twice before the 0.35-second blur finishes: gameplay resumes immediately, and the next pause starts from zero blur. At permanent teardown the scene owns its own root, panel, input binding, and tween. `this.track(blur)` releases the filter object.
 
 ## Switching scenes from the pause menu
 
-If the pause menu offers options like "Return to main menu" or "Quit", use `app.scenes.change(...)` to navigate away — it unloads the current scene and loads the next one, optionally with a fade transition:
+To add buttons to the example, increase the panel height to 200 and position the PAUSED label near its top. Register your own `MainMenuScene` alongside `GameScene` in the original application, then call `addPauseButtons(this, this.pausePanel, () => this.togglePause())` once in `init`. Resume uses the same cleanup as Escape. Main menu changes scenes with a fade:
 
 <SourceSnippet
   source="examples/guides/pause-menu/menu-buttons.ts"

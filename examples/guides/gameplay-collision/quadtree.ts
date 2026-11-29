@@ -1,4 +1,4 @@
-import { Quadtree, Rectangle, Scene, type Sprite } from '@codexo/exojs';
+import { Quadtree, type QuadtreeItem, Rectangle, Scene, type Sprite } from '@codexo/exojs';
 
 // The game's own hit reaction: the guide shows which pairs reach it, not what
 // it does with them.
@@ -8,27 +8,27 @@ class QuadtreeScene extends Scene {
   private enemies: Sprite[] = [];
   private player!: Sprite;
 
+  // #region guide:quadtree
+  private readonly tree = this.track(new Quadtree<Sprite>(new Rectangle(0, 0, 800, 600)));
+  private readonly nearby: Array<QuadtreeItem<Sprite>> = [];
+
   private resolveHits(): void {
-    const { player } = this;
+    this.tree.clear();
 
-    // #region guide:quadtree
-    const tree = new Quadtree<Sprite>(new Rectangle(0, 0, 800, 600), 8, 5);
-
-    // Insert objects each frame
     for (const enemy of this.enemies) {
-      tree.insert({ bounds: enemy.getBounds(), payload: enemy });
+      this.tree.insert({ bounds: enemy.getBounds(), payload: enemy });
     }
 
-    // Query nearby objects
-    const nearby = tree.queryRect(player.getBounds());
+    this.nearby.length = 0;
+    this.tree.queryRect(this.player.getBounds(), this.nearby);
 
-    for (const item of nearby) {
-      if (player.intersectsWith(item.payload)) {
-        resolveCollision(player, item.payload);
+    for (const item of this.nearby) {
+      if (this.player.intersectsWith(item.payload)) {
+        resolveCollision(this.player, item.payload);
       }
     }
-    // #endregion guide:quadtree
   }
+  // #endregion guide:quadtree
 }
 
 export { QuadtreeScene };

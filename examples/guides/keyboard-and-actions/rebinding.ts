@@ -19,7 +19,7 @@ class RebindScene extends Scene {
     });
 
     // Capture the next keydown as the new jump binding
-    this.app.input.onKeyDown.add(channel => {
+    const capture = (channel: number): void => {
       if (!this.rebindRequested) {
         return;
       }
@@ -27,8 +27,10 @@ class RebindScene extends Scene {
       this.jumpChannel = channel;
       this.rebindRequested = false;
       this.jumpDirty = true;
-    });
+    };
 
+    this.app.input.onKeyDown.add(capture);
+    this.track({ destroy: () => this.app.input.onKeyDown.remove(capture) });
     this._rebindJump();
   }
 

@@ -20,7 +20,7 @@ switch (result.status) {
     hero.follow(result.points);
     break;
   case 'budget-exceeded':
-    // A real, traversable prefix. Walk it and ask again next frame.
+    // Replan from the new position when this prefix runs out.
     hero.follow(result.points);
     break;
   case 'unreachable':

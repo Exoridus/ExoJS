@@ -13,7 +13,7 @@ Parallax means layers at different depths move at different rates relative to th
 
 ## Camera follow
 
-A `View` controls what portion of the world is visible. Use `view.follow(node)` for immediate tracking of a SceneNode's transformed local origin, including its full parent chain. A node's anchor can make that origin different from its position pivot; an origin-free parent Container is useful when that parent is the intended target. For explicit axis constraints or smoothing, compute that same world point in `update` before `draw`:
+A `View` controls what portion of the world is visible. Use `view.follow(node)` for immediate tracking of a SceneNode's transformed local origin, including its full parent chain. A node's anchor can make that origin different from its position pivot; an origin-free parent Container is useful when that parent is the intended target. The first example renders the world through the same view that follows the player:
 
 <Callout type="hint" title="Lerp the camera centre for a smooth follow">
 Snapping `view.setCenter` onto the player every frame feels rigid. Use `weight = 1 - Math.exp(-response * delta)` and `cur += (target - cur) * weight`. This exponential response remains bounded for long frames; the response is measured per second.
@@ -26,7 +26,7 @@ Snapping `view.setCenter` onto the player every frame feels rigid. Use `weight =
   title="examples/guides/camera-follow-and-parallax/camera.ts"
 />
 
-For smooth following, lerp the camera center instead of snapping:
+For a time-based follow, leave automatic following disabled and interpolate the center in `update`. If a view already follows the player, call `clearFollow()` before taking control of its center for a pan or cutscene:
 
 <SourceSnippet
   source="examples/guides/camera-follow-and-parallax/camera.ts"
@@ -39,7 +39,7 @@ A larger response catches up faster. `View.follow(target, { lerp })` instead use
 
 ## Compose a camera rig
 
-Use a `CameraController` when the same View needs several shots, such as gameplay follow, a framed group, or a boss reveal. Register one controller per View with the owning scene. It advances in seconds after gameplay, components, and normal physics presentation, before drawing. Each split-screen or minimap View can have its own controller. A standalone controller uses the same API and advances through `camera.update(deltaSeconds)`.
+Use a `CameraController` when the same View needs several shots, such as gameplay follow, a framed group, or a boss reveal. Create `const camera = new CameraController(view)`, then call `this.systems.add(camera)` in the owning scene. Render the world with that same `view`. It advances in seconds after gameplay, components, and normal physics presentation, before drawing. Each split-screen or minimap View can have its own controller. A standalone controller uses the same API and advances through `camera.update(deltaSeconds)`.
 
 <SourceSnippet source="examples/showcase/camera-rig-director.ts" region="player-rig" language="ts" title="Look-ahead, dead zone, damping, and bounds" />
 
@@ -53,9 +53,17 @@ Rigs resolve targets, then run framing, motion, constraints, and effects in orde
 
 A `Spline2D` gives a transition an authored world-space position path. Start it at `camera.baseState` and pass it as `{ duration, path }`. The transition samples by distance and uses the authored endpoint even if the destination target moves. Destination constraints can clamp the sampled pose. After the endpoint, normal rig motion resumes from that pose, so use damping when a moving target should be reacquired smoothly. Use a regular transition to follow a live destination throughout the blend.
 
+For example, pan up over an obstacle and finish at a fixed landmark. Supply its world position as `end`. Beginning at `baseState` keeps a temporary shake out of the path.
+
+<SourceSnippet source="examples/guides/camera-follow-and-parallax/landmark-reveal.ts" region="landmark-reveal" language="ts" title="A curved reveal ending at a fixed landmark" />
+
+The middle point bends the curve; the shot passes through the two endpoints. Create the spline when the reveal starts so its cached lengths can be reused for the whole shot. To move another object along the same rail at a speed in world units per second, accumulate distance from `speed * delta` and sample `path.positionAtDistance(distance, position)` into a reusable vector. At `path.length` the sample reaches the endpoint. For a sequence that owns the shot, use `yield* context.waitFor(revealLandmark(camera, landmark), { cancelOnExit: true })`.
+
 While a controller owns a View, the View's legacy follow, shake, and bounds update is suspended. Use the corresponding rig behaviors and `camera.shake()` for the controlled shot. Registered controllers freeze with a paused scene and release the View when retained or detached. Destroy a standalone controller to release its View.
 
 <ExamplePreview chapter="showcase" slug="camera-rig-director" />
+
+Move with WASD, press 4 for the boss sequence, then tap 2 during the approach. The camera blends into the player/scout group and the cancelled sequence skips the boss impact. Press 5 to see the authored rail drawn and traveled; press 1 to return to player follow.
 
 ## Pointer-driven parallax
 
@@ -85,7 +93,7 @@ For side-scrolling games, offset background layers relative to the camera positi
   title="examples/guides/camera-follow-and-parallax/parallax.ts"
 />
 
-Define `factor` as the fraction of camera travel visible on screen. With a shared unrotated, fixed-zoom View, set each layer to `base + (1 - factor) * travel`, where `travel = camera.center.x - initialCenterX`. The View subtracts the camera travel, leaving a screen displacement of `-factor * travel`. Factor 1 leaves an object fixed in the world; factor 0 cancels scrolling so it remains fixed on screen. Use `scene.ui` for a real screen-space HUD.
+Define `factor` as the fraction of camera travel visible on screen. With a shared unrotated, fixed-zoom View, set each layer to `base + (1 - factor) * travel`, where `travel = camera.center.x - initialCenterX`. The View subtracts the camera travel, leaving a screen displacement of `-factor * travel`. For 100 units of camera travel, a layer at factor 0.3 moves 30 units left on screen while a foreground object at factor 1 moves 100. Try swapping the sky and hills factors in the program below and watch their apparent depths reverse. Factor 1 leaves an object fixed in the world; factor 0 cancels scrolling so it remains fixed on screen. Use `scene.ui` for a real screen-space HUD.
 
 ## Complete scrolling scene and picking
 
