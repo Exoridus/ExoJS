@@ -36,6 +36,8 @@ Start the walk to the gap. When the actor reaches it, call `beginNextEdge()` aga
 
 `WaypointGraph<Move>` carries the payload type through to `result.edges[i].data`, so the controller reads a typed value rather than casting one.
 
+On Next, [`Spline2D`](/ExoJS/en/api/spline2-d/) describes a geometric path for a camera rail or an authored movement segment. It samples a curve; it does not search for a route, avoid obstacles or decide whether a jump is possible. Select the route with the navigation graph first. If you smooth part of that route with a spline, check that the resulting curve still fits the traversable space. The [camera recipe](/ExoJS/en/guide/recipes/camera-follow-and-parallax/) shows a curved landmark reveal where the path is authored deliberately.
+
 <Callout type="info" title="Authoring the graph">
 Nothing says the graph has to be written in code. A Tiled object layer of points and polylines with a `kind` property maps onto `addNode`/`addEdge` in a few lines, which keeps the level designer in the level editor.
 </Callout>
