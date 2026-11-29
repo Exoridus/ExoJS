@@ -122,6 +122,15 @@ export class ApplicationSizing {
     return this._pixelRatio;
   }
 
+  /** Backing-store width in device pixels, as last committed. */
+  public get backingWidth(): number {
+    return this._surface.width;
+  }
+
+  public get backingHeight(): number {
+    return this._surface.height;
+  }
+
   /** The active policy, or `null` while the canvas simply stays at the base resolution. */
   public get policy(): CanvasSizing | null {
     return this._policy;

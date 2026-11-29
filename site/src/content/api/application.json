@@ -1521,7 +1521,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "The off-screen target the frame is drawn into while framePasses holds passes - the source a frame pass reads. Sized to the logical surface times pixelRatio in texels, with a view in logical units, so the frame is rasterized at the density the canvas is and a pass sees the coordinates the scene was drawn in. It follows every resize, so a pass built once against it stays valid for the application's life. Reading this allocates it. An application that never adds a frame pass never pays for it."
+          "description": "The off-screen target the frame is drawn into while framePasses holds passes - the source a frame pass reads. Sized to the canvas backing store in texels, with a view in logical units, so the frame is rasterized at the density the canvas is and a pass sees the coordinates the scene was drawn in. It follows every resize, so a pass built once against it stays valid for the application's life. Reading this allocates it. An application that never adds a frame pass never pays for it."
         },
         {
           "name": "height",

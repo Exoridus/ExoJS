@@ -466,8 +466,8 @@ export class WebGl2Backend implements RenderBackend {
   /** Reused per-bind scratch for the colour-attachment handles and the draw-buffer list. */
   private readonly _attachmentHandleScratch: WebGLTexture[] = [];
   private readonly _drawBufferScratch: number[] = [];
-  /** The application's `canvas.pixelRatio`, sanitized once - see {@link surfacePixelRatio}. */
-  private readonly _surfacePixelRatio: number;
+  /** Starts at the application's `canvas.pixelRatio` - see {@link surfacePixelRatio}. */
+  private _surfacePixelRatio: number;
   private _renderTarget: RenderTarget;
   // Device-pixel viewport rect last handed to `gl.viewport` (x, y, width,
   // height). Cached at the bind seam so the vertex shaders can map a drawable's
@@ -646,7 +646,7 @@ export class WebGl2Backend implements RenderBackend {
    *
    * Derived rather than stored: the root target carries the LOGICAL size while
    * the canvas backing store carries whatever the active sizing policy committed
-   * (the base geometry's `logical x pixelRatio` when there is none), so the
+   * (`logical x pixelRatio` while the render resolution equals the logical view), so the
    * ratio between them is always current - including after a `resize()` that
    * changes only one of the two.
    */
@@ -657,18 +657,15 @@ export class WebGl2Backend implements RenderBackend {
   }
 
   /**
-   * The application's configured `canvas.pixelRatio`.
-   *
-   * Deliberately NOT {@link rootResolution}, even though the two agree while
-   * the logical view and the render resolution are the same size. This is the
-   * number a rasterizer keys a cache on, and it has to be stable and quantized
-   * to be safe there: a sizing policy that holds the logical view while the
-   * backing store follows the host makes `rootResolution` an arbitrary float
-   * that moves on every window resize, and keying a glyph atlas on it would
-   * mint a fresh set of pages per resize step.
+   * The raster density a cache keyed on the canvas root uses for content that
+   * inherits it - see {@link RenderBackend.surfacePixelRatio}.
    */
   public get surfacePixelRatio(): number {
     return this._surfacePixelRatio;
+  }
+
+  public set surfacePixelRatio(ratio: number) {
+    this._surfacePixelRatio = sanitizeSurfacePixelRatio(ratio);
   }
 
   public get maxTextureSize(): number {

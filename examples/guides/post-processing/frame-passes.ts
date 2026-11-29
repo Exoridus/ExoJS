@@ -16,7 +16,7 @@ class GlowingScene extends Scene {
     this.bloom = new BloomFilter({ threshold: 0.7, intensity: 1.3, strength: 10 });
     // The frame is drawn into `app.frameTexture` while this pass is registered,
     // and the pass turns that image into the frame the canvas shows.
-    this.pass = new FilterPass(this.app.frameTexture, this.bloom, { resolution: this.app.pixelRatio });
+    this.pass = new FilterPass(this.app.frameTexture, this.bloom);
 
     this.app.framePasses.addPass(this.pass);
   }

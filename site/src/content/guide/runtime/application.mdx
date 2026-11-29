@@ -151,7 +151,7 @@ const app = new Application({
 ```
 
 - `width` / `height` are the **logical canvas dimensions** in CSS pixels — also exposed as `app.width` / `app.height`.
-- The backing buffer is `width × pixelRatio` by `height × pixelRatio`; `app.pixelRatio` holds the resolved ratio.
+- Without a sizing policy, the backing buffer is `width × pixelRatio` by `height × pixelRatio`; `app.pixelRatio` holds the resolved ratio. A [sizing policy](/ExoJS/en/guide/getting-started/resize-dpr-and-canvas/#sizing-policies) can render more or fewer pixels than that, and the frame is rasterized at whatever the backing store ends up with.
 - `canvas.style.width / height` is always set to the logical dimensions.
 - `app.resize(w, h)` takes logical dimensions and re-applies the stored pixel ratio.
 

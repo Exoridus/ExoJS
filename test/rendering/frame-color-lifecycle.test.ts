@@ -76,7 +76,7 @@ const createWorkingTargetHarness = (
 
   const app = Object.create(Application.prototype) as Application;
   const record = app as unknown as Record<string, unknown>;
-  const sizing = { width: 100, height: 50, pixelRatio: 1 } as unknown as ApplicationSizing;
+  const sizing = { width: 100, height: 50, pixelRatio: 1, backingWidth: 100, backingHeight: 50 } as unknown as ApplicationSizing;
 
   record['options'] = { rendering: resolveRenderingOptions(options.antialias === true ? { webglAttributes: { antialias: true } } : {}) };
   record['_backend'] = backend;
@@ -122,8 +122,7 @@ const createWorkingTargetHarness = (
       (app as unknown as { _drawFrame: () => void })._drawFrame();
     },
     commitGeometry(logicalWidth: number, logicalHeight: number): void {
-      (sizing as unknown as { width: number; height: number }).width = logicalWidth;
-      (sizing as unknown as { width: number; height: number }).height = logicalHeight;
+      Object.assign(sizing, { width: logicalWidth, height: logicalHeight, backingWidth: logicalWidth, backingHeight: logicalHeight });
       (app as unknown as { _onGeometryCommit: (width: number, height: number) => void })._onGeometryCommit(logicalWidth, logicalHeight);
     },
     events,
