@@ -222,6 +222,7 @@ for (const module of RUNTIME_MODULES) {
     scripts?: Record<string, string>;
   };
   const label = `runtime module ${module.subpath}`;
+  const legacyName = 'legacyName' in module ? module.legacyName : undefined;
   const issues = [
     manifest.name === module.name ? undefined : `is named "${manifest.name}", expected "${module.name}"`,
     manifest.private === true ? undefined : 'must be private',
@@ -230,10 +231,12 @@ for (const module of RUNTIME_MODULES) {
     coreExports[`./${module.subpath}`] === undefined ? `is missing from the Core exports as "./${module.subpath}"` : undefined,
     (PUBLISH_ORDER as readonly string[]).includes(module.name) ? 'must not be in PUBLISH_ORDER' : undefined,
     // The retired name is published again, but only as the forwarder.
-    (PUBLISH_ORDER as readonly string[]).includes(module.legacyName) && !LEGACY_SHIMS.some(shim => shim.name === module.legacyName)
-      ? `is published as ${module.legacyName} without a legacy shim`
+    legacyName !== undefined &&
+    (PUBLISH_ORDER as readonly string[]).includes(legacyName) &&
+    !LEGACY_SHIMS.some(shim => shim.name === legacyName)
+      ? `is published as ${legacyName} without a legacy shim`
       : undefined,
-    workflow.includes(`--filter ${module.name} build`) || workflow.includes(`--filter ${module.legacyName} build`)
+    workflow.includes(`--filter ${module.name} build`) || (legacyName !== undefined && workflow.includes(`--filter ${legacyName} build`))
       ? 'must not be built on its own in release.yml'
       : undefined,
   ].filter((issue): issue is string => issue !== undefined);
@@ -255,7 +258,9 @@ for (const shim of LEGACY_SHIMS) {
     scripts?: Record<string, string>;
   };
   const issues = [
-    module?.legacyName === shim.name ? undefined : 'does not carry the retired name of its runtime module',
+    module !== undefined && 'legacyName' in module && module.legacyName === shim.name
+      ? undefined
+      : 'does not carry the retired name of its runtime module',
     manifest.name === shim.name ? undefined : `is named "${manifest.name}"`,
     JSON.stringify(Object.keys(manifest.peerDependencies ?? {})) === '["@codexo/exojs"]' ? undefined : 'must peer on @codexo/exojs alone',
     manifest.scripts === undefined ? undefined : 'must not have scripts',

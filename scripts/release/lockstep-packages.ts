@@ -170,6 +170,11 @@ export const RUNTIME_MODULES = [
 /** A runtime module that was published under its own name before it moved into Core. */
 type RetiredRuntimeModule = Extract<(typeof RUNTIME_MODULES)[number], { readonly legacyName: string }>;
 
+/** The runtime modules that were published under their own name before they moved into Core. */
+export const RETIRED_RUNTIME_MODULES: readonly RetiredRuntimeModule[] = RUNTIME_MODULES.filter(
+  (module): module is RetiredRuntimeModule => 'legacyName' in module,
+);
+
 /** The npm names the runtime modules were published under before they moved into Core. */
 export type LegacyShimName = RetiredRuntimeModule['legacyName'];
 
@@ -220,9 +225,7 @@ const LEGACY_EXTRA_ENTRIES: Readonly<Record<string, readonly LegacyShimEntry[]>>
   ],
 };
 
-export const LEGACY_SHIMS: readonly LegacyShim[] = RUNTIME_MODULES.filter(
-  (module): module is RetiredRuntimeModule => 'legacyName' in module,
-).map(module => ({
+export const LEGACY_SHIMS: readonly LegacyShim[] = RETIRED_RUNTIME_MODULES.map(module => ({
   name: module.legacyName,
   // Below `packages/legacy/` rather than beside the module sources: the source
   // directories keep the old names, and every discovery that walks the direct
