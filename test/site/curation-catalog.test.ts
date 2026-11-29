@@ -42,6 +42,9 @@ describe('curated curriculum preservation', () => {
         'examples/sprites-textures/shared-texture-ownership.ts',
         'examples/showcase/boss-intro-sequence.ts',
         'examples/showcase/camera-rig-director.ts',
+        'examples/ui/debug-inspector.ts',
+        'examples/ui/observable-counter.ts',
+        'examples/ui/player-stats.ts',
       ].sort(),
     );
 
