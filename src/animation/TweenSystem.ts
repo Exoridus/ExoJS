@@ -279,7 +279,7 @@ export class TweenSystem {
 
   /** Tear down the system. Clears tweens and tickers and makes subsequent updates no-ops. */
   public destroy(): void {
-    this.clear();
     this._destroyed = true;
+    this.clear();
   }
 }

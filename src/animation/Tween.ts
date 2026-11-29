@@ -429,7 +429,13 @@ export class Tween<T extends object = object> {
     // A destroyed target (SceneNode's `destroyed` flag) has nothing left to
     // interpolate. Without this, an infinitely repeating tween outlives its
     // target and keeps writing to it forever, pinning it in memory.
-    if ((this._target as { destroyed?: unknown }).destroyed === true) {
+    const destroyed = (this._target as { destroyed?: unknown }).destroyed === true;
+
+    if (!this._isActive(revision)) {
+      return;
+    }
+
+    if (destroyed) {
       this.stop();
 
       return;
@@ -542,7 +548,9 @@ export class Tween<T extends object = object> {
       snap[String(key)] = val;
     }
 
-    this._startValues = snap;
+    if (this._isActive(revision)) {
+      this._startValues = snap;
+    }
   }
 
   private _applyProgress(revision: number): boolean {

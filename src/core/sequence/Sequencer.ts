@@ -199,8 +199,6 @@ class StepContext implements SequenceContext {
     options?: { readonly cancelOnExit: true },
   ): SequenceGenerator<unknown> {
     if (source instanceof SequenceHandle) {
-      source._observed = true;
-
       return yield new JoinWait('one', [source], options?.cancelOnExit ? source : null) as unknown as SequenceYield;
     }
 
@@ -564,12 +562,19 @@ class Executor {
         continue;
       }
 
+      const operation = task.operation!;
       let settlement: CompletionOutcome<unknown> | undefined;
 
       try {
-        settlement = task.operation!.poll(delta);
+        settlement = operation.poll(delta);
       } catch (error) {
-        settlement = { status: 'failed', error };
+        if (task.state === 'polled') {
+          task.operation = null;
+          this._cancelWait(operation);
+          this._schedule(task, this.time, undefined, error, true);
+        }
+
+        continue;
       }
 
       // The poll may have ended the task.
@@ -804,6 +809,7 @@ class Executor {
     } else if (decisive.status === 'completed') {
       this._schedule(task, decisiveAt, decisive.result);
     } else {
+      decisive._observed = true;
       this._schedule(task, decisiveAt, undefined, decisive.status === 'failed' ? decisive.error : new SequenceCancelledError(), true);
     }
 
