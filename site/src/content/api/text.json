@@ -3556,7 +3556,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "The resolved raster density - the explicit pixelRatio when there is one, otherwise the pixelRatio of the surface this node was last collected for (1 until it has been collected once)."
+          "description": "The resolved raster density - the explicit pixelRatio when there is one, otherwise the pixelRatio of the surface this node was last collected for (1 until it has been collected once), doubled for distance-field text whose em spans fewer than 16 device pixels. Colour glyphs are never doubled."
         },
         {
           "name": "rotation",

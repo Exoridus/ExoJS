@@ -95,9 +95,10 @@ export interface TextOptions extends TextStyleOptions, LayoutOptions {
    * Device pixels per logical pixel this node's glyphs are RASTERIZED at.
    *
    * Omit it and the node inherits the `pixelRatio` of the {@link Application}
-   * it is drawn by, doubled for text whose em would span fewer than 16 device
-   * pixels, because a distance field built from fewer texels rounds thin strokes
-   * into blobs and smears glyph spacing. Nothing in the text stack reads
+   * it is drawn by, doubled for distance-field text whose em would span fewer
+   * than 16 device pixels, because a distance field built from fewer texels
+   * rounds thin strokes into blobs and smears glyph spacing. Colour glyphs keep
+   * the inherited ratio. Nothing in the text stack reads
    * `window.devicePixelRatio`.
    *
    * Set it to decouple this node's glyph raster from the surface:
@@ -336,16 +337,19 @@ export class Text extends AbstractText {
 
     // The preview uses the real raster density and layout. Simple glyphs
     // populate the shared atlas the widget will use when the theme commits.
+    // An inherited density depends on the incoming font size, so the preview
+    // inherits the same surface instead of copying this node's resolved ratio.
     const preview = new Text(this._text, {
       ...this._layout,
       colorGlyphs: this._colorGlyphs,
-      pixelRatio: this.rasterPixelRatio,
+      ...(this._pixelRatio > 0 && { pixelRatio: this._pixelRatio }),
       sdfRadius: reach,
     });
     preview._surfaceMaxTextureSize = this._surfaceMaxTextureSize;
 
     try {
       preview._replaceStyle(style);
+      preview._setSurfacePixelRatio(this._surfacePixelRatio);
       preview._runLayout('font');
     } finally {
       preview.destroy();
@@ -431,7 +435,8 @@ export class Text extends AbstractText {
   /**
    * The resolved raster density - the explicit {@link pixelRatio} when there is
    * one, otherwise the `pixelRatio` of the surface this node was last collected
-   * for (1 until it has been collected once).
+   * for (1 until it has been collected once), doubled for distance-field text
+   * whose em spans fewer than 16 device pixels. Colour glyphs are never doubled.
    */
   public override get rasterPixelRatio(): number {
     if (this._pixelRatio > 0) {
@@ -440,7 +445,7 @@ export class Text extends AbstractText {
 
     const surface = this._surfacePixelRatio;
 
-    return this._style.fontSize * surface < SMALL_TEXT_EM ? surface * 2 : surface;
+    return !this._colorGlyphs && this._style.fontSize * surface < SMALL_TEXT_EM ? surface * 2 : surface;
   }
 
   /**

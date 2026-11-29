@@ -22,6 +22,7 @@ import { type GlyphAtlas, SDF_RADIUS } from '#rendering/text/GlyphAtlas';
 import type { GlyphAtlasPool } from '#rendering/text/GlyphAtlasPool';
 import { resetDefaultGlyphAtlasPool } from '#rendering/text/GlyphAtlasPool';
 import { Text } from '#rendering/text/Text';
+import { TextStyle } from '#rendering/text/TextStyle';
 import type { GlyphInfo } from '#rendering/text/types';
 
 // ---------------------------------------------------------------------------
@@ -232,8 +233,42 @@ describe('Text atlas acquisition', () => {
     text.syncDirty();
     text.style.fontSize = 12;
     text.syncDirty();
+    text.style.fontSize = 20;
+    text.syncDirty();
+
+    expect(requestedRatios()).toEqual([1, 2, 1]);
+  });
+
+  test('resolves the same density when doubling and a denser surface coincide', () => {
+    const text = new Text('Hi', { fontSize: 10 });
+
+    text._setSurfacePixelRatio(1);
+    text.syncDirty();
+    text._setSurfacePixelRatio(2);
+    text.syncDirty();
+
+    expect(requestedRatios()).toEqual([2, 2]);
+    expect(text.rasterPixelRatio).toBe(2);
+  });
+
+  // A theme change previews the incoming style before committing it; the
+  // preview must rasterize at the density that style resolves to.
+  test('previews an incoming style at the density it resolves to', () => {
+    const text = new Text('Hi', { fontSize: 18 });
+
+    text._setSurfacePixelRatio(1);
+    text.syncDirty();
+    text._assertStyleFits(new TextStyle({ fontSize: 12 }));
 
     expect(requestedRatios()).toEqual([1, 2]);
+  });
+
+  test('keeps colour glyphs at the surface ratio', () => {
+    const text = new Text('🙂', { fontSize: 9, colorGlyphs: true });
+
+    text._setSurfacePixelRatio(1);
+
+    expect(text.rasterPixelRatio).toBe(1);
   });
 
   test('does not re-acquire when the surface ratio repeats', () => {

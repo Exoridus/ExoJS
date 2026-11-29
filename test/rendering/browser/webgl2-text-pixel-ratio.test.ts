@@ -468,6 +468,7 @@ describe('a node inherits the surface it is drawn by', () => {
     two.destroy();
     three.destroy();
   });
+
   // A distance field built from an 11px raster rounds thin strokes into blobs;
   // the inherited density doubles below a 16 device-pixel em instead.
   test('doubles the inherited ratio for small text, pixel-identical to the explicit override', async () => {
