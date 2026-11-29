@@ -361,7 +361,6 @@ const resetProjectFile = async (page: Page): Promise<void> => {
 
 /** Replaces the editor's source and reloads the preview, the way a visitor runs their own code. */
 const runSource = async (page: Page, source: string): Promise<void> => {
-  const previousUrl = (await previewFrame(page)).url();
   await waitFor(
     () =>
       page.evaluate('Boolean(window.monaco && window.monaco.editor.getEditors()[0] && window.monaco.editor.getEditors()[0].getModel())'),
@@ -374,11 +373,37 @@ const runSource = async (page: Page, source: string): Promise<void> => {
       window.monaco.editor.getEditors()[0].getModel().setValue(${JSON.stringify(source)});
     })()`,
   );
-  await page.getByRole('button', { name: 'Run', exact: true }).click();
+  const runButton = page.getByRole('button', { name: 'Run', exact: true });
+  // Auto-run can finish while Playwright waits for the real Run button to enable.
+  // Capture this click's assigned and committed generations before React handles it.
+  await runButton.evaluate(button => {
+    button.addEventListener(
+      'click',
+      () => {
+        const iframe = document.querySelector<HTMLIFrameElement>('iframe[src*="preview.html"]');
+        button.setAttribute('data-run-source-assigned', iframe?.src ?? '');
+        button.setAttribute('data-run-source-committed', iframe?.contentWindow?.location.href ?? '');
+      },
+      { once: true, capture: true },
+    );
+  });
+  await runButton.click();
+  const previousAssigned = await runButton.getAttribute('data-run-source-assigned');
+  const previousCommitted = await runButton.getAttribute('data-run-source-committed');
+  await runButton.evaluate(button => {
+    button.removeAttribute('data-run-source-assigned');
+    button.removeAttribute('data-run-source-committed');
+  });
+  assert(previousAssigned && previousCommitted, 'The actual Run click did not capture its iframe generations.');
   await waitFor(
-    async () => (await previewFrame(page)).url(),
-    url => url !== previousUrl,
-    'the reloaded iframe generation',
+    () =>
+      page.evaluate(() => {
+        const iframe = document.querySelector<HTMLIFrameElement>('iframe[src*="preview.html"]');
+
+        return iframe?.contentWindow?.location.href === iframe?.src ? iframe?.src : undefined;
+      }),
+    url => Boolean(url && url !== previousAssigned && url !== previousCommitted),
+    'the iframe generation committed after the actual Run click',
   );
 };
 
@@ -2602,9 +2627,13 @@ const headerChecks = async (browser: Browser, origin: string, base: string): Pro
         .waitFor();
       assert((await previewFrame(page)).url() === lastPreview, 'An unresolved project import retains the preceding preview');
 
-      await runSource(page, 'await new Promise(() => {});');
+      await runSource(page, "document.body.dataset.pendingGeneration = 'older-await'; await new Promise(() => {});");
+      const olderPreview = await previewFrame(page);
+      await olderPreview.waitForFunction(
+        "document.body.dataset.pendingGeneration === 'older-await' && typeof window.onerror === 'function'",
+      );
       await page.locator('[data-run-status="running"]').waitFor({ state: 'attached' });
-      await page.evaluate('window.__olderPreviewError = document.querySelector(\'iframe[title^="Live demo:"]\').contentWindow.onerror');
+      await olderPreview.evaluate('window.parent.__olderPreviewError = window.onerror');
       await runSource(page, "document.body.dataset.newGeneration = 'complete';");
       await page.locator('[data-run-status="updated"]').waitFor({ state: 'attached' });
       await page.evaluate("window.__olderPreviewError('older run error', '', 0, 0, new Error('older run error'))");
