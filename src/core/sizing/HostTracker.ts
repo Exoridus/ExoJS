@@ -19,6 +19,21 @@ export const unitDisplayScale: CanvasSizingDisplayScale = Object.freeze({ x: 1, 
 const UNSCALED_TOLERANCE = 0.02;
 const AXIS_EPSILON = 1e-6;
 
+/** The element `node` is rendered inside: across slot assignments and shadow roots, not only DOM parents. */
+const composedParent = (node: Element): Element | null => {
+  if (node.assignedSlot !== null) {
+    return node.assignedSlot;
+  }
+
+  if (node.parentElement !== null) {
+    return node.parentElement;
+  }
+
+  const root = node.getRootNode();
+
+  return 'host' in root && root.host instanceof Element ? root.host : null;
+};
+
 /**
  * Whether every transform from `element` up to the root of its document only
  * scales and translates. Rotation, skew and perspective enlarge the bounding
@@ -33,10 +48,18 @@ export const isAxisAligned = (element: Element): boolean => {
     return false;
   }
 
-  for (let node: Element | null = element; node !== null; node = node.parentElement) {
+  for (let node: Element | null = element; node !== null; node = composedParent(node)) {
     const style = view.getComputedStyle(node);
 
-    if (style.rotate !== '' && style.rotate !== 'none') {
+    // An engine without the individual transform properties reports nothing
+    // here, which is no rotation.
+    if (typeof style.rotate === 'string' && style.rotate !== '' && style.rotate !== 'none') {
+      return false;
+    }
+
+    // Perspective scales a descendant's translateZ without any transform of
+    // its own showing it.
+    if (node !== element && style.perspective !== '' && style.perspective !== 'none' && style.perspective !== undefined) {
       return false;
     }
 

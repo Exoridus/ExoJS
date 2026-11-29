@@ -8,8 +8,9 @@ import { fitToHost, HostTracker, resolveHost } from './HostTracker';
  * The CSS box is the largest base-aspect rectangle that fits the parent, exactly
  * as with {@link FixedResolutionCanvasSizing}. Below the base resolution the
  * backing store follows the smaller display size - the size the box is shown at,
- * after any axis-aligned CSS transform - so a phone renders fewer pixels; above it the backing store stops at `base x pixelRatio`, so a large
- * display costs no more to draw than the resolution the app was authored for.
+ * after any axis-aligned CSS transform - so a phone renders fewer pixels;
+ * above it the backing store stops at `base x pixelRatio`, so a large display
+ * costs no more to draw than the resolution the app was authored for.
  * The logical coordinate system is always the base resolution.
  *
  * The balanced responsive mode, and the usual choice when a fixed aspect ratio

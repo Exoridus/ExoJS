@@ -1,4 +1,4 @@
-import { resolveAutoPixelRatio, watchAutoPixelRatio } from '#core/applicationCanvas';
+import { maxAutoPixelRatio, resolveAutoPixelRatio, watchAutoPixelRatio } from '#core/applicationCanvas';
 import { logger } from '#core/Logger';
 import type { CanvasSizing, CanvasSizingContext, CanvasSizingHostMetrics, CanvasSizingMetrics } from '#core/sizing/CanvasSizing';
 import { isAxisAligned, measureDisplayScale, unitDisplayScale } from '#core/sizing/HostTracker';
@@ -86,6 +86,8 @@ export class ApplicationSizing {
   /** The last geometry a policy reported was not committable - a host with no layout yet, or a collapsed one. */
   private _hostCollapsed = false;
   private _densityCheckTimer: ReturnType<typeof setInterval> | null = null;
+  /** Bumped on every attach and detach, so a context handed to an earlier attach can no longer commit. */
+  private _contextGeneration = 0;
 
   /**
    * `pixelRatio` left undefined resolves from the host and follows it for the
@@ -250,6 +252,7 @@ export class ApplicationSizing {
    * box out from under that is a visible artefact.
    */
   public detachPolicy(): void {
+    this._contextGeneration++;
     this._cancelSettle();
     this._stopDensityCheck();
     this._policy?.detach();
@@ -322,6 +325,7 @@ export class ApplicationSizing {
    * applies itself.
    */
   private _detachPolicyAndReclaimCssBox(): void {
+    this._contextGeneration++;
     this._policy?.detach();
 
     if (this._cssWidth === null) {
@@ -463,13 +467,26 @@ export class ApplicationSizing {
     this._densityCheckTimer = setInterval(() => {
       const view = element.ownerDocument.defaultView;
 
-      if (view === null || element.ownerDocument.visibilityState === 'hidden' || !element.isConnected || element.offsetWidth <= 0) {
+      if (
+        view === null ||
+        this._pending !== null ||
+        element.ownerDocument.visibilityState === 'hidden' ||
+        !element.isConnected ||
+        element.offsetWidth <= 0 ||
+        element.offsetHeight <= 0
+      ) {
         return;
       }
 
+      // The backing store maps onto the content box, and the bounding
+      // rectangle includes border and padding, scaled with it.
+      const style = view.getComputedStyle(element);
+      const contentWidth = element.clientWidth - (Number.parseFloat(style.paddingLeft) || 0) - (Number.parseFloat(style.paddingRight) || 0);
+      const contentHeight =
+        element.clientHeight - (Number.parseFloat(style.paddingTop) || 0) - (Number.parseFloat(style.paddingBottom) || 0);
       const rect = element.getBoundingClientRect();
-      const shownWidth = rect.width * this._pixelRatio;
-      const shownHeight = rect.height * this._pixelRatio;
+      const shownWidth = (rect.width * contentWidth * this._pixelRatio) / element.offsetWidth;
+      const shownHeight = (rect.height * contentHeight * this._pixelRatio) / element.offsetHeight;
 
       if (
         Math.abs(shownWidth / this._surface.width - 1) <= DENSITY_MISMATCH &&
@@ -480,7 +497,7 @@ export class ApplicationSizing {
         return;
       }
 
-      const rendering = view.getComputedStyle(element).imageRendering;
+      const rendering = style.imageRendering;
 
       if (rendering === 'pixelated' || rendering === 'crisp-edges' || !isAxisAligned(element) || ++strikes < 2) {
         return;
@@ -596,6 +613,7 @@ export class ApplicationSizing {
    */
   private _createContext(): CanvasSizingContext {
     const currentPixelRatio = (): number => this._pixelRatio;
+    const generation = ++this._contextGeneration;
 
     return {
       baseWidth: this._baseWidth,
@@ -611,9 +629,28 @@ export class ApplicationSizing {
 
         return host === null ? null : { width: host.clientWidth, height: host.clientHeight };
       },
-      measureDisplayScale: () =>
-        this._explicitPixelRatio || this._element === null ? unitDisplayScale : measureDisplayScale(this._element),
+      measureDisplayScale: () => {
+        if (this._explicitPixelRatio || this._element === null) {
+          return unitDisplayScale;
+        }
+
+        const scale = measureDisplayScale(this._element);
+        // Enlarging is bounded like the auto ratio itself, so a canvas scaled up
+        // eightfold does not ask for a backing store no device can allocate.
+        const limit = Math.max(1, maxAutoPixelRatio / this._pixelRatio);
+
+        return scale === null || (scale.x <= limit && scale.y <= limit)
+          ? scale
+          : { x: Math.min(scale.x, limit), y: Math.min(scale.y, limit) };
+      },
       apply: (metrics: CanvasSizingMetrics): void => {
+        // A policy must not commit after its detach; one that still does - a
+        // callback queued before it was released - is ignored rather than
+        // allowed to move the geometry of whatever is attached now.
+        if (generation !== this._contextGeneration) {
+          return;
+        }
+
         if (!this._attaching) {
           this._applyAutomatic(metrics);
 

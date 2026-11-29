@@ -463,6 +463,54 @@ describe('ApplicationSizing settlement of automatic changes', () => {
     expect(element.width).toBe(500 * after);
   });
 
+  test('a pixel-ratio change while a change is settling commits that change at the new ratio', () => {
+    const { sizing, element, policy } = attached({ pixelRatio: undefined });
+    let notify: ((ratio: number) => void) | null = null;
+
+    sizing.watchPixelRatio({
+      onPixelRatioChange: (listener: (ratio: number) => void) => {
+        notify = listener;
+
+        return () => {};
+      },
+    } as unknown as PlatformAdapter);
+
+    policy.commit(fullMetrics(600));
+    vi.advanceTimersByTime(50);
+    notify!(2);
+    vi.advanceTimersByTime(250);
+
+    expect(element.width).toBe(1200);
+    expect(sizing.width).toBe(600);
+  });
+
+  test('a context from an earlier attach can no longer commit', () => {
+    const { sizing, element, policy } = attached();
+    const stale = policy.context!;
+
+    sizing.policy = new RecordingSizing();
+    stale.apply(fullMetrics(300));
+    vi.advanceTimersByTime(500);
+
+    expect(element.width).toBe(800);
+  });
+
+  test('display scale enlarges the backing store at most to the auto ratio ceiling', () => {
+    const { element, policy } = attached({ pixelRatio: undefined });
+
+    document.body.append(element);
+    Object.defineProperty(element, 'offsetWidth', { configurable: true, value: 500 });
+    Object.defineProperty(element, 'offsetHeight', { configurable: true, value: 500 });
+    element.getBoundingClientRect = (): DOMRect => ({ width: 4000, height: 4000 }) as DOMRect;
+
+    // jsdom reports a device pixel ratio of 1, so the ceiling of 2 allows twice the layout size.
+    expect(policy.context!.measureDisplayScale()).toEqual({ x: 2, y: 2 });
+
+    element.getBoundingClientRect = (): DOMRect => ({ width: 250, height: 250 }) as DOMRect;
+    expect(policy.context!.measureDisplayScale()).toEqual({ x: 0.5, y: 0.5 });
+    element.remove();
+  });
+
   test('display scale is not compensated under an explicit pixel ratio', () => {
     const { policy } = attached({ pixelRatio: 2 });
 
@@ -486,6 +534,8 @@ describe('ApplicationSizing development check for an uncompensated display', () 
     document.body.append(element);
     Object.defineProperty(element, 'offsetWidth', { configurable: true, value: element.width });
     Object.defineProperty(element, 'offsetHeight', { configurable: true, value: element.height });
+    Object.defineProperty(element, 'clientWidth', { configurable: true, value: element.width });
+    Object.defineProperty(element, 'clientHeight', { configurable: true, value: element.height });
     element.getBoundingClientRect = (): DOMRect => ({ width: element.width * scale, height: element.height * scale }) as DOMRect;
   };
 

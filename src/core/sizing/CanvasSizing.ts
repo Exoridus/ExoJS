@@ -86,9 +86,10 @@ export interface CanvasSizingContext {
    * Only axis-aligned scaling is reported. Rotation, skew and perspective, a
    * transform outside the canvas's own document (a scaled iframe), an explicit
    * `canvas.pixelRatio` - a fixed density decision - and a surface with no
-   * document element all report `{ x: 1, y: 1 }`. `null` while the canvas is
-   * detached or hidden, when there is no displayed size to measure. Reads
-   * layout, like {@link CanvasSizingContext.measureHost}.
+   * document element all report `{ x: 1, y: 1 }`. Enlarging is bounded so the
+   * pixel ratio times the scale stays within the auto pixel ratio's ceiling of
+   * 2. `null` while the canvas is detached or hidden, when there is no displayed
+   * size to measure. Reads layout, like {@link CanvasSizingContext.measureHost}.
    */
   measureDisplayScale(): CanvasSizingDisplayScale | null;
   /**
@@ -98,9 +99,10 @@ export interface CanvasSizingContext {
    *
    * A commit made during {@link CanvasSizing.attach} takes effect at once. One
    * made later, in response to the host, writes the CSS box at once but moves the
-   * backing store and the logical view only after a short quiet period (100 to
-   * 250 ms), so a continuous resize reallocates render resources once at its end
-   * rather than on every frame.
+   * backing store and the logical view only once the changes have paused for 100
+   * to 250 ms, so a continuous resize reallocates render resources once at its
+   * end rather than on every frame. A resize that never pauses, such as an
+   * endless CSS animation, commits when it stops.
    *
    * A commit whose logical or render size is not positive is ignored, so a
    * policy may forward a zero-sized host measurement unconditionally.
