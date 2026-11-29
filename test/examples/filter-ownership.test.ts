@@ -44,6 +44,7 @@ const loadScene = (path: string): FilterScene => {
   }) as new () => FilterScene;
   const scene = new Scene();
   const tween = { to: () => tween, start: () => tween, stop() {} };
+  const tweens = { create: () => tween };
   Object.defineProperties(scene, {
     app: {
       value: {
@@ -57,7 +58,7 @@ const loadScene = (path: string): FilterScene => {
           onPointerCancel: new Exo.Signal(),
           onPointerTap: new Exo.Signal(),
         },
-        tweens: { create: () => tween },
+        tweens,
       },
     },
     loader: {
@@ -70,7 +71,8 @@ const loadScene = (path: string): FilterScene => {
       },
     },
     assets: { value: { load: async (asset: unknown) => asset } },
-    inputs: { value: { attach() {}, onTrigger() {}, onActive() {}, onStop() {} } },
+    tweens: { value: tweens },
+    inputs: { value: { attach() {}, onStart() {}, onTrigger() {}, onActive() {}, onStop() {} } },
   });
 
   return scene;

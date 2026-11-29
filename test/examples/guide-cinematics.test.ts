@@ -1,4 +1,5 @@
-import { type Application, Color, type RenderingContext, Sprite, Text, Texture, Time, TweenSystem } from '@codexo/exojs';
+import { type Application, Color, Music, type RenderingContext, Sprite, Text, Texture, Time, TweenSystem } from '@codexo/exojs';
+import { demoAssets } from '@codexo/exojs-demo-assets';
 
 import type { SceneScope } from '#core/scene/SceneScope';
 import { SceneState } from '#core/scene/SceneState';
@@ -19,15 +20,30 @@ test('skipping a cinematic snaps its visible state and stops only its own tweens
   const tweens = new SceneTweens(app, () => SceneState.Active);
   tweens.activate();
   const texture = Texture.fromColor(Color.white, 1);
+  const music = new Music(document.createElement('audio'));
+  const play = vi.fn(() => voice);
   const scope = {
     tweens,
-    loader: { load: async (asset: unknown) => (typeof asset === 'string' ? texture : {}) },
-    audio: { play: () => voice },
+    loader: {
+      load: async (asset: unknown) => {
+        if (asset === demoAssets.spaceBossRed) {
+          return texture;
+        }
+
+        if (asset === demoAssets.musicLoopA) {
+          return music;
+        }
+
+        throw new Error('Unexpected cinematic asset');
+      },
+    },
+    audio: { play },
   } as unknown as SceneScope<void>;
   const scene = new SkippableCinematic();
   scene._attach(app, scope);
   await scene.load();
   scene.init();
+  expect(play).toHaveBeenCalledExactlyOnceWith(music, { loop: true, volume: 0.2 });
   const unrelated = { value: 0 };
   system.create(unrelated).to({ value: 1 }, 2).start();
   system.preFrame(Time.seconds(0.5));
@@ -39,11 +55,14 @@ test('skipping a cinematic snaps its visible state and stops only its own tweens
   system.preFrame(Time.seconds(1));
   const nodes: unknown[] = [];
   scene.draw({ render: (node: unknown) => nodes.push(node) } as unknown as RenderingContext);
-  expect(nodes.find(node => node instanceof Sprite)).toMatchObject({ scale: { x: 2.1, y: 2.1 } });
+  const boss = nodes.find(node => node instanceof Sprite);
+  expect(boss?.texture).toBe(texture);
+  expect(boss).toMatchObject({ scale: { x: 2.1, y: 2.1 } });
   expect(nodes.find(node => node instanceof Text)).toMatchObject({ text: 'VOID EMPEROR' });
 
   tweens.destroy();
   scene._teardownInternals();
   system.destroy();
   texture.destroy();
+  music.destroy();
 });
