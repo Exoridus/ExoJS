@@ -73,6 +73,8 @@ export const runGalleryChecks = async (browser: Browser, baseUrl: string, screen
     await cards.first().waitFor({ state: 'visible', timeout: 60_000 });
     report.readyMs = Date.now() - startedAt;
     report.initialCards = await cards.count();
+    // Capability detection probes WebGL after its asynchronous GPU adapter check.
+    await page.waitForFunction(() => ((window as Window & { __galleryGraphicsCalls?: number }).__galleryGraphicsCalls ?? 0) > 0);
     report.graphicsContexts = await graphicsCalls();
     assert.equal(report.initialCards, 12, 'The initial gallery must render only its first page.');
     assert.equal(await page.locator('iframe, canvas').count(), 0, 'Cards must not create live engine surfaces.');
