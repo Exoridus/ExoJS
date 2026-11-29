@@ -1,4 +1,5 @@
 import { SceneNode } from '#core/SceneNode';
+import { requireSynchronousHook } from '#core/syncHooks';
 import { type Seconds, seconds } from '#core/units';
 import type { PointLike } from '#math/PointLike';
 
@@ -61,6 +62,16 @@ export class CameraRig {
 
 const makePose = (): CameraState => ({ x: 0, y: 0, rotation: 0, zoom: 1 });
 
+const cameraHookRemedy = 'Prepare asynchronous data before the camera update.';
+
+const applyBehavior = (apply: CameraBehaviorApply, pose: CameraState, context: CameraBehaviorContext): void => {
+  const result = apply(pose, context);
+
+  if (result !== undefined) {
+    requireSynchronousHook(result, 'Camera behavior', cameraHookRemedy);
+  }
+};
+
 const copyPose = (source: Readonly<CameraState>, out: CameraState): void => {
   out.x = source.x;
   out.y = source.y;
@@ -85,7 +96,10 @@ const sampleTarget = (target: CameraTargetSource, out: PointLike): boolean => {
     out.x = Number.NaN;
     out.y = Number.NaN;
 
-    if (!target(out)) {
+    const available = target(out);
+    requireSynchronousHook(available, 'Camera target provider', cameraHookRemedy);
+
+    if (!available) {
       return false;
     }
   } else if (target instanceof SceneNode) {
@@ -149,10 +163,10 @@ export class CameraRigEvaluator {
     desired.x = this._context.target?.x ?? this._state.x ?? base.x;
     desired.y = this._context.target?.y ?? this._state.y ?? base.y;
     desired.rotation = this._state.rotation ?? base.rotation;
-    desired.zoom = this._state.zoom ?? base.zoom;
+    desired.zoom = Math.max(0.0001, this._state.zoom ?? base.zoom);
 
     for (const frame of this._framing) {
-      frame(desired, this._context);
+      applyBehavior(frame, desired, this._context);
     }
 
     validatePose(desired);
@@ -165,7 +179,7 @@ export class CameraRigEvaluator {
     copyPose(desired, out);
 
     for (const move of this._motion) {
-      move(out, this._context);
+      applyBehavior(move, out, this._context);
     }
   }
 
@@ -175,7 +189,7 @@ export class CameraRigEvaluator {
     this._context.height = height;
 
     for (const constrain of this._constraints) {
-      constrain(pose, this._context);
+      applyBehavior(constrain, pose, this._context);
     }
 
     validatePose(pose);
@@ -194,7 +208,7 @@ export class CameraRigEvaluator {
       offset.y = 0;
       offset.rotation = 0;
       offset.zoom = 0;
-      effect(offset, this._context);
+      applyBehavior(effect, offset, this._context);
 
       out.x += offset.x;
       out.y += offset.y;
@@ -212,7 +226,18 @@ export class CameraRigEvaluator {
   }
 
   private _createBehaviors(phase: CameraBehaviorPhase): CameraBehaviorApply[] {
-    return this._behaviors.filter(behavior => behavior.phase === phase).map(({ create }) => create());
+    return this._behaviors
+      .filter(behavior => behavior.phase === phase)
+      .map(({ create }) => {
+        const apply = create();
+        requireSynchronousHook(apply, 'Camera behavior factory', cameraHookRemedy);
+
+        if (typeof apply !== 'function') {
+          throw new TypeError('A camera behavior factory must return a callback.');
+        }
+
+        return apply;
+      });
   }
 
   private _sampleTargets(): void {

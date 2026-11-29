@@ -82,9 +82,27 @@ const evaluatePosition = (segment: Segment, t: number, out: Vector): Vector => {
 
 const evaluateTangent = (segment: Segment, t: number, out: Vector): Vector => {
   const { startSlope, endSlope, quadratic, cubic } = segment;
-  const x = t === 1 ? endSlope.x : startSlope.x + t * (2 * quadratic.x + 3 * t * cubic.x);
-  const y = t === 1 ? endSlope.y : startSlope.y + t * (2 * quadratic.y + 3 * t * cubic.y);
-  const length = Math.hypot(x, y);
+  let x = t === 1 ? endSlope.x : startSlope.x + 2 * t * quadratic.x + 3 * t * t * cubic.x;
+  let y = t === 1 ? endSlope.y : startSlope.y + 2 * t * quadratic.y + 3 * t * t * cubic.y;
+  let length = Math.hypot(x, y);
+
+  if (!Number.isFinite(length)) {
+    // Only the direction matters. Scale before multiplying when finite coefficients overflow.
+    const scale = Math.max(
+      Math.abs(startSlope.x),
+      Math.abs(startSlope.y),
+      Math.abs(endSlope.x),
+      Math.abs(endSlope.y),
+      Math.abs(quadratic.x),
+      Math.abs(quadratic.y),
+      Math.abs(cubic.x),
+      Math.abs(cubic.y),
+    );
+
+    x = t === 1 ? endSlope.x / scale : startSlope.x / scale + 2 * t * (quadratic.x / scale) + 3 * t * t * (cubic.x / scale);
+    y = t === 1 ? endSlope.y / scale : startSlope.y / scale + 2 * t * (quadratic.y / scale) + 3 * t * t * (cubic.y / scale);
+    length = Math.hypot(x, y);
+  }
 
   return length === 0 ? out.set(0, 0) : out.set(x / length, y / length);
 };

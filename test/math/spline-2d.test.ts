@@ -166,4 +166,13 @@ describe('Spline2D', () => {
     expect(() => Spline2D.catmullRom([])).toThrow();
     expect(() => Spline2D.quadratic({ x: 0, y: 0 }, { x: Infinity, y: 0 }, { x: 1, y: 0 })).toThrow();
   });
+
+  test('normalizes large but finite derivatives without overflow', () => {
+    const path = Spline2D.quadratic({ x: 0, y: 0 }, { x: 5e307, y: 0 }, { x: 0, y: 0 });
+
+    expect(path.tangentAt(0)).toMatchObject({ x: 1, y: 0 });
+    expect(path.tangentAt(0.25)).toMatchObject({ x: 1, y: 0 });
+    expect(path.tangentAt(0.95)).toMatchObject({ x: -1, y: 0 });
+    expect(path.tangentAt(1)).toMatchObject({ x: -1, y: 0 });
+  });
 });

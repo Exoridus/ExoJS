@@ -1,3 +1,4 @@
+import type { Synchronous } from '#core/types';
 import type { Seconds } from '#core/units';
 import type { PointLike } from '#math/PointLike';
 
@@ -24,8 +25,8 @@ export interface CameraBehaviorContext {
   readonly elapsed: Seconds;
 }
 
-/** Mutates the working pose, or a zeroed additive pose offset in the effect phase. */
-export type CameraBehaviorApply = (pose: CameraState, context: CameraBehaviorContext) => void;
+/** Synchronously mutates the working pose, or a zeroed offset in the effect phase. */
+export type CameraBehaviorApply = (pose: CameraState, context: CameraBehaviorContext) => Synchronous;
 
 /** Reusable camera operation. Each controller gets its own callback and runtime state. */
 export interface CameraBehavior {
