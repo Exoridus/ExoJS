@@ -734,6 +734,17 @@ export default defineConfig([
     },
   },
 
+  // Keyframe sampling and pose blending index typed arrays sized by the
+  // channel and key counts they were built from, on the per-frame path; the
+  // bounds are an invariant of construction rather than something to
+  // re-check per sample.
+  {
+    files: ['src/animation/AnimationClip.ts', 'src/animation/AnimationPose.ts', 'src/animation/AnimationController.ts'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+
   // Particle extension descriptor - backend-type comparison is intentional.
   {
     files: ['packages/exojs-particles/src/particlesExtension.ts', 'packages/exojs-particles/src/modules/BurstSpawn.ts'],
