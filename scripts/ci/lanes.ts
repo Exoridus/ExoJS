@@ -162,7 +162,8 @@ export const LANES: readonly Lane[] = [
     local: 'browser',
     junit: true,
     affectedProjects: ['browser-webgl-chromium', 'browser-build-chromium', 'browser-assets-chromium', 'browser-core-chromium'],
-    timeoutMinutes: 30,
+    // Above the coverage run's rows (15 + 3 x 6), so a row deadline fires first.
+    timeoutMinutes: 35,
   },
   {
     id: 'webgpu',
