@@ -7,7 +7,7 @@ import { SystemRegistry } from '#core/SystemRegistry';
 import { seconds } from '#core/units';
 import { Spline2D } from '#math/Spline2D';
 import type { CameraBehaviorApply } from '#rendering/camera/CameraBehavior';
-import { CameraBehaviors } from '#rendering/camera/CameraBehaviors';
+import { CameraBounds } from '#rendering/camera/CameraBounds';
 import { CameraController } from '#rendering/camera/CameraController';
 import { CameraRig } from '#rendering/camera/CameraRig';
 import { View } from '#rendering/View';
@@ -271,7 +271,7 @@ describe('CameraController transitions', () => {
     camera.setRig(
       new CameraRig({
         state: { x: 3e6, y: 2e6, zoom: 1e-8 },
-        behaviors: [CameraBehaviors.bounds({ x: 0, y: 0, width: 1e7, height: 1e7 })],
+        behaviors: [new CameraBounds({ x: 0, y: 0, width: 1e7, height: 1e7 })],
       }),
     );
 

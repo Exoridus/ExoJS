@@ -589,7 +589,7 @@
           ],
           "params": [],
           "returnType": "TweenRun",
-          "description": "Start a new execution, cancelling any previous execution. The handle tracks this execution across pauses and repeats. Zero-duration tweens apply their final values on the first update after their delay. Registers the tween with its system, if one is assigned - both for the first start and after an eviction caused by natural completion or Tween.stop, so it (re)starts receiving frame updates either way. Stand-alone tweens (no system) are unaffected."
+          "description": "Start a new execution, cancelling any previous execution. The handle tracks this execution across pauses and repeats. Zero-duration tweens apply their final values on the first update after their delay. Since v0.21 this returns a TweenRun. Replace const tween = configured.start() with const tween = configured.play() when keeping the tween for fluent or imperative control. Pass the run to a sequence's waitFor() to observe this execution. Registers the tween with its system, if one is assigned - both for the first start and after an eviction caused by natural completion or Tween.stop, so it (re)starts receiving frame updates either way. Stand-alone tweens (no system) are unaffected."
         },
         {
           "name": "stop",
