@@ -11,6 +11,13 @@ export interface NumericAnimationChannel {
   /** Value the channel returns to wherever no active animation drives it. */
   readonly rest: number;
   write(value: number): void;
+  /**
+   * A typed array the value can be stored into directly, at {@link offset},
+   * instead of calling {@link write}: the cheap path for targets that keep
+   * their state in typed arrays. `write` must have the same effect.
+   */
+  readonly buffer?: Float64Array;
+  readonly offset?: number;
 }
 
 /** A non-interpolated animatable value of a target, such as a frame or an attachment name. */
@@ -141,6 +148,8 @@ const shortestArc = (from: number, to: number): number => {
  */
 export class AnimationPose {
   private readonly _channels: AnimationChannel[] = [];
+  private readonly _buffers: Array<Float64Array | null> = [];
+  private _offsets = new Int32Array(0);
   private readonly _indices = new Map<string, number>();
   private readonly _paths: string[] = [];
   private _capacity = 0;
@@ -200,6 +209,9 @@ export class AnimationPose {
     this._paths.push(path);
     this._indices.set(path, index);
 
+    this._buffers.push(channel.kind !== 'discrete' && channel.buffer !== undefined ? channel.buffer : null);
+    this._offsets[index] = channel.kind !== 'discrete' ? (channel.offset ?? 0) : 0;
+
     if (channel.kind === 'discrete') {
       this._discreteRest[index] = channel.rest;
       this._discreteCurrent[index] = channel.rest;
@@ -248,9 +260,8 @@ export class AnimationPose {
   public _begin(): void {
     const count = this._channels.length;
 
-    this._current.set(this._rest.subarray(0, count));
-
     for (let i = 0; i < count; i++) {
+      this._current[i] = this._rest[i]!;
       this._discreteCurrent[i] = this._discreteRest[i];
     }
   }
@@ -326,7 +337,14 @@ export class AnimationPose {
           channel.write(value);
         }
       } else {
-        channel.write(this._current[i]!);
+        const buffer = this._buffers[i];
+
+        // A non-inlined call boxes its double argument; a typed-array store does not allocate.
+        if (buffer === null || buffer === undefined) {
+          channel.write(this._current[i]!);
+        } else {
+          buffer[this._offsets[i]!] = this._current[i]!;
+        }
       }
     }
 
@@ -354,6 +372,11 @@ export class AnimationPose {
     this._weight = grow(this._weight, length => new Float64Array(length));
     this._angle = grow(this._angle, length => new Uint8Array(length));
     this._discreteSet = grow(this._discreteSet, length => new Uint8Array(length));
+
+    const offsets = new Int32Array(capacity);
+
+    offsets.set(this._offsets);
+    this._offsets = offsets;
     this._capacity = capacity;
   }
 }

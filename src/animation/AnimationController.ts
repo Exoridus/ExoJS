@@ -333,6 +333,8 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
   private readonly _defaultFade: number;
   private readonly _when: SceneAvailability;
   private _pose: AnimationPose | null = null;
+  /** Seconds the layer being advanced still has to cover. A field, not an argument: non-inlined calls box their double arguments. */
+  private _step = 0;
   private _started = false;
   private _system: AnimationSystem | null = null;
 
@@ -551,7 +553,8 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
 
       if (delta > 0) {
         for (const layer of this._layers) {
-          this._advance(layer, delta * Math.max(0, this.speed));
+          this._step = delta * Math.max(0, this.speed);
+          this._advance(layer);
         }
       }
     }
@@ -874,58 +877,77 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     }
   }
 
-  private _advance(layer: LayerRuntime, delta: number): void {
+  private _advance(layer: LayerRuntime): void {
     const entries = layer.entries;
+    const total = this._step;
 
     for (let chain = 0; chain < maxChainedStates && entries.length > 0; chain++) {
       const newest = entries[entries.length - 1]!;
-      let carry = 0;
+      const delta = this._step;
+      let carry = -1;
 
       for (let i = 0; i < entries.length; i++) {
         const entry = entries[i]!;
-        const remainder = this._advanceEntry(entry, delta, entry === newest);
+
+        this._step = delta;
+        this._advanceEntry(entry, entry === newest);
 
         if (entry === newest) {
-          carry = remainder;
+          carry = this._step;
         }
       }
 
       // A completed state with a successor hands it the time left over, so a long frame does not stall the chain.
       if (newest.completed && newest.state.next !== null && entries[entries.length - 1] === newest && carry >= 0) {
         this._enter(newest.state.next, undefined);
-        delta = carry;
+        this._step = carry;
         continue;
       }
 
       break;
     }
 
-    this._fade(layer, delta);
+    this._step = total;
+    this._fade(layer);
   }
 
-  /** Advance one entry; returns the unused time when it completed during this call, otherwise -1. */
-  private _advanceEntry(entry: Entry, delta: number, current: boolean): number {
+  /**
+   * Advance one entry by {@link _step}. Leaves the unused time in `_step`
+   * when the entry completed during this call, otherwise -1.
+   */
+  private _advanceEntry(entry: Entry, current: boolean): void {
     const state = entry.state;
     const rate = typeof state.speed === 'number' ? state.speed : Math.max(0, state.speed(this._parameters) || 0);
-    const step = delta * rate;
+    const step = this._step * rate;
     const duration = state.source.duration;
     const events = current ? state.source.events : null;
+    // Checked before calling: a call that passes doubles boxes them even when nothing is collected.
+    const hasEvents = events !== null && events.length > 0;
     const from = entry.time;
 
     if (entry.completed) {
-      return -1;
+      this._step = -1;
+
+      return;
     }
 
     if (!Number.isFinite(duration)) {
       entry.time += step;
-      this._collectEvents(entry, events, from, entry.time, false);
 
-      return -1;
+      if (hasEvents) {
+        this._collectEvents(entry, events, from, entry.time, false);
+      }
+
+      this._step = -1;
+
+      return;
     }
 
     if (state.loop) {
       if (duration <= 0) {
-        return -1;
+        this._step = -1;
+
+        return;
       }
 
       let time = from + step;
@@ -933,7 +955,10 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
       let loops = 0;
 
       while (time >= duration && loops < maxEventLoops) {
-        this._collectEvents(entry, events, start, duration, true);
+        if (hasEvents) {
+          this._collectEvents(entry, events, start, duration, true);
+        }
+
         time -= duration;
         start = 0;
         loops++;
@@ -946,31 +971,44 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
         time %= duration;
       }
 
-      this._collectEvents(entry, events, start, time, false);
+      if (hasEvents) {
+        this._collectEvents(entry, events, start, time, false);
+      }
+
       entry.time = time;
 
-      return -1;
+      this._step = -1;
+
+      return;
     }
 
     const end = from + step;
 
     if (end < duration) {
       entry.time = end;
-      this._collectEvents(entry, events, from, end, false);
 
-      return -1;
+      if (hasEvents) {
+        this._collectEvents(entry, events, from, end, false);
+      }
+
+      this._step = -1;
+
+      return;
     }
 
     entry.time = duration;
     entry.completed = true;
-    this._collectEvents(entry, events, from, duration, true);
+
+    if (hasEvents) {
+      this._collectEvents(entry, events, from, duration, true);
+    }
 
     if (current) {
       entry.playback._settle(completed);
       this._notify('complete', state.name, entry);
     }
 
-    return rate > 0 ? (end - duration) / rate : 0;
+    this._step = rate > 0 ? (end - duration) / rate : 0;
   }
 
   private _collectEvents(entry: Entry, events: readonly AnimationEvent[] | null, from: number, to: number, inclusiveEnd: boolean): void {
@@ -987,8 +1025,9 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     }
   }
 
-  private _fade(layer: LayerRuntime, delta: number): void {
+  private _fade(layer: LayerRuntime): void {
     const entries = layer.entries;
+    const delta = this._step;
 
     if (layer.weight !== layer.targetWeight) {
       const step = layer.weightRate * delta;
