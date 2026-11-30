@@ -2594,7 +2594,7 @@
             }
           ],
           "returnType": "AnimationChannel | undefined",
-          "description": "The skeleton's animation channels: '<bone>/x|y|rotation|scaleX|scaleY', '<slot>/attachment|red|green|blue|alpha|order' and '<constraint>/mix'. Other paths fall back to the node's own properties."
+          "description": "The skeleton's animation channels: '<bone>/x|y|rotation|scaleX|scaleY', '<slot>/attachment|red|green|blue|alpha|order|shape:<name>' and '<constraint>/mix'. Other paths fall back to the node's own properties."
         },
         {
           "name": "rotate",
