@@ -267,7 +267,7 @@
           ],
           "params": [],
           "returnType": "this",
-          "description": "Unregister every occluder source."
+          "description": "Unregister every occluder source, including explicit and component registrations. Active components stay unregistered until they next reconcile, such as after scene activation or a lighting system is added or removed. A component with an explicit lighting option rejoins when re-enabled. Sources remain caller-owned and are not destroyed."
         },
         {
           "name": "clearSurfaces",

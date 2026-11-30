@@ -189,6 +189,8 @@ export abstract class Lighting {
   private _context: SystemContext | null = null;
   /** Components registered through scene membership, with the source each registered. */
   private readonly _occluderComponents = new Map<OccluderComponent, OccluderSource>();
+  /** Component claims per source; releasing one owner never needs to walk the others. */
+  private readonly _occluderOwnerCounts = new Map<OccluderSource, number>();
   /** Sources registered with {@link occludeFrom}; a component leaving never unregisters these. */
   private readonly _explicitOccluders = new Set<OccluderSource>();
   private readonly _post: readonly Filter[];
@@ -375,9 +377,14 @@ export abstract class Lighting {
 
   /** Register an occluder component on behalf of its scene membership. @internal */
   public _adoptOccluder(component: OccluderComponent): void {
+    if (this._occluderComponents.has(component)) {
+      return;
+    }
+
     const source = component.source;
 
     this._occluderComponents.set(component, source);
+    this._occluderOwnerCounts.set(source, (this._occluderOwnerCounts.get(source) ?? 0) + 1);
 
     if (!this._occluders.includes(source)) {
       this._occluders.push(source);
@@ -394,18 +401,19 @@ export abstract class Lighting {
 
     this._occluderComponents.delete(component);
 
-    // A source stays registered while an explicit registration or another component still owns it.
-    if (this._explicitOccluders.has(source)) {
+    const owners = this._occluderOwnerCounts.get(source) ?? 0;
+
+    if (owners > 1) {
+      this._occluderOwnerCounts.set(source, owners - 1);
+
       return;
     }
 
-    for (const owned of this._occluderComponents.values()) {
-      if (owned === source) {
-        return;
-      }
-    }
+    this._occluderOwnerCounts.delete(source);
 
-    this._unlistOccluder(source);
+    if (!this._explicitOccluders.has(source)) {
+      this._unlistOccluder(source);
+    }
   }
 
   /**
@@ -483,13 +491,9 @@ export abstract class Lighting {
       return false;
     }
 
-    for (const owned of this._occluderComponents.values()) {
-      if (owned === source) {
-        return true;
-      }
+    if (!this._occluderOwnerCounts.has(source)) {
+      this._unlistOccluder(source);
     }
-
-    this._unlistOccluder(source);
 
     return true;
   }
@@ -502,13 +506,20 @@ export abstract class Lighting {
     }
   }
 
-  /** Unregister every occluder source. */
+  /**
+   * Unregister every occluder source, including explicit and component registrations.
+   * Active components stay unregistered until they next reconcile, such as
+   * after scene activation or a lighting system is added or removed. A
+   * component with an explicit `lighting` option rejoins when re-enabled.
+   * Sources remain caller-owned and are not destroyed.
+   */
   public clearOccluders(): this {
     for (const component of this._occluderComponents.keys()) {
       component._lighting = null;
     }
 
     this._occluderComponents.clear();
+    this._occluderOwnerCounts.clear();
     this._explicitOccluders.clear();
     this._occluders.length = 0;
 
