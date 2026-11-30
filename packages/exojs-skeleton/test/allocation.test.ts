@@ -9,6 +9,7 @@ import { Skeleton, SkeletonData, type SkeletonDefinition } from '../src/index';
  * blending, pose finalization, a FABRIK chain and CPU skinning, measured with
  * V8's allocation sampling profiler (short-lived garbage never shows up in a
  * `heapUsed` delta).
+ * Runs via `pnpm test:alloc`, outside unit coverage instrumentation.
  *
  * Slots are left out on purpose: placing a slot's sprite goes through the
  * engine's node setters, whose own cost belongs to the scene graph, not here.
@@ -21,7 +22,9 @@ const BUDGET_PER_INSTANCE = 400;
 const INSTANCES = 20;
 const FRAMES = 300;
 
-const INSTRUMENTED = /\bcov_[0-9a-z]+\b/u.test(String(Skeleton.prototype.updatePose));
+if (/\bcov_[0-9a-z]+\b/u.test(String(Skeleton.prototype.updatePose))) {
+  throw new Error('Skeleton allocation requires uninstrumented source. Run it via `pnpm test:alloc`, without coverage.');
+}
 
 const sumSelfSize = (node: import('node:inspector').HeapProfiler.SamplingHeapProfileNode): number =>
   node.selfSize + node.children.reduce((total, child) => total + sumSelfSize(child), 0);
@@ -168,7 +171,7 @@ const measure = async (definition: SkeletonDefinition): Promise<number> => {
   return best;
 };
 
-describe.skipIf(INSTRUMENTED)('skeleton allocation', () => {
+describe('skeleton allocation', () => {
   test.each([
     ['64 animated bones', rig(64)],
     ['a 32-bone FABRIK chain', rig(32, { chain: true })],

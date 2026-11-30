@@ -380,6 +380,8 @@ export default defineConfig({
       createJsdomTestProject({
         name: 'exojs-skeleton',
         include: ['packages/exojs-skeleton/test/**/*.test.ts'],
+        // Allocation is measured without coverage in the rendering-alloc project.
+        exclude: ['packages/exojs-skeleton/test/allocation.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-ldtk',
@@ -532,18 +534,23 @@ export default defineConfig({
       }),
 
       // ── rendering-alloc - the steady-state allocation gate ───────────────
-      // Same harness as `rendering-perf`, separate project for exactly one
-      // reason: this gate must never run under coverage instrumentation.
+      // Allocation measurements must never run under coverage instrumentation.
       // Istanbul rewrites every statement, which defeats V8's escape analysis,
       // and the numbers stop describing the code we ship - `mesh/1000` reads
       // 71 KB/frame instrumented against 0.65 KB/frame plain, a 100x gap on one
       // machine with one Node build. Kept out of `test:coverage` and run by
-      // `test:alloc` instead; the suite itself refuses to assert when it detects
-      // instrumentation, so this split cannot be undone silently.
-      createJsdomTestProject({
-        name: 'rendering-alloc',
-        include: ['test/perf/rendering/allocation.test.ts'],
-      }),
+      // `test:alloc` instead; both suites reject instrumented source, so this
+      // split cannot be undone silently.
+      {
+        test: {
+          ...createJsdomTestProject({
+            name: 'rendering-alloc',
+            include: ['test/perf/rendering/allocation.test.ts', 'packages/exojs-skeleton/test/allocation.test.ts'],
+          }).test,
+          // The allocation samplers must not compete with one another.
+          fileParallelism: false,
+        },
+      },
 
       // ── browser-webgl-chromium - WebGL2 via Chromium headless ────────────
       {
