@@ -70,6 +70,7 @@ export class ComponentRuntime {
   private _holes = false;
   private _frameActive = false;
   private _dispatching = 0;
+  private _bulkDepth = 0;
   private _stamp = 0;
   private _generation = 0;
   private _disposed = false;
@@ -137,7 +138,13 @@ export class ComponentRuntime {
 
   /** A subtree carrying components left this scene's anchors. */
   public detachSubtree(root: SceneNode): void {
-    root._forEachComponent(component => this.leave(component));
+    this._bulkDepth++;
+
+    try {
+      root._forEachComponent(component => this.leave(component));
+    } finally {
+      this._finishBulk();
+    }
   }
 
   public join(component: Component): void {
@@ -223,11 +230,16 @@ export class ComponentRuntime {
     }
 
     this._pendingActivations.clear();
+    this._bulkDepth++;
 
-    for (const component of [...this._members]) {
-      if (component.active) {
-        this._deactivate(component);
+    try {
+      for (const component of [...this._members]) {
+        if (component.active) {
+          this._deactivate(component);
+        }
       }
+    } finally {
+      this._finishBulk();
     }
   }
 
@@ -314,6 +326,12 @@ export class ComponentRuntime {
   // -------------------------------------------------------------------------
 
   private _schedule(component: BehaviorComponent): void {
+    // A hook in a bulk removal can reactivate an earlier behaviour. Outside a
+    // frame, drop its old entry first so it rejoins in activation order.
+    if (this._dispatching === 0 && !this._frameActive) {
+      this._compact();
+    }
+
     component._ticking = true;
 
     if (component._updateListOwner !== this && overrides(component, 'update')) {
@@ -348,7 +366,15 @@ export class ComponentRuntime {
     component._ticking = false;
     this._holes = true;
 
-    if (this._dispatching === 0 && !this._frameActive) {
+    if (this._bulkDepth === 0 && this._dispatching === 0 && !this._frameActive) {
+      this._compact();
+    }
+  }
+
+  private _finishBulk(): void {
+    this._bulkDepth--;
+
+    if (this._bulkDepth === 0 && this._dispatching === 0 && !this._frameActive) {
       this._compact();
     }
   }
@@ -480,8 +506,14 @@ export class ComponentRuntime {
       return;
     }
 
-    for (const component of [...this._members, ...this._pendingJoins]) {
-      this.leave(component);
+    this._bulkDepth++;
+
+    try {
+      for (const component of [...this._members, ...this._pendingJoins]) {
+        this.leave(component);
+      }
+    } finally {
+      this._finishBulk();
     }
 
     this._disposed = true;
