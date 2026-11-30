@@ -28,7 +28,7 @@ import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../../scripts/ci/bro
 import { type GalleryMedia, type GalleryMediaManifest, parseGalleryMediaManifest } from '../src/lib/gallery-media';
 import { hasVisibleCanvasContent } from './gallery-capture-image';
 import { GALLERY_CAPTURE_RECIPES, type GalleryCaptureRecipe } from './gallery-capture-recipes';
-import { isSameCaptureSource } from './gallery-capture-source';
+import { isSameCaptureExample, isSameCaptureSource } from './gallery-capture-source';
 import { getGalleryRuntimeFingerprint } from './gallery-runtime-fingerprint';
 
 const runFile = promisify(execFile);
@@ -307,7 +307,7 @@ try {
         };
       });
 
-      if (actual.path !== recipe.path || actual.version !== (version === 'current' ? packageVersion : version)) {
+      if (!isSameCaptureExample(recipe.path, actual.path) || actual.version !== (version === 'current' ? packageVersion : version)) {
         throw new Error(`The loaded runtime does not match the requested example/version: ${JSON.stringify(actual)}.`);
       }
 

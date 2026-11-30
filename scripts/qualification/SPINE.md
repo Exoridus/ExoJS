@@ -108,6 +108,12 @@ slots with explicit diagnostics so playback can continue; their masks are not
 rendered. Other unsupported constraints and timelines can visibly change a Pro
 pose even when the supported geometry renders and animates correctly.
 
+The pinned Pro Spineboy files use `noRotationOrReflection` on their foot-tip
+bones. The full-inheritance fallback visibly rotates those toes downward in the
+captured setup poses. The warning identifies a visible pose limitation, not just
+unused metadata; successful rendering does not qualify those feet as faithful to
+the source inheritance behavior.
+
 Native weighted meshes store a shared bind position and weights. Spine exports
 store a local position for each influence. Reconstructing a shared bind position
 can lose small differences from export rounding, and unsupported inheritance can
@@ -125,5 +131,6 @@ playback, not equivalence of layered Spine mixing.
 The original regression tests cover the defects found while loading this corpus:
 separate bone/slot/constraint namespaces, attachment name/path precedence, linked
 mesh skin lookup, setup attachments from a selected skin, dropped attachment
-playback, 4.x RGB Bezier normalization, and explicit IK ordering. No upstream
-export bytes are copied into those tests.
+playback, 4.x RGB Bezier normalization, explicit IK ordering, and weighted binds
+with translation-only inheritance. No upstream export bytes are copied into those
+tests.

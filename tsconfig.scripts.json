@@ -33,7 +33,9 @@
   // outside this program while looking like ordinary TypeScript to a reader -
   // the one shape `lint:js-files` cannot catch either, because it is not
   // JavaScript.
-  "extends": "@codexo/exojs-config/typescript/base.json",
+  // Resolve public package types from source before dist exists. Qualification
+  // runners still load built public entries through Node's package resolution.
+  "extends": ["@codexo/exojs-config/typescript/base.json", "@codexo/exojs-config/typescript/workspace-paths.json"],
   "compilerOptions": {
     "lib": ["es2023"],
     "types": ["node"],

@@ -31,6 +31,9 @@ concurrency:
 
 env:
   CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  # The checkout below is the PR head; GITHUB_SHA still names the synthetic merge.
+  # Pin metadata before building so every fresh artifact identifies its actual source.
+  EXOJS_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
   EXOJS_SITE_CHANNEL: next
 
 jobs:

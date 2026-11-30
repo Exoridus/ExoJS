@@ -1,4 +1,4 @@
-import { AnimationClip, AnimationPose, Rectangle, Texture } from '@codexo/exojs';
+import { AnimationClip, AnimationPose, Mesh, Rectangle, Texture } from '@codexo/exojs';
 
 import { Skeleton, SkeletonData } from '../src/index';
 import { convertSpineSkeleton, parseSpineAtlas, spineAtlasRegions } from '../src/spine';
@@ -144,6 +144,54 @@ describe('convertSpineSkeleton', () => {
       ['hip', 0.5],
       ['hip', 0.5],
     ]);
+  });
+
+  test.each(['transform', 'inherit'])('preserves translation-only weighted binds from the %s field', field => {
+    const converted = convertSpineSkeleton({
+      skeleton: { spine: '4.2.22' },
+      bones: [
+        { name: 'root', rotation: 90, scaleX: 2, scaleY: 3 },
+        { name: 'tip', parent: 'root', x: 10, scaleX: 0.5, scaleY: 1.5, [field]: 'onlyTranslation' },
+      ],
+      slots: [{ name: 'part', bone: 'tip', attachment: 'triangle' }],
+      skins: [
+        {
+          name: 'default',
+          attachments: {
+            part: {
+              triangle: {
+                type: 'mesh',
+                path: 'body',
+                uvs: [0, 0, 1, 0, 0, 1],
+                triangles: [0, 1, 2],
+                vertices: [1, 1, 1, 0, 1, 1, 1, 2, 0, 1, 1, 1, 1, 1, 1],
+              },
+            },
+          },
+        },
+      ],
+      animations: { turn: { bones: { root: { rotate: [{ value: 0 }, { time: 1, value: 90 }] } } } },
+    });
+    const data = new SkeletonData(converted.definition, { regions });
+    const skeleton = new Skeleton(data);
+    const mesh = skeleton.children.find(child => child instanceof Mesh)!;
+
+    const expectVertices = (expected: number[]): void => {
+      expected.forEach((value, index) => expect(mesh.vertices[index]).toBeCloseTo(value, 6));
+    };
+
+    try {
+      expect(converted.warnings).toEqual([]);
+      // The parent rotates/scales the bone origin, but the triangle keeps the child's own basis.
+      expectVertices([0.5, -20, 1, -20, 0.5, -21.5]);
+
+      const controller = skeleton.animate({ states: { turn: { clip: data.animation('turn'), loop: false } } });
+
+      controller.update(1);
+      expectVertices([-19.5, 0, -19, 0, -19.5, -1.5]);
+    } finally {
+      skeleton.destroy();
+    }
   });
 
   test('maps IK constraints', () => {

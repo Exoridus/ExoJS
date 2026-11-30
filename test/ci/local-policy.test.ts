@@ -278,6 +278,7 @@ describe('CI tooling scope', () => {
     'scripts/ci/select-lanes.ts',
     'scripts/lib/validation-lock.ts',
     'scripts/lanes.ts',
+    'scripts/qualification/animation-gallery.ts',
     'test/ci/local-policy.test.ts',
     '.husky/pre-push',
   ];
@@ -322,6 +323,7 @@ describe('CI tooling scope', () => {
     'scripts/ci/verify-esm-importmap.ts',
     'scripts/ci/bundle-size-summary.ts',
     'scripts/ci/brand-new-script.ts',
+    'scripts/qualification/brand-new-script.ts',
     'scripts/lib/output.ts',
     'scripts/lib/module-specifiers.ts',
     'scripts/build.ts',

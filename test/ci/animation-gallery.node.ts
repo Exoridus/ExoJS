@@ -14,6 +14,27 @@ const runtimeFingerprint = 'b'.repeat(64);
 const startedAt = Date.parse('2026-11-30T12:00:00.000Z');
 const recipes = [{ path: 'tweens-animation/motion.js', settleMs: 1200, durationMs: 3000 }];
 
+void test('the candidate workflow builds with its checked-out head instead of the pull request merge SHA', () => {
+  const repoRoot = resolve(import.meta.dirname, '../..');
+  const workflow = readFileSync(join(repoRoot, '.github/workflows/animation-qualification.yml'), 'utf8');
+  const candidate = /^ {2}CANDIDATE_SHA: (.+)$/m.exec(workflow)?.[1];
+  const revision = /^ {2}EXOJS_REVISION: (.+)$/m.exec(workflow)?.[1];
+  assert.equal(candidate, '${{ github.event.pull_request.head.sha || github.sha }}');
+  assert.equal(revision, candidate);
+
+  const build = spawnSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      "import { resolveShortRevision } from './packages/exojs-config/build-defines/index.js'; console.log(resolveShortRevision());",
+    ],
+    { cwd: repoRoot, encoding: 'utf8', env: { ...process.env, EXOJS_REVISION: sourceSha, GITHUB_SHA: 'c'.repeat(40) } },
+  );
+  assert.equal(build.status, 0, build.stderr);
+  assert.equal(build.stdout.trim(), sourceSha.slice(0, 7));
+});
+
 const fixture = () => {
   const directory = mkdtempSync(join(tmpdir(), 'exojs-animation-media-'));
   directories.push(directory);

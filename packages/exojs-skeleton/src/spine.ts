@@ -300,6 +300,11 @@ const computeSetupWorld = (bones: readonly BoneDefinition[]): Float64Array => {
       world.set(local, i * 6);
     } else {
       multiply(world, i * 6, world, parent * 6, local, 0);
+
+      if (bone.inherit === 'translation') {
+        // The origin inherits the parent transform; the linear basis stays local.
+        world.set(local.subarray(0, 4), i * 6);
+      }
     }
   }
 

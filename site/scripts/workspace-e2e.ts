@@ -414,6 +414,7 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
       workspaceSkeletonPath,
     );
     await typeSource(page, workspaceSkeletonSource);
+    assert.equal(await sourceText(page), workspaceSkeletonSource, 'Keyboard insertion must preserve the authored skeleton helper.');
     await waitForSourceDiagnostics(page, false);
     await explorer.getByTitle('src/main.ts', { exact: true }).click();
     await typeSource(page, withWorkspaceSkeleton(originalMain));
@@ -479,8 +480,8 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     assert.equal(archive.files['src/widgets/message.ts'].kind, 'text');
     assert.equal(archive.files['public/assets/space-ship-blue.png'].kind, 'asset');
     const skeletonModule = archive.files[workspaceSkeletonPath];
-    assert.equal(skeletonModule.kind, 'text');
-    assert(skeletonModule.kind === 'text' && skeletonModule.content === workspaceSkeletonSource);
+    assert(skeletonModule.kind === 'text');
+    assert.equal(skeletonModule.content, workspaceSkeletonSource, 'The project archive must preserve the exact authored skeleton helper.');
     const skeletonEntry = archive.files['src/main.ts'];
     assert.equal(skeletonEntry.kind, 'text');
     assert(skeletonEntry.kind === 'text' && skeletonEntry.content.includes("import { createWorkspaceSkeleton } from './rigs/hero';"));

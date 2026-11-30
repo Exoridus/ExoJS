@@ -1,7 +1,23 @@
 // @vitest-environment node
 import { expect, it } from 'vitest';
 
-import { isSameCaptureSource } from '../../site/scripts/gallery-capture-source';
+import { isSameCaptureExample, isSameCaptureSource } from '../../site/scripts/gallery-capture-source';
+
+it('recognizes the exact authored TypeScript entry of a catalog example in the project workspace', () => {
+  expect(isSameCaptureExample('tweens-animation/action-character.js', 'tweens-animation/action-character.ts')).toBe(true);
+  expect(isSameCaptureExample('tweens-animation/action-character.js', 'tweens-animation/action-character.js')).toBe(true);
+});
+
+it.each([
+  undefined,
+  'tweens-animation/mech-titan.ts',
+  'another/action-character.ts',
+  'tweens-animation/action-character.tsx',
+  'tweens-animation/action-character.ts?version=current',
+  '../tweens-animation/action-character.ts',
+])('rejects unrelated or ambiguous preview entry metadata: %s', previewPath => {
+  expect(isSameCaptureExample('tweens-animation/action-character.js', previewPath)).toBe(false);
+});
 
 it('accepts import formatting applied by the served example snapshot', () => {
   const authored = "import {\n  Sprite,\n  Texture,\n} from '@codexo/exojs';\nconst sprite: Sprite = new Sprite(Texture.WHITE);\n";
