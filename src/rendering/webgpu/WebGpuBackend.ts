@@ -3315,7 +3315,7 @@ export class WebGpuBackend implements RenderBackend {
     }
 
     if (texture instanceof Texture) {
-      const releaseHandler = (): void => this._evictTexture(texture, false);
+      const releaseHandler = (): void => this._evictTexture(texture);
       texture.addReleaseListener(releaseHandler);
       this._textureReleaseHandlers.set(texture, releaseHandler);
     }
@@ -3897,22 +3897,17 @@ export class WebGpuBackend implements RenderBackend {
   }
 
   /**
-   * Free a texture's GPU-side state. `unsubscribeDestroy` is `false` only
-   * when called from a {@link Texture.releaseGpu} listener: the handle isn't
-   * actually destroyed there, so the destroy subscription must survive for a
-   * real, later `destroy()`. The release subscription is always dropped -
-   * `_getTextureState` re-subscribes it fresh if the handle is bound again.
+   * Free GPU state and both subscriptions so an unloaded handle cannot retain
+   * this backend or be retained by it. A later bind re-subscribes both through
+   * `_getTextureState` before the handle owns GPU state again.
    */
-  private _evictTexture(texture: Texture | RenderTexture, unsubscribeDestroy = true): void {
+  private _evictTexture(texture: Texture | RenderTexture): void {
     const state = this._textureStates.get(texture);
+    const destroyHandler = this._textureDestroyHandlers.get(texture);
 
-    if (unsubscribeDestroy) {
-      const destroyHandler = this._textureDestroyHandlers.get(texture);
-
-      if (destroyHandler) {
-        texture.removeDestroyListener(destroyHandler);
-        this._textureDestroyHandlers.delete(texture);
-      }
+    if (destroyHandler) {
+      texture.removeDestroyListener(destroyHandler);
+      this._textureDestroyHandlers.delete(texture);
     }
 
     if (texture instanceof Texture) {
