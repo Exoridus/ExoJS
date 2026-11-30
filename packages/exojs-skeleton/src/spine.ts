@@ -9,7 +9,7 @@ import {
   type Texture,
 } from '@codexo/exojs';
 
-import type { SkeletonRegion } from './attachments';
+import { polygonArea, type SkeletonRegion } from './attachments';
 import { apply, composeBone } from './math';
 import type {
   AttachmentDefinition,
@@ -442,8 +442,8 @@ const convertAttachment = (
       const vertices = vertexPositions(slot, name, list(attachment.vertices).map(Number), num(attachment.vertexCount, 0), context, true);
       const end = str(attachment.end);
 
-      if (vertices === null || vertices.local.length < 6) {
-        context.warnings.push(`slot "${slot}" attachment "${name}": clipping polygon has fewer than three vertices; dropped.`);
+      if (vertices === null || vertices.local.length < 6 || Math.abs(polygonArea(vertices.local)) < 1e-9) {
+        context.warnings.push(`slot "${slot}" attachment "${name}": clipping polygon encloses no area; dropped.`);
 
         return null;
       }
