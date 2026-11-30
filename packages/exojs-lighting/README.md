@@ -51,6 +51,8 @@ Occluder sources can read physics, tilemap, alpha, mesh, or explicit polygon geo
 
 The lighting system owns its renderer resources. Registered lights remain owned by their scene tree; supplied occluder sources, post filters, normal sources, and textures remain caller-owned. Uncapped light counts do not mean zero per-light or per-scene cost.
 
+`clearOccluders()` removes every explicit and component registration without destroying the sources. Active components stay unregistered until they next reconcile, for example when their scene activates or a lighting system is added or removed. A component configured with an explicit `{ lighting }` option rejoins when it is re-enabled. Removing a cleared component is safe and does not affect later registrations of the same source.
+
 ## Documentation
 
 [Lighting guide](https://exoridus.github.io/ExoJS/en/guide/effects/lighting/) · [Lighting API](https://exoridus.github.io/ExoJS/en/api/lighting/) · [Shadow Casters playground](https://exoridus.github.io/ExoJS/en/playground/?example=lighting/shadow-casters)

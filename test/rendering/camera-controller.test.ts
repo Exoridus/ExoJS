@@ -10,6 +10,7 @@ import type { CameraBehaviorApply } from '#rendering/camera/CameraBehavior';
 import { CameraBounds } from '#rendering/camera/CameraBounds';
 import { CameraController } from '#rendering/camera/CameraController';
 import { CameraRig } from '#rendering/camera/CameraRig';
+import { CameraTargets } from '#rendering/camera/CameraTargets';
 import { View } from '#rendering/View';
 
 describe('CameraController transitions', () => {
@@ -290,5 +291,210 @@ describe('CameraController transitions', () => {
     view.destroy();
     expect(pending.outcome?.status).toBe('cancelled');
     systems.destroy();
+  });
+
+  it('stops sampling and framing an obsolete rig when a target destroys the View', () => {
+    const view = new View(0, 0, 200, 100);
+    const camera = new CameraController(view);
+    const calls: string[] = [];
+    const run = camera.setRig(
+      new CameraRig({
+        target: CameraTargets.group([
+          {
+            target() {
+              view.destroy();
+
+              return false;
+            },
+          },
+          {
+            target() {
+              calls.push('target');
+
+              return false;
+            },
+          },
+        ]),
+        behaviors: [
+          {
+            phase: 'framing',
+            create: () => () => {
+              calls.push('framing');
+            },
+          },
+        ],
+      }),
+    );
+
+    expect(run.outcome?.status).toBe('cancelled');
+    expect(calls).toEqual([]);
+  });
+
+  it.each(['framing', 'motion', 'constraint', 'effect'] as const)(
+    'stops later %s callbacks after the controller is destroyed during evaluation',
+    phase => {
+      const view = new View(0, 0, 200, 100);
+      const camera = new CameraController(view);
+      let armed = false;
+      const calls: string[] = [];
+      camera.setRig(
+        new CameraRig({
+          state: { x: 20 },
+          behaviors: [
+            {
+              phase,
+              create: () => () => {
+                if (armed) {
+                  camera.destroy();
+                }
+              },
+            },
+            {
+              phase,
+              create: () => () => {
+                if (armed) {
+                  calls.push('stale');
+                }
+              },
+            },
+          ],
+        }),
+      );
+
+      armed = true;
+      camera.update(0.1);
+
+      expect(camera.rig).toBeNull();
+      expect(calls).toEqual([]);
+      expect(view.center.x).toBe(20);
+      view.destroy();
+    },
+  );
+
+  it('stops obsolete behavior factories after a factory selects a replacement rig', () => {
+    const view = new View(0, 0, 200, 100);
+    const camera = new CameraController(view);
+    const replacement = new CameraRig({ state: { x: 80 } });
+    const calls: string[] = [];
+    const run = camera.setRig(
+      new CameraRig({
+        behaviors: [
+          {
+            phase: 'framing',
+            create() {
+              camera.setRig(replacement);
+
+              return () => {};
+            },
+          },
+          {
+            phase: 'effect',
+            create() {
+              calls.push('factory');
+
+              return () => {};
+            },
+          },
+        ],
+      }),
+    );
+
+    expect(run.outcome?.status).toBe('cancelled');
+    expect(camera.rig).toBe(replacement);
+    expect(calls).toEqual([]);
+    expect(view.center.x).toBe(80);
+    view.destroy();
+  });
+
+  it('preserves a replacement shake when an effect interrupts its current evaluation', () => {
+    const view = new View(0, 0, 200, 100);
+    const camera = new CameraController(view);
+    const replacement = new CameraRig({ state: { x: 80, y: 0 } });
+    let armed = false;
+    camera.setRig(
+      new CameraRig({
+        behaviors: [
+          {
+            phase: 'effect',
+            create: () => () => {
+              if (armed) {
+                camera.shake(10, 1);
+                camera.setRig(replacement);
+              }
+            },
+          },
+        ],
+      }),
+    );
+
+    armed = true;
+    camera.update(1);
+    camera.update(0);
+
+    expect(camera.rig).toBe(replacement);
+    expect(camera.baseState.y).toBe(0);
+    expect(view.center.y).toBe(10);
+    view.destroy();
+  });
+
+  it('keeps a reentrantly superseded factory request cancelled if that factory then throws', () => {
+    const view = new View(0, 0, 200, 100);
+    const camera = new CameraController(view);
+    const replacement = new CameraRig({ state: { x: 80 } });
+    const run = camera.setRig(
+      new CameraRig({
+        behaviors: [
+          {
+            phase: 'framing',
+            create() {
+              camera.setRig(replacement);
+
+              throw new Error('obsolete factory failed');
+            },
+          },
+        ],
+      }),
+    );
+
+    expect(run.outcome?.status).toBe('cancelled');
+    expect(camera.rig).toBe(replacement);
+    expect(view.center.x).toBe(80);
+    view.destroy();
+  });
+
+  it.each([false, true])('cancels initial factory work when it destroys its View (throws afterward: %s)', throwsAfterDestroy => {
+    const view = new View(0, 0, 200, 100);
+    const camera = new CameraController(view);
+    const calls: string[] = [];
+    const run = camera.setRig(
+      new CameraRig({
+        behaviors: [
+          {
+            phase: 'framing',
+            create() {
+              view.destroy();
+
+              if (throwsAfterDestroy) {
+                throw new Error('factory failed after destroying its View');
+              }
+
+              return () => {};
+            },
+          },
+          {
+            phase: 'effect',
+            create() {
+              calls.push('stale factory');
+
+              return () => {};
+            },
+          },
+        ],
+      }),
+    );
+
+    expect(run.outcome?.status).toBe('cancelled');
+    expect(calls).toEqual([]);
+    camera.destroy();
   });
 });

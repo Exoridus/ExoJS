@@ -2,6 +2,7 @@ import type { Cancelable, Completion, CompletionOutcome } from '#core/Completion
 import { invariant } from '#core/dev';
 import { logger } from '#core/Logger';
 import { Signal } from '#core/Signal';
+import { requireSynchronousHook } from '#core/syncHooks';
 import { type Seconds, seconds } from '#core/units';
 
 import { SequenceCancelledError } from './SequenceCancelledError';
@@ -53,7 +54,12 @@ const frameOperation: WaitPoll<Seconds> = {
 };
 
 const conditionOperation = (condition: () => boolean): WaitPoll => ({
-  poll: () => (condition() ? completedVoid : undefined),
+  poll: () => {
+    const ready = condition();
+    requireSynchronousHook(ready, 'Sequence wait condition', 'Pass a promise directly to waitFor() to wait for asynchronous work.');
+
+    return ready ? completedVoid : undefined;
+  },
 });
 
 const signalOperation = <Args extends unknown[]>(signal: Signal<Args>): WaitPoll<Args> => {

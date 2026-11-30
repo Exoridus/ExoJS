@@ -1,0 +1,103 @@
+name: Animation qualification
+
+on:
+  pull_request:
+    branches: [next]
+    paths:
+      - '.github/workflows/animation-qualification.yml'
+      - '.github/actions/setup/action.yml'
+      - '.nvmrc'
+      - 'scripts/ci/browser-profiles.ts'
+      - 'scripts/qualification/**'
+      - 'src/**'
+      - 'packages/*/src/**'
+      - 'packages/exojs-skeleton/**'
+      - 'examples/**'
+      - 'site/scripts/capture-gallery.ts'
+      - 'site/scripts/gallery-capture-*.ts'
+      - 'site/scripts/gallery-runtime-fingerprint.ts'
+      - 'site/src/lib/gallery-media.ts'
+      - 'test/ci/animation-gallery.node.ts'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: animation-qualification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  # The checkout below is the PR head; GITHUB_SHA still names the synthetic merge.
+  # Pin metadata before building so every fresh artifact identifies its actual source.
+  EXOJS_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+  EXOJS_SITE_CHANNEL: next
+
+jobs:
+  captures:
+    name: Current Gallery and Spine exports
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          browser: chromium
+          apt: ffmpeg xvfb
+
+      - name: Check artifact provenance validation
+        run: node --test test/ci/animation-gallery.node.ts
+
+      - name: Build and sync the exact candidate
+        id: build
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          pnpm build:all
+          pnpm --dir site vendor:sync
+          pnpm --dir site examples:sync
+
+      - name: Capture fresh current Gallery product media
+        id: gallery
+        run: node --import tsx scripts/qualification/animation-gallery.ts --sha "$CANDIDATE_SHA"
+
+      - name: Qualify pinned Spine exports on both renderers
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          EXOJS_WEBGPU_CI_HEADED: '1'
+        run: >-
+          xvfb-run -a node scripts/qualification/spine-exports.ts
+          --assets "$RUNNER_TEMP/spine-evaluation"
+          --out .workspace/visual-review/current/animation-qualification/spine
+          --download --backend both --expected-head "$CANDIDATE_SHA"
+
+      - name: Keep generated Gallery product files
+        if: ${{ !cancelled() && steps.gallery.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: gallery-product-${{ env.CANDIDATE_SHA }}
+          path: .workspace/visual-review/current/animation-qualification/site/public/playground-media
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Keep capture reports and renderer evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: animation-qualification-${{ env.CANDIDATE_SHA }}
+          path: |
+            .workspace/visual-review/current/animation-qualification/gallery-qualification.json
+            .workspace/visual-review/current/animation-qualification/gallery-diagnostics/report.json
+            .workspace/visual-review/current/animation-qualification/gallery-diagnostics/*.png
+            .workspace/visual-review/current/animation-qualification/spine
+            .workspace/logs
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,244 @@
+{
+  "title": "AnimationClipDefinition",
+  "description": "Plain, JSON-compatible description of an AnimationClip. Each entry of `tracks` maps a channel path to its keys. What a path means is decided by the target the clip is bound to: a property path such as `'x'`, `'scale.y'` or `'tint.a'` on an ordinary object or scene node, `'frame'` for a sprite's texture frame, or the target's own channel names (a skeleton's `'bone/rotation'`). A track whose values are all numbers interpolates; any other value type (strings, rectangles, booleans) makes it a discrete track that holds each value until the next key.",
+  "symbol": "AnimationClipDefinition",
+  "kind": "interface",
+  "subsystem": "animation",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 5,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 5,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Plain, JSON-compatible description of an AnimationClip.",
+        "Each entry of `tracks` maps a channel path to its keys. What a path means is decided by the target the clip is bound to: a property path such as `'x'`, `'scale.y'` or `'tint.a'` on an ordinary object or scene node, `'frame'` for a sprite's texture frame, or the target's own channel names (a skeleton's `'bone/rotation'`). A track whose values are all numbers interpolates; any other value type (strings, rectangles, booleans) makes it a discrete track that holds each value until the next key."
+      ],
+      "importLine": "import { AnimationClipDefinition } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "duration",
+          "signature": "duration?: number",
+          "signatureTokens": [
+            {
+              "text": "duration",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Seconds. Defaults to the time of the last key or event; must not be shorter than either."
+        },
+        {
+          "name": "events",
+          "signature": "events?: readonly AnimationEvent[]",
+          "signatureTokens": [
+            {
+              "text": "events",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationEvent",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "loop",
+          "signature": "loop?: boolean",
+          "signatureTokens": [
+            {
+              "text": "loop",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Whether a state playing this clip loops unless the state says otherwise. Defaults to false."
+        },
+        {
+          "name": "name",
+          "signature": "name?: string",
+          "signatureTokens": [
+            {
+              "text": "name",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "tracks",
+          "signature": "tracks?: Readonly<Record<string, readonly AnimationKey<unknown>[]>>",
+          "signatureTokens": [
+            {
+              "text": "tracks",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Record",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationKey",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/animation/AnimationClip.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationClip.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/animation/AnimationClip.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationClip.ts"
+}

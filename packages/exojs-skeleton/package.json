@@ -1,0 +1,18 @@
+{
+  "name": "@codexo/exojs-module-skeleton",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Native 2D skeletal and cutout animation for ExoJS: rigs, slots, attachments, bone sockets, IK and weighted meshes. Source of the @codexo/exojs/skeleton subpath; built into and shipped with the Core package, never published on its own.",
+  "type": "module",
+  "sideEffects": false,
+  "scripts": {
+    "typecheck": "exo-tsc --noEmit && exo-tsc --noEmit -p tsconfig.test.json",
+    "lint": "eslint \"src/**/*.ts\" \"test/**/*.ts\"",
+    "test": "vitest run --root ../.. --project=exojs-skeleton"
+  },
+  "devDependencies": {
+    "@codexo/exojs": "workspace:*",
+    "@codexo/exojs-config": "workspace:*"
+  },
+  "license": "MIT"
+}

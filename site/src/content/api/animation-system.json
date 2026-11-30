@@ -1,15 +1,15 @@
 {
   "title": "AnimationSystem",
-  "description": "Owns and advances the AnimatedSprites whose frame playback is currently running, driving them once per frame from Application.update - the SystemMethods.preFrame phase, at SystemOrder.CoreAnimation. Registration is automatic and requires no user wiring: an AnimatedSprite registers itself here as soon as it is both *playing* and *attached* to a scene tree owned by an Application, and deregisters on `stop()`/`pause()`, on clip completion, on detach from the tree, and on `destroy()`. A sprite that is never attached to a tree (e.g. one drawn immediate-mode via `context.render(sprite)`) is never registered, and must be ticked by hand with AnimatedSprite.update - which stays public exactly for that case. Update iteration uses a snapshot so `onFrame`/`onComplete` handlers may freely play, stop, add or destroy sprites during the same frame without corrupting the loop.",
+  "description": "Owns and advances the AnimatedSprites whose frame playback is currently running, the attached AnimationControllers, and other AnimationTickables, driving them once per frame from Application.update - the SystemMethods.preFrame phase, at SystemOrder.CoreAnimation. Opt-in fixed participants run at the same system order in each `fixedUpdate` step, before scene physics. Registration is automatic and requires no user wiring: an AnimatedSprite registers itself here as soon as it is both *playing* and *attached* to a scene tree owned by an Application, and deregisters on `stop()`/`pause()`, on clip completion, on detach from the tree, and on `destroy()`. A sprite that is never attached to a tree (e.g. one drawn immediate-mode via `context.render(sprite)`) is never registered, and must be ticked by hand with AnimatedSprite.update - which stays public exactly for that case. Participants run in two phases: every AnimationPhase.Evaluate participant before any AnimationPhase.Finalize one, then controller notifications. Shared controller targets are finalized once. Both phases are snapshotted at the start of a pass: new registrations wait for the next pass, and removed participants do no further scheduled work in this pass. Manual controller updates and evaluations remain immediate.",
   "symbol": "AnimationSystem",
   "kind": "class",
   "subsystem": "animation",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 8,
+  "memberCount": 9,
   "counts": {
     "constructors": 1,
-    "methods": 6,
+    "methods": 7,
     "properties": 1,
     "events": 0
   },
@@ -19,9 +19,9 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Owns and advances the AnimatedSprites whose frame playback is currently running, driving them once per frame from Application.update - the SystemMethods.preFrame phase, at SystemOrder.CoreAnimation.",
+        "Owns and advances the AnimatedSprites whose frame playback is currently running, the attached AnimationControllers, and other AnimationTickables, driving them once per frame from Application.update - the SystemMethods.preFrame phase, at SystemOrder.CoreAnimation. Opt-in fixed participants run at the same system order in each `fixedUpdate` step, before scene physics.",
         "Registration is automatic and requires no user wiring: an AnimatedSprite registers itself here as soon as it is both *playing* and *attached* to a scene tree owned by an Application, and deregisters on `stop()`/`pause()`, on clip completion, on detach from the tree, and on `destroy()`. A sprite that is never attached to a tree (e.g. one drawn immediate-mode via `context.render(sprite)`) is never registered, and must be ticked by hand with AnimatedSprite.update - which stays public exactly for that case.",
-        "Update iteration uses a snapshot so `onFrame`/`onComplete` handlers may freely play, stop, add or destroy sprites during the same frame without corrupting the loop."
+        "Participants run in two phases: every AnimationPhase.Evaluate participant before any AnimationPhase.Finalize one, then controller notifications. Shared controller targets are finalized once. Both phases are snapshotted at the start of a pass: new registrations wait for the next pass, and removed participants do no further scheduled work in this pass. Manual controller updates and evaluations remain immediate."
       ],
       "importLine": "import { AnimationSystem } from '@codexo/exojs'",
       "sourceLink": null
@@ -70,7 +70,7 @@
       "members": [
         {
           "name": "add",
-          "signature": "add(sprite: AnimatedSprite): this",
+          "signature": "add(sprite: AnimationTickable): this",
           "signatureTokens": [
             {
               "text": "add",
@@ -89,7 +89,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "AnimatedSprite",
+              "text": "AnimationTickable",
               "kind": "type"
             },
             {
@@ -108,12 +108,12 @@
           "params": [
             {
               "name": "sprite",
-              "type": "AnimatedSprite",
+              "type": "AnimationTickable",
               "optional": false
             }
           ],
           "returnType": "this",
-          "description": "Register sprite so it is advanced once per frame. Idempotent, and a no-op for a destroyed sprite or a destroyed system. Called automatically by AnimatedSprite; there is no need to call it by hand."
+          "description": "Register sprite so it is advanced on its selected clock. Idempotent, and a no-op for a destroyed sprite or a destroyed system. Called automatically by AnimatedSprite; there is no need to call it by hand."
         },
         {
           "name": "clear",
@@ -174,8 +174,55 @@
           "description": "Tear down the system. Deregisters every sprite and makes subsequent updates no-ops."
         },
         {
+          "name": "fixedUpdate",
+          "signature": "fixedUpdate(step: Seconds): void",
+          "signatureTokens": [
+            {
+              "text": "fixedUpdate",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "step",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "step",
+              "type": "Seconds",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Advance the fixed-clock participants before the simulation/physics systems of this step."
+        },
+        {
           "name": "has",
-          "signature": "has(sprite: AnimatedSprite): boolean",
+          "signature": "has(sprite: AnimationTickable): boolean",
           "signatureTokens": [
             {
               "text": "has",
@@ -194,7 +241,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "AnimatedSprite",
+              "text": "AnimationTickable",
               "kind": "type"
             },
             {
@@ -213,12 +260,12 @@
           "params": [
             {
               "name": "sprite",
-              "type": "AnimatedSprite",
+              "type": "AnimationTickable",
               "optional": false
             }
           ],
           "returnType": "boolean",
-          "description": "Whether sprite is currently registered for per-frame advancement."
+          "description": "Whether sprite is currently registered on either clock."
         },
         {
           "name": "preFrame",
@@ -269,7 +316,7 @@
         },
         {
           "name": "remove",
-          "signature": "remove(sprite: AnimatedSprite): this",
+          "signature": "remove(sprite: AnimationTickable): this",
           "signatureTokens": [
             {
               "text": "remove",
@@ -288,7 +335,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "AnimatedSprite",
+              "text": "AnimationTickable",
               "kind": "type"
             },
             {
@@ -307,7 +354,7 @@
           "params": [
             {
               "name": "sprite",
-              "type": "AnimatedSprite",
+              "type": "AnimationTickable",
               "optional": false
             }
           ],
@@ -342,7 +389,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Number of sprites currently registered for per-frame advancement."
+          "description": "Number of participants registered across both clocks."
         }
       ],
       "paragraphs": [],

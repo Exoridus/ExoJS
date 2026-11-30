@@ -105,8 +105,8 @@ export interface RuntimeModule {
   readonly role: 'runtime-module';
   /** Subpath under `@codexo/exojs` and directory under `dist/esm/`. */
   readonly subpath: string;
-  /** The npm name the module was published under before it moved into Core. */
-  readonly legacyName: string;
+  /** The npm name the module was published under before it moved into Core; absent for a module that was never published on its own. */
+  readonly legacyName?: string;
 }
 
 export const RUNTIME_MODULES = [
@@ -159,10 +159,24 @@ export const RUNTIME_MODULES = [
     subpath: 'pathfinding',
     legacyName: '@codexo/exojs-pathfinding',
   },
+  {
+    name: '@codexo/exojs-module-skeleton',
+    dir: 'packages/exojs-skeleton',
+    role: 'runtime-module',
+    subpath: 'skeleton',
+  },
 ] as const satisfies readonly RuntimeModule[];
 
+/** A runtime module that was published under its own name before it moved into Core. */
+type RetiredRuntimeModule = Extract<(typeof RUNTIME_MODULES)[number], { readonly legacyName: string }>;
+
+/** The runtime modules that were published under their own name before they moved into Core. */
+export const RETIRED_RUNTIME_MODULES: readonly RetiredRuntimeModule[] = RUNTIME_MODULES.filter(
+  (module): module is RetiredRuntimeModule => 'legacyName' in module,
+);
+
 /** The npm names the runtime modules were published under before they moved into Core. */
-export type LegacyShimName = (typeof RUNTIME_MODULES)[number]['legacyName'];
+export type LegacyShimName = RetiredRuntimeModule['legacyName'];
 
 /**
  * The one release line the legacy shims serve. Their Core peer is this line's
@@ -211,7 +225,7 @@ const LEGACY_EXTRA_ENTRIES: Readonly<Record<string, readonly LegacyShimEntry[]>>
   ],
 };
 
-export const LEGACY_SHIMS: readonly LegacyShim[] = RUNTIME_MODULES.map(module => ({
+export const LEGACY_SHIMS: readonly LegacyShim[] = RETIRED_RUNTIME_MODULES.map(module => ({
   name: module.legacyName,
   // Below `packages/legacy/` rather than beside the module sources: the source
   // directories keep the old names, and every discovery that walks the direct

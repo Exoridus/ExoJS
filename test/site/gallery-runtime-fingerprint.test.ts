@@ -13,7 +13,16 @@ const fixture = (): string => {
   const root = mkdtempSync(join(tmpdir(), 'exo-gallery-fingerprint-'));
   roots.push(root);
 
-  for (const directory of ['src', 'examples/shared', 'examples/assets', 'packages/exojs-particles/src', 'site/src']) {
+  const directories = [
+    'src',
+    'examples/shared',
+    'examples/assets',
+    'packages/exojs-particles/src',
+    'packages/exojs-skeleton/src',
+    'site/src',
+  ];
+
+  for (const directory of directories) {
     mkdirSync(join(root, directory), { recursive: true });
   }
 
@@ -24,6 +33,8 @@ const fixture = (): string => {
   writeFileSync(join(root, 'examples/assets/sprite.png'), 'image-bytes');
   writeFileSync(join(root, 'packages/exojs-particles/package.json'), '{"version":"0.20.0"}');
   writeFileSync(join(root, 'packages/exojs-particles/src/index.ts'), 'export const particles = 1;');
+  writeFileSync(join(root, 'packages/exojs-skeleton/package.json'), '{"version":"0.20.0"}');
+  writeFileSync(join(root, 'packages/exojs-skeleton/src/index.ts'), 'export const skeleton = 1;');
 
   return root;
 };
@@ -52,6 +63,8 @@ describe('gallery runtime fingerprint', () => {
     'examples/assets/sprite.png',
     'packages/exojs-particles/src/index.ts',
     'packages/exojs-particles/package.json',
+    'packages/exojs-skeleton/src/index.ts',
+    'packages/exojs-skeleton/package.json',
     'package.json',
   ])('invalidates captures when %s changes', file => {
     const root = fixture();

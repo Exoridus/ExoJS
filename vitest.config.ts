@@ -49,6 +49,8 @@ const aliasConfig = [
   { find: '@codexo/exojs/physics', replacement: fileURLToPath(new URL('./packages/exojs-physics/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/lighting', replacement: fileURLToPath(new URL('./packages/exojs-lighting/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/pathfinding', replacement: fileURLToPath(new URL('./packages/exojs-pathfinding/src/index.ts', import.meta.url)) },
+  { find: '@codexo/exojs/skeleton/spine', replacement: fileURLToPath(new URL('./packages/exojs-skeleton/src/spine.ts', import.meta.url)) },
+  { find: '@codexo/exojs/skeleton', replacement: fileURLToPath(new URL('./packages/exojs-skeleton/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs', replacement: fileURLToPath(new URL('./src/index.ts', import.meta.url)) },
   // The adapters publish no `@codexo/exojs-source` condition, so they are
   // aliased to source for in-repo tests too.
@@ -283,6 +285,7 @@ export default defineConfig({
         'packages/exojs-physics/src/**/*.ts',
         'packages/exojs-audio-fx/src/**/*.ts',
         'packages/exojs-aseprite/src/**/*.ts',
+        'packages/exojs-skeleton/src/**/*.ts',
         'packages/exojs-ldtk/src/**/*.ts',
         'packages/exojs-react/src/**/*.tsx',
         'packages/exojs-react/src/**/*.ts',
@@ -373,6 +376,10 @@ export default defineConfig({
       createJsdomTestProject({
         name: 'exojs-aseprite',
         include: ['packages/exojs-aseprite/test/**/*.test.ts'],
+      }),
+      createJsdomTestProject({
+        name: 'exojs-skeleton',
+        include: ['packages/exojs-skeleton/test/**/*.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-ldtk',

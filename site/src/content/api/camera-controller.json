@@ -208,7 +208,7 @@
             }
           ],
           "returnType": "CameraTransition",
-          "description": "Select a rig. A new request cancels the previous one and starts from the resolved base pose. Cancelling a request resumes the last completed rig. Requests made while the owning scene is inactive wait for its next update. A cut requested during camera evaluation also takes effect on the next update."
+          "description": "Select a rig. A new request cancels the previous one and starts from the resolved base pose. Cancelling a request resumes the last completed rig. Requests made while the owning scene is inactive or paused wait for its next update. A cut requested during camera evaluation also takes effect on the next update."
         },
         {
           "name": "shake",

@@ -2,6 +2,7 @@ import { Ease, type EasingFunction } from '#animation/Ease';
 import type { CompletionOutcome } from '#core/Completion';
 import { Observable } from '#core/Observable';
 import { requireSynchronousHook } from '#core/syncHooks';
+import type { SystemContext } from '#core/System';
 import { SystemOrder } from '#core/SystemOrder';
 import { type Seconds, seconds } from '#core/units';
 import type { Spline2D } from '#math/Spline2D';
@@ -81,6 +82,7 @@ export class CameraController {
   private _rig: CameraRig | null = null;
   private _evaluator: Evaluator | null = null;
   private _pending: TransitionRequest | null = null;
+  private _scene: SystemContext['scene'] = null;
   private _registered = false;
   private _enabled = false;
   private _claimed = false;
@@ -88,6 +90,7 @@ export class CameraController {
   private _updating = false;
   private _destroyed = false;
   private _revision = 0;
+  private _evaluationRevision = 0;
   private _shakeDuration = 0;
   private _shakeElapsed = 0;
   private _shakeIntensity = 0;
@@ -96,6 +99,8 @@ export class CameraController {
   private readonly _viewDestroyed = (): void => {
     this.destroy();
   };
+
+  private readonly _evaluationCurrent = (): boolean => this._evaluationRevision === this._revision;
 
   private readonly _cancelRequest = (transition: CameraTransition): void => {
     if (this._pending?.handle === transition) {
@@ -141,7 +146,7 @@ export class CameraController {
   /**
    * Select a rig. A new request cancels the previous one and starts from the
    * resolved base pose. Cancelling a request resumes the last completed rig.
-   * Requests made while the owning scene is inactive wait for its next update.
+   * Requests made while the owning scene is inactive or paused wait for its next update.
    * A cut requested during camera evaluation also takes effect on the next update.
    */
   public setRig(rig: CameraRig, options: CameraTransitionOptions = {}): CameraTransition {
@@ -159,17 +164,18 @@ export class CameraController {
 
     this._finish(cancelled);
     const revision = ++this._revision;
+    const current = (): boolean => revision === this._revision && !this.view.destroyed;
     let evaluator: Evaluator;
 
     try {
-      evaluator = rig._createEvaluator();
+      evaluator = rig._createEvaluator(current);
     } catch (error) {
-      handle._settle({ status: 'failed', error });
+      handle._settle(current() ? { status: 'failed', error } : cancelled);
 
       return handle;
     }
 
-    if (revision !== this._revision || this.view.destroyed) {
+    if (!current()) {
       handle._settle(cancelled);
 
       return handle;
@@ -224,7 +230,7 @@ export class CameraController {
 
   /** Advance transitions and effects using the elapsed scene seconds. */
   public update(delta: Seconds | number): void {
-    if (this._destroyed || this._updating || (this._registered && !this._enabled)) {
+    if (this._destroyed || this._updating || (this._registered && !this._enabled) || this._scene?.paused === true) {
       return;
     }
 
@@ -262,12 +268,13 @@ export class CameraController {
   }
 
   /** @internal */
-  public onAttach(): void {
+  public onAttach(context: SystemContext): void {
     if (this._destroyed || this.view.destroyed) {
       throw new Error('A destroyed camera or View cannot attach to a system registry.');
     }
 
     this._registered = true;
+    this._scene = context.scene;
     this.view._watchCamera(this._viewDestroyed);
     this._release();
   }
@@ -297,6 +304,7 @@ export class CameraController {
     this._finish(cancelled);
     this.onDisable();
     this._registered = false;
+    this._scene = null;
     this.view._unwatchCamera(this._viewDestroyed);
   }
 
@@ -311,6 +319,7 @@ export class CameraController {
     this._finish(cancelled);
     this._rig = null;
     this._evaluator = null;
+    this._scene = null;
     this.view._unwatchCamera(this._viewDestroyed);
     this._release();
   }
@@ -365,13 +374,14 @@ export class CameraController {
     const rendered = this._effects;
     const evaluator = request?.evaluator ?? this._evaluator;
     const revision = this._revision;
+    this._evaluationRevision = revision;
     const width = view.width * view.zoomLevel;
     const height = view.height * view.zoomLevel;
 
     if (evaluator === null) {
       copyPose(next, base);
     } else {
-      const desired = evaluator.resolve(base, width, height, delta);
+      const desired = evaluator.resolve(base, width, height, delta, this._evaluationCurrent);
 
       if (revision !== this._revision) {
         return;
@@ -403,12 +413,12 @@ export class CameraController {
       evaluator.effect(next, rendered, delta);
     }
 
-    this._applyShake(rendered, delta);
-    validatePose(rendered);
-
     if (revision !== this._revision) {
       return;
     }
+
+    this._applyShake(rendered, delta);
+    validatePose(rendered);
 
     const completedRequest = request !== null && request.elapsed >= request.duration ? request : null;
 
