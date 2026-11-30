@@ -11,6 +11,7 @@ const RUNTIME_PACKAGES = [
   'exojs-particles',
   'exojs-pathfinding',
   'exojs-physics',
+  'exojs-skeleton',
   'exojs-tiled',
   'exojs-tilemap',
   'exojs-tilemap-physics',

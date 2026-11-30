@@ -1,0 +1,87 @@
+{
+  "title": "AnimationInterpolation",
+  "description": "How a key moves to the next one. `'linear'` (the default) interpolates, `'stepped'` holds the key's value until the next key, and an easing name or function shapes the interpolation. Ignored on discrete tracks, which always hold.",
+  "symbol": "AnimationInterpolation",
+  "kind": "type",
+  "subsystem": "animation",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "How a key moves to the next one. `'linear'` (the default) interpolates, `'stepped'` holds the key's value until the next key, and an easing name or function shapes the interpolation. Ignored on discrete tracks, which always hold."
+      ],
+      "importLine": "import { AnimationInterpolation } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "AnimationInterpolation",
+          "signature": "\"linear\" | \"stepped\" | AnimationEasingName | EasingFunction",
+          "signatureTokens": [
+            {
+              "text": "\"linear\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"stepped\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationEasingName",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "EasingFunction",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/animation/AnimationClip.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationClip.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/animation/AnimationClip.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationClip.ts"
+}

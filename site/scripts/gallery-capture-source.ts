@@ -1,5 +1,9 @@
 import ts from 'typescript';
 
+/** Catalog paths name emitted JavaScript; the workspace executes its corresponding authored TypeScript entry. */
+export const isSameCaptureExample = (catalogPath: string, previewPath: string | undefined): boolean =>
+  previewPath === catalogPath || (catalogPath.endsWith('.js') && previewPath === `${catalogPath.slice(0, -3)}.ts`);
+
 /** The public snapshot condenses imports; compare emitted code without erasing string contents. */
 export const isSameCaptureSource = (authored: string, served: string): boolean => {
   const emit = (source: string): string =>
