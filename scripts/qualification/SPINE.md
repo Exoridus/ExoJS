@@ -101,7 +101,8 @@ official Spine runtime. A pass with warnings does not establish full Essential o
 Pro feature compatibility. All importer warnings remain in the report and such
 cases are marked `PASS_WITH_WARNINGS`.
 
-The pinned inputs contain additive blending, transform constraints and shear. The converter
+The pinned inputs contain transform constraints and shear, which the converter still
+drops; their additive slots convert to the native slot blend mode. The converter
 reports those unsupported features. Dropped attachment keys become empty slots with explicit diagnostics so playback
 can continue. Other unsupported constraints and timelines can visibly change a Pro
 pose even when the supported geometry renders and animates correctly.

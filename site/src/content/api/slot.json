@@ -6,11 +6,11 @@
   "subsystem": "skeleton",
   "importPath": "@codexo/exojs/skeleton",
   "tier": "stable",
-  "memberCount": 16,
+  "memberCount": 17,
   "counts": {
     "constructors": 0,
     "methods": 4,
-    "properties": 12,
+    "properties": 13,
     "events": 0
   },
   "sections": [
@@ -178,7 +178,7 @@
           ],
           "params": [],
           "returnType": "this",
-          "description": "Restore attachment, color, order and shape weights to the rig's setup values."
+          "description": "Restore attachment, color, order, blend mode and shape weights to the rig's setup values."
         },
         {
           "name": "shapeWeight",
@@ -256,6 +256,27 @@
           "params": [],
           "returnType": null,
           "description": "0..1."
+        },
+        {
+          "name": "blendMode",
+          "signature": "blendMode: BlendModes",
+          "signatureTokens": [
+            {
+              "text": "blendMode",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BlendModes",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "How the slot's attachments composite; starts from SlotDefinition.blend."
         },
         {
           "name": "blue",
