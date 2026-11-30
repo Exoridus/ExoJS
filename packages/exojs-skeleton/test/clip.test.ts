@@ -1,6 +1,6 @@
 import { Container, type Geometry, Rectangle, Sprite, Texture } from '@codexo/exojs';
 
-import { Skeleton, SkeletonData, type SkeletonDefinition, SkeletonFormatError } from '../src/index';
+import { ClipAttachment, Skeleton, SkeletonData, type SkeletonDefinition, SkeletonFormatError } from '../src/index';
 import { convertSpineSkeleton } from '../src/spine';
 
 const texture = new Texture();
@@ -91,21 +91,22 @@ describe('clip attachments', () => {
     skeleton.destroy();
   });
 
-  test('a clip that starts inside another clip has no effect', () => {
-    const definition = rig({ type: 'clip', vertices: square });
+  test('a clip met while another is active is ignored, also after the outer clip ends', () => {
+    const definition = rig();
     const skeleton = new Skeleton(
       new SkeletonData(
         {
           ...definition,
           slots: [
-            ...definition.slots!,
+            ...definition.slots!.slice(0, 2),
             { name: 'nested', bone: 'root', attachment: 'inner' },
+            ...definition.slots!.slice(2),
             { name: 'last', bone: 'root', attachment: 'part' },
           ],
           skins: {
             default: {
               ...definition.skins!.default!,
-              nested: { inner: { type: 'clip', vertices: [0, 0, 5, 0, 0, 5] } },
+              nested: { inner: { type: 'clip', vertices: [0, 0, 5, 0, 0, 5], end: 'last' } },
               last: { part: {} },
             },
           },
@@ -114,16 +115,34 @@ describe('clip attachments', () => {
       ),
     );
     const clips = clipNodes(skeleton);
-    const outer = clips.find(node => node.zIndex === 1)!;
 
-    expect(clips).toHaveLength(2);
-    expect(drawableOf(skeleton, 'last').parent).toBe(outer);
+    // The portal clip ends at "mid"; the nested clip started inside it and never activates.
+    expect(clips).toHaveLength(1);
+    expect(drawableOf(skeleton, 'mid').parent).toBe(clips[0]);
+    expect(drawableOf(skeleton, 'front').parent).toBe(skeleton);
+    expect(drawableOf(skeleton, 'last').parent).toBe(skeleton);
+    skeleton.destroy();
+  });
+
+  test('a clip whose end slot is drawn before it clips through the last slot', () => {
+    const skeleton = new Skeleton(new SkeletonData(rig({ type: 'clip', vertices: square, end: 'back' }), { regions }));
+    const [clip] = clipNodes(skeleton);
+
+    expect(drawableOf(skeleton, 'back').parent).toBe(skeleton);
+
+    for (const slot of ['mid', 'mesh', 'front']) {
+      expect(drawableOf(skeleton, slot).parent).toBe(clip);
+    }
+
     skeleton.destroy();
   });
 
   test('rejects malformed clips', () => {
     expect(() => new SkeletonData(rig({ type: 'clip', vertices: [0, 0, 1, 1] }), { regions })).toThrow(SkeletonFormatError);
     expect(() => new SkeletonData(rig({ type: 'clip', vertices: square, end: 'nowhere' }), { regions })).toThrow(/unknown slot "nowhere"/);
+    expect(() => new SkeletonData(rig({ type: 'clip', vertices: [0, 0, 10, 0, 20, 0] }), { regions })).toThrow(/must enclose an area/);
+    expect(() => new ClipAttachment('bad', Float64Array.from(square), -2)).toThrow(/slot index or -1/);
+    expect(() => new ClipAttachment('flat', Float64Array.from([0, 0, 10, 10, 20, 20]))).toThrow(/without area/);
   });
 });
 
@@ -149,7 +168,7 @@ describe('Spine clipping attachments', () => {
     const { definition, warnings } = convertSpineSkeleton(spine([], 0));
 
     expect(definition.skins!.default!.portal!.clipping).toBeUndefined();
-    expect(warnings).toEqual(expect.arrayContaining([expect.stringContaining('fewer than three vertices')]));
+    expect(warnings).toEqual(expect.arrayContaining([expect.stringContaining('encloses no area')]));
   });
 
   test('a weighted clipping polygon keeps its setup shape on the slot bone', () => {

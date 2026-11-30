@@ -1,6 +1,14 @@
 import { AnimationClip, type Rectangle, Texture } from '@codexo/exojs';
 
-import { type Attachment, BoxAttachment, ClipAttachment, MeshAttachment, RegionAttachment, type SkeletonRegion } from './attachments';
+import {
+  type Attachment,
+  BoxAttachment,
+  ClipAttachment,
+  MeshAttachment,
+  polygonArea,
+  RegionAttachment,
+  type SkeletonRegion,
+} from './attachments';
 import { applyInverse, applyInverseLinear, composeBone } from './math';
 import type {
   AttachmentDefinition,
@@ -522,6 +530,10 @@ export class SkeletonData {
 
         if (endIndex === undefined) {
           throw new SkeletonFormatError(`${path}.end`, `unknown slot ${JSON.stringify(end)}`);
+        }
+
+        if (Math.abs(polygonArea(vertices)) < 1e-9) {
+          throw new SkeletonFormatError(`${path}.vertices`, 'must enclose an area');
         }
 
         return new ClipAttachment(name, Float64Array.from(vertices), endIndex);

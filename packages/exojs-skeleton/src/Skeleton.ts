@@ -234,10 +234,8 @@ export class Skeleton extends Container implements AnimationTarget {
   private readonly _clipFor: Array<ClipAttachment | null>;
   /** Per slot: the container its drawables belong to in the current pose. */
   private readonly _parents: Container[];
-  /** Active clips of the current pose: start and end draw order and owning slot, sorted by start. */
-  private readonly _clipStart: Float64Array;
-  private readonly _clipEnd: Float64Array;
-  private readonly _clipOwner: Int32Array;
+  /** Slot indices sorted by draw order, kept between poses. */
+  private readonly _drawOrder: Int32Array;
   private readonly _shown: Array<Attachment | null>;
   private readonly _sockets = new Set<BoneSocket>();
   private readonly _pose: ConstraintPose;
@@ -305,9 +303,7 @@ export class Skeleton extends Container implements AnimationTarget {
     this._clipShapes = this.slots.map(() => null);
     this._clipFor = this.slots.map(() => null);
     this._parents = this.slots.map(() => this);
-    this._clipStart = new Float64Array(this.slots.length);
-    this._clipEnd = new Float64Array(this.slots.length);
-    this._clipOwner = new Int32Array(this.slots.length);
+    this._drawOrder = Int32Array.from(this.slots, slot => slot.index);
     this._shown = this.slots.map(() => null);
     const world = this._world;
     const localPose = this._local;
@@ -797,56 +793,54 @@ export class Skeleton extends Container implements AnimationTarget {
   }
 
   /**
-   * Place each shown clip's stencil shape and decide, per slot, whether its
-   * drawables render inside a clip: a slot drawn after a clip and up to its
-   * end slot joins the earliest such clip, so a clip starting inside another
-   * one's range has no effect.
+   * Place each shown clip's stencil shape and assign every slot's drawables
+   * to a clip or the skeleton, sweeping the slots in draw order: a shown clip
+   * starts clipping the slots after it until its end slot has been drawn. A
+   * clip met while another one is active is ignored, and a clip whose end slot
+   * is never reached clips to the last slot.
    */
   private _syncClips(): void {
-    let active = 0;
+    const order = this._drawOrder;
+    const slots = this.slots;
 
-    for (const slot of this.slots) {
-      const index = slot.index;
-      const attachment = slot.visible ? slot.attachment : null;
-      const node = this._clipNodes[index] ?? null;
+    // Draw order changes rarely between poses, so insertion sort is near linear.
+    for (let i = 1; i < order.length; i++) {
+      const index = order[i]!;
+      const value = slots[index]!.order;
+      let at = i;
 
-      if (attachment?.type !== 'clip') {
-        if (node !== null) {
-          node.visible = false;
-        }
-
-        continue;
-      }
-
-      const clip = node ?? this._createClip(index);
-
-      this._placeClip(slot, attachment, clip);
-
-      // Insertion by start keeps the earliest clip first; there are only ever a few.
-      let at = active++;
-
-      while (at > 0 && this._clipStart[at - 1]! > slot.order) {
-        this._clipStart[at] = this._clipStart[at - 1]!;
-        this._clipEnd[at] = this._clipEnd[at - 1]!;
-        this._clipOwner[at] = this._clipOwner[at - 1]!;
+      while (at > 0 && slots[order[at - 1]!]!.order > value) {
+        order[at] = order[at - 1]!;
         at--;
       }
 
-      this._clipStart[at] = slot.order;
-      this._clipEnd[at] = attachment.end < 0 ? Infinity : this.slots[attachment.end]!.order;
-      this._clipOwner[at] = index;
+      order[at] = index;
     }
 
-    for (const slot of this.slots) {
-      let owner = -1;
+    let active = -1;
+    let end = -1;
 
-      for (let k = 0; k < active && owner === -1; k++) {
-        if (this._clipStart[k]! < slot.order && slot.order <= this._clipEnd[k]!) {
-          owner = this._clipOwner[k]!;
-        }
+    for (let i = 0; i < order.length; i++) {
+      const slot = slots[order[i]!]!;
+      const index = slot.index;
+      const attachment = slot.visible ? slot.attachment : null;
+
+      this._parents[index] = active === -1 ? this : this._clipNodes[active]!;
+
+      if (attachment?.type === 'clip' && active === -1) {
+        const clip = this._clipNodes[index] ?? this._createClip(index);
+
+        this._placeClip(slot, attachment, clip);
+        active = index;
+        end = attachment.end;
+      } else if (this._clipNodes[index] !== null && this._clipNodes[index]!.visible) {
+        this._clipNodes[index]!.visible = false;
       }
 
-      this._parents[slot.index] = owner === -1 ? this : this._clipNodes[owner]!;
+      if (index === end) {
+        active = -1;
+        end = -1;
+      }
     }
   }
 
