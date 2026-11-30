@@ -115,6 +115,8 @@ export interface SequenceContext {
    * tick after the wait began. A frame-edge flag such as an input action's
    * `pressed` therefore waits for a fresh press: a button already held when
    * the wait began does not count.
+   * Conditions must be synchronous; pass a promise directly to wait for
+   * asynchronous work.
    */
   waitFor(condition: () => boolean): SequenceGenerator;
   /**

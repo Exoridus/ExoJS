@@ -55,8 +55,8 @@ export class CameraRig {
   }
 
   /** @internal */
-  public _createEvaluator(): CameraRigEvaluator {
-    return new CameraRigEvaluator(this._targets, this._state, this._behaviors);
+  public _createEvaluator(current?: () => boolean): CameraRigEvaluator {
+    return new CameraRigEvaluator(this._targets, this._state, this._behaviors, current);
   }
 }
 
@@ -135,6 +135,7 @@ export class CameraRigEvaluator {
     targets: readonly TargetEntry[],
     private readonly _state: Readonly<Partial<CameraState>>,
     private readonly _behaviors: readonly CameraBehavior[],
+    private _current?: () => boolean,
   ) {
     this._samples = targets.map(entry => ({ ...entry, point: { x: 0, y: 0 } }));
     this._context = {
@@ -152,7 +153,9 @@ export class CameraRigEvaluator {
     this._effects = this._createBehaviors('effect');
   }
 
-  public resolve(base: Readonly<CameraState>, width: number, height: number, delta: Seconds): CameraState {
+  public resolve(base: Readonly<CameraState>, width: number, height: number, delta: Seconds, current?: () => boolean): CameraState {
+    // A completed rig can resume after another transition is interrupted, so each pose pass gets its own current guard.
+    this._current = current;
     this._context.base = base;
     this._context.width = width;
     this._context.height = height;
@@ -160,12 +163,21 @@ export class CameraRigEvaluator {
     this._sampleTargets();
 
     const desired = this._desired;
+
+    if (this._current?.() === false) {
+      return desired;
+    }
+
     desired.x = this._context.target?.x ?? this._state.x ?? base.x;
     desired.y = this._context.target?.y ?? this._state.y ?? base.y;
     desired.rotation = this._state.rotation ?? base.rotation;
     desired.zoom = Math.max(0.0001, this._state.zoom ?? base.zoom);
 
     for (const frame of this._framing) {
+      if (this._current?.() === false) {
+        return desired;
+      }
+
       applyBehavior(frame, desired, this._context);
     }
 
@@ -179,6 +191,10 @@ export class CameraRigEvaluator {
     copyPose(desired, out);
 
     for (const move of this._motion) {
+      if (this._current?.() === false) {
+        return;
+      }
+
       applyBehavior(move, out, this._context);
     }
   }
@@ -189,6 +205,10 @@ export class CameraRigEvaluator {
     this._context.height = height;
 
     for (const constrain of this._constraints) {
+      if (this._current?.() === false) {
+        return;
+      }
+
       applyBehavior(constrain, pose, this._context);
     }
 
@@ -204,6 +224,10 @@ export class CameraRigEvaluator {
     const offset = this._effectOffset;
 
     for (const effect of this._effects) {
+      if (this._current?.() === false) {
+        return;
+      }
+
       offset.x = 0;
       offset.y = 0;
       offset.rotation = 0;
@@ -226,18 +250,29 @@ export class CameraRigEvaluator {
   }
 
   private _createBehaviors(phase: CameraBehaviorPhase): CameraBehaviorApply[] {
-    return this._behaviors
-      .filter(behavior => behavior.phase === phase)
-      .map(({ create }) => {
-        const apply = create();
-        requireSynchronousHook(apply, 'Camera behavior factory', cameraHookRemedy);
+    const callbacks: CameraBehaviorApply[] = [];
 
-        if (typeof apply !== 'function') {
-          throw new TypeError('A camera behavior factory must return a callback.');
-        }
+    for (const behavior of this._behaviors) {
+      if (this._current?.() === false) {
+        break;
+      }
 
-        return apply;
-      });
+      if (behavior.phase !== phase) {
+        continue;
+      }
+
+      const { create } = behavior;
+      const apply = create();
+      requireSynchronousHook(apply, 'Camera behavior factory', cameraHookRemedy);
+
+      if (typeof apply !== 'function') {
+        throw new TypeError('A camera behavior factory must return a callback.');
+      }
+
+      callbacks.push(apply);
+    }
+
+    return callbacks;
   }
 
   private _sampleTargets(): void {
@@ -249,6 +284,10 @@ export class CameraRigEvaluator {
     let y = 0;
 
     for (const { target, point, weight } of this._samples) {
+      if (this._current?.() === false) {
+        break;
+      }
+
       if (!sampleTarget(target, point)) {
         continue;
       }

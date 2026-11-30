@@ -51,6 +51,8 @@ The `yield*` runs inside a Sequencer generator. Ordinary scene code can call `se
 
 Rigs resolve targets, then run framing, motion, constraints, and effects in order. Behaviors within a phase run in the order supplied. Put bounds after zoom limits when the bounds should contain the final viewport. Effects add offsets to a fresh visual pose each frame without feeding back into motion or `baseState`. For a group, pass `CameraTargets.group([{ target: player, weight: 2 }, { target: companion }])` as the target and add `new CameraAutoFrame(padding)`. The weights locate the center and all available positive-weight targets contribute to fitting the viewport.
 
+A target or behavior callback can cancel its transition, select another rig, or destroy the controller or View. Once it returns, the obsolete evaluation stops before invoking another target, behavior, or factory. A cut selected during evaluation waits for the next update, and the interrupted pass does not consume a replacement shake's time. Factories obey the same replacement rule: a superseded request stays cancelled even if its factory later throws.
+
 A `Spline2D` gives a transition an authored world-space position path. Start it at `camera.baseState` and pass it as `{ duration, path }`. The transition samples by distance and uses the authored endpoint even if the destination target moves. Destination constraints can clamp the sampled pose. After the endpoint, normal rig motion resumes from that pose, so use damping when a moving target should be reacquired smoothly. Use a regular transition to follow a live destination throughout the blend.
 
 For example, pan up over an obstacle and finish at a fixed landmark. Supply its world position as `end`. Beginning at `baseState` keeps a temporary shake out of the path.
@@ -59,7 +61,7 @@ For example, pan up over an obstacle and finish at a fixed landmark. Supply its 
 
 The middle point bends the curve; the shot passes through the two endpoints. Create the spline when the reveal starts so its cached lengths can be reused for the whole shot. To move another object along the same rail at a speed in world units per second, accumulate distance from `speed * delta` and sample `path.positionAtDistance(distance, position)` into a reusable vector. At `path.length` the sample reaches the endpoint. For a sequence that owns the shot, use `yield* context.waitFor(revealLandmark(camera, landmark), { cancelOnExit: true })`.
 
-While a controller owns a View, the View's legacy follow, shake, and bounds update is suspended. Use the corresponding rig behaviors and `camera.shake()` for the controlled shot. Registered controllers freeze with a paused scene and release the View when retained or detached. Destroy a standalone controller to release its View.
+While a controller owns a View, the View's legacy follow, shake, and bounds update is suspended. Use the corresponding rig behaviors and `camera.shake()` for the controlled shot. Registered controllers freeze with a paused scene, including direct `camera.update()` calls. A cut requested during pause stays pending until the scene resumes. Controllers release the View when retained or detached; a detached controller can be driven standalone and no longer follows its former scene's pause state. Destroy a standalone controller to release its View.
 
 <ExamplePreview chapter="showcase" slug="camera-rig-director" />
 
