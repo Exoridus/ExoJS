@@ -303,7 +303,7 @@
     {
       "name": "@codexo/exojs/skeleton/spine",
       "path": "dist/esm/skeleton/spine.js",
-      "limit": "6.25 KB",
+      "limit": "6.3 KB",
       "gzip": true,
       "ignore": [
         "../index.js",

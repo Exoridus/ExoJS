@@ -174,7 +174,8 @@ const inheritOf = (transform: unknown, bone: string, warnings: string[]): BoneIn
  * attachment and color, draw order, IK mix, event and deform timelines, with
  * linear, stepped and Bezier curves. Each deform key with offsets becomes a
  * mesh shape (see `MeshAttachmentDefinition.shapes`) named
- * `'<animation>#<key>'`, shared with linked meshes that inherit timelines.
+ * `'<animation>#<attachment>#<key>'` (the skin precedes the attachment outside
+ * the default skin, and `/` is written as `%2F`), shared with linked meshes that inherit timelines.
  * A weighted vertex receives the weight-blended offset of its influences, with
  * a warning when they disagree.
  *
@@ -918,7 +919,8 @@ const convertDeform = (
     );
   }
 
-  const prefix = animationName.replaceAll('/', ':');
+  // One weight track per slot: the name must tell apart every animation, skin and attachment it serves. Names cannot contain '/'.
+  const prefix = `${animationName}#${skin === 'default' ? '' : `${skin}:`}${attachment}`.replaceAll('/', '%2F');
   const tracks: Array<[string, AnimationKey[]]> = [];
 
   for (const mesh of [target, ...linkedMeshes(sources, skins, skin, slot, attachment)]) {

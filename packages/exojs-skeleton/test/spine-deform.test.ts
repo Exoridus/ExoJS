@@ -34,15 +34,15 @@ describe('Spine deform timelines', () => {
 
     expect(warnings.filter(warning => warning.includes('deform'))).toEqual([]);
     // Key 0 has no offsets: it is the setup geometry and needs no shape.
-    expect(Object.keys(mesh.shapes)).toEqual(['wave#1', 'wave#2']);
-    expect(mesh.shapes['wave#1']).toEqual([0, 0, 5, -5, 0, 0]);
-    expect(mesh.shapes['wave#2']).toEqual([1, -1, 1, -1, 1, -1]);
-    expect(tracks['flag/shape:wave#1']).toEqual([
+    expect(Object.keys(mesh.shapes)).toEqual(['wave#flag#1', 'wave#flag#2']);
+    expect(mesh.shapes['wave#flag#1']).toEqual([0, 0, 5, -5, 0, 0]);
+    expect(mesh.shapes['wave#flag#2']).toEqual([1, -1, 1, -1, 1, -1]);
+    expect(tracks['flag/shape:wave#flag#1']).toEqual([
       [0, 0, 'linear'],
       [0.5, 1, 'linear'],
       [1, 0],
     ]);
-    expect(tracks['flag/shape:wave#2']).toEqual([
+    expect(tracks['flag/shape:wave#flag#2']).toEqual([
       [0.5, 0, 'linear'],
       [1, 1],
     ]);
@@ -76,15 +76,71 @@ describe('Spine deform timelines', () => {
     );
     const tracks = definition.animations!.wave!.tracks!;
 
-    expect(tracks['flag/shape:wave#0']).toEqual([
+    expect(tracks['flag/shape:wave#flag#0']).toEqual([
       [0, 0, 'stepped'],
       [0.25, 1, 'stepped'],
       [0.75, 0],
     ]);
-    expect(tracks['flag/shape:wave#1']).toEqual([
+    expect(tracks['flag/shape:wave#flag#1']).toEqual([
       [0.25, 0, 'stepped'],
       [0.75, 1],
     ]);
+  });
+
+  test('timelines of different attachments, skins and slash names in one slot keep separate shapes and tracks', () => {
+    const { definition } = convertSpineSkeleton({
+      skeleton: { spine: '4.2.40' },
+      bones: [{ name: 'root' }],
+      slots: [{ name: 'flag', bone: 'root', attachment: 'cloth/a' }],
+      skins: [
+        { name: 'default', attachments: { flag: { 'cloth/a': flagMesh, b: flagMesh } } },
+        { name: 'red', attachments: { flag: { b: flagMesh } } },
+      ],
+      animations: {
+        'move/fast': {
+          attachments: {
+            default: {
+              flag: {
+                'cloth/a': {
+                  deform: [
+                    { time: 0, vertices: [1, 0] },
+                    { time: 1, vertices: [2, 0] },
+                  ],
+                },
+                b: {
+                  deform: [
+                    { time: 0, vertices: [3, 0] },
+                    { time: 0.2, vertices: [4, 0] },
+                    { time: 0.4, vertices: [5, 0] },
+                  ],
+                },
+              },
+            },
+            red: { flag: { b: { deform: [{ time: 0.5, vertices: [6, 0] }] } } },
+          },
+        },
+      },
+    });
+    const tracks = definition.animations!['move/fast']!.tracks!;
+    const skins = definition.skins as Record<string, Record<string, Record<string, { shapes: Record<string, number[]> }>>>;
+
+    expect(Object.keys(tracks).sort()).toEqual(
+      [
+        'flag/shape:move%2Ffast#cloth%2Fa#0',
+        'flag/shape:move%2Ffast#cloth%2Fa#1',
+        'flag/shape:move%2Ffast#b#0',
+        'flag/shape:move%2Ffast#b#1',
+        'flag/shape:move%2Ffast#b#2',
+        'flag/shape:move%2Ffast#red:b#0',
+      ].sort(),
+    );
+    expect(tracks['flag/shape:move%2Ffast#cloth%2Fa#1']).toEqual([
+      [0, 0, 'linear'],
+      [1, 1],
+    ]);
+    expect(Object.keys(skins.default!.flag!['cloth/a']!.shapes)).toEqual(['move%2Ffast#cloth%2Fa#0', 'move%2Ffast#cloth%2Fa#1']);
+    expect(Object.keys(skins.red!.flag!.b!.shapes)).toEqual(['move%2Ffast#red:b#0']);
+    expect(() => new SkeletonData(definition, { regions: { flag: regions.flag } })).not.toThrow();
   });
 
   test('linked meshes share the timeline unless they opt out', () => {
@@ -128,14 +184,14 @@ describe('Spine deform timelines', () => {
       animations: { wave: { attachments: { default: { flag: { flag: { deform: [{ time: 0, vertices: deform }] } } } } } },
     });
     const agreeing = convertSpineSkeleton(weightedRig([3, 0, 3, 0, 0, 0, 0, 0]));
-    const shape = (agreeing.definition.skins!.default!.flag!.flag as { shapes: Record<string, number[]> }).shapes['wave#0']!;
+    const shape = (agreeing.definition.skins!.default!.flag!.flag as { shapes: Record<string, number[]> }).shapes['wave#flag#0']!;
 
     // Both influences of vertex 0 move 3 px along their +x axis, which points up (y-up 90 degrees): -3 in y-down space.
     expect(shape.map(value => Math.round(value * 1e9) / 1e9 + 0)).toEqual([0, -3, 0, 0, 0, 0]);
     expect(agreeing.warnings.filter(warning => warning.includes('deform'))).toEqual([]);
 
     const disagreeing = convertSpineSkeleton(weightedRig([4, 0, 0, 0, 0, 0, 0, 0]));
-    const averaged = (disagreeing.definition.skins!.default!.flag!.flag as { shapes: Record<string, number[]> }).shapes['wave#0']!;
+    const averaged = (disagreeing.definition.skins!.default!.flag!.flag as { shapes: Record<string, number[]> }).shapes['wave#flag#0']!;
 
     expect(averaged.map(value => Math.round(value * 1e9) / 1e9 + 0)).toEqual([0, -2, 0, 0, 0, 0]);
     expect(disagreeing.warnings).toEqual(expect.arrayContaining([expect.stringContaining('weighted deform of "flag"')]));
