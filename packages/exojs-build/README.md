@@ -1,6 +1,6 @@
 # @codexo/exojs-build
 
-Build-time Vite and Rollup plugins that let you author shaders as real `.vert`/`.frag`/`.wgsl` files, and AudioWorklet processors and Web Workers as real TypeScript modules, then consume all of them as plain source strings.
+Build-time Vite and Rollup plugins that let you author shaders as real `.vert`/`.frag`/`.wgsl` files, and AudioWorklet processors and Web Workers as real TypeScript modules, then consume all of them as plain source strings. An optional Vite integration reloads local assets during development.
 
 No shader in a template literal. No hand-written JavaScript in one either. No separate shader, worklet or worker asset. No extra request at runtime.
 
@@ -8,7 +8,7 @@ No shader in a template literal. No hand-written JavaScript in one either. No se
 npm install --save-dev @codexo/exojs-build
 ```
 
-This package is build-time tooling. Nothing it produces depends on it at runtime, and ExoJS itself does not depend on it - keep it in `devDependencies`.
+Keep this package in `devDependencies`. The source transforms produce self-contained strings, and the optional asset reload client belongs inside Vite's `import.meta.hot` guard so production builds remove it. ExoJS itself does not depend on this package.
 
 ## Setup
 
@@ -49,6 +49,51 @@ Add the published ambient declarations so the shader imports and the import quer
   }
 }
 ```
+
+## Live asset changes in Vite
+
+This integration requires a Core version that provides `Loader.reload()`.
+
+Add the development-only watcher explicitly alongside the source plugins:
+
+```ts
+import { defineConfig } from 'vite';
+
+import { assetReloadPlugin, exojs } from '@codexo/exojs-build';
+
+export default defineConfig({
+  plugins: [exojs(), assetReloadPlugin()],
+});
+```
+
+Connect the loader with the same plain descriptors your application loads. Nested named groups are supported, and the original descriptors, including their options, are passed to `Loader.reload()`:
+
+```ts
+import { connectAssetReload } from '@codexo/exojs-build/asset-reload';
+
+const assets = {
+  sprites: {
+    hero: { type: 'texture', source: '/assets/hero.png' },
+  },
+  level: { type: 'json', source: '/assets/level.json' },
+} as const;
+
+await loader.load(assets);
+
+if (import.meta.hot) {
+  connectAssetReload(loader, assets, import.meta.hot);
+}
+```
+
+Use the browser-safe `asset-reload` subpath for the client and the package root for the Vite config. The `if (import.meta.hot)` guard lets Vite remove the client from production output. The watcher has `apply: 'serve'` and is not included in the `exojs()` preset.
+
+The watcher observes additions, changes and removals in Vite's `publicDir`, as well as assets under the project root. Root assets include Vite's recognized asset formats and common data formats such as JSON, text, atlas, font metadata and `.exoa` containers. Add other root formats through Vite's `assetsInclude`. File notifications are debounced for 50 ms by default; `assetReloadPlugin({ debounceMs: 100 })` adjusts this interval. Notifications use browser URL paths, with the public directory removed and Vite's `base` included. Normal JavaScript HMR and page reload handling continue to work.
+
+The client uses `Loader.identify()` to match the selected variant and loader base path. It reloads only registered, same-origin URL assets; direct values, data URLs and remote assets are ignored. Descriptors resolving to the same resource are deduplicated. Configure the loader's base path and variants before connecting, and reconnect if those settings or the descriptor group change.
+
+The runtime's reload contract applies: assets must already be resident and owned. Static textures preserve their existing object identity and accept replacements with matching dimensions and layout. Value assets update `AssetRef.value`; raw values returned from loading remain snapshots. Unsupported asset types report a reload error.
+
+Edits during an active reload queue one more reload after it completes. A failed reload logs the asset locator and original error, and the next file change retries it. The returned function unsubscribes; Vite's module disposal calls it automatically. Disposal cancels queued work while allowing an active `Loader.reload()` to finish.
 
 ## Shaders as files
 
@@ -156,10 +201,13 @@ The emitted source is classic-script compatible, so a plain `new Worker(url)` wo
 | `createShaderPlugin()`  | Only the `.vert`/`.frag`/`.wgsl` loader.           |
 | `createWorkletPlugin()` | Only the `?worklet` transform.                     |
 | `createWorkerPlugin()`  | Only the `?worker` transform.                      |
+| `assetReloadPlugin()`   | Opt-in Vite development asset notifications.       |
 
-All of them take `{ minify?: boolean }`, off by default so the inlined source stays readable in dev servers and stack traces. There is no automatic production detection: Rollup has no mode of its own, and inferring one would make the same config behave differently in the two supported bundlers.
+The source plugins take `{ minify?: boolean }`, off by default so the inlined source stays readable in dev servers and stack traces. There is no automatic production detection for those transforms: Rollup has no mode of its own, and inferring one would make the same config behave differently in the two supported bundlers. `assetReloadPlugin()` is Vite-only and takes `{ debounceMs?: number }`.
 
 `@codexo/exojs-build/shader-strip` exports `stripShaderSource`, the exact transform `minify` applies. Use it on shader text you build at runtime rather than import from a file, so both halves ship on the same terms.
+
+`@codexo/exojs-build/asset-reload` exports `connectAssetReload(loader, descriptors, hot)` and its structural TypeScript contracts. It has no runtime imports or dependency on Core, Vite or Node.
 
 ## What the transforms guarantee
 
