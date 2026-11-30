@@ -8,7 +8,8 @@ describe('evaluated bone poses', () => {
     const skeleton = new Skeleton(new SkeletonData({ bones: [{ name: 'head' }, { name: 'body' }] }));
     const head = skeleton.bone('head');
     const socket = skeleton.attach(head);
-    const controller = track === null ? null : skeleton.animate({ states: { idle: new AnimationClip({ tracks: { [track]: [[0, 0]] } }) } });
+    const clip = track === null ? null : new AnimationClip({ tracks: { [track]: [[0, 0]] } });
+    const controller = clip === null ? null : skeleton.animate({ states: { idle: clip } });
 
     skeleton.onPose.add(() => {
       head.rotation += 4;
@@ -61,9 +62,11 @@ describe('evaluated bone poses', () => {
       { name: 'b', parent: 'a', x: 20, length: 20 },
       { name: 'goal', parent: 'root', x: 10, y: 15 },
     ],
-    constraints: [type === 'ik'
-      ? { type, name: 'aim', bones: ['a'], target: 'goal', mix }
-      : { type, name: 'aim', bones: ['a', 'b'], target: 'goal', fixedRoot, mix, iterations: 32 }],
+    constraints: [
+      type === 'ik'
+        ? { type, name: 'aim', bones: ['a'], target: 'goal', mix }
+        : { type, name: 'aim', bones: ['a', 'b'], target: 'goal', fixedRoot, mix, iterations: 32 },
+    ],
   });
 
   test.each([['ik', true], ['chain', true], ['chain', false]] as const)('partial %s with fixedRoot=%s does not accumulate', (type, fixedRoot) => {
@@ -116,19 +119,22 @@ describe('packed Spine regions', () => {
       uvs: [5 / 60, 13 / 40, 45 / 60, 13 / 40, 5 / 60, 33 / 40],
       triangles: [0, 1, 2],
     };
-    const skeleton = new Skeleton(new SkeletonData({
+    const definition: SkeletonDefinition = {
       bones: [{ name: 'root' }],
       slots: [
         { name: 'region', bone: 'root', attachment: 'r' },
         { name: 'mesh', bone: 'root', attachment: 'm' },
         { name: 'weighted', bone: 'root', attachment: 'w' },
       ],
-      skins: { default: {
-        region: { r: { width: 60, height: 40 } },
-        mesh: { m: mesh },
-        weighted: { w: { ...mesh, weights: [[['root', 1]], [['root', 1]], [['root', 1]]] } },
-      } },
-    }, { regions }));
+      skins: {
+        default: {
+          region: { r: { width: 60, height: 40 } },
+          mesh: { m: mesh },
+          weighted: { w: { ...mesh, weights: [[['root', 1]], [['root', 1]], [['root', 1]]] } },
+        },
+      },
+    };
+    const skeleton = new Skeleton(new SkeletonData(definition, { regions }));
 
     expect(atlas.pages).toEqual(['a.png', 'b.png']);
     expect(regions.r!.atlas?.offsetY).toBe(13);

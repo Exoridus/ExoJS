@@ -781,7 +781,8 @@ export const parseSpineAtlas = (text: string): SpineAtlas => {
     }
 
     const values = region.values;
-    const numbers = (key: string): number[] => (values.get(key) ?? '').split(',').map(part => part.trim() === '' ? Number.NaN : Number(part.trim()));
+    const numbers = (key: string): number[] =>
+      (values.get(key) ?? '').split(',').map(part => (part.trim() === '' ? Number.NaN : Number(part.trim())));
     const rotate = values.get('rotate');
     const angle = rotate === 'true' ? 90 : rotate === undefined || rotate === 'false' ? 0 : Number(rotate);
     const rotation = ((angle % 360) + 360) % 360;
@@ -797,20 +798,22 @@ export const parseSpineAtlas = (text: string): SpineAtlas => {
       throw new Error(`Spine atlas region "${region.name}" has no readable bounds.`);
     }
 
-    const offsets = values.has('offsets') ? numbers('offsets') : [
-      ...(values.has('offset') ? numbers('offset') : [0, 0]),
-      ...(values.has('orig') ? numbers('orig') : [width!, height!]),
-    ];
+    const offset = values.has('offset') ? numbers('offset') : [0, 0];
+    const original = values.has('orig') ? numbers('orig') : [width!, height!];
+    const offsets = values.has('offsets') ? numbers('offsets') : [...offset, ...original];
     const [offsetX, bottom, originalWidth, originalHeight] = offsets;
     const offsetY = originalHeight! - height! - bottom!;
 
-    if (offsets.length !== 4 || !offsets.every(Number.isSafeInteger) || offsetX! < 0 || bottom! < 0 || offsetY < 0 || offsetX! + width! > originalWidth!) {
+    const validOffsets = offsets.length === 4 && offsets.every(Number.isSafeInteger);
+    const fits = offsetX! >= 0 && bottom! >= 0 && offsetY >= 0 && offsetX! + width! <= originalWidth!;
+
+    if (!validOffsets || !fits) {
       throw new Error(`Spine atlas region "${region.name}" has invalid trim offsets.`);
     }
 
-    const atlas = rotation !== 0 || originalWidth !== width || originalHeight !== height
-      ? { rotation, originalWidth: originalWidth!, originalHeight: originalHeight!, offsetX: offsetX!, offsetY } as const
-      : undefined;
+    const packed = rotation !== 0 || originalWidth !== width || originalHeight !== height;
+    const metadata = { rotation, originalWidth: originalWidth!, originalHeight: originalHeight!, offsetX: offsetX!, offsetY } as const;
+    const atlas = packed ? metadata : undefined;
 
     if (regions.has(region.name)) {
       throw new Error(`Spine atlas region "${region.name}" is repeated; indexed atlas sequences are not supported.`);

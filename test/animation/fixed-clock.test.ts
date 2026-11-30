@@ -23,22 +23,48 @@ const run = async (rate: number, clock: 'frame' | 'fixed') => {
   } as unknown as Application;
   const scene = new Scene();
   const scope = new SceneScope<void>(app, scene);
-  const skeleton = new Skeleton(new SkeletonData({ bones: [{ name: 'head' }, { name: 'tip', parent: 'head', x: 10 }] }), { clock });
+  const data = new SkeletonData({ bones: [{ name: 'head' }, { name: 'tip', parent: 'head', x: 10 }] });
+  const skeleton = new Skeleton(data, { clock });
   const socket = skeleton.attach('tip');
-  const controller = skeleton.animate({ states: { attack: new AnimationClip({ duration: 1, tracks: { 'head/rotation': [[0, 0], [1, 60]] }, events: [{ time: 0.025, name: 'hit' }] }) } });
+  const attack = new AnimationClip({
+    duration: 1,
+    tracks: {
+      'head/rotation': [
+        [0, 0],
+        [1, 60],
+      ],
+    },
+    events: [{ time: 0.025, name: 'hit' }],
+  });
+  const controller = skeleton.animate({ states: { attack } });
   const world = new PhysicsWorld({ fixedDelta: step });
   const body = world.add(new PhysicsBody({ type: 'kinematic', colliders: [{ shape: new CircleShape(1), isSensor: true }] }));
   const samples: Array<{ rotation: number; x: number; y: number }> = [];
   const events: Array<{ tick: number; rotation: number }> = [];
   let poses = 0;
 
-  skeleton.onPose.add(() => { poses++; });
-  controller.onEvent.add(() => { events.push({ tick: samples.length, rotation: skeleton.bone('head').rotation }); });
+  skeleton.onPose.add(() => {
+    poses++;
+  });
+  controller.onEvent.add(() => {
+    events.push({ tick: samples.length, rotation: skeleton.bone('head').rotation });
+  });
   scene.root.addChild(skeleton);
   systems._addCoreSystem(animations, { order: SystemOrder.CoreAnimation });
-  scope.systems.add({ fixedUpdate: () => { body.setTransform({ x: socket.x, y: socket.y }); } });
+  scope.systems.add({
+    fixedUpdate: () => {
+      body.setTransform({ x: socket.x, y: socket.y });
+    },
+  });
   scope.systems.add(world, { order: SystemOrder.Physics });
-  scope.systems.add({ fixedUpdate: () => { samples.push({ rotation: skeleton.bone('head').rotation, x: body.x, y: body.y }); } }, { order: SystemOrder.Physics + 1 });
+  scope.systems.add(
+    {
+      fixedUpdate: () => {
+        samples.push({ rotation: skeleton.bone('head').rotation, x: body.x, y: body.y });
+      },
+    },
+    { order: SystemOrder.Physics + 1 },
+  );
   await scope.prepare(undefined);
   scope.activate();
   const accumulator = new FixedTimestep(1000 / 60, 6);

@@ -13,7 +13,16 @@ const fixture = (): string => {
   const root = mkdtempSync(join(tmpdir(), 'exo-gallery-fingerprint-'));
   roots.push(root);
 
-  for (const directory of ['src', 'examples/shared', 'examples/assets', 'packages/exojs-particles/src', 'packages/exojs-skeleton/src', 'site/src']) {
+  const directories = [
+    'src',
+    'examples/shared',
+    'examples/assets',
+    'packages/exojs-particles/src',
+    'packages/exojs-skeleton/src',
+    'site/src',
+  ];
+
+  for (const directory of directories) {
     mkdirSync(join(root, directory), { recursive: true });
   }
 
