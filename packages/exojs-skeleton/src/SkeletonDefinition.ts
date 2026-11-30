@@ -85,6 +85,15 @@ export interface MeshAttachmentDefinition {
   readonly triangles: readonly number[];
   /** Per vertex: the influencing bones and their weights. Weights are normalized per vertex. */
   readonly weights?: ReadonlyArray<ReadonlyArray<readonly [bone: string, weight: number]>>;
+  /**
+   * Named vertex offsets (blend shapes), flat `x, y` pairs, one per vertex,
+   * in the same space as `vertices`. The slot channel `'<slot>/shape:<name>'`
+   * weights a shape (rest 0, unclamped); the mesh shows its setup geometry plus
+   * every weighted offset, recomputed each pose, so offsets never accumulate.
+   * Names are per slot: a weight applies to whichever attachment the slot
+   * shows, if it has a shape of that name.
+   */
+  readonly shapes?: Readonly<Record<string, readonly number[]>>;
 }
 
 /** An invisible polygon in its slot bone's space - a hit area, hurt box or trigger outline. */
@@ -138,7 +147,8 @@ export type ConstraintDefinition = IkConstraintDefinition | ChainConstraintDefin
  * Animation tracks address the skeleton's channels: `'<bone>/x'`, `'/y'`,
  * `'/rotation'`, `'/scaleX'`, `'/scaleY'`; `'<slot>/attachment'`, `'/red'`,
  * `'/green'`, `'/blue'` (0..255), `'/alpha'` (0..1), `'/order'` (draw order,
- * stepped); `'<constraint>/mix'`.
+ * stepped), `'<slot>/shape:<name>'` (mesh shape weight, see
+ * {@link MeshAttachmentDefinition.shapes}); `'<constraint>/mix'`.
  */
 export interface SkeletonDefinition {
   readonly format?: 'exojs-skeleton';

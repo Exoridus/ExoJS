@@ -95,6 +95,8 @@ export class MeshAttachment {
     public readonly influenceWeights: Float64Array | null,
     /** The vertex in each influence bone's setup space, `x, y` per influence. */
     public readonly influenceOffsets: Float64Array | null,
+    /** Shape offsets by name: bone-space `x, y` per vertex of a rigid mesh, per influence of a weighted one. */
+    public readonly shapes: ReadonlyMap<string, Float64Array> = new Map(),
   ) {}
 
   public get weighted(): boolean {

@@ -167,7 +167,7 @@ export class Skeleton extends Container implements AnimationTarget {
   private readonly _slotByName = new Map<string, Slot>();
   private readonly _sprites: Array<Sprite | null>;
   private readonly _spriteAttachments: Array<RegionAttachment | null>;
-  private readonly _meshes: Array<Map<MeshAttachment, { mesh: Mesh; mapped: boolean }> | null>;
+  private readonly _meshes: Array<Map<MeshAttachment, MeshEntry> | null>;
   private readonly _shown: Array<Attachment | null>;
   private readonly _sockets = new Set<BoneSocket>();
   private readonly _pose: ConstraintPose;
@@ -525,7 +525,7 @@ export class Skeleton extends Container implements AnimationTarget {
 
   /**
    * The skeleton's animation channels: `'<bone>/x|y|rotation|scaleX|scaleY'`,
-   * `'<slot>/attachment|red|green|blue|alpha|order'` and `'<constraint>/mix'`.
+   * `'<slot>/attachment|red|green|blue|alpha|order|shape:<name>'` and `'<constraint>/mix'`.
    * Other paths fall back to the node's own properties.
    */
   public resolveAnimationChannel(path: string): AnimationChannel | undefined {
@@ -626,8 +626,22 @@ export class Skeleton extends Container implements AnimationTarget {
             slot.order = value as number;
           },
         };
-      default:
-        return undefined;
+      default: {
+        const index = property.startsWith('shape:') ? slot.data.shapes.indexOf(property.slice(6)) : -1;
+        const buffer = slot._shapes;
+
+        return index === -1
+          ? undefined
+          : {
+              kind: 'number',
+              rest: 0,
+              buffer,
+              offset: index,
+              write(value: number) {
+                buffer[index] = value;
+              },
+            };
+      }
     }
   }
 
@@ -749,7 +763,7 @@ export class Skeleton extends Container implements AnimationTarget {
         texture: attachment.region.texture,
       });
 
-      entry = { mesh, mapped: attachment.region.frame === null };
+      entry = { mesh, mapped: attachment.region.frame === null, shaped: null };
       meshes.set(attachment, entry);
       this.addChild(mesh);
     }
@@ -762,10 +776,10 @@ export class Skeleton extends Container implements AnimationTarget {
 
     const out = mesh.vertices;
     const world = this._world;
+    const source = shaped(slot, attachment, entry);
 
     if (attachment.vertices !== null) {
       const o = slot.bone.index * 6;
-      const source = attachment.vertices;
 
       for (let i = 0; i < source.length; i += 2) {
         apply(world, o, source[i]!, source[i + 1]!, point);
@@ -773,7 +787,7 @@ export class Skeleton extends Container implements AnimationTarget {
         out[i + 1] = point[1]!;
       }
     } else {
-      skin(attachment, world, out);
+      skin(attachment, world, out, source);
     }
 
     mesh.recomputeLocalBounds();
@@ -798,12 +812,46 @@ export class Skeleton extends Container implements AnimationTarget {
   }
 }
 
+interface MeshEntry {
+  readonly mesh: Mesh;
+  mapped: boolean;
+  /** Instance-owned source geometry with the slot's shape weights applied; allocated on first use. */
+  shaped: Float64Array | null;
+}
+
+/** The attachment's source geometry (rigid vertices or influence offsets) plus the slot's weighted shapes. */
+const shaped = (slot: Slot, attachment: MeshAttachment, entry: MeshEntry): Float64Array => {
+  const base = attachment.vertices ?? attachment.influenceOffsets!;
+  const names = slot.data.shapes;
+  const weights = slot._shapes;
+  let out: Float64Array | null = null;
+
+  for (let s = 0; s < names.length; s++) {
+    const weight = weights[s]!;
+    const shape = weight === 0 ? undefined : attachment.shapes.get(names[s]!);
+
+    if (shape === undefined) {
+      continue;
+    }
+
+    if (out === null) {
+      out = entry.shaped ??= new Float64Array(base.length);
+      out.set(base);
+    }
+
+    for (let i = 0; i < shape.length; i++) {
+      out[i] = out[i]! + shape[i]! * weight;
+    }
+  }
+
+  return out ?? base;
+};
+
 /** Blend each weighted vertex from its bones' current transforms into `out`. */
-const skin = (attachment: MeshAttachment, world: Float64Array, out: Float32Array): void => {
+const skin = (attachment: MeshAttachment, world: Float64Array, out: Float32Array, offsets: Float64Array): void => {
   const starts = attachment.influenceStarts!;
   const bones = attachment.influenceBones!;
   const weights = attachment.influenceWeights!;
-  const offsets = attachment.influenceOffsets!;
 
   for (let vertex = 0; vertex < attachment.vertexCount; vertex++) {
     let x = 0;

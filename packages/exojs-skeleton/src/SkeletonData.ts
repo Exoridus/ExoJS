@@ -1,7 +1,7 @@
 import { AnimationClip, type Rectangle, Texture } from '@codexo/exojs';
 
 import { type Attachment, BoxAttachment, MeshAttachment, RegionAttachment, type SkeletonRegion } from './attachments';
-import { applyInverse, composeBone } from './math';
+import { applyInverse, applyInverseLinear, composeBone } from './math';
 import type {
   AttachmentDefinition,
   BoneDefinition,
@@ -64,6 +64,8 @@ export interface SlotData {
   readonly green: number;
   readonly blue: number;
   readonly alpha: number;
+  /** Every mesh shape name the slot's attachments define, in first-seen order. */
+  readonly shapes: readonly string[];
 }
 
 /** Compiled constraint settings. */
@@ -110,6 +112,26 @@ const numberArray = (value: unknown, path: string): readonly number[] => {
   }
 
   return value as readonly number[];
+};
+
+const shapeOffsets = (value: unknown, length: number, path: string): Array<readonly [string, readonly number[]]> => {
+  if (value === undefined) {
+    return [];
+  }
+
+  if (!isRecord(value)) {
+    throw new SkeletonFormatError(path, 'must be an object of offset arrays');
+  }
+
+  return Object.entries(value).map(([name, offsets]) => {
+    const values = numberArray(offsets, `${path}.${name}`);
+
+    if (values.length !== length) {
+      throw new SkeletonFormatError(`${path}.${name}`, `needs ${length / 2} x, y pairs`);
+    }
+
+    return [nonEmptyName(name, `${path}.${name}`), values] as const;
+  });
 };
 
 /** Parents before children, otherwise in declaration order. */
@@ -245,8 +267,24 @@ export class SkeletonData {
     this.name = definition.name ?? '';
     this.bones = this._compileBones(definition.bones);
     this.setupWorld = this._computeSetupWorld();
-    this.slots = this._compileSlots(definition.slots ?? []);
+    const slots = this._compileSlots(definition.slots ?? []);
+
     this.skins = this._compileSkins(definition.skins ?? {}, options.regions);
+    this.slots = slots.map(slot => {
+      const shapes = new Set<string>();
+
+      for (const skin of this.skins.values()) {
+        for (const attachment of skin.get(slot.index)?.values() ?? []) {
+          if (attachment.type === 'mesh') {
+            for (const name of attachment.shapes.keys()) {
+              shapes.add(name);
+            }
+          }
+        }
+      }
+
+      return Object.freeze({ ...slot, shapes: [...shapes] });
+    });
     this.constraints = this._compileConstraints(definition.constraints ?? []);
     this.animations = this._compileAnimations(definition.animations ?? {});
 
@@ -354,7 +392,7 @@ export class SkeletonData {
     return world;
   }
 
-  private _compileSlots(definitions: readonly SlotDefinition[]): SlotData[] {
+  private _compileSlots(definitions: readonly SlotDefinition[]): Array<Omit<SlotData, 'shapes'>> {
     if (!Array.isArray(definitions)) {
       throw new SkeletonFormatError('slots', 'must be an array');
     }
@@ -504,6 +542,8 @@ export class SkeletonData {
     const region = resolveRegion(regions, definition.region ?? name, `${path}.region`);
     const indexArray = vertexCount > 65536 ? Uint32Array.from(triangles) : Uint16Array.from(triangles);
 
+    const shapes = shapeOffsets(definition.shapes, vertices.length, `${path}.shapes`);
+
     if (definition.weights === undefined) {
       return new MeshAttachment(
         name,
@@ -516,10 +556,11 @@ export class SkeletonData {
         null,
         null,
         null,
+        new Map(shapes.map(([shape, offsets]) => [shape, Float64Array.from(offsets)])),
       );
     }
 
-    return this._compileWeightedMesh(name, definition, region, vertexCount, vertices, Float32Array.from(uvs), indexArray, path);
+    return this._compileWeightedMesh(name, definition, region, vertexCount, vertices, Float32Array.from(uvs), indexArray, path, shapes);
   }
 
   private _compileWeightedMesh(
@@ -531,6 +572,7 @@ export class SkeletonData {
     uvs: Float32Array,
     indexArray: Uint16Array | Uint32Array,
     path: string,
+    shapes: ReadonlyArray<readonly [string, readonly number[]]>,
   ): MeshAttachment {
     const influencesByVertex: unknown = definition.weights;
 
@@ -585,6 +627,21 @@ export class SkeletonData {
 
     starts[vertexCount] = bones.length;
 
+    // A setup-space offset becomes, per influence, the offset in that bone's setup frame.
+    const influenceShapes = new Map<string, Float64Array>();
+
+    for (const [shape, delta] of shapes) {
+      const out = new Float64Array(bones.length * 2);
+
+      for (let vertex = 0; vertex < vertexCount; vertex++) {
+        for (let i = starts[vertex]!; i < starts[vertex + 1]!; i++) {
+          applyInverseLinear(this.setupWorld, bones[i]! * 6, delta[vertex * 2]!, delta[vertex * 2 + 1]!, out, i * 2);
+        }
+      }
+
+      influenceShapes.set(shape, out);
+    }
+
     return new MeshAttachment(
       name,
       region,
@@ -596,6 +653,7 @@ export class SkeletonData {
       Int32Array.from(bones),
       Float64Array.from(weights),
       Float64Array.from(offsets),
+      influenceShapes,
     );
   }
 
@@ -712,14 +770,16 @@ export class SkeletonData {
     if (separator > 0) {
       valid =
         (this._boneIndex.has(owner) && boneProperties.has(property)) ||
-        (this._slotIndex.has(owner) && slotProperties.has(property)) ||
+        (this._slotIndex.has(owner) &&
+          (slotProperties.has(property) ||
+            (property.startsWith('shape:') && this.slots[this._slotIndex.get(owner)!]!.shapes.includes(property.slice(6))))) ||
         (this._constraintIndex.has(owner) && constraintProperties.has(property));
     }
 
     if (!valid) {
       throw new SkeletonFormatError(
         path,
-        `not a channel of this skeleton; use "<bone>/x|y|rotation|scaleX|scaleY", "<slot>/attachment|red|green|blue|alpha|order" or "<constraint>/mix"`,
+        `not a channel of this skeleton; use "<bone>/x|y|rotation|scaleX|scaleY", "<slot>/attachment|red|green|blue|alpha|order|shape:<name>" or "<constraint>/mix"`,
       );
     }
   }
