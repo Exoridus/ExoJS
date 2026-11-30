@@ -16,6 +16,7 @@ import type {
   BoneDefinition,
   BoneInherit,
   ConstraintDefinition,
+  MeshAttachmentDefinition,
   SkeletonDefinition,
   SkinDefinition,
   SlotDefinition,
@@ -170,12 +171,16 @@ const inheritOf = (transform: unknown, bone: string, warnings: string[]): BoneIn
  * order), skins in both the 3.8 object and the 4.x array form, region, mesh
  * (rigid and weighted), linked mesh and bounding box attachments, IK
  * constraints, and animations with bone rotate/translate/scale, slot
- * attachment and color, draw order, IK mix and event timelines, with linear,
- * stepped and Bezier curves.
+ * attachment and color, draw order, IK mix, event and deform timelines, with
+ * linear, stepped and Bezier curves. Each deform key with offsets becomes a
+ * mesh shape (see `MeshAttachmentDefinition.shapes`) named
+ * `'<animation>#<key>'`, shared with linked meshes that inherit timelines.
+ * A weighted vertex receives the weight-blended offset of its influences, with
+ * a warning when they disagree.
  *
  * Dropped with a warning: shear, unknown transform modes, blend modes, dark
  * (two-color) tint, path, point and clipping attachments, transform and path
- * constraints, deform timelines, IK softness/stretch/compress, and weighted
+ * constraints, sequence timelines, IK softness/stretch/compress, and weighted
  * bounding boxes (converted to their setup pose on the slot bone). Spine is
  * y-up; positions are mirrored into the engine's y-down space and rotations
  * keep their sign, which preserves the on-screen direction.
@@ -283,6 +288,8 @@ export const convertSpineSkeleton = (json: unknown, options: SpineConversionOpti
       });
     }
   }
+
+  convertDeforms(json, skins, animations, { scale, warnings, setupWorld });
 
   return {
     definition: { format: 'exojs-skeleton', version: 1, name: str(header.name) ?? '', bones, slots, skins, constraints, animations },
@@ -798,11 +805,259 @@ const convertAnimation = (name: string, animation: Json, context: AnimationConte
     };
   });
 
-  for (const unsupported of ['deform', 'transform', 'path', 'attachments'].filter(kind => animation[kind] !== undefined)) {
+  for (const unsupported of ['transform', 'path'].filter(kind => animation[kind] !== undefined)) {
     warnings.push(`animation "${name}": ${unsupported} timelines are not supported.`);
   }
 
   return { duration: end, tracks, events };
+};
+
+interface DeformContext {
+  readonly scale: number;
+  readonly warnings: string[];
+  readonly setupWorld: Float64Array;
+}
+
+type MutableMesh = { -readonly [K in keyof MeshAttachmentDefinition]: MeshAttachmentDefinition[K] };
+
+/**
+ * Deform timelines become native mesh shapes: every key with offsets is a
+ * shape, weighted 1 at its own time and cross-fading to its neighbours with
+ * the key's curve, so the weights of adjacent keys always sum to 1. Weighted
+ * offsets are stored per influence in Spine and per vertex natively; each
+ * vertex receives the weight-blended setup-space offset of its influences.
+ */
+const convertDeforms = (
+  json: Json,
+  skins: Record<string, SkinDefinition>,
+  animations: Record<string, AnimationClipDefinition>,
+  context: DeformContext,
+): void => {
+  const sources = new Map(skinEntries(json.skins));
+
+  for (const [animationName, animation] of Object.entries(isObject(json.animations) ? json.animations : {})) {
+    const clip = animations[animationName];
+
+    if (!isObject(animation) || clip === undefined) {
+      continue;
+    }
+
+    const tracks = clip.tracks as Record<string, AnimationKey[]>;
+    let end = clip.duration ?? 0;
+
+    for (const timeline of deformTimelines(animationName, animation, context.warnings)) {
+      for (const [path, keys] of convertDeform(animationName, timeline, sources, skins, context)) {
+        tracks[path] = keys;
+        end = Math.max(end, keys[keys.length - 1]![0]);
+      }
+    }
+
+    (clip as { duration?: number }).duration = end;
+  }
+};
+
+type DeformTimeline = readonly [skin: string, slot: string, attachment: string, keys: Json[]];
+
+/** 3.8: `deform/<skin>/<slot>/<attachment>`; 4.x: `attachments/<skin>/<slot>/<attachment>/deform`. */
+const deformTimelines = (animationName: string, animation: Json, warnings: string[]): DeformTimeline[] => {
+  const timelines: DeformTimeline[] = [];
+
+  const visit = (root: unknown, read: (slot: string, attachment: string, entry: unknown) => Json[] | undefined): void => {
+    for (const [skin, slots] of Object.entries(isObject(root) ? root : {})) {
+      for (const [slot, attachments] of Object.entries(isObject(slots) ? slots : {})) {
+        for (const [attachment, entry] of Object.entries(isObject(attachments) ? attachments : {})) {
+          const keys = read(slot, attachment, entry);
+
+          if (keys !== undefined) {
+            timelines.push([skin, slot, attachment, keys]);
+          }
+        }
+      }
+    }
+  };
+
+  visit(animation.deform, (_slot, _attachment, keys) => keysOf(keys));
+  visit(animation.attachments, (slot, attachment, groups) => {
+    const entries = isObject(groups) ? groups : {};
+
+    for (const unsupported of Object.keys(entries).filter(name => name !== 'deform')) {
+      warnings.push(`animation "${animationName}" slot "${slot}" attachment "${attachment}": ${unsupported} timelines are not supported.`);
+    }
+
+    return entries.deform === undefined ? undefined : keysOf(entries.deform);
+  });
+
+  return timelines;
+};
+
+/** Add one timeline's shapes to its mesh and the linked meshes sharing it; returns the weight tracks. */
+const convertDeform = (
+  animationName: string,
+  [skin, slot, attachment, keys]: DeformTimeline,
+  sources: ReadonlyMap<string, Json>,
+  skins: Record<string, SkinDefinition>,
+  context: DeformContext,
+): Array<[string, AnimationKey[]]> => {
+  const slotSources = sources.get(skin)?.[slot];
+  const source = isObject(slotSources) ? slotSources[attachment] : undefined;
+  const target = skins[skin]?.[slot]?.[attachment] as MutableMesh | undefined;
+
+  if (!isObject(source) || target?.type !== 'mesh' || keys.length === 0) {
+    context.warnings.push(
+      `animation "${animationName}" slot "${slot}": deform of "${attachment}" in skin "${skin}" has no converted mesh; dropped.`,
+    );
+
+    return [];
+  }
+
+  const offsets = deformOffsets(list(source.vertices).map(Number), target.vertices.length / 2, keys, context);
+
+  if (offsets.disagreement > 1e-3 * context.scale) {
+    context.warnings.push(
+      `animation "${animationName}" slot "${slot}": weighted deform of "${attachment}" moves influences of one vertex differently (up to ${offsets.disagreement.toFixed(3)} px); their weighted average is used.`,
+    );
+  }
+
+  const prefix = animationName.replaceAll('/', ':');
+  const tracks: Array<[string, AnimationKey[]]> = [];
+
+  for (const mesh of [target, ...linkedMeshes(sources, skins, skin, slot, attachment)]) {
+    const shapes: Record<string, readonly number[]> = { ...mesh.shapes };
+
+    for (const [k, shape] of offsets.keys.entries()) {
+      if (shape !== null) {
+        shapes[`${prefix}#${k}`] = shape;
+      }
+    }
+
+    mesh.shapes = shapes;
+  }
+
+  for (const [k, shape] of offsets.keys.entries()) {
+    if (shape !== null) {
+      tracks.push([`${slot}/shape:${prefix}#${k}`, shapeWeightKeys(keys, k)]);
+    }
+  }
+
+  return tracks;
+};
+
+/** Weight of the shape of key `k`: rising from the previous key, 1 at its own, falling to the next, each with the earlier key's curve. */
+const shapeWeightKeys = (keys: readonly Json[], k: number): AnimationKey[] => {
+  const time = (index: number): number => num(keys[index]!.time, 0);
+  const ease = (index: number): AnimationInterpolation => curveOf(keys[index]!, keys[index + 1], 0, 0, 1);
+  const weights: AnimationKey[] = [];
+
+  if (k > 0) {
+    weights.push([time(k - 1), 0, ease(k - 1)]);
+  } else if (time(0) > 0) {
+    weights.push([0, 0, 'stepped']);
+  }
+
+  if (k + 1 < keys.length) {
+    weights.push([time(k), 1, ease(k)], [time(k + 1), 0]);
+  } else {
+    weights.push([time(k), 1]);
+  }
+
+  return weights;
+};
+
+/** Native meshes converted from linked meshes of `slot/attachment` in `skin` that share its deform timelines. */
+const linkedMeshes = (
+  sources: ReadonlyMap<string, Json>,
+  skins: Record<string, SkinDefinition>,
+  skin: string,
+  slot: string,
+  attachment: string,
+): MutableMesh[] => {
+  const result: MutableMesh[] = [];
+
+  for (const [skinName, slots] of sources) {
+    for (const [name, raw] of Object.entries(isObject(slots[slot]) ? slots[slot] : {})) {
+      const shares = isObject(raw) && raw.type === 'linkedmesh' && raw.parent === attachment && (str(raw.skin) ?? 'default') === skin;
+      const mesh = skins[skinName]?.[slot]?.[name] as MutableMesh | undefined;
+
+      if (shares && raw.timelines !== false && raw.deform !== false && mesh?.type === 'mesh') {
+        result.push(mesh);
+      }
+    }
+  }
+
+  return result;
+};
+
+/**
+ * Per deform key, the native per-vertex offsets (`null` for a key without
+ * offsets, which shows the setup geometry), and the largest disagreement
+ * between the setup-space offsets of one weighted vertex's influences.
+ */
+const deformOffsets = (
+  raw: readonly number[],
+  vertexCount: number,
+  keys: readonly Json[],
+  context: DeformContext,
+): { keys: Array<number[] | null>; disagreement: number } => {
+  const { scale, setupWorld } = context;
+  const weighted = raw.length !== vertexCount * 2;
+  let disagreement = 0;
+
+  const converted = keys.map(key => {
+    const values = list(key.vertices).map(Number);
+
+    if (values.every(value => value === 0)) {
+      return null;
+    }
+
+    const start = num(key.offset, 0);
+
+    const delta = (index: number): number => values[index - start] ?? 0;
+
+    const out: number[] = [];
+
+    if (!weighted) {
+      for (let i = 0; i < vertexCount * 2; i += 2) {
+        out.push(delta(i) * scale, flip(delta(i + 1) * scale));
+      }
+
+      return out;
+    }
+
+    let cursor = 0;
+    let influence = 0;
+
+    for (let vertex = 0; vertex < vertexCount; vertex++) {
+      const count = raw[cursor++] ?? 0;
+      let x = 0;
+      let y = 0;
+      const xs: number[] = [];
+      const ys: number[] = [];
+
+      for (let i = 0; i < count; i++, influence++, cursor += 4) {
+        const o = raw[cursor]! * 6;
+        const dx = delta(influence * 2) * scale;
+        const dy = flip(delta(influence * 2 + 1) * scale);
+        const weight = raw[cursor + 3]!;
+        const wx = setupWorld[o]! * dx + setupWorld[o + 1]! * dy;
+        const wy = setupWorld[o + 2]! * dx + setupWorld[o + 3]! * dy;
+
+        xs.push(wx);
+        ys.push(wy);
+        x += wx * weight;
+        y += wy * weight;
+      }
+
+      for (let i = 0; i < xs.length; i++) {
+        disagreement = Math.max(disagreement, Math.hypot(xs[i]! - x, ys[i]! - y));
+      }
+
+      out.push(x, y);
+    }
+
+    return out;
+  });
+
+  return { keys: converted, disagreement };
 };
 
 /**

@@ -18,6 +18,8 @@ export class Slot {
   public order: number;
   /** Hide the slot without changing its attachment. */
   public visible = true;
+  /** @internal Mesh shape weights, indexed like `data.shapes`. */
+  public readonly _shapes: Float64Array;
 
   private _attachment: Attachment | null = null;
   private _attachmentName: string | null = null;
@@ -33,6 +35,7 @@ export class Slot {
     this.blue = data.blue;
     this.alpha = data.alpha;
     this.order = data.index;
+    this._shapes = new Float64Array(data.shapes.length);
   }
 
   public get name(): string {
@@ -82,8 +85,27 @@ export class Slot {
     return this;
   }
 
-  /** Restore attachment, color and order to the rig's setup values. */
+  /**
+   * Weight of a mesh shape (see `MeshAttachmentDefinition.shapes`), the value
+   * of the `'<slot>/shape:<name>'` channel. An animation that owns the channel
+   * overwrites a weight set outside `Skeleton.onPose` on its next pose.
+   *
+   * @throws When no attachment of this slot has a shape of that name.
+   */
+  public shapeWeight(name: string): number {
+    return this._shapes[this._shapeIndex(name)]!;
+  }
+
+  /** @throws When no attachment of this slot has a shape of that name. */
+  public setShapeWeight(name: string, weight: number): this {
+    this._shapes[this._shapeIndex(name)] = weight;
+
+    return this;
+  }
+
+  /** Restore attachment, color, order and shape weights to the rig's setup values. */
   public setToSetupPose(): this {
+    this._shapes.fill(0);
     this.red = this.data.red;
     this.green = this.data.green;
     this.blue = this.data.blue;
@@ -91,5 +113,15 @@ export class Slot {
     this.order = this.data.index;
 
     return this.setAttachment(this.data.attachment);
+  }
+
+  private _shapeIndex(name: string): number {
+    const index = this.data.shapes.indexOf(name);
+
+    if (index === -1) {
+      throw new Error(`Slot "${this.data.name}" has no mesh shape "${name}".`);
+    }
+
+    return index;
   }
 }

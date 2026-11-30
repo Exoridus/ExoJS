@@ -580,6 +580,17 @@
       "level": "advanced"
     },
     {
+      "slug": "mesh-shapes",
+      "path": "tweens-animation/mesh-shapes.js",
+      "language": "typescript",
+      "title": "Blend-Shape Slime",
+      "description": "Mesh shapes on a native skeleton: a weighted body breathes, squashes and stretches through a hop while a rigid face blinks, smiles and gasps on a cross-fading expression layer. 1/2 idle and hop, Q/E expression, W wireframe.",
+      "backend": "core",
+      "tags": ["animation", "skeleton", "mesh"],
+      "capabilities": ["keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "screen-shake-on-explosion",
       "path": "showcase/screen-shake-on-explosion.js",
       "language": "typescript",

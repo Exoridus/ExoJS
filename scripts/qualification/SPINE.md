@@ -101,8 +101,8 @@ official Spine runtime. A pass with warnings does not establish full Essential o
 Pro feature compatibility. All importer warnings remain in the report and such
 cases are marked `PASS_WITH_WARNINGS`.
 
-The pinned inputs contain additive blending, clipping, transform constraints,
-shear, and deform timelines. The converter
+The pinned inputs contain additive blending, clipping, transform constraints
+and shear. The converter
 reports those unsupported features. Dropped clipping attachment keys become empty
 slots with explicit diagnostics so playback can continue; their masks are not
 rendered. Other unsupported constraints and timelines can visibly change a Pro
@@ -135,7 +135,7 @@ playback, 4.x RGB Bezier normalization, explicit IK ordering, and weighted binds
 with every inheritance mode. No upstream export bytes are copied into those
 tests.
 
-## Deform and clipping follow-ups
+## Deform timelines and clipping
 
 These features occur in the pinned evaluation inputs and affect the rendered result. Counts below are per source JSON file, across all its skins and animations; the two Goblins qualification cases share one file. A deform timeline is one animation/skin/slot/attachment entry. Spine 3.8 stores these under `deform`, while these 4.x files store them under `attachments/.../deform`.
 
@@ -148,8 +148,8 @@ These features occur in the pinned evaluation inputs and affect the rendered res
 
 The three Essential files contain neither feature. Each Pro Spineboy clipping attachment is a rigid, concave nine-vertex polygon named `clipping`, activated by `portal`, with `head-bb` as its end slot. These counts describe the exact hashes in `spine-corpus.json`, not every export from those editor versions.
 
-**Deform requires native instance state.** [`MeshAttachmentDefinition`](../../packages/exojs-skeleton/src/SkeletonDefinition.ts) stores static geometry, and compiled attachments in `SkeletonData` are shared by instances. The [`Skeleton`](../../packages/exojs-skeleton/src/Skeleton.ts) animation target currently exposes bone transforms, slot attachment/color/order and constraint mix, not per-attachment vertex channels. Mutating the compiled arrays while converting or sampling a clip would affect other instances. Baking a deform into an attachment would also lose its timing and blending. A bounded first implementation could add rigid-mesh deformation with instance-owned buffers, validated channel addressing, sparse offset expansion, curve sampling, setup/reset behavior and attachment-switch tests. It would be a native format/runtime feature with its own declared document compatibility, rather than a conversion-only patch.
+**Deform timelines convert to native mesh shapes.** Every deform key with offsets becomes a named shape of its mesh (`MeshAttachmentDefinition.shapes`), and a `'<slot>/shape:<name>'` weight track rises from the previous key, reaches 1 at its own time and falls to the next key with the source curves, so adjacent weights sum to 1 and the sampled geometry equals the interpolated offsets. Shape weights live on the slot instance, so compiled attachments stay shared and unmodified; the mesh is recomputed from setup geometry plus weighted offsets on each pose, blends through layers and cross-fades like any numeric channel, and returns to setup when no animation weights it. Linked meshes that inherit timelines receive the same shapes.
 
-Weighted deformation additionally addresses offsets for individual influences. The current native document stores one shared setup position per vertex, then reconstructs each influence's bind offset. Faithful weighted deformation needs a representation that preserves the source influence offsets and their animated deltas, including linked-mesh identity and inheritance behavior. Averaging those deltas into one point cannot preserve arbitrary subsequent bone transforms. This belongs with the separately versioned per-influence mesh work; current warnings must remain until that contract and its playback tests exist.
+Spine stores a weighted deform offset per influence, in that bone's frame; the native format stores one setup-space offset per vertex and derives each influence's offset from it. When the influences of a vertex move it identically at the setup pose, the conversion is exact. Otherwise the converter uses their weight-blended average and warns with the largest disagreement in pixels; such a vertex deviates from the source when its influences later move differently. Sequence timelines are still dropped with a warning.
 
 **Clipping requires an ordered slot range.** The native attachment union contains regions, meshes and gameplay bounding boxes; it has no clipping attachment or end-slot contract. Core already provides geometric clipping through `RenderNode.clipShape` with `Geometry` on both backends, so a follow-up can reuse that renderer capability. It still needs a native clip polygon, concave triangulation, bone evaluation and a draw-order boundary for exactly the affected slots, including attachment changes, animated draw order and sockets. Applying a mask to the entire skeleton or importing the polygon as a bounding box does not implement that range. A rigid clipping follow-up can target the pinned `portal` case first, with explicit exclusions for weighted/deformed clip polygons and fresh WebGL2/WebGPU captures. The present converter continues to drop clipping with diagnostics.
