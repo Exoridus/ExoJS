@@ -1,6 +1,6 @@
 /**
  * The Core tarball alone carries every runtime module: installed with nothing
- * else, it resolves all seven subpaths and the debug entry at runtime and under
+ * else, it resolves all eight subpaths and the debug entry at runtime and under
  * both TypeScript module resolutions, ships every file its `exports` map names,
  * and its module declarations need no source checkout to resolve.
  */
@@ -11,11 +11,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { findModuleSpecifiers } from '../../scripts/lib/module-specifiers';
 import { CORE_CONSUMER_TS, runNodeCheck, subpathConsumerSource, typecheckConsumer } from '../../scripts/release/external-consumers';
-import { RUNTIME_MODULES } from '../../scripts/release/lockstep-packages';
+import { RETIRED_RUNTIME_MODULES, RUNTIME_MODULES } from '../../scripts/release/lockstep-packages';
 import { type InstalledConsumer, installHybridConsumer, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
-const RUNTIME_SUBPATHS = ['tilemap', 'particles', 'audio-fx', 'physics', 'tilemap-physics', 'lighting', 'pathfinding'] as const;
-const RETIRED_PACKAGES = RUNTIME_SUBPATHS.map(subpath => `@codexo/exojs-${subpath}`);
+const RUNTIME_SUBPATHS = ['tilemap', 'particles', 'audio-fx', 'physics', 'tilemap-physics', 'lighting', 'pathfinding', 'skeleton'] as const;
+const RETIRED_PACKAGES = RETIRED_RUNTIME_MODULES.map(module => module.legacyName);
 
 const listFiles = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap(entry =>
@@ -78,7 +78,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
 
   afterAll(() => consumer?.dispose());
 
-  it('lists exactly the seven runtime modules in the release matrix', () => {
+  it('lists exactly the eight runtime modules in the release matrix', () => {
     expect(RUNTIME_MODULES.map(module => module.subpath)).toEqual([...RUNTIME_SUBPATHS]);
   });
 

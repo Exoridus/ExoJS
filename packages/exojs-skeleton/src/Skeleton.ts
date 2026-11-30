@@ -407,7 +407,11 @@ export class Skeleton extends Container implements AnimationTarget {
     return out;
   }
 
-  /** @internal */
+  /**
+   * The skeleton's animation channels: `'<bone>/x|y|rotation|scaleX|scaleY'`,
+   * `'<slot>/attachment|red|green|blue|alpha|order'` and `'<constraint>/mix'`.
+   * Other paths fall back to the node's own properties.
+   */
   public resolveAnimationChannel(path: string): AnimationChannel | undefined {
     const separator = path.indexOf('/');
 
@@ -449,7 +453,7 @@ export class Skeleton extends Container implements AnimationTarget {
     return undefined;
   }
 
-  /** @internal */
+  /** Finishes the pose an {@link AnimationController} just wrote, so its events observe the final result. */
   public animationApplied(): void {
     this.updatePose();
     this._posedByAnimation = true;
