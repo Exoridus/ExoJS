@@ -3903,12 +3903,6 @@ export class WebGpuBackend implements RenderBackend {
    */
   private _evictTexture(texture: Texture | RenderTexture): void {
     const state = this._textureStates.get(texture);
-    const destroyHandler = this._textureDestroyHandlers.get(texture);
-
-    if (destroyHandler) {
-      texture.removeDestroyListener(destroyHandler);
-      this._textureDestroyHandlers.delete(texture);
-    }
 
     if (texture instanceof Texture) {
       const releaseHandler = this._textureReleaseHandlers.get(texture);
@@ -3932,6 +3926,15 @@ export class WebGpuBackend implements RenderBackend {
 
       this._freeTextureStorage(state);
       this._textureStates.delete(texture);
+    }
+
+    // Keep destruction cleanup available if flushing a pending pass throws
+    // before the resident GPU state can be released.
+    const destroyHandler = this._textureDestroyHandlers.get(texture);
+
+    if (destroyHandler) {
+      texture.removeDestroyListener(destroyHandler);
+      this._textureDestroyHandlers.delete(texture);
     }
   }
 
