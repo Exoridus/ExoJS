@@ -231,6 +231,7 @@ export class Skeleton extends Container implements AnimationTarget {
       world,
       parentOf: bone => data.bones[bone]!.parent,
       inheritedBasis: (bone, out) => inheritedBasis(world, data.bones[bone]!.parent * 6, data.bones[bone]!.inherit, out, 0),
+      inheritOf: bone => data.bones[bone]!.inherit,
       updateBone: bone => this._updateBone(bone),
       updateFrom: bone => this.updateWorldTransforms(bone),
     };

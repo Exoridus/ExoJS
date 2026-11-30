@@ -6,22 +6,21 @@ export const skeletonFormatVersion = 1;
 /**
  * How much of its parent's transform a bone inherits. The bone's origin
  * always follows the full parent transform; the modes differ in what its
- * rotation and scale receive:
+ * rotation and scale receive.
  *
- * - `'all'` (default) composes the full parent transform.
- * - `'translation'` keeps its own rotation and scale relative to the
- *   skeleton - for a stabilized head, a turret, or a part that must stay upright.
- * - `'noRotationOrReflection'` receives the parent's stretch along the
- *   parent's +x axis and perpendicular to it, applied in the parent's current
- *   orientation, but not its rotation, shear or reflection - a foot tip that
- *   stays level while the leg scales.
- * - `'noScale'` turns with the direction the parent maps the bone's local +x
- *   axis to and mirrors with a reflecting parent, but receives no parent scale
- *   or shear. A parent that maps that axis to zero collapses the bone.
- * - `'noScaleOrReflection'` is `'noScale'` without the mirroring.
+ * `'all'` (default) composes the full parent transform. `'translation'`
+ * keeps the bone's own rotation and scale relative to the skeleton, for a
+ * stabilized head, a turret, or a part that must stay upright.
  *
- * A parent without rotation, shear or reflection passes the same basis in
- * every mode except `'translation'` and the `noScale` modes, which drop its scale.
+ * `'noRotationOrReflection'` receives the parent's stretch along the
+ * parent's +x axis and perpendicular to it, applied in the parent's current
+ * orientation, but not its rotation, shear or reflection: a foot tip that
+ * stays level while the leg scales.
+ *
+ * `'noScale'` turns with the direction the parent maps the bone's local +x
+ * axis to and mirrors with a reflecting parent, but receives no parent scale
+ * or shear; a parent that maps that axis to zero collapses the bone.
+ * `'noScaleOrReflection'` is `'noScale'` without the mirroring.
  */
 export type BoneInherit = 'all' | 'translation' | 'noRotationOrReflection' | 'noScale' | 'noScaleOrReflection';
 
