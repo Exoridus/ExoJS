@@ -265,33 +265,22 @@ export class Rectangle extends ShapeRevision implements ShapeLike, ReadonlyRecta
    * into `result`. Defaults to mutating `this` in place. Returns `result`.
    */
   public transform(matrix: Matrix, result: Rectangle = this): Rectangle {
-    const point = tempPoint.set(this.left, this.top).transform(matrix);
-
-    let minX = point.x;
-    let maxX = point.x;
-    let minY = point.y;
-    let maxY = point.y;
-
-    point.set(this.left, this.bottom).transform(matrix);
-
-    minX = Math.min(minX, point.x);
-    minY = Math.min(minY, point.y);
-    maxX = Math.max(maxX, point.x);
-    maxY = Math.max(maxY, point.y);
-
-    point.set(this.right, this.top).transform(matrix);
-
-    minX = Math.min(minX, point.x);
-    minY = Math.min(minY, point.y);
-    maxX = Math.max(maxX, point.x);
-    maxY = Math.max(maxY, point.y);
-
-    point.set(this.right, this.bottom).transform(matrix);
-
-    minX = Math.min(minX, point.x);
-    minY = Math.min(minY, point.y);
-    maxX = Math.max(maxX, point.x);
-    maxY = Math.max(maxY, point.y);
+    const left = this.left;
+    const top = this.top;
+    const right = this.right;
+    const bottom = this.bottom;
+    const x1 = left * matrix.a + top * matrix.b + matrix.x;
+    const y1 = left * matrix.c + top * matrix.d + matrix.y;
+    const x2 = left * matrix.a + bottom * matrix.b + matrix.x;
+    const y2 = left * matrix.c + bottom * matrix.d + matrix.y;
+    const x3 = right * matrix.a + top * matrix.b + matrix.x;
+    const y3 = right * matrix.c + top * matrix.d + matrix.y;
+    const x4 = right * matrix.a + bottom * matrix.b + matrix.x;
+    const y4 = right * matrix.c + bottom * matrix.d + matrix.y;
+    const minX = Math.min(x1, x2, x3, x4);
+    const minY = Math.min(y1, y2, y3, y4);
+    const maxX = Math.max(x1, x2, x3, x4);
+    const maxY = Math.max(y1, y2, y3, y4);
 
     return result.set(minX, minY, maxX - minX, maxY - minY);
   }
