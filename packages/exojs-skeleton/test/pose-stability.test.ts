@@ -69,7 +69,13 @@ describe('evaluated bone poses', () => {
     ],
   });
 
-  test.each([['ik', true], ['chain', true], ['chain', false]] as const)('partial %s with fixedRoot=%s does not accumulate', (type, fixedRoot) => {
+  const constraintCases = [
+    ['ik', true],
+    ['chain', true],
+    ['chain', false],
+  ] as const;
+
+  test.each(constraintCases)('partial %s with fixedRoot=%s does not accumulate', (type, fixedRoot) => {
     const skeleton = new Skeleton(new SkeletonData(rig(type, fixedRoot, 0.5)));
     const initial = skeleton.bones.map(bone => [bone.x, bone.y, bone.rotation]);
 
