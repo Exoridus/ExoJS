@@ -1,0 +1,76 @@
+{
+  "title": "AnimationPhase",
+  "description": "When an AnimationTickable runs within the animation pass. Every `Evaluate` participant (controllers, frame-animated sprites) on a clock runs before any `Finalize` participant, which derives state from finished poses - world transforms, attached nodes, constraints.",
+  "symbol": "AnimationPhase",
+  "kind": "enum",
+  "subsystem": "animation",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 2,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "When an AnimationTickable runs within the animation pass. Every `Evaluate` participant (controllers, frame-animated sprites) on a clock runs before any `Finalize` participant, which derives state from finished poses - world transforms, attached nodes, constraints."
+      ],
+      "importLine": "import { AnimationPhase } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "members",
+      "title": "Members",
+      "members": [
+        {
+          "name": "Evaluate",
+          "signature": "Evaluate",
+          "signatureTokens": [
+            {
+              "text": "Evaluate",
+              "kind": "name"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "Finalize",
+          "signature": "Finalize",
+          "signatureTokens": [
+            {
+              "text": "Finalize",
+              "kind": "name"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/animation/AnimationSystem.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationSystem.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/animation/AnimationSystem.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationSystem.ts"
+}

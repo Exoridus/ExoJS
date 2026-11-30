@@ -193,6 +193,7 @@ import { LdtkMap, ldtkExtension } from '@codexo/exojs-ldtk';
 import { TileColliderStreamer } from '@codexo/exojs/tilemap-physics';
 import { Lighting, LitMaterial, PointLight } from '@codexo/exojs/lighting';
 import { GridSpace, Pathfinder, WaypointGraph } from '@codexo/exojs/pathfinding';
+import { Skeleton, SkeletonData, skeletonExtension } from '@codexo/exojs/skeleton';
 
 export class DemoScene extends Scene {}
 
@@ -236,6 +237,9 @@ export function bootstrap(): { app: Application; system: typeof ParticleSystem; 
     void GridSpace;
     void Pathfinder;
     void WaypointGraph;
+    void Skeleton;
+    void SkeletonData;
+    void skeletonExtension;
     return { app, system: ParticleSystem, tiles: TileMap, map: TiledMap };
 }
 `;
@@ -272,6 +276,7 @@ import * as ldtk from '@codexo/exojs-ldtk';
 import * as tilemapPhysics from '@codexo/exojs/tilemap-physics';
 import * as lighting from '@codexo/exojs/lighting';
 import * as pathfinding from '@codexo/exojs/pathfinding';
+import * as skeleton from '@codexo/exojs/skeleton';
 
 const checks = [
   ['@codexo/exojs Application', typeof exo.Application === 'function'],
@@ -302,6 +307,9 @@ const checks = [
   ['@codexo/exojs/pathfinding Pathfinder', typeof pathfinding.Pathfinder === 'function'],
   ['@codexo/exojs/pathfinding GridSpace', typeof pathfinding.GridSpace === 'function'],
   ['@codexo/exojs/pathfinding WaypointGraph', typeof pathfinding.WaypointGraph === 'function'],
+  ['@codexo/exojs/skeleton Skeleton', typeof skeleton.Skeleton === 'function'],
+  ['@codexo/exojs/skeleton SkeletonData', typeof skeleton.SkeletonData === 'function'],
+  ['@codexo/exojs/skeleton skeletonExtension', skeleton.skeletonExtension != null],
 ];
 const failed = checks.filter(([, ok]) => !ok).map(([name]) => name);
 if (failed.length > 0) {

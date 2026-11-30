@@ -1,0 +1,125 @@
+{
+  "title": "AnimationPlayOptions",
+  "description": "Options for AnimationController.play.",
+  "symbol": "AnimationPlayOptions",
+  "kind": "interface",
+  "subsystem": "animation",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 3,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 3,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Options for AnimationController.play."
+      ],
+      "importLine": "import { AnimationPlayOptions } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "fade",
+          "signature": "fade?: number",
+          "signatureTokens": [
+            {
+              "text": "fade",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Cross-fade seconds; defaults to the state's fade, then the controller's."
+        },
+        {
+          "name": "force",
+          "signature": "force?: boolean",
+          "signatureTokens": [
+            {
+              "text": "force",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Ignore priorities."
+        },
+        {
+          "name": "restart",
+          "signature": "restart?: boolean",
+          "signatureTokens": [
+            {
+              "text": "restart",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Restart the state when it is already playing. Default false: the running playback is returned."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/animation/AnimationController.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationController.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/animation/AnimationController.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationController.ts"
+}

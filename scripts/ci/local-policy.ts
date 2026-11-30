@@ -178,6 +178,7 @@ export const CI_TOOLING_FILES: ReadonlySet<string> = new Set([
   ...['process-tree', 'run-command', 'validation-lock'].map(name => `scripts/lib/${name}.ts`),
   'scripts/lib/stop-process-tree.ps1',
   'scripts/lanes.ts',
+  'scripts/qualification/animation-gallery.ts',
 ]);
 
 export const isCiTooling = (file: string): boolean =>
