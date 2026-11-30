@@ -13,7 +13,7 @@ import { findModuleSpecifiers } from '../../scripts/lib/module-specifiers';
 import { CORE_CONSUMER_TS, runNodeCheck, subpathConsumerSource, typecheckConsumer } from '../../scripts/release/external-consumers';
 import { RETIRED_RUNTIME_MODULES, RUNTIME_MODULES } from '../../scripts/release/lockstep-packages';
 import { workspaceSkeletonSource } from '../../site/scripts/workspace-skeleton-fixture';
-import { type InstalledConsumer, installHybridConsumer, runsAgainstBuild } from '../support/hybrid-runtime-package';
+import { type InstalledConsumer, installHybridConsumer, repoRoot, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
 const RUNTIME_SUBPATHS = ['tilemap', 'particles', 'audio-fx', 'physics', 'tilemap-physics', 'lighting', 'pathfinding', 'skeleton'] as const;
 const ENTRY_SUBPATHS = [...RUNTIME_SUBPATHS, 'skeleton/spine'] as const;
@@ -177,6 +177,55 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
     },
     180_000,
   );
+
+  it.each(['bundler', 'nodenext'] as const)(
+    'type-checks scoped subscriptions in a strict %s packed consumer',
+    resolution => {
+      const source = readFileSync(resolve(repoRoot, 'test/type-tests/scoped-subscriptions.type-test.ts'), 'utf8');
+      const check = typecheckConsumer(consumer.dir, 'scoped subscriptions', `scoped-subscriptions-${resolution}`, source, resolution);
+
+      expect(check.detail ?? 'ok').toBe('ok');
+      expect(check.ok).toBe(true);
+    },
+    120_000,
+  );
+
+  it('runs scoped subscriptions from the installed Core tarball', () => {
+    const check = runNodeCheck(
+      consumer.dir,
+      'scoped subscriptions',
+      'scoped-subscriptions.mjs',
+      `import assert from 'node:assert/strict';
+import { DestroyScope, Observable, Signal } from '@codexo/exojs';
+
+const scope = new DestroyScope();
+const signal = new Signal();
+const value = new Observable(0);
+const notifications = [];
+
+scope.track(signal.subscribe(number => notifications.push('signal:' + number)));
+scope.track(signal.subscribe(number => notifications.push('once:' + number), { once: true }));
+scope.track({ destroy: value.subscribe(number => notifications.push('value:' + number)) });
+
+signal.dispatch(1);
+value.value = 1;
+signal.dispatch(2);
+scope.destroy();
+scope.destroy();
+signal.dispatch(3);
+value.value = 2;
+
+assert.deepEqual(notifications, ['signal:1', 'once:1', 'value:1', 'signal:2']);
+assert.equal(signal.count, 0);
+assert.equal(scope.size, 0);
+console.log('SCOPED_SUBSCRIPTIONS_OK');
+`,
+      'SCOPED_SUBSCRIPTIONS_OK',
+    );
+
+    expect(check.detail ?? 'ok').toBe('ok');
+    expect(check.ok).toBe(true);
+  });
 
   it('creates no DOM access, timer, audio context, worker or global on import', () => {
     const check = runNodeCheck(consumer.dir, 'side effects', 'side-effects.mjs', SIDE_EFFECT_PROBE, 'NO_SIDE_EFFECTS');
