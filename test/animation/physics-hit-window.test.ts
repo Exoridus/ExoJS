@@ -267,6 +267,40 @@ describe('fixed-clock skeleton hit windows', () => {
     }
   });
 
+  test('drops excess hitch backlog without replaying animation or contacts in later frames', async () => {
+    const run = await createHitWindow();
+
+    try {
+      // Fifteen whole steps plus a partial step exceed the application's six-step catch-up cap.
+      expect(run.frame(0.255)).toBe(6);
+      expect(run.poses).toBe(6);
+      expect(run.samples).toHaveLength(6);
+      expect(run.events.map(event => [event.name, event.tick])).toEqual([
+        ['open', 2],
+        ['close', 3],
+      ]);
+      expect(run.contacts.map(contact => [contact.kind, contact.tick])).toEqual([
+        ['enter', 2],
+        ['exit', 3],
+      ]);
+      const trace = [...run.trace];
+
+      expect(run.frame(0.005)).toBe(0);
+      expect(run.trace).toEqual(trace);
+      expect(run.poses).toBe(6);
+      expect(run.frame(step)).toBe(1);
+      expect(run.poses).toBe(7);
+      expect(run.samples).toHaveLength(7);
+      expect(run.samples[6]!.body).toEqual(run.samples[5]!.body);
+      expect(run.samples[6]!.open).toBe(false);
+      expect(run.events).toHaveLength(2);
+      expect(run.contacts).toHaveLength(2);
+      expect(run.errors).toEqual([]);
+    } finally {
+      await run.dispose();
+    }
+  });
+
   test('keeps an open hit window and its contacts frozen during scene pause, then closes on the next simulation step', async () => {
     const run = await createHitWindow();
 
