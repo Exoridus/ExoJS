@@ -1,0 +1,87 @@
+{
+  "title": "SlotBlend",
+  "description": "Slot blend modes; each maps to the BlendModes of the same meaning.",
+  "symbol": "SlotBlend",
+  "kind": "type",
+  "subsystem": "skeleton",
+  "importPath": "@codexo/exojs/skeleton",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Slot blend modes; each maps to the BlendModes of the same meaning."
+      ],
+      "importLine": "import { SlotBlend } from '@codexo/exojs/skeleton'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "SlotBlend",
+          "signature": "\"additive\" | \"multiply\" | \"normal\" | \"screen\"",
+          "signatureTokens": [
+            {
+              "text": "\"additive\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"multiply\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"normal\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"screen\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-skeleton/src/SkeletonDefinition.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-skeleton/src/SkeletonDefinition.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-skeleton/src/SkeletonDefinition.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-skeleton/src/SkeletonDefinition.ts"
+}

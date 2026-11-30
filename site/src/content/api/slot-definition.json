@@ -6,11 +6,11 @@
   "subsystem": "skeleton",
   "importPath": "@codexo/exojs/skeleton",
   "tier": "stable",
-  "memberCount": 5,
+  "memberCount": 6,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 5,
+    "properties": 6,
     "events": 0
   },
   "sections": [
@@ -85,6 +85,31 @@
           "params": [],
           "returnType": null,
           "description": "Attachment shown in the setup pose; omitted or null shows nothing."
+        },
+        {
+          "name": "blend",
+          "signature": "blend?: SlotBlend",
+          "signatureTokens": [
+            {
+              "text": "blend",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SlotBlend",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "How the slot's attachments composite over what is drawn before them. Default 'normal'."
         },
         {
           "name": "bone",
