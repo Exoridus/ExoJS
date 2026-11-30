@@ -3041,6 +3041,18 @@ const fileTabChecks = async (browser: Browser, origin: string, base: string): Pr
 
     try {
       diagnostics = watchPage(page);
+      // Entry and helper edits execute only on Run in this manual-execution scenario.
+      const previewOptions = page.locator('summary[aria-label="Preview options"]');
+      await previewOptions.click();
+      const autoRun = page.getByRole('checkbox', { name: 'Auto-run', exact: true });
+      await autoRun.uncheck();
+      await waitFor(
+        () => autoRun.isChecked(),
+        checked => !checked,
+        'Auto-run disabled for manual file-tab checks',
+      );
+      await previewOptions.click();
+      diagnostics.mark('auto-run-disabled');
       await page.waitForFunction("window.monaco?.editor.getEditors()[0]?.getValue().includes('await startExample')");
       await diagnostics.observeEditor();
       const tabs = page.getByRole('tablist', { name: 'Project files' });
@@ -3101,11 +3113,15 @@ const fileTabChecks = async (browser: Browser, origin: string, base: string): Pr
       await editorAction(page, 'View compiled JavaScript');
       await page.waitForFunction("window.monaco.editor.getEditors()[0].getModel().uri.query === 'compiled-output'");
       diagnostics.mark('compiled-selected');
+      assert(
+        await page.evaluate("document.querySelector('iframe')?.contentWindow?.__fileTabRun === 'entry'"),
+        'Viewing compiled output preserves the last explicitly run preview',
+      );
       const runButton = page.getByRole('button', { name: 'Run', exact: true });
       await waitFor(
         () => runButton.isEnabled(),
         enabled => enabled,
-        'Run after the pending automatic compilation',
+        'Run on compiled output in manual mode',
       );
       assert(await runButton.isEnabled(), 'Run stays available on compiled output');
       await runButton.click();
