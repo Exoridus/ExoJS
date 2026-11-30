@@ -1,0 +1,142 @@
+import type { AnimationClipDefinition } from '@codexo/exojs';
+
+/** Current version of the {@link SkeletonDefinition} format. */
+export const skeletonFormatVersion = 1;
+
+/**
+ * How much of its parent's transform a bone inherits. `'all'` (default)
+ * composes the full parent transform; `'translation'` follows the parent's
+ * position only and keeps its own rotation and scale relative to the
+ * skeleton - for a stabilized head, a turret, or a part that must stay upright.
+ */
+export type BoneInherit = 'all' | 'translation';
+
+/** One bone of a rig. Positions are in pixels, rotations in degrees, relative to the parent. */
+export interface BoneDefinition {
+  readonly name: string;
+  readonly parent?: string;
+  readonly x?: number;
+  readonly y?: number;
+  readonly rotation?: number;
+  readonly scaleX?: number;
+  readonly scaleY?: number;
+  /** Length along the bone's local +x axis; the reach used by IK for a chain's last bone. */
+  readonly length?: number;
+  readonly inherit?: BoneInherit;
+}
+
+/** A draw-order entry that shows one attachment at a time, carried by a bone. Slots draw in declaration order. */
+export interface SlotDefinition {
+  readonly name: string;
+  readonly bone: string;
+  /** Attachment shown in the setup pose; omitted or `null` shows nothing. */
+  readonly attachment?: string | null;
+  /** RGB tint, `0xRRGGBB`. Default white. */
+  readonly color?: number;
+  /** 0..1, default 1. */
+  readonly alpha?: number;
+}
+
+/** A rigid textured quad positioned relative to its slot's bone. */
+export interface RegionAttachmentDefinition {
+  readonly type?: 'region';
+  /** Texture region name; defaults to the attachment's own name. */
+  readonly region?: string;
+  readonly x?: number;
+  readonly y?: number;
+  readonly rotation?: number;
+  readonly scaleX?: number;
+  readonly scaleY?: number;
+  /** Displayed size; defaults to the region's size. */
+  readonly width?: number;
+  readonly height?: number;
+  /** Point of the image placed at `x`/`y`, as a fraction of its size. Default 0.5 (center). */
+  readonly pivotX?: number;
+  readonly pivotY?: number;
+}
+
+/**
+ * A textured triangle mesh. Without `weights`, `vertices` are in the slot
+ * bone's space and the mesh moves rigidly with it. With `weights`, `vertices`
+ * are in skeleton space in the setup pose and every vertex blends the
+ * transforms of the bones that influence it.
+ */
+export interface MeshAttachmentDefinition {
+  readonly type: 'mesh';
+  readonly region?: string;
+  /** Flat `x, y` pairs. */
+  readonly vertices: readonly number[];
+  /** Flat `u, v` pairs in 0..1 of the region, one pair per vertex. */
+  readonly uvs: readonly number[];
+  /** Vertex indices, three per triangle. */
+  readonly triangles: readonly number[];
+  /** Per vertex: the influencing bones and their weights. Weights are normalized per vertex. */
+  readonly weights?: ReadonlyArray<ReadonlyArray<readonly [bone: string, weight: number]>>;
+}
+
+/** An invisible polygon in its slot bone's space - a hit area, hurt box or trigger outline. */
+export interface BoxAttachmentDefinition {
+  readonly type: 'box';
+  /** Flat `x, y` pairs, at least three points. */
+  readonly vertices: readonly number[];
+}
+
+export type AttachmentDefinition = RegionAttachmentDefinition | MeshAttachmentDefinition | BoxAttachmentDefinition;
+
+/** Attachments by slot name, then attachment name. */
+export type SkinDefinition = Readonly<Record<string, Readonly<Record<string, AttachmentDefinition>>>>;
+
+/** Rotates one or two bones so the end of the chain reaches a target bone. */
+export interface IkConstraintDefinition {
+  readonly type: 'ik';
+  readonly name: string;
+  /** `[bone]` aims one bone; `[upper, lower]` solves a two-bone limb. `lower` must be a child of `upper`. */
+  readonly bones: readonly [string] | readonly [string, string];
+  readonly target: string;
+  /** Which way a two-bone limb bends: 1 (default) or -1. */
+  readonly bend?: 1 | -1;
+  /** 0..1 blend between the animated pose and the solution. Default 1. */
+  readonly mix?: number;
+}
+
+/**
+ * Solves a longer chain (tentacles, tails, segmented bodies) with FABRIK so
+ * its tip reaches a target bone. Each bone must be the child of the previous one.
+ */
+export interface ChainConstraintDefinition {
+  readonly type: 'chain';
+  readonly name: string;
+  readonly bones: readonly string[];
+  readonly target: string;
+  /** Keep the first bone where the pose puts it (default), or let the chain trail behind its tip. */
+  readonly fixedRoot?: boolean;
+  /** Solver passes per update. Default 8. */
+  readonly iterations?: number;
+  readonly mix?: number;
+}
+
+export type ConstraintDefinition = IkConstraintDefinition | ChainConstraintDefinition;
+
+/**
+ * The engine-native, JSON-serializable rig format: bones, slots, skins,
+ * constraints and animations. Author it in code, load it with the skeleton
+ * asset type, or produce it with an importer.
+ *
+ * Animation tracks address the skeleton's channels: `'<bone>/x'`, `'/y'`,
+ * `'/rotation'`, `'/scaleX'`, `'/scaleY'`; `'<slot>/attachment'`, `'/red'`,
+ * `'/green'`, `'/blue'` (0..255), `'/alpha'` (0..1), `'/order'` (draw order,
+ * stepped); `'<constraint>/mix'`.
+ */
+export interface SkeletonDefinition {
+  readonly format?: 'exojs-skeleton';
+  readonly version?: typeof skeletonFormatVersion;
+  readonly name?: string;
+  readonly bones: readonly BoneDefinition[];
+  readonly slots?: readonly SlotDefinition[];
+  /** `default` holds the attachments every skin falls back to. */
+  readonly skins?: Readonly<Record<string, SkinDefinition>>;
+  readonly constraints?: readonly ConstraintDefinition[];
+  readonly animations?: Readonly<Record<string, AnimationClipDefinition>>;
+  /** Image per region name, resolved against the definition's own location when loaded as an asset. */
+  readonly images?: Readonly<Record<string, string>>;
+}

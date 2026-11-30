@@ -49,6 +49,8 @@ const packageAliases = new Map([
   ['@codexo/exojs/tilemap-physics', 'packages/exojs-tilemap-physics/src/index.ts'],
   ['@codexo/exojs/lighting', 'packages/exojs-lighting/src/index.ts'],
   ['@codexo/exojs/pathfinding', 'packages/exojs-pathfinding/src/index.ts'],
+  ['@codexo/exojs/skeleton', 'packages/exojs-skeleton/src/index.ts'],
+  ['@codexo/exojs/skeleton/spine', 'packages/exojs-skeleton/src/spine.ts'],
 ]);
 
 const SHADER_EXTENSIONS = ['.vert', '.frag', '.wgsl'];

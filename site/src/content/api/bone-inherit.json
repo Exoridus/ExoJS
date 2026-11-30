@@ -1,0 +1,71 @@
+{
+  "title": "BoneInherit",
+  "description": "How much of its parent's transform a bone inherits. `'all'` (default) composes the full parent transform; `'translation'` follows the parent's position only and keeps its own rotation and scale relative to the skeleton - for a stabilized head, a turret, or a part that must stay upright.",
+  "symbol": "BoneInherit",
+  "kind": "type",
+  "subsystem": "skeleton",
+  "importPath": "@codexo/exojs/skeleton",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "How much of its parent's transform a bone inherits. `'all'` (default) composes the full parent transform; `'translation'` follows the parent's position only and keeps its own rotation and scale relative to the skeleton - for a stabilized head, a turret, or a part that must stay upright."
+      ],
+      "importLine": "import { BoneInherit } from '@codexo/exojs/skeleton'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "BoneInherit",
+          "signature": "\"all\" | \"translation\"",
+          "signatureTokens": [
+            {
+              "text": "\"all\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"translation\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-skeleton/src/SkeletonDefinition.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-skeleton/src/SkeletonDefinition.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-skeleton/src/SkeletonDefinition.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-skeleton/src/SkeletonDefinition.ts"
+}

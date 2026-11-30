@@ -110,6 +110,16 @@
       "import": "./dist/esm/pathfinding/index.js",
       "default": "./dist/esm/pathfinding/index.js"
     },
+    "./skeleton": {
+      "types": "./dist/esm/skeleton/index.d.ts",
+      "import": "./dist/esm/skeleton/index.js",
+      "default": "./dist/esm/skeleton/index.js"
+    },
+    "./skeleton/spine": {
+      "types": "./dist/esm/skeleton/spine.d.ts",
+      "import": "./dist/esm/skeleton/spine.js",
+      "default": "./dist/esm/skeleton/spine.js"
+    },
     "./package.json": "./package.json"
   },
   "imports": {
@@ -279,6 +289,26 @@
       "path": "dist/exo.esm.js",
       "limit": "700 KB",
       "gzip": true
+    },
+    {
+      "name": "@codexo/exojs/skeleton",
+      "path": "dist/esm/skeleton/index.js",
+      "limit": "10.25 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/skeleton/spine",
+      "path": "dist/esm/skeleton/spine.js",
+      "limit": "5 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js"
+      ]
     },
     {
       "name": "@codexo/exojs/lighting",

@@ -536,6 +536,50 @@
       "level": "intermediate"
     },
     {
+      "slug": "action-character",
+      "path": "tweens-animation/action-character.js",
+      "language": "typescript",
+      "title": "Animation Controller Character",
+      "description": "One AnimationController graph drives a cutout skeleton and a frame-animated sprite: run, jump, land, dash, combo attacks, stagger and death, with hits landing on the clip's marker. A/D move, Space jump, J attack, K dash, Tab swaps the look.",
+      "backend": "core",
+      "tags": ["animation", "skeleton", "physics"],
+      "capabilities": ["keyboard"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "mech-titan",
+      "path": "tweens-animation/mech-titan.js",
+      "language": "typescript",
+      "title": "Cutout Mech Titan",
+      "description": "A native skeleton boss: a claw slam on a masked layer, a cursor-aimed IK cannon with additive recoil, and lights, sparks, smoke and hit boxes on bone sockets. Click parts to crack the head, tear off arms and bring it down.",
+      "backend": "core",
+      "tags": ["animation", "skeleton", "lighting", "particles"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
+    },
+    {
+      "slug": "mech-serpent",
+      "path": "tweens-animation/mech-serpent.js",
+      "language": "typescript",
+      "title": "Procedural Mech Serpent",
+      "description": "A 28-segment body trails its head through a free-root FABRIK chain while generated clips flap its fins and snap its jaw. Move the cursor to steer; click segments to blow them off while the rest keeps swimming.",
+      "backend": "core",
+      "tags": ["animation", "skeleton", "ik"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
+    },
+    {
+      "slug": "weighted-deformation",
+      "path": "tweens-animation/weighted-deformation.js",
+      "language": "typescript",
+      "title": "Weighted vs Rigid Skinning",
+      "description": "One rig, one clip, two skins: rigid cutout slices open seams at every joint while a weighted mesh bends as one surface. W toggles the wireframe, 1/2/3 change the amplitude.",
+      "backend": "core",
+      "tags": ["animation", "skeleton", "mesh"],
+      "capabilities": ["keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "screen-shake-on-explosion",
       "path": "showcase/screen-shake-on-explosion.js",
       "language": "typescript",

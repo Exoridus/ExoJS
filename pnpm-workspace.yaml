@@ -15,6 +15,7 @@ packages:
   - packages/exojs-lighting
   - packages/exojs-pathfinding
   - packages/exojs-cli
+  - packages/exojs-skeleton
   - packages/create-exo-app
   - packages/eslint-plugin-exojs
   - packages/exojs-demo-assets
