@@ -301,7 +301,12 @@ export class Skeleton extends Container implements AnimationTarget {
       inheritedBasis: (bone, out) => inheritedBasis(world, data.bones[bone]!.parent * 6, data.bones[bone]!.inherit, out, 0),
       inheritOf: bone => data.bones[bone]!.inherit,
       updateBone: bone => this._updateBone(bone),
-      updateFrom: bone => this.updateWorldTransforms(bone),
+      updateFrom: bone => {
+        // An explicit request recomposes everything from `bone` on, as constraints rely on.
+        for (let b = bone; b < this.bones.length; b++) {
+          this._updateBone(b);
+        }
+      },
     };
 
     (this as Skeleton).addComponent(new SkeletonUpdater());

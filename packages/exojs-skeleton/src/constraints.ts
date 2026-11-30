@@ -10,7 +10,11 @@ import type { BoneInherit } from './SkeletonDefinition';
 export interface ConstraintPose {
   /** Local `x, y, rotation, scaleX, scaleY` per bone. */
   readonly local: Float64Array;
-  /** Skeleton-space transforms, six numbers per bone. */
+  /**
+   * Skeleton-space transforms, six numbers per bone. Read only: change a bone
+   * through `local` and {@link updateBone} or {@link updateFrom}; a direct
+   * write is not tracked and can outlive the constraint.
+   */
   readonly world: Float64Array;
   parentOf(bone: number): number;
   /**
