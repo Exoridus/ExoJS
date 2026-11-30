@@ -6,10 +6,10 @@
   "subsystem": "skeleton",
   "importPath": "@codexo/exojs/skeleton",
   "tier": "stable",
-  "memberCount": 14,
+  "memberCount": 16,
   "counts": {
     "constructors": 0,
-    "methods": 2,
+    "methods": 4,
     "properties": 12,
     "events": 0
   },
@@ -84,6 +84,74 @@
           "description": "Show the attachment called name in the skeleton's current skin (falling back to the default skin), or nothing for null."
         },
         {
+          "name": "setShapeWeight",
+          "signature": "setShapeWeight(name: string, weight: number): this",
+          "signatureTokens": [
+            {
+              "text": "setShapeWeight",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "name",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "weight",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "weight",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": ""
+        },
+        {
           "name": "setToSetupPose",
           "signature": "setToSetupPose(): this",
           "signatureTokens": [
@@ -110,7 +178,54 @@
           ],
           "params": [],
           "returnType": "this",
-          "description": "Restore attachment, color and order to the rig's setup values."
+          "description": "Restore attachment, color, order and shape weights to the rig's setup values."
+        },
+        {
+          "name": "shapeWeight",
+          "signature": "shapeWeight(name: string): number",
+          "signatureTokens": [
+            {
+              "text": "shapeWeight",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "name",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "description": "Weight of a mesh shape (see MeshAttachmentDefinition.shapes), the value of the '<slot>/shape:<name>' channel. An animation that owns the channel overwrites a weight set outside Skeleton.onPose on its next pose."
         }
       ],
       "paragraphs": [],

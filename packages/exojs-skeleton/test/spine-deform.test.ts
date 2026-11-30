@@ -30,7 +30,7 @@ describe('Spine deform timelines', () => {
   ])('become cross-fading mesh shapes (%s layout)', (_, animation) => {
     const { definition, warnings } = convertSpineSkeleton(rig(animation));
     const mesh = definition.skins!.default!.flag!.flag as { shapes: Record<string, number[]> };
-    const tracks = definition.animations!.wave!.tracks;
+    const tracks = definition.animations!.wave!.tracks!;
 
     expect(warnings.filter(warning => warning.includes('deform'))).toEqual([]);
     // Key 0 has no offsets: it is the setup geometry and needs no shape.
@@ -74,7 +74,7 @@ describe('Spine deform timelines', () => {
         },
       }),
     );
-    const tracks = definition.animations!.wave!.tracks;
+    const tracks = definition.animations!.wave!.tracks!;
 
     expect(tracks['flag/shape:wave#0']).toEqual([
       [0, 0, 'stepped'],
