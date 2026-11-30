@@ -4,12 +4,26 @@ import type { AnimationClipDefinition } from '@codexo/exojs';
 export const skeletonFormatVersion = 1;
 
 /**
- * How much of its parent's transform a bone inherits. `'all'` (default)
- * composes the full parent transform; `'translation'` follows the parent's
- * position only and keeps its own rotation and scale relative to the
- * skeleton - for a stabilized head, a turret, or a part that must stay upright.
+ * How much of its parent's transform a bone inherits. The bone's origin
+ * always follows the full parent transform; the modes differ in what its
+ * rotation and scale receive:
+ *
+ * - `'all'` (default) composes the full parent transform.
+ * - `'translation'` keeps its own rotation and scale relative to the
+ *   skeleton - for a stabilized head, a turret, or a part that must stay upright.
+ * - `'noRotationOrReflection'` receives the parent's stretch along the
+ *   parent's +x axis and perpendicular to it, applied in the parent's current
+ *   orientation, but not its rotation, shear or reflection - a foot tip that
+ *   stays level while the leg scales.
+ * - `'noScale'` turns with the direction the parent maps the bone's local +x
+ *   axis to and mirrors with a reflecting parent, but receives no parent scale
+ *   or shear. A parent that maps that axis to zero collapses the bone.
+ * - `'noScaleOrReflection'` is `'noScale'` without the mirroring.
+ *
+ * A parent without rotation, shear or reflection passes the same basis in
+ * every mode except `'translation'` and the `noScale` modes, which drop its scale.
  */
-export type BoneInherit = 'all' | 'translation';
+export type BoneInherit = 'all' | 'translation' | 'noRotationOrReflection' | 'noScale' | 'noScaleOrReflection';
 
 /** One bone of a rig. Positions are in pixels, rotations in degrees, relative to the parent. */
 export interface BoneDefinition {

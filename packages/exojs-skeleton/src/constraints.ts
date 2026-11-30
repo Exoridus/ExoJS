@@ -12,8 +12,12 @@ export interface ConstraintPose {
   /** Skeleton-space transforms, six numbers per bone. */
   readonly world: Float64Array;
   parentOf(bone: number): number;
-  /** Whether the bone ignores its parent's rotation and scale. */
-  inheritsTranslationOnly(bone: number): boolean;
+  /**
+   * Write the basis `[a, b, c, d]` through which `bone` receives its parent's
+   * transform to `out[0..3]`: a direction in the bone's parent frame maps to
+   * a skeleton-space direction through it. Identity for a root bone.
+   */
+  inheritedBasis(bone: number, out: Float64Array): void;
   /** Recompute the world transform of `bone` alone from its parent. */
   updateBone(bone: number): void;
   /** Recompute world transforms from `bone` on, in hierarchy order. */
@@ -36,6 +40,7 @@ const scratch = new Float64Array(4);
 /** Aim arguments, passed through memory rather than as call arguments: a non-inlined call boxes double arguments. */
 const aim = new Float64Array(5);
 const identity = new Float64Array([1, 0, 0, 1, 0, 0]);
+const basis = new Float64Array(4);
 
 /**
  * Rotate `bone` so the local direction `(localX, localY)` points at the
@@ -58,11 +63,9 @@ const aimFromScratch = (pose: ConstraintPose, bone: number): void => {
   const localY = aim[3]!;
   const mix = aim[4]!;
   const o = bone * 6;
-  const parent = pose.parentOf(bone);
-  const frame = parent < 0 || pose.inheritsTranslationOnly(bone) ? identity : pose.world;
-  const p = frame === identity ? 0 : parent * 6;
 
-  applyInverseLinear(frame, p, x - pose.world[o + 4]!, y - pose.world[o + 5]!, scratch);
+  pose.inheritedBasis(bone, basis);
+  applyInverseLinear(basis, 0, x - pose.world[o + 4]!, y - pose.world[o + 5]!, scratch);
 
   if (scratch[0] === 0 && scratch[1] === 0) {
     return;

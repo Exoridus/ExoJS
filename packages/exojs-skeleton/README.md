@@ -66,7 +66,7 @@ The [real-export qualification runner](../../scripts/qualification/SPINE.md)
 uses pinned Essential and Pro examples stored outside the repository. Its reports
 separate conversion checks from actual WebGL2/WebGPU rendering and preserve all
 unsupported-feature warnings. Successful playback does not imply exact Spine
-fidelity: clipping, deform and unsupported constraints or inheritance can change
+fidelity: clipping, deform, shear and unsupported constraints can change
 the result, and the native weighted-mesh representation uses a shared bind position.
 Delayed first keys hold the setup value until their original time. When layering
 imported clips, this writes setup values during the leading interval instead of

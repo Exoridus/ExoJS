@@ -10,7 +10,7 @@ import {
 } from '@codexo/exojs';
 
 import type { SkeletonRegion } from './attachments';
-import { apply, multiply, writeLocal } from './math';
+import { apply, composeBone } from './math';
 import type {
   AttachmentDefinition,
   BoneDefinition,
@@ -148,6 +148,10 @@ const inheritOf = (transform: unknown, bone: string, warnings: string[]): BoneIn
     return 'translation';
   }
 
+  if (transform === 'noRotationOrReflection' || transform === 'noScale' || transform === 'noScaleOrReflection') {
+    return transform;
+  }
+
   warnings.push(`bone "${bone}": transform mode ${JSON.stringify(transform)} is not supported; it inherits everything.`);
 
   return 'all';
@@ -161,15 +165,15 @@ const inheritOf = (transform: unknown, bone: string, warnings: string[]): BoneIn
  * no Spine Runtimes code, and the result plays on the native runtime.
  * Authoring the source data still requires a Spine Editor license.
  *
- * Supported: bones (position, rotation, scale, length, `normal` and
- * `onlyTranslation` transform modes), slots (color, setup attachment, draw
+ * Supported: bones (position, rotation, scale, length and every transform
+ * mode as the matching {@link BoneInherit}), slots (color, setup attachment, draw
  * order), skins in both the 3.8 object and the 4.x array form, region, mesh
  * (rigid and weighted), linked mesh and bounding box attachments, IK
  * constraints, and animations with bone rotate/translate/scale, slot
  * attachment and color, draw order, IK mix and event timelines, with linear,
  * stepped and Bezier curves.
  *
- * Dropped with a warning: shear, other transform modes, blend modes, dark
+ * Dropped with a warning: shear, unknown transform modes, blend modes, dark
  * (two-color) tint, path, point and clipping attachments, transform and path
  * constraints, deform timelines, IK softness/stretch/compress, and weighted
  * bounding boxes (converted to their setup pose on the slot bone). Spine is
@@ -288,24 +292,18 @@ export const convertSpineSkeleton = (json: unknown, options: SpineConversionOpti
 
 const computeSetupWorld = (bones: readonly BoneDefinition[]): Float64Array => {
   const world = new Float64Array(bones.length * 6);
-  const local = new Float64Array(6);
+  const local = new Float64Array(5);
   const index = new Map(bones.map((bone, i) => [bone.name, i]));
 
   for (const [i, bone] of bones.entries()) {
-    writeLocal(local, 0, bone.x ?? 0, bone.y ?? 0, bone.rotation ?? 0, bone.scaleX ?? 1, bone.scaleY ?? 1);
-
     const parent = bone.parent === undefined ? -1 : (index.get(bone.parent) ?? -1);
 
-    if (parent < 0) {
-      world.set(local, i * 6);
-    } else {
-      multiply(world, i * 6, world, parent * 6, local, 0);
-
-      if (bone.inherit === 'translation') {
-        // The origin inherits the parent transform; the linear basis stays local.
-        world.set(local.subarray(0, 4), i * 6);
-      }
-    }
+    local[0] = bone.x ?? 0;
+    local[1] = bone.y ?? 0;
+    local[2] = bone.rotation ?? 0;
+    local[3] = bone.scaleX ?? 1;
+    local[4] = bone.scaleY ?? 1;
+    composeBone(world, i * 6, parent * 6, local, 0, bone.inherit ?? 'all');
   }
 
   return world;

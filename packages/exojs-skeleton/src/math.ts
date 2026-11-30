@@ -1,3 +1,5 @@
+import type { BoneInherit } from './SkeletonDefinition';
+
 /**
  * Affine transforms are stored as six numbers `[a, b, c, d, tx, ty]` at an
  * offset, mapping `(x, y)` to `(a x + b y + tx, c x + d y + ty)` - the layout
@@ -95,4 +97,114 @@ export const shortestArc = (from: number, to: number): number => {
   const delta = (((to - from) % 360) + 540) % 360;
 
   return delta - 180;
+};
+
+const basis = new Float64Array(4);
+
+/**
+ * Write the 2x2 basis `[a, b, c, d]` through which a bone with `inherit`
+ * receives the parent skeleton transform at `world[p]` (`p < 0` for a root,
+ * which receives the identity) to `out[o..o+3]`. For the `noScale` modes this
+ * is the parent's own basis: only the directions it maps to are inherited.
+ */
+export const inheritedBasis = (world: Float64Array, p: number, inherit: BoneInherit, out: Float64Array, o: number): void => {
+  let a = 1;
+  let b = 0;
+  let c = 0;
+  let d = 1;
+
+  if (p >= 0 && inherit !== 'translation') {
+    a = world[p]!;
+    b = world[p + 1]!;
+    c = world[p + 2]!;
+    d = world[p + 3]!;
+
+    if (inherit === 'noRotationOrReflection') {
+      // The parent's stretch along its own +x axis and perpendicular to it,
+      // R * diag(|x axis|, |det| / |x axis|) * R^T, which drops rotation, shear
+      // and reflection. A collapsed x axis leaves the stretch along the y axis.
+      const xx = a * a + c * c;
+
+      if (xx > 1e-12) {
+        const n = Math.sqrt(xx);
+        const q = Math.abs(a * d - b * c) / n;
+        const k = (n - q) / xx;
+
+        b = k * a * c;
+        a = q + k * a * a;
+        d = q + k * c * c;
+        c = b;
+      } else {
+        const m = Math.sqrt(b * b + d * d);
+        const k = m > 0 ? 1 / m : 0;
+
+        a = k * b * b;
+        c = k * b * d;
+        d = k * d * d;
+        b = c;
+      }
+    }
+  }
+
+  out[o] = a;
+  out[o + 1] = b;
+  out[o + 2] = c;
+  out[o + 3] = d;
+};
+
+/**
+ * Write the skeleton transform of a bone to `world[o]` from its local
+ * `x, y, rotation, scaleX, scaleY` at `local[l]` and its parent's skeleton
+ * transform at `world[p]` (`p < 0` for a root). The origin always follows
+ * the full parent transform; `inherit` selects what the basis receives.
+ */
+export const composeBone = (world: Float64Array, o: number, p: number, local: Float64Array, l: number, inherit: BoneInherit): void => {
+  const x = local[l]!;
+  const y = local[l + 1]!;
+  const radians = local[l + 2]! / degrees;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  const scaleX = local[l + 3]!;
+  const scaleY = local[l + 4]!;
+  let la = scaleX * cos;
+  let lb = scaleY * sin;
+  let lc = -scaleX * sin;
+  let ld = scaleY * cos;
+
+  inheritedBasis(world, p, inherit, basis, 0);
+  let a = basis[0]!;
+  let b = basis[1]!;
+  let c = basis[2]!;
+  let d = basis[3]!;
+
+  if (inherit === 'noScale' || inherit === 'noScaleOrReflection') {
+    // Rebuild orthonormal axes around the direction the parent maps the local
+    // +x axis to, so no parent scale or shear remains.
+    const ux = a * cos - b * sin;
+    const uy = c * cos - d * sin;
+    const length = Math.sqrt(ux * ux + uy * uy);
+    const unit = length > 0 ? 1 / length : 0;
+
+    ld = inherit === 'noScale' && a * d - b * c < 0 ? -scaleY : scaleY;
+    a = ux * unit;
+    c = uy * unit;
+    b = -c;
+    d = a;
+    la = scaleX;
+    lb = 0;
+    lc = 0;
+  }
+
+  world[o] = a * la + b * lc;
+  world[o + 1] = a * lb + b * ld;
+  world[o + 2] = c * la + d * lc;
+  world[o + 3] = c * lb + d * ld;
+
+  if (p < 0) {
+    world[o + 4] = x;
+    world[o + 5] = y;
+  } else {
+    world[o + 4] = world[p]! * x + world[p + 1]! * y + world[p + 4]!;
+    world[o + 5] = world[p + 2]! * x + world[p + 3]! * y + world[p + 5]!;
+  }
 };

@@ -20,7 +20,7 @@ import type { Attachment, MeshAttachment, RegionAttachment, SkeletonRegion } fro
 import { Bone } from './Bone';
 import { BoneSocket, type BoneSocketOptions } from './BoneSocket';
 import { ChainConstraint, type ConstraintPose, IkConstraint, type SkeletonConstraint } from './constraints';
-import { apply, applyInverse, degrees, multiply, writeLocal } from './math';
+import { apply, applyInverse, composeBone, degrees, inheritedBasis, multiply, writeLocal } from './math';
 import type { SkeletonData } from './SkeletonData';
 import { Slot } from './Slot';
 
@@ -230,7 +230,7 @@ export class Skeleton extends Container implements AnimationTarget {
       local: localPose,
       world,
       parentOf: bone => data.bones[bone]!.parent,
-      inheritsTranslationOnly: bone => data.bones[bone]!.inherit === 'translation',
+      inheritedBasis: (bone, out) => inheritedBasis(world, data.bones[bone]!.parent * 6, data.bones[bone]!.inherit, out, 0),
       updateBone: bone => this._updateBone(bone),
       updateFrom: bone => this.updateWorldTransforms(bone),
     };
@@ -632,24 +632,8 @@ export class Skeleton extends Container implements AnimationTarget {
 
   private _updateBone(bone: number): void {
     const data = this.data.bones[bone]!;
-    const l = bone * 5;
-    const o = bone * 6;
-    const values = this._local;
 
-    writeLocal(local, 0, values[l]!, values[l + 1]!, values[l + 2]!, values[l + 3]!, values[l + 4]!);
-
-    if (data.parent < 0) {
-      this._world.set(local, o);
-    } else if (data.inherit === 'translation') {
-      const p = data.parent * 6;
-      const world = this._world;
-
-      world.set(local, o);
-      world[o + 4] = world[p]! * local[4]! + world[p + 1]! * local[5]! + world[p + 4]!;
-      world[o + 5] = world[p + 2]! * local[4]! + world[p + 3]! * local[5]! + world[p + 5]!;
-    } else {
-      multiply(this._world, o, this._world, data.parent * 6, local, 0);
-    }
+    composeBone(this._world, bone * 6, data.parent * 6, this._local, bone * 5, data.inherit);
   }
 
   private _syncSlots(): void {
