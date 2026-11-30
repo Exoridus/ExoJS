@@ -169,7 +169,7 @@ const inheritOf = (transform: unknown, bone: string, warnings: string[]): BoneIn
  * Supported: bones (position, rotation, scale, length and every transform
  * mode as the matching {@link BoneInherit}), slots (color, setup attachment, draw
  * order), skins in both the 3.8 object and the 4.x array form, region, mesh
- * (rigid and weighted), linked mesh and bounding box attachments, IK
+ * (rigid and weighted), linked mesh, bounding box and clipping attachments, IK
  * constraints, and animations with bone rotate/translate/scale, slot
  * attachment and color, draw order, IK mix, event and deform timelines, with
  * linear, stepped and Bezier curves. Each deform key with offsets becomes a
@@ -180,9 +180,10 @@ const inheritOf = (transform: unknown, bone: string, warnings: string[]): BoneIn
  * a warning when they disagree.
  *
  * Dropped with a warning: shear, unknown transform modes, blend modes, dark
- * (two-color) tint, path, point and clipping attachments, transform and path
+ * (two-color) tint, path and point attachments, transform and path
  * constraints, sequence timelines, IK softness/stretch/compress, and weighted
- * bounding boxes (converted to their setup pose on the slot bone). Spine is
+ * bounding boxes and clipping polygons (converted to their setup pose on the
+ * slot bone). Spine is
  * y-up; positions are mirrored into the engine's y-down space and rotations
  * keep their sign, which preserves the on-screen direction.
  *
@@ -437,6 +438,18 @@ const convertAttachment = (
 
       return vertices === null ? null : { type: 'box', vertices: vertices.local };
     }
+    case 'clipping': {
+      const vertices = vertexPositions(slot, name, list(attachment.vertices).map(Number), num(attachment.vertexCount, 0), context, true);
+      const end = str(attachment.end);
+
+      if (vertices === null || vertices.local.length < 6) {
+        context.warnings.push(`slot "${slot}" attachment "${name}": clipping polygon has fewer than three vertices; dropped.`);
+
+        return null;
+      }
+
+      return { type: 'clip', vertices: vertices.local, ...(end === undefined ? {} : { end }) };
+    }
     default:
       warnings.push(`slot "${slot}" attachment "${name}": ${type} attachments are not supported.`);
 
@@ -521,7 +534,7 @@ const vertexPositions = (
   }
 
   // A box cannot be weighted natively: keep its setup shape on the slot bone.
-  warnings.push(`slot "${slot}" attachment "${name}": weighted bounding box follows its slot bone only.`);
+  warnings.push(`slot "${slot}" attachment "${name}": weighted polygon (bounding box or clipping) follows its slot bone only.`);
 
   const bone = slotBone.get(slot) ?? 0;
   const a = setupWorld[bone * 6]!;

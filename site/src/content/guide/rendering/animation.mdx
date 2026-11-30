@@ -703,6 +703,28 @@ hero.animate({ states: { grin } });
 
 
 
+### Clipping
+
+A `clip` attachment is a polygon in its slot bone's space. While its slot shows it, every slot drawn after it, up to and including its `end` slot, renders through a stencil clip to the polygon; the polygon itself is invisible and may be concave. Clipped slots follow draw-order changes, attachment switches and the polygon's bone every pose, on both renderers, through Core's `RenderNode.clipShape`. A clip that starts inside another clip's range has no effect, and sockets are never clipped. The clip boundary is a render barrier, so batching stops at it.
+
+```ts
+import type { SkeletonDefinition } from '@codexo/exojs/skeleton';
+
+export const framedView: SkeletonDefinition = {
+  bones: [{ name: 'root' }, { name: 'frame', parent: 'root', y: -80 }],
+  slots: [
+    { name: 'mask', bone: 'frame', attachment: 'opening' },
+    { name: 'scene', bone: 'root', attachment: 'scene' },
+  ],
+  skins: {
+    default: {
+      mask: { opening: { type: 'clip', vertices: [-40, -30, 40, -30, 40, 30, -40, 30], end: 'scene' } },
+      scene: { scene: {} },
+    },
+  },
+};
+```
+
 ### Importing Spine data
 
 The importer is its own entry, `@codexo/exojs/skeleton/spine`, so it costs nothing unless imported. `convertSpineSkeleton()` reads Spine skeleton JSON and returns a native `SkeletonDefinition` plus a list of warnings for everything it dropped; `parseSpineAtlas()` and `spineAtlasRegions()` turn a Spine `.atlas` file and its page textures into the `regions` option. The converted rig plays on the native runtime; no Spine runtime code is involved.
@@ -727,7 +749,7 @@ for (const warning of warnings) {
 console.log(hero.bones.length);
 ```
 
-The importer reads the JSON layouts of Spine 3.8 through 4.2. The external qualification harness uses pinned Spineboy Essential and Pro exports from 3.8.55, 4.1.17 and 4.2.22, plus Goblins Pro 4.2.22 with both skins. Its conversion, timeline and renderer checks are documented in `scripts/qualification/SPINE.md`; vendor evaluation assets remain outside the repository. Supported: bones with every Spine transform mode, each mapped to the native `BoneInherit` of the same name (`onlyTranslation` becomes `'translation'`), slot colors, setup attachments and draw order, skins (3.8 object and 4.x array form), region, rigid and weighted mesh, linked mesh and bounding box attachments, IK constraints, and animations with bone rotate/translate/scale, slot attachment and color, draw order, IK mix, event and deform timelines with linear, stepped and Bezier curves. Each deform key becomes a mesh shape whose weight cross-fades to its neighbours; a weighted vertex whose influences move differently receives their weight-blended offset, with a warning. Dropped with a warning: shear, unknown transform modes, blend modes, two-color tint, path, point and clipping attachments, transform and path constraints, sequence timelines and IK softness, stretch and compress. Atlas regions may be rotated by quarter turns and trimmed: the original dimensions, offsets, sprite pivots and mesh UVs are preserved using native region metadata. Both legacy `xy`/`size`/`orig`/`offset` and modern `bounds`/`offsets` atlas layouts are read. Indexed atlas sequences with duplicate region names are not supported. Spine is y-up: positions are mirrored into the engine's y-down space and rotations keep their sign, so the on-screen result matches. Converted timelines with a delayed first key hold setup values until that key; they do not reproduce Spine lower-track passthrough during that interval. Dropped attachment keys show an empty slot and produce a diagnostic. Native weighted meshes reconstruct a shared bind position from the exported influence coordinates, so successful playback does not guarantee exact Spine deformation fidelity. This is not complete Spine compatibility; check the warnings for every rig and inspect the rendered result. Authoring Spine data requires a Spine Editor license.
+The importer reads the JSON layouts of Spine 3.8 through 4.2. The external qualification harness uses pinned Spineboy Essential and Pro exports from 3.8.55, 4.1.17 and 4.2.22, plus Goblins Pro 4.2.22 with both skins. Its conversion, timeline and renderer checks are documented in `scripts/qualification/SPINE.md`; vendor evaluation assets remain outside the repository. Supported: bones with every Spine transform mode, each mapped to the native `BoneInherit` of the same name (`onlyTranslation` becomes `'translation'`), slot colors, setup attachments and draw order, skins (3.8 object and 4.x array form), region, rigid and weighted mesh, linked mesh, bounding box and clipping attachments, IK constraints, and animations with bone rotate/translate/scale, slot attachment and color, draw order, IK mix, event and deform timelines with linear, stepped and Bezier curves. Each deform key becomes a mesh shape whose weight cross-fades to its neighbours; a weighted vertex whose influences move differently receives their weight-blended offset, with a warning. Dropped with a warning: shear, unknown transform modes, blend modes, two-color tint, path and point attachments, transform and path constraints, sequence timelines and IK softness, stretch and compress. Atlas regions may be rotated by quarter turns and trimmed: the original dimensions, offsets, sprite pivots and mesh UVs are preserved using native region metadata. Both legacy `xy`/`size`/`orig`/`offset` and modern `bounds`/`offsets` atlas layouts are read. Indexed atlas sequences with duplicate region names are not supported. Spine is y-up: positions are mirrored into the engine's y-down space and rotations keep their sign, so the on-screen result matches. Converted timelines with a delayed first key hold setup values until that key; they do not reproduce Spine lower-track passthrough during that interval. Dropped attachment keys show an empty slot and produce a diagnostic. Native weighted meshes reconstruct a shared bind position from the exported influence coordinates, so successful playback does not guarantee exact Spine deformation fidelity. This is not complete Spine compatibility; check the warnings for every rig and inspect the rendered result. Authoring Spine data requires a Spine Editor license.
 
 ### Update order
 

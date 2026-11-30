@@ -389,7 +389,7 @@ describe('convertSpineSkeleton', () => {
           name: 'default',
           attachments: {
             front: { body: {}, arm: {} },
-            mask: { mask: { type: 'clipping' }, body: {} },
+            mask: { mask: { type: 'point' }, body: {} },
           },
         },
       ],
@@ -516,14 +516,14 @@ describe('convertSpineSkeleton', () => {
       skeleton: { spine: '4.2.22' },
       bones: [{ name: 'root' }],
       slots: [{ name: 'part', bone: 'root', attachment: 'mask' }],
-      skins: [{ name: 'default', attachments: { part: { visible: { path: 'body' }, mask: { type: 'clipping' } } } }],
+      skins: [{ name: 'default', attachments: { part: { visible: { path: 'body' }, mask: { type: 'point' } } } }],
       animations: { hide: { slots: { part: { attachment: [{ name: 'visible' }, { time: 0.5, name: 'mask' }] } } } },
     });
     const data = new SkeletonData(converted.definition, { regions });
     const skeleton = new Skeleton(data);
 
     expect(skeleton.slot('part').attachment).toBeNull();
-    expect(converted.warnings).toEqual(expect.arrayContaining([expect.stringContaining('clipping attachments are not supported')]));
+    expect(converted.warnings).toEqual(expect.arrayContaining([expect.stringContaining('point attachments are not supported')]));
 
     const controller = skeleton.animate({ states: { hide: data.animation('hide') } });
 

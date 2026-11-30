@@ -1,6 +1,6 @@
 import { AnimationClip, type Rectangle, Texture } from '@codexo/exojs';
 
-import { type Attachment, BoxAttachment, MeshAttachment, RegionAttachment, type SkeletonRegion } from './attachments';
+import { type Attachment, BoxAttachment, ClipAttachment, MeshAttachment, RegionAttachment, type SkeletonRegion } from './attachments';
 import { applyInverse, applyInverseLinear, composeBone } from './math';
 import type {
   AttachmentDefinition,
@@ -482,7 +482,7 @@ export class SkeletonData {
 
     switch (definition.type ?? 'region') {
       case 'region': {
-        const region = definition as Exclude<AttachmentDefinition, { type: 'mesh' | 'box' }>;
+        const region = definition as Exclude<AttachmentDefinition, { type: 'mesh' | 'box' | 'clip' }>;
 
         return new RegionAttachment(name, resolveRegion(regions, region.region ?? name, `${path}.region`), {
           x: finite(region.x, 0, `${path}.x`),
@@ -506,6 +506,25 @@ export class SkeletonData {
         }
 
         return new BoxAttachment(name, Float64Array.from(vertices));
+      }
+      case 'clip': {
+        const vertices = numberArray(definition.vertices, `${path}.vertices`);
+        const end: unknown = (definition as { end?: unknown }).end;
+        let endIndex: number | undefined = -1;
+
+        if (end !== undefined) {
+          endIndex = typeof end === 'string' ? this._slotIndex.get(end) : undefined;
+        }
+
+        if (vertices.length < 6 || vertices.length % 2 !== 0) {
+          throw new SkeletonFormatError(`${path}.vertices`, 'needs at least three x, y pairs');
+        }
+
+        if (endIndex === undefined) {
+          throw new SkeletonFormatError(`${path}.end`, `unknown slot ${JSON.stringify(end)}`);
+        }
+
+        return new ClipAttachment(name, Float64Array.from(vertices), endIndex);
       }
       default:
         throw new SkeletonFormatError(`${path}.type`, `unknown attachment type ${JSON.stringify(definition.type)}`);

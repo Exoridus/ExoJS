@@ -1,4 +1,4 @@
-import type { Rectangle, Texture } from '@codexo/exojs';
+import { type Rectangle, type Texture, triangulate } from '@codexo/exojs';
 
 /** A texture and the frame of it an attachment shows. */
 export interface SkeletonRegion {
@@ -119,4 +119,28 @@ export class BoxAttachment {
   }
 }
 
-export type Attachment = RegionAttachment | MeshAttachment | BoxAttachment;
+/**
+ * A clipping polygon in its slot bone's space: while shown, it clips the slots
+ * drawn after it through slot `end` to its shape. See {@link ClipAttachmentDefinition}.
+ */
+export class ClipAttachment {
+  public readonly type = 'clip';
+  /** Vertex indices, three per triangle, of the polygon's triangulation. */
+  public readonly triangles: Uint32Array;
+
+  /** @param end Index of the last clipped slot, or -1 for every slot drawn after this one. */
+  public constructor(
+    public readonly name: string,
+    /** Bone-space `x, y` pairs. */
+    public readonly vertices: Float64Array,
+    public readonly end = -1,
+  ) {
+    if (vertices.length < 6 || vertices.length % 2 !== 0) {
+      throw new Error(`ClipAttachment "${name}" needs at least three x, y pairs.`);
+    }
+
+    this.triangles = triangulate(vertices);
+  }
+}
+
+export type Attachment = RegionAttachment | MeshAttachment | BoxAttachment | ClipAttachment;
