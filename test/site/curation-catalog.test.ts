@@ -45,6 +45,10 @@ describe('curated curriculum preservation', () => {
         'examples/ui/debug-inspector.ts',
         'examples/ui/observable-counter.ts',
         'examples/ui/player-stats.ts',
+        'examples/tweens-animation/action-character.ts',
+        'examples/tweens-animation/mech-titan.ts',
+        'examples/tweens-animation/mech-serpent.ts',
+        'examples/tweens-animation/weighted-deformation.ts',
       ].sort(),
     );
 
