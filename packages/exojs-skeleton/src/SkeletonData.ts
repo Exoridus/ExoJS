@@ -1,4 +1,4 @@
-import { AnimationClip, type Rectangle, Texture } from '@codexo/exojs';
+import { AnimationClip, BlendModes, type Rectangle, Texture } from '@codexo/exojs';
 
 import {
   type Attachment,
@@ -20,6 +20,13 @@ import type {
   SlotDefinition,
 } from './SkeletonDefinition';
 import { skeletonFormatVersion } from './SkeletonDefinition';
+
+const slotBlendModes: Readonly<Record<string, BlendModes>> = {
+  normal: BlendModes.Normal,
+  additive: BlendModes.Additive,
+  multiply: BlendModes.Multiply,
+  screen: BlendModes.Screen,
+};
 
 const inheritModes: readonly BoneInherit[] = ['all', 'translation', 'noRotationOrReflection', 'noScale', 'noScaleOrReflection'];
 
@@ -72,6 +79,7 @@ export interface SlotData {
   readonly green: number;
   readonly blue: number;
   readonly alpha: number;
+  readonly blendMode: BlendModes;
   /** Every mesh shape name the slot's attachments define, in first-seen order. */
   readonly shapes: readonly string[];
 }
@@ -428,6 +436,14 @@ export class SkeletonData {
 
       const color = finite(slot.color, 0xffffff, `${path}.color`);
       const alpha = finite(slot.alpha, 1, `${path}.alpha`);
+      const blendMode = slotBlendModes[(slot.blend as string | undefined) ?? 'normal'];
+
+      if (blendMode === undefined) {
+        throw new SkeletonFormatError(
+          `${path}.blend`,
+          `must be one of ${Object.keys(slotBlendModes).join(', ')} (got ${JSON.stringify(slot.blend)})`,
+        );
+      }
 
       this._slotIndex.set(name, index);
 
@@ -440,6 +456,7 @@ export class SkeletonData {
         green: (color >> 8) & 0xff,
         blue: color & 0xff,
         alpha: Math.min(1, Math.max(0, alpha)),
+        blendMode,
       });
     });
   }

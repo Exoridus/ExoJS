@@ -168,7 +168,7 @@ const inheritOf = (transform: unknown, bone: string, warnings: string[]): BoneIn
  *
  * Supported: bones (position, rotation, scale, length and every transform
  * mode as the matching {@link BoneInherit}), slots (color, setup attachment, draw
- * order), skins in both the 3.8 object and the 4.x array form, region, mesh
+ * order and blend mode), skins in both the 3.8 object and the 4.x array form, region, mesh
  * (rigid and weighted), linked mesh, bounding box and clipping attachments, IK
  * constraints, and animations with bone rotate/translate/scale, slot
  * attachment and color, draw order, IK mix, event and deform timelines, with
@@ -179,7 +179,7 @@ const inheritOf = (transform: unknown, bone: string, warnings: string[]): BoneIn
  * A weighted vertex receives the weight-blended offset of its influences, with
  * a warning when they disagree.
  *
- * Dropped with a warning: shear, unknown transform modes, blend modes, dark
+ * Dropped with a warning: shear, unknown transform modes and blend modes, dark
  * (two-color) tint, path and point attachments, transform and path
  * constraints, sequence timelines, IK softness/stretch/compress, and weighted
  * bounding boxes and clipping polygons (converted to their setup pose on the
@@ -233,7 +233,9 @@ export const convertSpineSkeleton = (json: unknown, options: SpineConversionOpti
       const name = String(slot.name);
       const color = parseColor(str(slot.color));
 
-      if (slot.blend !== undefined && slot.blend !== 'normal') {
+      const blend = slot.blend ?? 'normal';
+
+      if (blend !== 'normal' && blend !== 'additive' && blend !== 'multiply' && blend !== 'screen') {
         warnings.push(`slot "${name}": blend mode ${JSON.stringify(slot.blend)} is not supported.`);
       }
 
@@ -243,7 +245,14 @@ export const convertSpineSkeleton = (json: unknown, options: SpineConversionOpti
 
       slotBone.set(name, boneNames.indexOf(String(slot.bone)));
 
-      return { name, bone: String(slot.bone), attachment: str(slot.attachment) ?? null, color: color.rgb, alpha: color.alpha };
+      return {
+        name,
+        bone: String(slot.bone),
+        attachment: str(slot.attachment) ?? null,
+        color: color.rgb,
+        alpha: color.alpha,
+        ...(blend === 'additive' || blend === 'multiply' || blend === 'screen' ? { blend } : {}),
+      };
     });
 
   const droppedAttachments = new Map<string, Set<string>>();

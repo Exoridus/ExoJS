@@ -957,6 +957,10 @@ export class Skeleton extends Container implements AnimationTarget {
 
   /** Write the slot's color to `node` when it or the color changed since the last write. */
   private _tintNode(slot: Slot, node: Sprite | Mesh): void {
+    if (node.blendMode !== slot.blendMode) {
+      node.blendMode = slot.blendMode;
+    }
+
     const t = slot.index * 4;
     const tint = this._tint;
 
