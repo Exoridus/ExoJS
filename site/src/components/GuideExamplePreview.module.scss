@@ -10,6 +10,9 @@
 
 .preview {
   display: block;
+
+  // EditorPreview's iframe fills this containing block at its displayed size.
+  height: clamp(280px, 56.25vw, 420px);
   min-height: 280px;
   max-height: 420px;
 }

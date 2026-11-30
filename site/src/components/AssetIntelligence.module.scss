@@ -1,0 +1,161 @@
+.root {
+  position: relative;
+  font: inherit;
+}
+
+.root button,
+.picker button {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg-panel);
+  color: var(--fg);
+  cursor: pointer;
+  font: inherit;
+}
+
+.picker {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg-panel);
+  color: var(--fg);
+  box-shadow: 0 12px 32px #0003;
+}
+
+.header,
+.footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.header {
+  margin-bottom: 12px;
+}
+
+.footer {
+  margin-top: 12px;
+}
+
+.search {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.search input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg-canvas);
+  color: var(--fg);
+  font: inherit;
+}
+
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  font-size: 12px;
+}
+
+.filter select {
+  min-height: 32px;
+  border: 1px solid var(--line);
+  background: var(--bg-canvas);
+  color: var(--fg);
+  font: inherit;
+}
+
+.results {
+  display: grid;
+  grid-template-columns: minmax(140px, 1fr) minmax(150px, 1fr);
+  gap: 16px;
+}
+
+.results ul {
+  max-height: 250px;
+  overflow: auto;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.results li {
+  padding: 8px;
+  border-left: 2px solid transparent;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.results li[aria-selected='true'] {
+  border-color: var(--accent);
+  background: var(--bg-canvas);
+}
+
+.results small,
+.preview small {
+  display: block;
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.preview strong {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.preview img,
+.preview video {
+  display: block;
+  max-width: 100%;
+  height: 130px;
+  object-fit: contain;
+  background: var(--bg-canvas);
+}
+
+.preview audio {
+  max-width: 100%;
+}
+
+.preview code {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.preview a {
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.footer small {
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+@media (width <= 480px) {
+  .results {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+}

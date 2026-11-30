@@ -3,6 +3,9 @@ import 'monaco-editor/min/vs/editor/editor.main.css';
 import MonacoReactEditor, { loader, type OnMount } from '@monaco-editor/react';
 import * as monaco from 'monaco-editor';
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
+import CssWorker from 'monaco-editor/esm/vs/language/css/css.worker?worker';
+import HtmlWorker from 'monaco-editor/esm/vs/language/html/html.worker?worker';
+import JsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker';
 import TsWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker';
 import {
   type ChangeEvent,
@@ -16,19 +19,21 @@ import {
   useRef,
   useState,
 } from 'react';
-import { createPortal } from 'react-dom';
 
 import { findExampleCompanions } from '../lib/example-companions';
 import { findFootgunCandidates, footgunMessage, type QuickInfoResponse, returnsPromise } from '../lib/footgun-diagnostics';
+import type { PlaygroundExecutionProject } from '../lib/playground-compiler';
 import { type PlaygroundDraft, playgroundDraftKey, playgroundDrafts } from '../lib/playground-drafts';
 import { isEditableSharedFile } from '../lib/preview-modules';
+import type { PlaygroundProject } from '../lib/project-types';
 import { createRequest } from '../lib/request-manager';
 import { siteBuild } from '../lib/site-build-info';
 import { buildExampleUrl, buildGithubRawExampleUrl, buildPublicUrl } from '../lib/url-builder';
 import { CURRENT_VERSION_ID, isCurrentVersion } from '../lib/versions';
+import { configureModelIndentation, editorOptions, observeEditorLayout } from './editor-layout';
 import styles from './EditorCode.module.scss';
+import { ProjectCode, type ProjectLanguageService } from './ProjectCode';
 import { css } from './react-utils';
-import { Toolbar } from './Toolbar';
 
 export type EditorRunStatus = 'idle' | 'compiling' | 'running' | 'updated' | 'error';
 
@@ -36,6 +41,7 @@ export interface UpdateCodeEvent {
   code: string;
   executionCode?: string;
   executionModules?: Record<string, string>;
+  executionProject?: PlaygroundExecutionProject;
 }
 
 export interface ResetCodeEvent {
@@ -45,6 +51,8 @@ export interface ResetCodeEvent {
 export type EditorDiagnosticSeverity = 'error' | 'warning' | 'info' | 'hint';
 
 export interface EditorDiagnostic {
+  path?: string;
+  source?: 'typescript' | 'authoring' | 'module' | 'compile';
   code?: string;
   endColumn: number;
   endLineNumber: number;
@@ -61,19 +69,25 @@ export interface EditorCursorEvent {
 }
 
 export interface EditorCodeHandle {
-  jumpToLine(lineNumber: number, column?: number): void;
+  jumpToLine(lineNumber: number, column?: number, path?: string): void;
+  openFile?(path: string): void;
   triggerRefresh(): void;
 }
 
 export interface EditorCodeProps {
+  project?: PlaygroundProject | null;
+  onProjectChange?(project: PlaygroundProject): void;
+  activeProjectFile?: string;
+  onActiveProjectFileChange?(path: string): void;
+  runOnMount?: boolean;
   canReset: boolean;
   compiledCode?: string | null;
+  compact?: boolean;
   exampleTitle: string;
   language: 'javascript' | 'typescript';
   /** Controls shown before the toolbar's title. */
   leading?: ReactNode;
   readOnly?: boolean;
-  toolbarTarget?: HTMLElement | null;
   menuItems?: ReactNode;
   ref?: Ref<EditorCodeHandle>;
   selectedVersionId: string;
@@ -108,6 +122,7 @@ interface MonacoTypeScriptApi {
   ModuleKind: { ESNext: number };
   ModuleResolutionKind: { NodeJs: number };
   ScriptTarget: { ES2020: number; ESNext: number };
+  JsxEmit: { ReactJSX: number };
 }
 
 declare global {
@@ -117,7 +132,6 @@ declare global {
   }
 }
 
-const MONACO_FONT_FAMILY = '"JetBrains Mono", Consolas, "SFMono-Regular", Menlo, Monaco, "Courier New", monospace';
 const SHARED_LIB_FILES = [
   { path: 'examples/shared/runtime.d.ts', virtualPath: 'file:///node_modules/@examples/runtime/index.d.ts' },
   { path: 'examples/shared/editor-support.d.ts', virtualPath: 'file:///node_modules/@examples/editor-support/index.d.ts' },
@@ -141,8 +155,33 @@ let monacoConfiguredPromise: Promise<void> | null = null;
 loader.config({ monaco });
 
 export const EditorCode = ({
+  project,
+  onProjectChange,
+  activeProjectFile,
+  onActiveProjectFileChange,
+  runOnMount,
+  ref,
+  ...props
+}: EditorCodeProps): JSX.Element =>
+  project ? (
+    <ProjectCode
+      {...props}
+      ref={ref}
+      project={project}
+      onProjectChange={onProjectChange}
+      activeProjectFile={activeProjectFile}
+      onActiveProjectFileChange={onActiveProjectFileChange}
+      runOnMount={runOnMount}
+      languageService={projectLanguageService}
+    />
+  ) : (
+    <ExampleCode {...props} ref={ref} />
+  );
+
+const ExampleCode = ({
   canReset,
   compiledCode,
+  compact = false,
   exampleTitle,
   language,
   leading,
@@ -158,9 +197,11 @@ export const EditorCode = ({
   sourceCode,
   originalSourceCode,
   sourcePath,
-  toolbarTarget,
   menuItems,
-}: EditorCodeProps): JSX.Element => {
+}: Omit<
+  EditorCodeProps,
+  'project' | 'onProjectChange' | 'activeProjectFile' | 'onActiveProjectFileChange' | 'runOnMount'
+>): JSX.Element => {
   const compiledPath = language === 'typescript' && sourcePath ? sourcePath.replace(/\.ts$/, '.js') : null;
   const [showCompiled, setShowCompiled] = useState(false);
   const [editorValue, setEditorValue] = useState(sourceCode ?? '');
@@ -169,7 +210,9 @@ export const EditorCode = ({
   const menuRef = useRef<HTMLDivElement | null>(null);
   const menuInitialFocusRef = useRef<'first' | 'last'>('first');
   const [copyStatus, setCopyStatus] = useState('Copy');
-  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [wordWrap, setWordWrap] = useState(false);
+  const [mountedEditor, setMountedEditor] = useState<monaco.editor.IStandaloneCodeEditor | null>(null);
+  const editorHostRef = useRef<HTMLDivElement | null>(null);
   const [activeFile, setActiveFile] = useState(sourcePath);
   const [fileStatus, setFileStatus] = useState('');
   const [typingsError, setTypingsError] = useState<string | null>(null);
@@ -195,7 +238,7 @@ export const EditorCode = ({
   const importReaderRef = useRef<FileReader | null>(null);
   const autoRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const footgunTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const autoRefreshRef = useRef(autoRefresh);
+  const autoRefreshRef = useRef(false);
   const typingsAppliedVersionRef = useRef<string | null>(null);
   const disposablesRef = useRef<monaco.IDisposable[]>([]);
   const sourceCodeRef = useRef(sourceCode);
@@ -246,8 +289,16 @@ export const EditorCode = ({
   }, [selectedVersionId, sourcePath]);
 
   useEffect(() => {
-    autoRefreshRef.current = autoRefresh;
-  }, [autoRefresh]);
+    const host = editorHostRef.current;
+
+    if (!mountedEditor || !host) {
+      return;
+    }
+
+    const layout = observeEditorLayout(mountedEditor, host, compact);
+
+    return () => layout.dispose();
+  }, [compact, mountedEditor]);
 
   useEffect(() => {
     readOnlyRef.current = readOnly;
@@ -481,12 +532,15 @@ export const EditorCode = ({
       }
 
       // React options may arrive from an older render, so model selection owns readOnly.
+      const modelChanged = editor.getModel() !== next.model;
       editor.updateOptions({ readOnly: readOnly || (path !== sourcePath && !isEditableSharedFile(path)) });
       editor.setModel(next.model);
       modelRef.current = next.model;
 
       if (next.view) {
         editor.restoreViewState(next.view);
+      } else if (modelChanged) {
+        editor.setScrollPosition({ scrollLeft: 0, scrollTop: 0 });
       }
 
       setActiveFile(path);
@@ -518,8 +572,10 @@ export const EditorCode = ({
 
   const onMount: OnMount = (editor, monacoApi) => {
     editorRef.current = editor;
+    setMountedEditor(editor);
     modelRef.current = editor.getModel();
     entryModelRef.current = editor.getModel();
+    configureModelIndentation(entryModelRef.current);
     editor.updateOptions({ readOnly: readOnlyRef.current });
 
     if (sourcePath && entryModelRef.current) {
@@ -540,6 +596,7 @@ export const EditorCode = ({
           'typescript',
           monacoApi.Uri.parse(getModelUrl(path, selectedVersionId, sourcePath)),
         );
+        configureModelIndentation(model);
         filesRef.current.set(path, { model, view: null });
         originalFilesRef.current.set(path, helper.original);
       }
@@ -645,16 +702,7 @@ export const EditorCode = ({
   };
 
   const beforeMount = (): void => {
-    window.MonacoEnvironment = {
-      getWorker(_workerId: string, label: string): Worker {
-        if (label === 'typescript' || label === 'javascript') {
-          return new TsWorker();
-        }
-
-        return new EditorWorker();
-      },
-    };
-    void configureMonacoOnce();
+    projectLanguageService.initialize();
   };
 
   const resetCode = (): void => {
@@ -722,6 +770,7 @@ export const EditorCode = ({
           'javascript',
           monaco.Uri.parse(`${getModelUrl(path, selectedVersionId, sourcePath)}?compiled-output`),
         );
+        configureModelIndentation(model);
         filesRef.current.set(path, { model, view: null });
         selectFile(path);
 
@@ -742,6 +791,7 @@ export const EditorCode = ({
         }
 
         const model = monaco.editor.createModel(source, undefined, monaco.Uri.parse(getModelUrl(path, selectedVersionId, sourcePath)));
+        configureModelIndentation(model);
         filesRef.current.set(path, { model, view: null });
         originalFilesRef.current.set(path, source);
         selectFile(path);
@@ -851,51 +901,13 @@ export const EditorCode = ({
     }
   };
 
-  const runControls = (
-    <div className={css(styles, 'menu-anchor')}>
-      <button
-        className={css(styles, 'action-button')}
-        data-action="refresh"
-        type="button"
-        title="Run example (Ctrl+Enter)"
-        aria-keyshortcuts="Control+Enter Meta+Enter"
-        disabled={readOnly || sourceCode === null}
-        onClick={() => void triggerRefresh()}
-      >
-        Run
-      </button>
-      <button
-        className={css(styles, 'action-button')}
-        data-action="reset"
-        type="button"
-        disabled={!(canReset || draftChanged)}
-        onClick={resetCode}
-      >
-        Reset
-      </button>
-      {menuItems}
-    </div>
-  );
-
   const toolbarControls = (
     <div className={css(styles, 'menu-anchor')} data-editor-menu-anchor>
-      <button
-        className={css(styles, 'action-button')}
-        data-action="copy"
-        type="button"
-        disabled={sourceCode === null}
-        onClick={() => void copyCode()}
-      >
-        {copyStatus}
-      </button>
-      <button className={css(styles, 'action-button')} type="button" disabled={activeReadOnly} onClick={formatCode}>
-        Format
-      </button>
       <button
         ref={menuButtonRef}
         className={css(styles, 'more-button')}
         type="button"
-        aria-label="File options"
+        aria-label="Editor options"
         aria-haspopup="menu"
         aria-expanded={showMenu}
         data-open={showMenu ? 'true' : undefined}
@@ -922,7 +934,7 @@ export const EditorCode = ({
           ref={menuRef}
           className={css(styles, 'menu-dropdown')}
           role="menu"
-          aria-label="File options"
+          aria-label="Editor options"
           onClick={event => {
             if ((event.target as HTMLElement).closest('[role="menuitem"]')) {
               setShowMenu(false);
@@ -961,28 +973,46 @@ export const EditorCode = ({
             }
           }}
         >
-          <div className={css(styles, 'compact-actions')}>
-            <button
-              className={css(styles, 'menu-item')}
-              role="menuitem"
-              tabIndex={-1}
-              disabled={sourceCode === null}
-              onClick={() => void copyCode()}
-            >
-              {copyStatus}
-            </button>
-          </div>
           <button
+            type="button"
+            className={css(styles, 'menu-item')}
+            role="menuitem"
+            tabIndex={-1}
+            disabled={sourceCode === null}
+            onClick={() => void copyCode()}
+          >
+            {copyStatus}
+          </button>
+          <button
+            type="button"
+            className={css(styles, 'menu-item')}
+            role="menuitem"
+            tabIndex={-1}
+            disabled={activeReadOnly}
+            onClick={formatCode}
+          >
+            Format file
+          </button>
+          <button
+            type="button"
             className={css(styles, 'menu-item')}
             role="menuitemcheckbox"
             tabIndex={-1}
-            aria-checked={autoRefresh}
-            disabled={readOnly}
-            onClick={() => setAutoRefresh(value => !value)}
+            aria-checked={wordWrap}
+            onClick={() => setWordWrap(value => !value)}
           >
-            Auto-run: {autoRefresh ? 'On' : 'Off'}
+            Word wrap <span className={css(styles, 'menu-value')}>{wordWrap ? 'On' : 'Off'}</span>
           </button>
-
+          <button
+            type="button"
+            className={css(styles, 'menu-item')}
+            role="menuitem"
+            tabIndex={-1}
+            disabled={!(canReset || draftChanged)}
+            onClick={resetCode}
+          >
+            Reset example
+          </button>
           <button className={css(styles, 'menu-item')} role="menuitem" tabIndex={-1} onClick={exportCode}>
             Export this file
           </button>
@@ -1003,19 +1033,24 @@ export const EditorCode = ({
           <button className={css(styles, 'menu-item')} role="menuitem" tabIndex={-1} disabled={readOnly} onClick={importCode}>
             Import main file
           </button>
+          {menuItems}
         </div>
       )}
     </div>
   );
 
   return (
-    <section className={css(styles, 'root')} data-editor-root aria-label={`Code editor for ${exampleTitle}`}>
-      {toolbarTarget && createPortal(runControls, toolbarTarget)}
-      {!toolbarTarget && (
-        <Toolbar title="Code" leading={leading}>
-          {runControls}
-        </Toolbar>
-      )}
+    <section
+      className={css(styles, 'root')}
+      data-editor-root
+      data-compact={compact || undefined}
+      aria-label={`Code editor for ${exampleTitle}`}
+    >
+      <header className={css(styles, 'editor-header')}>
+        {leading}
+        <h2>Editor</h2>
+        {toolbarControls}
+      </header>
       <input ref={fileInputRef} className={css(styles, 'file-input')} type="file" accept=".js,.ts" onChange={onFileImport} />
       <div className={css(styles, 'editor-shell')} data-editor-shell>
         <div className={css(styles, 'file-toolbar')}>
@@ -1031,11 +1066,9 @@ export const EditorCode = ({
                   onClick={event => void openFile(event.currentTarget.value)}
                 >
                   {path.split('/').pop()}
-                  <span>{!readOnly && (path === sourcePath || isEditableSharedFile(path)) ? 'Editable' : 'Read only'}</span>
                 </button>
               ))}
           </div>
-          {toolbarControls}
         </div>
         <p role="status" data-draft-status className={css(styles, 'file-status')}>
           <span data-source-provenance>
@@ -1071,7 +1104,7 @@ export const EditorCode = ({
             {fileStatus}
           </p>
         )}
-        <div className={css(styles, 'editor-host')} data-editor-host>
+        <div ref={editorHostRef} className={css(styles, 'editor-host')} data-editor-host>
           {/*
             Withheld until the selected example is known. Mounting earlier would
             create a throwaway model under a placeholder path in whatever
@@ -1092,24 +1125,7 @@ export const EditorCode = ({
                 }
               }}
               onMount={onMount}
-              options={{
-                automaticLayout: true,
-                fixedOverflowWidgets: true,
-                fontFamily: MONACO_FONT_FAMILY,
-                fontSize: 14,
-                glyphMargin: false,
-                hover: { delay: 250, enabled: true, sticky: true, hidingDelay: 300 },
-                lineDecorationsWidth: 8,
-                lineHeight: 21,
-                lineNumbersMinChars: 4,
-                minimap: { enabled: false },
-                overviewRulerLanes: 0,
-                // shortcut: Monaco 0.55 leaves a rejected highlight delay on model switches; restore after its fix.
-                occurrencesHighlight: 'off',
-                renderValidationDecorations: 'on',
-                scrollBeyondLastLine: false,
-                tabSize: 2,
-              }}
+              options={editorOptions(compact, wordWrap)}
               path={getModelUrl(sourcePath, selectedVersionId, sourcePath)}
               keepCurrentModel
               saveViewState={false}
@@ -1179,6 +1195,7 @@ const updateDiagnostics = (
   }
 
   const diagnostics = monaco.editor.getModelMarkers({ resource: model.uri }).map(marker => ({
+    source: marker.source === 'exo-footguns' || marker.owner === 'exo-footguns' ? ('authoring' as const) : ('typescript' as const),
     severity: monacoSeverityToString(marker.severity),
     message: marker.message,
     code: monacoMarkerCodeToString(marker.code),
@@ -1212,8 +1229,8 @@ type QuickInfoClient = {
  * warming-up worker or a buffer that changed mid-scan is not worth a message.
  * The next keystroke schedules another pass.
  */
-const updateFootgunMarkers = async (model: monaco.editor.ITextModel | null): Promise<void> => {
-  if (!model) {
+const updateFootgunMarkers = async (model: monaco.editor.ITextModel | null, isCurrent: () => boolean = () => true): Promise<void> => {
+  if (!model || !isCurrent()) {
     return;
   }
 
@@ -1257,7 +1274,7 @@ const updateFootgunMarkers = async (model: monaco.editor.ITextModel | null): Pro
     // The buffer moved while the worker was answering, so these positions
     // describe text that no longer exists. Drop them; the edit scheduled a
     // fresh pass of its own.
-    if (model.isDisposed() || model.getVersionId() !== versionAtStart) {
+    if (model.isDisposed() || model.getVersionId() !== versionAtStart || !isCurrent()) {
       return;
     }
 
@@ -1489,6 +1506,9 @@ const configureLanguageDefaults = (): void => {
     esModuleInterop: true,
     module: tsApi.ModuleKind.ESNext,
     moduleResolution: tsApi.ModuleResolutionKind.NodeJs,
+    jsx: tsApi.JsxEmit.ReactJSX,
+    jsxImportSource: '@codexo/exojs',
+    rewriteRelativeImportExtensions: true,
     noEmit: true,
     // ES2020 is below what the examples use (`String.replaceAll` is ES2021),
     // which surfaces as a ts2550 on an example that runs perfectly well.
@@ -1552,4 +1572,34 @@ const fetchTextFile = (url: string): Promise<string> => {
   }
 
   return pending;
+};
+
+const projectLanguageService: ProjectLanguageService = {
+  initialize(): void {
+    window.MonacoEnvironment = {
+      getWorker(_workerId: string, label: string): Worker {
+        if (label === 'typescript' || label === 'javascript') {
+          return new TsWorker();
+        }
+
+        if (label === 'json') {
+          return new JsonWorker();
+        }
+
+        if (['css', 'scss', 'less'].includes(label)) {
+          return new CssWorker();
+        }
+
+        if (['html', 'handlebars', 'razor'].includes(label)) {
+          return new HtmlWorker();
+        }
+
+        return new EditorWorker();
+      },
+    };
+    void configureMonacoOnce();
+  },
+  loadTypings: ensureTypingsForVersion,
+  clearTypings,
+  updateFootgunMarkers,
 };

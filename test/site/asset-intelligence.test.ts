@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  assetCatalogAliases,
+  assetMediaKind,
+  assetReferenceInsertion,
+  assetStringContext,
+  type AssetSuggestion,
+  escapeAssetPath,
+  localAssetReference,
+  suggestedAssetType,
+} from '../../site/src/lib/asset-intelligence';
+import { prepareExampleAssets } from '../../site/src/lib/project-example-assets';
+
+describe('project asset assistance', () => {
+  it('recognizes catalog aliases without suggesting keys for unrelated objects', () => {
+    expect(assetCatalogAliases("import { demoAssets as media } from '@codexo/exojs-demo-assets';")).toEqual(['media']);
+    expect(
+      assetCatalogAliases("import { demoAssets } from '@codexo/exojs-demo-assets/standard';\nconst local = createDemoAssets('/assets/');"),
+    ).toEqual(['demoAssets', 'local']);
+    expect(assetCatalogAliases("const assets = {}; import { demoAssets } from 'unrelated';")).toEqual([]);
+  });
+
+  it('offers context-specific media types and leaves uncertain calls unfiltered', () => {
+    expect(suggestedAssetType('const texture = this.loader.get(')).toBe('image');
+    expect(suggestedAssetType('const sound = this.loader.get(')).toBe('audio');
+    expect(suggestedAssetType('const video = this.loader.get(')).toBe('video');
+    expect(suggestedAssetType('this.loader.get(')).toBeNull();
+    expect(assetMediaKind('sprites/ship.svg')).toBe('image');
+    expect(assetMediaKind('sounds/laser.ogg')).toBe('audio');
+    expect(assetMediaKind('maps/cave.tmj')).toBe('file');
+  });
+
+  it('inserts portable paths from nested modules and Vite public assets', () => {
+    expect(localAssetReference('public/assets/ship.png', 'src/scenes/Main.ts')).toBe('/assets/ship.png');
+    expect(localAssetReference('src/assets/ship.png', 'src/scenes/Main.ts')).toBe('../assets/ship.png');
+    expect(localAssetReference('src/scenes/ship.png', 'src/scenes/Main.ts')).toBe('./ship.png');
+    expect(localAssetReference('ship.png', 'main.ts')).toBe('./ship.png');
+  });
+
+  it('replaces a quoted path with a real catalog expression and preserves existing imports', () => {
+    const asset: AssetSuggestion = { key: 'spaceShipBlue', path: 'ship.png', type: 'image', category: 'Sprites', bytes: 100, local: false };
+    const source = "import { demoAssets as media } from '@codexo/exojs-demo-assets';\nconst ship = loader.load('old.png');";
+    const caret = source.indexOf('old.png') + 3;
+    const edit = assetReferenceInsertion(source, caret, caret, 'src/main.ts', asset);
+    const result = source.slice(0, edit.start) + edit.text + source.slice(edit.end);
+    expect(result).toContain('loader.load(media.spaceShipBlue)');
+    expect(edit.importText).toBeUndefined();
+    const jsx = '<Sprite\n  source="old.png" />';
+    const jsxCaret = jsx.indexOf('old.png') + 3;
+    const jsxEdit = assetReferenceInsertion(jsx, jsxCaret, jsxCaret, 'src/Scene.tsx', asset);
+    expect(jsx.slice(0, jsxEdit.start) + jsxEdit.text + jsx.slice(jsxEdit.end)).toContain('source={demoAssets.spaceShipBlue}');
+  });
+
+  it('escapes apostrophes and avoids conflicting catalog import names', () => {
+    const local: AssetSuggestion = {
+      key: 'ship',
+      path: "public/assets/pilot's-ship.png",
+      type: 'image',
+      category: 'Local files',
+      bytes: 100,
+      local: true,
+    };
+    const source = 'const image = ';
+    const edit = assetReferenceInsertion(source, source.length, source.length, 'src/main.ts', local);
+    expect(edit.text).toBe('new URL("/assets/pilot\'s-ship.png", import.meta.url).href');
+    expect(escapeAssetPath("/assets/pilot's-ship.png", "'")).toBe("/assets/pilot\\'s-ship.png");
+    const catalog = { ...local, key: 'spaceShipBlue', local: false };
+    const conflict = 'const demoAssets = {};\nconst image = ';
+    const catalogEdit = assetReferenceInsertion(conflict, conflict.length, conflict.length, 'src/main.ts', catalog);
+    expect(catalogEdit.text).toBe('demoAssetCatalog.spaceShipBlue');
+    expect(catalogEdit.importText).toContain('demoAssets as demoAssetCatalog');
+    const completed = "const image = '/old.png'";
+    const afterString = assetReferenceInsertion(completed, completed.length, completed.length, 'src/main.ts', local);
+    expect(afterString.start).toBe(completed.length);
+  });
+
+  it('preserves static imports, ternaries, and paths containing the opposite quote', () => {
+    const asset: AssetSuggestion = {
+      key: 'ship',
+      path: "src/assets/pilot's-ship.png",
+      type: 'image',
+      category: 'Local files',
+      bytes: 100,
+      local: true,
+    };
+
+    for (const source of [
+      'import image from "./old.png";',
+      "const image = enabled ? 'old.png' : other;",
+      'const image = "pilot\'s-ship.png";',
+    ]) {
+      const caret = source.indexOf('.png');
+      const edit = assetReferenceInsertion(source, caret, caret, 'src/main.ts', asset);
+      const result = source.slice(0, edit.start) + edit.text + source.slice(edit.end);
+      expect(result).toContain('"./assets/pilot\'s-ship.png"');
+      expect(result).not.toContain('new URL');
+
+      if (source.startsWith('import')) {
+        expect(result).toBe('import image from "./assets/pilot\'s-ship.png";');
+      }
+    }
+
+    const prefix = 'new URL("/assets/pilot\'s';
+    expect(assetStringContext(prefix)).toEqual({ quote: '"', opening: 8 });
+    expect(assetStringContext("const image = '/finished.png';")).toBeNull();
+    expect(assetStringContext('// "not a source string')).toBeNull();
+    const source = 'import image from "old.png";';
+    expect(() =>
+      assetReferenceInsertion(source, source.indexOf('.png'), source.indexOf('.png'), 'src/main.ts', { ...asset, local: false }),
+    ).toThrow('Catalog entries are values');
+  });
+});
+
+describe('portable example resources', () => {
+  it('copies the known demo-bar fonts and their licenses with complete static URLs', () => {
+    const original =
+      "const fontRoot = new URL('../../vendor/fonts/', import.meta.url);\nconst css = `${fontRoot}space-grotesk-latin-400-normal.woff2`;";
+    const result = prepareExampleAssets('shared/runtime.ts', original);
+    expect(result.source).toContain("new URL('/vendor/fonts/space-grotesk-latin-400-normal.woff2', import.meta.url)");
+    expect(result.source).toContain('`${spaceRegular}`');
+    expect(result.source).not.toContain('fontRoot');
+    expect(result.assets).toHaveLength(5);
+    expect(result.assets).toContain('vendor/fonts/space-grotesk-LICENSE.txt');
+  });
+
+  it('preserves custom helpers and historical helpers without the known resource declaration', () => {
+    const source = "const fontRoot = new URL('./custom/', import.meta.url);";
+    expect(prepareExampleAssets('shared/runtime.ts', source)).toEqual({ source, assets: [] });
+    expect(prepareExampleAssets('src/custom.ts', source)).toEqual({ source, assets: [] });
+  });
+});

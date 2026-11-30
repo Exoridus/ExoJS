@@ -1,0 +1,36 @@
+.capture {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: var(--bg-code);
+
+  img,
+  video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  video {
+    position: absolute;
+    inset: 0;
+  }
+}
+
+.unavailable {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 7px;
+  background: var(--bg-panel);
+  color: var(--fg-muted);
+  font-size: 0.8rem;
+
+  span + span {
+    color: var(--fg-faint);
+    font-size: 0.68rem;
+  }
+}

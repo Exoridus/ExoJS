@@ -7,24 +7,20 @@ afterEach(() => {
   vi.resetModules();
 });
 
-it('makes current available before the registry request has settled', async () => {
+it('makes deployment metadata available synchronously', async () => {
   const versions = await import('../../site/src/lib/versions');
   expect(versions.getVersionById('current')?.id).toBe('current');
 });
 
-it('settles a stalled registry with current still available and an explicit error', async () => {
-  vi.useFakeTimers();
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(() => new Promise(() => {})),
-  );
+it('never acquires a release registry when resolving runtime provenance', async () => {
+  const fetch = vi.fn();
+  vi.stubGlobal('fetch', fetch);
   const versions = await import('../../site/src/lib/versions');
-  const done = versions.loadVersionCatalog();
-  await vi.advanceTimersByTimeAsync(15001);
-  await done;
   expect(versions.getVersionById('current')?.id).toBe('current');
-  expect(versions.getVersionLoadError()).toMatch(/timeout/i);
-}, 1000);
+  expect(versions.getVersionById('0.19.0')?.id).toBe('0.19.0');
+  expect(versions.getVersionById('unknown')).toBeNull();
+  expect(fetch).not.toHaveBeenCalled();
+});
 
 it('keeps failed historical source retrieval explicit instead of substituting current', async () => {
   const { configureUrls } = await import('../../site/src/lib/url-builder');

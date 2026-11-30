@@ -46,8 +46,9 @@ const render = (): string =>
   );
 
 describe('playground presentation', () => {
-  it('starts with the demo above the editor before browser preferences are applied', () => {
-    expect(render()).toContain('data-layout="stacked"');
+  it('starts with source on the left and the preview on the right', () => {
+    expect(render()).toContain('data-layout="split"');
+    expect(render()).toContain('data-order="editor-first"');
   });
 
   it('explains the full example title and learning goal before the preview', () => {
@@ -79,32 +80,19 @@ describe('playground presentation', () => {
     expect(loading).not.toContain('<iframe');
   });
 
-  it('offers an accessible divider and narrow-screen Demo and Code views', () => {
+  it('keeps source and preview available together with one preview Run action', () => {
     const html = render();
-
     expect(html).toContain('aria-label="Resize preview and editor"');
-    expect(html).toContain('role="tablist"');
-    expect(html).toContain('>Demo</button>');
-    expect(html).toContain('>Code</button>');
+    expect(html).not.toContain('aria-label="Example view"');
+    expect(html).not.toContain('>Show demo</button>');
+    expect(html).not.toContain('>View code</button>');
+    expect(html).toContain('aria-label="Preview options"');
   });
 
-  it('keeps a stable header without a duplicate information panel', () => {
+  it('keeps contextual learning links without nested disclosures', () => {
     const html = render();
-    const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
-    expect(header).toContain('data-example-header');
-    expect(header).toContain('data-header-row="primary"');
-    expect(header).toContain('data-header-row="context"');
-    expect(header).not.toMatch(/<summary[^>]*>Info<\/summary>/);
-    expect(header).not.toContain('<h2');
-    expect(header).toContain('aria-label="Example view"');
-  });
-
-  it('keeps one full context block open for the demo with a named disclosure for mobile code', () => {
-    const html = render();
-
-    expect(html).toMatch(/<details[^>]*data-example-context[^>]*open=""/);
-    expect(html).toMatch(/<summary[^>]*hidden=""[^>]*>Example context<\/summary>/);
-    expect(html.split(example.description)).toHaveLength(3); // visible text and its existing title attribute
+    expect(html).not.toContain('>Example context</summary>');
+    expect(html).toContain(example.description);
   });
 
   it('keeps unknown renderer diagnostics out of the presentation', () => {
@@ -201,7 +189,7 @@ describe('source and execution feedback', () => {
     expect(feedback('idle', null, { phase: 'active', actual: 'webgl2' })).toEqual({ status: 'idle', message: 'Ready to play' });
     expect(feedback('error', null, { phase: 'active', actual: 'webgl2' })).toEqual({
       status: 'error',
-      message: 'Run failed. Check the editor and Output.',
+      message: 'Run failed. Check Console.',
     });
     expect(feedback('compiling', null)).toEqual({ status: 'compiling', message: 'Compiling changes…' });
   });

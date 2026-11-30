@@ -1,29 +1,33 @@
-import { type CSSProperties, type FunctionComponent, lazy, type Ref, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import {
+  type CSSProperties,
+  type FunctionComponent,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import type { ExampleRendererStatus } from '../../../examples/shared/runtime';
 import { loadExampleSource } from '../lib/example-store';
 import { GUIDE_CHAPTERS } from '../lib/guide-structure';
+import type { PlaygroundExecutionProject } from '../lib/playground-compiler';
 import { PreviewConsole } from '../lib/preview-console';
+import type { PlaygroundProject } from '../lib/project-types';
 import { getExampleAvailability } from '../lib/runtime-support';
 import type { Example, PreviewErrorEntry } from '../lib/types';
 import { buildPublicUrl } from '../lib/url-builder';
-import { buildExampleHref } from '../lib/url-state';
-import { type DiagnosticJumpEvent, DiagnosticsStrip } from './DiagnosticsStrip';
+import type { DiagnosticJumpEvent } from './DiagnosticsStrip';
 import styles from './Editor.module.scss';
 import type { EditorCodeHandle, EditorCodeProps, EditorDiagnostic, EditorRunStatus, ResetCodeEvent, UpdateCodeEvent } from './EditorCode';
 import { type CanvasSizeEvent, EditorPreview, type EditorPreviewHandle } from './EditorPreview';
-import { OutputPanel } from './OutputPanel';
-import { SidebarToggle } from './PlaygroundButtons';
-import { PreviewToolbar } from './PreviewToolbar';
-import { css, cx } from './react-utils';
-import { UsedAssets } from './UsedAssets';
+import { css } from './react-utils';
+import { usePlaygroundPresentation } from './usePlaygroundPresentation';
+import { WorkspaceTools } from './WorkspaceTools';
 
-/**
- * Rendered in place of the editor while there is no DOM to attach Monaco to,
- * which keeps the server from pulling the editor bundle into a Node context.
- */
 const ServerEditorCodeFallback: FunctionComponent<EditorCodeProps> = () => null;
-
 const EditorCode = lazy<FunctionComponent<EditorCodeProps>>(async () => {
   if (typeof window === 'undefined') {
     return { default: ServerEditorCodeFallback };
@@ -35,45 +39,65 @@ const EditorCode = lazy<FunctionComponent<EditorCodeProps>>(async () => {
 });
 
 export type EditorLayout = 'split' | 'stacked';
-/** Which card sits next to the example list in the split layout. */
 export type EditorOrder = 'preview-first' | 'editor-first';
-
-const LAYOUT_STORAGE_KEY = 'exo-playground-layout';
-const ORDER_STORAGE_KEY = 'exo-playground-order';
-const SPLIT_STORAGE_KEY = 'exo-playground-split';
 
 export interface EditorProps {
   activeExample: Example | null;
-  nextExample?: Example | null;
   compact?: boolean;
   catalogLoadError: string | null;
   selectionError?: string | null;
+  externalNotice?: string | null;
   onRetryCatalog?(): void;
   onRecoverCurrent?(): void;
   onSelectStartingExample?(): void;
   selectedVersionId: string;
-  showSidebarToggle: boolean;
-  sidebarOpen: boolean;
-  sidebarToggleRef: Ref<HTMLButtonElement>;
-  onToggleSidebar(): void;
-  onSelectExample?(path: string): void;
+  project?: PlaygroundProject | null;
+  onProjectChange?(project: PlaygroundProject): void;
+  activeProjectFile?: string;
+  onActiveProjectFileChange?(path: string): void;
+  runOnMount?: boolean;
+  executionAllowed?: boolean;
+  projectActions?: ReactNode;
 }
+
+const PreviewIcon = ({ kind }: { kind: 'play' | 'expand' | 'more' | 'close' | 'move' | 'stow' }): JSX.Element => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+    <path
+      d={
+        {
+          play: 'm8 5 11 7-11 7V5Z',
+          expand: 'M8 3H3v5M16 3h5v5M21 16v5h-5M8 21H3v-5',
+          more: 'M5 11v2M12 11v2M19 11v2',
+          close: 'm6 6 12 12M6 18 18 6',
+          move: 'M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3',
+          stow: 'm9 5 7 7-7 7M20 4v16',
+        }[kind]
+      }
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 
 export const Editor = ({
   activeExample,
-  nextExample,
   compact = false,
   catalogLoadError,
   selectionError,
+  externalNotice,
   onRetryCatalog,
   onRecoverCurrent,
   onSelectStartingExample,
   selectedVersionId,
-  showSidebarToggle,
-  sidebarOpen,
-  sidebarToggleRef,
-  onToggleSidebar,
-  onSelectExample,
+  project,
+  onProjectChange,
+  activeProjectFile,
+  onActiveProjectFileChange,
+  runOnMount,
+  executionAllowed = true,
+  projectActions,
 }: EditorProps): JSX.Element => {
   const [rendererStatus, setRendererStatus] = useState<ExampleRendererStatus | null>(null);
   const [hydrated, setHydrated] = useState(false);
@@ -81,33 +105,30 @@ export const Editor = ({
   const [originalSourceCode, setOriginalSourceCode] = useState<string | null>(null);
   const [executionCode, setExecutionCode] = useState<string | null>(null);
   const [executionModules, setExecutionModules] = useState<Record<string, string>>({});
+  const [executionProject, setExecutionProject] = useState<PlaygroundExecutionProject | null>(null);
   const [originalExecutionCode, setOriginalExecutionCode] = useState<string | null>(null);
   const [sourceRetry, setSourceRetry] = useState(0);
   const [sourceLoadError, setSourceLoadError] = useState<PreviewErrorEntry | null>(null);
   const [output] = useState(() => new PreviewConsole());
-  // Counts explicit runs, so running unchanged code still restarts the preview.
   const [runId, setRunId] = useState(0);
-  const [canvasWidth, setCanvasWidth] = useState(0);
-  const [canvasHeight, setCanvasHeight] = useState(0);
-  const [previewZoom, setPreviewZoom] = useState(1);
-  const [previewExpanded, setPreviewExpanded] = useState(false);
+  const [canvasSize, setCanvasSize] = useState({ width: 0, height: 0 });
   const [dirty, setDirty] = useState(false);
   const [runStatus, setRunStatus] = useState<EditorRunStatus>('idle');
   const [diagnostics, setDiagnostics] = useState<ReadonlyArray<EditorDiagnostic>>([]);
-  const [layout, setLayout] = useState<EditorLayout>('stacked');
-  const [order, setOrder] = useState<EditorOrder>('preview-first');
-  const [splitPercent, setSplitPercent] = useState(55);
-  const [activeView, setActiveView] = useState<'demo' | 'code'>('demo');
-  const [codeContextOpen, setCodeContextOpen] = useState(false);
-  const [toolbarTarget, setToolbarTarget] = useState<HTMLDivElement | null>(null);
+  const [layout, setLayout] = useState<EditorLayout>(project?.preferences.layout ?? 'split');
+  const [splitPercent, setSplitPercent] = useState(project?.preferences.splitPercent ?? 52);
+  const [assetSources, setAssetSources] = useState<readonly string[] | null>(null);
   const rootRef = useRef<HTMLElement | null>(null);
   const codeEditorRef = useRef<EditorCodeHandle | null>(null);
-  const codeFrameRef = useRef<HTMLElement | null>(null);
-  const [assetSources, setAssetSources] = useState<readonly string[] | null>(null);
   const previewRef = useRef<EditorPreviewHandle | null>(null);
-  const previewFrameRef = useRef<HTMLElement | null>(null);
-  const examplePath = activeExample?.path;
-  const exampleLanguage = activeExample?.language;
+  const restorePreviewRef = useRef<HTMLButtonElement | null>(null);
+  const projectRef = useRef(project);
+  const { toolsSlotRef, toolsSurfaceRef, ...presentation } = usePlaygroundPresentation(compact);
+  const examplePath = project ? undefined : activeExample?.path;
+  const exampleLanguage = project ? undefined : activeExample?.language;
+  useEffect(() => {
+    projectRef.current = project;
+  });
 
   useEffect(() => {
     // Reset the editor for the newly-selected example before loading its source
@@ -121,10 +142,25 @@ export const Editor = ({
     setOriginalSourceCode(null);
     setExecutionCode(null);
     setExecutionModules({});
+    setExecutionProject(null);
     setOriginalExecutionCode(null);
     setSourceLoadError(null);
     setDiagnostics([]);
+    output.begin();
     /* eslint-enable @eslint-react/set-state-in-effect, react-hooks/set-state-in-effect */
+
+    const currentProject = projectRef.current;
+
+    if (currentProject) {
+      const entry = currentProject.files[currentProject.entryPath];
+
+      if (entry?.kind === 'text') {
+        setSourceCode(entry.content);
+        setOriginalSourceCode(entry.content);
+      }
+
+      return;
+    }
 
     if (!examplePath || !selectedVersionId) {
       return;
@@ -180,7 +216,7 @@ export const Editor = ({
     return () => {
       cancelled = true;
     };
-  }, [exampleLanguage, examplePath, selectedVersionId, sourceRetry]);
+  }, [exampleLanguage, examplePath, selectedVersionId, sourceRetry, project?.id, output]);
 
   useEffect(() => () => output.dispose(), [output]);
 
@@ -201,104 +237,25 @@ export const Editor = ({
     setHydrated(true);
   }, []);
 
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem(LAYOUT_STORAGE_KEY);
-
-      // Applying a stored preference is the canonical "sync with external
-      // store on mount" effect.
-      if (stored === 'split' || stored === 'stacked') {
-        // eslint-disable-next-line @eslint-react/set-state-in-effect, react-hooks/set-state-in-effect
-        setLayout(stored);
-      }
-
-      const storedOrder = window.localStorage.getItem(ORDER_STORAGE_KEY);
-
-      if (storedOrder === 'preview-first' || storedOrder === 'editor-first') {
-        // eslint-disable-next-line @eslint-react/set-state-in-effect
-        setOrder(storedOrder);
-      }
-
-      const storedSplit = window.localStorage.getItem(SPLIT_STORAGE_KEY);
-      const parsedSplit = storedSplit === null ? 55 : Number(storedSplit);
-
-      if (Number.isFinite(parsedSplit)) {
-        // eslint-disable-next-line @eslint-react/set-state-in-effect
-        setSplitPercent(Math.min(70, Math.max(35, parsedSplit)));
-      }
-    } catch {
-      // Storage can be unavailable in embedded or restricted browsing contexts.
-    }
-  }, []);
-
   const resizeSplit = (percent: number): void => {
     const next = Math.min(70, Math.max(35, percent));
     setSplitPercent(next);
+    const current = projectRef.current;
 
-    try {
-      window.localStorage.setItem(SPLIT_STORAGE_KEY, String(next));
-    } catch {
-      // The current session remains usable without persisted preferences.
+    if (current) {
+      onProjectChange?.({ ...current, preferences: { ...current.preferences, splitPercent: next } });
     }
-  };
-
-  const swapOrder = (): void => {
-    setOrder(current => {
-      const next: EditorOrder = current === 'preview-first' ? 'editor-first' : 'preview-first';
-
-      try {
-        window.localStorage.setItem(ORDER_STORAGE_KEY, next);
-      } catch {
-        // localStorage disabled - the swap still works for the session.
-      }
-
-      return next;
-    });
   };
 
   const toggleLayout = (): void => {
-    setLayout(current => {
-      const next: EditorLayout = current === 'split' ? 'stacked' : 'split';
+    const next = layout === 'split' ? 'stacked' : 'split';
+    setLayout(next);
+    const current = projectRef.current;
 
-      try {
-        window.localStorage.setItem(LAYOUT_STORAGE_KEY, next);
-      } catch {
-        // localStorage disabled - the toggle still works for the session.
-      }
-
-      return next;
-    });
+    if (current) {
+      onProjectChange?.({ ...current, preferences: { ...current.preferences, layout: next, order: 'editor-first' } });
+    }
   };
-
-  // The in-flow expand only exists in the stacked layout; split already
-  // dedicates a full column to the preview.
-  const expandedActive = previewExpanded && layout === 'stacked';
-
-  const syncExpandedWidth = useCallback((): void => {
-    const frame = previewFrameRef.current;
-
-    if (!frame) {
-      return;
-    }
-
-    frame.style.removeProperty('margin-right');
-
-    if (!expandedActive) {
-      return;
-    }
-
-    const rect = frame.getBoundingClientRect();
-    const gap = 16;
-    const extend = Math.max(0, window.innerWidth - rect.right - gap);
-    frame.style.marginRight = `${-extend}px`;
-  }, [expandedActive]);
-
-  useEffect(() => {
-    syncExpandedWidth();
-    window.addEventListener('resize', syncExpandedWidth);
-
-    return () => window.removeEventListener('resize', syncExpandedWidth);
-  }, [syncExpandedWidth]);
 
   const onUpdateCode = (event: UpdateCodeEvent): void => {
     setRendererStatus(null);
@@ -306,6 +263,7 @@ export const Editor = ({
     setSourceCode(event.code);
     setExecutionCode(event.executionCode ?? null);
     setExecutionModules(event.executionModules ?? {});
+    setExecutionProject(event.executionProject ?? null);
   };
 
   const onResetCode = (_event: ResetCodeEvent): void => {
@@ -316,19 +274,18 @@ export const Editor = ({
     setSourceCode(originalSourceCode);
     setExecutionCode(originalExecutionCode);
     setExecutionModules({});
+    setExecutionProject(null);
     setRunId(id => id + 1);
   };
 
   const onCanvasSize = useCallback((event: CanvasSizeEvent): void => {
-    setCanvasWidth(event.width);
-    setCanvasHeight(event.height);
-    setPreviewZoom(event.zoom);
+    setCanvasSize(previous =>
+      previous.width === event.width && previous.height === event.height ? previous : { width: event.width, height: event.height },
+    );
   }, []);
-
   const onRendererStatus = useCallback((status: ExampleRendererStatus | null): void => {
     setRendererStatus(status);
   }, []);
-
   const onExecutionStatus = useCallback(
     (status: 'updated' | 'error'): void => {
       if (status === 'error' || output.getSnapshot().exceptions > 0) {
@@ -342,41 +299,15 @@ export const Editor = ({
     [output],
   );
 
-  const showCode = (): void => {
-    setActiveView('code');
-
-    if (window.matchMedia('(min-width: 1120px)').matches && layout === 'stacked') {
-      toggleLayout();
-    }
-
-    requestAnimationFrame(() => {
-      (window.matchMedia('(min-width: 1120px)').matches ? rootRef : codeFrameRef).current?.scrollIntoView({ block: 'start' });
-      codeFrameRef.current?.focus({ preventScroll: true });
-    });
-  };
-
-  const showDemo = (): void => {
-    setActiveView('demo');
-    requestAnimationFrame(() => {
-      rootRef.current?.scrollIntoView({ block: 'start' });
-
-      if (compact) {
-        rootRef.current?.querySelector<HTMLButtonElement>('#demo-view-tab')?.focus({ preventScroll: true });
-      } else {
-        previewRef.current?.focusPreviewSurface();
-      }
-    });
-  };
-
   const onDiagnosticJump = (event: DiagnosticJumpEvent): void => {
-    setActiveView('code');
-    requestAnimationFrame(() => codeEditorRef.current?.jumpToLine(event.lineNumber, event.column));
+    codeEditorRef.current?.jumpToLine(event.lineNumber, event.column, event.path);
   };
 
   const combinedErrors = [
     ...(catalogLoadError ? [{ summary: 'Failed to load examples catalog', details: catalogLoadError }] : []),
     ...(sourceLoadError ? [sourceLoadError] : []),
     ...(selectionError ? [{ summary: 'Example unavailable', details: selectionError }] : []),
+    ...(externalNotice ? [{ summary: externalNotice }] : []),
   ];
 
   if (!activeExample && combinedErrors.length > 0) {
@@ -401,189 +332,304 @@ export const Editor = ({
   }
 
   const availability = getExampleAvailability(activeExample);
-  const editorLanguage = activeExample?.language === 'typescript' ? 'typescript' : 'javascript';
-  const displayPath = getDisplayPath(activeExample);
+  const displayPath = project?.entryPath ?? getDisplayPath(activeExample);
+  const editorLanguage = (project ? /\.tsx?$/.test(project.entryPath) : activeExample?.language === 'typescript')
+    ? 'typescript'
+    : 'javascript';
   const { status: feedbackStatus, message: runMessage } = getRunFeedback(runStatus, dirty, rendererStatus, sourceLoadError);
-  const contextCollapsible = compact && activeView === 'code';
-  const nextExampleLink = nextExample && onSelectExample && (
-    <a
-      className={css(styles, 'next-example')}
-      href={buildExampleHref(nextExample.path, selectedVersionId)}
-      onClick={event => {
-        if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) {
-          event.preventDefault();
-          onSelectExample(nextExample.path);
-        }
-      }}
-    >
-      <span>Next experiment</span> {nextExample.title} <span aria-hidden="true">→</span>
-    </a>
-  );
+  const autoRun = Boolean(project?.preferences.autoRun);
 
-  const sidebarToggle =
-    showSidebarToggle && !sidebarOpen ? <SidebarToggle open={sidebarOpen} toggleRef={sidebarToggleRef} onToggle={onToggleSidebar} /> : null;
+  const run = (): void => {
+    if (executionAllowed) {
+      codeEditorRef.current?.triggerRefresh();
+    }
+  };
+
+  const { floating, expanded, frameStyle, toolsStyle } = presentation;
+  let previewMessage = runStatus === 'compiling' ? 'Preparing preview...' : 'Ready when you are';
+
+  if (!executionAllowed) {
+    previewMessage = 'Source preserved';
+  }
 
   return (
     <section
       ref={rootRef}
       className={css(styles, 'root')}
       data-layout={layout}
-      data-order={order}
-      data-active-view={activeView}
+      data-order="editor-first"
+      data-project-workspace={project ? 'true' : undefined}
+      data-tools-open={presentation.toolsOpen}
       style={{ '--split-percent': `${splitPercent}%` } as CSSProperties}
     >
-      {selectedVersionId && selectedVersionId !== 'current' && (
-        <p role="status">
-          Historical source and core runtime: {selectedVersionId}. Shared support and extensions come from this deployment. Version-specific
-          editor types may be unavailable.{' '}
-          <button type="button" onClick={onRecoverCurrent}>
-            Open current Playground
-          </button>
-        </p>
-      )}
-      {activeExample && (
+      {!project && activeExample && (
         <header className={css(styles, 'example-header')} data-example-header>
-          <div className={css(styles, 'example-heading')} data-header-row="primary">
-            {sidebarToggle}
-            <h1 title={activeExample.title}>{activeExample.title}</h1>
-            <button type="button" className={css(styles, 'code-link')} onClick={showCode}>
-              View code
-            </button>
-            <div className={css(styles, 'toolbar-slot')}>
-              <PreviewToolbar actionsRef={setToolbarTarget} />
-            </div>
-          </div>
-          <details className={css(styles, 'example-details')} data-example-context open={!contextCollapsible || codeContextOpen}>
-            <summary
-              className={css(styles, 'context-summary')}
-              hidden={!contextCollapsible}
-              onClick={event => {
-                event.preventDefault();
-                setCodeContextOpen(open => !open);
-              }}
-            >
-              Example context
-            </summary>
-            <div className={css(styles, 'example-context')} data-header-row="context">
-              <p className={css(styles, 'example-description')} title={activeExample.description}>
-                {activeExample.description}
-              </p>
-              {renderLearningLinks(activeExample, 1)}
-            </div>
-            {contextCollapsible && nextExampleLink && <div className={css(styles, 'context-next')}>{nextExampleLink}</div>}
-          </details>
-          <div className={css(styles, 'example-actions')}>
-            <div
-              className={css(styles, 'view-tabs')}
-              role="tablist"
-              aria-label="Example view"
-              onKeyDown={event => {
-                if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
-                  event.preventDefault();
-                  let next: 'demo' | 'code' = activeView === 'demo' ? 'code' : 'demo';
-
-                  if (event.key === 'Home') {
-                    next = 'demo';
-                  } else if (event.key === 'End') {
-                    next = 'code';
-                  }
-
-                  setActiveView(next);
-                  event.currentTarget.querySelector<HTMLButtonElement>(`#${next}-view-tab`)?.focus();
-                }
-              }}
-            >
-              <button
-                id="demo-view-tab"
-                type="button"
-                role="tab"
-                aria-selected={activeView === 'demo'}
-                aria-controls="playground-demo"
-                tabIndex={activeView === 'demo' ? 0 : -1}
-                onClick={() => setActiveView('demo')}
-              >
-                Demo
-              </button>
-              <button
-                id="code-view-tab"
-                type="button"
-                role="tab"
-                aria-selected={activeView === 'code'}
-                aria-controls="playground-code"
-                tabIndex={activeView === 'code' ? 0 : -1}
-                onClick={() => setActiveView('code')}
-              >
-                Code
-              </button>
-            </div>
-            {!contextCollapsible && nextExampleLink}
-          </div>
-          <div className={css(styles, 'run-feedback')} data-run-status={feedbackStatus}>
-            <p role="status" aria-live="polite">
-              {runMessage}
-            </p>
-            {activeView === 'code' && (feedbackStatus === 'updated' || feedbackStatus === 'running') && (
-              <button type="button" onClick={showDemo}>
-                Show demo
-              </button>
-            )}
-          </div>
+          <h1>{activeExample.title}</h1>
+          <p>{activeExample.description}</p>
+          {renderLearningLinks(activeExample, 1)}
         </header>
       )}
-      <section
-        id="playground-demo"
-        ref={previewFrameRef}
-        className={cx(css(styles, 'preview-frame'), expandedActive && css(styles, 'preview-frame--expanded'))}
-        aria-label="Example preview"
-        role={compact ? 'tabpanel' : undefined}
-        aria-labelledby={compact ? 'demo-view-tab' : undefined}
-        tabIndex={compact ? 0 : undefined}
+      <div
+        className={css(styles, 'preview-slot')}
+        data-preview-mode={compact ? presentation.effectiveMode : 'inline'}
+        data-expanded={expanded}
+        style={{ '--visible-top': `${presentation.viewport.top}px` } as CSSProperties}
       >
-        <div className={css(styles, 'preview-surface')} data-preview-surface>
-          <div className={css(styles, 'preview-component')}>
-            {sourceLoadError ? (
-              <div role="alert">
+        <section
+          id="playground-demo"
+          className={css(styles, 'preview-frame')}
+          aria-label="Example preview"
+          data-floating={floating}
+          data-expanded={expanded}
+          data-controls-visible={presentation.controlsVisible}
+          data-stowed={presentation.stowed && floating}
+          inert={presentation.stowed && floating}
+          aria-hidden={presentation.stowed && floating ? true : undefined}
+          style={frameStyle}
+          onPointerEnter={presentation.revealControls}
+        >
+          <div className={css(styles, 'preview-header')}>
+            <span className={css(styles, 'preview-title')}>Preview</span>
+            <span className={css(styles, 'run-feedback')} role="status" data-run-status={feedbackStatus} title={runMessage}>
+              {({ compiling: 'Compiling...', error: 'Check Console' } as Record<string, string>)[runStatus] ?? ''}
+            </span>
+            {floating && (
+              <button
+                type="button"
+                aria-label="Move floating preview"
+                title="Drag to move; arrow keys to position"
+                className={css(styles, 'drag-handle')}
+                onPointerDown={presentation.dragStart}
+                onPointerMove={presentation.dragMove}
+                onPointerUp={presentation.dragEnd}
+                onPointerCancel={presentation.dragEnd}
+                onKeyDown={event => {
+                  const movement: Record<string, [number, number]> = {
+                    ArrowLeft: [-16, 0],
+                    ArrowRight: [16, 0],
+                    ArrowUp: [0, -16],
+                    ArrowDown: [0, 16],
+                  };
+                  const delta = movement[event.key];
+
+                  if (delta) {
+                    event.preventDefault();
+                    presentation.setPosition({ x: presentation.rect.x + delta[0], y: presentation.rect.y + delta[1] });
+                  }
+                }}
+              >
+                <PreviewIcon kind="move" />
+              </button>
+            )}
+            <button
+              type="button"
+              data-action="refresh"
+              aria-label={floating ? 'Restart preview' : 'Run'}
+              title="Run (Ctrl+Enter)"
+              disabled={!executionAllowed || runStatus === 'compiling'}
+              onClick={run}
+            >
+              <PreviewIcon kind="play" />
+              <span className={css(styles, 'run-label')}>Run</span>
+            </button>
+            <button
+              type="button"
+              aria-label={expanded ? 'Restore preview size' : 'Expand preview'}
+              title={expanded ? 'Restore size' : 'Expand preview'}
+              onClick={() => presentation.setExpanded(value => !value)}
+            >
+              <PreviewIcon kind={expanded ? 'close' : 'expand'} />
+            </button>
+            {floating && (
+              <button
+                type="button"
+                aria-label="Stow floating preview"
+                title="Stow at screen edge"
+                onClick={() => {
+                  presentation.setStowed(true);
+                  requestAnimationFrame(() => restorePreviewRef.current?.focus({ preventScroll: true }));
+                }}
+              >
+                <PreviewIcon kind="stow" />
+              </button>
+            )}
+            {(floating || (compact && presentation.effectiveMode === 'sticky')) && !expanded && (
+              <button
+                type="button"
+                aria-label={floating ? 'Return preview inline' : 'Disable sticky preview'}
+                title="Return inline"
+                onClick={() => {
+                  presentation.setMode('inline');
+                  presentation.setStowed(false);
+                }}
+              >
+                <PreviewIcon kind="close" />
+              </button>
+            )}
+            {!floating && (
+              <details
+                className={css(styles, 'preview-options')}
+                onBlur={event => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) {
+                    event.currentTarget.open = false;
+                  }
+                }}
+                onKeyDown={event => {
+                  if (event.key === 'Escape') {
+                    event.currentTarget.open = false;
+                    event.currentTarget.querySelector('summary')?.focus();
+                  }
+                }}
+              >
+                <summary aria-label="Preview options" title="Preview options">
+                  <PreviewIcon kind="more" />
+                </summary>
+                <div>
+                  {project && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={autoRun}
+                        disabled={!executionAllowed}
+                        onChange={event => {
+                          const current = projectRef.current;
+
+                          if (current) {
+                            onProjectChange?.({
+                              ...current,
+                              preferences: { ...current.preferences, autoRun: event.currentTarget.checked },
+                            });
+                          }
+                        }}
+                      />
+                      Auto-run
+                    </label>
+                  )}
+                  {compact ? (
+                    <>
+                      <button
+                        type="button"
+                        aria-pressed={presentation.mode === 'sticky'}
+                        onClick={() => {
+                          presentation.setMode('sticky');
+                          presentation.setStowed(false);
+                        }}
+                      >
+                        Sticky preview
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={presentation.mode === 'floating'}
+                        onClick={() => {
+                          presentation.setMode('floating');
+                          presentation.setStowed(false);
+                        }}
+                      >
+                        Floating preview
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={presentation.mode === 'inline'}
+                        onClick={() => {
+                          presentation.setMode('inline');
+                          presentation.setStowed(false);
+                        }}
+                      >
+                        Inline preview
+                      </button>
+                    </>
+                  ) : (
+                    <button type="button" data-layout-action onClick={toggleLayout}>
+                      {layout === 'split' ? 'Stacked layout' : 'Side-by-side layout'}
+                    </button>
+                  )}
+                  <button type="button" onClick={() => previewRef.current?.openPreviewInTab()}>
+                    Open preview in new tab
+                  </button>
+                  {activeExample && renderLearningLinks(activeExample, 1)}
+                  {canvasSize.width > 0 && (
+                    <small>
+                      {canvasSize.width} × {canvasSize.height}
+                      {rendererStatus?.actual ? ` · ${rendererStatus.actual}` : ''}
+                    </small>
+                  )}
+                </div>
+              </details>
+            )}
+          </div>
+          <div className={css(styles, 'preview-surface')} data-preview-surface>
+            {sourceLoadError && (
+              <div className={css(styles, 'preview-empty')}>
                 <p>{sourceLoadError.summary}</p>
-                <p>{sourceLoadError.details}</p>
                 <button type="button" onClick={() => setSourceRetry(value => value + 1)}>
                   Retry source
                 </button>
-                {selectedVersionId !== 'current' && (
-                  <button type="button" onClick={onRecoverCurrent}>
-                    Open current Playground
-                  </button>
-                )}
               </div>
-            ) : (
+            )}
+            {!sourceLoadError && project && executionCode === null && (
+              <div className={css(styles, 'preview-empty')} data-preview-empty role="status">
+                <strong>{previewMessage}</strong>
+                <p>{!executionAllowed ? 'Create a copy for this build to run this project.' : 'Use Run above to start the preview.'}</p>
+              </div>
+            )}
+            {!sourceLoadError && (!project || executionCode !== null) && (
               <EditorPreview
                 ref={previewRef}
-                sourceCode={executionCode ?? sourceCode}
+                sourceCode={project ? executionCode : (executionCode ?? sourceCode)}
                 executionModules={executionModules}
+                executionProject={executionProject}
                 runId={runId}
-                exampleMeta={activeExample}
+                exampleMeta={
+                  project && activeExample && executionProject ? { ...activeExample, path: executionProject.entryPath } : activeExample
+                }
                 selectedVersionId={selectedVersionId}
                 output={output}
                 onCanvasSize={onCanvasSize}
                 onRendererStatus={onRendererStatus}
                 onExecutionStatus={onExecutionStatus}
                 onAssets={setAssetSources}
+                onInteraction={presentation.revealControls}
+                onEscape={expanded ? () => presentation.setExpanded(false) : undefined}
               />
             )}
+            {!availability.available && (
+              <div className={css(styles, 'unavailable-overlay')}>
+                <p>{availability.reason ?? 'This example is not available in the current browser.'}</p>
+              </div>
+            )}
           </div>
-          {!availability.available && (
-            <div className={css(styles, 'unavailable-overlay')}>
-              <svg className={css(styles, 'unavailable-icon')} width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                <path d="M12 2L2 20h20L12 2Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-                <line x1="12" y1="9" x2="12" y2="14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-                <circle cx="12" cy="17.5" r="0.8" fill="currentColor" />
-              </svg>
-              <p className={css(styles, 'unavailable-message')}>
-                {availability.reason ?? 'This example is not available in the current browser.'}
-              </p>
-            </div>
-          )}
-        </div>
-      </section>
+        </section>
+      </div>
+      {floating && presentation.stowed && (
+        <button
+          type="button"
+          className={css(styles, 'restore-preview')}
+          aria-label="Restore floating preview"
+          ref={restorePreviewRef}
+          data-edge={presentation.stowLeft ? 'left' : 'right'}
+          style={{
+            position: 'fixed',
+            top: presentation.rect.y + 12,
+            ...(presentation.stowLeft
+              ? { left: presentation.viewport.left }
+              : {
+                  right: Math.max(
+                    0,
+                    (typeof window === 'undefined' ? presentation.viewport.width : window.innerWidth) -
+                      presentation.viewport.left -
+                      presentation.viewport.width,
+                  ),
+                }),
+          }}
+          onClick={() => {
+            presentation.setStowed(false);
+            presentation.revealControls();
+            requestAnimationFrame(() => previewRef.current?.focusPreviewSurface());
+          }}
+        >
+          <PreviewIcon kind="expand" />
+        </button>
+      )}
       <div
         className={css(styles, 'split-divider')}
         role="separator"
@@ -603,95 +649,43 @@ export const Editor = ({
             resizeSplit(((event.clientX - bounds.left) / bounds.width) * 100);
           }
         }}
-        onPointerUp={event => event.currentTarget.releasePointerCapture(event.pointerId)}
+        onPointerUp={event => {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+          }
+        }}
         onKeyDown={event => {
           if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
             event.preventDefault();
-            const boundary = event.key === 'Home' ? 35 : 70;
-            const next = event.key === 'Home' || event.key === 'End' ? boundary : splitPercent + (event.key === 'ArrowRight' ? 2 : -2);
-            resizeSplit(next);
+            const next = { Home: 35, End: 70, ArrowLeft: splitPercent - 2, ArrowRight: splitPercent + 2 }[event.key];
+            resizeSplit(next ?? splitPercent);
           }
         }}
       />
-      <div className={css(styles, 'diagnostics-slot')}>
-        <DiagnosticsStrip diagnostics={diagnostics} onDiagnosticJump={onDiagnosticJump} />
+      <div ref={toolsSlotRef} className={css(styles, 'output-slot')} data-tools-docked={compact && presentation.toolsDocked}>
+        <div ref={toolsSurfaceRef} className={css(styles, 'tools-surface')} style={toolsStyle}>
+          <WorkspaceTools
+            compact={compact}
+            open={presentation.toolsOpen}
+            onOpenChange={presentation.setToolsOpen}
+            versionId={selectedVersionId}
+            diagnostics={diagnostics}
+            onDiagnosticJump={onDiagnosticJump}
+            output={output}
+            systemErrors={combinedErrors}
+            assetSources={assetSources}
+            project={project}
+          />
+        </div>
       </div>
-      <div className={css(styles, 'output-slot')}>
-        <OutputPanel output={output} systemErrors={combinedErrors} />
-      </div>
-      <section
-        id="playground-code"
-        ref={codeFrameRef}
-        tabIndex={compact ? 0 : -1}
-        className={css(styles, 'editor-frame')}
-        aria-label="Source editor"
-        role={compact ? 'tabpanel' : undefined}
-        aria-labelledby={compact ? 'code-view-tab' : undefined}
-      >
-        <UsedAssets sources={assetSources} />
-        {/*
-          Held back until after hydration. The lazy loader resolves to an empty
-          component on the server and to Monaco in the browser, so rendering it
-          on the first client pass would put a populated subtree where the
-          server left an empty one - the mismatch React reports as #418, after
-          which it discards and rebuilds this tree on every page load.
-        */}
-        {/* No spinner of its own: the preview beside it already shows one
-            while the example boots, and two spinners on one screen read as
-            two things being broken rather than one page loading. */}
+      <section id="playground-code" className={css(styles, 'editor-frame')} aria-label="Source editor">
         <Suspense fallback={null}>
-          {!hydrated ? null : (
+          {hydrated && (
             <EditorCode
-              key={`${selectedVersionId}/${displayPath ?? 'loading'}`}
+              key={`${selectedVersionId}/${project?.id ?? displayPath ?? 'loading'}`}
               ref={codeEditorRef}
-              toolbarTarget={toolbarTarget}
-              menuItems={
-                <details
-                  className={css(styles, 'preview-options')}
-                  onBlur={event => {
-                    if (!event.currentTarget.contains(event.relatedTarget)) {
-                      event.currentTarget.open = false;
-                    }
-                  }}
-                  onKeyDown={event => {
-                    if (event.key === 'Escape') {
-                      event.currentTarget.open = false;
-                      event.currentTarget.querySelector('summary')?.focus();
-                      event.stopPropagation();
-                    }
-                  }}
-                  onClick={event => {
-                    if ((event.target as HTMLElement).closest('button')) {
-                      event.currentTarget.open = false;
-                    }
-                  }}
-                >
-                  <summary>View</summary>
-                  <div role="group" aria-label="Preview and layout">
-                    <button type="button" data-layout-action onClick={toggleLayout}>
-                      {layout === 'stacked' ? 'Split view' : 'Demo above code'}
-                    </button>
-                    {layout === 'split' && (
-                      <button type="button" data-layout-action onClick={swapOrder}>
-                        Swap panes
-                      </button>
-                    )}
-                    <button type="button" onClick={() => previewRef.current?.openPreviewInTab()}>
-                      Open demo in new tab
-                    </button>
-                    {layout === 'stacked' && (
-                      <button type="button" onClick={() => setPreviewExpanded(value => !value)}>
-                        {expandedActive ? 'Normal demo size' : 'Expand demo'}
-                      </button>
-                    )}
-                    <p>
-                      {canvasWidth > 0 ? `${canvasWidth} x ${canvasHeight} | ${Math.round(previewZoom * 100)}% | ` : ''}exojs@
-                      {selectedVersionId}
-                      {rendererStatus?.actual ? ` | ${rendererStatus.actual}` : ''}
-                    </p>
-                  </div>
-                </details>
-              }
+              compact={compact}
+              menuItems={projectActions}
               sourceCode={sourceCode}
               originalSourceCode={originalSourceCode}
               sourcePath={displayPath}
@@ -700,6 +694,12 @@ export const Editor = ({
               canReset={originalSourceCode !== null && (dirty || sourceCode !== originalSourceCode)}
               exampleTitle={activeExample?.title ?? 'Loading...'}
               selectedVersionId={selectedVersionId}
+              project={project}
+              onProjectChange={onProjectChange}
+              activeProjectFile={activeProjectFile}
+              onActiveProjectFileChange={onActiveProjectFileChange}
+              runOnMount={runOnMount && executionAllowed}
+              readOnly={!executionAllowed}
               onUpdateCode={onUpdateCode}
               onResetCode={onResetCode}
               onCursorChange={() => undefined}
@@ -742,7 +742,7 @@ const getRunMessage = (status: EditorRunStatus, dirty: boolean, ready: boolean):
     compiling: 'Compiling changes…',
     running: 'Running code…',
     updated: 'Demo updated',
-    error: 'Run failed. Check the editor and Output.',
+    error: 'Run failed. Check Console.',
   }[status];
 };
 

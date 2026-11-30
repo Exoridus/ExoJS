@@ -1,0 +1,62 @@
+// @vitest-environment node
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { getGalleryRuntimeFingerprint } from '../../site/scripts/gallery-runtime-fingerprint';
+
+const roots: string[] = [];
+
+const fixture = (): string => {
+  const root = mkdtempSync(join(tmpdir(), 'exo-gallery-fingerprint-'));
+  roots.push(root);
+
+  for (const directory of ['src', 'examples/shared', 'examples/assets', 'packages/exojs-particles/src', 'site/src']) {
+    mkdirSync(join(root, directory), { recursive: true });
+  }
+
+  writeFileSync(join(root, 'package.json'), '{"version":"0.20.0"}');
+  writeFileSync(join(root, 'src/index.ts'), 'export const engine = 1;');
+  writeFileSync(join(root, 'examples/example.ts'), 'export const scene = 1;');
+  writeFileSync(join(root, 'examples/examples.json'), '{}');
+  writeFileSync(join(root, 'examples/assets/sprite.png'), 'image-bytes');
+  writeFileSync(join(root, 'packages/exojs-particles/package.json'), '{"version":"0.20.0"}');
+  writeFileSync(join(root, 'packages/exojs-particles/src/index.ts'), 'export const particles = 1;');
+
+  return root;
+};
+
+afterEach(() => {
+  for (const root of roots.splice(0)) {
+    rmSync(root, { recursive: true });
+  }
+});
+
+describe('gallery runtime fingerprint', () => {
+  it('ignores UI changes and generated example output without invalidating real captures', () => {
+    const root = fixture();
+    const before = getGalleryRuntimeFingerprint(root);
+    writeFileSync(join(root, 'site/src/gallery.tsx'), 'new UI');
+    writeFileSync(join(root, 'examples/example.js'), 'generated JavaScript');
+    writeFileSync(join(root, 'examples/shared/runtime.d.ts'), 'generated declarations');
+    expect(getGalleryRuntimeFingerprint(root)).toBe(before);
+    expect(before).toMatch(/^[a-f\d]{64}$/);
+  });
+
+  it.each([
+    'src/index.ts',
+    'examples/example.ts',
+    'examples/examples.json',
+    'examples/assets/sprite.png',
+    'packages/exojs-particles/src/index.ts',
+    'packages/exojs-particles/package.json',
+    'package.json',
+  ])('invalidates captures when %s changes', file => {
+    const root = fixture();
+    const before = getGalleryRuntimeFingerprint(root);
+    writeFileSync(join(root, file), file.endsWith('package.json') ? '{"version":"0.21.0"}' : 'changed content');
+    expect(getGalleryRuntimeFingerprint(root)).not.toBe(before);
+  });
+});

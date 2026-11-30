@@ -1,226 +1,47 @@
-* {
-  box-sizing: border-box;
+.root {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  align-items: start;
+  min-height: calc(100dvh - 64px);
+  background: var(--bg-canvas);
 }
 
-.root {
-  --nav-width: 280px;
-
-  display: grid;
-  grid-template-columns: var(--nav-width) minmax(0, 1fr);
-  min-height: calc(100dvh - var(--playground-header-height, 64px));
-  position: relative;
-  background: var(--bg-canvas);
-  overflow-x: clip;
+.root[data-sidebar='closed'] {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .side-content {
+  position: sticky;
+  top: 64px;
+  height: calc(100dvh - 64px);
   min-width: 0;
+  border-right: 1px solid var(--line);
   background: var(--bg-elevated);
 }
 
-.right-column {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg-canvas);
-}
-
 .main-content {
-  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 12px 12px;
+}
+
+.sheet-navigation {
+  height: min(76dvh, 720px);
   min-height: 0;
-  overflow: auto;
-  overflow-x: hidden;
-
-  // The preview sizes its stage from this column's width, and the stage height
-  // decides whether the column overflows. A classic scrollbar that comes and
-  // goes with that overflow would change the width again and never settle.
-  scrollbar-gutter: stable;
-  padding: 0.76rem 0.9rem 1rem;
-}
-
-.main-content > .release-notice[role='status'] {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--s-2);
-  margin: 0 0 var(--s-2);
-  padding: var(--s-1) var(--s-2);
-  color: var(--fg-muted);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-
-  button {
-    flex: 0 0 auto;
-    min-width: 44px;
-    min-height: 44px;
-    padding: var(--s-1) var(--s-3);
-    border: 1px solid var(--line);
-    border-radius: var(--r-2);
-    background: var(--bg-panel);
-    color: var(--fg);
-    font: inherit;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--accent-soft);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--accent-line);
-      outline-offset: 2px;
-    }
-  }
-}
-
-.mobile-actions {
-  display: none;
-}
-
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 199;
-  background: rgb(0 0 0 / 0.45);
-}
-
-@media (width >= 1120px) {
-  .side-content:not([data-open]) {
-    display: none;
-  }
-
-  // A column of its own, the height of the viewport under the header: the
-  // navigation inside it sizes to `100%` and scrolls its list against that, so
-  // without a definite height here the list is clipped instead of scrollable.
-  .side-content {
-    position: sticky;
-    top: var(--playground-header-height, 64px);
-    height: calc(100dvh - var(--playground-header-height, 64px));
-    align-self: start;
-  }
-
-  // The track goes with the column. `display: none` removes the item, not the
-  // track, so the preview would otherwise be laid out in the navigation's width.
-  .root[data-sidebar='closed'] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .backdrop {
-    display: none;
-  }
-
-  // Tight around the two frames: the split uses the whole column, and the
-  // gutter that framed a centred card is just space the editor could have.
-  .main-content {
-    padding: 0.6rem;
-  }
 }
 
 @media (width <= 1119px) {
   .root {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .side-content {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: min(92vw, 360px);
-    z-index: 200;
-    transform: translateX(0);
-    transition: transform var(--transition-fast);
-    border-right: 1px solid var(--line-soft);
-    box-shadow: var(--shadow-2);
-  }
-
-  .side-content:not([data-open]) {
-    transform: translateX(-102%);
-    visibility: hidden;
-  }
-
-  .main-content {
-    padding: 0.5rem 0 0.8rem;
-  }
 }
 
-@media (width <= 760px) {
-  .main-content > [role='status'] button {
-    min-height: 44px;
-  }
-
+@media (width <= 760px), (pointer: coarse) and (height <= 500px) {
   .root {
-    height: calc(100dvh - var(--playground-header-height, 64px));
-    min-height: 0;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .side-content {
-    display: none;
-  }
-
-  .right-column {
-    min-height: 0;
-    height: 100%;
-    overflow: hidden;
+    display: block;
+    min-height: 100dvh;
   }
 
   .main-content {
-    overflow-y: auto;
-    padding: 0.45rem 0 0.75rem;
-  }
-
-  .main-content > .release-notice[role='status'] {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .mobile-actions {
-    position: sticky;
-    bottom: 0;
-    z-index: 25;
-    display: grid;
-    flex: 0 0 auto;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.48rem;
-    padding: 0.46rem 0.54rem calc(0.46rem + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--line-soft);
-    background: color-mix(in oklab, var(--bg-elevated), transparent 4%);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 -6px 22px color-mix(in oklab, var(--bg-canvas), transparent 72%);
-  }
-
-  .mobile-action {
-    appearance: none;
-    min-height: 44px;
-    border: 1px solid var(--line-soft);
-    border-radius: var(--r-2);
-    background: var(--bg-canvas);
-    color: var(--fg);
-    font-family: var(--f-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
-    cursor: pointer;
-  }
-
-  .mobile-action:focus-visible {
-    outline: 2px solid var(--accent-line);
-    outline-offset: 2px;
-  }
-
-  .mobile-action[disabled] {
-    opacity: 0.45;
-    cursor: default;
-  }
-
-  .sheet-navigation {
-    height: min(64dvh, 560px);
-    border-right: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .side-content {
-    transition: none;
+    padding: 0 0 44px;
   }
 }
