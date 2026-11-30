@@ -103,7 +103,25 @@ export interface BoxAttachmentDefinition {
   readonly vertices: readonly number[];
 }
 
-export type AttachmentDefinition = RegionAttachmentDefinition | MeshAttachmentDefinition | BoxAttachmentDefinition;
+/**
+ * A clipping polygon in its slot bone's space. While its slot shows it, every
+ * slot drawn after it, up to and including `end`, is clipped to the polygon;
+ * the polygon itself is not drawn. The polygon may be concave. A clip that
+ * starts inside another active clip's range is ignored, and sockets are never clipped.
+ */
+export interface ClipAttachmentDefinition {
+  readonly type: 'clip';
+  /** Flat `x, y` pairs, at least three points. */
+  readonly vertices: readonly number[];
+  /** Last slot (by name) the clip applies to; omitted clips every slot drawn after it. */
+  readonly end?: string;
+}
+
+export type AttachmentDefinition =
+  | RegionAttachmentDefinition
+  | MeshAttachmentDefinition
+  | BoxAttachmentDefinition
+  | ClipAttachmentDefinition;
 
 /** Attachments by slot name, then attachment name. */
 export type SkinDefinition = Readonly<Record<string, Readonly<Record<string, AttachmentDefinition>>>>;

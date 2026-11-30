@@ -101,11 +101,9 @@ official Spine runtime. A pass with warnings does not establish full Essential o
 Pro feature compatibility. All importer warnings remain in the report and such
 cases are marked `PASS_WITH_WARNINGS`.
 
-The pinned inputs contain additive blending, clipping, transform constraints
-and shear. The converter
-reports those unsupported features. Dropped clipping attachment keys become empty
-slots with explicit diagnostics so playback can continue; their masks are not
-rendered. Other unsupported constraints and timelines can visibly change a Pro
+The pinned inputs contain additive blending, transform constraints and shear. The converter
+reports those unsupported features. Dropped attachment keys become empty slots with explicit diagnostics so playback
+can continue. Other unsupported constraints and timelines can visibly change a Pro
 pose even when the supported geometry renders and animates correctly.
 
 The pinned Pro Spineboy files use `noRotationOrReflection` on their foot-tip
@@ -152,4 +150,4 @@ The three Essential files contain neither feature. Each Pro Spineboy clipping at
 
 Spine stores a weighted deform offset per influence, in that bone's frame; the native format stores one setup-space offset per vertex and derives each influence's offset from it. When the influences of a vertex move it identically at the setup pose, the conversion is exact. Otherwise the converter uses their weight-blended average and warns with the largest disagreement in pixels; such a vertex deviates from the source when its influences later move differently. Sequence timelines are still dropped with a warning.
 
-**Clipping requires an ordered slot range.** The native attachment union contains regions, meshes and gameplay bounding boxes; it has no clipping attachment or end-slot contract. Core already provides geometric clipping through `RenderNode.clipShape` with `Geometry` on both backends, so a follow-up can reuse that renderer capability. It still needs a native clip polygon, concave triangulation, bone evaluation and a draw-order boundary for exactly the affected slots, including attachment changes, animated draw order and sockets. Applying a mask to the entire skeleton or importing the polygon as a bounding box does not implement that range. A rigid clipping follow-up can target the pinned `portal` case first, with explicit exclusions for weighted/deformed clip polygons and fresh WebGL2/WebGPU captures. The present converter continues to drop clipping with diagnostics.
+**Clipping converts to native clip attachments.** A Spine clipping attachment becomes a `clip` attachment with the same polygon (mirrored into y-down space) and end slot. While shown, it clips every slot drawn after it through the end slot with a stencil `RenderNode.clipShape` placed in skeleton space every pose; clipped slots follow draw-order and attachment changes. A weighted clipping polygon keeps its setup shape on its slot bone, with a warning; a clip starting inside another clip's range is ignored, and sockets are never clipped. The pinned Pro Spineboy `portal` animation now reveals the character only inside the portal on both backends.

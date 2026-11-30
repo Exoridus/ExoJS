@@ -9,6 +9,7 @@ import {
   type AnimationTarget,
   Component,
   Container,
+  Geometry,
   Mesh,
   type Rectangle,
   type RenderNode,
@@ -16,7 +17,7 @@ import {
   Sprite,
 } from '@codexo/exojs';
 
-import type { Attachment, MeshAttachment, RegionAttachment, SkeletonRegion } from './attachments';
+import type { Attachment, ClipAttachment, MeshAttachment, RegionAttachment, SkeletonRegion } from './attachments';
 import { Bone } from './Bone';
 import { BoneSocket, type BoneSocketOptions } from './BoneSocket';
 import { ChainConstraint, type ConstraintPose, IkConstraint, type SkeletonConstraint } from './constraints';
@@ -227,6 +228,16 @@ export class Skeleton extends Container implements AnimationTarget {
   /** Per slot: the node last tinted and the color written to it. */
   private readonly _tinted: Array<Sprite | Mesh | null>;
   private readonly _tint: Float64Array;
+  /** Per slot: the clipping container and stencil shape of the clip it shows, created on first use. */
+  private readonly _clipNodes: Array<Container | null>;
+  private readonly _clipShapes: Array<Geometry | null>;
+  private readonly _clipFor: Array<ClipAttachment | null>;
+  /** Per slot: the container its drawables belong to in the current pose. */
+  private readonly _parents: Container[];
+  /** Active clips of the current pose: start and end draw order and owning slot, sorted by start. */
+  private readonly _clipStart: Float64Array;
+  private readonly _clipEnd: Float64Array;
+  private readonly _clipOwner: Int32Array;
   private readonly _shown: Array<Attachment | null>;
   private readonly _sockets = new Set<BoneSocket>();
   private readonly _pose: ConstraintPose;
@@ -290,6 +301,13 @@ export class Skeleton extends Container implements AnimationTarget {
     this._placed = new Float64Array(this.slots.length * 6).fill(Number.NaN);
     this._tinted = this.slots.map(() => null);
     this._tint = new Float64Array(this.slots.length * 4);
+    this._clipNodes = this.slots.map(() => null);
+    this._clipShapes = this.slots.map(() => null);
+    this._clipFor = this.slots.map(() => null);
+    this._parents = this.slots.map(() => this);
+    this._clipStart = new Float64Array(this.slots.length);
+    this._clipEnd = new Float64Array(this.slots.length);
+    this._clipOwner = new Int32Array(this.slots.length);
     this._shown = this.slots.map(() => null);
     const world = this._world;
     const localPose = this._local;
@@ -665,6 +683,11 @@ export class Skeleton extends Container implements AnimationTarget {
   public override destroy(): void {
     this.onPose.destroy();
     this._sockets.clear();
+
+    for (const shape of this._clipShapes) {
+      shape?.destroy();
+    }
+
     super.destroy();
   }
 
@@ -753,6 +776,8 @@ export class Skeleton extends Container implements AnimationTarget {
   }
 
   private _syncSlots(): void {
+    this._syncClips();
+
     for (const slot of this.slots) {
       const index = slot.index;
       const attachment = slot.visible ? slot.attachment : null;
@@ -769,6 +794,103 @@ export class Skeleton extends Container implements AnimationTarget {
         this._syncMesh(slot, attachment);
       }
     }
+  }
+
+  /**
+   * Place each shown clip's stencil shape and decide, per slot, whether its
+   * drawables render inside a clip: a slot drawn after a clip and up to its
+   * end slot joins the earliest such clip, so a clip starting inside another
+   * one's range has no effect.
+   */
+  private _syncClips(): void {
+    let active = 0;
+
+    for (const slot of this.slots) {
+      const index = slot.index;
+      const attachment = slot.visible ? slot.attachment : null;
+      const node = this._clipNodes[index] ?? null;
+
+      if (attachment?.type !== 'clip') {
+        if (node !== null) {
+          node.visible = false;
+        }
+
+        continue;
+      }
+
+      const clip = node ?? this._createClip(index);
+
+      this._placeClip(slot, attachment, clip);
+
+      // Insertion by start keeps the earliest clip first; there are only ever a few.
+      let at = active++;
+
+      while (at > 0 && this._clipStart[at - 1]! > slot.order) {
+        this._clipStart[at] = this._clipStart[at - 1]!;
+        this._clipEnd[at] = this._clipEnd[at - 1]!;
+        this._clipOwner[at] = this._clipOwner[at - 1]!;
+        at--;
+      }
+
+      this._clipStart[at] = slot.order;
+      this._clipEnd[at] = attachment.end < 0 ? Infinity : this.slots[attachment.end]!.order;
+      this._clipOwner[at] = index;
+    }
+
+    for (const slot of this.slots) {
+      let owner = -1;
+
+      for (let k = 0; k < active && owner === -1; k++) {
+        if (this._clipStart[k]! < slot.order && slot.order <= this._clipEnd[k]!) {
+          owner = this._clipOwner[k]!;
+        }
+      }
+
+      this._parents[slot.index] = owner === -1 ? this : this._clipNodes[owner]!;
+    }
+  }
+
+  private _createClip(slot: number): Container {
+    const node = new Container();
+
+    node.clip = true;
+    this._clipNodes[slot] = node;
+    this.addChild(node);
+
+    return node;
+  }
+
+  /** Write the clip polygon in skeleton space into its stencil shape, recreating the shape for a new attachment. */
+  private _placeClip(slot: Slot, attachment: ClipAttachment, node: Container): void {
+    let shape = this._clipShapes[slot.index] ?? null;
+
+    if (this._clipFor[slot.index] !== attachment) {
+      shape?.destroy();
+      shape = new Geometry({
+        attributes: [{ name: 'a_position', size: 2, type: 'f32', normalized: false, offset: 0 }],
+        vertexData: new Float32Array(attachment.vertices.length),
+        stride: 8,
+        indices: attachment.triangles,
+        usage: 'dynamic',
+      });
+      this._clipShapes[slot.index] = shape;
+      this._clipFor[slot.index] = attachment;
+      node.clipShape = shape;
+    }
+
+    const data = shape!.vertexData as Float32Array;
+    const source = attachment.vertices;
+    const o = slot.bone.index * 6;
+
+    for (let i = 0; i < source.length; i += 2) {
+      apply(this._world, o, source[i]!, source[i + 1]!, point);
+      data[i] = point[0]!;
+      data[i + 1] = point[1]!;
+    }
+
+    shape!.invalidate();
+    node.visible = true;
+    node.zIndex = slot.order;
   }
 
   private _hide(slot: number, attachment: Attachment | null): void {
@@ -794,7 +916,10 @@ export class Skeleton extends Container implements AnimationTarget {
     if (sprite === null) {
       sprite = new Sprite(region.texture);
       this._sprites[slot.index] = sprite;
-      this.addChild(sprite);
+    }
+
+    if (sprite.parent !== this._parents[slot.index]) {
+      this._parents[slot.index]!.addChild(sprite);
     }
 
     if (this._spriteAttachments[slot.index] !== attachment) {
@@ -877,10 +1002,13 @@ export class Skeleton extends Container implements AnimationTarget {
 
       entry = { mesh, mapped: attachment.region.frame === null, shaped: null };
       meshes.set(attachment, entry);
-      this.addChild(mesh);
     }
 
     const { mesh } = entry;
+
+    if (mesh.parent !== this._parents[slot.index]) {
+      this._parents[slot.index]!.addChild(mesh);
+    }
 
     if (!entry.mapped) {
       entry.mapped = mapRegionUvs(attachment, mesh.uvs!);
