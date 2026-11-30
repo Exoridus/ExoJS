@@ -34,6 +34,8 @@ export type AnimationChannel = NumericAnimationChannel | DiscreteAnimationChanne
  * to, plain property paths - a skeleton exposing `'bone/rotation'`, say.
  */
 export interface AnimationTarget {
+  /** A target with its own finalizer declares the clock that owns its pose. */
+  readonly animationClock?: 'frame' | 'fixed';
   /** The channel for `path`, or `undefined` to fall back to property-path resolution. */
   resolveAnimationChannel(path: string): AnimationChannel | undefined;
   /**

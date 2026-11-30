@@ -3,7 +3,7 @@ import type { AnimatedSprite } from '#rendering/sprite/AnimatedSprite';
 
 /**
  * When an {@link AnimationTickable} runs within the animation pass. Every
- * `Evaluate` participant (controllers, frame-animated sprites) runs before any
+ * `Evaluate` participant (controllers, frame-animated sprites) on a clock runs before any
  * `Finalize` participant, which derives state from finished poses - world
  * transforms, attached nodes, constraints.
  */
@@ -12,11 +12,13 @@ export enum AnimationPhase {
   Finalize = 1,
 }
 
-/** Anything the {@link AnimationSystem} can advance once per frame. */
+/** Anything the {@link AnimationSystem} can advance on the frame or fixed-step clock. */
 export interface AnimationTickable {
   readonly destroyed: boolean;
   /** Defaults to {@link AnimationPhase.Evaluate}. */
   readonly animationPhase?: AnimationPhase;
+  /** Defaults to the frame clock; `fixed` advances once per simulation step before physics. */
+  readonly animationClock?: 'frame' | 'fixed';
   update(delta: number): unknown;
 }
 
@@ -25,7 +27,8 @@ export interface AnimationTickable {
  * currently running, the attached {@link AnimationController}s, and other
  * {@link AnimationTickable}s, driving them once per frame from {@link Application.update}
  * - the {@link SystemMethods.preFrame} phase, at
- * {@link SystemOrder.CoreAnimation}.
+ * {@link SystemOrder.CoreAnimation}. Opt-in fixed participants run at the
+ * same system order in each `fixedUpdate` step, before scene physics.
  *
  * Registration is automatic and requires no user wiring: an
  * {@link AnimatedSprite} registers itself here as soon as it is both *playing*
@@ -45,15 +48,24 @@ export interface AnimationTickable {
 export class AnimationSystem {
   private _sprites = new Set<AnimationTickable>();
   private _finalizers = new Set<AnimationTickable>();
+  private _fixed = new Set<AnimationTickable>();
+  private _fixedFinalizers = new Set<AnimationTickable>();
+  private _pass = 0;
+  private _activePass = 0;
   private _destroyed = false;
 
-  /** Number of participants currently registered for per-frame advancement. */
+  /** @internal Nonzero only during a system-driven evaluation/finalization pass. */
+  public get _activePassId(): number {
+    return this._activePass;
+  }
+
+  /** Number of participants registered across both clocks. */
   public get size(): number {
-    return this._sprites.size + this._finalizers.size;
+    return this._sprites.size + this._finalizers.size + this._fixed.size + this._fixedFinalizers.size;
   }
 
   /**
-   * Register `sprite` so it is advanced once per frame. Idempotent, and a
+   * Register `sprite` so it is advanced on its selected clock. Idempotent, and a
    * no-op for a destroyed sprite or a destroyed system. Called automatically
    * by {@link AnimatedSprite}; there is no need to call it by hand.
    */
@@ -62,7 +74,15 @@ export class AnimationSystem {
       return this;
     }
 
-    (sprite.animationPhase === AnimationPhase.Finalize ? this._finalizers : this._sprites).add(sprite);
+    const finalize = sprite.animationPhase === AnimationPhase.Finalize;
+    const fixed = sprite.animationClock === 'fixed';
+
+    const participants = fixed ? (finalize ? this._fixedFinalizers : this._fixed) : finalize ? this._finalizers : this._sprites;
+
+    if (!participants.has(sprite)) {
+      this.remove(sprite);
+      participants.add(sprite);
+    }
 
     return this;
   }
@@ -71,13 +91,15 @@ export class AnimationSystem {
   public remove(sprite: AnimationTickable): this {
     this._sprites.delete(sprite);
     this._finalizers.delete(sprite);
+    this._fixed.delete(sprite);
+    this._fixedFinalizers.delete(sprite);
 
     return this;
   }
 
-  /** Whether `sprite` is currently registered for per-frame advancement. */
+  /** Whether `sprite` is currently registered on either clock. */
   public has(sprite: AnimationTickable): boolean {
-    return this._sprites.has(sprite) || this._finalizers.has(sprite);
+    return this._sprites.has(sprite) || this._finalizers.has(sprite) || this._fixed.has(sprite) || this._fixedFinalizers.has(sprite);
   }
 
   /**
@@ -88,12 +110,29 @@ export class AnimationSystem {
    * deregister sprites do not corrupt the loop.
    */
   public preFrame(delta: Seconds): void {
-    if (this._destroyed) {
+    this._advance(this._sprites, this._finalizers, delta);
+  }
+
+  /** Advance the fixed-clock participants before the simulation/physics systems of this step. */
+  public fixedUpdate(step: Seconds): void {
+    this._advance(this._fixed, this._fixedFinalizers, step);
+  }
+
+  private _advance(evaluate: Set<AnimationTickable>, finalize: Set<AnimationTickable>, delta: Seconds): void {
+    if (this._destroyed || (evaluate.size === 0 && finalize.size === 0)) {
       return;
     }
 
-    this._run(this._sprites, delta);
-    this._run(this._finalizers, delta);
+    const previous = this._activePass;
+
+    this._activePass = ++this._pass;
+
+    try {
+      this._run(evaluate, delta);
+      this._run(finalize, delta);
+    } finally {
+      this._activePass = previous;
+    }
   }
 
   private _run(participants: Set<AnimationTickable>, delta: Seconds): void {
@@ -102,6 +141,10 @@ export class AnimationSystem {
     }
 
     for (const participant of [...participants]) {
+      if (!participants.has(participant)) {
+        continue;
+      }
+
       if (participant.destroyed) {
         participants.delete(participant);
         continue;
@@ -116,8 +159,10 @@ export class AnimationSystem {
    * sprites are simply no longer advanced by this system.
    */
   public clear(): this {
-    this._sprites = new Set();
-    this._finalizers = new Set();
+    this._sprites.clear();
+    this._finalizers.clear();
+    this._fixed.clear();
+    this._fixedFinalizers.clear();
 
     return this;
   }

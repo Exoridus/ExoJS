@@ -749,8 +749,11 @@ export interface SpineAtlasRegion {
   readonly page: string;
   readonly x: number;
   readonly y: number;
+  /** Packed dimensions before atlas rotation. */
   readonly width: number;
   readonly height: number;
+  /** Layout for rotated or whitespace-stripped regions, when present. */
+  readonly atlas?: NonNullable<SkeletonRegion['atlas']>;
 }
 
 /** A parsed Spine `.atlas` file: its page image names and regions. */
@@ -761,11 +764,10 @@ export interface SpineAtlas {
 
 /**
  * Parse a Spine (libGDX format) `.atlas` file, the 4.x `bounds` form and the
- * 3.8 `xy`/`size` form. Rotated and whitespace-stripped regions are rejected,
- * since the runtime samples regions verbatim; export with rotation and
- * stripping disabled.
+ * 3.8 `xy`/`size` form. Rotation and whitespace stripping are normalized
+ * into native atlas metadata; the original page texture remains shared.
  *
- * @throws On rotated or stripped regions and on lines that cannot be read.
+ * @throws On invalid bounds, offsets, or rotations other than quarter turns.
  */
 export const parseSpineAtlas = (text: string): SpineAtlas => {
   const pages: string[] = [];
@@ -779,25 +781,42 @@ export const parseSpineAtlas = (text: string): SpineAtlas => {
     }
 
     const values = region.values;
-    const numbers = (key: string): number[] => (values.get(key) ?? '').split(',').map(part => Number(part.trim()));
+    const numbers = (key: string): number[] => (values.get(key) ?? '').split(',').map(part => part.trim() === '' ? Number.NaN : Number(part.trim()));
     const rotate = values.get('rotate');
+    const angle = rotate === 'true' ? 90 : rotate === undefined || rotate === 'false' ? 0 : Number(rotate);
+    const rotation = ((angle % 360) + 360) % 360;
 
-    if (rotate !== undefined && rotate !== 'false' && rotate !== '0') {
-      throw new Error(`Spine atlas region "${region.name}" is rotated; export the atlas with rotation disabled.`);
+    if (rotation !== 0 && rotation !== 90 && rotation !== 180 && rotation !== 270) {
+      throw new Error(`Spine atlas region "${region.name}" has an unsupported rotation; expected a quarter turn.`);
     }
 
-    const [x, y, width, height] = values.has('bounds') ? numbers('bounds') : [...numbers('xy'), ...numbers('size')];
-    const original = values.has('offsets') ? numbers('offsets').slice(2) : numbers('orig');
+    const bounds = values.has('bounds') ? numbers('bounds') : [...numbers('xy'), ...numbers('size')];
+    const [x, y, width, height] = bounds;
 
-    if ([x, y, width, height].some(value => value === undefined || !Number.isFinite(value))) {
+    if (bounds.length !== 4 || !bounds.every(Number.isSafeInteger) || x! < 0 || y! < 0 || width! <= 0 || height! <= 0) {
       throw new Error(`Spine atlas region "${region.name}" has no readable bounds.`);
     }
 
-    if (original.length === 2 && Number.isFinite(original[0]) && (original[0] !== width || original[1] !== height)) {
-      throw new Error(`Spine atlas region "${region.name}" is whitespace-stripped; export the atlas with stripping disabled.`);
+    const offsets = values.has('offsets') ? numbers('offsets') : [
+      ...(values.has('offset') ? numbers('offset') : [0, 0]),
+      ...(values.has('orig') ? numbers('orig') : [width!, height!]),
+    ];
+    const [offsetX, bottom, originalWidth, originalHeight] = offsets;
+    const offsetY = originalHeight! - height! - bottom!;
+
+    if (offsets.length !== 4 || !offsets.every(Number.isSafeInteger) || offsetX! < 0 || bottom! < 0 || offsetY < 0 || offsetX! + width! > originalWidth!) {
+      throw new Error(`Spine atlas region "${region.name}" has invalid trim offsets.`);
     }
 
-    regions.set(region.name, { page, x: x!, y: y!, width: width!, height: height! });
+    const atlas = rotation !== 0 || originalWidth !== width || originalHeight !== height
+      ? { rotation, originalWidth: originalWidth!, originalHeight: originalHeight!, offsetX: offsetX!, offsetY } as const
+      : undefined;
+
+    if (regions.has(region.name)) {
+      throw new Error(`Spine atlas region "${region.name}" is repeated; indexed atlas sequences are not supported.`);
+    }
+
+    regions.set(region.name, { page, x: x!, y: y!, width: width!, height: height!, ...(atlas === undefined ? {} : { atlas }) });
     region = null;
   };
 
@@ -848,7 +867,10 @@ export const spineAtlasRegions = (atlas: SpineAtlas, pages: Readonly<Record<stri
       throw new Error(`Spine atlas page "${region.page}" has no texture.`);
     }
 
-    regions[name] = { texture, frame: new Rectangle(region.x, region.y, region.width, region.height) };
+    const rotated = region.atlas?.rotation === 90 || region.atlas?.rotation === 270;
+    const frame = new Rectangle(region.x, region.y, rotated ? region.height : region.width, rotated ? region.width : region.height);
+
+    regions[name] = { texture, frame, ...(region.atlas === undefined ? {} : { atlas: region.atlas }) };
   }
 
   return regions;

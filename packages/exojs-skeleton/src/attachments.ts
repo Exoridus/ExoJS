@@ -5,6 +5,14 @@ export interface SkeletonRegion {
   readonly texture: Texture;
   /** Frame in texture pixels; `null` shows the whole texture. */
   readonly frame: Rectangle | null;
+  /** Optional packed-atlas layout. `frame` is the stored rectangle; offsets are from the unrotated original's top left. */
+  readonly atlas?: {
+    readonly rotation: 0 | 90 | 180 | 270;
+    readonly originalWidth: number;
+    readonly originalHeight: number;
+    readonly offsetX: number;
+    readonly offsetY: number;
+  };
 }
 
 /** Options for a {@link RegionAttachment} created in code. */

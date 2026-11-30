@@ -7,7 +7,10 @@ const scratch = new Float64Array(2);
 /**
  * One bone of a {@link Skeleton} instance: its local pose (relative to its
  * parent, the values animations and procedural code write) and its
- * skeleton-space result after the last pose update.
+ * skeleton-space result after the last pose update. Outside pose evaluation,
+ * local setters author persistent values; inside `Skeleton.onPose`, they
+ * adjust only the current evaluation. Local getters report the evaluated
+ * values (the base values at the start of an `onPose` handler).
  *
  * "Skeleton space" is the coordinate system of the {@link Skeleton} node
  * itself; {@link toGlobal} and {@link setGlobalPosition} convert from and to
@@ -34,7 +37,7 @@ export class Bone {
   }
 
   public set x(value: number) {
-    this._skeleton._local[this.data.index * 5] = value;
+    this._skeleton._writeBoneLocal(this.data.index * 5, value);
   }
 
   public get y(): number {
@@ -42,7 +45,7 @@ export class Bone {
   }
 
   public set y(value: number) {
-    this._skeleton._local[this.data.index * 5 + 1] = value;
+    this._skeleton._writeBoneLocal(this.data.index * 5 + 1, value);
   }
 
   /** Degrees, counter-clockwise on screen like {@link SceneNode.rotation}. */
@@ -51,7 +54,7 @@ export class Bone {
   }
 
   public set rotation(value: number) {
-    this._skeleton._local[this.data.index * 5 + 2] = value;
+    this._skeleton._writeBoneLocal(this.data.index * 5 + 2, value);
   }
 
   public get scaleX(): number {
@@ -59,7 +62,7 @@ export class Bone {
   }
 
   public set scaleX(value: number) {
-    this._skeleton._local[this.data.index * 5 + 3] = value;
+    this._skeleton._writeBoneLocal(this.data.index * 5 + 3, value);
   }
 
   public get scaleY(): number {
@@ -67,7 +70,7 @@ export class Bone {
   }
 
   public set scaleY(value: number) {
-    this._skeleton._local[this.data.index * 5 + 4] = value;
+    this._skeleton._writeBoneLocal(this.data.index * 5 + 4, value);
   }
 
   public get skeletonX(): number {
@@ -98,14 +101,11 @@ export class Bone {
   /** Restore the local pose to the rig's setup values. */
   public setToSetupPose(): this {
     const { x, y, rotation, scaleX, scaleY } = this.data;
-    const local = this._skeleton._local;
-    const o = this.data.index * 5;
-
-    local[o] = x;
-    local[o + 1] = y;
-    local[o + 2] = rotation;
-    local[o + 3] = scaleX;
-    local[o + 4] = scaleY;
+    this.x = x;
+    this.y = y;
+    this.rotation = rotation;
+    this.scaleX = scaleX;
+    this.scaleY = scaleY;
 
     return this;
   }

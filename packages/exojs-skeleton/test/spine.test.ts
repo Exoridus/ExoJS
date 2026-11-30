@@ -285,8 +285,13 @@ describe('parseSpineAtlas', () => {
     expect(() => spineAtlasRegions(atlas, {})).toThrow(/page "hero.png" has no texture/);
   });
 
-  test('rejects rotated and stripped regions', () => {
-    expect(() => parseSpineAtlas(['a.png', 'r', 'bounds:0,0,4,4', 'rotate:90'].join('\n'))).toThrow(/rotated/);
-    expect(() => parseSpineAtlas(['a.png', 's', 'bounds:0,0,4,4', 'offsets:1,1,6,6'].join('\n'))).toThrow(/whitespace-stripped/);
+  test('reads rotated and stripped regions and validates packed metadata', () => {
+    const atlas = parseSpineAtlas(['a.png', 'r', 'bounds:0,0,8,4', 'rotate:90', 'offsets:1,2,12,10'].join('\n'));
+    const region = spineAtlasRegions(atlas, { 'a.png': new Texture() }).r!;
+
+    expect(region.atlas).toEqual({ rotation: 90, originalWidth: 12, originalHeight: 10, offsetX: 1, offsetY: 4 });
+    expect([region.frame!.width, region.frame!.height]).toEqual([4, 8]);
+    expect(() => parseSpineAtlas(['a.png', 'r', 'bounds:0,0,4,4', 'rotate:45'].join('\n'))).toThrow(/rotation/);
+    expect(() => parseSpineAtlas(['a.png', 's', 'bounds:0,0,4,4', 'offsets:1,1,4,4'].join('\n'))).toThrow(/trim offsets/);
   });
 });

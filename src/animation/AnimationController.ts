@@ -5,7 +5,7 @@ import { SceneAvailability } from '#core/scene/SceneAvailability';
 import { Signal } from '#core/Signal';
 
 import type { AnimationEvent, AnimationSampler, AnimationSource } from './AnimationClip';
-import { AnimationPose } from './AnimationPose';
+import { AnimationPose, type AnimationTarget } from './AnimationPose';
 
 /** Values a controller's transition conditions read. Set them with {@link AnimationController.set}. */
 export type AnimationParameters = Record<string, number | boolean>;
@@ -108,6 +108,8 @@ export interface AnimationControllerOptions<P extends AnimationParameterShape<P>
   readonly fade?: number;
   /** Scene pause policy while attached. Default {@link SceneAvailability.Active}: a paused scene freezes the controller. */
   readonly when?: SceneAvailability;
+  /** Frame playback is the default; `fixed` samples and dispatches events before every physics step. */
+  readonly clock?: 'frame' | 'fixed';
 }
 
 /** Options for {@link AnimationController.play}. */
@@ -332,6 +334,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
   private readonly _explicitTarget: object | null;
   private readonly _defaultFade: number;
   private readonly _when: SceneAvailability;
+  private readonly _clock: 'frame' | 'fixed' | undefined;
   private _pose: AnimationPose | null = null;
   /** Seconds the layer being advanced still has to cover. A field, not an argument: non-inlined calls box their double arguments. */
   private _step = 0;
@@ -348,6 +351,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     this._explicitTarget = options.target ?? null;
     this._defaultFade = checkFade(options.fade, 'AnimationController') ?? 0;
     this._when = options.when ?? SceneAvailability.Active;
+    this._clock = options.clock;
 
     const layerOptions: Array<[string, AnimationLayerOptions<P, S>]> = [['base', options], ...Object.entries(options.layers ?? {})];
     const pending: Array<[LayerRuntime, AnimationLayerOptions<P, S>]> = [];
@@ -383,6 +387,18 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
   /** The object the controller animates, or `null` before it has one. */
   public get target(): object | null {
     return this._explicitTarget ?? (this.attached ? this.node : null);
+  }
+
+  /** Clock of this controller; a target with its own finalizer must use the same clock. */
+  public get animationClock(): 'frame' | 'fixed' {
+    const target = this.target as Partial<AnimationTarget> | null;
+    const targetClock = typeof target?.resolveAnimationChannel === 'function' ? target.animationClock : undefined;
+
+    if (this._clock !== undefined && targetClock !== undefined && this._clock !== targetClock) {
+      throw new Error('AnimationController clock must match the target clock.');
+    }
+
+    return this._clock ?? targetClock ?? 'frame';
   }
 
   /** Names of the layers, base first. */
@@ -752,6 +768,8 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
         throw new Error('AnimationController has no target: attach it to a node or pass options.target.');
       }
 
+      // Validate the clock even when a detached controller is evaluated manually.
+      void this.animationClock;
       const pose = new AnimationPose(target);
 
       for (const state of this._states.values()) {

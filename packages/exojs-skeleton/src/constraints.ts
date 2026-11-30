@@ -162,6 +162,9 @@ export class ChainConstraint implements SkeletonConstraint {
 
   private readonly _joints: Float64Array;
   private readonly _lengths: Float64Array;
+  private readonly _trailJoints: Float64Array;
+  private readonly _trailInputs: Float64Array;
+  private _trailValid = false;
   private _world: Float64Array | null = null;
 
   /** @param _tipLength Length of the last bone, from its data. */
@@ -177,10 +180,18 @@ export class ChainConstraint implements SkeletonConstraint {
     this.bones = data.bones;
     this._joints = new Float64Array((data.bones.length + 1) * 2);
     this._lengths = new Float64Array(data.bones.length);
+    this._trailJoints = new Float64Array(this._joints.length);
+    this._trailInputs = new Float64Array(data.bones.length * 5 + 6);
+  }
+
+  /** @internal Discard the free-root solver's history, not the authored bone pose. */
+  public _resetTrail(): void {
+    this._trailValid = false;
   }
 
   public apply(pose: ConstraintPose): void {
     if (this.mix <= 0) {
+      this._resetTrail();
       return;
     }
 
@@ -212,7 +223,16 @@ export class ChainConstraint implements SkeletonConstraint {
     const rootY = joints[1]!;
 
     if (!this.fixedRoot) {
+      // The trailing chain deliberately retains its *unblended* solution as
+      // the next solver seed. Blending still starts from the current input
+      // pose, so partial mix cannot feed its own output back into the base.
+      if (this._sameTrailInputs(pose)) {
+        joints.set(this._trailJoints);
+      }
+
       this._reachBackward(this.target);
+      this._trailJoints.set(joints);
+      this._trailValid = true;
     } else if (Math.sqrt((gx - rootX) ** 2 + (gy - rootY) ** 2) >= reach) {
       const angle = Math.atan2(gy - rootY, gx - rootX);
 
@@ -233,7 +253,42 @@ export class ChainConstraint implements SkeletonConstraint {
       }
     }
 
+    if (this.fixedRoot) {
+      this._resetTrail();
+    }
+
     this._write(pose);
+  }
+
+  /** A change to the chain's authored input or parent frame reseeds its trajectory. */
+  private _sameTrailInputs(pose: ConstraintPose): boolean {
+    const inputs = this._trailInputs;
+    let same = this._trailValid;
+    let offset = 0;
+
+    for (const bone of this.bones) {
+      const start = bone * 5;
+
+      for (let i = 0; i < 5; i++) {
+        const value = pose.local[start + i]!;
+
+        same = same && inputs[offset] === value;
+        inputs[offset++] = value;
+      }
+    }
+
+    const parent = pose.parentOf(this.bones[0]!);
+    const frame = parent < 0 ? identity : pose.world;
+    const start = parent < 0 ? 0 : parent * 6;
+
+    for (let i = 0; i < 6; i++) {
+      const value = frame[start + i]!;
+
+      same = same && inputs[offset] === value;
+      inputs[offset++] = value;
+    }
+
+    return same;
   }
 
   /** Tip to the target bone, then every joint toward its successor. */
