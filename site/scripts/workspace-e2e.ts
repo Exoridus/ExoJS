@@ -414,7 +414,13 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
       workspaceSkeletonPath,
     );
     await typeSource(page, workspaceSkeletonSource);
-    assert.equal(await sourceText(page), workspaceSkeletonSource, 'Keyboard insertion must preserve the authored skeleton helper.');
+    const authoredSkeletonSource = await sourceText(page);
+    // Monaco auto-indents multiline keyboard input; keep its exact authored bytes for the archive check.
+    assert.equal(
+      authoredSkeletonSource.replace(/^[\t ]+/gm, ''),
+      workspaceSkeletonSource.replace(/^[\t ]+/gm, ''),
+      'Keyboard insertion must preserve every skeleton helper line apart from leading indentation.',
+    );
     await waitForSourceDiagnostics(page, false);
     await explorer.getByTitle('src/main.ts', { exact: true }).click();
     await typeSource(page, withWorkspaceSkeleton(originalMain));
@@ -481,7 +487,11 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     assert.equal(archive.files['public/assets/space-ship-blue.png'].kind, 'asset');
     const skeletonModule = archive.files[workspaceSkeletonPath];
     assert(skeletonModule.kind === 'text');
-    assert.equal(skeletonModule.content, workspaceSkeletonSource, 'The project archive must preserve the exact authored skeleton helper.');
+    assert.equal(
+      skeletonModule.content,
+      authoredSkeletonSource,
+      'The project archive must preserve the exact editor-authored skeleton helper.',
+    );
     const skeletonEntry = archive.files['src/main.ts'];
     assert.equal(skeletonEntry.kind, 'text');
     assert(skeletonEntry.kind === 'text' && skeletonEntry.content.includes("import { createWorkspaceSkeleton } from './rigs/hero';"));
