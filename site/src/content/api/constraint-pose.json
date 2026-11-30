@@ -29,11 +29,11 @@
       "title": "Methods",
       "members": [
         {
-          "name": "inheritsTranslationOnly",
-          "signature": "inheritsTranslationOnly(bone: number): boolean",
+          "name": "inheritedBasis",
+          "signature": "inheritedBasis(bone: number, out: Float64Array): void",
           "signatureTokens": [
             {
-              "text": "inheritsTranslationOnly",
+              "text": "inheritedBasis",
               "kind": "name"
             },
             {
@@ -53,6 +53,22 @@
               "kind": "keyword"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "out",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float64Array",
+              "kind": "type"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -61,7 +77,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "boolean",
+              "text": "void",
               "kind": "keyword"
             }
           ],
@@ -70,10 +86,15 @@
               "name": "bone",
               "type": "number",
               "optional": false
+            },
+            {
+              "name": "out",
+              "type": "Float64Array",
+              "optional": false
             }
           ],
-          "returnType": "boolean",
-          "description": "Whether the bone ignores its parent's rotation and scale."
+          "returnType": "void",
+          "description": "Write the basis [a, b, c, d] through which bone receives its parent's transform to out[0..3]: a direction in the bone's parent frame maps to a skeleton-space direction through it. Identity for a root bone."
         },
         {
           "name": "parentOf",

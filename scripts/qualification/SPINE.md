@@ -101,23 +101,23 @@ official Spine runtime. A pass with warnings does not establish full Essential o
 Pro feature compatibility. All importer warnings remain in the report and such
 cases are marked `PASS_WITH_WARNINGS`.
 
-The pinned inputs contain additive blending, unsupported inheritance modes,
-clipping, transform constraints, shear, and deform timelines. The converter
+The pinned inputs contain additive blending, clipping, transform constraints,
+shear, and deform timelines. The converter
 reports those unsupported features. Dropped clipping attachment keys become empty
 slots with explicit diagnostics so playback can continue; their masks are not
 rendered. Other unsupported constraints and timelines can visibly change a Pro
 pose even when the supported geometry renders and animates correctly.
 
 The pinned Pro Spineboy files use `noRotationOrReflection` on their foot-tip
-bones. The full-inheritance fallback visibly rotates those toes downward in the
-captured setup poses. The warning identifies a visible pose limitation, not just
-unused metadata; successful rendering does not qualify those feet as faithful to
-the source inheritance behavior.
+bones. The converter maps every Spine transform mode to the native
+`BoneInherit` mode of the same name, used for setup transforms, animated
+poses, IK, sockets and weighted binds alike, so those feet keep their exported
+setup angle. Shear is still dropped, so a sheared parent can still differ.
 
 Native weighted meshes store a shared bind position and weights. Spine exports
 store a local position for each influence. Reconstructing a shared bind position
-can lose small differences from export rounding, and unsupported inheritance can
-produce much larger discrepancies. Finite vertices and changing rendered pixels
+can lose small differences from export rounding, and dropped shear can produce
+much larger discrepancies. Finite vertices and changing rendered pixels
 do not establish exact weighted-mesh fidelity. A future per-influence native
 schema change would need its own versioned document declaration and fixtures.
 
@@ -132,7 +132,7 @@ The original regression tests cover the defects found while loading this corpus:
 separate bone/slot/constraint namespaces, attachment name/path precedence, linked
 mesh skin lookup, setup attachments from a selected skin, dropped attachment
 playback, 4.x RGB Bezier normalization, explicit IK ordering, and weighted binds
-with translation-only inheritance. No upstream export bytes are copied into those
+with every inheritance mode. No upstream export bytes are copied into those
 tests.
 
 ## Deform and clipping follow-ups

@@ -112,7 +112,6 @@ describe('convertSpineSkeleton', () => {
     expect(warnings).toEqual(
       expect.arrayContaining([
         expect.stringContaining('bone "tail": shear'),
-        expect.stringContaining('transform mode "noScale"'),
         expect.stringContaining('slot "skin": blend mode "additive"'),
         expect.stringContaining('shear timelines are not supported'),
       ]),

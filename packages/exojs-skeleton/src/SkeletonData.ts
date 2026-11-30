@@ -1,7 +1,7 @@
 import { AnimationClip, type Rectangle, Texture } from '@codexo/exojs';
 
 import { type Attachment, BoxAttachment, MeshAttachment, RegionAttachment, type SkeletonRegion } from './attachments';
-import { applyInverse, multiply, writeLocal } from './math';
+import { applyInverse, composeBone } from './math';
 import type {
   AttachmentDefinition,
   BoneDefinition,
@@ -12,6 +12,8 @@ import type {
   SlotDefinition,
 } from './SkeletonDefinition';
 import { skeletonFormatVersion } from './SkeletonDefinition';
+
+const inheritModes: readonly BoneInherit[] = ['all', 'translation', 'noRotationOrReflection', 'noScale', 'noScaleOrReflection'];
 
 /**
  * A malformed {@link SkeletonDefinition}. `path` names the offending entry,
@@ -312,8 +314,11 @@ export class SkeletonData {
       const path = `bones.${bone.name}`;
       const inherit: unknown = bone.inherit ?? 'all';
 
-      if (inherit !== 'all' && inherit !== 'translation') {
-        throw new SkeletonFormatError(`${path}.inherit`, `must be "all" or "translation" (got ${JSON.stringify(inherit)})`);
+      if (!inheritModes.includes(inherit as BoneInherit)) {
+        throw new SkeletonFormatError(
+          `${path}.inherit`,
+          `must be one of ${inheritModes.map(mode => `"${mode}"`).join(', ')} (got ${JSON.stringify(inherit)})`,
+        );
       }
 
       this._boneIndex.set(bone.name, index);
@@ -328,30 +333,22 @@ export class SkeletonData {
         scaleX: finite(bone.scaleX, 1, `${path}.scaleX`),
         scaleY: finite(bone.scaleY, 1, `${path}.scaleY`),
         length: finite(bone.length, 0, `${path}.length`),
-        inherit,
+        inherit: inherit as BoneInherit,
       });
     });
   }
 
   private _computeSetupWorld(): Float64Array {
     const world = new Float64Array(this.bones.length * 6);
-    const local = new Float64Array(6);
+    const local = new Float64Array(5);
 
     for (const bone of this.bones) {
-      writeLocal(local, 0, bone.x, bone.y, bone.rotation, bone.scaleX, bone.scaleY);
-
-      if (bone.parent < 0) {
-        world.set(local, bone.index * 6);
-      } else if (bone.inherit === 'translation') {
-        const o = bone.index * 6;
-        const p = bone.parent * 6;
-
-        world.set(local, o);
-        world[o + 4] = world[p]! * bone.x + world[p + 1]! * bone.y + world[p + 4]!;
-        world[o + 5] = world[p + 2]! * bone.x + world[p + 3]! * bone.y + world[p + 5]!;
-      } else {
-        multiply(world, bone.index * 6, world, bone.parent * 6, local, 0);
-      }
+      local[0] = bone.x;
+      local[1] = bone.y;
+      local[2] = bone.rotation;
+      local[3] = bone.scaleX;
+      local[4] = bone.scaleY;
+      composeBone(world, bone.index * 6, bone.parent * 6, local, 0, bone.inherit);
     }
 
     return world;
