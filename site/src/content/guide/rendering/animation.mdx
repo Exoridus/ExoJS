@@ -597,7 +597,50 @@ console.log(eye.bone.name);
 
 Destroying a socket, or removing it from the skeleton, detaches everything in it while the skeleton keeps animating. Box attachments describe hit areas as data: `skeleton.getBoxPolygon('headHit')` returns the polygon in skeleton space for the current pose.
 
-**Physics.** Sockets move nodes; they never teleport physics bodies. For a sensor or hit box that follows a bone, use a manually managed kinematic or sensor body and set its transform from the socket in `fixedUpdate`. For simulation-authoritative hit areas, construct the rig with `new Skeleton(data, { clock: 'fixed' })`. Its controller inherits that clock and sockets follow each fixed pose before physics. On the default frame clock every fixed step in a render frame sees the same pose. Dynamic bodies stay under the solver; a bone that must react to a dynamic body reads the body instead.
+**Physics.** For a sensor or hit box that follows a bone, use a kinematic body and set its transform from `socket.getWorldTransform()` before the physics system's `fixedUpdate`. The socket's `x` and `y` are local to the skeleton; world coordinates include the character's parents. Construct the rig with `new Skeleton(data, { clock: 'fixed' })` so its poses, sockets and events advance before each physics step. On the default frame clock every fixed step in a render frame sees the same pose. Dynamic bodies stay under the solver; a bone that must react to a dynamic body reads the body instead.
+
+Keep a `PhysicsBodyComponent` on a separate node so its body remains that node's transform authority. For a short hit window, leave the component active and change the collider's collision mask: re-enabling a component during a frame takes effect at the next frame boundary. In this example, enemy hurt boxes use collision category `0x0002`, and the fixed-clock rig has a `hand` bone.
+
+```ts
+import { AnimationClip, Container, type Scene, SystemOrder } from '@codexo/exojs';
+import { CircleShape, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import type { Skeleton } from '@codexo/exojs/skeleton';
+
+declare const scene: Scene;
+declare const rig: Skeleton; // Constructed with { clock: 'fixed' } and added to this scene.
+
+const world = scene.systems.add(new PhysicsWorld({ fixedDelta: scene.app.fixedTimeStep }), { order: SystemOrder.Physics });
+const socket = rig.attach('hand');
+const hitNode = new Container();
+const physics = hitNode.addComponent(new PhysicsBodyComponent(world, {
+  type: 'kinematic',
+  colliders: [{ shape: new CircleShape(8), isSensor: true, filter: { mask: 0 } }],
+}));
+scene.addChild(hitNode);
+const hit = physics.body.colliders[0]!;
+const attack = new AnimationClip({
+  duration: 0.1,
+  tracks: { 'hand/rotation': [[0, -30], [0.1, 30]] },
+  events: [{ time: 0.025, name: 'open' }, { time: 0.045, name: 'close' }],
+});
+const controller = rig.animate({ states: { attack: { clip: attack, loop: false } } });
+controller.onEvent.add(event => {
+  if (event.name === 'open') hit.filter.mask = 0x0002;
+  if (event.name === 'close') hit.filter.mask = 0;
+});
+scene.systems.add({
+  fixedUpdate() {
+    if (!physics.active) return;
+    const pose = socket.getWorldTransform();
+    physics.body.setTransform(pose, Math.atan2(pose.c, pose.a));
+  },
+}, { before: [world] });
+world.onSensorEnter.add(event => {
+  if (event.sensor === hit) console.log('Hit', event.other.body);
+});
+```
+
+At a 60 Hz fixed step, the window opens for the step at about 0.033 seconds and closes before the step at 0.05 seconds, whether a render frame contains zero, one or several fixed steps. The mask change and sampled world pose reach contact detection in that same step. A paused scene preserves the current window and stops its animation and physics; scene teardown destroys the component and body. The collider radius stays in world units, so resizing the rig does not resize the hit shape. Clear the mask when gameplay interrupts an attack before its closing event.
 
 ### Procedural bones and constraints
 

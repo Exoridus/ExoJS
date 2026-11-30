@@ -134,3 +134,22 @@ mesh skin lookup, setup attachments from a selected skin, dropped attachment
 playback, 4.x RGB Bezier normalization, explicit IK ordering, and weighted binds
 with translation-only inheritance. No upstream export bytes are copied into those
 tests.
+
+## Deform and clipping follow-ups
+
+These features occur in the pinned evaluation inputs and affect the rendered result. Counts below are per source JSON file, across all its skins and animations; the two Goblins qualification cases share one file. A deform timeline is one animation/skin/slot/attachment entry. Spine 3.8 stores these under `deform`, while these 4.x files store them under `attachments/.../deform`.
+
+| Pinned source       | Rigid deform timelines | Weighted deform timelines | Deform keys | Clipping attachments |
+| ------------------- | ---------------------: | ------------------------: | ----------: | -------------------: |
+| Spineboy Pro 3.8.55 |                     15 |                        11 |          83 |                    1 |
+| Spineboy Pro 4.1.17 |                      2 |                         2 |           9 |                    1 |
+| Spineboy Pro 4.2.22 |                      2 |                         2 |           9 |                    1 |
+| Goblins Pro 4.2.22  |                     11 |                         0 |          65 |                    0 |
+
+The three Essential files contain neither feature. Each Pro Spineboy clipping attachment is a rigid, concave nine-vertex polygon named `clipping`, activated by `portal`, with `head-bb` as its end slot. These counts describe the exact hashes in `spine-corpus.json`, not every export from those editor versions.
+
+**Deform requires native instance state.** [`MeshAttachmentDefinition`](../../packages/exojs-skeleton/src/SkeletonDefinition.ts) stores static geometry, and compiled attachments in `SkeletonData` are shared by instances. The [`Skeleton`](../../packages/exojs-skeleton/src/Skeleton.ts) animation target currently exposes bone transforms, slot attachment/color/order and constraint mix, not per-attachment vertex channels. Mutating the compiled arrays while converting or sampling a clip would affect other instances. Baking a deform into an attachment would also lose its timing and blending. A bounded first implementation could add rigid-mesh deformation with instance-owned buffers, validated channel addressing, sparse offset expansion, curve sampling, setup/reset behavior and attachment-switch tests. It would be a native format/runtime feature with its own declared document compatibility, rather than a conversion-only patch.
+
+Weighted deformation additionally addresses offsets for individual influences. The current native document stores one shared setup position per vertex, then reconstructs each influence's bind offset. Faithful weighted deformation needs a representation that preserves the source influence offsets and their animated deltas, including linked-mesh identity and inheritance behavior. Averaging those deltas into one point cannot preserve arbitrary subsequent bone transforms. This belongs with the separately versioned per-influence mesh work; current warnings must remain until that contract and its playback tests exist.
+
+**Clipping requires an ordered slot range.** The native attachment union contains regions, meshes and gameplay bounding boxes; it has no clipping attachment or end-slot contract. Core already provides geometric clipping through `RenderNode.clipShape` with `Geometry` on both backends, so a follow-up can reuse that renderer capability. It still needs a native clip polygon, concave triangulation, bone evaluation and a draw-order boundary for exactly the affected slots, including attachment changes, animated draw order and sockets. Applying a mask to the entire skeleton or importing the polygon as a bounding box does not implement that range. A rigid clipping follow-up can target the pinned `portal` case first, with explicit exclusions for weighted/deformed clip polygons and fresh WebGL2/WebGPU captures. The present converter continues to drop clipping with diagnostics.

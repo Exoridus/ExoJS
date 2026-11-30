@@ -1,6 +1,6 @@
 {
   "title": "SkeletonAssetType",
-  "description": "Engine-native skeleton files (`.skeleton.json`, a SkeletonDefinition). Every entry of `images` is loaded as a texture, resolved against the file's own location and owned by the resulting SkeletonData, so the textures live exactly as long as the rig does.",
+  "description": "Engine-native skeleton files (`.skeleton.json`, a SkeletonDefinition). Every entry of `images` is loaded as a texture, resolved against the file's own location. The loader retains these dependencies while a scope claims the skeleton asset. Keep that claim while using the resulting SkeletonData or its instances; independently claimed images can outlive it.",
   "symbol": "SkeletonAssetType",
   "kind": "class",
   "subsystem": "skeleton",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Engine-native skeleton files (`.skeleton.json`, a SkeletonDefinition). Every entry of `images` is loaded as a texture, resolved against the file's own location and owned by the resulting SkeletonData, so the textures live exactly as long as the rig does."
+        "Engine-native skeleton files (`.skeleton.json`, a SkeletonDefinition). Every entry of `images` is loaded as a texture, resolved against the file's own location. The loader retains these dependencies while a scope claims the skeleton asset. Keep that claim while using the resulting SkeletonData or its instances; independently claimed images can outlive it."
       ],
       "importLine": "import { SkeletonAssetType } from '@codexo/exojs/skeleton'",
       "sourceLink": null

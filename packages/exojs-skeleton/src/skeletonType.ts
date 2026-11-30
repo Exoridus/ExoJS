@@ -48,8 +48,10 @@ const decodeDefinition = (raw: unknown): SkeletonDefinition => {
 /**
  * Engine-native skeleton files (`.skeleton.json`, a {@link SkeletonDefinition}).
  * Every entry of `images` is loaded as a texture, resolved against the
- * file's own location and owned by the resulting {@link SkeletonData}, so the
- * textures live exactly as long as the rig does.
+ * file's own location. The loader retains these dependencies while a scope
+ * claims the skeleton asset. Keep that claim while using the resulting
+ * {@link SkeletonData} or its instances; independently claimed images can
+ * outlive it.
  */
 export class SkeletonAssetType extends AssetType<SkeletonDefinition, SkeletonData, undefined, string> {
   public readonly id = 'skeleton';
