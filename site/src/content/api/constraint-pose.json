@@ -333,7 +333,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Skeleton-space transforms, six numbers per bone."
+          "description": "Skeleton-space transforms, six numbers per bone. Read only: change a bone through local and updateBone or updateFrom; a direct write is not tracked and can outlive the constraint."
         }
       ],
       "paragraphs": [],
