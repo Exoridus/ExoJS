@@ -799,6 +799,8 @@ export class Skeleton extends Container implements AnimationTarget {
 
     if (this._spriteAttachments[slot.index] !== attachment) {
       this._spriteAttachments[slot.index] = attachment;
+      // A texture or frame change resets sprite state the cached transform assumed.
+      this._placed[slot.index * 6] = Number.NaN;
       sprite.texture = region.texture;
 
       if (region.frame !== null) {

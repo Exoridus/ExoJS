@@ -36,6 +36,34 @@ const rig = (): SkeletonData =>
 const sprite = (skeleton: Skeleton): Sprite => skeleton.children.find(child => child instanceof Sprite) as Sprite;
 
 describe('pose caches', () => {
+  test('a skin change that swaps a sprite texture rewrites the sprite transform', () => {
+    const first = new Texture();
+    const second = new Texture();
+    const data = new SkeletonData(
+      {
+        bones: [{ name: 'root' }],
+        slots: [{ name: 'panel', bone: 'root', attachment: 'panel' }],
+        skins: {
+          default: { panel: { panel: { region: 'a', x: 16, y: -16, width: 16, height: 16 } } },
+          alternate: { panel: { panel: { region: 'b', x: 16, y: -16, width: 16, height: 16 } } },
+        },
+      },
+      { regions: { a: { texture: first, frame: new Rectangle(2, 2, 4, 4) }, b: { texture: second, frame: new Rectangle(8, 2, 4, 4) } } },
+    );
+    const switched = new Skeleton(data);
+    const fresh = new Skeleton(data, { skin: 'alternate' });
+
+    switched.skin = 'alternate';
+    switched.updatePose();
+
+    const a = sprite(switched);
+    const b = sprite(fresh);
+
+    expect([a.x, a.y, a.scale.x, a.scale.y, a.rotation]).toEqual([b.x, b.y, b.scale.x, b.scale.y, b.rotation]);
+    switched.destroy();
+    fresh.destroy();
+  });
+
   test('an unchanged child follows a parent changed in onPose, by a constraint, and back', () => {
     const skeleton = new Skeleton(rig());
     const hand = skeleton.bone('hand');
