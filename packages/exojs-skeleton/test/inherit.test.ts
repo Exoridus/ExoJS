@@ -259,6 +259,29 @@ describe('bone inheritance', () => {
     },
   );
 
+  test.each<[BoneInherit, number]>([
+    ['noScale', 0.5],
+    ['noScale', -0.5],
+    ['noScaleOrReflection', -0.5],
+  ])('two-bone IK reaches with a %s upper bone and an off-axis lower bone (parent scaleY %d)', (inherit, scaleY) => {
+    const data = new SkeletonData({
+      bones: [
+        { name: 'root' },
+        { name: 'leg', parent: 'root', rotation: 60, scaleX: 2, scaleY },
+        { name: 'upper', parent: 'leg', x: 10, inherit },
+        { name: 'lower', parent: 'upper', x: 10, y: 6, length: 12 },
+        { name: 'goal', parent: 'root', x: 22, y: -9.32 },
+      ],
+      constraints: [{ type: 'ik', name: 'limb', bones: ['upper', 'lower'], target: 'goal' }],
+    });
+    const skeleton = new Skeleton(data);
+    const tip = skeleton.bone('lower').toSkeleton(12, 0, { x: 0, y: 0 });
+
+    expect(tip.x).toBeCloseTo(22, 6);
+    expect(tip.y).toBeCloseTo(-9.32, 6);
+    skeleton.destroy();
+  });
+
   test('weighted vertices and sockets on a noRotationOrReflection bone ignore parent rotation', () => {
     const texture = new Texture();
     const data = new SkeletonData(
@@ -347,6 +370,71 @@ describe('Spine inheritance modes', () => {
       [ox + 5, oy, ox + 9, oy, ox, oy - 3].map(value => Math.round(value * 1e6) / 1e6),
     );
   });
+
+  test.each(['noRotationOrReflection', 'noScale', 'noScaleOrReflection'])(
+    'binds %s weighted vertices under a rotated, nonuniform, reflecting parent like the y-up source',
+    mode => {
+      // Expected values in Spine's own y-up convention: R(t) turns +x toward +y.
+      const up = (t: number): M => [Math.cos(t * rad), -Math.sin(t * rad), Math.sin(t * rad), Math.cos(t * rad)];
+      const apply = (m: M, x: number, y: number): [number, number] => [m[0] * x + m[1] * y, m[2] * x + m[3] * y];
+      const parent = mul(up(30), diag(2, -0.5));
+      const det = parent[0] * parent[3] - parent[1] * parent[2];
+      let basis: M;
+
+      if (mode === 'noRotationOrReflection') {
+        const n = Math.hypot(parent[0], parent[2]);
+        const q = up(Math.atan2(parent[2], parent[0]) / rad);
+
+        basis = mul(mul(mul(q, diag(n, Math.abs(det) / n)), transpose(q)), mul(up(20), diag(1.5, 1)));
+      } else {
+        const [vx, vy] = apply(parent, Math.cos(20 * rad), Math.sin(20 * rad));
+        const length = Math.hypot(vx, vy);
+        const side = mode === 'noScale' && det < 0 ? -1 : 1;
+
+        basis = [(1.5 * vx) / length, (-side * vy) / length, (1.5 * vy) / length, (side * vx) / length];
+      }
+
+      const [ox, oy] = apply(parent, 10, 4);
+      const points = [
+        [5, 3],
+        [0, 0],
+        [-4, 7],
+      ].flatMap(([x, y]) => {
+        const [wx, wy] = apply(basis, x!, y!);
+
+        return [ox + wx, -(oy + wy)];
+      });
+      const { definition } = convertSpineSkeleton({
+        skeleton: { spine: '4.2.40' },
+        bones: [
+          { name: 'root' },
+          { name: 'leg', parent: 'root', rotation: 30, scaleX: 2, scaleY: -0.5 },
+          { name: 'foot', parent: 'leg', x: 10, y: 4, rotation: 20, scaleX: 1.5, inherit: mode },
+        ],
+        slots: [{ name: 'sole', bone: 'root', attachment: 'sole' }],
+        skins: [
+          {
+            name: 'default',
+            attachments: {
+              sole: {
+                sole: {
+                  type: 'mesh',
+                  uvs: [0, 0, 1, 0, 0, 1],
+                  triangles: [0, 1, 2],
+                  vertices: [1, 2, 5, 3, 1, 1, 2, 0, 0, 1, 1, 2, -4, 7, 1],
+                },
+              },
+            },
+          },
+        ],
+      });
+      const mesh = definition.skins!.default!.sole!.sole as { vertices: number[] };
+
+      for (let i = 0; i < points.length; i++) {
+        expect(mesh.vertices[i]).toBeCloseTo(points[i]!, 9);
+      }
+    },
+  );
 
   test('still reports unknown transform modes', () => {
     const { definition, warnings } = convertSpineSkeleton(footRig('sideways'));

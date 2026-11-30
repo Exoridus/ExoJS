@@ -6,10 +6,10 @@
   "subsystem": "skeleton",
   "importPath": "@codexo/exojs/skeleton",
   "tier": "stable",
-  "memberCount": 6,
+  "memberCount": 7,
   "counts": {
     "constructors": 0,
-    "methods": 4,
+    "methods": 5,
     "properties": 2,
     "events": 0
   },
@@ -95,6 +95,53 @@
           ],
           "returnType": "void",
           "description": "Write the basis [a, b, c, d] through which bone receives its parent's transform to out[0..3]: a direction in the bone's parent frame maps to a skeleton-space direction through it. Identity for a root bone."
+        },
+        {
+          "name": "inheritOf",
+          "signature": "inheritOf(bone: number): BoneInherit",
+          "signatureTokens": [
+            {
+              "text": "inheritOf",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "bone",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "BoneInherit",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "bone",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "BoneInherit",
+          "description": ""
         },
         {
           "name": "parentOf",
