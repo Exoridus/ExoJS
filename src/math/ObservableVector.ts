@@ -88,8 +88,9 @@ class VectorObservation extends ObservableBase<ObservableVector> implements Obse
  * explicitly instead: `new Vector(v.x, v.y)`.
  */
 export class ObservableVector extends AbstractVector {
-  private _x: number;
-  private _y: number;
+  // Start numeric fields with numbers: an emitted undefined initializer can force boxed floating-point writes.
+  private _x = 0;
+  private _y = 0;
   private _owner: ObservableVectorOwner | null;
   private readonly _channel: number;
 
