@@ -169,10 +169,22 @@ describe('convertSpineSkeleton', () => {
   test('converts attachment, draw-order and event timelines', () => {
     const wave = definition.animations!.wave!;
 
-    expect(wave.tracks!['body/attachment']).toEqual([[0.5, null]]);
-    expect(wave.tracks!['body/order']).toEqual([[0.5, 2, 'stepped']]);
-    expect(wave.tracks!['arm/order']).toEqual([[0.5, 0, 'stepped']]);
-    expect(wave.tracks!['hit/order']).toEqual([[0.5, 3, 'stepped']]);
+    expect(wave.tracks!['body/attachment']).toEqual([
+      [0, 'body', 'stepped'],
+      [0.5, null],
+    ]);
+    expect(wave.tracks!['body/order']).toEqual([
+      [0, 0, 'stepped'],
+      [0.5, 2, 'stepped'],
+    ]);
+    expect(wave.tracks!['arm/order']).toEqual([
+      [0, 1, 'stepped'],
+      [0.5, 0, 'stepped'],
+    ]);
+    expect(wave.tracks!['hit/order']).toEqual([
+      [0, 3, 'stepped'],
+      [0.5, 3, 'stepped'],
+    ]);
     expect(wave.events).toEqual([
       { name: 'step', time: 0.25, data: { int: 3, float: 0, string: 'left' } },
       { name: 'step', time: 0.75, data: { int: 3, float: 0, string: 'right' } },
@@ -242,11 +254,287 @@ describe('convertSpineSkeleton', () => {
     expect(legacy.definition.bones[1]).toMatchObject({ y: -10, inherit: 'translation' });
     expect(sample(clip, 'head/rotation', 1)).toBeCloseTo(10, 3);
     expect(sample(clip, 'face/green', 1)).toBeCloseTo(127.5);
-    expect(legacy.definition.animations!.nod!.tracks!['face/order']).toEqual([[1, 0, 'stepped']]);
+    expect(legacy.definition.animations!.nod!.tracks!['face/order']).toEqual([
+      [0, 0, 'stepped'],
+      [1, 0, 'stepped'],
+    ]);
   });
 
   test('rejects input without bones', () => {
     expect(() => convertSpineSkeleton({ skins: [] })).toThrow(/no "bones" array/);
+  });
+
+  test('holds bone setup values until delayed first keys and keeps their original interpolation afterward', () => {
+    const converted = convertSpineSkeleton(
+      {
+        bones: [
+          { name: 'root', x: 2, y: 3, rotation: 10, scaleX: 1.5, scaleY: 0.75 },
+          { name: 'single', x: 7, y: 11 },
+        ],
+        animations: {
+          late: {
+            bones: {
+              root: {
+                rotate: [
+                  { time: 0.5, value: 30 },
+                  { time: 1, value: 50 },
+                ],
+                translate: [
+                  { time: 0.5, x: 8, y: 4 },
+                  { time: 1, x: 12, y: 8 },
+                ],
+                scale: [
+                  { time: 0.5, x: 2, y: 3 },
+                  { time: 1, x: 3, y: 5 },
+                ],
+              },
+              single: {
+                translatex: [
+                  { time: 0.5, value: 2 },
+                  { time: 1, value: 4 },
+                ],
+                translatey: [
+                  { time: 0.5, value: 4 },
+                  { time: 1, value: 8 },
+                ],
+              },
+            },
+          },
+        },
+      },
+      { scale: 2 },
+    );
+    const data = new SkeletonData(converted.definition);
+    const skeleton = new Skeleton(data);
+    const controller = skeleton.animate({ states: { late: data.animation('late') } });
+
+    for (const [time, x, y, rotation, scaleX, scaleY, singleX, singleY] of [
+      [0, 4, -6, 10, 1.5, 0.75, 14, -22],
+      [0.499999, 4, -6, 10, 1.5, 0.75, 14, -22],
+      [0.5, 20, -14, 40, 3, 2.25, 18, -30],
+      [0.75, 24, -18, 50, 3.75, 3, 20, -34],
+      [1, 28, -22, 60, 4.5, 3.75, 22, -38],
+    ] as const) {
+      controller.seek(time);
+      controller.update(0);
+      const root = skeleton.bone('root');
+      const single = skeleton.bone('single');
+
+      expect([root.x, root.y, root.rotation, root.scaleX, root.scaleY]).toEqual([x, y, rotation, scaleX, scaleY]);
+      expect([single.x, single.y]).toEqual([singleX, singleY]);
+    }
+
+    skeleton.destroy();
+  });
+
+  test('retains setup attachments, color, draw order and IK mix before delayed first keys', () => {
+    const converted = convertSpineSkeleton({
+      bones: [
+        { name: 'root', length: 10 },
+        { name: 'goal', x: 10 },
+      ],
+      slots: [
+        { name: 'front', bone: 'root', attachment: 'body', color: '20406080' },
+        { name: 'mask', bone: 'root', attachment: 'mask' },
+      ],
+      skins: [
+        {
+          name: 'default',
+          attachments: {
+            front: { body: {}, arm: {} },
+            mask: { mask: { type: 'clipping' }, body: {} },
+          },
+        },
+      ],
+      ik: [{ name: 'aim', bones: ['root'], target: 'goal', mix: 0.25 }],
+      animations: {
+        late: {
+          slots: {
+            front: {
+              attachment: [
+                { time: 0.5, name: 'arm' },
+                { time: 1, name: null },
+              ],
+              rgba: [
+                { time: 0.5, color: '604020c0' },
+                { time: 1, color: 'a08060ff' },
+              ],
+            },
+            mask: { attachment: [{ time: 0.5, name: 'body' }] },
+          },
+          ik: {
+            aim: [
+              { time: 0.5, mix: 0.75 },
+              { time: 1, mix: 1 },
+            ],
+          },
+          drawOrder: [{ time: 0.5, offsets: [{ slot: 'front', offset: 1 }] }, { time: 1 }],
+        },
+      },
+    });
+    const data = new SkeletonData(converted.definition, { regions });
+    const skeleton = new Skeleton(data);
+    const controller = skeleton.animate({ states: { late: data.animation('late') } });
+
+    for (const [time, attachment, red, green, blue, alphaByte, order, mix, mask] of [
+      [0, 'body', 32, 64, 96, 128, 0, 0.25, null],
+      [0.499999, 'body', 32, 64, 96, 128, 0, 0.25, null],
+      [0.5, 'arm', 96, 64, 32, 192, 1, 0.75, 'body'],
+      [0.75, 'arm', 128, 96, 64, 223.5, 1, 0.875, 'body'],
+      [1, null, 160, 128, 96, 255, 0, 1, 'body'],
+    ] as const) {
+      controller.seek(time);
+      controller.update(0);
+      const front = skeleton.slot('front');
+
+      expect([front.attachmentName, front.red, front.green, front.blue, front.order]).toEqual([attachment, red, green, blue, order]);
+      expect(skeleton.slot('front').alpha).toBeCloseTo(alphaByte / 255);
+      expect(skeleton.slot('mask').attachmentName).toBe(mask);
+      expect(skeleton.slot('mask').order).toBe(1 - order);
+      expect(skeleton.constraints[0]!.mix).toBe(mix);
+    }
+
+    skeleton.destroy();
+  });
+
+  test('leaves zero-time keys and native first-key holding semantics unchanged', () => {
+    const converted = convertSpineSkeleton({
+      bones: [{ name: 'root', rotation: 10 }],
+      animations: { immediate: { bones: { root: { rotate: [{ value: 30 }, { time: 1, value: 40 }] } } } },
+    });
+
+    expect(converted.definition.animations!.immediate!.tracks!['root/rotation']).toEqual([
+      [0, 40, 'linear'],
+      [1, 50, 'linear'],
+    ]);
+    const native = new AnimationClip({
+      tracks: {
+        'root/rotation': [
+          [0.5, 40],
+          [1, 60],
+        ],
+      },
+    });
+
+    expect(sample(native, 'root/rotation', 0.1)).toBe(40);
+  });
+
+  test('uses the actual attachment name for atlas lookup and lets path override it', () => {
+    const converted = convertSpineSkeleton({
+      skeleton: { spine: '4.2.22' },
+      bones: [{ name: 'root' }],
+      slots: [{ name: 'part', bone: 'root', attachment: 'named' }],
+      skins: [{ name: 'default', attachments: { part: { named: { name: 'body' }, override: { name: 'body', path: 'arm' } } } }],
+    });
+    const data = new SkeletonData(converted.definition, { regions });
+
+    expect(data.findAttachment(0, 'named')).toMatchObject({ region: regions.body });
+    expect(data.findAttachment(0, 'override')).toMatchObject({ region: regions.arm });
+  });
+
+  test('resolves linked meshes from their declared skin and defaults to the default skin', () => {
+    const mesh = (size: number) => ({
+      type: 'mesh',
+      path: 'body',
+      uvs: [0, 0, 1, 0, 0, 1],
+      triangles: [0, 1, 2],
+      vertices: [0, 0, size, 0, 0, size],
+    });
+    const converted = convertSpineSkeleton({
+      skeleton: { spine: '4.2.22' },
+      bones: [{ name: 'root' }],
+      slots: [{ name: 'part', bone: 'root' }],
+      skins: [
+        { name: 'default', attachments: { part: { source: mesh(4) } } },
+        {
+          name: 'links',
+          attachments: {
+            part: {
+              fromDefault: { type: 'linkedmesh', parent: 'source', path: 'body' },
+              fromBlue: { type: 'linkedmesh', parent: 'source', skin: 'blue', path: 'body' },
+            },
+          },
+        },
+        { name: 'blue', attachments: { part: { source: mesh(8) } } },
+      ],
+    });
+
+    expect(converted.definition.skins!.links!.part!.fromDefault).toMatchObject({ vertices: [0, 0, 4, 0, 0, -4] });
+    expect(converted.definition.skins!.links!.part!.fromBlue).toMatchObject({ vertices: [0, 0, 8, 0, 0, -8] });
+    expect(converted.warnings).toEqual([]);
+  });
+
+  test('clears references to dropped attachments while preserving supported attachment keys', () => {
+    const converted = convertSpineSkeleton({
+      skeleton: { spine: '4.2.22' },
+      bones: [{ name: 'root' }],
+      slots: [{ name: 'part', bone: 'root', attachment: 'mask' }],
+      skins: [{ name: 'default', attachments: { part: { visible: { path: 'body' }, mask: { type: 'clipping' } } } }],
+      animations: { hide: { slots: { part: { attachment: [{ name: 'visible' }, { time: 0.5, name: 'mask' }] } } } },
+    });
+    const data = new SkeletonData(converted.definition, { regions });
+    const skeleton = new Skeleton(data);
+
+    expect(skeleton.slot('part').attachment).toBeNull();
+    expect(converted.warnings).toEqual(expect.arrayContaining([expect.stringContaining('clipping attachments are not supported')]));
+
+    const controller = skeleton.animate({ states: { hide: data.animation('hide') } });
+
+    controller.update(0);
+    expect(skeleton.slot('part').attachmentName).toBe('visible');
+    controller.update(0.5);
+    expect(skeleton.slot('part').attachment).toBeNull();
+    skeleton.destroy();
+  });
+
+  test('normalizes four-channel Spine 4 color curves from unit color values', () => {
+    const curve = [0.25, 0.25, 0.75, 0.75];
+    const converted = convertSpineSkeleton({
+      skeleton: { spine: '4.2.22' },
+      bones: [{ name: 'root' }],
+      slots: [{ name: 'part', bone: 'root' }],
+      animations: {
+        fade: {
+          slots: {
+            part: {
+              rgba: [
+                { color: '00000000', curve: [...curve, ...curve, ...curve, ...curve] },
+                { time: 1, color: 'ffffffff' },
+              ],
+            },
+          },
+        },
+      },
+    });
+    const clip = new SkeletonData(converted.definition).animation('fade');
+
+    expect(sample(clip, 'part/red', 0.5)).toBeCloseTo(127.5);
+    expect(sample(clip, 'part/green', 0.5)).toBeCloseTo(127.5);
+    expect(sample(clip, 'part/blue', 0.5)).toBeCloseTo(127.5);
+    expect(sample(clip, 'part/alpha', 0.5)).toBeCloseTo(0.5);
+  });
+
+  test('applies dependent IK constraints in their exported order', () => {
+    const converted = convertSpineSkeleton({
+      skeleton: { spine: '4.2.22' },
+      bones: [
+        { name: 'root' },
+        { name: 'upper', parent: 'root', length: 10 },
+        { name: 'lower', parent: 'upper', x: 10, length: 10 },
+        { name: 'tip', parent: 'lower', x: 10 },
+        { name: 'upper-goal', parent: 'root', y: 10 },
+        { name: 'lower-goal', parent: 'root', x: 10, y: 10 },
+      ],
+      ik: [
+        { name: 'lower-aim', order: 1, bones: ['lower'], target: 'lower-goal' },
+        { name: 'upper-aim', order: 0, bones: ['upper'], target: 'upper-goal' },
+      ],
+    });
+    const skeleton = new Skeleton(new SkeletonData(converted.definition));
+
+    expect(skeleton.bone('tip').skeletonX).toBeCloseTo(10);
+    expect(skeleton.bone('tip').skeletonY).toBeCloseTo(-10);
+    skeleton.destroy();
   });
 });
 

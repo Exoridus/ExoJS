@@ -645,8 +645,8 @@ export class SkeletonData {
 
     const name = nonEmptyName(constraint.name, `${path}.name`);
 
-    if (this._constraintIndex.has(name) || this._boneIndex.has(name) || this._slotIndex.has(name)) {
-      throw new SkeletonFormatError(`${path}.name`, `"${name}" is already used by a bone, slot or constraint`);
+    if (this._constraintIndex.has(name)) {
+      throw new SkeletonFormatError(`${path}.name`, `duplicate constraint "${name}"`);
     }
 
     const bones = this._constraintBones(constraint, path);
@@ -729,10 +729,10 @@ export class SkeletonData {
 
   private _checkSetupAttachments(): void {
     for (const slot of this.slots) {
-      if (slot.attachment !== null && this.findAttachment(slot.index, slot.attachment) === undefined) {
+      if (slot.attachment !== null && ![...this.skins.values()].some(skin => skin.get(slot.index)?.has(slot.attachment!) === true)) {
         throw new SkeletonFormatError(
           `slots[${slot.index}].attachment`,
-          `"${slot.attachment}" is not an attachment of slot "${slot.name}" in the default skin`,
+          `"${slot.attachment}" is not an attachment of slot "${slot.name}" in any skin`,
         );
       }
     }

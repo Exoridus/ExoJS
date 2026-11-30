@@ -197,6 +197,7 @@ interface StateRuntime {
 interface Entry {
   readonly state: StateRuntime;
   readonly playback: AnimationPlayback;
+  readonly eventGeneration: number;
   time: number;
   weight: number;
   loops: number;
@@ -217,6 +218,7 @@ interface LayerRuntime {
   readonly maskSpec: AnimationMask | undefined;
   readonly initial: StateRuntime | null;
   readonly entries: Entry[];
+  eventGeneration: number;
   transitions: TransitionRuntime[];
   weight: number;
   configuredWeight: number;
@@ -327,6 +329,8 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
   private readonly _states = new Map<string, StateRuntime>();
   private readonly _triggers = new Set<string>();
   private readonly _notifications: Notification[] = [];
+  private _dispatching = false;
+  private _notificationIndex = 0;
   private readonly _infos = new WeakMap<
     LayerRuntime,
     { name: string; time: number; progress: number; completed: boolean; loops: number }
@@ -340,6 +344,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
   private _step = 0;
   private _started = false;
   private _system: AnimationSystem | null = null;
+  private _scheduledSystem: AnimationSystem | null = null;
 
   /** @throws When states, transitions or layers reference unknown states, repeat a state name, or carry invalid numbers. */
   public constructor(options: AnimationControllerOptions<P, S>) {
@@ -391,14 +396,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
 
   /** Clock of this controller; a target with its own finalizer must use the same clock. */
   public get animationClock(): 'frame' | 'fixed' {
-    const target = this.target as Partial<AnimationTarget> | null;
-    const targetClock = typeof target?.resolveAnimationChannel === 'function' ? target.animationClock : undefined;
-
-    if (this._clock !== undefined && targetClock !== undefined && this._clock !== targetClock) {
-      throw new Error('AnimationController clock must match the target clock.');
-    }
-
-    return this._clock ?? targetClock ?? 'frame';
+    return this._resolveClock();
   }
 
   /** Names of the layers, base first. */
@@ -489,6 +487,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     }
 
     if (runtime.entries.length > 0) {
+      runtime.eventGeneration++;
       runtime.targetWeight = 0;
       runtime.weightRate = fade > 0 ? runtime.weight / fade : Infinity;
     }
@@ -575,10 +574,28 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
       }
     }
 
-    this._evaluate();
-    this._dispatch();
+    const deferred = this._scheduledSystem?._deferCompletion(this, this._pose!.target) ?? false;
+
+    this._evaluate(!deferred);
+
+    if (!deferred) {
+      this._dispatch();
+    }
 
     return this;
+  }
+
+  /** @internal A scheduled update defers target finalization and notifications to its system. */
+  public _updateAnimation(delta: number, system: AnimationSystem): this {
+    const previous = this._scheduledSystem;
+
+    this._scheduledSystem = system;
+
+    try {
+      return this.update(delta);
+    } finally {
+      this._scheduledSystem = previous;
+    }
   }
 
   /** Write the current pose without advancing time, e.g. right after {@link play} or {@link seek}. */
@@ -590,6 +607,16 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     }
 
     return this;
+  }
+
+  /** @internal Complete, or cancel, the notifications from a system-driven update. */
+  public _completeAnimationPass(notify: boolean): void {
+    if (notify) {
+      this._dispatch();
+    } else {
+      this._notifications.length = 0;
+      this._notificationIndex = 0;
+    }
   }
 
   /** @internal */
@@ -648,6 +675,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
       maskSpec: options.mask,
       initial: null,
       entries: [],
+      eventGeneration: 0,
       transitions: [],
       weight,
       configuredWeight: weight,
@@ -759,6 +787,17 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     return layer;
   }
 
+  private _resolveClock(): 'frame' | 'fixed' {
+    const target = this.target as Partial<AnimationTarget> | null;
+    const targetClock = typeof target?.resolveAnimationChannel === 'function' ? target.animationClock : undefined;
+
+    if (this._clock !== undefined && targetClock !== undefined && this._clock !== targetClock) {
+      throw new Error('AnimationController clock must match the target clock.');
+    }
+
+    return this._clock ?? targetClock ?? 'frame';
+  }
+
   /** Bind every state once, so every channel's rest value is read from the untouched target. */
   private _start(): void {
     if (this._pose === null) {
@@ -769,7 +808,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
       }
 
       // Validate the clock even when a detached controller is evaluated manually.
-      void this.animationClock;
+      this._resolveClock();
       const pose = new AnimationPose(target);
 
       for (const state of this._states.values()) {
@@ -800,7 +839,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     return next.priority > state.priority || (next.priority === state.priority && state.interruptible);
   }
 
-  private _enter(state: StateRuntime, fade: number | undefined): Entry {
+  private _enter(state: StateRuntime, fade: number | undefined, continueEvents = false): Entry {
     const layer = state.layer;
     const entries = layer.entries;
     const previous = entries[entries.length - 1];
@@ -810,7 +849,8 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
         this.stop(layer.name);
       }
     });
-    const entry: Entry = { state, playback, time: 0, weight: 0, loops: 0, completed: false };
+    const eventGeneration = continueEvents ? layer.eventGeneration : ++layer.eventGeneration;
+    const entry: Entry = { state, playback, eventGeneration, time: 0, weight: 0, loops: 0, completed: false };
     const idle = previous === undefined || layer.targetWeight === 0;
 
     if (previous !== undefined) {
@@ -908,7 +948,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
         const entry = entries[i]!;
 
         this._step = delta;
-        this._advanceEntry(entry, entry === newest);
+        this._advanceEntry(entry, entry === newest && entry.eventGeneration === layer.eventGeneration);
 
         if (entry === newest) {
           carry = this._step;
@@ -916,8 +956,14 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
       }
 
       // A completed state with a successor hands it the time left over, so a long frame does not stall the chain.
-      if (newest.completed && newest.state.next !== null && entries[entries.length - 1] === newest && carry >= 0) {
-        this._enter(newest.state.next, undefined);
+      if (
+        newest.completed &&
+        newest.state.next !== null &&
+        entries[entries.length - 1] === newest &&
+        carry >= 0 &&
+        layer.targetWeight > 0
+      ) {
+        this._enter(newest.state.next, undefined, true);
         this._step = carry;
         continue;
       }
@@ -1101,7 +1147,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     }
   }
 
-  private _evaluate(): void {
+  private _evaluate(finalize = true): void {
     const pose = this._pose!;
 
     pose._begin();
@@ -1122,7 +1168,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
       pose._endLayer(layer.weight, this._mask(layer, pose));
     }
 
-    pose._apply();
+    pose._apply(finalize);
   }
 
   private _mask(layer: LayerRuntime, pose: AnimationPose): Float32Array | null {
@@ -1149,36 +1195,53 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
   }
 
   private _dispatch(): void {
-    const queue = this._notifications;
-
-    // Handlers may queue more: those run in this same pass, after the ones before them.
-    for (let i = 0; i < queue.length && !this.destroyed; i++) {
-      const notification = queue[i]!;
-      const state = notification.state as S;
-
-      switch (notification.kind) {
-        case 'enter':
-          this.onStateEnter.dispatch(state);
-          break;
-        case 'exit':
-          this.onStateExit.dispatch(state);
-          break;
-        case 'complete':
-          this.onStateComplete.dispatch(state);
-          break;
-        case 'event': {
-          const entries = notification.entry.state.layer.entries;
-
-          if (entries[entries.length - 1] === notification.entry) {
-            this.onEvent.dispatch(notification.event, state);
-          }
-
-          break;
-        }
-      }
+    if (this._dispatching) {
+      return;
     }
 
-    queue.length = 0;
+    const queue = this._notifications;
+
+    this._dispatching = true;
+
+    try {
+      // Nested evaluation may append notifications; only this drain dispatches them.
+      while (this._notificationIndex < queue.length && !this.destroyed) {
+        const notification = queue[this._notificationIndex++]!;
+        const state = notification.state as S;
+
+        switch (notification.kind) {
+          case 'enter':
+            this.onStateEnter.dispatch(state);
+            break;
+          case 'exit':
+            this.onStateExit.dispatch(state);
+            break;
+          case 'complete':
+            this.onStateComplete.dispatch(state);
+            break;
+          case 'event': {
+            const entry = notification.entry;
+
+            // Automatic successors preserve crossed events; an interruption invalidates the old chain.
+            if (entry.eventGeneration === entry.state.layer.eventGeneration) {
+              this.onEvent.dispatch(notification.event, state);
+            }
+
+            break;
+          }
+        }
+      }
+    } finally {
+      // A throwing handler consumed its notification; preserve only those still waiting.
+      if (this._notificationIndex >= queue.length || this.destroyed) {
+        queue.length = 0;
+      } else {
+        queue.splice(0, this._notificationIndex);
+      }
+
+      this._notificationIndex = 0;
+      this._dispatching = false;
+    }
   }
 
   private _info(layer: LayerRuntime): AnimationStateInfo {

@@ -1,0 +1,178 @@
+{
+  "repository": "https://github.com/EsotericSoftware/spine-runtimes",
+  "purpose": "Evaluation-only input corpus. Download original exports outside the repository. No Spine Runtimes source is used or included.",
+  "licenseEvidence": "https://github.com/EsotericSoftware/spine-runtimes#licensing",
+  "files": [
+    {
+      "path": "3.8/spineboy/spineboy-ess.json",
+      "upstreamPath": "examples/spineboy/export/spineboy-ess.json",
+      "upstreamCommit": "8b4844bd4b193ba9e54487ed397a777993cbad56",
+      "sha256": "0f1cabaccdad880120f7e57ce9ffb55606227076aeea2246eab610c29d0bde6e",
+      "bytes": 43640
+    },
+    {
+      "path": "3.8/spineboy/spineboy-pro.json",
+      "upstreamPath": "examples/spineboy/export/spineboy-pro.json",
+      "upstreamCommit": "8b4844bd4b193ba9e54487ed397a777993cbad56",
+      "sha256": "d794ae5ecc8f245929fef6b6f5212ce511990fc7ffdbc3ed77422db72ab3b14c",
+      "bytes": 167257
+    },
+    {
+      "path": "3.8/spineboy/spineboy.atlas",
+      "upstreamPath": "examples/spineboy/export/spineboy.atlas",
+      "upstreamCommit": "8b4844bd4b193ba9e54487ed397a777993cbad56",
+      "sha256": "2a504910a91f8541d0fb1f83d80c07236edc80888c95901953009e86e53a8147",
+      "bytes": 4061
+    },
+    {
+      "path": "3.8/spineboy/spineboy.png",
+      "upstreamPath": "examples/spineboy/export/spineboy.png",
+      "upstreamCommit": "8b4844bd4b193ba9e54487ed397a777993cbad56",
+      "sha256": "42e3d9411f5ca02146908fd22081968267419e048d66fcc5c721315146e114f6",
+      "bytes": 260801
+    },
+    {
+      "path": "4.1/spineboy/spineboy-ess.json",
+      "upstreamPath": "examples/spineboy/export/spineboy-ess.json",
+      "upstreamCommit": "77a5db0ec6d16331f5efbaa7662bba9355bd3424",
+      "sha256": "f5c473a4925e85d7be2f4eea0873e1318ccc2744a9cc87f294ff82612f27a2b6",
+      "bytes": 77843
+    },
+    {
+      "path": "4.1/spineboy/spineboy-pro.json",
+      "upstreamPath": "examples/spineboy/export/spineboy-pro.json",
+      "upstreamCommit": "77a5db0ec6d16331f5efbaa7662bba9355bd3424",
+      "sha256": "b7222ce40837f30ca08b05e5d5b2d00927f306fe2526a64db353e34df699b179",
+      "bytes": 220278
+    },
+    {
+      "path": "4.1/spineboy/spineboy.atlas",
+      "upstreamPath": "examples/spineboy/export/spineboy.atlas",
+      "upstreamCommit": "77a5db0ec6d16331f5efbaa7662bba9355bd3424",
+      "sha256": "fdc4bbc4be5f1a638fa0ff384271007b1f2df72855dd80b4b239bcfe8a4ac31e",
+      "bytes": 1760
+    },
+    {
+      "path": "4.1/spineboy/spineboy.png",
+      "upstreamPath": "examples/spineboy/export/spineboy.png",
+      "upstreamCommit": "77a5db0ec6d16331f5efbaa7662bba9355bd3424",
+      "sha256": "96c55a06237f1b7475cd1287a26ebc71644324f42984ac0ccd2d112c43bd135a",
+      "bytes": 244844
+    },
+    {
+      "path": "4.2/spineboy/spineboy-ess.json",
+      "upstreamPath": "examples/spineboy/export/spineboy-ess.json",
+      "upstreamCommit": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "sha256": "e2710415faa748ae8a183283453aa40164a8f92301440a27d2670d9f0236ef0e",
+      "bytes": 77843
+    },
+    {
+      "path": "4.2/spineboy/spineboy-pro.json",
+      "upstreamPath": "examples/spineboy/export/spineboy-pro.json",
+      "upstreamCommit": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "sha256": "488face411ddfad77ee3239b29431deb574d73f4feca7eca541452ad24bb6bfc",
+      "bytes": 220662
+    },
+    {
+      "path": "4.2/spineboy/spineboy.atlas",
+      "upstreamPath": "examples/spineboy/export/spineboy.atlas",
+      "upstreamCommit": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "sha256": "fc90c2a604c14bb3ae1a81f9c950660863a41654cb29c869423a86e127fa75ae",
+      "bytes": 1680
+    },
+    {
+      "path": "4.2/spineboy/spineboy.png",
+      "upstreamPath": "examples/spineboy/export/spineboy.png",
+      "upstreamCommit": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "sha256": "071a6adec73378eebd802a047d274deefe11abee3ce689a1e71acb4cb41e331e",
+      "bytes": 245321
+    },
+    {
+      "path": "4.2/goblins/goblins.atlas",
+      "upstreamPath": "examples/goblins/export/goblins.atlas",
+      "upstreamCommit": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "sha256": "61223fbbf73a0b4118d8aa65db4a9b76b6989cc2f25a174a98a8c47ffa815191",
+      "bytes": 2035
+    },
+    {
+      "path": "4.2/goblins/goblins.png",
+      "upstreamPath": "examples/goblins/export/goblins.png",
+      "upstreamCommit": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "sha256": "76edbd78ee10fa487121d53dbb100e2647c096162f72eb493299e542da38952c",
+      "bytes": 162637
+    },
+    {
+      "path": "4.2/goblins/goblins-pro.json",
+      "upstreamPath": "examples/goblins/export/goblins-pro.json",
+      "upstreamCommit": "5cb78e77d3711ddcd80c7bd043bb11cf70fcc88c",
+      "sha256": "64321cf1cc5864d9c23bb92bc355b9f7f80f61710de413a2bf65e94c734a3472",
+      "bytes": 46156
+    }
+  ],
+  "cases": [
+    {
+      "id": "spineboy-3.8-ess",
+      "label": "Spineboy 3.8 Essential",
+      "json": "3.8/spineboy/spineboy-ess.json",
+      "atlas": "3.8/spineboy/spineboy.atlas",
+      "skin": "default",
+      "motion": "run"
+    },
+    {
+      "id": "spineboy-3.8-pro",
+      "label": "Spineboy 3.8 Professional",
+      "json": "3.8/spineboy/spineboy-pro.json",
+      "atlas": "3.8/spineboy/spineboy.atlas",
+      "skin": "default",
+      "motion": "run"
+    },
+    {
+      "id": "spineboy-4.1-ess",
+      "label": "Spineboy 4.1 Essential",
+      "json": "4.1/spineboy/spineboy-ess.json",
+      "atlas": "4.1/spineboy/spineboy.atlas",
+      "skin": "default",
+      "motion": "run"
+    },
+    {
+      "id": "spineboy-4.1-pro",
+      "label": "Spineboy 4.1 Professional",
+      "json": "4.1/spineboy/spineboy-pro.json",
+      "atlas": "4.1/spineboy/spineboy.atlas",
+      "skin": "default",
+      "motion": "run"
+    },
+    {
+      "id": "spineboy-4.2-ess",
+      "label": "Spineboy 4.2 Essential",
+      "json": "4.2/spineboy/spineboy-ess.json",
+      "atlas": "4.2/spineboy/spineboy.atlas",
+      "skin": "default",
+      "motion": "run"
+    },
+    {
+      "id": "spineboy-4.2-pro",
+      "label": "Spineboy 4.2 Professional",
+      "json": "4.2/spineboy/spineboy-pro.json",
+      "atlas": "4.2/spineboy/spineboy.atlas",
+      "skin": "default",
+      "motion": "run"
+    },
+    {
+      "id": "goblins-4.2-pro-goblin",
+      "label": "Goblins 4.2 Professional / goblin",
+      "json": "4.2/goblins/goblins-pro.json",
+      "atlas": "4.2/goblins/goblins.atlas",
+      "skin": "goblin",
+      "motion": "walk"
+    },
+    {
+      "id": "goblins-4.2-pro-goblingirl",
+      "label": "Goblins 4.2 Professional / goblingirl",
+      "json": "4.2/goblins/goblins-pro.json",
+      "atlas": "4.2/goblins/goblins.atlas",
+      "skin": "goblingirl",
+      "motion": "walk"
+    }
+  ]
+}

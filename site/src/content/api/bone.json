@@ -1,6 +1,6 @@
 {
   "title": "Bone",
-  "description": "One bone of a Skeleton instance: its local pose (relative to its parent, the values animations and procedural code write) and its skeleton-space result after the last pose update. \"Skeleton space\" is the coordinate system of the Skeleton node itself; toGlobal and setGlobalPosition convert from and to scene coordinates.",
+  "description": "One bone of a Skeleton instance: its local pose (relative to its parent, the values animations and procedural code write) and its skeleton-space result after the last pose update. Outside pose evaluation, local setters author persistent values; inside `Skeleton.onPose`, they adjust only the current evaluation. Local getters report the evaluated values (the base values at the start of an `onPose` handler). \"Skeleton space\" is the coordinate system of the Skeleton node itself; toGlobal and setGlobalPosition convert from and to scene coordinates.",
   "symbol": "Bone",
   "kind": "class",
   "subsystem": "skeleton",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "One bone of a Skeleton instance: its local pose (relative to its parent, the values animations and procedural code write) and its skeleton-space result after the last pose update.",
+        "One bone of a Skeleton instance: its local pose (relative to its parent, the values animations and procedural code write) and its skeleton-space result after the last pose update. Outside pose evaluation, local setters author persistent values; inside `Skeleton.onPose`, they adjust only the current evaluation. Local getters report the evaluated values (the base values at the start of an `onPose` handler).",
         "\"Skeleton space\" is the coordinate system of the Skeleton node itself; toGlobal and setGlobalPosition convert from and to scene coordinates."
       ],
       "importLine": "import { Bone } from '@codexo/exojs/skeleton'",

@@ -1,16 +1,16 @@
 {
   "title": "Skeleton",
-  "description": "A live instance of a SkeletonData rig: a scene node that renders its slots as ordinary sprites and meshes (so batching, materials, filters and masks apply as usual) and lets any other node follow a bone through attach. **Pose update order.** Once per frame, in the application's animation pass (pre-frame, before fixed steps): 1. An AnimationController targeting the skeleton writes its local bone and slot channels. 2. onPose handlers adjust the pose procedurally. 3. constraints run in order (IK, chains, your own). 4. Skeleton-space transforms are computed; slots and BoneSockets are moved onto them. 5. The controller dispatches its timeline events, which therefore observe the finished pose. Physics, gameplay and rendering later in the same frame all see that pose. Code that changes bones during `update()` and needs the result before the next frame calls updatePose itself. Bones are not scene nodes: a rig of hundreds of bones costs typed-array math, and only slots with an attachment and sockets become nodes.",
+  "description": "A live instance of a SkeletonData rig: a scene node that renders its slots as ordinary sprites and meshes (so batching, materials, filters and masks apply as usual) and lets any other node follow a bone through attach. **Pose update order.** On the frame clock (default), or on every simulation step when constructed with `clock: 'fixed'`, before the corresponding physics step: 1. An AnimationController targeting the skeleton writes its local bone and slot channels. 2. onPose handlers adjust the pose procedurally. 3. constraints run in order (IK, chains, your own). 4. Skeleton-space transforms are computed; slots and BoneSockets are moved onto them. 5. The controller dispatches its timeline events, which therefore observe the finished pose. Frame-clock poses are shared by every fixed step of a render frame; fixed-clock poses and events are updated before each step and rendering uses the last pose. Code that changes bones during `update()` and needs the result before the next frame calls updatePose itself. Bones are not scene nodes: a rig of hundreds of bones costs typed-array math, and only slots with an attachment and sockets become nodes.",
   "symbol": "Skeleton",
   "kind": "class",
   "subsystem": "skeleton",
   "importPath": "@codexo/exojs/skeleton",
   "tier": "stable",
-  "memberCount": 126,
+  "memberCount": 127,
   "counts": {
     "constructors": 1,
     "methods": 64,
-    "properties": 46,
+    "properties": 47,
     "events": 15
   },
   "sections": [
@@ -20,9 +20,9 @@
       "members": [],
       "paragraphs": [
         "A live instance of a SkeletonData rig: a scene node that renders its slots as ordinary sprites and meshes (so batching, materials, filters and masks apply as usual) and lets any other node follow a bone through attach.",
-        "**Pose update order.** Once per frame, in the application's animation pass (pre-frame, before fixed steps):",
+        "**Pose update order.** On the frame clock (default), or on every simulation step when constructed with `clock: 'fixed'`, before the corresponding physics step:",
         "1. An AnimationController targeting the skeleton writes its local bone and slot channels. 2. onPose handlers adjust the pose procedurally. 3. constraints run in order (IK, chains, your own). 4. Skeleton-space transforms are computed; slots and BoneSockets are moved onto them. 5. The controller dispatches its timeline events, which therefore observe the finished pose.",
-        "Physics, gameplay and rendering later in the same frame all see that pose. Code that changes bones during `update()` and needs the result before the next frame calls updatePose itself.",
+        "Frame-clock poses are shared by every fixed step of a render frame; fixed-clock poses and events are updated before each step and rendering uses the last pose. Code that changes bones during `update()` and needs the result before the next frame calls updatePose itself.",
         "Bones are not scene nodes: a rig of hundreds of bones costs typed-array math, and only slots with an attachment and sockets become nodes."
       ],
       "importLine": "import { Skeleton } from '@codexo/exojs/skeleton'",
@@ -3418,7 +3418,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Called by the application's animation pass. A skeleton an animation controller already posed this frame is not posed twice."
+          "description": "Called during the animation system's finalization phase."
         },
         {
           "name": "updateBounds",
@@ -3592,6 +3592,35 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "animationClock",
+          "signature": "animationClock: \"fixed\" | \"frame\"",
+          "signatureTokens": [
+            {
+              "text": "animationClock",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"fixed\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"frame\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "A target with its own finalizer declares the clock that owns its pose."
+        },
         {
           "name": "animationPhase",
           "signature": "animationPhase: Finalize",
@@ -4754,7 +4783,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Dispatched every pose update after animation and before constraints: the place for procedural bone control."
+          "description": "Dispatched after copying the authored/animated bone pose and before constraints. Local bone writes here are temporary; world-space reads still refer to the last computed transforms until explicitly recomputed or the handler returns."
         },
         {
           "name": "onBlur",

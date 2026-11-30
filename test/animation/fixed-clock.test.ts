@@ -1,3 +1,6 @@
+import { CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
+
 import { AnimationClip, AnimationController, AnimationSystem } from '#animation/index';
 import type { Application } from '#core/Application';
 import { FixedTimestep } from '#core/FixedTimestep';
@@ -7,8 +10,6 @@ import { Signal } from '#core/Signal';
 import { SystemOrder } from '#core/SystemOrder';
 import { SystemRegistry } from '#core/SystemRegistry';
 import { seconds } from '#core/units';
-import { CircleShape, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
-import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 
 const step = seconds(1 / 60);
 
@@ -105,8 +106,8 @@ describe('fixed-clock animation', () => {
       const rotation = index + 1;
 
       expect(sample.rotation).toBeCloseTo(rotation);
-      expect(sample.x).toBeCloseTo(10 * Math.cos(rotation * Math.PI / 180));
-      expect(sample.y).toBeCloseTo(-10 * Math.sin(rotation * Math.PI / 180));
+      expect(sample.x).toBeCloseTo(10 * Math.cos((rotation * Math.PI) / 180));
+      expect(sample.y).toBeCloseTo(-10 * Math.sin((rotation * Math.PI) / 180));
     });
   });
 

@@ -186,6 +186,101 @@ describe('AnimationController', () => {
     expect(completedStates).toEqual(['jump']);
   });
 
+  test.each([0.01, 0.16])('preserves hit windows across short next states with %s second updates', delta => {
+    const anim = new AnimationController({
+      target: { x: 0 },
+      states: {
+        attack: {
+          clip: ramp(10, 0.05, false, [
+            { time: 0.01, name: 'hit' },
+            { time: 0.05, name: 'attack-end' },
+          ]),
+          next: 'recover',
+        },
+        recover: { clip: ramp(0, 0.05, false, [{ time: 0.02, name: 'recover' }]), next: 'idle' },
+        idle: hold(0),
+      },
+    });
+    const events: string[] = [];
+
+    anim.onEvent.add((event, state) => events.push(`${state}:${event.name}`));
+
+    for (let elapsed = 0; elapsed < 0.16; elapsed += delta) {
+      anim.update(delta);
+    }
+
+    expect(events).toEqual(['attack:hit', 'attack:attack-end', 'recover:recover']);
+    expect(anim.state()).toBe('idle');
+  });
+
+  test.each(['play', 'restart'] as const)('an event callback %s discards the rest of its old chain', action => {
+    const anim = new AnimationController({
+      target: { x: 0 },
+      states: {
+        attack: {
+          clip: ramp(10, 0.05, false, [
+            { time: 0.01, name: 'hit' },
+            { time: 0.04, name: 'late-hit' },
+          ]),
+          next: 'recover',
+        },
+        recover: { clip: ramp(0, 0.05, false, [{ time: 0.02, name: 'recover' }]), next: 'idle' },
+        idle: hold(0),
+      },
+      layers: { upper: { states: { pulse: ramp(0, 1, false, [{ time: 0.01, name: 'upper' }]) }, initial: 'pulse' } },
+    });
+    const events: string[] = [];
+
+    anim.onEvent.add(event => {
+      events.push(event.name);
+
+      if (event.name === 'hit') {
+        anim.play(action === 'play' ? 'attack' : 'idle', { restart: true });
+      }
+    });
+    anim.update(0.16);
+
+    expect(events).toEqual(['hit', 'upper']);
+    expect(anim.state()).toBe(action === 'play' ? 'attack' : 'idle');
+  });
+
+  test('stopping a layer from an event discards queued events and its fading state cannot chain', () => {
+    const anim = new AnimationController({
+      target: { x: 0 },
+      states: { idle: hold(0) },
+      layers: {
+        upper: {
+          states: {
+            attack: {
+              clip: ramp(10, 0.5, false, [
+                { time: 0.1, name: 'hit' },
+                { time: 0.2, name: 'late-hit' },
+              ]),
+              next: 'recover',
+            },
+            recover: ramp(0, 0.1, false, [{ time: 0, name: 'recover' }]),
+          },
+          initial: 'attack',
+        },
+      },
+    });
+    const events: string[] = [];
+
+    anim.onEvent.add(event => {
+      events.push(event.name);
+
+      if (event.name === 'hit') {
+        anim.stop('upper', 0.5);
+      }
+    });
+    anim.update(0.3);
+    anim.update(0.3);
+    anim.update(0.3);
+
+    expect(events).toEqual(['hit']);
+    expect(anim.state('upper')).toBeNull();
+  });
+
   test('playback.done resolves and cancel() returns the base layer to its initial state', async () => {
     const anim = new AnimationController({ target: { x: 0 }, states: { idle: hold(0), spin: hold(1) } });
 
@@ -424,6 +519,54 @@ describe('AnimationController', () => {
     anim.update(0);
     anim.set('go', true).update(0.1);
     expect(log).toEqual(['enter idle x=0', 'exit idle', 'enter run x=1']);
+  });
+
+  test('evaluates a new state inside a callback without repeating notifications', () => {
+    const target = { x: 0 };
+    const anim = new AnimationController({ target, states: { idle: hold(0), run: hold(1) } });
+    const log: string[] = [];
+
+    anim.onStateEnter.add(state => {
+      log.push(`enter ${state} x=${target.x}`);
+
+      if (state === 'idle' && log.length === 1) {
+        anim.play('run');
+        anim.evaluate();
+      }
+    });
+    anim.onStateExit.add(state => log.push(`exit ${state}`));
+    anim.update(0);
+
+    expect(log).toEqual(['enter idle x=0', 'exit idle', 'enter run x=1']);
+    expect(target.x).toBe(1);
+  });
+
+  test('consumes a throwing event once and resumes the remaining notifications', () => {
+    const anim = new AnimationController({
+      target: { x: 0 },
+      states: {
+        attack: ramp(10, 1, false, [
+          { time: 0.1, name: 'hit' },
+          { time: 0.2, name: 'follow' },
+          { time: 0.7, name: 'late' },
+        ]),
+      },
+    });
+    const events: string[] = [];
+    const failure = new Error('event handler failed');
+
+    anim.onEvent.add(event => {
+      events.push(event.name);
+
+      if (events.length === 1) {
+        throw failure;
+      }
+    });
+
+    expect(() => anim.update(0.5)).toThrow(failure);
+    expect(events).toEqual(['hit']);
+    anim.update(0.3);
+    expect(events).toEqual(['hit', 'follow', 'late']);
   });
 
   test('validates states, transitions, layers and fades with actionable messages', () => {

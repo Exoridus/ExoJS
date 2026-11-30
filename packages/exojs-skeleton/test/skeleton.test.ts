@@ -47,6 +47,30 @@ const close = (actual: number, expected: number, digits = 6): void => {
 };
 
 describe('SkeletonData', () => {
+  test('a constraint can share a bone and slot name without crossing their animation channels', () => {
+    const data = new SkeletonData({
+      bones: [{ name: 'root' }, { name: 'reach', parent: 'root', length: 10 }, { name: 'goal', parent: 'root', x: 10 }],
+      slots: [{ name: 'reach', bone: 'reach' }],
+      constraints: [{ type: 'ik', name: 'reach', bones: ['reach'], target: 'goal', mix: 0 }],
+      animations: {
+        move: {
+          tracks: {
+            'reach/x': [[0, 3]],
+            'reach/alpha': [[0, 0.25]],
+            'reach/mix': [[0, 0.5]],
+          },
+        },
+      },
+    });
+    const skeleton = new Skeleton(data);
+
+    skeleton.animate({ states: { move: data.animation('move') } }).update(0);
+    expect(skeleton.bone('reach').x).toBe(3);
+    expect(skeleton.slot('reach').alpha).toBe(0.25);
+    expect(skeleton.constraint('reach')!.mix).toBe(0.5);
+    skeleton.destroy();
+  });
+
   test('sorts bones parents-first and computes the setup pose', () => {
     const data = new SkeletonData(
       {
@@ -63,8 +87,38 @@ describe('SkeletonData', () => {
     close(data.setupWorld[6 + 4]!, 110);
   });
 
+  test('setup attachments can be supplied by the selected skin', () => {
+    const data = new SkeletonData(
+      {
+        bones: [{ name: 'root' }],
+        slots: [{ name: 'part', bone: 'root', attachment: 'image' }],
+        skins: { blue: { part: { image: { region: 'body' } } } },
+      },
+      { regions },
+    );
+    const skeleton = new Skeleton(data, { skin: 'blue' });
+
+    expect(skeleton.slot('part').attachmentName).toBe('image');
+    expect(skeleton.children).toHaveLength(1);
+    skeleton.destroy();
+  });
+
   test.each<[string, SkeletonDefinition, RegExp]>([
     ['duplicate bones', { bones: [{ name: 'a' }, { name: 'a' }] }, /bones\[1\]\.name: duplicate bone "a"/],
+    [
+      'duplicate constraints',
+      {
+        bones: [
+          { name: 'a', length: 10 },
+          { name: 'goal', x: 10 },
+        ],
+        constraints: [
+          { type: 'ik', name: 'reach', bones: ['a'], target: 'goal' },
+          { type: 'ik', name: 'reach', bones: ['a'], target: 'goal' },
+        ],
+      },
+      /constraints\[1\]\.name: duplicate constraint "reach"/,
+    ],
     ['unknown parents', { bones: [{ name: 'a', parent: 'ghost' }] }, /bones\[0\]\.parent: unknown bone "ghost"/],
     [
       'cycles',

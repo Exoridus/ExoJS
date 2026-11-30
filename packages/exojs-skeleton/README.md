@@ -60,7 +60,17 @@ anim.play('wave');
   `Mesh`, identical on WebGL2 and WebGPU.
 - **Assets**: `skeletonExtension` loads `.skeleton.json` files with their images.
 - **Spine import** (`@codexo/exojs/skeleton/spine`): `convertSpineSkeleton`, `parseSpineAtlas` and `spineAtlasRegions` convert
-  Spine 3.8 to 4.2 JSON and atlases into native rigs, reporting every dropped feature.
+  supported Spine 3.8 to 4.2 JSON and atlas features into native rigs, with warnings for unsupported features.
+
+The [real-export qualification runner](../../scripts/qualification/SPINE.md)
+uses pinned Essential and Pro examples stored outside the repository. Its reports
+separate conversion checks from actual WebGL2/WebGPU rendering and preserve all
+unsupported-feature warnings. Successful playback does not imply exact Spine
+fidelity: clipping, deform and unsupported constraints or inheritance can change
+the result, and the native weighted-mesh representation uses a shared bind position.
+Delayed first keys hold the setup value until their original time. When layering
+imported clips, this writes setup values during the leading interval instead of
+preserving a lower Spine track's value.
 
 See the Animation guide for the update order, gameplay synchronization and
 performance notes.

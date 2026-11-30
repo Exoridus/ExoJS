@@ -6,11 +6,11 @@
   "subsystem": "skeleton",
   "importPath": "@codexo/exojs/skeleton",
   "tier": "stable",
-  "memberCount": 1,
+  "memberCount": 2,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 1,
+    "properties": 2,
     "events": 0
   },
   "sections": [
@@ -28,6 +28,39 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "clock",
+          "signature": "clock?: \"fixed\" | \"frame\"",
+          "signatureTokens": [
+            {
+              "text": "clock",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"fixed\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"frame\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Frame is the default. Use fixed for simulation-authoritative sockets, poses and events."
+        },
         {
           "name": "skin",
           "signature": "skin?: string",

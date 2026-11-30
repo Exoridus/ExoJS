@@ -52,6 +52,7 @@
     "exactOptionalPropertyTypes": false
   },
   "include": [
+    "src/typings.d.ts",
     "scripts/**/*.ts",
     "scripts/**/*.mts",
     "scripts/**/*.cts",

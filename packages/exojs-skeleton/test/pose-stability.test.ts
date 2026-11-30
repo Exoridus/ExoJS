@@ -55,6 +55,34 @@ describe('evaluated bone poses', () => {
     skeleton.destroy();
   });
 
+  test.each(['handler', 'constraint'])('stops pose work when the skeleton is destroyed by a %s', source => {
+    const skeleton = new Skeleton(new SkeletonData({ bones: [{ name: 'root' }] }));
+    const socket = skeleton.attach('root');
+    let laterConstraintCalls = 0;
+
+    if (source === 'handler') {
+      skeleton.onPose.add(() => skeleton.destroy());
+    } else {
+      skeleton.constraints.push({ name: 'destroy', mix: 1, apply: () => skeleton.destroy() });
+    }
+
+    skeleton.constraints.push({
+      name: 'later',
+      mix: 1,
+      apply: () => {
+        laterConstraintCalls++;
+      },
+    });
+
+    expect(() => skeleton.updatePose()).not.toThrow();
+    expect(skeleton.destroyed).toBe(true);
+    expect(socket.destroyed).toBe(true);
+    expect(skeleton.children).toHaveLength(0);
+    expect(laterConstraintCalls).toBe(0);
+    expect(() => skeleton.updatePose()).not.toThrow();
+    expect(laterConstraintCalls).toBe(0);
+  });
+
   const rig = (type: 'ik' | 'chain', fixedRoot: boolean, mix: number): SkeletonDefinition => ({
     bones: [
       { name: 'root' },
@@ -97,7 +125,13 @@ describe('evaluated bone poses', () => {
     const a = skeleton.bone('a');
     const b = skeleton.bone('b');
 
-    for (const [x, y] of [[20, 30], [40, 10], [55, 45], [100, 0], [110, 20]] as const) {
+    for (const [x, y] of [
+      [20, 30],
+      [40, 10],
+      [55, 45],
+      [100, 0],
+      [110, 20],
+    ] as const) {
       goal.x = x;
       goal.y = y;
       skeleton.updatePose();
@@ -113,6 +147,115 @@ describe('evaluated bone poses', () => {
 });
 
 describe('packed Spine regions', () => {
+  test.each([
+    [0, [10, 20, 50, 20, 10, 40, 50, 40]],
+    [90, [10, 60, 10, 20, 30, 60, 30, 20]],
+    [180, [50, 40, 10, 40, 50, 20, 10, 20]],
+    [270, [30, 20, 30, 60, 10, 20, 10, 60]],
+  ] as const)('maps trimmed mesh corners for a %s degree atlas rotation', (rotation, pixels) => {
+    const texture = new Texture();
+
+    texture.setSize(256, 128);
+
+    const atlas = parseSpineAtlas(`page.png\npart\nbounds:10,20,40,20\nrotate:${rotation}\noffsets:5,7,60,40`);
+    const data = new SkeletonData(
+      {
+        bones: [{ name: 'root' }],
+        slots: [{ name: 'part', bone: 'root', attachment: 'part' }],
+        skins: {
+          default: {
+            part: {
+              part: {
+                type: 'mesh',
+                vertices: [0, 0, 40, 0, 0, 20, 40, 20],
+                uvs: [5 / 60, 13 / 40, 45 / 60, 13 / 40, 5 / 60, 33 / 40, 45 / 60, 33 / 40],
+                triangles: [0, 1, 2, 1, 3, 2],
+              },
+            },
+          },
+        },
+      },
+      { regions: spineAtlasRegions(atlas, { 'page.png': texture }) },
+    );
+    const skeleton = new Skeleton(data);
+    const mesh = skeleton.children.find((child): child is Mesh => child instanceof Mesh)!;
+
+    for (let i = 0; i < pixels.length; i++) {
+      expect(mesh.uvs![i]).toBeCloseTo(pixels[i]! / (i % 2 === 0 ? 256 : 128));
+    }
+
+    skeleton.destroy();
+  });
+
+  test.each([
+    [
+      0,
+      [
+        [-25, -7],
+        [15, -7],
+        [-25, 13],
+        [15, 13],
+      ],
+    ],
+    [
+      90,
+      [
+        [15, -7],
+        [15, 13],
+        [-25, -7],
+        [-25, 13],
+      ],
+    ],
+    [
+      180,
+      [
+        [15, 13],
+        [-25, 13],
+        [15, -7],
+        [-25, -7],
+      ],
+    ],
+    [
+      270,
+      [
+        [-25, 13],
+        [-25, -7],
+        [15, 13],
+        [15, -7],
+      ],
+    ],
+  ] as const)('preserves the four trimmed sprite corners for a %s degree atlas rotation', (rotation, expected) => {
+    const texture = new Texture();
+
+    texture.setSize(256, 128);
+
+    const atlas = parseSpineAtlas(`page.png\npart\nbounds:10,20,40,20\nrotate:${rotation}\noffsets:5,7,60,40`);
+    const data = new SkeletonData(
+      {
+        bones: [{ name: 'root' }],
+        slots: [{ name: 'part', bone: 'root', attachment: 'part' }],
+        skins: { default: { part: { part: { width: 60, height: 40 } } } },
+      },
+      { regions: spineAtlasRegions(atlas, { 'page.png': texture }) },
+    );
+    const skeleton = new Skeleton(data);
+    const sprite = skeleton.children.find((child): child is Sprite => child instanceof Sprite)!;
+    const { width, height } = sprite.getLocalBounds();
+    const matrix = sprite.getGlobalTransform();
+
+    for (const [index, [x, y]] of [
+      [0, 0],
+      [width, 0],
+      [0, height],
+      [width, height],
+    ].entries()) {
+      expect(matrix.a * x! + matrix.b * y! + matrix.x).toBeCloseTo(expected[index]![0]);
+      expect(matrix.c * x! + matrix.d * y! + matrix.y).toBeCloseTo(expected[index]![1]);
+    }
+
+    skeleton.destroy();
+  });
+
   test('preserves the original pivot and maps rotated, trimmed rigid and weighted UVs', () => {
     const texture = new Texture();
     texture.setSize(256, 128);
@@ -136,7 +279,7 @@ describe('packed Spine regions', () => {
         default: {
           region: { r: { width: 60, height: 40 } },
           mesh: { m: mesh },
-          weighted: { w: { ...mesh, weights: [[['root', 1]], [['root', 1]], [['root', 1]]] } },
+          weighted: { w: { ...mesh, weights: [[['root', 1]], [['root', 1]], [['root', 1]]] as const } },
         },
       },
     };
@@ -158,6 +301,7 @@ describe('packed Spine regions', () => {
     const meshes = skeleton.children.filter((child): child is Mesh => child instanceof Mesh);
 
     expect(meshes).toHaveLength(2);
+
     for (const node of meshes) {
       node.uvs!.forEach((value, index) => expect(value).toBeCloseTo(expected[index]!));
     }

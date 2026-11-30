@@ -12,9 +12,11 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { findModuleSpecifiers } from '../../scripts/lib/module-specifiers';
 import { CORE_CONSUMER_TS, runNodeCheck, subpathConsumerSource, typecheckConsumer } from '../../scripts/release/external-consumers';
 import { RETIRED_RUNTIME_MODULES, RUNTIME_MODULES } from '../../scripts/release/lockstep-packages';
+import { workspaceSkeletonSource } from '../../site/scripts/workspace-skeleton-fixture';
 import { type InstalledConsumer, installHybridConsumer, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
 const RUNTIME_SUBPATHS = ['tilemap', 'particles', 'audio-fx', 'physics', 'tilemap-physics', 'lighting', 'pathfinding', 'skeleton'] as const;
+const ENTRY_SUBPATHS = [...RUNTIME_SUBPATHS, 'skeleton/spine'] as const;
 const RETIRED_PACKAGES = RETIRED_RUNTIME_MODULES.map(module => module.legacyName);
 
 const listFiles = (dir: string): string[] =>
@@ -30,7 +32,7 @@ const collectTargets = (value: unknown): string[] => {
   return value !== null && typeof value === 'object' ? Object.values(value as Record<string, unknown>).flatMap(collectTargets) : [];
 };
 
-const ENTRY_IMPORTS = `const entries = ['@codexo/exojs', ${[...RUNTIME_SUBPATHS, 'debug', 'renderer-sdk'].map(subpath => `'@codexo/exojs/${subpath}'`).join(', ')}];`;
+const ENTRY_IMPORTS = `const entries = ['@codexo/exojs', ${[...ENTRY_SUBPATHS, 'debug', 'renderer-sdk'].map(subpath => `'@codexo/exojs/${subpath}'`).join(', ')}];`;
 
 const importOrderScript = (physicsDebugFirst: boolean): string => `${ENTRY_IMPORTS}
 const physicsDebugUrl = new URL('./node_modules/@codexo/exojs/dist/esm/physics/debug/index.js', import.meta.url);
@@ -105,6 +107,11 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
     );
 
     expect(Object.fromEntries(RUNTIME_SUBPATHS.map(subpath => [`./${subpath}`, exports[`./${subpath}`]]))).toEqual(expected);
+    expect(exports['./skeleton/spine']).toEqual({
+      types: './dist/esm/skeleton/spine.d.ts',
+      import: './dist/esm/skeleton/spine.js',
+      default: './dist/esm/skeleton/spine.js',
+    });
     expect(['.', './extensions', './renderer-sdk', './debug', './package.json'].filter(key => exports[key] === undefined)).toEqual([]);
   });
 
@@ -155,8 +162,14 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
     'type-checks a strict %s consumer of every subpath without paths or skipLibCheck',
     resolution => {
       const combined = typecheckConsumer(consumer.dir, 'combined', `combined-${resolution}`, CORE_CONSUMER_TS, resolution);
-      const isolated = [...RUNTIME_SUBPATHS, 'debug'].map(subpath =>
-        typecheckConsumer(consumer.dir, subpath, `isolated-${resolution}-${subpath}`, subpathConsumerSource(subpath), resolution),
+      const isolated = [...ENTRY_SUBPATHS, 'debug'].map(subpath =>
+        typecheckConsumer(
+          consumer.dir,
+          subpath,
+          `isolated-${resolution}-${subpath.replaceAll('/', '-')}`,
+          subpath === 'skeleton/spine' ? workspaceSkeletonSource : subpathConsumerSource(subpath),
+          resolution,
+        ),
       );
       const failures = [combined, ...isolated].filter(check => !check.ok).map(check => `${check.name}: ${check.detail ?? ''}`);
 

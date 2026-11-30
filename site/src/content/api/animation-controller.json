@@ -6,11 +6,11 @@
   "subsystem": "animation",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 31,
+  "memberCount": 32,
   "counts": {
     "constructors": 1,
     "methods": 13,
-    "properties": 13,
+    "properties": 14,
     "events": 4
   },
   "sections": [
@@ -961,6 +961,35 @@
           "params": [],
           "returnType": null,
           "description": "Whether the component is enabled in an active scene right now: between its onEnable and onDisable. Stays true while the scene is paused."
+        },
+        {
+          "name": "animationClock",
+          "signature": "animationClock: \"fixed\" | \"frame\"",
+          "signatureTokens": [
+            {
+              "text": "animationClock",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"fixed\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"frame\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Clock of this controller; a target with its own finalizer must use the same clock."
         },
         {
           "name": "attached",

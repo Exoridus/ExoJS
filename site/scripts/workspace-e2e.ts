@@ -7,6 +7,12 @@ import type * as Monaco from 'monaco-editor';
 import type { Browser, Frame, Page } from 'playwright';
 
 import { importProjectArchive } from '../src/lib/project-archive.ts';
+import {
+  withWorkspaceSkeleton,
+  workspaceSkeletonMarker,
+  workspaceSkeletonPath,
+  workspaceSkeletonSource,
+} from './workspace-skeleton-fixture.ts';
 
 type MonacoWindow = Window & { monaco?: typeof Monaco };
 
@@ -400,6 +406,41 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     await run(page);
     passed('Syntax errors navigate to the correct file and line and retain the last valid preview');
 
+    await explorerAction(page, 'New file');
+    await explorer.getByLabel('New file path').fill(workspaceSkeletonPath);
+    await explorer.getByRole('button', { name: 'Create', exact: true }).click();
+    await page.waitForFunction(
+      path => (window as MonacoWindow).monaco?.editor.getEditors()[0]?.getModel()?.uri.path.endsWith(`/${path}`),
+      workspaceSkeletonPath,
+    );
+    await typeSource(page, workspaceSkeletonSource);
+    await waitForSourceDiagnostics(page, false);
+    await explorer.getByTitle('src/main.ts', { exact: true }).click();
+    await typeSource(page, withWorkspaceSkeleton(originalMain));
+    await waitForSourceDiagnostics(page, false);
+    await run(page);
+    const skeletonFrame = await runningFrame(page);
+    await skeletonFrame.waitForFunction(() => Reflect.has(globalThis, '__workspaceSkeleton'));
+    assert.deepEqual(await skeletonFrame.evaluate(() => Reflect.get(globalThis, '__workspaceSkeleton')), workspaceSkeletonMarker);
+    await previewOptions.click();
+    const standalonePromise = context.waitForEvent('page');
+    await page.getByRole('button', { name: 'Open preview in new tab', exact: true }).click();
+    const standalone = await standalonePromise;
+
+    try {
+      await standalone.waitForFunction(() => Reflect.has(globalThis, '__workspaceSkeleton'));
+      assert.deepEqual(await standalone.evaluate(() => Reflect.get(globalThis, '__workspaceSkeleton')), workspaceSkeletonMarker);
+      assert(await standalone.evaluate(() => window.opener === null), 'The skeleton project must retain standalone-tab isolation.');
+    } finally {
+      await standalone.close();
+    }
+
+    if ((await previewOptions.locator('..').getAttribute('open')) !== null) {
+      await previewOptions.click();
+    }
+
+    passed('Monaco resolves both skeleton subpaths through a relative module and preview and standalone tabs execute its native rig');
+
     const media = resolve(import.meta.dirname, '../dist/vendor/exojs-demo-assets/media/images/space-ship-blue.png');
     const chooser = page.waitForEvent('filechooser');
     await explorerAction(page, 'Import files');
@@ -437,6 +478,12 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     const archive = await importProjectArchive(new Blob([new Uint8Array(await readFile(archivePath))]));
     assert.equal(archive.files['src/widgets/message.ts'].kind, 'text');
     assert.equal(archive.files['public/assets/space-ship-blue.png'].kind, 'asset');
+    const skeletonModule = archive.files[workspaceSkeletonPath];
+    assert.equal(skeletonModule.kind, 'text');
+    assert(skeletonModule.kind === 'text' && skeletonModule.content === workspaceSkeletonSource);
+    const skeletonEntry = archive.files['src/main.ts'];
+    assert.equal(skeletonEntry.kind, 'text');
+    assert(skeletonEntry.kind === 'text' && skeletonEntry.content.includes("import { createWorkspaceSkeleton } from './rigs/hero';"));
     assert.equal(archive.name, 'Workspace regression project');
     passed('Export a reimportable project archive with all editable files and the local asset');
 
@@ -454,6 +501,9 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     assert((await sourceText(page)).includes("import { title } from './message';"));
     assert.equal(await page.locator('iframe').count(), 0, 'Resuming a project must wait for an explicit Run.');
     await run(page);
+    const resumedFrame = await runningFrame(page);
+    await resumedFrame.waitForFunction(() => Reflect.has(globalThis, '__workspaceSkeleton'));
+    assert.deepEqual(await resumedFrame.evaluate(() => Reflect.get(globalThis, '__workspaceSkeleton')), workspaceSkeletonMarker);
     passed('Reload restores project identity, files, active file and editor state without executing imported or resumed code');
 
     await page.getByRole('button', { name: 'Hide file explorer', exact: true }).click();

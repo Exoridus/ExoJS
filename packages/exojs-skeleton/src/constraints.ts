@@ -192,6 +192,7 @@ export class ChainConstraint implements SkeletonConstraint {
   public apply(pose: ConstraintPose): void {
     if (this.mix <= 0) {
       this._resetTrail();
+
       return;
     }
 
@@ -272,7 +273,7 @@ export class ChainConstraint implements SkeletonConstraint {
       for (let i = 0; i < 5; i++) {
         const value = pose.local[start + i]!;
 
-        same = same && inputs[offset] === value;
+        same &&= inputs[offset] === value;
         inputs[offset++] = value;
       }
     }
@@ -284,7 +285,7 @@ export class ChainConstraint implements SkeletonConstraint {
     for (let i = 0; i < 6; i++) {
       const value = frame[start + i]!;
 
-      same = same && inputs[offset] === value;
+      same &&= inputs[offset] === value;
       inputs[offset++] = value;
     }
 

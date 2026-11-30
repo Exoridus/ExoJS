@@ -235,9 +235,19 @@ export const convertSpineSkeleton = (json: unknown, options: SpineConversionOpti
       return { name, bone: String(slot.bone), attachment: str(slot.attachment) ?? null, color: color.rgb, alpha: color.alpha };
     });
 
-  const skins = convertSkins(json.skins, { scale, warnings, boneNames, setupWorld, slotBone });
+  const droppedAttachments = new Map<string, Set<string>>();
+  const skins = convertSkins(json.skins, { scale, warnings, boneNames, setupWorld, slotBone, droppedAttachments });
+
+  for (const [index, slot] of slots.entries()) {
+    if (slot.attachment != null && droppedAttachments.get(slot.name)?.has(slot.attachment) === true) {
+      warnings.push(`slot "${slot.name}": setup attachment "${slot.attachment}" was dropped; the slot starts empty.`);
+      slots[index] = { ...slot, attachment: null };
+    }
+  }
+
   const constraints: ConstraintDefinition[] = list(json.ik)
     .filter(isObject)
+    .sort((a, b) => num(a.order, 0) - num(b.order, 0))
     .map(ik => ({
       type: 'ik',
       name: String(ik.name),
@@ -258,7 +268,15 @@ export const convertSpineSkeleton = (json: unknown, options: SpineConversionOpti
 
   for (const [name, animation] of Object.entries(isObject(json.animations) ? json.animations : {})) {
     if (isObject(animation)) {
-      animations[name] = convertAnimation(name, animation, { scale, warnings, spineBones, slots, eventDefaults });
+      animations[name] = convertAnimation(name, animation, {
+        scale,
+        warnings,
+        spineBones,
+        slots,
+        constraints,
+        eventDefaults,
+        droppedAttachments,
+      });
     }
   }
 
@@ -294,21 +312,29 @@ interface SkinContext {
   readonly boneNames: readonly string[];
   readonly setupWorld: Float64Array;
   readonly slotBone: ReadonlyMap<string, number>;
+  readonly droppedAttachments: Map<string, Set<string>>;
 }
 
-const convertSkins = (input: unknown, context: SkinContext): Record<string, SkinDefinition> => {
-  // 3.8: { skinName: { slot: { attachment } } }; 4.x: [{ name, attachments }].
-  const entries: Array<[string, Json]> = Array.isArray(input)
+// 3.8: { skinName: { slot: { attachment } } }; 4.x: [{ name, attachments }].
+const skinEntries = (input: unknown): Array<[string, Json]> =>
+  Array.isArray(input)
     ? input.filter(isObject).map(skin => [String(skin.name), isObject(skin.attachments) ? skin.attachments : {}])
     : Object.entries(isObject(input) ? input : {}).map(([name, skin]) => [name, isObject(skin) ? skin : {}]);
-  const skins: Record<string, Record<string, Record<string, AttachmentDefinition>>> = {};
-  const meshes = new Map<string, Json>();
 
-  for (const [, slotsOfSkin] of entries) {
+const convertSkins = (input: unknown, context: SkinContext): Record<string, SkinDefinition> => {
+  const entries = skinEntries(input);
+  const skins: Record<string, Record<string, Record<string, AttachmentDefinition>>> = {};
+  const meshes = new Map<string, Map<string, Json>>();
+
+  for (const [skinName, slotsOfSkin] of entries) {
+    const skinMeshes = new Map<string, Json>();
+
+    meshes.set(skinName, skinMeshes);
+
     for (const [slot, attachments] of Object.entries(slotsOfSkin)) {
       for (const [name, attachment] of Object.entries(isObject(attachments) ? attachments : {})) {
         if (isObject(attachment) && (attachment.type ?? 'region') === 'mesh') {
-          meshes.set(`${slot}/${name}`, attachment);
+          skinMeshes.set(`${slot}/${name}`, attachment);
         }
       }
     }
@@ -329,6 +355,15 @@ const convertSkins = (input: unknown, context: SkinContext): Record<string, Skin
 
         if (result !== null) {
           converted[name] = result;
+        } else {
+          let dropped = context.droppedAttachments.get(slot);
+
+          if (dropped === undefined) {
+            dropped = new Set();
+            context.droppedAttachments.set(slot, dropped);
+          }
+
+          dropped.add(name);
         }
       }
 
@@ -338,6 +373,15 @@ const convertSkins = (input: unknown, context: SkinContext): Record<string, Skin
     skins[skinName] = skin;
   }
 
+  // A shared attachment key remains usable when another skin supplies a supported image.
+  for (const skin of Object.values(skins)) {
+    for (const [slot, attachments] of Object.entries(skin)) {
+      for (const name of Object.keys(attachments)) {
+        context.droppedAttachments.get(slot)?.delete(name);
+      }
+    }
+  }
+
   return skins;
 };
 
@@ -345,12 +389,12 @@ const convertAttachment = (
   slot: string,
   name: string,
   attachment: Json,
-  meshes: ReadonlyMap<string, Json>,
+  meshes: ReadonlyMap<string, ReadonlyMap<string, Json>>,
   context: SkinContext,
 ): AttachmentDefinition | null => {
   const { scale, warnings } = context;
   const type = str(attachment.type) ?? 'region';
-  const path = str(attachment.path) ?? name;
+  const path = str(attachment.path) ?? str(attachment.name) ?? name;
 
   switch (type) {
     case 'region':
@@ -367,7 +411,7 @@ const convertAttachment = (
     case 'mesh':
       return convertMesh(slot, name, path, attachment, context);
     case 'linkedmesh': {
-      const parent = meshes.get(`${slot}/${String(attachment.parent)}`);
+      const parent = meshes.get(str(attachment.skin) ?? 'default')?.get(`${slot}/${String(attachment.parent)}`);
 
       if (parent === undefined) {
         warnings.push(`slot "${slot}" attachment "${name}": linked mesh parent "${String(attachment.parent)}" not found.`);
@@ -491,22 +535,45 @@ interface AnimationContext {
   readonly warnings: string[];
   readonly spineBones: readonly Json[];
   readonly slots: readonly SlotDefinition[];
+  readonly constraints: readonly ConstraintDefinition[];
   readonly eventDefaults: Json;
+  readonly droppedAttachments: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
 const keysOf = (timeline: unknown): Json[] => list(timeline).filter(isObject);
 
-/** Convert one value channel of a timeline into absolute engine keys. */
-const channel = (keys: readonly Json[], read: (key: Json) => number, index: number, toEngine: (value: number) => number): AnimationKey[] =>
-  keys.map((key, i) => {
-    const next = keys[i + 1];
-    const value = read(key);
+/** Retain setup values before delayed imported keys without changing native first-key holding. */
+const withSetupKey = (keys: AnimationKey[], setup: unknown): AnimationKey[] => {
+  if (keys.length > 0 && keys[0]![0] > 0) {
+    keys.unshift([0, setup, 'stepped']);
+  }
 
-    return [num(key.time, 0), toEngine(value), curveOf(key, next, index, value, next === undefined ? value : read(next))];
-  });
+  return keys;
+};
+
+/** Convert one value channel of a timeline into absolute engine keys. */
+const channel = (
+  keys: readonly Json[],
+  read: (key: Json) => number,
+  index: number,
+  toEngine: (value: number) => number,
+  setup = toEngine(read({})),
+): AnimationKey[] =>
+  withSetupKey(
+    keys.map((key, i) => {
+      const next = keys[i + 1];
+      const value = read(key);
+
+      return [num(key.time, 0), toEngine(value), curveOf(key, next, index, value, next === undefined ? value : read(next))];
+    }),
+    setup,
+  );
+
+const setupMix = (constraints: readonly ConstraintDefinition[], name: string): number =>
+  constraints.find(constraint => constraint.name === name)?.mix ?? 1;
 
 const convertAnimation = (name: string, animation: Json, context: AnimationContext): AnimationClipDefinition => {
-  const { scale, warnings, spineBones, slots, eventDefaults } = context;
+  const { scale, warnings, spineBones, slots, constraints, eventDefaults, droppedAttachments } = context;
   const tracks: Record<string, AnimationKey[]> = {};
   let end = 0;
 
@@ -608,13 +675,27 @@ const convertAnimation = (name: string, animation: Json, context: AnimationConte
   }
 
   for (const [slotName, timelines] of Object.entries(isObject(animation.slots) ? animation.slots : {})) {
+    const setup = { attachment: null, color: 0xffffff, alpha: 1, ...slots.find(slot => slot.name === slotName) };
     const groups = isObject(timelines) ? timelines : {};
     const attachment = keysOf(groups.attachment);
 
     if (attachment.length > 0) {
       track(
         `${slotName}/attachment`,
-        attachment.map(key => [num(key.time, 0), str(key.name) ?? null]),
+        withSetupKey(
+          attachment.map(key => {
+            const attachmentName = str(key.name) ?? null;
+
+            if (attachmentName !== null && droppedAttachments.get(slotName)?.has(attachmentName) === true) {
+              warnings.push(`animation "${name}" slot "${slotName}": attachment "${attachmentName}" was dropped; its key shows nothing.`);
+
+              return [num(key.time, 0), null];
+            }
+
+            return [num(key.time, 0), attachmentName];
+          }),
+          setup.attachment,
+        ),
       );
     }
 
@@ -623,16 +704,26 @@ const convertAnimation = (name: string, animation: Json, context: AnimationConte
     if (color.length > 0) {
       const decoded = color.map(key => ({ key, color: parseColor(str(key.color)) }));
       const channelKeys = (pick: (rgb: number, alpha: number) => number, index: number): AnimationKey[] =>
-        decoded.map(({ key, color: value }, i) => {
-          const next = decoded[i + 1];
-          const current = pick(value.rgb, value.alpha);
+        withSetupKey(
+          decoded.map(({ key, color: value }, i) => {
+            const next = decoded[i + 1];
+            const current = pick(value.rgb, value.alpha);
+            const divisor = index === 3 ? 1 : 255;
 
-          return [
-            num(key.time, 0),
-            current,
-            curveOf(key, next?.key, index, current, next === undefined ? current : pick(next.color.rgb, next.color.alpha)),
-          ];
-        });
+            return [
+              num(key.time, 0),
+              current,
+              curveOf(
+                key,
+                next?.key,
+                index,
+                current / divisor,
+                (next === undefined ? current : pick(next.color.rgb, next.color.alpha)) / divisor,
+              ),
+            ];
+          }),
+          pick(setup.color, setup.alpha),
+        );
 
       track(
         `${slotName}/red`,
@@ -665,6 +756,7 @@ const convertAnimation = (name: string, animation: Json, context: AnimationConte
         key => num(key.mix, 1),
         0,
         value => value,
+        setupMix(constraints, constraint),
       ),
     );
   }
@@ -677,7 +769,10 @@ const convertAnimation = (name: string, animation: Json, context: AnimationConte
     for (const [index, slot] of slots.entries()) {
       track(
         `${slot.name}/order`,
-        orders.map(({ time, order }) => [time, order[index]!, 'stepped']),
+        withSetupKey(
+          orders.map(({ time, order }) => [time, order[index]!, 'stepped']),
+          index,
+        ),
       );
     }
   }
@@ -762,6 +857,31 @@ export interface SpineAtlas {
   readonly regions: ReadonlyMap<string, SpineAtlasRegion>;
 }
 
+const atlasRotation = (name: string, value: string | undefined): 0 | 90 | 180 | 270 => {
+  if (value === 'true') {
+    return 90;
+  }
+
+  const angle = value === undefined || value === 'false' ? 0 : Number(value);
+  const rotation = ((angle % 360) + 360) % 360;
+
+  if (rotation !== 0 && rotation !== 90 && rotation !== 180 && rotation !== 270) {
+    throw new Error(`Spine atlas region "${name}" has an unsupported rotation; expected a quarter turn.`);
+  }
+
+  return rotation;
+};
+
+const atlasBounds = (name: string, bounds: number[]): [number, number, number, number] => {
+  const [x, y, width, height] = bounds;
+
+  if (bounds.length !== 4 || !bounds.every(Number.isSafeInteger) || x! < 0 || y! < 0 || width! <= 0 || height! <= 0) {
+    throw new Error(`Spine atlas region "${name}" has no readable bounds.`);
+  }
+
+  return [x!, y!, width!, height!];
+};
+
 /**
  * Parse a Spine (libGDX format) `.atlas` file, the 4.x `bounds` form and the
  * 3.8 `xy`/`size` form. Rotation and whitespace stripping are normalized
@@ -783,29 +903,18 @@ export const parseSpineAtlas = (text: string): SpineAtlas => {
     const values = region.values;
     const numbers = (key: string): number[] =>
       (values.get(key) ?? '').split(',').map(part => (part.trim() === '' ? Number.NaN : Number(part.trim())));
-    const rotate = values.get('rotate');
-    const angle = rotate === 'true' ? 90 : rotate === undefined || rotate === 'false' ? 0 : Number(rotate);
-    const rotation = ((angle % 360) + 360) % 360;
-
-    if (rotation !== 0 && rotation !== 90 && rotation !== 180 && rotation !== 270) {
-      throw new Error(`Spine atlas region "${region.name}" has an unsupported rotation; expected a quarter turn.`);
-    }
-
+    const rotation = atlasRotation(region.name, values.get('rotate'));
     const bounds = values.has('bounds') ? numbers('bounds') : [...numbers('xy'), ...numbers('size')];
-    const [x, y, width, height] = bounds;
-
-    if (bounds.length !== 4 || !bounds.every(Number.isSafeInteger) || x! < 0 || y! < 0 || width! <= 0 || height! <= 0) {
-      throw new Error(`Spine atlas region "${region.name}" has no readable bounds.`);
-    }
+    const [x, y, width, height] = atlasBounds(region.name, bounds);
 
     const offset = values.has('offset') ? numbers('offset') : [0, 0];
-    const original = values.has('orig') ? numbers('orig') : [width!, height!];
+    const original = values.has('orig') ? numbers('orig') : [width, height];
     const offsets = values.has('offsets') ? numbers('offsets') : [...offset, ...original];
     const [offsetX, bottom, originalWidth, originalHeight] = offsets;
-    const offsetY = originalHeight! - height! - bottom!;
+    const offsetY = originalHeight! - height - bottom!;
 
     const validOffsets = offsets.length === 4 && offsets.every(Number.isSafeInteger);
-    const fits = offsetX! >= 0 && bottom! >= 0 && offsetY >= 0 && offsetX! + width! <= originalWidth!;
+    const fits = offsetX! >= 0 && bottom! >= 0 && offsetY >= 0 && offsetX! + width <= originalWidth!;
 
     if (!validOffsets || !fits) {
       throw new Error(`Spine atlas region "${region.name}" has invalid trim offsets.`);
@@ -819,7 +928,7 @@ export const parseSpineAtlas = (text: string): SpineAtlas => {
       throw new Error(`Spine atlas region "${region.name}" is repeated; indexed atlas sequences are not supported.`);
     }
 
-    regions.set(region.name, { page, x: x!, y: y!, width: width!, height: height!, ...(atlas === undefined ? {} : { atlas }) });
+    regions.set(region.name, { page, x, y, width, height, ...(atlas === undefined ? {} : { atlas }) });
     region = null;
   };
 

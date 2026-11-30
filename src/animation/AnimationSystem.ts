@@ -1,6 +1,8 @@
 import type { Seconds } from '#core/units';
 import type { AnimatedSprite } from '#rendering/sprite/AnimatedSprite';
 
+import type { AnimationTarget } from './AnimationPose';
+
 /**
  * When an {@link AnimationTickable} runs within the animation pass. Every
  * `Evaluate` participant (controllers, frame-animated sprites) on a clock runs before any
@@ -22,6 +24,33 @@ export interface AnimationTickable {
   update(delta: number): unknown;
 }
 
+interface DeferredAnimation extends AnimationTickable {
+  _updateAnimation(delta: number, system: AnimationSystem): unknown;
+  _completeAnimationPass(notify: boolean): void;
+}
+
+interface DeferredFinalizer extends AnimationTickable {
+  _finalizeAnimation(delta: number): unknown;
+}
+
+interface AnimationPass {
+  readonly parent: AnimationPass | null;
+  current: AnimationTickable | null;
+  evaluating: boolean;
+  readonly targets: Set<object>;
+  readonly completions: Map<DeferredAnimation, object>;
+  readonly removed: Set<object>;
+}
+
+const createPass = (parent: AnimationPass | null = null): AnimationPass => ({
+  parent,
+  current: null,
+  evaluating: false,
+  targets: new Set(),
+  completions: new Map(),
+  removed: new Set(),
+});
+
 /**
  * Owns and advances the {@link AnimatedSprite}s whose frame playback is
  * currently running, the attached {@link AnimationController}s, and other
@@ -40,9 +69,11 @@ export interface AnimationTickable {
  * public exactly for that case.
  *
  * Participants run in two phases: every {@link AnimationPhase.Evaluate}
- * participant before any {@link AnimationPhase.Finalize} one. Update iteration
- * uses a snapshot so `onFrame`/`onComplete` handlers may freely play, stop,
- * add or destroy sprites during the same frame without corrupting the loop.
+ * participant before any {@link AnimationPhase.Finalize} one, then controller
+ * notifications. Shared controller targets are finalized once. Both phases
+ * are snapshotted at the start of a pass: new registrations wait for the next
+ * pass, and removed participants do no further scheduled work in this pass.
+ * Manual controller updates and evaluations remain immediate.
  * @stable
  */
 export class AnimationSystem {
@@ -50,14 +81,9 @@ export class AnimationSystem {
   private _finalizers = new Set<AnimationTickable>();
   private _fixed = new Set<AnimationTickable>();
   private _fixedFinalizers = new Set<AnimationTickable>();
-  private _pass = 0;
-  private _activePass = 0;
+  private _pass = createPass();
+  private _activePass: AnimationPass | null = null;
   private _destroyed = false;
-
-  /** @internal Nonzero only during a system-driven evaluation/finalization pass. */
-  public get _activePassId(): number {
-    return this._activePass;
-  }
 
   /** Number of participants registered across both clocks. */
   public get size(): number {
@@ -76,8 +102,9 @@ export class AnimationSystem {
 
     const finalize = sprite.animationPhase === AnimationPhase.Finalize;
     const fixed = sprite.animationClock === 'fixed';
-
-    const participants = fixed ? (finalize ? this._fixedFinalizers : this._fixed) : finalize ? this._finalizers : this._sprites;
+    const evaluators = fixed ? this._fixed : this._sprites;
+    const finalizers = fixed ? this._fixedFinalizers : this._finalizers;
+    const participants = finalize ? finalizers : evaluators;
 
     if (!participants.has(sprite)) {
       this.remove(sprite);
@@ -89,10 +116,23 @@ export class AnimationSystem {
 
   /** Remove `sprite` from the system. Called automatically on stop/pause/complete/detach/destroy. */
   public remove(sprite: AnimationTickable): this {
+    const registered = this.has(sprite);
+
     this._sprites.delete(sprite);
     this._finalizers.delete(sprite);
     this._fixed.delete(sprite);
     this._fixedFinalizers.delete(sprite);
+
+    if (registered) {
+      const animation = sprite as Partial<DeferredAnimation>;
+
+      for (let pass = this._activePass; pass !== null; pass = pass.parent) {
+        pass.removed.add(sprite);
+        pass.completions.delete(sprite as DeferredAnimation);
+      }
+
+      animation._completeAnimationPass?.(false);
+    }
 
     return this;
   }
@@ -118,40 +158,96 @@ export class AnimationSystem {
     this._advance(this._fixed, this._fixedFinalizers, step);
   }
 
+  /** @internal Queue the completion of the controller currently evaluated by this system. */
+  public _deferCompletion(animation: DeferredAnimation, target: object): boolean {
+    const pass = this._activePass;
+
+    if (pass === null || !pass.evaluating || pass.current !== animation) {
+      return false;
+    }
+
+    pass.completions.set(animation, target);
+
+    if (typeof (target as Partial<AnimationTarget>).animationApplied === 'function') {
+      pass.targets.add(target);
+    }
+
+    return true;
+  }
+
   private _advance(evaluate: Set<AnimationTickable>, finalize: Set<AnimationTickable>, delta: Seconds): void {
     if (this._destroyed || (evaluate.size === 0 && finalize.size === 0)) {
       return;
     }
 
     const previous = this._activePass;
+    const pass = previous === null ? this._pass : createPass(previous);
+    const evaluators = [...evaluate];
+    const finalizers = [...finalize];
 
-    this._activePass = ++this._pass;
+    this._activePass = pass;
 
     try {
-      this._run(evaluate, delta);
-      this._run(finalize, delta);
+      pass.evaluating = true;
+      this._run(evaluate, evaluators, delta, pass);
+      pass.evaluating = false;
+      this._run(finalize, finalizers, delta, pass);
+      this._complete(pass);
     } finally {
+      pass.current = null;
+      pass.targets.clear();
+      pass.completions.clear();
+      pass.removed.clear();
       this._activePass = previous;
     }
   }
 
-  private _run(participants: Set<AnimationTickable>, delta: Seconds): void {
-    if (participants.size === 0) {
-      return;
-    }
-
-    for (const participant of [...participants]) {
-      if (!participants.has(participant)) {
+  private _run(participants: Set<AnimationTickable>, snapshot: AnimationTickable[], delta: Seconds, pass: AnimationPass): void {
+    for (const participant of snapshot) {
+      if (!participants.has(participant) || pass.removed.has(participant)) {
         continue;
       }
 
       if (participant.destroyed) {
-        participants.delete(participant);
+        this.remove(participant);
         continue;
       }
 
-      participant.update(delta);
+      pass.current = participant;
+
+      const animation = participant as Partial<DeferredAnimation>;
+      const finalizer = participant as Partial<DeferredFinalizer>;
+
+      if (pass.evaluating && typeof animation._updateAnimation === 'function') {
+        animation._updateAnimation(delta, this);
+      } else if (!pass.evaluating && pass.targets.has(participant) && typeof finalizer._finalizeAnimation === 'function') {
+        pass.targets.delete(participant);
+        finalizer._finalizeAnimation(delta);
+      } else {
+        participant.update(delta);
+      }
     }
+
+    pass.current = null;
+  }
+
+  private _complete(pass: AnimationPass): void {
+    for (const target of pass.targets) {
+      if (this._canComplete(target, pass)) {
+        (target as Partial<AnimationTarget>).animationApplied?.();
+      }
+    }
+
+    for (const [animation, target] of pass.completions) {
+      const notify = this.has(animation) && this._canComplete(animation, pass) && this._canComplete(target, pass);
+
+      animation._completeAnimationPass(notify);
+      pass.completions.delete(animation);
+    }
+  }
+
+  private _canComplete(target: object, pass: AnimationPass): boolean {
+    return !this._destroyed && (target as Partial<AnimationTickable>).destroyed !== true && !pass.removed.has(target);
   }
 
   /**
@@ -159,10 +255,11 @@ export class AnimationSystem {
    * sprites are simply no longer advanced by this system.
    */
   public clear(): this {
-    this._sprites.clear();
-    this._finalizers.clear();
-    this._fixed.clear();
-    this._fixedFinalizers.clear();
+    for (const participants of [this._sprites, this._finalizers, this._fixed, this._fixedFinalizers]) {
+      for (const participant of participants) {
+        this.remove(participant);
+      }
+    }
 
     return this;
   }

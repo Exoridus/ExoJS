@@ -39,15 +39,18 @@ export interface AnimationTarget {
   /** The channel for `path`, or `undefined` to fall back to property-path resolution. */
   resolveAnimationChannel(path: string): AnimationChannel | undefined;
   /**
-   * Called after a controller wrote a complete pose, before its events are
-   * dispatched - where a target derives state from the pose (world
-   * transforms, attached nodes) so event handlers observe the final result.
+   * Called after the system's evaluators wrote their poses, before controller
+   * events are dispatched. Shared targets are finalized once per pass.
+   * Manual controller updates and evaluations call this immediately. Derive
+   * world transforms and attached nodes here so events observe the final pose.
    */
   animationApplied?(): void;
 }
 
 const isAnimationTarget = (target: object): target is AnimationTarget =>
   typeof (target as Partial<AnimationTarget>).resolveAnimationChannel === 'function';
+
+const unwritten = Symbol('unwritten animation channel');
 
 interface FrameTarget {
   readonly textureFrame: unknown;
@@ -217,7 +220,7 @@ export class AnimationPose {
     if (channel.kind === 'discrete') {
       this._discreteRest[index] = channel.rest;
       this._discreteCurrent[index] = channel.rest;
-      this._discreteWritten[index] = channel.rest;
+      this._discreteWritten[index] = unwritten;
     } else {
       this._rest[index] = channel.rest;
       this._current[index] = channel.rest;
@@ -325,7 +328,7 @@ export class AnimationPose {
    * channels only when their value changes, since swapping a frame or an
    * attachment is not free.
    */
-  public _apply(): void {
+  public _apply(finalize = true): void {
     const channels = this._channels;
 
     for (let i = 0; i < channels.length; i++) {
@@ -335,8 +338,8 @@ export class AnimationPose {
         const value = this._discreteCurrent[i];
 
         if (value !== this._discreteWritten[i]) {
-          this._discreteWritten[i] = value;
           channel.write(value);
+          this._discreteWritten[i] = value;
         }
       } else {
         const buffer = this._buffers[i];
@@ -350,7 +353,9 @@ export class AnimationPose {
       }
     }
 
-    (this.target as Partial<AnimationTarget>).animationApplied?.();
+    if (finalize) {
+      (this.target as Partial<AnimationTarget>).animationApplied?.();
+    }
   }
 
   private _grow(size: number): void {

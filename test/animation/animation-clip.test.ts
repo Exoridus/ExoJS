@@ -1,5 +1,7 @@
+import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
+
 import { AnimationClip } from '#animation/AnimationClip';
-import { AnimationPose } from '#animation/AnimationPose';
+import { AnimationPose, type AnimationTarget } from '#animation/AnimationPose';
 import { Rectangle } from '#math/Rectangle';
 import { Sprite } from '#rendering/sprite/Sprite';
 
@@ -99,6 +101,76 @@ describe('AnimationClip', () => {
     expect(target).toEqual({ name: 'closed', visible: true });
     sampleInto(clip, target, 0.6);
     expect(target).toEqual({ name: 'closed', visible: false });
+  });
+
+  test.each(['setup', undefined])('the first discrete application writes the authored rest value %s once', rest => {
+    let actual: unknown = 'edited';
+    let writes = 0;
+    const target: AnimationTarget = {
+      resolveAnimationChannel: () => ({
+        kind: 'discrete',
+        rest,
+        write: value => {
+          writes++;
+          actual = value;
+        },
+      }),
+    };
+    const pose = new AnimationPose(target);
+
+    pose.channel('attachment');
+    pose._begin();
+    pose._apply();
+    expect(actual).toBe(rest);
+    pose._apply();
+    expect(writes).toBe(1);
+  });
+
+  test('the first attachment key restores an edited skeleton slot to its setup attachment', () => {
+    const skeleton = new Skeleton(
+      new SkeletonData({
+        bones: [{ name: 'root' }],
+        slots: [{ name: 'body', bone: 'root', attachment: 'setup' }],
+        skins: { default: { body: { setup: { type: 'box', vertices: [0, 0, 1, 0, 0, 1] } } } },
+      }),
+    );
+    const clip = new AnimationClip({ tracks: { 'body/attachment': [[0, 'setup']] } });
+
+    skeleton.slot('body').setAttachment(null);
+    sampleInto(clip, skeleton, 0);
+
+    expect(skeleton.slot('body').attachmentName).toBe('setup');
+    skeleton.destroy();
+  });
+
+  test('a throwing discrete channel write is retried before it is cached', () => {
+    let actual: unknown = 'edited';
+    let fail = true;
+    const target: AnimationTarget = {
+      resolveAnimationChannel: () => ({
+        kind: 'discrete',
+        rest: 'setup',
+        write: value => {
+          if (fail) {
+            fail = false;
+
+            throw new Error('write failed');
+          }
+
+          actual = value;
+        },
+      }),
+    };
+    const pose = new AnimationPose(target);
+    const channel = pose.channel('attachment');
+
+    pose._begin();
+    pose._beginLayer(false);
+    pose.set(channel, 'active');
+    pose._endLayer(1, null);
+    expect(() => pose._apply()).toThrow('write failed');
+    pose._apply();
+    expect(actual).toBe('active');
   });
 
   test('sorts events and freezes them', () => {

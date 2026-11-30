@@ -10,16 +10,17 @@ import {
   Component,
   Container,
   Mesh,
+  type Rectangle,
   type RenderNode,
   Signal,
   Sprite,
 } from '@codexo/exojs';
 
-import type { Attachment, MeshAttachment, RegionAttachment } from './attachments';
+import type { Attachment, MeshAttachment, RegionAttachment, SkeletonRegion } from './attachments';
 import { Bone } from './Bone';
 import { BoneSocket, type BoneSocketOptions } from './BoneSocket';
 import { ChainConstraint, type ConstraintPose, IkConstraint, type SkeletonConstraint } from './constraints';
-import { apply, degrees, multiply, writeLocal } from './math';
+import { apply, applyInverse, degrees, multiply, writeLocal } from './math';
 import type { SkeletonData } from './SkeletonData';
 import { Slot } from './Slot';
 
@@ -36,6 +37,38 @@ const combined = new Float64Array(6);
 const packedLocal = new Float64Array(6);
 const atlasLocal = new Float64Array(6);
 const point = new Float64Array(2);
+
+/** Map packed sprite coordinates into the original image, preserving exact quarter turns. */
+const writePackedTransform = (frame: Rectangle, atlas: NonNullable<SkeletonRegion['atlas']>, resolution: number): void => {
+  const { rotation, offsetX, offsetY } = atlas;
+  const quarter = rotation === 90 || rotation === 270;
+  const width = quarter ? frame.height : frame.width;
+  const height = quarter ? frame.width : frame.height;
+  let cosine = 0;
+  let sine = 0;
+
+  switch (rotation) {
+    case 0:
+      cosine = resolution;
+      break;
+    case 90:
+      sine = -resolution;
+      break;
+    case 180:
+      cosine = -resolution;
+      break;
+    case 270:
+      sine = resolution;
+      break;
+  }
+
+  packedLocal[0] = cosine;
+  packedLocal[1] = sine;
+  packedLocal[2] = -sine;
+  packedLocal[3] = cosine;
+  packedLocal[4] = offsetX + (rotation === 90 || rotation === 180 ? width : 0);
+  packedLocal[5] = offsetY + (rotation === 180 || rotation === 270 ? height : 0);
+};
 
 /** Write `(a, b, c, d, tx, ty)` into a node's transform properties, as rotation, scale and horizontal skew. */
 const placeNode = (node: Container | Sprite | Mesh, m: Float64Array, o: number): void => {
@@ -70,12 +103,10 @@ class SkeletonUpdater extends Component<Skeleton> {
   protected override onEnable(): void {
     this._system = this.scene?.app.animations ?? null;
     this._system?.add(this.node);
-    this.node._bindAnimationSystem(this._system);
   }
 
   protected override onDisable(): void {
     this._system?.remove(this.node);
-    this.node._bindAnimationSystem(null);
     this._system = null;
   }
 }
@@ -143,9 +174,8 @@ export class Skeleton extends Container implements AnimationTarget {
   // Animation and explicit Bone writes own the base; handlers and constraints only edit the evaluated pose.
   private readonly _baseLocal: Float64Array;
   private _evaluatingPose = false;
+  private _controllerFinalizing = false;
   private _skin: string;
-  private _animationSystem: AnimationSystem | null = null;
-  private _posedPass = 0;
 
   public constructor(
     public readonly data: SkeletonData,
@@ -165,6 +195,12 @@ export class Skeleton extends Container implements AnimationTarget {
     if (this._skin !== 'default' && !data.skins.has(this._skin)) {
       throw new Error(`Skeleton "${data.name}" has no skin "${this._skin}".`);
     }
+
+    this.constraints = data.constraints.map(constraint => {
+      const tip = data.bones[constraint.bones[constraint.bones.length - 1]!]!.length;
+
+      return constraint.type === 'ik' ? new IkConstraint(constraint, tip) : new ChainConstraint(constraint, tip);
+    });
 
     for (const boneData of data.bones) {
       const bone = new Bone(this, boneData, boneData.parent < 0 ? null : bones[boneData.parent]!);
@@ -187,12 +223,6 @@ export class Skeleton extends Container implements AnimationTarget {
     this._spriteAttachments = this.slots.map(() => null);
     this._meshes = this.slots.map(() => null);
     this._shown = this.slots.map(() => null);
-    this.constraints = data.constraints.map(constraint => {
-      const tip = data.bones[constraint.bones[constraint.bones.length - 1]!]!.length;
-
-      return constraint.type === 'ik' ? new IkConstraint(constraint, tip) : new ChainConstraint(constraint, tip);
-    });
-
     const world = this._world;
     const localPose = this._local;
 
@@ -313,8 +343,10 @@ export class Skeleton extends Container implements AnimationTarget {
       // Explicitly editing a trailing chain starts it from its authored pose again,
       // even when a write restores the previous base value.
       if (this._local[index] !== value) {
-        for (const constraint of this.constraints ?? []) {
-          if (constraint instanceof ChainConstraint && !constraint.fixedRoot && constraint.bones.includes(Math.floor(index / 5))) {
+        const bone = Math.floor(index / 5);
+
+        for (const constraint of this.constraints) {
+          if (constraint instanceof ChainConstraint && !constraint.fixedRoot && constraint.bones.includes(bone)) {
             constraint._resetTrail();
           }
         }
@@ -370,11 +402,20 @@ export class Skeleton extends Container implements AnimationTarget {
 
     try {
       this.onPose.dispatch(this);
+
+      if ((this as Skeleton).destroyed) {
+        return this;
+      }
+
       this.updateWorldTransforms();
 
       for (const constraint of this.constraints) {
         if (constraint.mix > 0) {
           constraint.apply(this._pose);
+
+          if ((this as Skeleton).destroyed) {
+            return this;
+          }
         } else if (constraint instanceof ChainConstraint) {
           constraint._resetTrail();
         }
@@ -405,30 +446,34 @@ export class Skeleton extends Container implements AnimationTarget {
     return this;
   }
 
-  /** @internal The updater owns the lifetime of the system registration. */
-  public _bindAnimationSystem(system: AnimationSystem | null): void {
-    this._animationSystem = system;
-    this._posedPass = 0;
-  }
-
-  /**
-   * Called by the animation pass. Skip only a pose finished by a controller
-   * in this same pass, not an earlier manual evaluation or simulation step.
-   */
+  /** Called during the animation system's finalization phase. */
   public update(_delta: number): this {
-    const pass = this._animationSystem?._activePassId ?? 0;
-
-    if (pass !== 0 && pass === this._posedPass) {
-      return this;
-    }
-
-    // Fixed-clock standalone procedural rigs freeze with their scene. A
-    // controller running under a different pause policy finalizes its own pose.
-    if (this.animationClock === 'fixed' && this.getComponent(SkeletonUpdater)?.scene?.paused) {
+    // A scheduled controller invokes animationApplied after overridden update
+    // behavior. Standalone procedural rigs freeze with their scene.
+    if (this._controllerFinalizing || this.getComponent(SkeletonUpdater)?.scene?.paused === true) {
       return this;
     }
 
     return this.updatePose();
+  }
+
+  /** @internal Finalize a scheduled controller pose while preserving overridden update behavior. */
+  public _finalizeAnimation(delta: number): this {
+    const previous = this._controllerFinalizing;
+
+    this._controllerFinalizing = true;
+
+    try {
+      this.update(delta);
+    } finally {
+      this._controllerFinalizing = previous;
+    }
+
+    if (!this.destroyed) {
+      this.animationApplied();
+    }
+
+    return this;
   }
 
   /** The polygon of a box attachment in skeleton space, or `null` when the slot shows something else. */
@@ -526,7 +571,6 @@ export class Skeleton extends Container implements AnimationTarget {
   /** Finishes the pose an {@link AnimationController} just wrote, so its events observe the final result. */
   public animationApplied(): void {
     this.updatePose();
-    this._posedPass = this._animationSystem?._activePassId ?? 0;
   }
 
   public override destroy(): void {
@@ -667,80 +711,35 @@ export class Skeleton extends Container implements AnimationTarget {
     const bounds = sprite.getLocalBounds();
     const width = bounds.width || 1;
     const height = bounds.height || 1;
+    const atlas = region.frame === null ? undefined : region.atlas;
+    const resolution = atlas === undefined ? 1 : region.frame!.width / width;
+    const sourceWidth = atlas?.originalWidth ?? width;
+    const sourceHeight = atlas?.originalHeight ?? height;
+    let transform = local;
 
-    if (region.atlas !== undefined && region.frame !== null) {
-      const { rotation, originalWidth, originalHeight, offsetX, offsetY } = region.atlas;
-      const frame = region.frame;
-      const quarter = rotation === 90 || rotation === 270;
-      const packedWidth = quarter ? frame.height : frame.width;
-      const packedHeight = quarter ? frame.width : frame.height;
-      const resolution = frame.width / width;
+    // Attachment dimensions and pivot describe the original untrimmed image.
+    writeLocal(
+      local,
+      0,
+      attachment.x,
+      attachment.y,
+      attachment.rotation,
+      (attachment.scaleX * (attachment.width ?? sourceWidth / resolution)) / sourceWidth,
+      (attachment.scaleY * (attachment.height ?? sourceHeight / resolution)) / sourceHeight,
+    );
 
-      // Attachment dimensions and pivot describe the original untrimmed image.
-      writeLocal(
-        local,
-        0,
-        attachment.x,
-        attachment.y,
-        attachment.rotation,
-        (attachment.scaleX * (attachment.width ?? originalWidth / resolution)) / originalWidth,
-        (attachment.scaleY * (attachment.height ?? originalHeight / resolution)) / originalHeight,
-      );
-
-      // Map stored sprite coordinates back into unrotated source pixel space.
-      const x = offsetX - attachment.pivotX * originalWidth;
-      const y = offsetY - attachment.pivotY * originalHeight;
-
-      switch (rotation) {
-        case 90:
-          packedLocal[0] = 0;
-          packedLocal[1] = -resolution;
-          packedLocal[2] = resolution;
-          packedLocal[3] = 0;
-          packedLocal[4] = x + packedWidth;
-          packedLocal[5] = y;
-          break;
-        case 180:
-          packedLocal[0] = -resolution;
-          packedLocal[1] = 0;
-          packedLocal[2] = 0;
-          packedLocal[3] = -resolution;
-          packedLocal[4] = x + packedWidth;
-          packedLocal[5] = y + packedHeight;
-          break;
-        case 270:
-          packedLocal[0] = 0;
-          packedLocal[1] = resolution;
-          packedLocal[2] = -resolution;
-          packedLocal[3] = 0;
-          packedLocal[4] = x;
-          packedLocal[5] = y + packedHeight;
-          break;
-        default:
-          packedLocal[0] = resolution;
-          packedLocal[1] = 0;
-          packedLocal[2] = 0;
-          packedLocal[3] = resolution;
-          packedLocal[4] = x;
-          packedLocal[5] = y;
-      }
-
+    if (atlas !== undefined) {
+      writePackedTransform(region.frame!, atlas, resolution);
+      packedLocal[4] = packedLocal[4]! - attachment.pivotX * sourceWidth;
+      packedLocal[5] = packedLocal[5]! - attachment.pivotY * sourceHeight;
       multiply(atlasLocal, 0, local, 0, packedLocal, 0);
-      multiply(combined, 0, this._world, slot.bone.index * 6, atlasLocal, 0);
+      transform = atlasLocal;
     } else {
-      writeLocal(
-        local,
-        0,
-        attachment.x,
-        attachment.y,
-        attachment.rotation,
-        (attachment.scaleX * (attachment.width ?? width)) / width,
-        (attachment.scaleY * (attachment.height ?? height)) / height,
-      );
       local[4] = local[4]! - (local[0]! * attachment.pivotX * width + local[1]! * attachment.pivotY * height);
       local[5] = local[5]! - (local[2]! * attachment.pivotX * width + local[3]! * attachment.pivotY * height);
-      multiply(combined, 0, this._world, slot.bone.index * 6, local, 0);
     }
+
+    multiply(combined, 0, this._world, slot.bone.index * 6, transform, 0);
     placeNode(sprite, combined, 0);
     sprite.visible = true;
     sprite.zIndex = slot.order;
@@ -854,31 +853,18 @@ const mapRegionUvs = (attachment: MeshAttachment, uvs: Float32Array): boolean =>
 
   const source = attachment.uvs;
 
+  if (atlas !== undefined) {
+    writePackedTransform(frame, atlas, 1);
+  }
+
   for (let i = 0; i < source.length; i += 2) {
     let x = source[i]! * frame.width;
     let y = source[i + 1]! * frame.height;
 
     if (atlas !== undefined) {
-      const u = source[i]! * atlas.originalWidth - atlas.offsetX;
-      const v = source[i + 1]! * atlas.originalHeight - atlas.offsetY;
-
-      switch (atlas.rotation) {
-        case 90:
-          x = v;
-          y = frame.height - u;
-          break;
-        case 180:
-          x = frame.width - u;
-          y = frame.height - v;
-          break;
-        case 270:
-          x = frame.width - v;
-          y = u;
-          break;
-        default:
-          x = u;
-          y = v;
-      }
+      applyInverse(packedLocal, 0, source[i]! * atlas.originalWidth, source[i + 1]! * atlas.originalHeight, point);
+      x = point[0]!;
+      y = point[1]!;
     }
 
     uvs[i] = (frame.x + x) / texture.width;

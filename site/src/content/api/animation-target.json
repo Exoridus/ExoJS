@@ -6,11 +6,11 @@
   "subsystem": "animation",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 2,
+  "memberCount": 3,
   "counts": {
     "constructors": 0,
     "methods": 2,
-    "properties": 0,
+    "properties": 1,
     "events": 0
   },
   "sections": [
@@ -59,7 +59,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Called after a controller wrote a complete pose, before its events are dispatched - where a target derives state from the pose (world transforms, attached nodes) so event handlers observe the final result."
+          "description": "Called after the system's evaluators wrote their poses, before controller events are dispatched. Shared targets are finalized once per pass. Manual controller updates and evaluations call this immediately. Derive world transforms and attached nodes here so events observe the final pose."
         },
         {
           "name": "resolveAnimationChannel",
@@ -115,6 +115,48 @@
           ],
           "returnType": "AnimationChannel | undefined",
           "description": "The channel for path, or undefined to fall back to property-path resolution."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "animationClock",
+          "signature": "animationClock?: \"fixed\" | \"frame\"",
+          "signatureTokens": [
+            {
+              "text": "animationClock",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"fixed\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"frame\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "A target with its own finalizer declares the clock that owns its pose."
         }
       ],
       "paragraphs": [],

@@ -6,11 +6,11 @@
   "subsystem": "animation",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 11,
+  "memberCount": 12,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 11,
+    "properties": 12,
     "events": 0
   },
   "sections": [
@@ -60,6 +60,39 @@
           "params": [],
           "returnType": null,
           "description": "'override' (default) replaces the layers below by the layer weight; 'additive' adds its values as offsets, for recoil, breathing or aim adjustments authored as deltas. Discrete channels are never additive."
+        },
+        {
+          "name": "clock",
+          "signature": "clock?: \"fixed\" | \"frame\"",
+          "signatureTokens": [
+            {
+              "text": "clock",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"fixed\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"frame\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Frame playback is the default; fixed samples and dispatches events before every physics step."
         },
         {
           "name": "fade",

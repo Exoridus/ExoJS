@@ -141,7 +141,7 @@
             }
           ],
           "returnType": "SpineAtlas",
-          "description": "Parse a Spine (libGDX format) .atlas file, the 4.x bounds form and the 3.8 xy/size form. Rotated and whitespace-stripped regions are rejected, since the runtime samples regions verbatim; export with rotation and stripping disabled."
+          "description": "Parse a Spine (libGDX format) .atlas file, the 4.x bounds form and the 3.8 xy/size form. Rotation and whitespace stripping are normalized into native atlas metadata; the original page texture remains shared."
         },
         {
           "name": "spineAtlasRegions",

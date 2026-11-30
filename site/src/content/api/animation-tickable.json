@@ -1,16 +1,16 @@
 {
   "title": "AnimationTickable",
-  "description": "Anything the AnimationSystem can advance once per frame.",
+  "description": "Anything the AnimationSystem can advance on the frame or fixed-step clock.",
   "symbol": "AnimationTickable",
   "kind": "interface",
   "subsystem": "animation",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 3,
+  "memberCount": 4,
   "counts": {
     "constructors": 0,
     "methods": 1,
-    "properties": 2,
+    "properties": 3,
     "events": 0
   },
   "sections": [
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Anything the AnimationSystem can advance once per frame."
+        "Anything the AnimationSystem can advance on the frame or fixed-step clock."
       ],
       "importLine": "import { AnimationTickable } from '@codexo/exojs'",
       "sourceLink": null
@@ -84,6 +84,39 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "animationClock",
+          "signature": "animationClock?: \"fixed\" | \"frame\"",
+          "signatureTokens": [
+            {
+              "text": "animationClock",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"fixed\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"frame\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Defaults to the frame clock; fixed advances once per simulation step before physics."
+        },
         {
           "name": "animationPhase",
           "signature": "animationPhase?: AnimationPhase",
