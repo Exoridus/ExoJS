@@ -1,4 +1,7 @@
+import { vi } from 'vitest';
+
 import type { Application } from '#core/Application';
+import { Sprite } from '#rendering/sprite/Sprite';
 import { DataTexture } from '#rendering/texture/DataTexture';
 import type { Texture } from '#rendering/texture/Texture';
 import { TextureFormat } from '#rendering/types';
@@ -155,4 +158,46 @@ describe.each(['webgl2', 'webgpu'] as const)('%s texture release lifetime', type
       resident.destroy();
     }
   });
+});
+
+test('WebGPU retains destruction cleanup when releasing an active pass fails to flush', async () => {
+  const environment = createMockWebGpuEnvironment();
+  const backend = await createMockBackend(environment);
+  const texture = createTexture();
+  const sprite = new Sprite(texture);
+  const renderer = backend.rendererRegistry.resolve(sprite);
+  const flush = vi.spyOn(renderer, 'flush');
+  const failure = new Error('Pending renderer flush failed');
+
+  try {
+    backend.clear();
+    sprite.render(backend);
+    renderer.flush();
+    expect(backend.passCoordinator.hasActivePass).toBe(true);
+
+    flush.mockImplementationOnce(() => {
+      // Reentrant release must not retry the same callback while it is flushing.
+      texture.releaseGpu();
+
+      throw failure;
+    });
+
+    expect(() => texture.releaseGpu()).toThrow(failure);
+    expect(ownership(backend)._textureStates.has(texture)).toBe(true);
+    expect(ownership(backend)._textureReleaseHandlers.has(texture)).toBe(false);
+
+    // The failed flush still owns GPU state, so destruction must retry cleanup
+    // after the renderer has recovered instead of orphaning the resident state.
+    texture.destroy();
+
+    expect(ownership(backend)._textureStates.has(texture)).toBe(false);
+    expect(ownership(backend)._textureDestroyHandlers.has(texture)).toBe(false);
+    expect(listeners(texture)._destroyListeners.size).toBe(0);
+  } finally {
+    flush.mockRestore();
+    backend.destroy();
+    sprite.destroy();
+    texture.destroy();
+    environment.restore();
+  }
 });
