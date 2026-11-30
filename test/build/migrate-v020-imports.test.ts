@@ -7,12 +7,12 @@ import {
   migrateText,
   V020_SPECIFIER_MIGRATIONS,
 } from '../../scripts/codemods/migrate-v020-imports';
-import { RUNTIME_MODULES } from '../../scripts/release/lockstep-packages';
+import { RETIRED_RUNTIME_MODULES } from '../../scripts/release/lockstep-packages';
 
 describe('V020_SPECIFIER_MIGRATIONS', () => {
   it('maps every retired runtime package to its Core subpath, and nothing else', () => {
     const expected = Object.fromEntries([
-      ...RUNTIME_MODULES.map(module => [module.legacyName, `@codexo/exojs/${module.subpath}`]),
+      ...RETIRED_RUNTIME_MODULES.map(module => [module.legacyName, `@codexo/exojs/${module.subpath}`]),
       ['@codexo/exojs-physics/debug', '@codexo/exojs/debug'],
     ]);
 

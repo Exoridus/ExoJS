@@ -1,6 +1,6 @@
 {
   "title": "AnimationSystem",
-  "description": "Owns and advances the AnimatedSprites whose frame playback is currently running, driving them once per frame from Application.update - the SystemMethods.preFrame phase, at SystemOrder.CoreAnimation. Registration is automatic and requires no user wiring: an AnimatedSprite registers itself here as soon as it is both *playing* and *attached* to a scene tree owned by an Application, and deregisters on `stop()`/`pause()`, on clip completion, on detach from the tree, and on `destroy()`. A sprite that is never attached to a tree (e.g. one drawn immediate-mode via `context.render(sprite)`) is never registered, and must be ticked by hand with AnimatedSprite.update - which stays public exactly for that case. Update iteration uses a snapshot so `onFrame`/`onComplete` handlers may freely play, stop, add or destroy sprites during the same frame without corrupting the loop.",
+  "description": "Owns and advances the AnimatedSprites whose frame playback is currently running, the attached AnimationControllers, and other AnimationTickables, driving them once per frame from Application.update - the SystemMethods.preFrame phase, at SystemOrder.CoreAnimation. Registration is automatic and requires no user wiring: an AnimatedSprite registers itself here as soon as it is both *playing* and *attached* to a scene tree owned by an Application, and deregisters on `stop()`/`pause()`, on clip completion, on detach from the tree, and on `destroy()`. A sprite that is never attached to a tree (e.g. one drawn immediate-mode via `context.render(sprite)`) is never registered, and must be ticked by hand with AnimatedSprite.update - which stays public exactly for that case. Participants run in two phases: every AnimationPhase.Evaluate participant before any AnimationPhase.Finalize one. Update iteration uses a snapshot so `onFrame`/`onComplete` handlers may freely play, stop, add or destroy sprites during the same frame without corrupting the loop.",
   "symbol": "AnimationSystem",
   "kind": "class",
   "subsystem": "animation",
@@ -19,9 +19,9 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Owns and advances the AnimatedSprites whose frame playback is currently running, driving them once per frame from Application.update - the SystemMethods.preFrame phase, at SystemOrder.CoreAnimation.",
+        "Owns and advances the AnimatedSprites whose frame playback is currently running, the attached AnimationControllers, and other AnimationTickables, driving them once per frame from Application.update - the SystemMethods.preFrame phase, at SystemOrder.CoreAnimation.",
         "Registration is automatic and requires no user wiring: an AnimatedSprite registers itself here as soon as it is both *playing* and *attached* to a scene tree owned by an Application, and deregisters on `stop()`/`pause()`, on clip completion, on detach from the tree, and on `destroy()`. A sprite that is never attached to a tree (e.g. one drawn immediate-mode via `context.render(sprite)`) is never registered, and must be ticked by hand with AnimatedSprite.update - which stays public exactly for that case.",
-        "Update iteration uses a snapshot so `onFrame`/`onComplete` handlers may freely play, stop, add or destroy sprites during the same frame without corrupting the loop."
+        "Participants run in two phases: every AnimationPhase.Evaluate participant before any AnimationPhase.Finalize one. Update iteration uses a snapshot so `onFrame`/`onComplete` handlers may freely play, stop, add or destroy sprites during the same frame without corrupting the loop."
       ],
       "importLine": "import { AnimationSystem } from '@codexo/exojs'",
       "sourceLink": null
@@ -70,7 +70,7 @@
       "members": [
         {
           "name": "add",
-          "signature": "add(sprite: AnimatedSprite): this",
+          "signature": "add(sprite: AnimationTickable): this",
           "signatureTokens": [
             {
               "text": "add",
@@ -89,7 +89,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "AnimatedSprite",
+              "text": "AnimationTickable",
               "kind": "type"
             },
             {
@@ -108,7 +108,7 @@
           "params": [
             {
               "name": "sprite",
-              "type": "AnimatedSprite",
+              "type": "AnimationTickable",
               "optional": false
             }
           ],
@@ -175,7 +175,7 @@
         },
         {
           "name": "has",
-          "signature": "has(sprite: AnimatedSprite): boolean",
+          "signature": "has(sprite: AnimationTickable): boolean",
           "signatureTokens": [
             {
               "text": "has",
@@ -194,7 +194,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "AnimatedSprite",
+              "text": "AnimationTickable",
               "kind": "type"
             },
             {
@@ -213,7 +213,7 @@
           "params": [
             {
               "name": "sprite",
-              "type": "AnimatedSprite",
+              "type": "AnimationTickable",
               "optional": false
             }
           ],
@@ -269,7 +269,7 @@
         },
         {
           "name": "remove",
-          "signature": "remove(sprite: AnimatedSprite): this",
+          "signature": "remove(sprite: AnimationTickable): this",
           "signatureTokens": [
             {
               "text": "remove",
@@ -288,7 +288,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "AnimatedSprite",
+              "text": "AnimationTickable",
               "kind": "type"
             },
             {
@@ -307,7 +307,7 @@
           "params": [
             {
               "name": "sprite",
-              "type": "AnimatedSprite",
+              "type": "AnimationTickable",
               "optional": false
             }
           ],
@@ -342,7 +342,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Number of sprites currently registered for per-frame advancement."
+          "description": "Number of participants currently registered for per-frame advancement."
         }
       ],
       "paragraphs": [],

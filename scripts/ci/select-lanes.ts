@@ -90,6 +90,7 @@ const RUNTIME_PACKAGES = [
   'exojs-lighting',
   'exojs-pathfinding',
   'exojs-cli',
+  'exojs-skeleton',
 ];
 
 /**
@@ -450,6 +451,7 @@ export const CHECKED_README_PATHS: readonly string[] = [
     'exojs-aseprite',
     'exojs-audio-fx',
     'exojs-pathfinding',
+    'exojs-skeleton',
     'exojs-demo-assets',
   ].map(name => `packages/${name}/README.md`),
 ];

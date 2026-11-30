@@ -1,0 +1,79 @@
+{
+  "title": "AnimationChannelKind",
+  "description": "How a channel combines contributions. `'number'` blends linearly, `'angle'` (degrees) blends along the shortest arc, and `'discrete'` never blends: the most recently started contribution wins.",
+  "symbol": "AnimationChannelKind",
+  "kind": "type",
+  "subsystem": "animation",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "How a channel combines contributions. `'number'` blends linearly, `'angle'` (degrees) blends along the shortest arc, and `'discrete'` never blends: the most recently started contribution wins."
+      ],
+      "importLine": "import { AnimationChannelKind } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "AnimationChannelKind",
+          "signature": "\"angle\" | \"discrete\" | \"number\"",
+          "signatureTokens": [
+            {
+              "text": "\"angle\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"discrete\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"number\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/animation/AnimationPose.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationPose.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/animation/AnimationPose.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationPose.ts"
+}

@@ -64,6 +64,10 @@ const PACKAGE_OUTCOMES: Readonly<Record<string, PackageOutcome>> = {
     evidence: [{ file: 'packages/exojs-particles/test/particle-color-rendering.test.ts', includes: 'describe(' }],
   },
   'exojs-pathfinding': { outcome: 'NONE', evidence: [] },
+  'exojs-skeleton': {
+    outcome: 'TEST',
+    evidence: [{ file: 'packages/exojs-skeleton/test/skeleton.test.ts', includes: 'slot colors tint' }],
+  },
   'exojs-physics': {
     outcome: 'TEST',
     evidence: [{ file: 'packages/exojs-physics/test/debug.test.ts', includes: 'PhysicsDebugDraw colours' }],

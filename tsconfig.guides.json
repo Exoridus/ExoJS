@@ -56,7 +56,9 @@
       "@codexo/exojs-demo-assets": ["./packages/exojs-demo-assets/src/index.ts"],
       "@codexo/exojs/tilemap-physics": ["./packages/exojs-tilemap-physics/src/index.ts"],
       "@codexo/exojs/lighting": ["./packages/exojs-lighting/src/index.ts"],
-      "@codexo/exojs/pathfinding": ["./packages/exojs-pathfinding/src/index.ts"]
+      "@codexo/exojs/pathfinding": ["./packages/exojs-pathfinding/src/index.ts"],
+      "@codexo/exojs/skeleton/spine": ["./packages/exojs-skeleton/src/spine.ts"],
+      "@codexo/exojs/skeleton": ["./packages/exojs-skeleton/src/index.ts"]
     }
   },
   "include": [".workspace/generated/guide-typecheck/**/*.ts", ".workspace/generated/guide-typecheck/**/*.js", "src/typings.d.ts"]
