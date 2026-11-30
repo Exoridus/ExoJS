@@ -1,3 +1,5 @@
+import type { BlendModes } from '@codexo/exojs';
+
 import type { Attachment } from './attachments';
 import type { Bone } from './Bone';
 import type { Skeleton } from './Skeleton';
@@ -18,6 +20,8 @@ export class Slot {
   public order: number;
   /** Hide the slot without changing its attachment. */
   public visible = true;
+  /** How the slot's attachments composite; starts from `SlotDefinition.blend`. */
+  public blendMode: BlendModes;
   /** @internal Mesh shape weights, indexed like `data.shapes`. */
   public readonly _shapes: Float64Array;
 
@@ -35,6 +39,7 @@ export class Slot {
     this.blue = data.blue;
     this.alpha = data.alpha;
     this.order = data.index;
+    this.blendMode = data.blendMode;
     this._shapes = new Float64Array(data.shapes.length);
   }
 
@@ -103,9 +108,10 @@ export class Slot {
     return this;
   }
 
-  /** Restore attachment, color, order and shape weights to the rig's setup values. */
+  /** Restore attachment, color, order, blend mode and shape weights to the rig's setup values. */
   public setToSetupPose(): this {
     this._shapes.fill(0);
+    this.blendMode = this.data.blendMode;
     this.red = this.data.red;
     this.green = this.data.green;
     this.blue = this.data.blue;

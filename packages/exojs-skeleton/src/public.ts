@@ -22,6 +22,7 @@ export type {
   RegionAttachmentDefinition,
   SkeletonDefinition,
   SkinDefinition,
+  SlotBlend,
   SlotDefinition,
 } from './SkeletonDefinition';
 export { skeletonFormatVersion } from './SkeletonDefinition';

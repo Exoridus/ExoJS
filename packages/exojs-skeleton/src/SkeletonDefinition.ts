@@ -1,4 +1,4 @@
-import type { AnimationClipDefinition } from '@codexo/exojs';
+import type { AnimationClipDefinition, BlendModes } from '@codexo/exojs';
 
 /** Current version of the {@link SkeletonDefinition} format. */
 export const skeletonFormatVersion = 1;
@@ -48,7 +48,12 @@ export interface SlotDefinition {
   readonly color?: number;
   /** 0..1, default 1. */
   readonly alpha?: number;
+  /** How the slot's attachments composite over what is drawn before them. Default `'normal'`. */
+  readonly blend?: SlotBlend;
 }
+
+/** Slot blend modes; each maps to the {@link BlendModes} of the same meaning. */
+export type SlotBlend = 'normal' | 'additive' | 'multiply' | 'screen';
 
 /** A rigid textured quad positioned relative to its slot's bone. */
 export interface RegionAttachmentDefinition {
