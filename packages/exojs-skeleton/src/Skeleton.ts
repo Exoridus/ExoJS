@@ -105,13 +105,13 @@ const regionTransform = (attachment: RegionAttachment, width: number, height: nu
   return atlasLocal;
 };
 
-const sameTransform = (cache: Float64Array, o: number, m: Float64Array): boolean =>
-  cache[o] === m[0] &&
-  cache[o + 1] === m[1] &&
-  cache[o + 2] === m[2] &&
-  cache[o + 3] === m[3] &&
-  cache[o + 4] === m[4] &&
-  cache[o + 5] === m[5];
+const sameTransform = (cache: Float64Array, o: number, m: Float64Array, mo = 0): boolean =>
+  cache[o] === m[mo] &&
+  cache[o + 1] === m[mo + 1] &&
+  cache[o + 2] === m[mo + 2] &&
+  cache[o + 3] === m[mo + 3] &&
+  cache[o + 4] === m[mo + 4] &&
+  cache[o + 5] === m[mo + 5];
 
 /** Write `(a, b, c, d, tx, ty)` into a node's transform properties, as rotation, scale and horizontal skew. */
 const placeNode = (node: Container | Sprite | Mesh, m: Float64Array, o: number): void => {
@@ -232,6 +232,8 @@ export class Skeleton extends Container implements AnimationTarget {
   private readonly _clipNodes: Array<Container | null>;
   private readonly _clipShapes: Array<Geometry | null>;
   private readonly _clipFor: Array<ClipAttachment | null>;
+  /** Per slot: the bone world transform its clip shape was last written for. */
+  private readonly _clipPlaced: Float64Array;
   /** Per slot: the container its drawables belong to in the current pose. */
   private readonly _parents: Container[];
   /** Slot indices sorted by draw order, kept between poses. */
@@ -302,6 +304,7 @@ export class Skeleton extends Container implements AnimationTarget {
     this._clipNodes = this.slots.map(() => null);
     this._clipShapes = this.slots.map(() => null);
     this._clipFor = this.slots.map(() => null);
+    this._clipPlaced = new Float64Array(this.slots.length * 6).fill(Number.NaN);
     this._parents = this.slots.map(() => this);
     this._drawOrder = Int32Array.from(this.slots, slot => slot.index);
     this._shown = this.slots.map(() => null);
@@ -869,20 +872,31 @@ export class Skeleton extends Container implements AnimationTarget {
       });
       this._clipShapes[slot.index] = shape;
       this._clipFor[slot.index] = attachment;
+      this._clipPlaced[slot.index * 6] = Number.NaN;
       node.clipShape = shape;
     }
 
-    const data = shape!.vertexData as Float32Array;
-    const source = attachment.vertices;
     const o = slot.bone.index * 6;
+    const p = slot.index * 6;
 
-    for (let i = 0; i < source.length; i += 2) {
-      apply(this._world, o, source[i]!, source[i + 1]!, point);
-      data[i] = point[0]!;
-      data[i + 1] = point[1]!;
+    // Rewriting an unchanged stencil would bump its version and force a re-upload every frame.
+    if (!sameTransform(this._clipPlaced, p, this._world, o)) {
+      const data = shape!.vertexData as Float32Array;
+      const source = attachment.vertices;
+
+      for (let i = 0; i < 6; i++) {
+        this._clipPlaced[p + i] = this._world[o + i]!;
+      }
+
+      for (let i = 0; i < source.length; i += 2) {
+        apply(this._world, o, source[i]!, source[i + 1]!, point);
+        data[i] = point[0]!;
+        data[i + 1] = point[1]!;
+      }
+
+      shape!.invalidate();
     }
 
-    shape!.invalidate();
     node.visible = true;
     node.zIndex = slot.order;
   }
@@ -940,6 +954,8 @@ export class Skeleton extends Container implements AnimationTarget {
       this._regionSize[index * 2] = width;
       this._regionSize[index * 2 + 1] = height;
       this._regionLocal.set(regionTransform(attachment, width, height), o);
+      // The sprite itself rescales when its frame size changes (a reload at another resolution), even if the pose did not.
+      this._placed[o] = Number.NaN;
     }
 
     multiply(combined, 0, this._world, slot.bone.index * 6, this._regionLocal, o);

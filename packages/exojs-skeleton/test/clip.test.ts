@@ -40,6 +40,24 @@ const clipNodes = (skeleton: Skeleton): Container[] =>
   skeleton.children.filter((child): child is Container => child instanceof Container && child.clip);
 
 describe('clip attachments', () => {
+  test('a static clip keeps its stencil geometry version and a moved bone rewrites it', () => {
+    const skeleton = new Skeleton(new SkeletonData(rig(), { regions }));
+
+    skeleton.updatePose();
+
+    const shape = clipNodes(skeleton)[0]!.clipShape as Geometry;
+    const version = shape.version;
+
+    skeleton.updatePose();
+    expect(shape.version).toBe(version);
+
+    skeleton.bone('door').x = 60;
+    skeleton.updatePose();
+    expect(shape.version).toBeGreaterThan(version);
+    expect(Array.from(shape.vertexData as Float32Array).slice(0, 2)).toEqual([60, 0]);
+    skeleton.destroy();
+  });
+
   test('clip the slots drawn after the clip slot through its end slot, with a skeleton-space stencil shape', () => {
     const skeleton = new Skeleton(new SkeletonData(rig(), { regions }));
     const [clip] = clipNodes(skeleton);

@@ -36,6 +36,23 @@ const rig = (): SkeletonData =>
 const sprite = (skeleton: Skeleton): Sprite => skeleton.children.find(child => child instanceof Sprite) as Sprite;
 
 describe('pose caches', () => {
+  test('a frame size change made by the sprite itself is overwritten by an unchanged pose', () => {
+    const skeleton = new Skeleton(rig());
+
+    skeleton.updatePose();
+
+    const node = sprite(skeleton);
+    const placed = [node.x, node.y, node.scale.x, node.scale.y, node.rotation];
+
+    // What a texture reload at another resolution does: the sprite keeps its pixel size by rescaling.
+    node.setTextureFrame(new Rectangle(0, 0, 20, 20), false);
+    expect(node.scale.x).not.toBe(placed[2]);
+    skeleton.updatePose();
+
+    expect([node.x, node.y, node.scale.x, node.scale.y, node.rotation]).toEqual(placed);
+    skeleton.destroy();
+  });
+
   test('a skin change that swaps a sprite texture rewrites the sprite transform', () => {
     const first = new Texture();
     const second = new Texture();
