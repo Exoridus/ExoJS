@@ -1001,6 +1001,7 @@ exports[`root index type-level export inventory > all exported symbols with kind
   "cacheMiss: variable",
   "cacheNamespacePrefix: variable",
   "clamp: variable",
+  "combineObservables: variable",
   "compressedBlockLayout: variable",
   "compressedBlocksAcross: variable",
   "compressedBlocksDown: variable",

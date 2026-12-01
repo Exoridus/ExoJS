@@ -9,6 +9,7 @@ export type { DecompressFormat } from './Codec';
 export { Codec } from './Codec';
 export type { ColorInput } from './Color';
 export { Color } from './Color';
+export { combineObservables } from './combineObservables';
 export type { Cancelable, Completion, CompletionOutcome } from './Completion';
 export type { ComponentClass, ComponentFor, ComponentHost, ComponentHostCheck } from './Component';
 export { Component } from './Component';
