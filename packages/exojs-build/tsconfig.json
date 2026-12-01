@@ -1,9 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  // Build-time tooling, not engine code: it runs in Node, never in a browser,
-  // so the DOM libs the shared base selects are replaced by `@types/node`. A
-  // `document` reference here would be a compile error rather than a crash in
-  // somebody's build.
+  // Build-time tooling uses Node globals. The optional asset-reload browser
+  // entry has no imports and only reads the browser globals through a small
+  // structural contract, so it remains usable without the Node-only entry.
   "extends": "@codexo/exojs-config/typescript/library.json",
   "compilerOptions": {
     "lib": ["es2022"],

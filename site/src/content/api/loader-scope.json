@@ -6,10 +6,10 @@
   "subsystem": "assets",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 19,
+  "memberCount": 21,
   "counts": {
     "constructors": 0,
-    "methods": 12,
+    "methods": 14,
     "properties": 3,
     "events": 4
   },
@@ -976,6 +976,290 @@
           ],
           "returnType": "void",
           "description": "Drops this scope's claim on one asset. The payload is freed only when no other scope still holds it; a scope can never release another owner's claim. Accepts anything load accepts - a path, a handle, a descriptor, or a group of those - plus a whole Assets catalog, and a resource built from a descriptor without a string source. Releasing something this scope never claimed is a no-op, and releasing twice is idempotent. A resource loaded from a direct source can be released by its descriptor or by the returned object or function. Releasing the returned resource drops this scope's claims on every direct key that produced it. Use a descriptor to release a particular key. A source-free request with no custom resource identity requires the original descriptor when releasing by descriptor. Throws only for an object that has no claim identity at all - a resolved resource loaded from a path, or an object this loader has never issued. Release such a resource through its path or descriptor instead."
+        },
+        {
+          "name": "reload",
+          "signature": "reload(path: [KindByPath<S>] extends [never] ? never : S, options?: AssetReloadOptions): Promise<ResourceForKind<KindByPath<S>>>",
+          "signatureTokens": [
+            {
+              "text": "reload",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "path",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "KindByPath",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetReloadOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ResourceForKind",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "KindByPath",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "path",
+              "type": "[KindByPath<S>] extends [never] ? never : S",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "AssetReloadOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "Promise<ResourceForKind<KindByPath<S>>>",
+          "description": "Reload an asset this scope already owns. The shared resident resource and other owners update together; no new claim is added. Releasing this scope cancels only its participation in a shared pending reload."
+        },
+        {
+          "name": "reload",
+          "signature": "reload(descriptor: D & ValidatedAssetDescriptor<D>, options?: AssetReloadOptions): Promise<AssetDescriptorResource<D>>",
+          "signatureTokens": [
+            {
+              "text": "reload",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "descriptor",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "D",
+              "kind": "type"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ValidatedAssetDescriptor",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "D",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetReloadOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetDescriptorResource",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "D",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "descriptor",
+              "type": "D & ValidatedAssetDescriptor<D>",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "AssetReloadOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "Promise<AssetDescriptorResource<D>>",
+          "description": "Reload an asset this scope already owns. The shared resident resource and other owners update together; no new claim is added. Releasing this scope cancels only its participation in a shared pending reload."
         }
       ],
       "paragraphs": [],

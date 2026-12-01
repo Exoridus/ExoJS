@@ -499,6 +499,42 @@ export function Row(props: RowProps): JSX.Element {
 
 /** Element misuse a consumer compiler must reject, on top of {@link JSX_ELEMENTS}. */
 const JSX_TYPE_SOURCE = `${JSX_ELEMENTS}
+import { bindProperty, combineObservables, Dropdown, type DropdownItem, Observable, type ReadonlyObservable } from '@codexo/exojs';
+
+const equipment = new Observable<ReadonlyArray<DropdownItem<number>>>([{ label: 'Sword', value: 1 }]);
+const dropdown = new Dropdown({ items: equipment.value });
+const NumericDropdown = Dropdown<number>;
+dropdown.items = equipment.value;
+export const unbindEquipment: () => void = bindProperty(dropdown, 'items', equipment);
+export const equipmentMenu = <NumericDropdown items={equipment} selectedIndex={0} onChange={value => void value.toFixed()} />;
+export const equipmentRef = <NumericDropdown items={equipment} ref={node => { const selected: number | null = node.selectedValue; void selected; }} />;
+// @ts-expect-error a numeric dropdown rejects string-valued entries
+dropdown.items = [{ label: 'Sword', value: 'sword' }];
+// @ts-expect-error JSX bindings preserve the item value type
+export const invalidEquipment = <NumericDropdown items={new Observable([{ label: 'Sword', value: 'sword' }])} />;
+// @ts-expect-error ordinary JSX entries retain the specialized value type
+export const invalidPlainEquipment = <NumericDropdown items={[{ label: 'Sword', value: 'sword' }]} />;
+const health = new Observable(80);
+const maximum = new Observable(100);
+const caption = new Observable('HP');
+export const combined: ReadonlyObservable<string> = combineObservables([health, maximum, caption], (hp, max, label) => {
+  const amount: number = hp;
+  const limit: number = max;
+  const text: string = label;
+  // @ts-expect-error a numeric source does not become any
+  hp.toUpperCase();
+  // @ts-expect-error a text source does not become any
+  label.toFixed();
+  return text + ' ' + amount.toFixed() + '/' + limit.toFixed();
+});
+export const combinedHud = <Container name={combined} visible={combineObservables([health, maximum], (hp, max) => hp < max)} />;
+// @ts-expect-error a combined result is read-only
+combined.value = 'Changed';
+// @ts-expect-error every source must implement the observable contract
+combineObservables([health, 100], () => 0);
+// @ts-expect-error a numeric source cannot be projected as a string
+combineObservables([health], (hp: string) => hp.toUpperCase());
+
 export const valid: JSX.Element = <Row count={2}><Tile onPointerDown={event => void event.target} /></Row>;
 // @ts-expect-error no such prop
 export const unknownProp = <Tile sizee={1} />;
@@ -510,6 +546,64 @@ export const badHandler = <Tile onPointerDown={(value: number) => value} />;
 
 /** A program that builds a tree through the compiled runtime and checks its shape in Node. */
 const JSX_RUN_SOURCE = `${JSX_ELEMENTS}
+import { combineObservables, Observable, type ReadonlyObservable } from '@codexo/exojs';
+
+const current = new Observable(3);
+const maximum = new Observable(10);
+// The existing manual derivation remains valid and should produce the same result.
+const manualFraction = new Observable(current.value / maximum.value);
+const updateManual = (): void => { manualFraction.value = current.value / maximum.value; };
+const stopCurrent = current.subscribe(updateManual);
+const stopMaximum = maximum.subscribe(updateManual);
+const previousHud = (<Container x={manualFraction} />) as Container;
+const fraction = combineObservables([current, maximum], (amount, limit) => amount / limit);
+const hud = (<Container x={fraction} visible={combineObservables([current, maximum], (amount, limit) => amount < limit)} />) as Container;
+const initialFraction = hud.x;
+const initialEquivalent = previousHud.x === hud.x;
+Observable.batch(() => {
+  current.value = 8;
+  maximum.value = 20;
+});
+const changedFraction = hud.x;
+const combinedVisible = hud.visible;
+const changedEquivalent = previousHud.x === hud.x;
+hud.destroy();
+const manualStillObserves = current.subscriberCount === 1 && maximum.subscriberCount === 1;
+previousHud.destroy();
+stopCurrent();
+stopMaximum();
+manualFraction.destroy();
+const combinedReleased = current.subscriberCount === 0 && maximum.subscriberCount === 0;
+let reusedValue: number | undefined;
+const stopReuse = current.subscribe(value => { reusedValue = value; });
+current.value = 4;
+const sourceStillReusable = current.value === 4 && reusedValue === 4;
+stopReuse();
+const reuseReleased = current.subscriberCount === 0;
+
+const externalLeft = new Observable(1);
+const externalBacking = new Observable(10);
+let synchronizeExternal = false;
+const external: ReadonlyObservable<number> = {
+  get value() {
+    if (synchronizeExternal) {
+      synchronizeExternal = false;
+      externalLeft.value = 2;
+    }
+    return externalBacking.value;
+  },
+  subscribe: listener => externalBacking.subscribe(listener),
+  map: project => externalBacking.map(project),
+};
+const externalSum = combineObservables([externalLeft, external], (left, right) => left + right);
+const reentrantValues: number[] = [];
+const stopExternal = externalSum.subscribe(value => reentrantValues.push(value));
+synchronizeExternal = true;
+externalBacking.value = 11;
+const reentryPreserved = reentrantValues.length > 0 && reentrantValues.every(Number.isFinite) && externalSum.value === 13;
+stopExternal();
+const reentryReleased = externalLeft.subscriberCount === 0 && externalBacking.subscriberCount === 0;
+
 const existing = new Tile({ size: 99 });
 let pressed = 0;
 const tree = (
@@ -533,6 +627,16 @@ const problems = [
   row.children[1]!.x === 16 || 'node props',
   tree.children.length === 2 || 'fragment flattened',
   pressed === 1 || 'signal handler',
+  initialFraction === 0.3 || 'combined initial value',
+  changedFraction === 0.4 || 'combined batched value',
+  combinedVisible || 'combined visibility',
+  initialEquivalent && changedEquivalent || 'manual and combined derivation agree',
+  manualStillObserves || 'shared source subscriptions survive HUD destruction',
+  combinedReleased || 'combined subscriptions released',
+  sourceStillReusable || 'combined inputs support fresh subscriptions after cleanup',
+  reuseReleased || 'reuse subscription released',
+  reentryPreserved || 'reentrant external getter preserves numeric projection arguments',
+  reentryReleased || 'reentrant external subscriptions released',
 ].filter(result => result !== true);
 
 console.log(problems.length === 0 ? 'JSX_RUN_OK' : 'JSX_RUN_BAD ' + problems.join(','));

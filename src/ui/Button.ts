@@ -62,7 +62,10 @@ const fillColorOf = (background: UIBackground): Color | null => (background.kind
  * top of that skin.
  */
 export class Button extends Widget {
-  /** Fires when the button is activated by click, tap, or Enter/Space. */
+  /**
+   * Fires when the button is activated by click, tap, or Enter/Space.
+   * Destroyed with the button, stopping any remaining activation listeners.
+   */
   public readonly onClick = new Signal<[Button]>();
 
   private readonly _surface = new WidgetBackground(this, 0);
@@ -371,6 +374,7 @@ export class Button extends Widget {
   };
 
   public override destroy(): void {
+    this.onClick.destroy();
     this._surface.destroy();
     super.destroy();
   }

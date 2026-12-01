@@ -24,7 +24,7 @@ This complete scene renders only UI, so it does not need a world `draw` hook:
 
 <SourceSnippet source="examples/guides/ui/basic-hud.ts" region="basic-hud" language="ts" title="Screen-fixed labels, a health bar, and a button" />
 
-The UI layer owns the widgets and releases them with the scene. The button's signal belongs to that button. A subscription to an external application event or DOM object is a different lifetime and must be released explicitly.
+The UI layer owns the widgets and releases them with the scene. Destroying a button releases its `onClick` listeners, including any remaining listeners in an activation already being delivered. Removing it from a parent preserves the button and its listeners for reuse. A subscription to an external application event or DOM object is a different lifetime and must be released explicitly.
 
 Do not render `scene.ui` again from `draw`; that would duplicate the automatic overlay. Add world content to `root` and render that root normally when the scene also has gameplay.
 
@@ -63,6 +63,16 @@ The API reference owns each widget's exact options, defaults, and events. The no
 For a live health display, `bindProperty(bar, 'value', health.map(hp => hp / 100))` sets the initial fill and follows later damage. The widget releases its binding when destroyed. Keep the input direction explicit: the button changes health, and the bar displays the result. The [health HUD](/ExoJS/en/guide/runtime/observable-values/#connect-health-to-a-hud) includes both widgets and the scene setup.
 
 <ExamplePreview chapter="ui" slug="hud-and-widgets" />
+
+## Update dropdown entries
+
+Replace a dropdown's entries with `dropdown.items = entries` or the fluent `dropdown.setItems(entries)`. Both preserve selection and highlight by index, clamping an index beyond the new list to its last entry. An empty list clears both indices. Replacement does not emit `onChange` or close an open list. The event reports selection changes, including programmatic `selectedIndex` assignments; manage any value-based selection policy explicitly.
+
+Native JSX can bind the entries directly to an observable. Add this menu to `scene.ui` or a native layout container:
+
+<SourceSnippet source="examples/guides/ui-and-widgets/reactive-dropdown.tsx" region="reactive-dropdown" language="tsx" title="Equipment entries follow observable state" />
+
+Specializing the constructor as `EquipmentDropdown` preserves the item value type in JSX props, event handlers, and refs. Constructor-based code can use `bindProperty(dropdown, 'items', equipment)`. Both forms apply the initial entries and follow later replacements. Destroying the dropdown, including through its owning UI tree, releases the subscription without destroying the shared observable. Arrays are not observed for in-place mutations; assign a replacement array to the observable to notify its consumers.
 
 ## Focus and modal interaction
 

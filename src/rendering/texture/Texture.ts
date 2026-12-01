@@ -1,4 +1,5 @@
 import { _readMeta, _stampMeta, type CatalogResourceLeaf } from '#assets/assetMeta';
+import type { AssetReloadTransaction } from '#assets/AssetReload';
 import type { Color } from '#core/Color';
 import { LoadState, type LoadStateValue } from '#core/LoadState';
 import { Signal } from '#core/Signal';
@@ -27,6 +28,18 @@ export interface ResolvedTextureMetadata {
 }
 
 type DecodedImageMetadata = Readonly<{ colorSpace: TextureColorSpace; alphaMode: TextureAlphaMode }>;
+
+interface TexturePayloadSnapshot {
+  readonly source: TextureSource;
+  readonly assetBitmap: ImageBitmap | null;
+  readonly sourceMetadata: DecodedImageMetadata | null;
+  readonly pixels: Rgba8TexturePayload | null;
+  readonly compressed: CompressedTexturePayload | null;
+  readonly metadata: ResolvedTextureMetadata;
+  readonly premultiplyAlpha: boolean;
+  readonly width: number;
+  readonly height: number;
+}
 
 const browserImageMetadata: DecodedImageMetadata = Object.freeze({ colorSpace: 'srgb', alphaMode: 'straight' });
 
@@ -165,7 +178,7 @@ export class Texture {
   private _isDestroying = false;
   private readonly _destroyListeners: Set<() => void> = new Set<() => void>();
   private readonly _releaseListeners: Set<() => void> = new Set<() => void>();
-  private _updates: Signal<[Texture]> | null = null;
+  private _updates: Signal<[texture: Texture, pixelsOnly: boolean]> | null = null;
   /** @internal - load lifecycle, driven by the Loader's seamless pipeline. */
   public readonly _loadState = new LoadState<Texture>();
   private _scaleMode: ScaleModes;
@@ -465,15 +478,15 @@ export class Texture {
     this._touch();
   }
 
-  /** Observe upload-affecting changes after the payload metadata and dimensions are current. @internal */
-  public _addUpdateListener(listener: (texture: Texture) => void): void {
+  /** Observe upload changes; `pixelsOnly` preserves dimensions, source identity and interpretation. @internal */
+  public _addUpdateListener(listener: (texture: Texture, pixelsOnly: boolean) => void): void {
     if (!this._isDestroyed) {
-      (this._updates ??= new Signal<[Texture]>()).add(listener);
+      (this._updates ??= new Signal<[texture: Texture, pixelsOnly: boolean]>()).add(listener);
     }
   }
 
   /** Stop observing upload-affecting changes. @internal */
-  public _removeUpdateListener(listener: (texture: Texture) => void): void {
+  public _removeUpdateListener(listener: (texture: Texture, pixelsOnly: boolean) => void): void {
     this._updates?.remove(listener);
   }
 
@@ -639,6 +652,38 @@ export class Texture {
     return this._setSource(source, { colorSpace: this._requestedColorSpace ?? 'srgb', alphaMode: this._requestedAlphaMode ?? 'straight' });
   }
 
+  /** Clear a managed payload after GPU release and factory disposal. Keeps the handle alive. @internal */
+  public _retireAssetPayload(error: Error): void {
+    const frameProvider = this._frameProvider;
+
+    // The factory owns and disposes the decoder. Surviving handles must drop
+    // their borrowed references even when a release or update observer throws.
+    this._frameProvider = null;
+    this._ownsFrameProvider = false;
+    this._seenFrameRevision = Number.NaN;
+    this._applyReloadPayload({
+      source: null,
+      assetBitmap: null,
+      sourceMetadata: null,
+      pixels: null,
+      compressed: null,
+      metadata: this._resolveMetadata(null, null, null),
+      premultiplyAlpha: this._premultiplyAlpha,
+      width: 0,
+      height: 0,
+    });
+    this._loadState.begin();
+    this._loadState.fail(error);
+
+    try {
+      if (frameProvider !== null) {
+        (frameProvider as FrameSource & { onFrame?: Signal }).onFrame?.remove(this._onProviderFrame);
+      }
+    } finally {
+      this._notifyUpdateIsolated();
+    }
+  }
+
   /** Copies only payload data and source interpretation. Handle-local options remain unchanged. @internal */
   public _copyPayloadFrom(donor: Texture): this {
     // Borrow the residency-owned decoder from the shared donor. Only its
@@ -654,6 +699,198 @@ export class Texture {
     }
 
     return this._setSource(donor.source, donor._sourceMetadata ?? browserImageMetadata, donor._assetBitmap);
+  }
+
+  /** Prepare a dimension-preserving static payload swap without changing any handle. @internal */
+  public static _prepareReload(resources: readonly Texture[], candidate: Texture): Pick<AssetReloadTransaction, 'commit' | 'rollback'> {
+    Texture._assertReloadable(candidate);
+    const targets = [...new Set(resources)];
+
+    if (targets.length === 0 || targets.includes(candidate)) {
+      throw new Error('Texture reload needs existing handles and a distinct candidate.');
+    }
+
+    const payload = candidate._captureReloadPayload();
+    const candidateVersion = candidate._version;
+    const records = targets.map(texture => {
+      Texture._assertReloadable(texture);
+
+      if (texture.width !== payload.width || texture.height !== payload.height) {
+        throw new Error('Texture reload requires matching dimensions; rebuild dependent frames and regions to resize an asset.');
+      }
+
+      const metadata = texture._resolveMetadata(
+        payload.source,
+        payload.pixels,
+        payload.compressed,
+        payload.sourceMetadata ?? browserImageMetadata,
+      );
+
+      texture._validateResolvedMetadata(metadata);
+
+      return {
+        texture,
+        version: texture._version,
+        previous: texture._captureReloadPayload(),
+        next: {
+          ...payload,
+          metadata,
+          premultiplyAlpha: texture._premultiplyAlphaExplicit ? texture._premultiplyAlpha : metadata.colorSpace !== 'none',
+        },
+      };
+    });
+    let published = false;
+    let rolledBack = false;
+
+    const assertUnchanged = (): void => {
+      Texture._assertReloadable(candidate);
+
+      if (candidate._version !== candidateVersion || candidate.width !== payload.width || candidate.height !== payload.height) {
+        throw new Error('Texture reload candidate changed after preparation.');
+      }
+
+      for (const { texture, version, previous } of records) {
+        Texture._assertReloadable(texture);
+
+        if (texture._version !== version || texture.width !== previous.width || texture.height !== previous.height) {
+          throw new Error('Texture reload handle changed after preparation.');
+        }
+      }
+    };
+
+    // Each phase visits every handle even if an observer throws. In particular,
+    // rollback restores all payloads before any restoration is announced.
+    const visit = (action: (texture: Texture) => void): { error: unknown } | undefined => {
+      let failure: { error: unknown } | undefined;
+
+      for (const texture of targets) {
+        if (texture._isDestroyed || texture._isDestroying) {
+          continue;
+        }
+
+        try {
+          action(texture);
+        } catch (error) {
+          failure ??= { error };
+        }
+      }
+
+      return failure;
+    };
+
+    return {
+      commit(): void {
+        if (published || rolledBack) {
+          throw new Error('Texture reload transaction has already been applied.');
+        }
+
+        assertUnchanged();
+        const releaseFailure = visit(texture => texture.releaseGpu());
+
+        if (releaseFailure !== undefined) {
+          throw releaseFailure.error;
+        }
+
+        assertUnchanged();
+        published = true;
+
+        for (const { texture, next } of records) {
+          texture._applyReloadPayload(next);
+        }
+
+        const notificationFailure = visit(texture => texture._notifyUpdateIsolated());
+
+        if (notificationFailure !== undefined) {
+          throw notificationFailure.error;
+        }
+      },
+      rollback(): void {
+        if (rolledBack) {
+          return;
+        }
+
+        rolledBack = true;
+
+        if (!published) {
+          return;
+        }
+
+        const releaseFailure = visit(texture => texture.releaseGpu());
+
+        for (const { texture, previous } of records) {
+          if (!texture._isDestroyed && !texture._isDestroying) {
+            texture._applyReloadPayload(previous);
+          }
+        }
+
+        const notificationFailure = visit(texture => texture._notifyUpdateIsolated());
+        const failure = releaseFailure ?? notificationFailure;
+
+        if (failure !== undefined) {
+          throw failure.error;
+        }
+      },
+    };
+  }
+
+  private static _assertReloadable(texture: Texture): void {
+    if (texture._isDestroyed || texture._isDestroying) {
+      throw new Error('Cannot reload a destroyed texture.');
+    }
+
+    if (texture._frameProvider !== null) {
+      throw new Error('Texture reload does not support frame sources.');
+    }
+
+    if (
+      (texture._source === null && texture._pixels === null && texture._compressed === null) ||
+      texture.width <= 0 ||
+      texture.height <= 0
+    ) {
+      throw new Error('Cannot reload an empty texture.');
+    }
+  }
+
+  private _captureReloadPayload(): TexturePayloadSnapshot {
+    return {
+      source: this._source,
+      assetBitmap: this._assetBitmap,
+      sourceMetadata: this._sourceMetadata,
+      pixels: this._pixels,
+      compressed: this._compressed,
+      metadata: this._resolvedMetadata,
+      premultiplyAlpha: this._premultiplyAlpha,
+      width: this.width,
+      height: this.height,
+    };
+  }
+
+  private _applyReloadPayload(payload: TexturePayloadSnapshot): void {
+    this._source = payload.source;
+    this._assetBitmap = payload.assetBitmap;
+    this._sourceMetadata = payload.sourceMetadata;
+    this._pixels = payload.pixels;
+    this._compressed = payload.compressed;
+    this._resolvedMetadata = payload.metadata;
+    this._premultiplyAlpha = payload.premultiplyAlpha;
+    this._size.set(payload.width, payload.height);
+    this._version++;
+  }
+
+  private _notifyUpdateIsolated(): void {
+    let failure: { error: unknown } | undefined;
+
+    this._updates?.dispatchIsolated(
+      error => {
+        failure ??= { error };
+      },
+      this,
+      false,
+    );
+
+    if (failure !== undefined) {
+      throw failure.error;
+    }
   }
 
   private _setSource(source: TextureSource, sourceMetadata: DecodedImageMetadata, assetBitmap: ImageBitmap | null = null): this {
@@ -672,7 +909,7 @@ export class Texture {
       this._pixels = null;
       this._compressed = null;
       this._applyResolvedMetadata(metadata);
-      this.updateSource();
+      this._refreshSource(false);
     }
 
     return this;
@@ -684,6 +921,10 @@ export class Texture {
    * to notify backends that a re-upload is needed.
    */
   public updateSource(): this {
+    return this._refreshSource(true);
+  }
+
+  private _refreshSource(pixelsOnly: boolean): this {
     // A compressed payload has no source to measure; its size is the one it was given.
     if (this._compressed !== null) {
       this._touch();
@@ -692,9 +933,10 @@ export class Texture {
     }
 
     const { width, height } = getTextureSourceSize(this._source);
+    const sameDimensions = width === this.width && height === this.height;
 
     this.setSize(width, height);
-    this._touch();
+    this._touch(true, pixelsOnly && sameDimensions);
 
     return this;
   }
@@ -754,19 +996,30 @@ export class Texture {
    * dropping the source to reclaim the memory without depending on a future
    * bind. The handle itself is unaffected: it stays bindable, and a later
    * {@link setSource} re-uploads normally.
+   * Every listener is attempted before the first failure is rethrown.
    * @internal
    */
   public releaseGpu(): void {
+    const errors: unknown[] = [];
+
     for (const listener of [...this._releaseListeners]) {
-      listener();
+      try {
+        listener();
+      } catch (error) {
+        errors.push(error);
+      }
+    }
+
+    if (errors.length > 0) {
+      throw errors[0];
     }
   }
 
-  private _touch(notify = true): void {
+  private _touch(notify = true, pixelsOnly = false): void {
     this._version++;
 
     if (notify && this._updates !== null && this._updates.count > 0) {
-      this._updates.dispatch(this);
+      this._updates.dispatch(this, pixelsOnly);
     }
   }
 

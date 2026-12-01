@@ -9,6 +9,7 @@ export type { DecompressFormat } from './Codec';
 export { Codec } from './Codec';
 export type { ColorInput } from './Color';
 export { Color } from './Color';
+export { combineObservables } from './combineObservables';
 export type { Cancelable, Completion, CompletionOutcome } from './Completion';
 export type { ComponentClass, ComponentFor, ComponentHost, ComponentHostCheck } from './Component';
 export { Component } from './Component';
@@ -49,7 +50,7 @@ export type {
 export type { SequenceStatus } from './sequence/SequenceHandle';
 export { SequenceHandle } from './sequence/SequenceHandle';
 export { Sequencer } from './sequence/Sequencer';
-export { Signal } from './Signal';
+export { Signal, type SignalSubscribeOptions, type SignalSubscription } from './Signal';
 export type { System, SystemContext, SystemLifecycle, SystemMethods } from './System';
 export { SystemOrder } from './SystemOrder';
 export type { SystemClass, SystemPhase, SystemRegistrationOptions } from './SystemRegistry';

@@ -896,6 +896,19 @@ export abstract class RenderNode extends SceneNode {
     return this;
   }
 
+  /** Refresh rasterized ancestors without discarding unchanged drawable geometry. @internal */
+  public _invalidateTexturePixels(): void {
+    if (this._cacheAsTexture) {
+      this._invalidateEffect();
+    }
+
+    for (let node = this.parent; node !== null; node = node.parent) {
+      if (node._cacheAsTexture) {
+        node._invalidateEffect();
+      }
+    }
+  }
+
   /**
    * Cache invalidation for a change to this node's effect - mask, filters,
    * texture cache. Content-dirties exactly as {@link invalidateCache} does, so

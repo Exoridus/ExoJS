@@ -2,10 +2,18 @@ import type { ManifestPack } from '#assets/container/AssetManifest';
 import { Signal } from '#core/Signal';
 import type { Destroyable } from '#core/types';
 
-import type { CatalogEntry, KindByPath, LeafForPath } from './AssetDefinitions';
-import type { AssetDescriptorLeaf, LocatorAssetDescriptor, ValidatedLeafDescriptor } from './AssetDescriptor';
+import type { CatalogEntry, KindByPath, LeafForPath, ResourceForKind } from './AssetDefinitions';
+import type {
+  AssetDescriptor,
+  AssetDescriptorLeaf,
+  AssetDescriptorResource,
+  LocatorAssetDescriptor,
+  ValidatedAssetDescriptor,
+  ValidatedLeafDescriptor,
+} from './AssetDescriptor';
 import type { AssetLoadInput, LoadedAssets, ValidatedAssetLoadInput } from './assetLoadGroup';
 import type { CatalogResourceLeaf, CatalogValueLeaf } from './assetMeta';
+import type { AssetReloadOptions } from './AssetReload';
 import type { Assets, InferAssetsProperties } from './Assets';
 import { LoadBatch } from './LoadBatch';
 import type { InferLoadedMap, LoadContainerOptions, Loader, LoadOptions } from './Loader';
@@ -96,16 +104,24 @@ export class LoaderScope implements Destroyable {
 
   protected readonly _loader: Loader;
 
+  /** Dependency scopes resolve relative requests against their parent's original base path. @internal */
+  public readonly _sourceBasePath?: string;
+
   private readonly _parent?: LoaderScope;
   // Allocated on first child: most scopes never nest, and dependency scopes are
   // created per asset key on the load path.
   private _children?: Set<LoaderScope>;
   private _destroyed = false;
+  private _acquisitionsClosed = false;
 
   /** Scopes are created by {@link Loader.createScope} / {@link createScope}, not directly. @internal */
-  public constructor(loader: Loader, kind: LoaderScopeKind = 'scope', name?: string, parent?: LoaderScope) {
+  public constructor(loader: Loader, kind: LoaderScopeKind = 'scope', name?: string, parent?: LoaderScope, basePath?: string) {
     this._loader = loader;
     this.kind = kind;
+
+    if (basePath !== undefined) {
+      this._sourceBasePath = basePath;
+    }
 
     if (name !== undefined) {
       this.name = name;
@@ -229,6 +245,25 @@ export class LoaderScope implements Destroyable {
   }
 
   /**
+   * Reload an asset this scope already owns. The shared resident resource and
+   * other owners update together; no new claim is added. Releasing this scope
+   * cancels only its participation in a shared pending reload.
+   */
+  public reload<S extends string>(
+    path: [KindByPath<S>] extends [never] ? never : S,
+    options?: AssetReloadOptions,
+  ): Promise<ResourceForKind<KindByPath<S>>>;
+  public reload<const D extends AssetDescriptor>(
+    descriptor: D & ValidatedAssetDescriptor<D>,
+    options?: AssetReloadOptions,
+  ): Promise<AssetDescriptorResource<D>>;
+  public async reload(input: string | object, options?: AssetReloadOptions): Promise<unknown> {
+    this._assertLive('reload');
+
+    return this._loader._reload(input, options, this);
+  }
+
+  /**
    * Unpacks an asset container (`.exoa`) and claims every entry under THIS
    * scope, so the container's assets share this scope's lifetime rather than
    * getting one of their own.
@@ -277,12 +312,17 @@ export class LoaderScope implements Destroyable {
    * the mistake is still attributable to the code that made it.
    */
   private _assertLive(verb: string): void {
-    if (this._destroyed) {
+    if (this._destroyed || this._acquisitionsClosed) {
       throw new Error(
-        `LoaderScope: ${verb}() was called on a destroyed scope${this.name === undefined ? '' : ` "${this.name}"`}. ` +
+        `LoaderScope: ${verb}() was called on a ${this._destroyed ? 'destroyed' : 'closed'} scope${this.name === undefined ? '' : ` "${this.name}"`}. ` +
           'Assets acquired through it could never be released. Acquire them through a live scope, or through the loader itself.',
       );
     }
+  }
+
+  /** Stop a cancelled factory acquiring more dependencies while its candidate cleanup still needs the existing ones. @internal */
+  public _closeAcquisitions(): void {
+    this._acquisitionsClosed = true;
   }
 
   /**

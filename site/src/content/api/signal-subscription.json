@@ -1,0 +1,79 @@
+{
+  "title": "SignalSubscription",
+  "description": "Callable cleanup for a signal listener, also owned by native resource scopes.",
+  "symbol": "SignalSubscription",
+  "kind": "interface",
+  "subsystem": "core",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 1,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Callable cleanup for a signal listener, also owned by native resource scopes."
+      ],
+      "importLine": "import { SignalSubscription } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "destroy",
+          "signature": "destroy(): void",
+          "signatureTokens": [
+            {
+              "text": "destroy",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/core/Signal.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/core/Signal.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/core/Signal.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/core/Signal.ts"
+}

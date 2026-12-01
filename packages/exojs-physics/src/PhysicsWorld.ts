@@ -13,6 +13,7 @@ import type { SweepHit } from './collision/sweep';
 import { canSweep, sweepProxies } from './collision/sweep';
 import { bodyPairKey, type ContactRecord } from './ContactGraph';
 import type { ContactModifier } from './ContactModifier';
+import { destroyWorldBodies } from './destroyWorldBodies';
 import { dispatchContactEvents } from './dispatchContactEvents';
 import type { CollisionEvent, SensorEvent } from './events';
 import { type Joint, softConstraint } from './joints/Joint';
@@ -1280,24 +1281,22 @@ export class PhysicsWorld implements BodyOwner {
     // rather than `this._colliders`, so colliders whose deferred registration
     // never ran are covered too. `_backend.destroy()` below releases their
     // broad-phase proxies.
-    for (const body of this._bodies) {
-      for (const collider of body.colliders) {
-        collider._markDestroyed();
-      }
-
-      body._markDestroyed();
-    }
-
-    this._bodies.length = 0;
-    this._colliders.length = 0;
-    this._detectionColliders.length = 0;
+    destroyWorldBodies(this._bodies, this._colliders, this._detectionColliders);
+    this._leafScratch.length = 0;
     this._joints.length = 0;
+    this._activeJoints.length = 0;
+    this._steppedBodies.length = 0;
+    this._ccdCandidates.length = 0;
+    this._islandParent.length = 0;
+    this._islandMinSleep.length = 0;
     this._uncollidableJointPairs.clear();
     this._commands.length = 0;
     this._stepControllers.length = 0;
+    this._pendingColliderRemovals.clear();
     this._pendingBodyRemovals.clear();
     this._pendingJoints.clear();
     this._bindings.clear();
+    this._query.clear();
     this._backend.destroy();
     this.onCollisionStart.destroy();
     this.onCollisionEnd.destroy();

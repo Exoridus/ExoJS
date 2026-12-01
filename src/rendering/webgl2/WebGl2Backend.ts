@@ -2712,9 +2712,9 @@ export class WebGl2Backend implements RenderBackend {
    * every recorded batch's textures must still have their record-time size
    * and flipY orientation. The per-instance UV words baked into the group
    * instance buffer are normalized against the record-time texture size
-   * (with the flipY swap applied at pack time), and a texture resize bumps
-   * only the texture VERSION - never a node revision - so the fragment stays
-   * clean and replaying would sample a stale region. A failed check also
+   * (with the flipY swap applied at pack time). Source updates invalidate
+   * consumers, but orientation changes can leave a fragment clean and would
+   * replay stale UVs without this check. A failed check also
    * DROPS the recording (`set.invalidate()`, the sanctioned drop-&-re-record
    * mode), so the group entry-replays live and re-records on this same
    * frame. Same-size content updates pass: textures are re-bound and
@@ -3315,7 +3315,7 @@ export class WebGl2Backend implements RenderBackend {
 
     if (texture instanceof Texture) {
       this._subscribeToRelease(texture, this._textureReleaseHandlers, () => {
-        this._evictTexture(texture, false);
+        this._evictTexture(texture);
       });
     }
 
@@ -3488,18 +3488,14 @@ export class WebGl2Backend implements RenderBackend {
   }
 
   /**
-   * Free a texture's GPU-side state. `unsubscribeDestroy` is `false` only
-   * when called from a {@link Texture.releaseGpu} listener: the handle isn't
-   * actually destroyed there, so the destroy subscription must survive for a
-   * real, later `destroy()`. The release subscription is always dropped -
-   * `_getTextureState` re-subscribes it fresh if the handle is bound again.
+   * Free GPU state and both subscriptions so an unloaded handle cannot retain
+   * this backend or be retained by it. A later bind re-subscribes both through
+   * `_getTextureState` before the handle owns GPU state again.
    */
-  private _evictTexture(texture: Texture | RenderTexture, unsubscribeDestroy = true): void {
+  private _evictTexture(texture: Texture | RenderTexture): void {
     const state = this._textureStates.get(texture);
 
-    if (unsubscribeDestroy) {
-      this._unsubscribeFromDestroy(texture, this._textureDestroyHandlers);
-    }
+    this._unsubscribeFromDestroy(texture, this._textureDestroyHandlers);
 
     if (texture instanceof Texture) {
       this._unsubscribeFromRelease(texture, this._textureReleaseHandlers);

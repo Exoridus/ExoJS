@@ -1,0 +1,130 @@
+{
+  "title": "AssetReload",
+  "description": "Optional factory contract for transactional replacement of stable resources. A failed preparation must leave all live resources untouched; the loader disposes the rejected candidate. A returned transaction owns candidate cleanup.",
+  "symbol": "AssetReload",
+  "kind": "interface",
+  "subsystem": "assets",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 1,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Optional factory contract for transactional replacement of stable resources. A failed preparation must leave all live resources untouched; the loader disposes the rejected candidate. A returned transaction owns candidate cleanup."
+      ],
+      "importLine": "import { AssetReload } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "prepare",
+          "signature": "prepare(resources: readonly Resource[], candidate: Resource): AssetReloadTransaction",
+          "signatureTokens": [
+            {
+              "text": "prepare",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "resources",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Resource",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "candidate",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Resource",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetReloadTransaction",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "resources",
+              "type": "readonly Resource[]",
+              "optional": false
+            },
+            {
+              "name": "candidate",
+              "type": "Resource",
+              "optional": false
+            }
+          ],
+          "returnType": "AssetReloadTransaction",
+          "description": "Validate all shared resources and capture the data needed for rollback before making any change."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/assets/AssetReload.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/AssetReload.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/assets/AssetReload.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/AssetReload.ts"
+}

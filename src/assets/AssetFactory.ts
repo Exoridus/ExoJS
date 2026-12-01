@@ -1,5 +1,6 @@
 import type { CompressedTextureFormat } from '#rendering/texture/CompressedTextureFormat';
 
+import type { AssetReload } from './AssetReload';
 import type { AssetLocator, ResourceKey, SourceKey } from './canonicalKey';
 import type { LoaderScope } from './LoaderScope';
 
@@ -76,6 +77,13 @@ export interface AssetFactoryContext<Options = undefined> {
  * @advanced
  */
 export interface AssetFactory<Source, Resource, Options = undefined> {
+  /**
+   * Opt in to explicit reload. 'value' replaces dependency-free, nondisposable
+   * snapshots and updates their AssetRefs; raw values remain snapshots.
+   * An adapter updates stable resource objects transactionally. Omit for
+   * resources whose live replacement requires consumer reconstruction.
+   */
+  readonly reload?: 'value' | AssetReload<Resource>;
   /** Builds the runtime resource. Failures here are construction failures, not source failures. */
   create(source: Source, context: AssetFactoryContext<Options>): Promise<Resource>;
   /**

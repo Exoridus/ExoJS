@@ -6,10 +6,10 @@
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 11,
+  "memberCount": 13,
   "counts": {
     "constructors": 0,
-    "methods": 9,
+    "methods": 11,
     "properties": 2,
     "events": 0
   },
@@ -86,7 +86,74 @@
             }
           ],
           "returnType": "SequenceGenerator<mapped>",
-          "description": "Run branches side by side and return all their results, in order, once every one has completed. The step continues at the point on the clock where the last branch ended. When a branch fails or is cancelled, the branches this call started are cancelled and the failure, or a SequenceCancelledError, is thrown here. Handles passed in keep running."
+          "description": "Run branches side by side and return all their results, in order, once every one has completed. The step continues at the point on the clock where the last branch ended. Completions use the same next-tick delivery as SequenceContext.waitFor. When a branch fails or is cancelled, the sequence branches this call started are cancelled and the failure, or a SequenceCancelledError, is thrown here. This join does not cancel supplied handles or completions. Their original ownership remains: a handle created with SequenceContext.start is still cancelled when its owning step ends."
+        },
+        {
+          "name": "all",
+          "signature": "all(branches: B & mapped): SequenceGenerator<mapped>",
+          "signatureTokens": [
+            {
+              "text": "all",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "branches",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "B",
+              "kind": "type"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "mapped",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SequenceGenerator",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "mapped",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "branches",
+              "type": "B & mapped",
+              "optional": false
+            }
+          ],
+          "returnType": "SequenceGenerator<mapped>",
+          "description": "Also join existing native completions. Functions and constructors must be callable sequences."
         },
         {
           "name": "nextFrame",
@@ -210,7 +277,98 @@
             }
           ],
           "returnType": "SequenceGenerator<SequenceBranchResult<B[number]>>",
-          "description": "Run branches side by side until the first one ends, and return its result or throw its failure. Branches ending in the same tick are ordered by their point on the clock. The losers this call started are cancelled; handles passed in were started elsewhere and keep running."
+          "description": "Run branches side by side until the first one ends, and return its result or throw its failure. Branches ending in the same tick are ordered by their point on the clock. Completions use the same next-tick delivery as SequenceContext.waitFor. The losing sequence branches this call started are cancelled. This join does not cancel supplied handles or completions. Their original ownership remains: a handle created with SequenceContext.start is still cancelled when its owning step ends."
+        },
+        {
+          "name": "race",
+          "signature": "race(branches: B & mapped): SequenceGenerator<SequenceBranchResult<B[number]>>",
+          "signatureTokens": [
+            {
+              "text": "race",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "branches",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "B",
+              "kind": "type"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "mapped",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SequenceGenerator",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SequenceBranchResult",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "B",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "branches",
+              "type": "B & mapped",
+              "optional": false
+            }
+          ],
+          "returnType": "SequenceGenerator<SequenceBranchResult<B[number]>>",
+          "description": "Also race existing native completions. Functions and constructors must be callable sequences."
         },
         {
           "name": "start",

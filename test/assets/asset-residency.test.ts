@@ -21,6 +21,9 @@ class TypeA {}
 
 const fakeLoader = { variants: new AssetVariantSet() } as Loader;
 
+const createScope = (residency: AssetResidency, kind: 'scope' | 'dependency', name?: string): LoaderScope =>
+  new LoaderScope({ ...fakeLoader, _releaseScope: (scope: LoaderScope) => residency._releaseScope(scope) } as Loader, kind, name);
+
 /**
  * Installs `TypeA` as an acquiring text type, which is what makes a bare
  * constructor loadable for these AssetResidency-level tests. `leaf` supplies the
@@ -106,7 +109,7 @@ const createResidency = (overrides: { cache?: AssetCache; concurrency?: number }
     overrides.concurrency ?? 6,
     {
       canonicalize: canonical,
-      createDependencyScope: asset => new LoaderScope(fakeLoader, 'dependency', asset.source),
+      createDependencyScope: asset => createScope(residency, 'dependency', asset.source),
     },
   );
 
@@ -136,7 +139,7 @@ describe('AssetResidency', () => {
       },
     });
 
-    const scope = new LoaderScope(fakeLoader, 'scope', 'scope');
+    const scope = createScope(residency, 'scope', 'scope');
     const asset = canonical(TypeA, 'a.json');
     const ref = residency._getRef(asset);
 
@@ -171,7 +174,7 @@ describe('AssetResidency', () => {
     ]);
     const options = { quality: 'first' };
     const asset = { ...canonical(TypeA, 'options.txt'), options };
-    const scope = new LoaderScope(fakeLoader, 'scope');
+    const scope = createScope(residency, 'scope');
     residency._claim(asset, scope);
     const loading = residency._loadSingle(asset, options);
 
@@ -206,7 +209,7 @@ describe('AssetResidency', () => {
     ]);
     const options = { colorSpace: 'srgb' };
     const asset = { ...canonical(TypeA, 'texture.png'), options };
-    const scope = new LoaderScope(fakeLoader, 'scope');
+    const scope = createScope(residency, 'scope');
     residency._claim(asset, scope);
     await residency._loadSingle(asset, options);
     residency._release(asset.key, scope);
@@ -222,7 +225,7 @@ describe('AssetResidency', () => {
       const adapter = createFakeSeamlessAdapter();
       installTypeA(typeRegistry, { leaf: adapter });
 
-      const scope = new LoaderScope(fakeLoader, 'scope', 'scope');
+      const scope = createScope(residency, 'scope', 'scope');
       const handle = residency._getSeamless(canonical(TypeA, 'a.png'), adapter);
       residency._claim(canonical(TypeA, 'a.png'), scope);
 
@@ -242,7 +245,7 @@ describe('AssetResidency', () => {
       const disposedPayloads: unknown[] = [];
       installTypeA(typeRegistry, { leaf: adapter, dispose: resource => disposedPayloads.push((resource as { payload: unknown }).payload) });
 
-      const scope = new LoaderScope(fakeLoader, 'scope', 'scope');
+      const scope = createScope(residency, 'scope', 'scope');
       const handle = residency._getSeamless(canonical(TypeA, 'a.png'), adapter) as { payload?: string };
 
       handle.payload = 'original';
@@ -274,7 +277,7 @@ describe('AssetResidency', () => {
       const adapter = createFakeSeamlessAdapter();
       installTypeA(typeRegistry, { leaf: adapter });
 
-      const scope = new LoaderScope(fakeLoader, 'scope', 'scope');
+      const scope = createScope(residency, 'scope', 'scope');
       const key = canonical(TypeA, 'a.png').key;
       const handle = residency._getSeamless(canonical(TypeA, 'a.png'), adapter);
       residency._claim(canonical(TypeA, 'a.png'), scope);
@@ -305,7 +308,7 @@ describe('AssetResidency', () => {
       const dispose = vi.fn();
       installTypeA(typeRegistry, { dispose });
 
-      const scope = new LoaderScope(fakeLoader, 'scope', 'scope');
+      const scope = createScope(residency, 'scope', 'scope');
       const key = canonical(TypeA, 'a.json').key;
       const ref = residency._getRef(canonical(TypeA, 'a.json'));
       residency._claim(canonical(TypeA, 'a.json'), scope);
@@ -332,7 +335,7 @@ describe('AssetResidency', () => {
       const { residency, typeRegistry, canonical } = createResidency();
       installTypeA(typeRegistry);
 
-      const scope = new LoaderScope(fakeLoader, 'scope', 'scope');
+      const scope = createScope(residency, 'scope', 'scope');
       const key = canonical(TypeA, 'a.json').key;
       residency._claim(canonical(TypeA, 'a.json'), scope);
       residency._storeResource(canonical(TypeA, 'a.json'), { hp: 3 });
@@ -345,7 +348,7 @@ describe('AssetResidency', () => {
       const { residency, typeRegistry, canonical } = createResidency({ cache: createFakeCache(() => 'decoded').cache });
       installTypeA(typeRegistry);
 
-      const scope = new LoaderScope(fakeLoader, 'scope', 'scope');
+      const scope = createScope(residency, 'scope', 'scope');
       const key = canonical(TypeA, 'a.json').key;
       const ref = residency._getRef(canonical(TypeA, 'a.json'));
       residency._claim(canonical(TypeA, 'a.json'), scope);
@@ -371,7 +374,7 @@ describe('AssetResidency', () => {
       const adapter = createFakeSeamlessAdapter();
       installTypeA(typeRegistry, { leaf: adapter });
 
-      const scope = new LoaderScope(fakeLoader, 'scope', 'scope');
+      const scope = createScope(residency, 'scope', 'scope');
       const keyA = canonical(TypeA, 'a.png').key;
       const keyB = canonical(TypeA, 'b.png').key;
 
@@ -414,7 +417,7 @@ describe('AssetResidency', () => {
       const adapter = createFakeSeamlessAdapter();
       installTypeA(typeRegistry, { leaf: adapter });
 
-      const scope = new LoaderScope(fakeLoader, 'scope', 'scope');
+      const scope = createScope(residency, 'scope', 'scope');
       const key = canonical(TypeA, 'a.png').key;
       residency._getSeamless(canonical(TypeA, 'a.png'), adapter);
       residency._claim(canonical(TypeA, 'a.png'), scope);
@@ -565,7 +568,7 @@ describe('AssetResidency', () => {
       const { residency, typeRegistry, onProgress, canonical } = createResidency({ concurrency: 0 });
       installTypeA(typeRegistry);
 
-      const scope = new LoaderScope(fakeLoader, 'scope', 'scope');
+      const scope = createScope(residency, 'scope', 'scope');
       const asset = canonical(TypeA, 'bg.png');
 
       residency._claim(asset, scope);
@@ -602,7 +605,7 @@ describe('AssetResidency', () => {
     test('_unloadOne removes a stored resource and forgets its claim bookkeeping', () => {
       const { residency, typeRegistry, canonical } = createResidency();
       residency._storeResource(canonical(TypeA, 'a.png'), 'value');
-      residency._claim(canonical(TypeA, 'a.png'), new LoaderScope(fakeLoader, 'scope'));
+      residency._claim(canonical(TypeA, 'a.png'), createScope(residency, 'scope'));
 
       residency._unloadOne(canonical(TypeA, 'a.png'));
 
@@ -708,21 +711,72 @@ describe('AssetResidency', () => {
     expect(residency._inspect()).toEqual([]);
   });
 
-  test('destroy preserves ready seamless handles', async () => {
+  test('destroy retires ready seamless handles and fails their new readiness cycle', async () => {
     const { residency, typeRegistry, canonical } = createResidency();
     const adapter = createFakeSeamlessAdapter();
     installTypeA(typeRegistry, { leaf: adapter });
     const asset = canonical(TypeA, 'ready.png');
     const handle = residency._getSeamless(asset, adapter);
-    residency._claim(asset, new LoaderScope(fakeLoader, 'scope'));
+    residency._claim(asset, createScope(residency, 'scope'));
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(adapter.stateOf(handle)).toBe('ready');
     residency.destroy();
-    expect(adapter.stateOf(handle)).toBe('ready');
-    expect(adapter.fail).not.toHaveBeenCalled();
+    expect(adapter.stateOf(handle)).toBe('failed');
+    expect(adapter.evict).toHaveBeenCalledWith(handle);
+    expect(adapter.fail).toHaveBeenCalledWith(handle, expect.objectContaining({ name: 'AbortError' }));
   });
 
-  test.each([false, true])('destroy preserves an already settled ref (failed=%s)', async failed => {
+  test.each(['begin', 'evict', 'fail'] as const)('destroy finishes sibling retirement after adapter %s throws', async operation => {
+    const { residency, typeRegistry, canonical } = createResidency();
+    const adapter = createFakeSeamlessAdapter();
+    const dispose = vi.fn();
+    installTypeA(typeRegistry, { leaf: adapter, dispose });
+    const asset = canonical(TypeA, 'ready.png');
+    const first = residency._getSeamless(asset, adapter);
+    const second = adapter.createPlaceholder() as object;
+    const entry = (residency as unknown as { _deferred: Map<string, { handles: WeakHandleSet }> })._deferred.get(asset.key)!;
+    residency._addDeferredHandle(asset.key, entry, second);
+    residency._claim(asset, createScope(residency, 'scope'));
+    await residency._loadSingle(asset);
+    const failure = new Error(`adapter ${operation} failed`);
+    vi.mocked(adapter[operation]).mockImplementationOnce(() => {
+      throw failure;
+    });
+
+    expect(() => residency.destroy()).toThrow(failure);
+    expect(dispose).toHaveBeenCalledExactlyOnceWith(first);
+    expect(adapter.evict).toHaveBeenCalledWith(second);
+    expect(adapter.fail).toHaveBeenCalledWith(second, expect.objectContaining({ name: 'AbortError' }));
+    expect(adapter.stateOf(second)).toBe('failed');
+    expect(residency._inspect()).toEqual([]);
+  });
+
+  test('destroy disposes later resources in a scope when a pending handle adapter throws', async () => {
+    const cache = createFakeCache(context => (context.sourceKey.includes('pending.png') ? new Promise(() => {}) : 'ready')).cache;
+    const { residency, typeRegistry, canonical } = createResidency({ cache });
+    const adapter = createFakeSeamlessAdapter();
+    const dispose = vi.fn();
+    installTypeA(typeRegistry, { leaf: adapter, dispose });
+    const scope = createScope(residency, 'scope');
+    const pending = canonical(TypeA, 'pending.png');
+    const ready = canonical(TypeA, 'ready.png');
+    residency._getSeamless(pending, adapter);
+    residency._claim(pending, scope);
+    const handle = residency._getSeamless(ready, adapter);
+    residency._claim(ready, scope);
+    await residency._loadSingle(ready);
+    expect(adapter.stateOf(handle)).toBe('ready');
+    const failure = new Error('pending adapter failed');
+    vi.mocked(adapter.fail).mockImplementationOnce(() => {
+      throw failure;
+    });
+
+    expect(() => residency.destroy()).toThrow(failure);
+    expect(dispose).toHaveBeenCalledExactlyOnceWith(handle);
+    expect(residency._inspect()).toEqual([]);
+  });
+
+  test.each([false, true])('destroy preserves settled promises and retires resident ref values (failed=%s)', async failed => {
     const cache = createFakeCache().cache;
     const { residency, typeRegistry, canonical } = createResidency({ cache });
     installTypeA(typeRegistry);
@@ -733,22 +787,28 @@ describe('AssetResidency', () => {
     }
 
     const ref = residency._getRef(canonical(TypeA, 'settled.txt'));
-    await ref.loaded.catch(() => undefined);
-    const state = ref.state;
-    const error = ref.error;
+    const readiness = ref.loaded;
+    await readiness.catch(() => undefined);
+    const settledError = ref.error;
     residency.destroy();
-    expect(ref.state).toBe(state);
-    expect(ref.error).toBe(error);
+    expect(ref.state).toBe('failed');
+    expect(() => ref.value).toThrow();
 
-    if (!failed) {
-      expect(ref.value).toBe('resolved');
+    if (failed) {
+      expect(ref.error).toBe(settledError);
+      expect(ref.loaded).toBe(readiness);
+      await expect(readiness).rejects.toBe(settledError);
+    } else {
+      expect(ref.loaded).not.toBe(readiness);
+      await expect(ref.loaded).rejects.toMatchObject({ name: 'AbortError' });
+      await expect(readiness).resolves.toBe('resolved');
     }
   });
 
   test('destroy() clears resident resources, in-flight tracking, claims, and the background queue', async () => {
     const { residency, typeRegistry, canonical } = createResidency({ concurrency: 0 });
     residency._storeResource(canonical(TypeA, 'a.png'), 'value');
-    residency._claim(canonical(TypeA, 'a.png'), new LoaderScope(fakeLoader, 'scope'));
+    residency._claim(canonical(TypeA, 'a.png'), createScope(residency, 'scope'));
     residency._enqueueBackgroundFetch(canonical(TypeA, 'queued.png'), undefined);
 
     residency.destroy();

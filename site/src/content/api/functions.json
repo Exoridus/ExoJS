@@ -6,10 +6,10 @@
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 94,
+  "memberCount": 95,
   "counts": {
     "constructors": 0,
-    "methods": 56,
+    "methods": 57,
     "properties": 38,
     "events": 0
   },
@@ -663,6 +663,118 @@
           ],
           "returnType": "number",
           "description": "Clamp value to the closed interval [min, max]."
+        },
+        {
+          "name": "combineObservables",
+          "signature": "combineObservables(sources: Sources, project: (values: ObservableValues<Sources>) => Result): ReadonlyObservable<Result>",
+          "signatureTokens": [
+            {
+              "text": "combineObservables",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "sources",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Sources",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "project",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "values",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ObservableValues",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Sources",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Result",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ReadonlyObservable",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Result",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "sources",
+              "type": "Sources",
+              "optional": false
+            },
+            {
+              "name": "project",
+              "type": "(values: ObservableValues<Sources>) => Result",
+              "optional": false
+            }
+          ],
+          "returnType": "ReadonlyObservable<Result>",
+          "description": "Derive a read-only value from several observable sources. ts const fraction = combineObservables([health, maximum], (hp, max) => max > 0 ? hp / max : 0);  project receives current values in source order and must depend only on those arguments. The source list is copied during construction; repeated sources keep their argument positions but are subscribed to only once. The result follows ReadonlyObservable.map's lazy caching, equality, batching and notification rules. It observes its sources only while it has subscribers and never destroys them. An empty list produces a lazy constant."
         },
         {
           "name": "compressedBlockLayout",

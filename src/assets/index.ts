@@ -42,6 +42,7 @@ export type { AssetNetworkErrorOptions } from './AssetNetworkError';
 export { AssetNetworkError } from './AssetNetworkError';
 export { AssetRef } from './AssetRef';
 export type { AssetReference } from './AssetReference';
+export type { AssetReload, AssetReloadOptions, AssetReloadTransaction } from './AssetReload';
 export type { AssetInspection, AssetOwnerInspection, AssetSizeStats, AssetStats, AssetTypeStats } from './AssetResidency';
 export type { AnyAssets, InferAssetsEntries } from './Assets';
 export { Assets } from './Assets';

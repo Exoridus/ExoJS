@@ -3,7 +3,7 @@ import { Signal } from '#core/Signal';
 import type { Seconds } from '#core/units';
 
 import { AudioBus } from './AudioBus';
-import { getAudioContext, isAudioContextReady, onAudioContextReady } from './audioContext';
+import { getAudioContext, isAudioContextReady, onAudioContextReady, onUserInteraction } from './audioContext';
 import type { AudioGenerator } from './AudioGenerator';
 import type { AudioInput } from './AudioInput';
 import { AudioListener } from './AudioListener';
@@ -522,6 +522,13 @@ export class AudioSystem {
   public _applyVisibility(visible: boolean): void {
     if (this._muteOnHidden) {
       this.master.muted = !visible;
+    }
+  }
+
+  /** @internal - called by Application before its input system consumes a key. */
+  public _handleUserGesture(): void {
+    if (!this._destroyed && typeof AudioContext !== 'undefined' && !isAudioContextReady()) {
+      onUserInteraction();
     }
   }
 

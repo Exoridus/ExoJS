@@ -2,7 +2,7 @@ import { Drawable } from '#rendering/Drawable';
 import type { Geometry } from '#rendering/geometry/Geometry';
 import type { GeometryAttribute } from '#rendering/geometry/GeometryAttribute';
 import type { AnyMeshMaterial } from '#rendering/material/MeshMaterial';
-import { invalidateOnTextureLoad } from '#rendering/texture/deferredTexture';
+import { observeTextureChanges } from '#rendering/texture/deferredTexture';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { Texture } from '#rendering/texture/Texture';
 
@@ -137,6 +137,7 @@ export class Mesh extends Drawable {
   }
 
   private _texture: Texture | RenderTexture | null;
+  private _stopTextureChanges: (() => void) | undefined;
 
   public constructor(options: MeshOptions) {
     super();
@@ -215,7 +216,7 @@ export class Mesh extends Drawable {
     this._texture = texture;
 
     if (texture !== null) {
-      invalidateOnTextureLoad(this, texture as Texture);
+      this._stopTextureChanges = observeTextureChanges(this, texture as Texture);
     }
 
     this.recomputeLocalBounds();
@@ -236,15 +237,23 @@ export class Mesh extends Drawable {
   }
 
   public set texture(texture: Texture | RenderTexture | null) {
-    const changed = this._texture !== texture;
-
-    this._texture = texture;
-
-    if (changed && texture !== null) {
-      invalidateOnTextureLoad(this, texture as Texture);
+    if (this._texture !== texture) {
+      this._stopTextureChanges?.();
+      this._texture = texture;
+      this._stopTextureChanges = texture === null ? undefined : observeTextureChanges(this, texture as Texture);
     }
 
     this.invalidateCache();
+  }
+
+  public override destroy(): void {
+    if (this.destroyed) {
+      return;
+    }
+
+    this._stopTextureChanges?.();
+    this._stopTextureChanges = undefined;
+    super.destroy();
   }
 
   /**
