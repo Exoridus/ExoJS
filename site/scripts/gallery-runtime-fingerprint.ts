@@ -41,11 +41,15 @@ const filesUnder = (directory: string, generatedExamples = false): string[] => {
 export const getGalleryRuntimeFingerprint = (repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')): string => {
   const hash = createHash('sha256');
   const roots = [join(repoRoot, 'src'), ...RUNTIME_PACKAGES.map(name => join(repoRoot, 'packages', name, 'src'))];
-  const files = [...roots.flatMap(root => filesUnder(root)), ...filesUnder(join(repoRoot, 'examples'), true)].sort();
+  const toKey = (file: string): string => relative(repoRoot, file).replaceAll('\\', '/');
+  // Order by repository path, not native path: a Windows separator sorts after digits and capitals, which would hash a different order than CI.
+  const files = [...roots.flatMap(root => filesUnder(root)), ...filesUnder(join(repoRoot, 'examples'), true)]
+    .map(file => [toKey(file), file] as const)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   hash.update('exojs-gallery-runtime-v1\0');
 
-  for (const file of files) {
-    hash.update(relative(repoRoot, file).replaceAll('\\', '/'));
+  for (const [key, file] of files) {
+    hash.update(key);
     hash.update('\0');
     hash.update(readFileSync(file));
     hash.update('\0');
