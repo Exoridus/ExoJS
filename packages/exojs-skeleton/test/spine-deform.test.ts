@@ -159,6 +159,20 @@ describe('Spine deform timelines', () => {
     expect(skin.own!.shapes).toBeUndefined();
   });
 
+  test('an opted-out linked mesh converts its own deform against the parent geometry', () => {
+    const { definition, warnings } = convertSpineSkeleton(
+      rig(
+        { attachments: { default: { flag: { own: { deform: keys } } } } },
+        { own: { type: 'linkedmesh', parent: 'flag', path: 'flag', timelines: false } },
+      ),
+    );
+    const skin = definition.skins!.default!.flag! as Record<string, { shapes?: Record<string, number[]> }>;
+
+    expect(warnings.filter(warning => warning.includes('deform'))).toEqual([]);
+    expect(skin.own!.shapes).toEqual({ 'wave#own#1': [0, 0, 5, -5, 0, 0], 'wave#own#2': [1, -1, 1, -1, 1, -1] });
+    expect(skin.flag!.shapes).toBeUndefined();
+  });
+
   test('weighted offsets become setup-space offsets per vertex', () => {
     const weightedRig = (deform: number[]): unknown => ({
       skeleton: { spine: '4.2.40' },

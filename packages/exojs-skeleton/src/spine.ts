@@ -922,7 +922,9 @@ const convertDeform = (
   context: DeformContext,
 ): Array<[string, AnimationKey[]]> => {
   const slotSources = sources.get(skin)?.[slot];
-  const source = isObject(slotSources) ? slotSources[attachment] : undefined;
+  const own = isObject(slotSources) ? slotSources[attachment] : undefined;
+  // A linked mesh that keeps its own timelines stores no vertices; its offsets index the parent's.
+  const source = isObject(own) && own.type === 'linkedmesh' ? meshSourceOf(sources, slot, own) : own;
   const target = skins[skin]?.[slot]?.[attachment] as MutableMesh | undefined;
 
   if (!isObject(source) || target?.type !== 'mesh' || keys.length === 0) {
@@ -985,6 +987,13 @@ const shapeWeightKeys = (keys: readonly Json[], k: number): AnimationKey[] => {
   }
 
   return weights;
+};
+
+/** The mesh source a linked mesh takes its geometry from. */
+const meshSourceOf = (sources: ReadonlyMap<string, Json>, slot: string, linked: Record<string, Json>): Json => {
+  const slots = sources.get(str(linked.skin) ?? 'default')?.[slot];
+
+  return isObject(slots) ? slots[str(linked.parent) ?? ''] : undefined;
 };
 
 /** Native meshes converted from linked meshes of `slot/attachment` in `skin` that share its deform timelines. */
