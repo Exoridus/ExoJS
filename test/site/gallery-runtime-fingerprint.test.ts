@@ -56,6 +56,16 @@ describe('gallery runtime fingerprint', () => {
     expect(before).toMatch(/^[a-f\d]{64}$/);
   });
 
+  it('hashes files in repository path order on every platform', () => {
+    const root = fixture();
+
+    // A native Windows separator sorts after capitals, so "a\\x.ts" would follow "aB.ts".
+    mkdirSync(join(root, 'src/a'));
+    writeFileSync(join(root, 'src/a/x.ts'), 'export const x = 1;');
+    writeFileSync(join(root, 'src/aB.ts'), 'export const b = 1;');
+    expect(getGalleryRuntimeFingerprint(root)).toBe('06091ab042cc5f70ed0af05b3fe0cff73b1505d3846f4473b8a2264e55e7d1f1');
+  });
+
   it.each([
     'src/index.ts',
     'examples/example.ts',
