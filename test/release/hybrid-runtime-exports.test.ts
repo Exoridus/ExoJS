@@ -185,6 +185,44 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
     expect(check.ok).toBe(true);
   });
 
+  it('closes a button activation signal with its native owner', () => {
+    const check = runNodeCheck(
+      consumer.dir,
+      'button lifetime',
+      'button-lifetime.mjs',
+      `import { Button, Container } from '@codexo/exojs';
+const owner = new Container();
+const button = new Button();
+const clicks = button.onClick;
+let count = 0;
+owner.addChild(button);
+clicks.add(() => count++);
+clicks.dispatch(button);
+if (count !== 1) throw new Error('Live button activation failed.');
+owner.removeChild(button);
+owner.destroy();
+if (button.destroyed || clicks.count !== 1) throw new Error('Detachment destroyed a reusable button.');
+const nextOwner = new Container();
+nextOwner.addChild(button);
+nextOwner.destroy();
+if (!button.destroyed || clicks.count !== 0) throw new Error('Parent destruction retained activation listeners.');
+clicks.dispatch(button);
+clicks.add(() => count++);
+if (count !== 1 || clicks.count !== 0) throw new Error('Destroyed activation channel remained live.');
+button.destroy();
+const selfDestructing = new Button();
+selfDestructing.onClick.add(() => selfDestructing.destroy());
+selfDestructing.onClick.add(() => { throw new Error('Activation continued after destruction.'); });
+selfDestructing.onClick.dispatch(selfDestructing);
+console.log('BUTTON_LIFETIME_OK');
+`,
+      'BUTTON_LIFETIME_OK',
+    );
+
+    expect(check.detail ?? 'ok').toBe('ok');
+    expect(check.ok).toBe(true);
+  });
+
   it('does not reference a retired runtime package anywhere in the shipped tree', () => {
     const files = listFiles(join(consumer.coreDir, 'dist', 'esm')).filter(path => /\.(?:js|d\.ts)$/.test(path));
     const offending = files.flatMap(file =>

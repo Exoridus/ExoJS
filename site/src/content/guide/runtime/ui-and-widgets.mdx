@@ -24,7 +24,7 @@ This complete scene renders only UI, so it does not need a world `draw` hook:
 
 <SourceSnippet source="examples/guides/ui/basic-hud.ts" region="basic-hud" language="ts" title="Screen-fixed labels, a health bar, and a button" />
 
-The UI layer owns the widgets and releases them with the scene. The button's signal belongs to that button. A subscription to an external application event or DOM object is a different lifetime and must be released explicitly.
+The UI layer owns the widgets and releases them with the scene. Destroying a button releases its `onClick` listeners, including any remaining listeners in an activation already being delivered. Removing it from a parent preserves the button and its listeners for reuse. A subscription to an external application event or DOM object is a different lifetime and must be released explicitly.
 
 Do not render `scene.ui` again from `draw`; that would duplicate the automatic overlay. Add world content to `root` and render that root normally when the scene also has gameplay.
 
