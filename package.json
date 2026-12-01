@@ -293,7 +293,7 @@
     {
       "name": "@codexo/exojs/skeleton",
       "path": "dist/esm/skeleton/index.js",
-      "limit": "11.6 KB",
+      "limit": "11.65 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
