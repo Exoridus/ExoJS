@@ -93,7 +93,12 @@ describe('required options', () => {
     const queue = (loader.load as (path: string) => PromiseLike<unknown>)('fonts/Inter.woff2');
     void Promise.resolve(queue).catch(() => {});
 
-    expect(canonicalize).toHaveBeenCalledWith(expect.anything(), 'fonts/Inter.woff2', { family: 'Inter' });
+    expect(canonicalize).toHaveBeenCalledWith(expect.anything(), 'fonts/Inter.woff2', { family: 'Inter' }, undefined);
+    expect(canonicalize.mock.results[0]?.value).toMatchObject({
+      locator: 'url:/fonts/Inter.woff2',
+      basePath: '/',
+      options: { family: 'Inter' },
+    });
   });
 });
 

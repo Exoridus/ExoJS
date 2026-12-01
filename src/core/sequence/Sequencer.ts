@@ -33,7 +33,7 @@ class OperationWait {
 class JoinWait {
   public constructor(
     public readonly mode: JoinMode,
-    public readonly branches: readonly SequenceBranch[],
+    public readonly branches: ReadonlyArray<SequenceBranch | Completion<unknown>>,
     public readonly owner: Cancelable | null = null,
   ) {}
 }
@@ -234,13 +234,15 @@ class StepContext implements SequenceContext {
     return yield new OperationWait(operation) as unknown as SequenceYield;
   }
 
-  public *all<const B extends readonly SequenceBranch[]>(
+  public *all<const B extends ReadonlyArray<SequenceBranch | Completion<unknown>>>(
     branches: B,
   ): SequenceGenerator<{ -readonly [K in keyof B]: SequenceBranchResult<B[K]> }> {
     return (yield new JoinWait('all', branches) as unknown as SequenceYield) as { -readonly [K in keyof B]: SequenceBranchResult<B[K]> };
   }
 
-  public *race<const B extends readonly SequenceBranch[]>(branches: B): SequenceGenerator<SequenceBranchResult<B[number]>> {
+  public *race<const B extends ReadonlyArray<SequenceBranch | Completion<unknown>>>(
+    branches: B,
+  ): SequenceGenerator<SequenceBranchResult<B[number]>> {
     invariant(branches.length > 0, 'SequenceContext.race(): a race needs at least one branch.');
 
     return (yield new JoinWait('race', branches) as unknown as SequenceYield) as SequenceBranchResult<B[number]>;
@@ -753,7 +755,8 @@ class Executor {
       if (branch instanceof SequenceHandle) {
         handles.push(branch);
       } else {
-        const child = this.spawn(branch, task);
+        const sequence: Sequence<unknown> = typeof branch === 'function' ? branch : context => context.waitFor(branch);
+        const child = this.spawn(sequence, task);
 
         handles.push(child.handle);
         owned.push(child);

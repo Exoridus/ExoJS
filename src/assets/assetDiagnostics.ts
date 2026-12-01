@@ -42,3 +42,17 @@ export const warnMissingAssetSource = (asset: CanonicalAsset, error: Error): voi
     { source: 'Loader', once: `loader:missing-source:${asset.key}` },
   );
 };
+
+/** Diagnose conflicting shared acquisition options once per canonical key, independently of the acquiring call shape. */
+export const warnIgnoredAssetOptions = (asset: CanonicalAsset, existing: unknown, requested: unknown): void => {
+  if (!__DEV__ || requested === undefined || requested === null || sameOptions(existing, requested)) {
+    return;
+  }
+
+  logger.warn(
+    `Asset "${asset.source}" already has a canonical acquisition, so conflicting options were ignored for the shared payload. ` +
+      `The first acquisition's options win. Pass shared acquisition options on that first call; ` +
+      `a catalog or descriptor leaf may retain its own local settings but does not create an independent acquisition.`,
+    { source: 'Loader', once: `loader:ignored-options:${asset.key}` },
+  );
+};

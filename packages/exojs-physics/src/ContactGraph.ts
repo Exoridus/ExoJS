@@ -111,7 +111,7 @@ export class ContactGraph {
   // Live solver contacts per authored collider pair. Only pairs whose records
   // are engine-owned proxies appear here; everything else emits directly.
   private readonly _authoredPairs = new Map<number, number>();
-  private readonly _modifierContext = new MutableContactModifierContext();
+  private _modifierContext = new MutableContactModifierContext();
   // How much of each removal buffer is already sorted; see sealRemovalEnds.
   private _sealedCollisionEnds = 0;
   private _sealedSensorExits = 0;
@@ -300,6 +300,12 @@ export class ContactGraph {
   public clear(): void {
     this._records.clear();
     this._authoredPairs.clear();
+    this._modifierContext = new MutableContactModifierContext();
+    this.collisionStart.length = 0;
+    this.collisionEnd.length = 0;
+    this.sensorEnter.length = 0;
+    this.sensorExit.length = 0;
+    this.solidContacts.length = 0;
     this.clearRemovalEnds();
   }
 

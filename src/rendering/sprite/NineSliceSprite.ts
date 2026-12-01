@@ -2,7 +2,7 @@ import { jsxConstruct } from '#jsx/jsxConstruct';
 import type { JsxAdapterProps } from '#jsx/types';
 import type { ReadonlyRectangle } from '#math/Rectangle';
 import { Drawable } from '#rendering/Drawable';
-import { invalidateOnTextureLoad } from '#rendering/texture/deferredTexture';
+import { observeTextureChanges } from '#rendering/texture/deferredTexture';
 import type { Texture } from '#rendering/texture/Texture';
 import { TextureRegion } from '#rendering/texture/TextureRegion';
 
@@ -35,6 +35,7 @@ export class NineSliceSprite extends Drawable {
   private _width: number;
   private _height: number;
   private _modes: Readonly<NineSliceModes>;
+  private readonly _stopTextureChanges: () => void;
 
   private _quads: NineSliceQuad[] = [];
   private _geometryDirty = true;
@@ -83,7 +84,7 @@ export class NineSliceSprite extends Drawable {
     // Copy and freeze modes
     this._modes = normalizeModes(options.modes);
 
-    invalidateOnTextureLoad(this, region.texture);
+    this._stopTextureChanges = observeTextureChanges(this, region.texture);
   }
 
   // -----------------------------------------------------------------------
@@ -240,6 +241,15 @@ export class NineSliceSprite extends Drawable {
     }
 
     return this._quads;
+  }
+
+  public override destroy(): void {
+    if (this.destroyed) {
+      return;
+    }
+
+    this._stopTextureChanges();
+    super.destroy();
   }
 
   // -----------------------------------------------------------------------

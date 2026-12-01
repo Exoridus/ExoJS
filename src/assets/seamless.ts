@@ -114,8 +114,10 @@ export const textureSeamlessAdapter: SeamlessAdapter<Texture> = {
 
   fail(handle: Texture, error: Error): void {
     presizes.delete(handle);
-    handle._setFailureSource(Texture.missing.source);
+    // Promise continuations run after this synchronous payload update; source
+    // observers must already see the completed failure when it is published.
     handle._loadState.fail(error);
+    handle._setFailureSource(Texture.missing.source);
   },
 
   evict(handle: Texture): void {

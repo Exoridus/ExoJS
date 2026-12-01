@@ -6,12 +6,12 @@
   "subsystem": "assets",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 37,
+  "memberCount": 40,
   "counts": {
     "constructors": 1,
-    "methods": 25,
+    "methods": 27,
     "properties": 3,
-    "events": 8
+    "events": 9
   },
   "sections": [
     {
@@ -330,7 +330,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Tears down the loader and all resources it owns. Clears all in-memory assets and in-flight tracking, and disconnects all signals. Pending handles and refs reject with an AbortError. Also calls destroy?.() on every installed type's factory. Completes teardown before rethrowing the first cleanup failure, if any. Cache stores are destroyed only when this loader was given the stores themselves, and therefore owns the cache it wrapped them in. An AssetCache passed in belongs to its builder and may be serving other loaders, so it is left alone - destroy it yourself when the application is done with it."
+          "description": "Tears down the loader and all resources it owns. Clears all in-memory assets and in-flight tracking, and disconnects all signals. Managed handles and refs drop disposed payloads and reject fresh readiness with an AbortError; previously fulfilled promises stay fulfilled. Also calls destroy?.() on every installed type's factory. Completes teardown before rethrowing the first cleanup failure, if any. Cache stores are destroyed only when this loader was given the stores themselves, and therefore owns the cache it wrapped them in. An AssetCache passed in belongs to its builder and may be serving other loaders, so it is left alone - destroy it yourself when the application is done with it."
         },
         {
           "name": "get",
@@ -1799,6 +1799,290 @@
           "description": "Registers an extension→type override for bare-path resolution, scoped to **this Loader instance only**: it applies to bare paths passed to this loader's get(...) / load(...), and takes precedence over the type that claimed the suffix by declaring it. It does NOT affect loader-free catalog construction - Assets.from('level.json') has no loader to consult and resolves through the built-in table alone. Name the type with a descriptor ({ type, source }) there instead. type is the type's id, not a constructor. This call installs nothing; the named type must still be installed on the application. Repeating the same pair is idempotent, while changing an existing explicit override to another type throws. Use a descriptor for a one-off exception."
         },
         {
+          "name": "reload",
+          "signature": "reload(path: [KindByPath<S>] extends [never] ? never : S, options?: AssetReloadOptions): Promise<ResourceForKind<KindByPath<S>>>",
+          "signatureTokens": [
+            {
+              "text": "reload",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "path",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "KindByPath",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetReloadOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ResourceForKind",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "KindByPath",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "path",
+              "type": "[KindByPath<S>] extends [never] ? never : S",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "AssetReloadOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "Promise<ResourceForKind<KindByPath<S>>>",
+          "description": "Reload an already resident, owned asset without acquiring another claim. Overlapping requests for one identity share a candidate. The last valid resource stays usable until validation and synchronous publication succeed. Supported resource factories update their existing objects in place. Value factories update AssetRef.value; raw values remain snapshots. Other factories reject without loading a candidate. Source-cache writes occur only after publication; source identities and query parameters are kept."
+        },
+        {
+          "name": "reload",
+          "signature": "reload(descriptor: D & ValidatedAssetDescriptor<D>, options?: AssetReloadOptions): Promise<AssetDescriptorResource<D>>",
+          "signatureTokens": [
+            {
+              "text": "reload",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "descriptor",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "D",
+              "kind": "type"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ValidatedAssetDescriptor",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "D",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetReloadOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetDescriptorResource",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "D",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "descriptor",
+              "type": "D & ValidatedAssetDescriptor<D>",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "AssetReloadOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "Promise<AssetDescriptorResource<D>>",
+          "description": "Reload an already resident, owned asset without acquiring another claim. Overlapping requests for one identity share a candidate. The last valid resource stays usable until validation and synchronous publication succeed. Supported resource factories update their existing objects in place. Value factories update AssetRef.value; raw values remain snapshots. Other factories reject without loading a candidate. Source-cache writes occur only after publication; source identities and query parameters are kept."
+        },
+        {
           "name": "resolveExtensionType",
           "signature": "resolveExtensionType(extension: string): AssetTypeName | undefined",
           "signatureTokens": [
@@ -2423,6 +2707,71 @@
           "params": [],
           "returnType": null,
           "description": "Dispatched after each background-queue item completes, with the running loaded/total counts."
+        },
+        {
+          "name": "onReloaded",
+          "signature": "onReloaded: Signal<[type, source, resource, generation]>",
+          "signatureTokens": [
+            {
+              "text": "onReloaded",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Signal",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "type",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "resource",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "generation",
+              "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Accepted explicit replacements. Failed candidates report through onError and preserve the resident resource."
         }
       ],
       "paragraphs": [],

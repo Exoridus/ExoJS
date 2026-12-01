@@ -46,7 +46,7 @@ exports[`renderer-sdk barrel > pins all named re-exports including types 1`] = `
   "export { defineRendererBinding } from '#extensions/defineRendererBinding'",
   "export { fillShaderSource } from '#rendering/shader/fillShaderSource'",
   "export { getWebGpuBlendState } from '#rendering/webgpu/blendState'",
-  "export { isSampleableTexture } from '#rendering/texture/deferredTexture'",
+  "export { isSampleableTexture, observeTextureChanges } from '#rendering/texture/deferredTexture'",
   "export { packAffineMat4, packedGroupChanged } from '#rendering/affinePacking'",
   "export { packSnapViewport } from '#rendering/webgpu/snapViewport'",
   "export { reflectComputeBindings, WebGpuComputePipeline, WebGpuStorageBuffer, WebGpuUniformBuffer } from '#rendering/webgpu/compute/index'",

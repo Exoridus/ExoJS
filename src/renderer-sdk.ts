@@ -50,7 +50,7 @@ export { Spritesheet } from '#rendering/sprite/Spritesheet';
 // generated one. `DataTexture` stays exported for renderers that additionally
 // need to tell a CPU-buffer texture apart for their own reasons.
 export { DataTexture } from '#rendering/texture/DataTexture';
-export { isSampleableTexture } from '#rendering/texture/deferredTexture';
+export { isSampleableTexture, observeTextureChanges } from '#rendering/texture/deferredTexture';
 export { RenderTexture } from '#rendering/texture/RenderTexture';
 export { Texture } from '#rendering/texture/Texture';
 export { BlendModes, BufferTypes, BufferUsage, RenderingPrimitives } from '#rendering/types';

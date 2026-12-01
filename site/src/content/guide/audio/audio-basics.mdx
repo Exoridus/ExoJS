@@ -56,7 +56,7 @@ HLS playlists and WebRTC sources are not `AudioStream` sources; use a dedicated 
 
 ## AudioContext auto-unlock
 
-Browsers require a user gesture before Web Audio starts. ExoJS handles this automatically: the `AudioContext` is created on first use and resumed (un-suspended) on the first pointer press or release, `mousedown`, `touchstart`, `touchend` or `keydown` observed on `document`. The listeners run in the capture phase, so a click on the application's canvas unlocks audio even though the input system consumes the press there.
+Browsers require a user gesture before Web Audio starts. ExoJS handles this automatically: the `AudioContext` is created on first use and resumed (un-suspended) on the first pointer press or release, `mousedown`, `touchstart`, `touchend` or `keydown`. Capture listeners observe canvas pointer gestures, and `Application` observes keyboard gestures before its input system consumes bound keys. Both paths can unlock audio again after a later suspension. The application's keyboard listener is released when the application is destroyed, including when its platform belongs to the caller.
 
 `app.audio.play(asset, ...)` always returns a `Voice` immediately, even while audio is still locked — but what that voice does depends on the asset:
 

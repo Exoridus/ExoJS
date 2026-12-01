@@ -1,3 +1,4 @@
+import type { Destroyable } from './types';
 import { removeArrayItems } from './utils';
 
 /**
@@ -8,14 +9,84 @@ import { removeArrayItems } from './utils';
  */
 type SignalHandler<Args extends unknown[]> = (...params: Args) => void;
 
+/** Options for a subscription created by {@link Signal.subscribe}. */
+export interface SignalSubscribeOptions {
+  /** Remove this subscription before delivering its first notification. Defaults to false. */
+  readonly once?: boolean;
+}
+
+/** Callable cleanup for a signal listener, also owned by native resource scopes. */
+export interface SignalSubscription extends Destroyable {
+  (): void;
+}
+
 /** A deferred mutation queued while a Signal is mid-dispatch, resolved once the outermost dispatch finishes. */
 type PendingOp = 'add' | 'remove';
+
+const createSubscription = <Args extends unknown[]>(
+  signal: Signal<Args>,
+  handler: SignalHandler<Args>,
+  once: boolean,
+): SignalSubscription => {
+  let listener: SignalHandler<Args> | undefined = handler;
+  let owner: Signal<Args> | undefined = signal;
+
+  const wrapper = (...params: Args): void => {
+    const callback = listener;
+
+    if (callback === undefined) {
+      return;
+    }
+
+    if (once) {
+      const current = owner;
+
+      listener = undefined;
+      owner = undefined;
+      current?.remove(wrapper);
+    }
+
+    callback(...params);
+  };
+
+  try {
+    signal.add(wrapper);
+  } catch (error) {
+    listener = undefined;
+    owner = undefined;
+
+    try {
+      signal.remove(wrapper);
+    } catch (cleanupError) {
+      throw new AggregateError([error, cleanupError], '[ExoJS] Signal.subscribe(): registration and cleanup failed.', {
+        cause: cleanupError,
+      });
+    }
+
+    throw error;
+  }
+
+  const unsubscribe = (): void => {
+    if (listener !== undefined) {
+      const current = owner;
+
+      listener = undefined;
+      owner = undefined;
+      current?.remove(wrapper);
+    }
+  };
+
+  unsubscribe.destroy = unsubscribe;
+
+  return unsubscribe;
+};
 
 /**
  * Lightweight typed event emitter. Each `Signal` represents one named
  * notification channel (e.g. `onResize`, `onFrame`). Listeners are added with
- * {@link Signal.add} or {@link Signal.once}, removed with
- * {@link Signal.remove}, and notified with {@link Signal.dispatch}.
+ * {@link Signal.add}, {@link Signal.once} or {@link Signal.subscribe}, and
+ * notified with {@link Signal.dispatch}. A subscription returns its own
+ * cleanup function; direct registrations use {@link Signal.remove}.
  *
  * `Args` is the tuple of arguments passed to listeners - type-checked end to
  * end so a `new Signal<[number, string]>()` enforces both `dispatch(1, 'x')`
@@ -23,10 +94,10 @@ type PendingOp = 'add' | 'remove';
  *
  * Handlers are stored as direct function references (no wrapper objects).
  * `dispatch` tracks re-entrancy with a depth counter instead of a snapshot
- * copy, so no allocation occurs per dispatch and a listener that dispatches
- * this same Signal again nests safely. Handlers added or removed during
+ * copy, so iteration needs no snapshot allocation and a listener that dispatches
+ * this same Signal again nests safely. Calls to `add` and `remove` made during
  * dispatch take effect on the next call, never the dispatch in progress -
- * both `add` and `remove` mid-dispatch defer their mutation until after the
+ * both methods mid-dispatch defer their mutation until after the
  * outermost dispatch finishes, and reconcile per handler (the *last*
  * `add`/`remove` requested for a given handler during one outermost dispatch
  * wins, resolved against whether `_handlers` - never mutated while any
@@ -43,7 +114,7 @@ export class Signal<Args extends unknown[] = []> {
   private _pendingOps: Map<SignalHandler<Args>, PendingOp> | null = null;
   private _destroyed = false;
 
-  /** Number of currently registered listeners. */
+  /** Number of registered listeners, including removals deferred until dispatch finishes. */
   public get count(): number {
     return this._handlers.length;
   }
@@ -85,10 +156,36 @@ export class Signal<Args extends unknown[] = []> {
   }
 
   /**
+   * Register an independently owned listener and return its unsubscribe
+   * function. Calling it or its `destroy()` method repeatedly is safe. Each call creates a
+   * separate registration, even for the same handler; cancelling it leaves
+   * other subscriptions and direct {@link add} registrations untouched.
+   * Use the returned function, not {@link remove} with the original handler.
+   *
+   * Unsubscribing suppresses this listener immediately, including later in
+   * the current dispatch and in nested dispatches. Physical removal still
+   * waits until the outermost dispatch finishes, like {@link remove}.
+   * Registration during dispatch remains deferred, like {@link add}.
+   *
+   * With `once: true`, the subscription cancels before invoking the handler,
+   * so it fires at most once even when the handler throws or dispatches
+   * reentrantly. Options are read when subscribing. A destroyed signal accepts
+   * no registration and returns a harmless cleanup function.
+   *
+   * The returned function also implements {@link Destroyable}. Pass it to
+   * {@link DestroyScope.track} or
+   * {@link Scene.track} to release the subscription with its owner.
+   */
+  public subscribe(handler: SignalHandler<Args>, options?: SignalSubscribeOptions): SignalSubscription {
+    return createSubscription(this, handler, options?.once ?? false);
+  }
+
+  /**
    * Register a listener that auto-removes itself after the first dispatch.
    * The internal wrapper reference differs from `handler`, so calling
    * {@link Signal.remove} with the original `handler` reference does NOT
-   * remove it - use {@link Signal.clear} to undo a `once` registration.
+   * remove it. Use {@link Signal.subscribe} with `once: true` when the
+   * listener needs individual cancellation.
    *
    * The wrapper latches after its first call, so `handler` fires at most
    * once even if the wrapper is still present in `_handlers` for more than

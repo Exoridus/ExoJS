@@ -44,14 +44,8 @@ class HotplugScene extends Scene {
     };
 
     refresh();
-    input.onGamepadConnected.add(refresh);
-    input.onGamepadDisconnected.add(refresh);
-    this.track({
-      destroy: () => {
-        input.onGamepadConnected.remove(refresh);
-        input.onGamepadDisconnected.remove(refresh);
-      },
-    });
+    this.track(input.onGamepadConnected.subscribe(refresh));
+    this.track(input.onGamepadDisconnected.subscribe(refresh));
   }
   // #endregion guide:hotplug
 }

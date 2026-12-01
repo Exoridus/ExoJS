@@ -1,15 +1,15 @@
 {
   "title": "Signal",
-  "description": "Lightweight typed event emitter. Each `Signal` represents one named notification channel (e.g. `onResize`, `onFrame`). Listeners are added with Signal.add or Signal.once, removed with Signal.remove, and notified with Signal.dispatch. `Args` is the tuple of arguments passed to listeners - type-checked end to end so a `new Signal<[number, string]>()` enforces both `dispatch(1, 'x')` and the listener signature `(n: number, s: string) => ...`. Handlers are stored as direct function references (no wrapper objects). `dispatch` tracks re-entrancy with a depth counter instead of a snapshot copy, so no allocation occurs per dispatch and a listener that dispatches this same Signal again nests safely. Handlers added or removed during dispatch take effect on the next call, never the dispatch in progress - both `add` and `remove` mid-dispatch defer their mutation until after the outermost dispatch finishes, and reconcile per handler (the *last* `add`/`remove` requested for a given handler during one outermost dispatch wins, resolved against whether `_handlers` - never mutated while any dispatch is in progress - actually contained that handler when dispatch started) rather than each call consulting the other's un-flushed queue as if it were already-applied state. Signal.destroy is safe to call from inside a listener: it terminates the dispatch that triggered it (and every dispatch nested inside it on the same call stack) immediately, without invoking any further listener at any nesting level.",
+  "description": "Lightweight typed event emitter. Each `Signal` represents one named notification channel (e.g. `onResize`, `onFrame`). Listeners are added with Signal.add, Signal.once or Signal.subscribe, and notified with Signal.dispatch. A subscription returns its own cleanup function; direct registrations use Signal.remove. `Args` is the tuple of arguments passed to listeners - type-checked end to end so a `new Signal<[number, string]>()` enforces both `dispatch(1, 'x')` and the listener signature `(n: number, s: string) => ...`. Handlers are stored as direct function references (no wrapper objects). `dispatch` tracks re-entrancy with a depth counter instead of a snapshot copy, so iteration needs no snapshot allocation and a listener that dispatches this same Signal again nests safely. Calls to `add` and `remove` made during dispatch take effect on the next call, never the dispatch in progress - both methods mid-dispatch defer their mutation until after the outermost dispatch finishes, and reconcile per handler (the *last* `add`/`remove` requested for a given handler during one outermost dispatch wins, resolved against whether `_handlers` - never mutated while any dispatch is in progress - actually contained that handler when dispatch started) rather than each call consulting the other's un-flushed queue as if it were already-applied state. Signal.destroy is safe to call from inside a listener: it terminates the dispatch that triggered it (and every dispatch nested inside it on the same call stack) immediately, without invoking any further listener at any nesting level.",
   "symbol": "Signal",
   "kind": "class",
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 10,
+  "memberCount": 11,
   "counts": {
     "constructors": 1,
-    "methods": 8,
+    "methods": 9,
     "properties": 1,
     "events": 0
   },
@@ -19,9 +19,9 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Lightweight typed event emitter. Each `Signal` represents one named notification channel (e.g. `onResize`, `onFrame`). Listeners are added with Signal.add or Signal.once, removed with Signal.remove, and notified with Signal.dispatch.",
+        "Lightweight typed event emitter. Each `Signal` represents one named notification channel (e.g. `onResize`, `onFrame`). Listeners are added with Signal.add, Signal.once or Signal.subscribe, and notified with Signal.dispatch. A subscription returns its own cleanup function; direct registrations use Signal.remove.",
         "`Args` is the tuple of arguments passed to listeners - type-checked end to end so a `new Signal<[number, string]>()` enforces both `dispatch(1, 'x')` and the listener signature `(n: number, s: string) => ...`.",
-        "Handlers are stored as direct function references (no wrapper objects). `dispatch` tracks re-entrancy with a depth counter instead of a snapshot copy, so no allocation occurs per dispatch and a listener that dispatches this same Signal again nests safely. Handlers added or removed during dispatch take effect on the next call, never the dispatch in progress - both `add` and `remove` mid-dispatch defer their mutation until after the outermost dispatch finishes, and reconcile per handler (the *last* `add`/`remove` requested for a given handler during one outermost dispatch wins, resolved against whether `_handlers` - never mutated while any dispatch is in progress - actually contained that handler when dispatch started) rather than each call consulting the other's un-flushed queue as if it were already-applied state. Signal.destroy is safe to call from inside a listener: it terminates the dispatch that triggered it (and every dispatch nested inside it on the same call stack) immediately, without invoking any further listener at any nesting level."
+        "Handlers are stored as direct function references (no wrapper objects). `dispatch` tracks re-entrancy with a depth counter instead of a snapshot copy, so iteration needs no snapshot allocation and a listener that dispatches this same Signal again nests safely. Calls to `add` and `remove` made during dispatch take effect on the next call, never the dispatch in progress - both methods mid-dispatch defer their mutation until after the outermost dispatch finishes, and reconcile per handler (the *last* `add`/`remove` requested for a given handler during one outermost dispatch wins, resolved against whether `_handlers` - never mutated while any dispatch is in progress - actually contained that handler when dispatch started) rather than each call consulting the other's un-flushed queue as if it were already-applied state. Signal.destroy is safe to call from inside a listener: it terminates the dispatch that triggered it (and every dispatch nested inside it on the same call stack) immediately, without invoking any further listener at any nesting level."
       ],
       "importLine": "import { Signal } from '@codexo/exojs'",
       "sourceLink": null
@@ -448,7 +448,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Register a listener that auto-removes itself after the first dispatch. The internal wrapper reference differs from handler, so calling Signal.remove with the original handler reference does NOT remove it - use Signal.clear to undo a once registration. The wrapper latches after its first call, so handler fires at most once even if the wrapper is still present in _handlers for more than one dispatch pass - e.g. a nested dispatch of this same Signal sees the same wrapper the outer dispatch does, since the self-removal below is itself deferred until the outermost dispatch completes."
+          "description": "Register a listener that auto-removes itself after the first dispatch. The internal wrapper reference differs from handler, so calling Signal.remove with the original handler reference does NOT remove it. Use Signal.subscribe with once: true when the listener needs individual cancellation. The wrapper latches after its first call, so handler fires at most once even if the wrapper is still present in _handlers for more than one dispatch pass - e.g. a nested dispatch of this same Signal sees the same wrapper the outer dispatch does, since the self-removal below is itself deferred until the outermost dispatch completes."
         },
         {
           "name": "remove",
@@ -508,6 +508,90 @@
           ],
           "returnType": "this",
           "description": "Remove a previously registered handler. No-op if absent, and no-op once Signal.destroy has been called. See Signal.add for how a remove and a later add for the same handler reconcile when both are requested during the same outermost dispatch."
+        },
+        {
+          "name": "subscribe",
+          "signature": "subscribe(handler: SignalHandler<Args>, options?: SignalSubscribeOptions): SignalSubscription",
+          "signatureTokens": [
+            {
+              "text": "subscribe",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "handler",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SignalHandler",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Args",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SignalSubscribeOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SignalSubscription",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "handler",
+              "type": "SignalHandler<Args>",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SignalSubscribeOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "SignalSubscription",
+          "description": "Register an independently owned listener and return its unsubscribe function. Calling it or its destroy() method repeatedly is safe. Each call creates a separate registration, even for the same handler; cancelling it leaves other subscriptions and direct add registrations untouched. Use the returned function, not remove with the original handler. Unsubscribing suppresses this listener immediately, including later in the current dispatch and in nested dispatches. Physical removal still waits until the outermost dispatch finishes, like remove. Registration during dispatch remains deferred, like add. With once: true, the subscription cancels before invoking the handler, so it fires at most once even when the handler throws or dispatches reentrantly. Options are read when subscribing. A destroyed signal accepts no registration and returns a harmless cleanup function. The returned function also implements Destroyable. Pass it to DestroyScope.track or Scene.track to release the subscription with its owner."
         }
       ],
       "paragraphs": [],
@@ -537,7 +621,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Number of currently registered listeners."
+          "description": "Number of registered listeners, including removals deferred until dispatch finishes."
         }
       ],
       "paragraphs": [],

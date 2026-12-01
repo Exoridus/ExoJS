@@ -372,9 +372,8 @@ describe('WebGL2 renderer matrix: retained instruction-set replay cells', () => 
     // Dedicated scene: the group sprite samples a canvas texture through a
     // PINNED 16x16 frame, so a source resize changes only the UV
     // normalization - the instance words the recorder baked are
-    // view-independent DATA that would silently go stale. A resize bumps only
-    // the texture version, never a node revision, so the fragment stays
-    // clean and ONLY the backend's collect-time validation can catch it.
+    // view-independent data that would silently go stale. The update must
+    // invalidate the consumer before its retained fragment can replay.
     const src = document.createElement('canvas');
 
     src.width = 16;
@@ -423,13 +422,19 @@ describe('WebGL2 renderer matrix: retained instruction-set replay cells', () => 
 
       const beginSpy = vi.spyOn(backend, '_beginRetainedCapture');
 
-      render(backend, root); // validation must reject -> live fallback + re-record
+      render(backend, root); // source update forces a fresh collect
 
       expectPixelNear(readWebGl2Pixel(backend, 12, 28), [0, 255, 0, 255]);
       expectPixelNear(readWebGl2Pixel(backend, 20, 36), [0, 255, 0, 255]); // stale UVs would show BLUE here
-      expect(beginSpy).toHaveBeenCalledTimes(1); // re-recorded the same frame
+      expect(beginSpy).not.toHaveBeenCalled();
 
       const replaySpy = vi.spyOn(backend, 'replayRetainedBatch');
+
+      render(backend, root); // next clean frame records the fresh UVs
+
+      expect(replaySpy).not.toHaveBeenCalled();
+      expect(beginSpy).toHaveBeenCalledTimes(1);
+      expectPixelNear(readWebGl2Pixel(backend, 20, 36), [0, 255, 0, 255]);
 
       render(backend, root); // the fresh recording replays
 
@@ -437,9 +442,7 @@ describe('WebGL2 renderer matrix: retained instruction-set replay cells', () => 
       expect(beginSpy).toHaveBeenCalledTimes(1);
       expectPixelNear(readWebGl2Pixel(backend, 20, 36), [0, 255, 0, 255]);
 
-      // Same-size repaint: a pure content update keeps the recorded UVs
-      // valid - the fast tier must keep replaying (no recapture) and sample
-      // the re-uploaded pixels.
+      // Same-size repaint keeps recorded geometry and samples fresh pixels.
       ctx.fillStyle = '#ff00ff';
       ctx.fillRect(0, 0, 32, 32);
       tex.updateSource();
@@ -448,8 +451,8 @@ describe('WebGL2 renderer matrix: retained instruction-set replay cells', () => 
       render(backend, root);
 
       expect(replaySpy).toHaveBeenCalled();
-      expect(beginSpy).toHaveBeenCalledTimes(1); // still no recapture
-      expectPixelNear(readWebGl2Pixel(backend, 12, 28), [255, 0, 255, 255]); // magenta via the valid cached UVs
+      expect(beginSpy).toHaveBeenCalledTimes(1);
+      expectPixelNear(readWebGl2Pixel(backend, 12, 28), [255, 0, 255, 255]);
     } finally {
       tex.destroy();
       blue.destroy();
@@ -490,6 +493,9 @@ describe('WebGL2 renderer matrix: retained instruction-set replay cells', () => 
       expectPixelNear(readWebGl2Pixel(backend, 16, 28), [0, 255, 0, 255]);
       expectPixelNear(readWebGl2Pixel(backend, 16, 36), [0, 0, 255, 255]);
 
+      const beginSpy = vi.spyOn(backend, '_beginRetainedCapture');
+      const replaySpy = vi.spyOn(backend, 'replayRetainedBatch');
+
       // Orientation-only change: pixels, size and texture identity all stay as
       // recorded and no node revision bumps, so only backend-side validation
       // can catch that the recorded UV words carry the old vertical order.
@@ -497,11 +503,15 @@ describe('WebGL2 renderer matrix: retained instruction-set replay cells', () => 
 
       render(backend, root); // validation must reject -> live fallback + re-record
 
+      expect(replaySpy).not.toHaveBeenCalled();
+      expect(beginSpy).toHaveBeenCalledTimes(1);
       expectPixelNear(readWebGl2Pixel(backend, 16, 28), [0, 0, 255, 255]);
       expectPixelNear(readWebGl2Pixel(backend, 16, 36), [0, 255, 0, 255]);
 
       render(backend, root); // the fresh recording replays
 
+      expect(replaySpy).toHaveBeenCalled();
+      expect(beginSpy).toHaveBeenCalledTimes(1);
       expectPixelNear(readWebGl2Pixel(backend, 16, 28), [0, 0, 255, 255]);
       expectPixelNear(readWebGl2Pixel(backend, 16, 36), [0, 255, 0, 255]);
     } finally {
