@@ -69,11 +69,19 @@ export const observeTextureChanges = (node: RenderNode, texture: Texture, before
     }
   };
 
-  const onUpdate = (updated: Texture): void => {
+  const onUpdate = (updated: Texture, pixelsOnly: boolean): void => {
     // Static loading handles become visible through their readiness promise.
     // Dynamic frame sources already have an independent delivery contract.
-    if (updated.ready || updated._getFrameSource() !== null) {
-      invalidate();
+    if (updated.ready || updated.loadState === 'failed' || updated._getFrameSource() !== null) {
+      if (pixelsOnly) {
+        const target = nodeRef.deref();
+
+        if (active && target !== undefined && !target.destroyed && !updated.destroyed) {
+          target._invalidateTexturePixels();
+        }
+      } else {
+        invalidate();
+      }
     }
   };
 

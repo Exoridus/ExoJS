@@ -55,14 +55,24 @@ export class Sprite extends Drawable {
   declare private _claimedScope: LoaderScope | null | undefined;
   declare private _claimedAsset: object | null | undefined;
   private _textureClaimRevision = 0;
-  private readonly _onTextureUpdate = (texture: Texture): void => {
-    // Loading static handles are invalidated by their readiness continuation.
-    if (texture === this._texture && !this.destroyed && (texture.ready || texture._getFrameSource() !== null)) {
+  private readonly _onTextureUpdate = (texture: Texture, pixelsOnly: boolean): void => {
+    // Pending static fills are announced through readiness; failure and
+    // retirement payloads must invalidate consumers immediately.
+    if (
+      texture === this._texture &&
+      !this.destroyed &&
+      (texture.ready || texture.loadState === 'failed' || texture._getFrameSource() !== null)
+    ) {
       // Keep the selected pixel-space frame, but refresh its normalized UVs.
       this.flags.addMask(SpriteFlags.TextureCoords);
-      // A retained subtree can skip collecting this sprite entirely. Its
-      // texture's new pixels must therefore dirty the node proactively.
-      this.invalidateContent();
+
+      if (pixelsOnly) {
+        this._invalidateTexturePixels();
+      } else {
+        // A retained subtree can skip collection, so changed source geometry
+        // or interpretation must invalidate its recorded data proactively.
+        this.invalidateContent();
+      }
     }
   };
   private _textureFrame: Rectangle = new Rectangle();

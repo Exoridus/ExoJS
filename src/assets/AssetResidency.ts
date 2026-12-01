@@ -1,5 +1,4 @@
 import type { LoadStateValue } from '#core/LoadState';
-import { logger } from '#core/Logger';
 import type { Signal } from '#core/Signal';
 import { Texture } from '#rendering/texture/Texture';
 
@@ -21,6 +20,7 @@ import {
   reloadAsset,
 } from './assetReloadOperations';
 import { type AssetReferenceLookup, AssetRequestLog } from './AssetRequestLog';
+import { disposeAssetResource, prepareDirectTextureRetirement, retireAssetHandles } from './assetRetirement';
 import { AssetScopeLifecycle, type ClaimEntry, type ClaimParticipation } from './AssetScopeLifecycle';
 import type { AssetTypeRegistry } from './AssetTypeRegistry';
 import type { CanonicalAsset, ResourceKey } from './canonicalKey';
@@ -489,6 +489,8 @@ export class AssetResidency {
 
       // Snapshot membership above: handles adopted during disposal already
       // belong to the replacement and must not be torn down by this eviction.
+      const errors = this._destroyed ? retireAssetHandles(handles, adapter) : [];
+
       if (!this._destroyed) {
         for (const handle of handles) {
           adapter.evict(handle);
@@ -497,8 +499,14 @@ export class AssetResidency {
 
       // Reentry may have installed a new dependency scope and in-flight fetch.
       // Release only the old scope, without touching the replacement's maps.
-      if (dependencies !== undefined) {
-        dependencies.destroy();
+      try {
+        dependencies?.destroy();
+      } catch (error) {
+        errors.push(error);
+      }
+
+      if (errors.length > 0) {
+        throw errors[0];
       }
 
       return;
@@ -535,14 +543,13 @@ export class AssetResidency {
    */
   private _evictValueKey(asset: CanonicalAsset, stored: unknown): void {
     const dependencies = this._dependencyScopes.get(asset.key);
+    const retireTexture = prepareDirectTextureRetirement(stored, this._typeRegistry.getInstalled(asset.type)?.factory);
 
     this._resources.delete(asset.key);
     this._dependencyScopes.delete(asset.key);
 
-    if (!this._destroyed) {
-      for (const ref of this._refs.get(asset.key)?.refs ?? []) {
-        ref._begin();
-      }
+    for (const ref of this._refs.get(asset.key)?.refs ?? []) {
+      ref._begin();
     }
 
     if (!Object.hasOwn(asset, 'directSource')) {
@@ -556,6 +563,16 @@ export class AssetResidency {
 
     this._disposeResource(asset, stored);
 
+    if (this._destroyed) {
+      const error = new DOMException('Asset loader was destroyed.', 'AbortError');
+
+      retireTexture?.(error);
+
+      for (const ref of this._refs.get(asset.key)?.refs ?? []) {
+        ref._fail(error);
+      }
+    }
+
     // A disposer may reclaim the key; release only the previous resource's dependencies.
     if (dependencies !== undefined) {
       dependencies.destroy();
@@ -564,26 +581,7 @@ export class AssetResidency {
 
   /** Dispose a payload; final shutdown first releases GPU storage for every surviving texture handle. */
   private _disposeResource(asset: CanonicalAsset, resource: unknown, handles?: Iterable<object>): void {
-    if (this._destroyed) {
-      for (const handle of handles ?? [resource]) {
-        if (handle instanceof Texture) {
-          try {
-            handle.releaseGpu();
-          } catch (error) {
-            reportAssetObserverFailure(error);
-          }
-        }
-      }
-    }
-
-    try {
-      this._typeRegistry.getInstalled(asset.type)?.factory.dispose?.(resource);
-    } catch (error) {
-      logger.error(`Asset disposer failed for "${asset.source}".`, {
-        source: 'assets',
-        error: error instanceof Error ? error : new Error(String(error)),
-      });
-    }
+    disposeAssetResource(asset, resource, this._typeRegistry, this._destroyed, handles);
   }
 
   /** Delay destructive reentry until a synchronous replacement has committed or rolled back. @internal */
@@ -1235,7 +1233,13 @@ export class AssetResidency {
       this._evicted.add(asset.key);
     }
 
-    this._onTrackedFailure(asset, reason);
+    // Final teardown retires pending handles together after releasing scopes.
+    // Do not invoke adapters here first: a throwing texture-release observer
+    // must not interrupt that retirement or cause the same release twice.
+    if (!this._destroyed) {
+      this._onTrackedFailure(asset, reason);
+    }
+
     this._releaseDependencies(asset.key);
   }
 
@@ -1898,9 +1902,10 @@ export class AssetResidency {
 
   /**
    * Clears all resident-resource, in-flight, claim, and background-queue state,
-   * cancelling every fetch still running and rejecting every pending handle/ref.
-   * Ready and failed handles keep their settled state. Completes cleanup before
-   * rethrowing the first adapter failure, if any.
+   * cancelling every fetch still running and retiring managed handles/refs.
+   * Previously settled promises keep their result; fresh readiness rejects
+   * after the payload is disposed. Completes cleanup before rethrowing the
+   * first adapter failure, if any.
    */
   public destroy(): void {
     if (this._destroyed) {
@@ -1911,8 +1916,8 @@ export class AssetResidency {
       return;
     }
 
-    // Final teardown disposes payloads without creating a replacement load
-    // cycle for handles whose readiness promise has already settled.
+    // Close admission before running disposers or observers. Retired managed
+    // handles cannot be reclaimed through this residency during shutdown.
     this._destroyed = true;
 
     if (this._reloadState !== undefined) {

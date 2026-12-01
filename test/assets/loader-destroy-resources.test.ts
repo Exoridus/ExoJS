@@ -3,7 +3,9 @@ import { Assets } from '#assets/Assets';
 import type { AnyAssetType } from '#assets/AssetType';
 import { Loader } from '#assets/Loader';
 import { textureSeamlessAdapter } from '#assets/seamless';
+import { textureType } from '#assets/types/image';
 import { logger } from '#core/Logger';
+import { CompressedTextureFormat } from '#rendering/texture/CompressedTextureFormat';
 import { Texture } from '#rendering/texture/Texture';
 
 import { testAssetType } from './test-asset-type';
@@ -43,6 +45,31 @@ const fixture = () => {
 };
 
 describe('Loader.destroy resource disposal', () => {
+  test('clears disposed values from surviving refs and preserves their previous fulfilled promises', async () => {
+    const { loader, type, disposed } = fixture();
+    const ref = loader.get({ type, source: 'owned.dat' }) as AssetRef<OwnedResource>;
+    const readiness = ref.loaded;
+
+    try {
+      const resource = await readiness;
+
+      expect(ref.value).toBe(resource);
+      loader.destroy();
+
+      expect(disposed).toEqual([resource]);
+      expect(resource.closed).toBe(true);
+      expect(ref.ready).toBe(false);
+      expect(() => ref.value).toThrow();
+      expect((ref as unknown as { _value: unknown })._value).toBeUndefined();
+      expect(ref.loaded).not.toBe(readiness);
+      await expect(ref.loaded).rejects.toMatchObject({ name: 'AbortError' });
+      await expect(readiness).resolves.toBe(resource);
+      expect(loader.inspect()).toHaveLength(0);
+    } finally {
+      loader.destroy();
+    }
+  });
+
   test.each(['application', 'scope'] as const)(
     'disposes resources retained by the %s owner before destroying their factory',
     async ownership => {
@@ -272,6 +299,215 @@ describe('Loader.destroy resource disposal', () => {
 });
 
 describe('Loader.destroy texture GPU release', () => {
+  test('retires decoder-owned bitmaps loaded from direct bytes without destroying the returned texture', async () => {
+    class DecodedBitmap {
+      public readonly width = 4;
+      public readonly height = 4;
+      public closes = 0;
+
+      public close(): void {
+        this.closes++;
+      }
+    }
+
+    const bitmap = new DecodedBitmap();
+    vi.stubGlobal('ImageBitmap', DecodedBitmap);
+    vi.stubGlobal('createImageBitmap', async () => bitmap);
+    const loader = new Loader();
+    loader._installAssetTypes([textureType]);
+
+    try {
+      const source = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).buffer;
+      const texture = await loader.load({ type: textureType, source });
+      const readiness = texture.loaded;
+      const releasedBeforeClose: number[] = [];
+      texture.addReleaseListener(() => releasedBeforeClose.push(bitmap.closes));
+      expect(texture.source).toBe(bitmap);
+      loader.destroy();
+
+      expect(releasedBeforeClose).toEqual([0]);
+      expect(bitmap.closes).toBe(1);
+      expect(texture.source).toBeNull();
+      expect(texture._decodedAssetBitmap).toBeNull();
+      expect(texture.destroyed).toBe(false);
+      expect(texture.loaded).not.toBe(readiness);
+      await expect(texture.loaded).rejects.toMatchObject({ name: 'AbortError' });
+      await expect(readiness).resolves.toBe(texture);
+    } finally {
+      loader.destroy();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('preserves a decoded texture borrowed by a custom direct-source factory from another loader', async () => {
+    class DecodedBitmap {
+      public readonly width = 4;
+      public readonly height = 4;
+      public closes = 0;
+
+      public close(): void {
+        this.closes++;
+      }
+    }
+
+    const bitmap = new DecodedBitmap();
+    vi.stubGlobal('ImageBitmap', DecodedBitmap);
+    vi.stubGlobal('createImageBitmap', async () => bitmap);
+    const owner = new Loader();
+    owner._installAssetTypes([textureType]);
+    const borrower = new Loader();
+
+    try {
+      const source = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).buffer;
+      const texture = await owner.load({ type: textureType, source });
+      const readiness = texture.loaded;
+      const dispose = vi.fn();
+      const type = testAssetType<Uint8Array, Texture>({
+        id: 'borrowedTexture',
+        create: async () => texture,
+        dispose,
+      });
+      borrower._installAssetTypes([type]);
+
+      expect(await borrower.load({ type, source: new Uint8Array([1]) })).toBe(texture);
+      expect(texture._decodedAssetBitmap).toBe(bitmap);
+      borrower.destroy();
+
+      expect(dispose).toHaveBeenCalledExactlyOnceWith(texture);
+      expect(bitmap.closes).toBe(0);
+      expect(texture.source).toBe(bitmap);
+      expect(texture._decodedAssetBitmap).toBe(bitmap);
+      expect(texture.ready).toBe(true);
+      expect(texture.loaded).toBe(readiness);
+      expect(texture.destroyed).toBe(false);
+
+      owner.destroy();
+      expect(bitmap.closes).toBe(1);
+      expect(texture.source).toBeNull();
+      await expect(texture.loaded).rejects.toMatchObject({ name: 'AbortError' });
+      await expect(readiness).resolves.toBe(texture);
+    } finally {
+      borrower.destroy();
+      owner.destroy();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test('drops borrowed frame providers after their factory disposes them once', async () => {
+    const loader = new Loader();
+    const provider = {
+      width: 4,
+      height: 4,
+      image: document.createElement('canvas'),
+      revision: 0,
+      destroy: vi.fn(),
+    };
+    const type = testAssetType<string, Texture>({
+      id: 'texture',
+      acquires: false,
+      leaf: textureSeamlessAdapter,
+      create: async () => new Texture(null)._attachFrameSource(provider),
+      dispose: () => provider.destroy(),
+    });
+    loader._installAssetTypes([type]);
+
+    try {
+      const first = loader.get({ type, source: 'owned.gif' }) as Texture;
+      const catalog = Assets.from({ texture: { type, source: 'owned.gif' } });
+      const second = catalog.texture as Texture;
+      await Promise.all([first.loaded, loader.load(catalog)]);
+      expect(first._getFrameSource()).toBe(provider);
+      expect(second._getFrameSource()).toBe(provider);
+      loader.destroy();
+
+      expect(provider.destroy).toHaveBeenCalledOnce();
+
+      for (const texture of [first, second]) {
+        expect(texture._getFrameSource()).toBeNull();
+        expect(texture.source).toBeNull();
+        expect(texture.destroyed).toBe(false);
+        await expect(texture.loaded).rejects.toMatchObject({ name: 'AbortError' });
+      }
+    } finally {
+      loader.destroy();
+    }
+  });
+
+  test.each(['pixels', 'compressed'] as const)('clears %s payloads from surviving managed texture handles', async payloadKind => {
+    const loader = new Loader();
+    const type = testAssetType<string, Texture>({
+      id: 'texture',
+      acquires: false,
+      leaf: textureSeamlessAdapter,
+      create: async () =>
+        payloadKind === 'pixels'
+          ? Texture.fromPixels({
+              levels: [{ width: 4, height: 4, data: new Uint8Array(64) }],
+              colorSpace: 'srgb',
+              alphaMode: 'straight',
+            })
+          : new Texture(null).setCompressed({
+              format: CompressedTextureFormat.Bc1RgbUnorm,
+              levels: [{ width: 4, height: 4, data: new Uint8Array(8) }],
+            }),
+    });
+    loader._installAssetTypes([type]);
+
+    try {
+      const texture = loader.get({ type, source: 'owned.bin' }) as Texture;
+      await texture.loaded;
+      expect(texture[payloadKind]).not.toBeNull();
+      loader.destroy();
+
+      expect(texture.source).toBeNull();
+      expect(texture.pixels).toBeNull();
+      expect(texture.compressed).toBeNull();
+      expect(texture._decodedAssetBitmap).toBeNull();
+      expect(texture).toMatchObject({ width: 0, height: 0, destroyed: false, loadState: 'failed' });
+      await expect(texture.loaded).rejects.toMatchObject({ name: 'AbortError' });
+    } finally {
+      loader.destroy();
+    }
+  });
+
+  test('settles pending texture readiness despite throwing release and update observers', async () => {
+    const loader = new Loader();
+    const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    const type = testAssetType<string, Texture>({
+      id: 'texture',
+      acquires: false,
+      leaf: textureSeamlessAdapter,
+      create: async () => new Promise<Texture>(() => {}),
+    });
+    loader._installAssetTypes([type]);
+    const texture = loader.get({ type, source: 'pending.png' }) as Texture;
+    const outcome = texture.loaded.catch((error: unknown) => error);
+    const released = vi.fn();
+    const updated = vi.fn();
+
+    texture.addReleaseListener(() => {
+      throw new Error('pending release observer failed');
+    });
+    texture.addReleaseListener(released);
+    texture._addUpdateListener(() => {
+      throw new Error('pending update observer failed');
+    });
+    texture._addUpdateListener(updated);
+
+    try {
+      expect(() => loader.destroy()).not.toThrow();
+      await expect(outcome).resolves.toMatchObject({ name: 'AbortError' });
+      expect(texture.loadState).toBe('failed');
+      expect(texture.source).toBeNull();
+      expect(released).toHaveBeenCalledOnce();
+      expect(updated).toHaveBeenCalledOnce();
+      expect(loader.inspect()).toHaveLength(0);
+    } finally {
+      loader.destroy();
+      logged.mockRestore();
+    }
+  });
+
   test.each([false, true])('releases every cohandle before disposing its shared payload (callback throws=%s)', async throws => {
     const loader = new Loader();
     const scope = loader.createScope();
@@ -280,6 +516,8 @@ describe('Loader.destroy texture GPU release', () => {
     const dependencyStates: boolean[] = [];
     const disposed: Texture[] = [];
     const failure = new Error('release observer failed');
+    const updateFailure = new Error('update observer failed');
+    const updates: Texture[] = [];
     const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
     const childType = testAssetType({
       id: 'dependency',
@@ -323,6 +561,9 @@ describe('Loader.destroy texture GPU release', () => {
         first.addReleaseListener(() => {
           throw failure;
         });
+        first._addUpdateListener(() => {
+          throw updateFailure;
+        });
       }
 
       // Backends free their per-handle allocation through this same subscription.
@@ -330,6 +571,11 @@ describe('Loader.destroy texture GPU release', () => {
         texture.addReleaseListener(() => {
           allocations.delete(texture);
           events.push(`gpu:${index}`);
+        });
+        texture._addUpdateListener(() => {
+          expect(texture.source).toBeNull();
+          expect(texture.loadState).toBe('failed');
+          updates.push(texture);
         });
       }
 
@@ -340,14 +586,21 @@ describe('Loader.destroy texture GPU release', () => {
       expect(disposed).toHaveLength(1);
       expect(dependencyStates).toEqual([false]);
       expect(dependency.closed).toBe(true);
-      expect(first.loaded).toBe(readiness[0]);
-      expect(second.loaded).toBe(readiness[1]);
-      expect([first.loadState, second.loadState]).toEqual(['ready', 'ready']);
+      expect(updates).toEqual([first, second]);
+      expect(first.source).toBeNull();
+      expect(second.source).toBeNull();
+      expect(first.loaded).not.toBe(readiness[0]);
+      expect(second.loaded).not.toBe(readiness[1]);
+      await expect(first.loaded).rejects.toMatchObject({ name: 'AbortError' });
+      await expect(second.loaded).rejects.toMatchObject({ name: 'AbortError' });
+      await expect(Promise.all(readiness)).resolves.toEqual([first, second]);
+      expect([first.loadState, second.loadState]).toEqual(['failed', 'failed']);
       expect([first.destroyed, second.destroyed]).toEqual([false, false]);
       expect(loader.inspect()).toHaveLength(0);
 
       if (throws) {
         expect(logged).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ error: failure }));
+        expect(logged).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ error: updateFailure }));
       }
 
       loader.destroy();

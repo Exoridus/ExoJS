@@ -711,7 +711,7 @@ describe('AssetResidency', () => {
     expect(residency._inspect()).toEqual([]);
   });
 
-  test('destroy preserves ready seamless handles', async () => {
+  test('destroy retires ready seamless handles and fails their new readiness cycle', async () => {
     const { residency, typeRegistry, canonical } = createResidency();
     const adapter = createFakeSeamlessAdapter();
     installTypeA(typeRegistry, { leaf: adapter });
@@ -721,8 +721,34 @@ describe('AssetResidency', () => {
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(adapter.stateOf(handle)).toBe('ready');
     residency.destroy();
-    expect(adapter.stateOf(handle)).toBe('ready');
-    expect(adapter.fail).not.toHaveBeenCalled();
+    expect(adapter.stateOf(handle)).toBe('failed');
+    expect(adapter.evict).toHaveBeenCalledWith(handle);
+    expect(adapter.fail).toHaveBeenCalledWith(handle, expect.objectContaining({ name: 'AbortError' }));
+  });
+
+  test.each(['begin', 'evict', 'fail'] as const)('destroy finishes sibling retirement after adapter %s throws', async operation => {
+    const { residency, typeRegistry, canonical } = createResidency();
+    const adapter = createFakeSeamlessAdapter();
+    const dispose = vi.fn();
+    installTypeA(typeRegistry, { leaf: adapter, dispose });
+    const asset = canonical(TypeA, 'ready.png');
+    const first = residency._getSeamless(asset, adapter);
+    const second = adapter.createPlaceholder() as object;
+    const entry = (residency as unknown as { _deferred: Map<string, { handles: WeakHandleSet }> })._deferred.get(asset.key)!;
+    residency._addDeferredHandle(asset.key, entry, second);
+    residency._claim(asset, createScope(residency, 'scope'));
+    await residency._loadSingle(asset);
+    const failure = new Error(`adapter ${operation} failed`);
+    vi.mocked(adapter[operation]).mockImplementationOnce(() => {
+      throw failure;
+    });
+
+    expect(() => residency.destroy()).toThrow(failure);
+    expect(dispose).toHaveBeenCalledExactlyOnceWith(first);
+    expect(adapter.evict).toHaveBeenCalledWith(second);
+    expect(adapter.fail).toHaveBeenCalledWith(second, expect.objectContaining({ name: 'AbortError' }));
+    expect(adapter.stateOf(second)).toBe('failed');
+    expect(residency._inspect()).toEqual([]);
   });
 
   test('destroy disposes later resources in a scope when a pending handle adapter throws', async () => {
@@ -750,7 +776,7 @@ describe('AssetResidency', () => {
     expect(residency._inspect()).toEqual([]);
   });
 
-  test.each([false, true])('destroy preserves an already settled ref (failed=%s)', async failed => {
+  test.each([false, true])('destroy preserves settled promises and retires resident ref values (failed=%s)', async failed => {
     const cache = createFakeCache().cache;
     const { residency, typeRegistry, canonical } = createResidency({ cache });
     installTypeA(typeRegistry);
@@ -761,15 +787,21 @@ describe('AssetResidency', () => {
     }
 
     const ref = residency._getRef(canonical(TypeA, 'settled.txt'));
-    await ref.loaded.catch(() => undefined);
-    const state = ref.state;
-    const error = ref.error;
+    const readiness = ref.loaded;
+    await readiness.catch(() => undefined);
+    const settledError = ref.error;
     residency.destroy();
-    expect(ref.state).toBe(state);
-    expect(ref.error).toBe(error);
+    expect(ref.state).toBe('failed');
+    expect(() => ref.value).toThrow();
 
-    if (!failed) {
-      expect(ref.value).toBe('resolved');
+    if (failed) {
+      expect(ref.error).toBe(settledError);
+      expect(ref.loaded).toBe(readiness);
+      await expect(readiness).rejects.toBe(settledError);
+    } else {
+      expect(ref.loaded).not.toBe(readiness);
+      await expect(ref.loaded).rejects.toMatchObject({ name: 'AbortError' });
+      await expect(readiness).resolves.toBe('resolved');
     }
   });
 

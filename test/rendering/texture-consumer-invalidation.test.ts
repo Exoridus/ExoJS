@@ -56,10 +56,34 @@ describe('ready texture changes invalidate retained consumers', () => {
       const before = node._contentRevision;
       const retainedBefore = retained._contentRevision;
 
+      texture.updateSource();
+
+      expect(node._contentRevision).toBe(before);
+      expect(retained._contentRevision).toBe(retainedBefore);
+      expect(cached._renderPlanCanReuseTextureCache(0, 0, 64, 32, 1)).toBe(false);
+      cached._renderPlanStoreCacheTexture(cached._renderPlanGetCacheTexture()!, 0, 0, 64, 32, 1);
+
       texture.setSource(canvas());
 
       expect.soft(node._contentRevision).toBeGreaterThan(before);
       expect.soft(retained._contentRevision).toBeGreaterThan(retainedBefore);
+      expect(cached._renderPlanCanReuseTextureCache(0, 0, 64, 32, 1)).toBe(false);
+
+      cached._renderPlanStoreCacheTexture(cached._renderPlanGetCacheTexture()!, 0, 0, 64, 32, 1);
+      const beforeFailure = node._contentRevision;
+      textureSeamlessAdapter.begin(texture);
+      textureSeamlessAdapter.fail(texture, new Error('Texture load failed.'));
+
+      expect(texture.loadState).toBe('failed');
+      expect(node._contentRevision).toBeGreaterThan(beforeFailure);
+      expect(cached._renderPlanCanReuseTextureCache(0, 0, 64, 32, 1)).toBe(false);
+
+      cached._renderPlanStoreCacheTexture(cached._renderPlanGetCacheTexture()!, 0, 0, 64, 32, 1);
+      const beforeRetirement = node._contentRevision;
+      texture._retireAssetPayload(new DOMException('Asset loader was destroyed.', 'AbortError'));
+
+      expect(texture.loadState).toBe('failed');
+      expect(node._contentRevision).toBeGreaterThan(beforeRetirement);
       expect(cached._renderPlanCanReuseTextureCache(0, 0, 64, 32, 1)).toBe(false);
     } finally {
       cached.destroy();
@@ -76,16 +100,22 @@ describe('ready texture changes invalidate retained consumers', () => {
     const texture = new Texture(canvas());
     const node = create(texture);
     const invalidate = vi.spyOn(node, 'invalidateCache');
+    const pixels = vi.spyOn(node, '_invalidateTexturePixels');
 
     try {
       texture.updateSource();
+      expect(pixels).toHaveBeenCalledTimes(1);
+      texture.setSource(canvas());
       expect(invalidate).toHaveBeenCalledTimes(1);
       node.destroy();
       const before = invalidate.mock.calls.length;
+      const pixelsBefore = pixels.mock.calls.length;
 
       texture.updateSource();
+      texture.setSource(canvas());
 
       expect(invalidate).toHaveBeenCalledTimes(before);
+      expect(pixels).toHaveBeenCalledTimes(pixelsBefore);
       expect(texture.destroyed).toBe(false);
     } finally {
       node.destroy();
@@ -104,17 +134,23 @@ describe('ready texture changes invalidate retained consumers', () => {
       node.texture = current;
       node.texture = current;
       const invalidate = vi.spyOn(node, 'invalidateCache');
+      const pixels = vi.spyOn(node, '_invalidateTexturePixels');
       const before = node._contentRevision;
 
       textureSeamlessAdapter.fill(pending, current);
       previous.updateSource();
+      previous.setSource(canvas());
       await Promise.resolve();
 
       expect(node._contentRevision).toBe(before);
       expect(invalidate).not.toHaveBeenCalled();
+      expect(pixels).not.toHaveBeenCalled();
 
       current.updateSource();
 
+      expect(pixels).toHaveBeenCalledTimes(1);
+      expect(invalidate).not.toHaveBeenCalled();
+      current.setSource(canvas());
       expect(invalidate).toHaveBeenCalledTimes(1);
       expect(node.texture).toBe(current);
     } finally {

@@ -17,9 +17,10 @@
  *   static frames, and rewritten exactly once per camera/group-matrix change,
  * - grow-only bundle reuse: a same-size recapture keeps the generation, a
  *   growing recapture bumps it (stale outer references fail validation),
- * - texture-view identity validation: a texture resize drops the
- *   recording, the same frame falls back to entry replay AND re-records, the
- *   next frame replays again,
+ * - texture resize invalidates captured geometry before recording resumes,
+ * - texture-view identity validation: a recreated GPU view drops the
+ *   recording, the same frame falls back to entry replay AND re-records,
+ *   and the next frame replays again,
  * - the poison veto: a capture window that saw unrecordable work never
  *   yields a replayable set.
  */
@@ -853,7 +854,7 @@ describe('WebGPU retained record/replay: fallback ladder + submit collapse', () 
     }
   });
 
-  test('texture resize (fresh managed view) fails validation, falls back cleanly and re-records the same frame', async () => {
+  test('texture resize invalidates captured UV data before recording and replay resume', async () => {
     const environment = createMockWebGpuEnvironment();
 
     try {
@@ -879,10 +880,8 @@ describe('WebGPU retained record/replay: fallback ladder + submit collapse', () 
 
       expect(recordedSet?.hasRecording).toBe(true);
 
-      // Resize: the backend recreates the GPU texture → fresh view identity.
-      // The recorded UV words are stale against the new texture, so the set
-      // must NOT replay. No node revision bumps here - only the backend-side
-      // validation catches this.
+      // A source update invalidates every consumer's cached UV data. The
+      // selected pixel-space frame remains fixed while normalization changes.
       sourceCanvas.width = 32;
       sourceCanvas.height = 32;
       texture.updateSource();
@@ -892,14 +891,71 @@ describe('WebGPU retained record/replay: fallback ladder + submit collapse', () 
 
       renderFrame(backend, root);
 
-      // The fallback frame drew live (arena upload) AND re-recorded, so the
-      // fast tier resumes immediately.
+      expect(countLabel(environment.writes(), arenaInstanceLabel, mark)).toBeGreaterThan(0);
+      expect(countLabel(environment.writes(), retainedInstanceLabel, mark)).toBe(0);
+      expect(environment.draws().length).toBeGreaterThan(drawsBefore);
+      expect(texture).toMatchObject({ width: 32, height: 32 });
+      expect(group.children[0]).toMatchObject({ width: 16, height: 16 });
+      expect(fragmentOf(group).instructions?.hasRecording).toBe(false);
+
+      const recordMark = environment.writes().length;
+
+      renderFrame(backend, root);
+
+      expect(countLabel(environment.writes(), retainedInstanceLabel, recordMark)).toBe(1);
+      expect(fragmentOf(group).instructions?.hasRecording).toBe(true);
+
+      // Next frame: replay again, one submit, no live uploads.
+      const replayMark = environment.writes().length;
+      const submitsBefore = environment.submitCount();
+
+      renderFrame(backend, root);
+
+      expect(environment.submitCount() - submitsBefore).toBe(1);
+      expect(countLabel(environment.writes(), arenaInstanceLabel, replayMark)).toBe(0);
+
+      root.destroy();
+      texture.destroy();
+      backend.destroy();
+    } finally {
+      environment.restore();
+    }
+  });
+
+  test('a recreated managed texture view falls back and re-records in the same frame', async () => {
+    const environment = createMockWebGpuEnvironment();
+
+    try {
+      const backend = await createBackend(environment);
+      const texture = createCanvasTexture();
+      const { root, groups } = buildGroupScene(texture, 1);
+      const group = groups[0]!;
+
+      renderFrame(backend, root);
+      renderFrame(backend, root);
+      renderFrame(backend, root);
+
+      const recordedSet = fragmentOf(group).instructions;
+      const previousView = backend.getTextureBinding(texture).view;
+
+      expect(recordedSet?.hasRecording).toBe(true);
+
+      // GPU storage can be recreated without changing the source or its node
+      // geometry. Only backend validation can reject the recorded old view.
+      texture.releaseGpu();
+      expect(backend.getTextureBinding(texture).view).not.toBe(previousView);
+      expect(recordedSet?.hasRecording).toBe(true);
+
+      const mark = environment.writes().length;
+      const drawsBefore = environment.draws().length;
+
+      renderFrame(backend, root);
+
       expect(countLabel(environment.writes(), arenaInstanceLabel, mark)).toBeGreaterThan(0);
       expect(countLabel(environment.writes(), retainedInstanceLabel, mark)).toBe(1);
       expect(environment.draws().length).toBeGreaterThan(drawsBefore);
       expect(fragmentOf(group).instructions?.hasRecording).toBe(true);
 
-      // Next frame: replay again, one submit, no live uploads.
       const replayMark = environment.writes().length;
       const submitsBefore = environment.submitCount();
 

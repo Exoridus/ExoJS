@@ -3,10 +3,12 @@ import { vi } from 'vitest';
 
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
+import { Signal } from '#core/Signal';
 import { materializeAssetTypes } from '#extensions/materialize';
 import { Container } from '#rendering/Container';
 import { Mesh } from '#rendering/mesh/Mesh';
 import { RetainedContainer } from '#rendering/RetainedContainer';
+import { NineSliceSprite } from '#rendering/sprite/NineSliceSprite';
 import { RepeatingSprite } from '#rendering/sprite/RepeatingSprite';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { Texture } from '#rendering/texture/Texture';
@@ -18,6 +20,83 @@ import { makeTestCanvas } from './_backendSetup';
 import { expectPixelNear, type RgbaTuple } from './_pixels';
 
 export const TEXTURE_RELOAD_SURFACE_SIZE = 96;
+
+/** Pixel-only canvas and frame updates must refresh every rasterized ancestor. */
+export const verifyTexturePixelUpdates = async (
+  draw: (root: Container) => Promise<((x: number, y: number) => RgbaTuple) | null>,
+): Promise<void> => {
+  for (const animated of [false, true]) {
+    const source = makeTestCanvas(16);
+    const context = source.getContext('2d')!;
+    const onFrame = new Signal();
+    const provider = {
+      width: 16,
+      height: 16,
+      image: source,
+      revision: 0,
+      onFrame,
+      destroy: () => onFrame.destroy(),
+    };
+    context.fillStyle = '#ff0000';
+    context.fillRect(0, 0, 16, 16);
+    const texture = animated ? new Texture(null)._attachFrameSource(provider, true) : new Texture(source);
+    const root = new Container();
+    const outer = new Container();
+    const inner = new Container();
+    const retained = new RetainedContainer();
+    const sprite = new Sprite(texture);
+    const nineSlice = new NineSliceSprite(texture, { slices: 4, width: 16, height: 16 });
+    nineSlice.setPosition(24, 0);
+    retained.addChild(sprite, nineSlice);
+    inner.addChild(retained);
+    outer.addChild(inner);
+    root.addChild(outer);
+    outer.cacheAsTexture = true;
+    inner.cacheAsTexture = true;
+
+    const assertPixels = async (color: RgbaTuple): Promise<boolean> => {
+      const read = await draw(root);
+
+      if (read === null) {
+        return false;
+      }
+
+      expectPixelNear(read(8, 8), color);
+      expectPixelNear(read(32, 8), color);
+
+      return true;
+    };
+
+    try {
+      if (!(await assertPixels([255, 0, 0, 255])) || !(await assertPixels([255, 0, 0, 255]))) {
+        return;
+      }
+
+      expect(outer._renderPlanGetCacheTexture()).not.toBeNull();
+      expect(inner._renderPlanGetCacheTexture()).not.toBeNull();
+      const revisions = [sprite._contentRevision, nineSlice._contentRevision];
+      context.fillStyle = '#00ff00';
+      context.fillRect(0, 0, 16, 16);
+
+      if (animated) {
+        provider.revision++;
+        onFrame.dispatch();
+      } else {
+        texture.updateSource();
+      }
+
+      expect([sprite._contentRevision, nineSlice._contentRevision]).toEqual(revisions);
+
+      if (!(await assertPixels([0, 255, 0, 255])) || !(await assertPixels([0, 255, 0, 255]))) {
+        return;
+      }
+    } finally {
+      root.destroy();
+      texture.destroy();
+      onFrame.destroy();
+    }
+  }
+};
 
 const solidPng = async (color: string, size = 16): Promise<Blob> => {
   const canvas = makeTestCanvas(size);

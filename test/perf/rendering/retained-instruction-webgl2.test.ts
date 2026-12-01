@@ -355,7 +355,7 @@ describe('WebGL2 retained instruction set: record + splice ladder (Tasks 6/7)', 
     });
   });
 
-  it('a texture RESIZE inside the group fails collect-time validation, falls back and re-records the same frame', () => {
+  it('a texture resize invalidates cached UV data before the next clean frame records it', () => {
     withHarness(harness => {
       const { root, group, textureA } = buildScene();
 
@@ -368,17 +368,19 @@ describe('WebGL2 retained instruction set: record + splice ladder (Tasks 6/7)', 
       const beginSpy = vi.spyOn(harness.backend, '_beginRetainedCapture');
       const replaySpy = vi.spyOn(harness.backend, 'replayRetainedBatch');
 
-      // Resize: bumps only the texture version - no node revision, the
-      // fragment stays clean. The recorded UV words are normalized against
-      // the record-time size (WebGl2SpriteRenderer._packInstance), so a
-      // replay would sample a stale region: only the backend's collect-time
-      // validation can catch this (the WebGPU parity guard).
+      // Source updates invalidate consumers before collection, keeping the
+      // selected pixel frame while rebuilding its normalized UV data.
       textureA.setSize(128, 128);
 
-      measureFrame(harness, root); // must fall back to entry replay + re-record
+      measureFrame(harness, root);
 
       expect(replaySpy).not.toHaveBeenCalled(); // no stale batch replayed
-      expect(beginSpy).toHaveBeenCalledTimes(1); // re-recorded the SAME frame
+      expect(beginSpy).not.toHaveBeenCalled();
+      expect(fragmentOf(group).instructions?.hasRecording).toBe(false);
+
+      measureFrame(harness, root); // the next clean frame records the new UVs
+
+      expect(beginSpy).toHaveBeenCalledTimes(1);
       expect(fragmentOf(group).instructions?.hasRecording).toBe(true);
 
       // Steady state: the fresh recording (packed against 128x128) replays.
@@ -388,6 +390,38 @@ describe('WebGL2 retained instruction set: record + splice ladder (Tasks 6/7)', 
       expect(beginSpy).toHaveBeenCalledTimes(1);
       expect(spliced.instances).toBe(4);
 
+      root.destroy();
+    });
+  });
+
+  it('a texture orientation change fails backend validation and re-records in the same frame', () => {
+    withHarness(harness => {
+      const { root, group, textureA } = buildScene();
+
+      measureFrame(harness, root);
+      measureFrame(harness, root);
+      measureFrame(harness, root);
+
+      const recordedSet = fragmentOf(group).instructions;
+      const beginSpy = vi.spyOn(harness.backend, '_beginRetainedCapture');
+      const replaySpy = vi.spyOn(harness.backend, 'replayRetainedBatch');
+
+      // Orientation does not notify nodes. Backend validation must reject the
+      // recorded UV order even though the retained fragment is still clean.
+      textureA.flipY = !textureA.flipY;
+      expect(recordedSet?.hasRecording).toBe(true);
+      const recovery = measureFrame(harness, root);
+
+      expect(replaySpy).not.toHaveBeenCalled();
+      expect(beginSpy).toHaveBeenCalledTimes(1);
+      expect(recovery.instances).toBe(4);
+      expect(fragmentOf(group).instructions?.hasRecording).toBe(true);
+
+      const replay = measureFrame(harness, root);
+
+      expect(replaySpy).toHaveBeenCalledTimes(1);
+      expect(beginSpy).toHaveBeenCalledTimes(1);
+      expect(replay.instances).toBe(4);
       root.destroy();
     });
   });

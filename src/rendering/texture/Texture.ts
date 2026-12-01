@@ -178,7 +178,7 @@ export class Texture {
   private _isDestroying = false;
   private readonly _destroyListeners: Set<() => void> = new Set<() => void>();
   private readonly _releaseListeners: Set<() => void> = new Set<() => void>();
-  private _updates: Signal<[Texture]> | null = null;
+  private _updates: Signal<[texture: Texture, pixelsOnly: boolean]> | null = null;
   /** @internal - load lifecycle, driven by the Loader's seamless pipeline. */
   public readonly _loadState = new LoadState<Texture>();
   private _scaleMode: ScaleModes;
@@ -478,15 +478,15 @@ export class Texture {
     this._touch();
   }
 
-  /** Observe upload-affecting changes after the payload metadata and dimensions are current. @internal */
-  public _addUpdateListener(listener: (texture: Texture) => void): void {
+  /** Observe upload changes; `pixelsOnly` preserves dimensions, source identity and interpretation. @internal */
+  public _addUpdateListener(listener: (texture: Texture, pixelsOnly: boolean) => void): void {
     if (!this._isDestroyed) {
-      (this._updates ??= new Signal<[Texture]>()).add(listener);
+      (this._updates ??= new Signal<[texture: Texture, pixelsOnly: boolean]>()).add(listener);
     }
   }
 
   /** Stop observing upload-affecting changes. @internal */
-  public _removeUpdateListener(listener: (texture: Texture) => void): void {
+  public _removeUpdateListener(listener: (texture: Texture, pixelsOnly: boolean) => void): void {
     this._updates?.remove(listener);
   }
 
@@ -652,6 +652,38 @@ export class Texture {
     return this._setSource(source, { colorSpace: this._requestedColorSpace ?? 'srgb', alphaMode: this._requestedAlphaMode ?? 'straight' });
   }
 
+  /** Clear a managed payload after GPU release and factory disposal. Keeps the handle alive. @internal */
+  public _retireAssetPayload(error: Error): void {
+    const frameProvider = this._frameProvider;
+
+    // The factory owns and disposes the decoder. Surviving handles must drop
+    // their borrowed references even when a release or update observer throws.
+    this._frameProvider = null;
+    this._ownsFrameProvider = false;
+    this._seenFrameRevision = Number.NaN;
+    this._applyReloadPayload({
+      source: null,
+      assetBitmap: null,
+      sourceMetadata: null,
+      pixels: null,
+      compressed: null,
+      metadata: this._resolveMetadata(null, null, null),
+      premultiplyAlpha: this._premultiplyAlpha,
+      width: 0,
+      height: 0,
+    });
+    this._loadState.begin();
+    this._loadState.fail(error);
+
+    try {
+      if (frameProvider !== null) {
+        (frameProvider as FrameSource & { onFrame?: Signal }).onFrame?.remove(this._onProviderFrame);
+      }
+    } finally {
+      this._notifyUpdateIsolated();
+    }
+  }
+
   /** Copies only payload data and source interpretation. Handle-local options remain unchanged. @internal */
   public _copyPayloadFrom(donor: Texture): this {
     // Borrow the residency-owned decoder from the shared donor. Only its
@@ -766,7 +798,7 @@ export class Texture {
           texture._applyReloadPayload(next);
         }
 
-        const notificationFailure = visit(texture => texture._notifyUpdateForReload());
+        const notificationFailure = visit(texture => texture._notifyUpdateIsolated());
 
         if (notificationFailure !== undefined) {
           throw notificationFailure.error;
@@ -791,7 +823,7 @@ export class Texture {
           }
         }
 
-        const notificationFailure = visit(texture => texture._notifyUpdateForReload());
+        const notificationFailure = visit(texture => texture._notifyUpdateIsolated());
         const failure = releaseFailure ?? notificationFailure;
 
         if (failure !== undefined) {
@@ -845,12 +877,16 @@ export class Texture {
     this._version++;
   }
 
-  private _notifyUpdateForReload(): void {
+  private _notifyUpdateIsolated(): void {
     let failure: { error: unknown } | undefined;
 
-    this._updates?.dispatchIsolated(error => {
-      failure ??= { error };
-    }, this);
+    this._updates?.dispatchIsolated(
+      error => {
+        failure ??= { error };
+      },
+      this,
+      false,
+    );
 
     if (failure !== undefined) {
       throw failure.error;
@@ -873,7 +909,7 @@ export class Texture {
       this._pixels = null;
       this._compressed = null;
       this._applyResolvedMetadata(metadata);
-      this.updateSource();
+      this._refreshSource(false);
     }
 
     return this;
@@ -885,6 +921,10 @@ export class Texture {
    * to notify backends that a re-upload is needed.
    */
   public updateSource(): this {
+    return this._refreshSource(true);
+  }
+
+  private _refreshSource(pixelsOnly: boolean): this {
     // A compressed payload has no source to measure; its size is the one it was given.
     if (this._compressed !== null) {
       this._touch();
@@ -893,9 +933,10 @@ export class Texture {
     }
 
     const { width, height } = getTextureSourceSize(this._source);
+    const sameDimensions = width === this.width && height === this.height;
 
     this.setSize(width, height);
-    this._touch();
+    this._touch(true, pixelsOnly && sameDimensions);
 
     return this;
   }
@@ -974,11 +1015,11 @@ export class Texture {
     }
   }
 
-  private _touch(notify = true): void {
+  private _touch(notify = true, pixelsOnly = false): void {
     this._version++;
 
     if (notify && this._updates !== null && this._updates.count > 0) {
-      this._updates.dispatch(this);
+      this._updates.dispatch(this, pixelsOnly);
     }
   }
 

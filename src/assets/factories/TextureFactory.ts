@@ -139,6 +139,11 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
     return texture;
   }
 
+  /** Whether this factory still owns the bitmap's disposal. @internal */
+  public _ownsDecodedBitmap(source: ImageBitmap): boolean {
+    return this._decoded.has(source);
+  }
+
   /**
    * Closes the bitmap behind a released texture. Every handle sharing the decode
    * is evicted together with it, so none is left drawing from a closed source.

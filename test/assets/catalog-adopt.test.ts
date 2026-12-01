@@ -213,25 +213,50 @@ describe('Loader._adopt', () => {
   });
 
   test('Application.load claims a group and releases it at application destruction', async () => {
+    class DecodedBitmap {
+      public readonly width = 4;
+      public readonly height = 4;
+      public closes = 0;
+
+      public close(): void {
+        this.closes++;
+      }
+    }
+
+    const bitmap = new DecodedBitmap();
+    vi.stubGlobal('ImageBitmap', DecodedBitmap);
+    vi.stubGlobal('createImageBitmap', async () => bitmap);
     mockFetchImage();
     const app = new Application({ backend: { type: 'webgpu' }, hello: false });
     const a = createBuiltinLeaf('texture', 'hero.png') as Texture;
     const b = createBuiltinLeaf('texture', 'hero.png') as Texture;
-    let payload: Texture['source'];
+    const readiness = [a.loaded, b.loaded];
+    const releases: Texture[] = [];
 
     try {
       await expect(app.assets.load([a, b])).resolves.toEqual([a, b]);
-      payload = a.source;
-      expect(payload).not.toBeNull();
-      expect(b.source).toBe(payload);
+      expect(a.source).toBe(bitmap);
+      expect(b.source).toBe(bitmap);
       expect(global.fetch).toHaveBeenCalledTimes(1);
+      a.addReleaseListener(() => releases.push(a));
+      b.addReleaseListener(() => releases.push(b));
     } finally {
       await app.destroy();
     }
 
-    expect(a.source).not.toBe(payload);
-    expect(b.source).not.toBe(payload);
+    expect(app.destroyOutcome?.status).toBe('completed');
+    expect(app.loader.inspect()).toHaveLength(0);
+    expect(releases).toEqual([a, b]);
+    expect(bitmap.closes).toBe(1);
+    expect(a.source).not.toBe(bitmap);
+    expect(b.source).not.toBe(bitmap);
+    expect(a._decodedAssetBitmap).toBeNull();
+    expect(b._decodedAssetBitmap).toBeNull();
+    expect(a.loaded).not.toBe(readiness[0]);
+    expect(b.loaded).not.toBe(readiness[1]);
+    await expect(Promise.all(readiness)).resolves.toEqual([a, b]);
     await expect(a.loaded).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(b.loaded).rejects.toMatchObject({ name: 'AbortError' });
   });
 
   test('live aliases can share pixels while retaining their logical frame sizes', async () => {

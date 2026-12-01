@@ -242,9 +242,12 @@ describe('Loader.inspect() snapshot contract', () => {
       'background',
       'canonicalKey',
       'claims',
+      'dependencies',
+      'generation',
       'inFlight',
       'locator',
       'owners',
+      'reloadPending',
       'state',
       'type',
     ]);
@@ -258,14 +261,18 @@ describe('Loader.inspect() snapshot contract', () => {
       expect(value).not.toBeInstanceOf(AssetRef);
       expect(typeof value).not.toBe('symbol');
 
-      // `aliases` and `owners` are frozen arrays of plain data, never live state.
-      if (field === 'aliases' || field === 'owners') {
+      // These collections are frozen arrays of plain data, never live state.
+      if (field === 'aliases' || field === 'owners' || field === 'dependencies') {
         expect(Object.isFrozen(value)).toBe(true);
         continue;
       }
 
       expect(typeof value).not.toBe('object');
     }
+
+    expect(row.dependencies).toEqual([]);
+    expect(row.generation).toBe(0);
+    expect(row.reloadPending).toBe(false);
 
     pending.resolve('done');
     await ref.loaded;

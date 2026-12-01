@@ -2712,9 +2712,9 @@ export class WebGl2Backend implements RenderBackend {
    * every recorded batch's textures must still have their record-time size
    * and flipY orientation. The per-instance UV words baked into the group
    * instance buffer are normalized against the record-time texture size
-   * (with the flipY swap applied at pack time), and a texture resize bumps
-   * only the texture VERSION - never a node revision - so the fragment stays
-   * clean and replaying would sample a stale region. A failed check also
+   * (with the flipY swap applied at pack time). Source updates invalidate
+   * consumers, but orientation changes can leave a fragment clean and would
+   * replay stale UVs without this check. A failed check also
    * DROPS the recording (`set.invalidate()`, the sanctioned drop-&-re-record
    * mode), so the group entry-replays live and re-records on this same
    * frame. Same-size content updates pass: textures are re-bound and

@@ -1,3 +1,6 @@
+import { Texture } from '#rendering/texture/Texture';
+
+import { reportAssetObserverFailure } from './assetDiagnostics';
 import type { AssetRef } from './AssetRef';
 import type { AssetTypeRegistry } from './AssetTypeRegistry';
 import type { CanonicalAsset } from './canonicalKey';
@@ -20,7 +23,21 @@ export const failPendingAssets = (
         const state = adapter?.stateOf(handle);
 
         if (state === 'loading' || state === 'idle') {
-          adapter?.fail(handle, error);
+          if (handle instanceof Texture) {
+            try {
+              handle.releaseGpu();
+            } catch (observerError) {
+              reportAssetObserverFailure(observerError);
+            }
+
+            try {
+              handle._retireAssetPayload(error);
+            } catch (observerError) {
+              reportAssetObserverFailure(observerError);
+            }
+          } else {
+            adapter?.fail(handle, error);
+          }
         }
       } catch (error_) {
         errors.push(error_);

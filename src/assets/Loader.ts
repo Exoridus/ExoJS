@@ -1944,7 +1944,8 @@ export class Loader {
    * Tears down the loader and all resources it owns.
    *
    * Clears all in-memory assets and in-flight tracking, and disconnects all
-   * signals. Pending handles and refs reject with an `AbortError`.
+   * signals. Managed handles and refs drop disposed payloads and reject fresh
+   * readiness with an `AbortError`; previously fulfilled promises stay fulfilled.
    * Also calls `destroy?.()` on every installed type's factory.
    * Completes teardown before rethrowing the first cleanup failure, if any.
    *

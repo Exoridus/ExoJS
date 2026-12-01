@@ -1,5 +1,6 @@
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
+import { textureType } from '#assets/types/image';
 import { materializeAssetTypes } from '#extensions/materialize';
 import { AnimatedTexture } from '#rendering/texture/AnimatedTexture';
 import { Texture } from '#rendering/texture/Texture';
@@ -55,6 +56,30 @@ describe('animated images through normal texture assets', () => {
     global.fetch = originalFetch;
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  test('direct animated bytes retire their closed frame payload while preserving the returned texture identity', async () => {
+    const loader = new Loader();
+    materializeAssetTypes(loader, coreAssetTypes);
+
+    try {
+      const texture = await loader.load({ type: textureType, source: animatedGif() });
+      const readiness = texture.loaded;
+      expect(texture._getFrameSource()).not.toBeNull();
+      expect(texture.source).not.toBeNull();
+      loader.destroy();
+
+      expect(closeDecoder).toHaveBeenCalledTimes(1);
+      expect(frames.every(frame => frame.close.mock.calls.length === 1)).toBe(true);
+      expect(texture._getFrameSource()).toBeNull();
+      expect(texture.source).toBeNull();
+      expect(texture.destroyed).toBe(false);
+      expect(texture.loaded).not.toBe(readiness);
+      await expect(texture.loaded).rejects.toMatchObject({ name: 'AbortError' });
+      await expect(readiness).resolves.toBe(texture);
+    } finally {
+      loader.destroy();
+    }
   });
 
   test('path handles and typed B+ descriptors share one decoder, update frames, and release on final scope teardown', async () => {
