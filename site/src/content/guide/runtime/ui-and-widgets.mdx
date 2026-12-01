@@ -64,6 +64,16 @@ For a live health display, `bindProperty(bar, 'value', health.map(hp => hp / 100
 
 <ExamplePreview chapter="ui" slug="hud-and-widgets" />
 
+## Update dropdown entries
+
+Replace a dropdown's entries with `dropdown.items = entries` or the fluent `dropdown.setItems(entries)`. Both preserve selection and highlight by index, clamping an index beyond the new list to its last entry. An empty list clears both indices. Replacement does not emit `onChange` or close an open list. The event reports selection changes, including programmatic `selectedIndex` assignments; manage any value-based selection policy explicitly.
+
+Native JSX can bind the entries directly to an observable. Add this menu to `scene.ui` or a native layout container:
+
+<SourceSnippet source="examples/guides/ui-and-widgets/reactive-dropdown.tsx" region="reactive-dropdown" language="tsx" title="Equipment entries follow observable state" />
+
+Specializing the constructor as `EquipmentDropdown` preserves the item value type in JSX props, event handlers, and refs. Constructor-based code can use `bindProperty(dropdown, 'items', equipment)`. Both forms apply the initial entries and follow later replacements. Destroying the dropdown, including through its owning UI tree, releases the subscription without destroying the shared observable. Arrays are not observed for in-place mutations; assign a replacement array to the observable to notify its consumers.
+
 ## Focus and modal interaction
 
 Buttons can be operated through pointer input and keyboard focus. Test Tab navigation and Enter or Space activation as well as clicks. Disabling a widget should have an intentional effect on its appearance and interaction; hiding a container is not automatically a complete modal policy.

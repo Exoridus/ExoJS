@@ -499,6 +499,22 @@ export function Row(props: RowProps): JSX.Element {
 
 /** Element misuse a consumer compiler must reject, on top of {@link JSX_ELEMENTS}. */
 const JSX_TYPE_SOURCE = `${JSX_ELEMENTS}
+import { bindProperty, Dropdown, type DropdownItem, Observable } from '@codexo/exojs';
+
+const equipment = new Observable<ReadonlyArray<DropdownItem<number>>>([{ label: 'Sword', value: 1 }]);
+const dropdown = new Dropdown({ items: equipment.value });
+const NumericDropdown = Dropdown<number>;
+dropdown.items = equipment.value;
+export const unbindEquipment: () => void = bindProperty(dropdown, 'items', equipment);
+export const equipmentMenu = <NumericDropdown items={equipment} selectedIndex={0} onChange={value => void value.toFixed()} />;
+export const equipmentRef = <NumericDropdown items={equipment} ref={node => { const selected: number | null = node.selectedValue; void selected; }} />;
+// @ts-expect-error a numeric dropdown rejects string-valued entries
+dropdown.items = [{ label: 'Sword', value: 'sword' }];
+// @ts-expect-error JSX bindings preserve the item value type
+export const invalidEquipment = <NumericDropdown items={new Observable([{ label: 'Sword', value: 'sword' }])} />;
+// @ts-expect-error ordinary JSX entries retain the specialized value type
+export const invalidPlainEquipment = <NumericDropdown items={[{ label: 'Sword', value: 'sword' }]} />;
+
 export const valid: JSX.Element = <Row count={2}><Tile onPointerDown={event => void event.target} /></Row>;
 // @ts-expect-error no such prop
 export const unknownProp = <Tile sizee={1} />;

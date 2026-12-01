@@ -200,15 +200,25 @@ export class Dropdown<T = string> extends Widget {
     this._invalidateLayout();
   }
 
-  /** The entries to choose from. */
+  /** The entries to choose from. Assigning replaces them through {@link setItems}. */
   public get items(): ReadonlyArray<DropdownItem<T>> {
     return this._items;
   }
 
-  /** Replace the entries; the selection is kept only if its index still exists. */
+  public set items(items: ReadonlyArray<DropdownItem<T>>) {
+    this.setItems(items);
+  }
+
+  /**
+   * Replace the entries without firing {@link onChange} or closing the list.
+   * Selection and highlight indices beyond the new list clamp to its last entry;
+   * an empty list clears both. Passing {@link items} refreshes the existing entries.
+   */
   public setItems(items: ReadonlyArray<DropdownItem<T>>): this {
+    const replacement = items === this._items ? [...items] : items;
+
     this._items.length = 0;
-    this._items.push(...items);
+    this._items.push(...replacement);
     this._selectedIndex = Math.min(this._selectedIndex, this._items.length - 1);
     this._highlightIndex = Math.min(this._highlightIndex, this._items.length - 1);
     this._buildRows();

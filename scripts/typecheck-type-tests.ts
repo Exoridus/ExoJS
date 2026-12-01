@@ -97,6 +97,7 @@ const PROFILES: readonly Profile[] = [
         'test/type-tests/asset-type-definitions.type-test.ts',
         'test/type-tests/document-asset-definitions.type-test.ts',
         'test/type-tests/document-versions.type-test.ts',
+        'test/type-tests/dropdown-items.type-test.tsx',
         'test/type-tests/loader-catalog-input.type-test.ts',
         'test/type-tests/loader-catalog-leaf.type-test.ts',
         'test/type-tests/live-load-group.type-test.ts',

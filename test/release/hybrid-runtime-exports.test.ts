@@ -10,7 +10,13 @@ import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { findModuleSpecifiers } from '../../scripts/lib/module-specifiers';
-import { CORE_CONSUMER_TS, runNodeCheck, subpathConsumerSource, typecheckConsumer } from '../../scripts/release/external-consumers';
+import {
+  CORE_CONSUMER_TS,
+  jsxConsumerChecks,
+  runNodeCheck,
+  subpathConsumerSource,
+  typecheckConsumer,
+} from '../../scripts/release/external-consumers';
 import { RETIRED_RUNTIME_MODULES, RUNTIME_MODULES } from '../../scripts/release/lockstep-packages';
 import { workspaceSkeletonSource } from '../../site/scripts/workspace-skeleton-fixture';
 import { type InstalledConsumer, installHybridConsumer, runsAgainstBuild } from '../support/hybrid-runtime-package';
@@ -79,6 +85,12 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
   }, 180_000);
 
   afterAll(() => consumer?.dispose());
+
+  it('qualifies native JSX and dropdown bindings from installed declarations', () => {
+    const checks = jsxConsumerChecks(consumer.dir);
+
+    expect(checks.filter(check => !check.ok)).toEqual([]);
+  }, 120_000);
 
   it('lists exactly the eight runtime modules in the release matrix', () => {
     expect(RUNTIME_MODULES.map(module => module.subpath)).toEqual([...RUNTIME_SUBPATHS]);
