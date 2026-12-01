@@ -42,8 +42,17 @@ export type Sequence<T = void> = (context: SequenceContext) => SequenceGenerator
 /** A branch for {@link SequenceContext.all} and {@link SequenceContext.race}: a sequence to start, or a handle to one already running. */
 export type SequenceBranch<T = unknown> = Sequence<T> | SequenceHandle<T>;
 
-/** What a {@link SequenceBranch} produces. */
-export type SequenceBranchResult<B> = B extends SequenceHandle<infer T> ? T : B extends Sequence<infer T> ? T : never;
+/** What a sequence branch or an operation accepted by {@link SequenceContext.all} or {@link SequenceContext.race} produces. */
+export type SequenceBranchResult<B> =
+  B extends SequenceHandle<infer T>
+    ? T
+    : B extends ((...args: never[]) => unknown) | (abstract new (...args: never[]) => unknown)
+      ? B extends Sequence<infer T>
+        ? T
+        : never
+      : B extends Completion<infer T>
+        ? T
+        : never;
 
 /**
  * What a running step can do: wait on the sequencer's clock, wait for
@@ -122,19 +131,49 @@ export interface SequenceContext {
   /**
    * Run branches side by side and return all their results, in order, once
    * every one has completed. The step continues at the point on the clock
-   * where the last branch ended. When a branch fails or is cancelled, the
-   * branches this call started are cancelled and the failure, or a
-   * {@link SequenceCancelledError}, is thrown here. Handles passed in keep
-   * running.
+   * where the last branch ended. Completions use the same next-tick delivery
+   * as {@link SequenceContext.waitFor}.
+   *
+   * When a branch fails or is cancelled, the sequence branches this call
+   * started are cancelled and the failure, or a {@link SequenceCancelledError},
+   * is thrown here. This join does not cancel supplied handles or completions.
+   * Their original ownership remains: a handle created with
+   * {@link SequenceContext.start} is still cancelled when its owning step ends.
    */
   all<const B extends readonly SequenceBranch[]>(branches: B): SequenceGenerator<{ -readonly [K in keyof B]: SequenceBranchResult<B[K]> }>;
+  /** Also join existing native completions. Functions and constructors must be callable sequences. */
+  all<const B extends ReadonlyArray<SequenceBranch | Completion<unknown>>>(
+    branches: B & {
+      [K in keyof B]: Extract<
+        B[K],
+        ((...args: never[]) => unknown) | (abstract new (...args: never[]) => unknown)
+      > extends Sequence<unknown>
+        ? unknown
+        : never;
+    },
+  ): SequenceGenerator<{ -readonly [K in keyof B]: SequenceBranchResult<B[K]> }>;
   /**
    * Run branches side by side until the first one ends, and return its result
    * or throw its failure. Branches ending in the same tick are ordered by
-   * their point on the clock. The losers this call started are cancelled;
-   * handles passed in were started elsewhere and keep running.
+   * their point on the clock. Completions use the same next-tick
+   * delivery as {@link SequenceContext.waitFor}. The losing sequence branches
+   * this call started are cancelled. This join does not cancel supplied
+   * handles or completions. Their original ownership remains: a
+   * handle created with {@link SequenceContext.start} is still cancelled when
+   * its owning step ends.
    *
    * @throws When `branches` is empty, at the `yield*`.
    */
   race<const B extends readonly SequenceBranch[]>(branches: B): SequenceGenerator<SequenceBranchResult<B[number]>>;
+  /** Also race existing native completions. Functions and constructors must be callable sequences. */
+  race<const B extends ReadonlyArray<SequenceBranch | Completion<unknown>>>(
+    branches: B & {
+      [K in keyof B]: Extract<
+        B[K],
+        ((...args: never[]) => unknown) | (abstract new (...args: never[]) => unknown)
+      > extends Sequence<unknown>
+        ? unknown
+        : never;
+    },
+  ): SequenceGenerator<SequenceBranchResult<B[number]>>;
 }

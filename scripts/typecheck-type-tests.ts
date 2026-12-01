@@ -101,6 +101,7 @@ const PROFILES: readonly Profile[] = [
         'test/type-tests/loader-catalog-leaf.type-test.ts',
         'test/type-tests/live-load-group.type-test.ts',
         'test/type-tests/jsx-components.type-test.tsx',
+        'test/type-tests/sequence.type-test.ts',
         'src/typings.d.ts',
       ],
     },

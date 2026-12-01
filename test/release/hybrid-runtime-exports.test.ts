@@ -13,7 +13,7 @@ import { findModuleSpecifiers } from '../../scripts/lib/module-specifiers';
 import { CORE_CONSUMER_TS, runNodeCheck, subpathConsumerSource, typecheckConsumer } from '../../scripts/release/external-consumers';
 import { RETIRED_RUNTIME_MODULES, RUNTIME_MODULES } from '../../scripts/release/lockstep-packages';
 import { workspaceSkeletonSource } from '../../site/scripts/workspace-skeleton-fixture';
-import { type InstalledConsumer, installHybridConsumer, runsAgainstBuild } from '../support/hybrid-runtime-package';
+import { type InstalledConsumer, installHybridConsumer, repoRoot, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
 const RUNTIME_SUBPATHS = ['tilemap', 'particles', 'audio-fx', 'physics', 'tilemap-physics', 'lighting', 'pathfinding', 'skeleton'] as const;
 const ENTRY_SUBPATHS = [...RUNTIME_SUBPATHS, 'skeleton/spine'] as const;
@@ -180,6 +180,70 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
 
   it('creates no DOM access, timer, audio context, worker or global on import', () => {
     const check = runNodeCheck(consumer.dir, 'side effects', 'side-effects.mjs', SIDE_EFFECT_PROBE, 'NO_SIDE_EFFECTS');
+
+    expect(check.detail ?? 'ok').toBe('ok');
+    expect(check.ok).toBe(true);
+  });
+
+  it.each(['bundler', 'nodenext'] as const)(
+    'infers mixed sequence operation results from installed %s declarations',
+    resolution => {
+      const source = readFileSync(resolve(repoRoot, 'test/type-tests/sequence.type-test.ts'), 'utf8');
+      const check = typecheckConsumer(consumer.dir, 'sequence operations', `sequence-operations-${resolution}`, source, resolution);
+
+      expect(check.detail ?? 'ok').toBe('ok');
+      expect(check.ok).toBe(true);
+    },
+    120_000,
+  );
+
+  it('joins native operations from the installed runtime while preserving borrowed race losers', () => {
+    const source = `import { Sequencer, Time, Tween } from '@codexo/exojs';
+const sequencer = new Sequencer();
+const target = { x: 0 };
+const tween = new Tween(target).to({ x: 10 }, 1);
+const fade = tween.start();
+const ready = Promise.resolve('ready');
+const run = sequencer.play(function* (context) {
+  return yield* context.all([fade, branch => branch.waitFor(ready), function* (branch) {
+    yield* branch.wait(0.25);
+    return 42;
+  }]);
+});
+const borrowedTarget = { x: 0 };
+const borrowedTween = new Tween(borrowedTarget).to({ x: 20 }, 1);
+try {
+  sequencer.update(Time.seconds(0));
+  await Promise.resolve();
+  tween.update(1);
+  sequencer.update(Time.seconds(1));
+  if (run.status !== 'completed' || target.x !== 10 || run.result?.[0] !== undefined || run.result?.[1] !== 'ready' || run.result?.[2] !== 42) {
+    throw new Error('Direct operation join did not preserve the mixed results and final tween state.');
+  }
+  const borrowed = borrowedTween.start();
+  const race = sequencer.play(function* (context) {
+    return yield* context.race([borrowed, function* (branch) {
+      yield* branch.wait(0.25);
+      return 'timeout';
+    }]);
+  });
+  sequencer.update(Time.seconds(0));
+  sequencer.update(Time.seconds(0.25));
+  if (race.result !== 'timeout' || borrowed.outcome !== undefined) {
+    throw new Error('Losing a direct operation race cancelled borrowed work.');
+  }
+  borrowedTween.update(1);
+  if (borrowed.outcome?.status !== 'completed' || borrowedTarget.x !== 20) {
+    throw new Error('Borrowed work could not finish after its observer stopped waiting.');
+  }
+} finally {
+  sequencer.cancelAll();
+  tween.stop();
+  borrowedTween.stop();
+}
+console.log('SEQUENCE_OPERATIONS_OK');
+`;
+    const check = runNodeCheck(consumer.dir, 'sequence operations', 'sequence-operations.mjs', source, 'SEQUENCE_OPERATIONS_OK');
 
     expect(check.detail ?? 'ok').toBe('ok');
     expect(check.ok).toBe(true);
