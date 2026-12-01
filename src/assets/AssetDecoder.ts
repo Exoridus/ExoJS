@@ -25,6 +25,13 @@ import { isAbortError } from './SharedAbort';
  */
 export type ResourceStore = (asset: CanonicalAsset, resource: unknown) => unknown;
 
+/** A fully constructed replacement whose source has not yet been persisted. @internal */
+export interface AssetCandidate {
+  readonly resource: unknown;
+  readonly persistSource?: () => Promise<void>;
+  readonly discardSource?: () => void;
+}
+
 /** Construction options for {@link AssetDecoder}. Values are already resolved by `Loader` - see `Loader`'s constructor. */
 export interface AssetDecoderOptions {
   basePath: string;
@@ -221,8 +228,9 @@ export class AssetDecoder {
     sourceKey: SourceKey,
     read: (response: Response) => Promise<T>,
     signal?: AbortSignal,
+    locator?: string,
   ): Promise<T> {
-    const url = this._resolveUrl(source);
+    const url = locator === undefined ? this._resolveUrl(source) : locator.slice(4);
     const fetchOptions = this._fetchOptions;
 
     const fetchRepresentation = async (): Promise<T> => {
@@ -365,6 +373,7 @@ export class AssetDecoder {
       asset.sourceKey,
       response => codec.fromResponse(response, context),
       signal,
+      asset.locator,
     );
   }
 
@@ -374,6 +383,58 @@ export class AssetDecoder {
     const codec = type.codec as AssetSourceCodec<unknown, unknown>;
 
     return codec.decode(stored, { locator: asset.locator, signal });
+  }
+
+  /** A fresh acquisition preserves both logical keys and the previous validated cache records. */
+  private async _refreshSource(
+    asset: CanonicalAsset,
+    type: AnyAssetType,
+    signal?: AbortSignal,
+  ): Promise<{ source: unknown; persistSource?: () => Promise<void>; discardSource?: () => void }> {
+    const codec = type.codec as AssetSourceCodec<unknown, unknown> | undefined;
+
+    if (codec === undefined) {
+      throw new Error(`Asset type "${type.id}" declares no source codec, so "${asset.source}" cannot be reloaded.`);
+    }
+
+    const network = this._network();
+    const context: SourceCodecContext = { locator: asset.locator, signal };
+
+    const fetch = async (): Promise<unknown> => {
+      if (!network.allowsNetwork) {
+        throw new AssetCacheMissError(type.id, asset.sourceKey);
+      }
+
+      const request = this._requestOptions({ ...this._fetchOptions, cache: 'reload' }, signal);
+
+      try {
+        return await codec.fromResponse(await fetchAsset(asset.locator.slice(4), request.init), context);
+      } finally {
+        request.release?.();
+      }
+    };
+
+    if (this._cache === null) {
+      return { source: await codec.decode(await fetch(), context) };
+    }
+
+    const refreshed = await this._cache._refresh({
+      namespace: type.id,
+      sourceKey: asset.sourceKey,
+      layout: type.layout as CacheLayout<unknown>,
+      network,
+      signal,
+      fetch,
+      report: this._reportCacheError,
+    });
+
+    try {
+      return { source: await codec.decode(refreshed.value, context), persistSource: refreshed.persist, discardSource: refreshed.discard };
+    } catch (error) {
+      refreshed.discard();
+
+      throw error;
+    }
   }
 
   /**
@@ -405,7 +466,8 @@ export class AssetDecoder {
     }
 
     const message = error instanceof Error ? error.message : String(error);
-    const envelope = `Failed to load "${asset.source}" from "${this._resolveUrl(asset.source)}": ${message}`;
+    const location = asset.locator.startsWith('url:') ? asset.locator.slice(4) : asset.source;
+    const envelope = `Failed to load "${asset.source}" from "${location}": ${message}`;
 
     if (error instanceof AssetDecodeError) {
       return new AssetDecodeError({ message: envelope, assetType: error.assetType ?? undefined, cause: error });
@@ -432,12 +494,39 @@ export class AssetDecoder {
     scope: LoaderScope,
   ): Promise<unknown> {
     const installed = this._typeRegistry.getInstalled(asset.type);
+    const candidate = await this._createCandidate(asset, options, signal, scope);
+
+    if (signal?.aborted === true) {
+      try {
+        installed?.factory.dispose?.(candidate.resource);
+      } finally {
+        signal.throwIfAborted();
+      }
+    }
+
+    try {
+      return this._storeResource(asset, candidate.resource);
+    } catch (error) {
+      throw this._describeFailure(asset, error);
+    }
+  }
+
+  /** Build a candidate without publishing it or persisting unvalidated replacement bytes. @internal */
+  public async _createCandidate(
+    asset: CanonicalAsset,
+    options: unknown,
+    signal: AbortSignal | undefined,
+    scope: LoaderScope,
+    refresh = false,
+  ): Promise<AssetCandidate> {
+    const installed = this._typeRegistry.getInstalled(asset.type);
 
     if (installed === undefined) {
       throw this._typeRegistry._missingTypeError(asset.type);
     }
 
     const { type, factory } = installed;
+    let discardSource: (() => void) | undefined;
 
     try {
       // Direct object requests are already decoded input. Never fetch, inspect
@@ -445,15 +534,21 @@ export class AssetDecoder {
       const direct = Object.hasOwn(asset, 'directSource');
       const unacquired = direct
         ? undefined
-        : (type.unacquiredSource?.(toRequest(asset.source, options), this._resolveUrl(asset.source), this._network()) as
+        : (type.unacquiredSource?.(toRequest(asset.source, options), asset.locator.slice(4), this._network()) as
             | { source: unknown }
             | undefined);
       let source: unknown;
+      let persistSource: (() => Promise<void>) | undefined;
 
       if (direct) {
         source = asset.directSource;
       } else if (unacquired !== undefined) {
         source = unacquired.source;
+      } else if (refresh) {
+        const fresh = await this._refreshSource(asset, type, signal);
+        source = fresh.source;
+        persistSource = fresh.persistSource;
+        discardSource = fresh.discardSource;
       } else {
         source = await this._acquireSource(asset, type, signal);
       }
@@ -468,8 +563,10 @@ export class AssetDecoder {
         }
       }
 
-      return this._storeResource(asset, resource);
+      return { resource, ...(persistSource !== undefined && { persistSource }), ...(discardSource !== undefined && { discardSource }) };
     } catch (error: unknown) {
+      discardSource?.();
+
       throw this._describeFailure(asset, error);
     }
   }

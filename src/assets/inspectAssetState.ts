@@ -1,8 +1,10 @@
 import type { LoadStateValue } from '#core/LoadState';
 
 import type { AssetConstructor } from './AssetConstructor';
+import type { AssetTypeRegistry } from './AssetTypeRegistry';
 import type { AssetLocator, ResourceKey } from './canonicalKey';
 import type { LoaderScopeKind } from './LoaderScope';
+import { residentBytes } from './residentBytes';
 
 /**
  * One row of {@link Loader.inspect}'s diagnostic snapshot: everything a
@@ -61,6 +63,14 @@ export interface AssetInspection {
   readonly owners: readonly AssetOwnerInspection[];
   /** `true` while a fetch for this key is actively in flight (network request or handler load). */
   readonly inFlight: boolean;
+  /** Accepted generation within this residency: zero before loading, one initially, incremented after each successful reload. */
+  readonly generation: number;
+  /** Whether an explicit replacement is being prepared or its accepted source is being persisted. The existing resource remains usable. */
+  readonly reloadPending: boolean;
+  /** The latest rejected replacement's message. Cleared by a successful reload or eviction. */
+  readonly reloadError?: string;
+  /** Current dependency keys held by this resident resource, sorted and detached from the live scopes. */
+  readonly dependencies: readonly ResourceKey[];
   /**
    * `true` only while this key is genuinely parked in the low-priority
    * background queue - always in lockstep with `state === 'queued'`, and
@@ -151,4 +161,81 @@ export const inspectState = (input: {
   }
 
   return handleState === 'ready' ? 'ready' : 'idle';
+};
+
+/** Aggregate a detached inspection snapshot against the resident payloads. @internal */
+export const inspectAssetStats = (
+  rows: readonly AssetInspection[],
+  resources: ReadonlyMap<ResourceKey, { readonly value: unknown }>,
+  registry: AssetTypeRegistry,
+  topCount: number,
+): AssetStats => {
+  const byType = new Map<string, { ready: number; pending: number; failed: number; bytes: number }>();
+  const sized: AssetSizeStats[] = [];
+
+  let ready = 0;
+  let pending = 0;
+  let failed = 0;
+  let bytes = 0;
+
+  for (const row of rows) {
+    const type = registry.getInstalled(row.type)?.type.id ?? row.type.name;
+    const totals = byType.get(type) ?? { ready: 0, pending: 0, failed: 0, bytes: 0 };
+
+    if (row.state === 'ready') {
+      // Sized from the store rather than from the row: a row reports the
+      // representative handle's lifecycle, the store holds the payload.
+      const size = residentBytes(resources.get(row.canonicalKey)?.value);
+
+      ready++;
+      bytes += size;
+      totals.ready++;
+      totals.bytes += size;
+
+      if (size > 0) {
+        sized.push(Object.freeze({ canonicalKey: row.canonicalKey, type, bytes: size }));
+      }
+    } else if (row.state === 'failed') {
+      failed++;
+      totals.failed++;
+    } else {
+      pending++;
+      totals.pending++;
+    }
+
+    byType.set(type, totals);
+  }
+
+  // Descending by footprint, then by name - a plain codepoint comparison, so
+  // the order of two equally sized entries does not vary by ICU locale.
+  const compareByBytes = (leftBytes: number, rightBytes: number, leftName: string, rightName: string): number => {
+    if (rightBytes !== leftBytes) {
+      return rightBytes - leftBytes;
+    }
+
+    if (leftName < rightName) {
+      return -1;
+    }
+
+    if (leftName > rightName) {
+      return 1;
+    }
+
+    return 0;
+  };
+
+  sized.sort((left, right) => compareByBytes(left.bytes, right.bytes, left.canonicalKey, right.canonicalKey));
+
+  return Object.freeze({
+    ready,
+    pending,
+    failed,
+    bytes,
+    byType: Object.freeze(
+      [...byType.entries()]
+        .map(([type, totals]) => Object.freeze({ type, ...totals }))
+        .sort((left, right) => compareByBytes(left.bytes, right.bytes, left.type, right.type)),
+    ),
+    largest: Object.freeze(sized.slice(0, Math.max(0, topCount))),
+  });
 };

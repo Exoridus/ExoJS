@@ -34,9 +34,12 @@ import {
   type ValidatedAssetDescriptor,
   type ValidatedLeafDescriptor,
 } from './AssetDescriptor';
+import { reportAssetObserverFailure } from './assetDiagnostics';
 import type { AssetLoadHandle, AssetLoadInput, LoadedAssets, ValidatedAssetLoadInput } from './assetLoadGroup';
+import { type AssetQueueItem, createAssetLoadingQueue } from './assetLoadingQueue';
 import { _readMeta, type CatalogResourceLeaf, type CatalogValueLeaf } from './assetMeta';
 import type { AssetRef } from './AssetRef';
+import type { AssetReloadOptions } from './AssetReload';
 import type { AssetReferenceLookup } from './AssetRequestLog';
 import {
   type AssetInspection,
@@ -61,9 +64,8 @@ import {
 import { createLeaf } from './catalogLeaf';
 import { LoadBatch } from './LoadBatch';
 import { LoaderScope, type LoaderScopeOptions } from './LoaderScope';
-import { LoadingQueue } from './LoadingQueue';
+import type { LoadingQueue } from './LoadingQueue';
 import { parseAssetValue } from './parseAssetValue';
-import { isAbortError } from './SharedAbort';
 
 /**
  * The two identities a request resolves to, as reported by
@@ -220,14 +222,6 @@ interface ResolvedDescriptor extends SplitAssetDescriptor {
   readonly parse?: unknown;
 }
 
-interface QueueItem {
-  readonly alias: string;
-  readonly key: string;
-  readonly src: string;
-  readonly participation: ClaimParticipation | undefined;
-  readonly start: () => PromiseLike<unknown>;
-}
-
 /**
  * Central asset management hub for ExoJS applications.
  *
@@ -271,6 +265,7 @@ export class Loader {
   private readonly _decoder: AssetDecoder;
   private readonly _residency: AssetResidency;
   private _destroyed = false;
+  private _onReloaded?: Signal<[type: AssetConstructor, source: string, resource: unknown, generation: number]>;
   // Direct sources are identified by reference, never serialized: they can be
   // arbitrary objects, and two equal-looking ones may be distinct inputs.
   private readonly _directIds = new WeakMap<object, number>();
@@ -327,7 +322,7 @@ export class Loader {
    * under their old locator.
    * @internal
    */
-  public _canonicalize(type: AssetConstructor, source: string, options?: unknown): CanonicalAsset {
+  public _canonicalize(type: AssetConstructor, source: string, options?: unknown, basePath = this._decoder.basePath): CanonicalAsset {
     // Variant selection happens here, ahead of the locator, so identity is keyed
     // on the file this device actually fetches. Resolving it any later would let
     // two devices share one cache entry whose contents depend on which of them
@@ -335,7 +330,7 @@ export class Loader {
     // against a path that was never loaded.
     const variant = this.variants._resolveCandidate(source);
     const selected = variant?.source ?? source;
-    const locator = canonicalizeSource(this._decoder.basePath, selected);
+    const locator = canonicalizeSource(basePath, selected);
     // The resource discriminator is deliberately absent from the source key: two
     // resources that differ only in how one download is interpreted must resolve
     // to one acquisition, or the same bytes would be fetched once per
@@ -354,6 +349,7 @@ export class Loader {
       locator,
       type,
       source: selected,
+      basePath,
       requested: source,
       ...(variant?.resolution !== undefined && { variantResolution: variant.resolution }),
       ...(options !== undefined && { options }),
@@ -433,19 +429,24 @@ export class Loader {
    * The canonical identity of a resolved descriptor: a string source is a
    * locator and canonicalizes like a path; anything else is a direct source.
    */
-  private _canonicalizeDescriptor(resolved: ResolvedDescriptor, descriptor: AssetDescriptor): CanonicalAsset {
+  private _canonicalizeDescriptor(resolved: ResolvedDescriptor, descriptor: AssetDescriptor, basePath?: string): CanonicalAsset {
     const { token } = resolved.installed;
 
     return typeof resolved.source === 'string'
-      ? this._canonicalize(token, resolved.source, resolved.options)
-      : this._canonicalizeDirect(token, resolved, descriptor);
+      ? this._canonicalize(token, resolved.source, resolved.options, basePath)
+      : this._canonicalizeDirect(token, resolved, descriptor, basePath);
   }
 
   /**
    * Identity for a factory source that is not fetched. It never touches the
    * base path, variants or caches; the `direct:` locator only names the claim.
    */
-  private _canonicalizeDirect(token: AssetConstructor, resolved: SplitAssetDescriptor, descriptor: AssetDescriptor): CanonicalAsset {
+  private _canonicalizeDirect(
+    token: AssetConstructor,
+    resolved: SplitAssetDescriptor,
+    descriptor: AssetDescriptor,
+    basePath = this._decoder.basePath,
+  ): CanonicalAsset {
     const { hasSource, source, options } = resolved;
     const discriminator = this._typeRegistry._identityDiscriminator(token, '', options);
     let identity: string;
@@ -469,6 +470,7 @@ export class Loader {
       locator,
       type: token,
       source: locator,
+      basePath,
       ...(options !== undefined && { options }),
       directSource: source,
     };
@@ -574,6 +576,12 @@ export class Loader {
   public readonly onProgress = new Signal<[loaded: number, total: number]>();
   /** Dispatched when any asset finishes loading and is stored in memory. */
   public readonly onLoaded = new Signal<[type: AssetConstructor, alias: string, resource: unknown]>();
+
+  /** Accepted explicit replacements. Failed candidates report through onError and preserve the resident resource. */
+  public get onReloaded(): Signal<[type: AssetConstructor, source: string, resource: unknown, generation: number]> {
+    return (this._onReloaded ??= new Signal());
+  }
+
   /**
    * Fires whenever an asynchronous asset fetch fails, in both development and
    * production builds.
@@ -642,8 +650,10 @@ export class Loader {
     const signals: AssetResidencySignals = { onProgress: this.onProgress, onLoaded: this.onLoaded, onError: this.onError };
 
     this._residency = new AssetResidency(this._typeRegistry, this._decoder, signals, options.concurrency ?? 6, {
-      canonicalize: (type, source, assetOptions) => this._canonicalize(type, source, assetOptions),
-      createDependencyScope: asset => new LoaderScope(this, 'dependency', asset.source),
+      canonicalize: (type, source, assetOptions, basePath) => this._canonicalize(type, source, assetOptions, basePath),
+      createDependencyScope: asset => new LoaderScope(this, 'dependency', asset.source, undefined, asset.basePath),
+      reloaded: (asset, resource, generation) =>
+        this._onReloaded?.dispatchIsolated(reportAssetObserverFailure, asset.type, asset.source, resource, generation),
     });
 
     // Bound last, once both collaborators exist: the decoder feeds what it
@@ -1051,11 +1061,11 @@ export class Loader {
     // Every entry is validated before the first claim opens, so a load that
     // throws leaves no stake behind.
     const units = candidates.map(([key, entry], index) =>
-      this._loadUnit(String(index), String(key), entry, background, shape === 'record'),
+      this._loadUnit(String(index), String(key), entry, background, shape === 'record', claimer._sourceBasePath),
     );
     const leaves = units.flatMap(unit => (unit.leaf === undefined ? [] : [[unit.alias, unit.leaf] as [string, object]]));
     const participations = this._adoptAll(leaves, claimer, background);
-    const items: QueueItem[] = [];
+    const items: AssetQueueItem[] = [];
     let leafIndex = 0;
 
     try {
@@ -1124,7 +1134,14 @@ export class Loader {
   }
 
   /** Normalize one descriptor to a leaf to adopt (background) or a canonical request to load. */
-  private _descriptorUnit(alias: string, key: string, descriptor: AssetDescriptor, background: boolean, keyed: boolean): LoadUnit {
+  private _descriptorUnit(
+    alias: string,
+    key: string,
+    descriptor: AssetDescriptor,
+    background: boolean,
+    keyed: boolean,
+    basePath?: string,
+  ): LoadUnit {
     const label = typeof descriptor.source === 'string' ? descriptor.source : _describeTypeReference(descriptor.type);
     const batchKey = keyed ? key : label;
     const resolved = this._resolveDescriptor(descriptor);
@@ -1164,7 +1181,7 @@ export class Loader {
       };
     }
 
-    const canonical = this._canonicalizeDescriptor(resolved, descriptor);
+    const canonical = this._canonicalizeDescriptor(resolved, descriptor, basePath);
 
     return {
       alias,
@@ -1177,7 +1194,7 @@ export class Loader {
   }
 
   /** Normalize one load entry to a leaf to adopt or a canonical request to load. */
-  private _loadUnit(alias: string, key: string, entry: unknown, background: boolean, keyed: boolean): LoadUnit {
+  private _loadUnit(alias: string, key: string, entry: unknown, background: boolean, keyed: boolean, basePath?: string): LoadUnit {
     const batchKey = (src: string): string => (keyed ? key : src);
 
     const meta = _readMeta(entry);
@@ -1187,7 +1204,7 @@ export class Loader {
     }
 
     if (_isAssetDescriptor(entry)) {
-      return this._descriptorUnit(alias, key, entry, background, keyed);
+      return this._descriptorUnit(alias, key, entry, background, keyed, basePath);
     }
 
     if (typeof entry !== 'string') {
@@ -1211,7 +1228,7 @@ export class Loader {
 
     // Canonicalized from the logical path, not the variant selected for it: the
     // selection happens again inside, and a saved reference repeats this name.
-    return { alias, key: batchKey(entry), src: entry, canonical: this._canonicalize(resolved.ctor, entry, options), options };
+    return { alias, key: batchKey(entry), src: entry, canonical: this._canonicalize(resolved.ctor, entry, options, basePath), options };
   }
 
   // -----------------------------------------------------------------------
@@ -1346,6 +1363,10 @@ export class Loader {
    * @internal
    */
   public _getClaimed(claimer: LoaderScope, input: string | object, options?: unknown): unknown {
+    if (this._destroyed) {
+      throw new Error('Cannot load assets after the loader is destroyed.');
+    }
+
     // Assets<M> container - adopt every handle-hybrid leaf (fill in place, claim
     // under `claimer`) and return the leaves keyed by their record key.
     if (input instanceof AssetsImpl) {
@@ -1417,7 +1438,9 @@ export class Loader {
     const { type, source: path, ctor } = this._resolveBarePath(input);
 
     const adapter = this._typeRegistry.getSeamlessAdapter(ctor);
-    const canonical = this._canonicalize(ctor, input, options);
+    const canonical = this._canonicalize(ctor, input, options, claimer._sourceBasePath);
+
+    this._residency._assertDependency(canonical, claimer);
 
     if (adapter !== undefined) {
       const handle = this._residency._getSeamless(canonical, adapter, options);
@@ -1514,6 +1537,51 @@ export class Loader {
     const { key } = this._canonicalize(ctor, source, options);
 
     return this._residency._peekResource(key) ?? undefined;
+  }
+
+  /**
+   * Reload an already resident, owned asset without acquiring another claim.
+   * Overlapping requests for one identity share a candidate. The last valid
+   * resource stays usable until validation and synchronous publication succeed.
+   *
+   * Supported resource factories update their existing objects in place.
+   * Value factories update AssetRef.value; raw values remain snapshots. Other
+   * factories reject without loading a candidate. Source-cache writes occur
+   * only after publication; source identities and query parameters are kept.
+   */
+  public reload<S extends string>(
+    path: [KindByPath<S>] extends [never] ? never : S,
+    options?: AssetReloadOptions,
+  ): Promise<ResourceForKind<KindByPath<S>>>;
+  public reload<const D extends AssetDescriptor>(
+    descriptor: D & ValidatedAssetDescriptor<D>,
+    options?: AssetReloadOptions,
+  ): Promise<AssetDescriptorResource<D>>;
+  public reload(input: string | object, options?: AssetReloadOptions): Promise<unknown> {
+    return this._reload(input, options);
+  }
+
+  /** Resolve reload input through the ordinary descriptor and source identity rules. @internal */
+  public async _reload(input: string | object, options?: AssetReloadOptions, scope?: LoaderScope): Promise<unknown> {
+    if (this._destroyed) {
+      throw new DOMException('The loader has been destroyed.', 'AbortError');
+    }
+
+    if (_isAssetDescriptor(input)) {
+      const descriptor = input;
+      const resolved = this._requireDescriptor(descriptor, 'reload()');
+
+      return this._residency._reload(this._canonicalizeDescriptor(resolved, descriptor), scope, options, this._descriptorParse(resolved));
+    }
+
+    if (typeof input === 'string') {
+      const resolved = this._resolveBarePath(input);
+      const canonical = this._canonicalize(resolved.ctor, input, this._barePathOptions(resolved.type, resolved.source));
+
+      return this._residency._reload(canonical, scope, options);
+    }
+
+    throw new TypeError('Loader.reload() accepts one asset descriptor or path. Reload a group explicitly with Promise.all().');
   }
 
   /**
@@ -1894,12 +1962,18 @@ export class Loader {
     this._destroyed = true;
     this._assetTypes._close();
 
+    if (!this._residency._deferPublicationShutdown(() => this._destroyNow())) {
+      this._destroyNow();
+    }
+  }
+
+  private _destroyNow(): void {
     // Order matters: factory teardown must run after store teardown (via
     // this._decoder.destroy()). Pending handles still need their registered adapters
     // while residency settles them, before factory teardown clears the registry.
     const errors: unknown[] = [];
 
-    for (const stage of [this._liveLoadScope, this._decoder, this._residency, this._typeRegistry]) {
+    for (const stage of [this._residency, this._liveLoadScope, this._appScope, this._decoder, this._typeRegistry]) {
       try {
         stage?.destroy();
       } catch (error) {
@@ -1909,6 +1983,7 @@ export class Loader {
 
     this.onProgress.destroy();
     this.onLoaded.destroy();
+    this._onReloaded?.destroy();
     this.onError.destroy();
     this.onLoadStart.destroy();
     this.onLoadProgress.destroy();
@@ -2015,7 +2090,7 @@ export class Loader {
     buildResult: (results: Map<string, unknown>) => T,
     foreground = true,
   ): LoadingQueue<T> {
-    const items = entries.map(([alias, leaf], index): QueueItem => ({
+    const items = entries.map(([alias, leaf], index): AssetQueueItem => ({
       alias,
       key: alias,
       src: _readMeta(leaf)?.src ?? alias,
@@ -2033,72 +2108,12 @@ export class Loader {
    */
   private _createItemQueue<T>(
     claimer: LoaderScope,
-    items: readonly QueueItem[],
+    items: readonly AssetQueueItem[],
     participations: readonly ClaimParticipation[],
     buildResult: (results: Map<string, unknown>) => T,
     foreground = true,
   ): LoadingQueue<T> {
-    const results = new Map<string, unknown>();
-    let notifyFn: ((success: boolean) => void) | null = null;
-    let cancellation: DOMException | undefined;
-    let rejectCancelled!: (reason: DOMException) => void;
-    const cancelled = new Promise<never>((_resolve, reject) => {
-      rejectCancelled = reject;
-    });
-
-    const itemPromises = items.map(({ alias, key, src, participation, start }) => {
-      if (foreground) {
-        this._onFgBatchStart(claimer, key, src);
-      }
-
-      const failItem = (error: unknown): never => {
-        if (participation !== undefined) {
-          this._residency._settleParticipation(participation);
-        }
-
-        notifyFn?.(false);
-
-        if (foreground) {
-          this._onFgBatchSettled(claimer, key, false, this._settleError(error));
-        }
-
-        throw error;
-      };
-
-      return Promise.race([start(), cancelled]).then(value => {
-        if (cancellation !== undefined) {
-          return failItem(cancellation);
-        }
-
-        if (participation !== undefined) {
-          this._residency._settleParticipation(participation);
-        }
-
-        results.set(alias, value);
-        notifyFn?.(true);
-
-        if (foreground) {
-          this._onFgBatchSettled(claimer, key, true);
-        }
-      }, failItem);
-    });
-
-    const promise = Promise.all(itemPromises).then(() => buildResult(results));
-
-    const queue = new LoadingQueue<T>(promise, items.length, () => {
-      cancellation = new DOMException('This operation was aborted', 'AbortError');
-
-      try {
-        this._cancelParticipations(participations);
-      } finally {
-        if (items.length > 0) {
-          rejectCancelled(cancellation);
-        }
-      }
-    });
-    notifyFn = queue._notifyItem.bind(queue);
-
-    return queue;
+    return createAssetLoadingQueue(this._residency, this._batch, claimer, items, participations, buildResult, foreground);
   }
 
   /**
@@ -2113,38 +2128,5 @@ export class Loader {
     for (const participation of participations) {
       this._residency._cancelParticipation(participation);
     }
-  }
-
-  // -----------------------------------------------------------------------
-  // Internal - foreground batch tracking
-  // -----------------------------------------------------------------------
-
-  /**
-   * Report a started item to both the acquiring scope and the loader's aggregate
-   * counter, so a scope sees exactly its own work while the loader keeps
-   * reporting everything.
-   */
-  private _onFgBatchStart(claimer: LoaderScope, key: string, url: string): void {
-    claimer._batch.start(key, url);
-    this._batch.start(key, url);
-  }
-
-  private _onFgBatchSettled(claimer: LoaderScope, key: string, success: boolean, error?: Error): void {
-    claimer._batch.settle(key, success, error);
-    this._batch.settle(key, success, error);
-  }
-
-  private _normalizeError(error: unknown): Error {
-    return error instanceof Error ? error : new Error(String(error));
-  }
-
-  /**
-   * The error a settling batch item should REPORT, or `undefined` for a
-   * cancellation. A cancelled load still settles the batch (so `onLoadProgress`
-   * and `onLoadComplete` stay in lockstep with what was started), but it is not
-   * a failure and must not reach {@link onLoadError} - the caller asked for it.
-   */
-  private _settleError(error: unknown): Error | undefined {
-    return isAbortError(error) ? undefined : this._normalizeError(error);
   }
 }

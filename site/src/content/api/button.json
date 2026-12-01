@@ -5366,7 +5366,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Fires when the button is activated by click, tap, or Enter/Space."
+          "description": "Fires when the button is activated by click, tap, or Enter/Space. Destroyed with the button, stopping any remaining activation listeners."
         },
         {
           "name": "onBlur",

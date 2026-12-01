@@ -1,5 +1,7 @@
 import { LoadState, type LoadStateValue } from '#core/LoadState';
+import { Signal } from '#core/Signal';
 
+import { reportAssetObserverFailure } from './assetDiagnostics';
 import { parseAssetValue } from './parseAssetValue';
 
 /**
@@ -15,6 +17,7 @@ export class AssetRef<T> {
   private _value: T | undefined;
   private _hasValue = false;
   private _parse: ((raw: unknown) => T) | undefined;
+  private _changed?: Signal<[value: T, previous: T | undefined]>;
 
   public constructor() {
     this._loadState.begin();
@@ -48,6 +51,32 @@ export class AssetRef<T> {
     // The owner argument is only used to materialize an already-'ready'
     // promise, in which case _value is guaranteed to be set.
     return this._loadState.loaded(this._value as T);
+  }
+
+  /** Observe accepted explicit reloads. A failed candidate leaves this ref unchanged. */
+  public get onChanged(): Signal<[value: T, previous: T | undefined]> {
+    return (this._changed ??= new Signal());
+  }
+
+  /** Validate without publishing so sibling refs can be checked atomically. @internal */
+  public _prepareReload(raw: unknown): T {
+    return parseAssetValue(raw, this._parse) as T;
+  }
+
+  /** Publish a prevalidated value without running application callbacks. @internal */
+  public _commitReload(value: T): T | undefined {
+    const previous = this._value;
+    this._value = value;
+    this._hasValue = true;
+    this._loadState.begin();
+    this._loadState.settle(value);
+
+    return previous;
+  }
+
+  /** Notify only after every ref and the resident resource have been published. @internal */
+  public _notifyReload(previous: T | undefined): void {
+    this._changed?.dispatchIsolated(reportAssetObserverFailure, this._value as T, previous);
   }
 
   /** The parsed value. Throws until `'ready'` - also while `'idle'` (a catalog leaf not yet adopted), `'loading'` or `'failed'`; check {@link loadState}. */

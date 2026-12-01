@@ -6,12 +6,12 @@
   "subsystem": "assets",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 7,
+  "memberCount": 8,
   "counts": {
     "constructors": 1,
     "methods": 0,
     "properties": 6,
-    "events": 0
+    "events": 1
   },
   "sections": [
     {
@@ -223,6 +223,64 @@
           "params": [],
           "returnType": null,
           "description": "The parsed value. Throws until 'ready' - also while 'idle' (a catalog leaf not yet adopted), 'loading' or 'failed'; check loadState."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "events",
+      "title": "Events",
+      "members": [
+        {
+          "name": "onChanged",
+          "signature": "onChanged: Signal<[value, previous]>",
+          "signatureTokens": [
+            {
+              "text": "onChanged",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Signal",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "value",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "previous",
+              "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Observe accepted explicit reloads. A failed candidate leaves this ref unchanged."
         }
       ],
       "paragraphs": [],

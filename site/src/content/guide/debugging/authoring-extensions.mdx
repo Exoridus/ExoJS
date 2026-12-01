@@ -131,6 +131,22 @@ Build your renderer by subclassing the abstract base renderers from `@codexo/exo
 
 A serializer binding is `{ typeName, target, serializer }`. Its `typeName` is persisted in serialized scenes, `target` identifies the node constructor, and `serializer` is the stateless read/write implementation. Use a stable type name and keep it compatible with saved data. [Serialization and prefabs](/ExoJS/en/guide/runtime/serialization-and-prefabs/)
 
+## Custom asset replacement
+
+A custom `AssetType` keeps the descriptor API and its existing loader dependency scope. Its factory can opt into explicit replacement with `reload: 'value'` for dependency-free, nondisposable values, or an `AssetReload<Resource>` transaction for stable resource objects. Omitting `reload` safely rejects explicit reload requests before constructing a candidate.
+
+This example loads a validated game-specific document and a Texture dependency. Add `characterLookExtension` to `ApplicationOptions.extensions`, then load `{ type: characterLookType, source: 'characters/hero.look.json' }`. Its `image` field uses the same loader-base-relative locator convention as an ordinary Texture descriptor. No private engine imports or declaration merging are needed.
+
+<SourceSnippet source="examples/guides/loading-and-resources/reload-composite.ts" region="reload-composite" language="ts" title="A custom composite resource with transactional reload" />
+
+`create` runs against a fresh candidate dependency scope. Await every required dependency before returning the candidate. A missing image or invalid document rejects the candidate, closes that temporary scope, and leaves the previous appearance and its dependencies valid. When a new image locator is accepted, the new dependency scope becomes the resource's owner before the old one is released. Other scenes or assets can continue owning the old image independently. Observe `context.signal` during asynchronous work. Full loader shutdown releases all scopes without waiting for a factory that ignores cancellation; its eventual disposer must not require a live dependency.
+
+`prepare` must validate without modifying any live object. It returns synchronous `commit`, `rollback` and `dispose` methods. `rollback` must tolerate a commit that changed only some objects before throwing. After success, `dispose` releases retired payloads; after rollback, it releases candidate payloads. If `prepare` throws, the loader calls the factory's ordinary `dispose` on the rejected candidate instead. Once a transaction is returned, it owns candidate cleanup. Never destroy stable resource objects or shared loader-owned dependencies in transaction cleanup.
+
+The example's transaction changes only `CharacterLook.current`; its own disposal clears the unused candidate wrapper. Dependency scopes perform the texture lifetime work. Consumers that copied `look.current.texture` into a Sprite must assign the accepted texture explicitly after `loader.onReloaded` or after awaiting `reload`. This preserves a clear boundary between replacing authored appearance data and changing gameplay, physics, or animation state.
+
+Keep acquisition out of synchronous publication callbacks. Acquiring another reference to the resource currently being published is rejected so a new handle cannot escape with a candidate payload that may still roll back. Acquire dependencies in `create`, and perform consumer work after the accepted reload notification.
+
 ## Packaging policy
 
 For a separately published adapter, study `@codexo/exojs-tiled`. Built-in runtime modules such as `@codexo/exojs/particles` instead ship inside Core; their private workspace implementations are not separate npm products.

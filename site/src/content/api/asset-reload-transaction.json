@@ -1,0 +1,137 @@
+{
+  "title": "AssetReloadTransaction",
+  "description": "An in-place replacement prepared without changing any live resource. All methods are synchronous. The loader calls rollback if publication fails, including a partially completed commit, then always calls dispose.",
+  "symbol": "AssetReloadTransaction",
+  "kind": "interface",
+  "subsystem": "assets",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 3,
+  "counts": {
+    "constructors": 0,
+    "methods": 3,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "An in-place replacement prepared without changing any live resource. All methods are synchronous. The loader calls rollback if publication fails, including a partially completed commit, then always calls dispose."
+      ],
+      "importLine": "import { AssetReloadTransaction } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "commit",
+          "signature": "commit(): void",
+          "signatureTokens": [
+            {
+              "text": "commit",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Publish the prepared payload into every resource supplied to prepare."
+        },
+        {
+          "name": "dispose",
+          "signature": "dispose(): void",
+          "signatureTokens": [
+            {
+              "text": "dispose",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Release retired payloads after success, or the candidate after rollback. Never destroy the stable resource objects."
+        },
+        {
+          "name": "rollback",
+          "signature": "rollback(): void",
+          "signatureTokens": [
+            {
+              "text": "rollback",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Restore every previous payload after an attempted commit. Must tolerate a partial commit."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/assets/AssetReload.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/AssetReload.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/assets/AssetReload.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/AssetReload.ts"
+}

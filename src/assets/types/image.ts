@@ -75,9 +75,9 @@ export const svgType = new SvgAssetType();
  * a compressed container where the device supports the format and to an image
  * elsewhere, and a caller holding the handle sees a `Texture` either way.
  *
- * An animated source (APNG, animated WebP or GIF, an AVIF sequence) decodes to
- * its first frame - a texture is a still image. Use the animation asset types
- * for playback.
+ * Animated sources (APNG, animated WebP or GIF, and AVIF sequences) use the
+ * texture's frame-source lifecycle. Explicit asset reload currently accepts
+ * static payloads only; an active frame source must be reconstructed explicitly.
  *
  * An `.ico` file may hold several resolutions of one image. Which of them the
  * decode yields is the browser's choice and is not specified anywhere, so an

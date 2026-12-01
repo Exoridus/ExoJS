@@ -438,6 +438,7 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
    */
   private readonly _ownsCanvas: boolean;
   private _visibilitySubscription: PlatformSubscription | null = null;
+  private _audioGestureSubscription: PlatformSubscription | null = null;
   private _geometry!: ApplicationSizing;
   private readonly _audio: AudioSystem = new AudioSystem();
 
@@ -631,6 +632,9 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
       // over a half-built application is a live leak rather than an inert one.
       this._geometry.attachPolicy(canvasOptions.sizing ?? null);
       this._geometry.watchPixelRatio(this.platform);
+      // Input consumes bound keys at Window, before document audio monitoring.
+      // Keep this listener ahead of input through later audio suspensions too.
+      this._audioGestureSubscription = this.platform.onWindowEvent('keydown', () => this._audio._handleUserGesture(), { capture: true });
       this.input = constructed.track(new InputSystem(this));
       this.interaction = constructed.track(new InteractionSystem(this));
       this.scenes = constructed.track(new SceneDirector<Registry>(this, appSettings.scenes));
@@ -700,12 +704,12 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
    * construction order. The field-initialised members are handled directly:
    * they run before the constructor body and take no arguments, so they are
    * either fully built or the constructor never started - there is nothing
-   * partial for a scope to track. Two more cannot be scope entries at all,
-   * because neither is a `Destroyable`, and both are held from outside:
+   * partial for a scope to track. Host subscriptions are not `Destroyable`
+   * entries and are held from outside:
    * The sizing host's `ResizeObserver` is held by the parent DOM node it
-   * observes, and {@link Application._visibilitySubscription} is a plain
-   * function held by the platform adapter - which, when *injected*, is not
-   * ours to destroy and would keep that subscription, and through it this
+   * observes, and the visibility and keyboard subscriptions are plain
+   * functions held by the platform adapter - which, when *injected*, is not
+   * ours to destroy and would keep those subscriptions, and through them this
    * dead application, alive.
    *
    * One entry is only synchronous on the surface: {@link SceneDirector}'s
@@ -1833,6 +1837,8 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
   private _releasePlatformSubscriptions(): void {
     this._visibilitySubscription?.();
     this._visibilitySubscription = null;
+    this._audioGestureSubscription?.();
+    this._audioGestureSubscription = null;
     this._geometry.destroy();
   }
 

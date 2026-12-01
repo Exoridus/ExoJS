@@ -224,6 +224,65 @@ describe('Panel', () => {
 });
 
 describe('Button', () => {
+  test.each(['button', 'parent'] as const)('destroying the %s releases the button activation listeners', owner => {
+    const panel = new Panel();
+    const button = new Button({ label: 'Start' });
+    const clicks = button.onClick;
+    const handler = vi.fn();
+
+    panel.addChild(button);
+    clicks.add(handler);
+    clicks.dispatch(button);
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    if (owner === 'button') {
+      button.destroy();
+    } else {
+      panel.destroy();
+    }
+
+    expect(button.destroyed).toBe(true);
+    expect(clicks.count).toBe(0);
+    clicks.dispatch(button);
+    expect(handler).toHaveBeenCalledTimes(1);
+    clicks.add(handler);
+    expect(clicks.count).toBe(0);
+    expect(() => button.destroy()).not.toThrow();
+    panel.destroy();
+  });
+
+  test('destroying a button during activation stops its remaining click listeners', () => {
+    const button = new Button();
+    const later = vi.fn();
+
+    button.onClick.add(() => button.destroy()).add(later);
+    button.onClick.dispatch(button);
+
+    expect(button.destroyed).toBe(true);
+    expect(later).not.toHaveBeenCalled();
+    expect(button.onClick.count).toBe(0);
+  });
+
+  test('detaching a button preserves activation listeners for reuse', () => {
+    const first = new Panel();
+    const second = new Panel();
+    const button = new Button();
+    const handler = vi.fn();
+
+    first.addChild(button);
+    button.onClick.add(handler);
+    first.removeChild(button);
+    first.destroy();
+
+    expect(button.destroyed).toBe(false);
+    expect(button.onClick.count).toBe(1);
+    second.addChild(button);
+    button.onClick.dispatch(button);
+    expect(handler).toHaveBeenCalledOnce();
+
+    second.destroy();
+  });
+
   test('is interactive and focusable', () => {
     const button = new Button();
 

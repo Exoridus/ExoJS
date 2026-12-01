@@ -6,11 +6,11 @@
   "subsystem": "assets",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 9,
+  "memberCount": 13,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 9,
+    "properties": 13,
     "events": 0
   },
   "sections": [
@@ -123,6 +123,60 @@
           "description": "The number of distinct claim scopes currently holding this key - the same refcount a release decrements and that reaches zero to evict. This is a scope count, not a count of consumer handles/refs or get() calls: several handles sharing one scope, or several get() calls for the same source, still report 1 here."
         },
         {
+          "name": "dependencies",
+          "signature": "dependencies: readonly string[]",
+          "signatureTokens": [
+            {
+              "text": "dependencies",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Current dependency keys held by this resident resource, sorted and detached from the live scopes."
+        },
+        {
+          "name": "generation",
+          "signature": "generation: number",
+          "signatureTokens": [
+            {
+              "text": "generation",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Accepted generation within this residency: zero before loading, one initially, incremented after each successful reload."
+        },
+        {
           "name": "inFlight",
           "signature": "inFlight: boolean",
           "signatureTokens": [
@@ -196,6 +250,52 @@
           "params": [],
           "returnType": null,
           "description": "The scopes currently holding this key, sorted by id. Empty for a resident-but-unowned asset."
+        },
+        {
+          "name": "reloadError",
+          "signature": "reloadError?: string",
+          "signatureTokens": [
+            {
+              "text": "reloadError",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The latest rejected replacement's message. Cleared by a successful reload or eviction."
+        },
+        {
+          "name": "reloadPending",
+          "signature": "reloadPending: boolean",
+          "signatureTokens": [
+            {
+              "text": "reloadPending",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Whether an explicit replacement is being prepared or its accepted source is being persisted. The existing resource remains usable."
         },
         {
           "name": "state",

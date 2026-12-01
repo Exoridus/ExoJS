@@ -231,6 +231,8 @@ export class AabbTreeBroadPhase implements BroadPhase, SpatialIndex {
     );
     this._tree.destroy();
     this._pairs.clear();
+    this._syncingCollider = null;
+    this._syncingProxy = -1;
     this._emitStale = true;
     this._emitTarget = null;
     this._syncRevision = -1;

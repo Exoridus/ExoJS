@@ -67,7 +67,7 @@ The example calls `layout()` every frame from `update`, which is simple and alwa
   title="examples/guides/resize-dpr-and-canvas/custom-sizing.ts"
 />
 
-Either approach works — poll in `update` for small scenes, react to `onResize` when re-layout is expensive.
+The subscription returns an unsubscribe function. `this.track` releases it when the scene ends permanently, so this layout needs no separate listener field or teardown hook. Existing `add` and `remove` calls remain available for direct listener management.
 
 ## Sizing policies
 

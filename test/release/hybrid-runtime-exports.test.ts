@@ -10,10 +10,16 @@ import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { findModuleSpecifiers } from '../../scripts/lib/module-specifiers';
-import { CORE_CONSUMER_TS, runNodeCheck, subpathConsumerSource, typecheckConsumer } from '../../scripts/release/external-consumers';
+import {
+  CORE_CONSUMER_TS,
+  jsxConsumerChecks,
+  runNodeCheck,
+  subpathConsumerSource,
+  typecheckConsumer,
+} from '../../scripts/release/external-consumers';
 import { RETIRED_RUNTIME_MODULES, RUNTIME_MODULES } from '../../scripts/release/lockstep-packages';
 import { workspaceSkeletonSource } from '../../site/scripts/workspace-skeleton-fixture';
-import { type InstalledConsumer, installHybridConsumer, runsAgainstBuild } from '../support/hybrid-runtime-package';
+import { type InstalledConsumer, installHybridConsumer, repoRoot, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
 const RUNTIME_SUBPATHS = ['tilemap', 'particles', 'audio-fx', 'physics', 'tilemap-physics', 'lighting', 'pathfinding', 'skeleton'] as const;
 const ENTRY_SUBPATHS = [...RUNTIME_SUBPATHS, 'skeleton/spine'] as const;
@@ -79,6 +85,12 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
   }, 180_000);
 
   afterAll(() => consumer?.dispose());
+
+  it('qualifies native JSX and dropdown bindings from installed declarations', () => {
+    const checks = jsxConsumerChecks(consumer.dir);
+
+    expect(checks.filter(check => !check.ok)).toEqual([]);
+  }, 120_000);
 
   it('lists exactly the eight runtime modules in the release matrix', () => {
     expect(RUNTIME_MODULES.map(module => module.subpath)).toEqual([...RUNTIME_SUBPATHS]);
@@ -178,8 +190,158 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
     180_000,
   );
 
+  it.each(['bundler', 'nodenext'] as const)(
+    'type-checks scoped subscriptions in a strict %s packed consumer',
+    resolution => {
+      const source = readFileSync(resolve(repoRoot, 'test/type-tests/scoped-subscriptions.type-test.ts'), 'utf8');
+      const check = typecheckConsumer(consumer.dir, 'scoped subscriptions', `scoped-subscriptions-${resolution}`, source, resolution);
+
+      expect(check.detail ?? 'ok').toBe('ok');
+      expect(check.ok).toBe(true);
+    },
+    120_000,
+  );
+
+  it('runs scoped subscriptions from the installed Core tarball', () => {
+    const check = runNodeCheck(
+      consumer.dir,
+      'scoped subscriptions',
+      'scoped-subscriptions.mjs',
+      `import assert from 'node:assert/strict';
+import { DestroyScope, Observable, Signal } from '@codexo/exojs';
+
+const scope = new DestroyScope();
+const signal = new Signal();
+const value = new Observable(0);
+const notifications = [];
+
+scope.track(signal.subscribe(number => notifications.push('signal:' + number)));
+scope.track(signal.subscribe(number => notifications.push('once:' + number), { once: true }));
+scope.track({ destroy: value.subscribe(number => notifications.push('value:' + number)) });
+
+signal.dispatch(1);
+value.value = 1;
+signal.dispatch(2);
+scope.destroy();
+scope.destroy();
+signal.dispatch(3);
+value.value = 2;
+
+assert.deepEqual(notifications, ['signal:1', 'once:1', 'value:1', 'signal:2']);
+assert.equal(signal.count, 0);
+assert.equal(scope.size, 0);
+console.log('SCOPED_SUBSCRIPTIONS_OK');
+`,
+      'SCOPED_SUBSCRIPTIONS_OK',
+    );
+
+    expect(check.detail ?? 'ok').toBe('ok');
+    expect(check.ok).toBe(true);
+  });
+
   it('creates no DOM access, timer, audio context, worker or global on import', () => {
     const check = runNodeCheck(consumer.dir, 'side effects', 'side-effects.mjs', SIDE_EFFECT_PROBE, 'NO_SIDE_EFFECTS');
+
+    expect(check.detail ?? 'ok').toBe('ok');
+    expect(check.ok).toBe(true);
+  });
+
+  it.each(['bundler', 'nodenext'] as const)(
+    'infers mixed sequence operation results from installed %s declarations',
+    resolution => {
+      const source = readFileSync(resolve(repoRoot, 'test/type-tests/sequence.type-test.ts'), 'utf8');
+      const check = typecheckConsumer(consumer.dir, 'sequence operations', `sequence-operations-${resolution}`, source, resolution);
+
+      expect(check.detail ?? 'ok').toBe('ok');
+      expect(check.ok).toBe(true);
+    },
+    120_000,
+  );
+
+  it('joins native operations from the installed runtime while preserving borrowed race losers', () => {
+    const source = `import { Sequencer, Time, Tween } from '@codexo/exojs';
+const sequencer = new Sequencer();
+const target = { x: 0 };
+const tween = new Tween(target).to({ x: 10 }, 1);
+const fade = tween.start();
+const ready = Promise.resolve('ready');
+const run = sequencer.play(function* (context) {
+  return yield* context.all([fade, branch => branch.waitFor(ready), function* (branch) {
+    yield* branch.wait(0.25);
+    return 42;
+  }]);
+});
+const borrowedTarget = { x: 0 };
+const borrowedTween = new Tween(borrowedTarget).to({ x: 20 }, 1);
+try {
+  sequencer.update(Time.seconds(0));
+  await Promise.resolve();
+  tween.update(1);
+  sequencer.update(Time.seconds(1));
+  if (run.status !== 'completed' || target.x !== 10 || run.result?.[0] !== undefined || run.result?.[1] !== 'ready' || run.result?.[2] !== 42) {
+    throw new Error('Direct operation join did not preserve the mixed results and final tween state.');
+  }
+  const borrowed = borrowedTween.start();
+  const race = sequencer.play(function* (context) {
+    return yield* context.race([borrowed, function* (branch) {
+      yield* branch.wait(0.25);
+      return 'timeout';
+    }]);
+  });
+  sequencer.update(Time.seconds(0));
+  sequencer.update(Time.seconds(0.25));
+  if (race.result !== 'timeout' || borrowed.outcome !== undefined) {
+    throw new Error('Losing a direct operation race cancelled borrowed work.');
+  }
+  borrowedTween.update(1);
+  if (borrowed.outcome?.status !== 'completed' || borrowedTarget.x !== 20) {
+    throw new Error('Borrowed work could not finish after its observer stopped waiting.');
+  }
+} finally {
+  sequencer.cancelAll();
+  tween.stop();
+  borrowedTween.stop();
+}
+console.log('SEQUENCE_OPERATIONS_OK');
+`;
+    const check = runNodeCheck(consumer.dir, 'sequence operations', 'sequence-operations.mjs', source, 'SEQUENCE_OPERATIONS_OK');
+    expect(check.detail ?? 'ok').toBe('ok');
+    expect(check.ok).toBe(true);
+  });
+
+  it('closes a button activation signal with its native owner', () => {
+    const check = runNodeCheck(
+      consumer.dir,
+      'button lifetime',
+      'button-lifetime.mjs',
+      `import { Button, Container } from '@codexo/exojs';
+const owner = new Container();
+const button = new Button();
+const clicks = button.onClick;
+let count = 0;
+owner.addChild(button);
+clicks.add(() => count++);
+clicks.dispatch(button);
+if (count !== 1) throw new Error('Live button activation failed.');
+owner.removeChild(button);
+owner.destroy();
+if (button.destroyed || clicks.count !== 1) throw new Error('Detachment destroyed a reusable button.');
+const nextOwner = new Container();
+nextOwner.addChild(button);
+nextOwner.destroy();
+if (!button.destroyed || clicks.count !== 0) throw new Error('Parent destruction retained activation listeners.');
+clicks.dispatch(button);
+clicks.add(() => count++);
+if (count !== 1 || clicks.count !== 0) throw new Error('Destroyed activation channel remained live.');
+button.destroy();
+const selfDestructing = new Button();
+selfDestructing.onClick.add(() => selfDestructing.destroy());
+selfDestructing.onClick.add(() => { throw new Error('Activation continued after destruction.'); });
+selfDestructing.onClick.dispatch(selfDestructing);
+console.log('BUTTON_LIFETIME_OK');
+`,
+      'BUTTON_LIFETIME_OK',
+    );
 
     expect(check.detail ?? 'ok').toBe('ok');
     expect(check.ok).toBe(true);

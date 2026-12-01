@@ -2915,7 +2915,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Replace the entries; the selection is kept only if its index still exists."
+          "description": "Replace the entries without firing onChange or closing the list. Selection and highlight indices beyond the new list clamp to its last entry; an empty list clears both. Passing items refreshes the existing entries."
         },
         {
           "name": "setLocalBounds",
@@ -4501,7 +4501,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "The entries to choose from."
+          "description": "The entries to choose from. Assigning replaces them through setItems."
         },
         {
           "name": "left",

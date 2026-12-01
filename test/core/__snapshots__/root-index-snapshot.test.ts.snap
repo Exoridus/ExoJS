@@ -344,6 +344,7 @@ exports[`root index export surface snapshot > sorted runtime export names match 
   "cacheMiss",
   "cacheNamespacePrefix",
   "clamp",
+  "combineObservables",
   "compressedBlockLayout",
   "compressedBlocksAcross",
   "compressedBlocksDown",

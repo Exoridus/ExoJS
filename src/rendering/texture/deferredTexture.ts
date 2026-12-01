@@ -4,6 +4,21 @@ import { DataTexture } from './DataTexture';
 import { RenderTexture } from './RenderTexture';
 import type { Texture } from './Texture';
 
+const afterTextureLoad = (texture: Texture, ready: () => void): void => {
+  if (texture.ready) {
+    return;
+  }
+
+  // Fixed-dimension stand-ins need not carry a readiness promise.
+  const loaded = texture._loadState?.whenReady(texture) ?? texture.loaded;
+
+  if (typeof loaded?.then === 'function') {
+    void loaded.then(ready, () => {
+      // Failed attempts keep the missing texture; a successful retry heals it.
+    });
+  }
+};
+
 /**
  * Invalidate `node` once `texture` finishes loading.
  *
@@ -22,33 +37,58 @@ export const invalidateOnTextureLoad = (node: RenderNode, texture: Texture): voi
     return;
   }
 
-  // A texture that carries no readiness promise has no load to wait for - a
-  // caller-supplied stand-in with fixed dimensions, say. Reading `.then` off it
-  // unconditionally would turn that into a construction-time crash.
-  const loaded = texture._loadState?.whenReady(texture) ?? texture.loaded;
-
-  if (typeof loaded?.then !== 'function') {
-    return;
-  }
-
   const nodeRef = new WeakRef(node);
 
-  void loaded.then(
-    () => {
-      // The node may have been destroyed while the payload was in flight, and a
-      // destroyed node must not be marked - the mark would outlive the subtree
-      // it describes.
-      const target = nodeRef.deref();
+  afterTextureLoad(texture, () => {
+    const target = nodeRef.deref();
 
-      if (target !== undefined && !target.destroyed && !texture.destroyed) {
-        target.invalidateCache();
-      }
-    },
-    () => {
-      // A failed load shows the missing texture, which is already what the node
-      // draws - there is nothing to rebuild for.
-    },
-  );
+    if (target !== undefined && !target.destroyed && !texture.destroyed) {
+      target.invalidateCache();
+    }
+  });
+};
+
+/**
+ * Invalidate a drawable when its borrowed texture becomes ready or changes.
+ *
+ * Call the returned disposer on texture reassignment or node destruction. It
+ * also cancels a pending readiness notification, without owning the texture.
+ * `beforeInvalidate` can discard geometry derived from changed dimensions.
+ * @advanced Renderer SDK helper for texture-backed extension drawables.
+ */
+export const observeTextureChanges = (node: RenderNode, texture: Texture, beforeInvalidate?: () => void): (() => void) => {
+  const nodeRef = new WeakRef(node);
+  let active = true;
+
+  const invalidate = (): void => {
+    const target = nodeRef.deref();
+
+    if (active && target !== undefined && !target.destroyed && !texture.destroyed) {
+      beforeInvalidate?.();
+      target.invalidateCache();
+    }
+  };
+
+  const onUpdate = (updated: Texture): void => {
+    // Static loading handles become visible through their readiness promise.
+    // Dynamic frame sources already have an independent delivery contract.
+    if (updated.ready || updated._getFrameSource() !== null) {
+      invalidate();
+    }
+  };
+
+  // Render textures and fixed-dimension renderer stand-ins do not publish
+  // Texture payload updates. They may still expose a readiness promise.
+  const updates: Partial<Pick<Texture, '_addUpdateListener' | '_removeUpdateListener'>> = texture;
+
+  updates._addUpdateListener?.(onUpdate);
+  afterTextureLoad(texture, invalidate);
+
+  return () => {
+    active = false;
+    beforeInvalidate = undefined;
+    updates._removeUpdateListener?.(onUpdate);
+  };
 };
 
 /**

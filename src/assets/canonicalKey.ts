@@ -68,6 +68,8 @@ export interface CanonicalAsset {
   readonly type: AssetConstructor;
   /** The source string fetched: the caller's, or the variant selected for it. Used for fetching and diagnostics, never for identity. */
   readonly source: string;
+  /** Base path captured when this request was keyed, also used by its dependency scope. */
+  readonly basePath?: string;
   /** The logical source the caller wrote, before variant selection. */
   readonly requested?: string;
   /** Display density of the selected file. It does not participate in identity. */

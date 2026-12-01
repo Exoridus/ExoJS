@@ -1,5 +1,6 @@
 import { AssetDecodeError } from '#assets/AssetDecodeError';
 import type { AssetFactory, AssetFactoryContext } from '#assets/AssetFactory';
+import type { AssetReload, AssetReloadTransaction } from '#assets/AssetReload';
 import { determineMimeType } from '#assets/utils';
 import { animatedImageMime } from '#rendering/texture/animatedImageMime';
 import { CompressedTexture } from '#rendering/texture/CompressedTexture';
@@ -44,6 +45,45 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
   // replaced by one its owner still draws from elsewhere.
   private readonly _decoded = new WeakSet<ImageBitmap>();
   private _basis: BasisKtx2Runtime | undefined;
+
+  public readonly reload: AssetReload<Texture> = {
+    prepare: (resources, candidate): AssetReloadTransaction => {
+      const targets = [...new Set(resources)];
+      const replacement = Texture._prepareReload(targets, candidate);
+      const retired = new Set(targets.map(texture => texture.source));
+      let committed = false;
+      let disposed = false;
+
+      return {
+        commit(): void {
+          replacement.commit();
+          committed = true;
+        },
+        rollback(): void {
+          committed = false;
+          replacement.rollback();
+        },
+        dispose: (): void => {
+          if (disposed) {
+            return;
+          }
+
+          disposed = true;
+          const liveSources = new Set(targets.map(texture => texture.source));
+
+          if (committed) {
+            for (const source of retired) {
+              if (!liveSources.has(source) && source !== candidate.source) {
+                this._closeDecodedBitmap(source);
+              }
+            }
+          } else if (!liveSources.has(candidate.source)) {
+            this.dispose(candidate);
+          }
+        },
+      };
+    },
+  };
 
   public async create(source: ArrayBuffer, context: AssetFactoryContext<TextureAssetOptions>): Promise<Texture> {
     const { mimeType, textureOptions } = context.options ?? {};
@@ -114,14 +154,18 @@ export class TextureFactory implements AssetFactory<ArrayBuffer, Texture, Textur
     texture._attachFrameSource(null);
     frames?.destroy();
 
-    if (this._decoded.delete(source as ImageBitmap)) {
-      (source as ImageBitmap).close();
-    }
+    this._closeDecodedBitmap(source);
   }
 
   public destroy(): void {
     this._objectUrls.revokeAll();
     this._basis?.destroy();
+  }
+
+  private _closeDecodedBitmap(source: Texture['source']): void {
+    if (this._decoded.delete(source as ImageBitmap)) {
+      (source as ImageBitmap).close();
+    }
   }
 
   private async _createFromKtx2(

@@ -44,6 +44,23 @@ describe('AudioSystem.onUnlock contract', () => {
     system.destroy();
   });
 
+  test('a subscription can cancel queued unlock replay before the microtask runs', async () => {
+    const system = new AudioSystem();
+    const cancelled = vi.fn();
+    const delivered = vi.fn();
+    const unsubscribe = system.onUnlock.subscribe(cancelled, { once: true });
+
+    system.onUnlock.subscribe(delivered, { once: true });
+    unsubscribe();
+    unsubscribe();
+    await Promise.resolve();
+
+    expect(cancelled).not.toHaveBeenCalled();
+    expect(delivered).toHaveBeenCalledTimes(1);
+    expect(system.onUnlock.count).toBe(0);
+    system.destroy();
+  });
+
   // Finding 1: `add()` used to look only at "has this signal ever dispatched",
   // never at the CURRENT lock state. Inside a re-lock window (an iOS
   // audio-session interruption, a bfcache restore) that replayed the handler

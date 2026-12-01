@@ -166,7 +166,8 @@ const ensureAudioContextReadyMonitoring = (): void => {
   }
 };
 
-const onUserInteraction = (): void => {
+/** @internal - also called before Application input consumes a keyboard gesture. */
+export const onUserInteraction = (): void => {
   // The first gesture is where the live context is finally created and resumed -
   // the browser's autoplay policy requires resume() to run inside a user gesture.
   const audioContext = getOrCreateAudioContext();
