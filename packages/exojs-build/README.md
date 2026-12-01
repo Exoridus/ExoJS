@@ -66,15 +66,13 @@ export default defineConfig({
 });
 ```
 
-Connect the loader with the same plain descriptors your application loads. Nested named groups are supported, and the original descriptors, including their options, are passed to `Loader.reload()`:
+Connect the loader with the same plain descriptors your application loads. Native `load()` accepts a flat named group or array of entries. The original descriptors, including their options, are passed to `Loader.reload()`:
 
 ```ts
 import { connectAssetReload } from '@codexo/exojs-build/asset-reload';
 
 const assets = {
-  sprites: {
-    hero: { type: 'texture', source: '/assets/hero.png' },
-  },
+  hero: { type: 'texture', source: '/assets/hero.png' },
   level: { type: 'json', source: '/assets/level.json' },
 } as const;
 
@@ -84,6 +82,8 @@ if (import.meta.hot) {
   connectAssetReload(loader, assets, import.meta.hot);
 }
 ```
+
+Watcher registration also accepts nested collections. Load each flat group separately, then register their containing object with `connectAssetReload(loader, { sprites, data }, import.meta.hot)` inside the same guard. This nesting organizes notifications; it does not change the native loading contract.
 
 Use the browser-safe `asset-reload` subpath for the client and the package root for the Vite config. The `if (import.meta.hot)` guard lets Vite remove the client from production output. The watcher has `apply: 'serve'` and is not included in the `exojs()` preset.
 
