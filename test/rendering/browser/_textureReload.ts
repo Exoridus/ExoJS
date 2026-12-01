@@ -46,8 +46,32 @@ export const verifyTexturePixelUpdates = async (
     const retained = new RetainedContainer();
     const sprite = new Sprite(texture);
     const nineSlice = new NineSliceSprite(texture, { slices: 4, width: 16, height: 16 });
+    const layers: TileLayer[] = [];
+    const tileNodes: TileLayerNode[] = [];
     nineSlice.setPosition(24, 0);
     retained.addChild(sprite, nineSlice);
+
+    for (const [tileset, x] of [
+      [new TileSet({ name: 'atlas', texture: new TextureRegion(texture), tileWidth: 16, tileHeight: 16, tileCount: 1 }), 48],
+      [new TileSet({ name: 'collection', tileImages: [new TextureRegion(texture)], tileWidth: 16, tileHeight: 16 }), 72],
+    ] as const) {
+      const layer = new TileLayer({
+        id: 1,
+        name: 'tiles',
+        width: 1,
+        height: 1,
+        tileWidth: 16,
+        tileHeight: 16,
+        tilesets: [tileset],
+        offsetX: x,
+      });
+      layer.setTileAt(0, 0, { tileset, localTileId: 0, transform: TILE_TRANSFORM_IDENTITY });
+      const node = new TileLayerNode(layer);
+      layers.push(layer);
+      tileNodes.push(node);
+      retained.addChild(node);
+    }
+
     inner.addChild(retained);
     outer.addChild(inner);
     root.addChild(outer);
@@ -61,8 +85,9 @@ export const verifyTexturePixelUpdates = async (
         return false;
       }
 
-      expectPixelNear(read(8, 8), color);
-      expectPixelNear(read(32, 8), color);
+      for (const x of [8, 32, 56, 80]) {
+        expectPixelNear(read(x, 8), color);
+      }
 
       return true;
     };
@@ -74,7 +99,10 @@ export const verifyTexturePixelUpdates = async (
 
       expect(outer._renderPlanGetCacheTexture()).not.toBeNull();
       expect(inner._renderPlanGetCacheTexture()).not.toBeNull();
-      const revisions = [sprite._contentRevision, nineSlice._contentRevision];
+      const drawables = [sprite, nineSlice, ...tileNodes.map(node => node.chunkNodes[0]!)];
+      const revisions = drawables.map(node => node._contentRevision);
+      const retainedRevision = retained._contentRevision;
+      const pages = tileNodes.map(node => node.chunkNodes[0]!.pages);
       context.fillStyle = '#00ff00';
       context.fillRect(0, 0, 16, 16);
 
@@ -85,13 +113,23 @@ export const verifyTexturePixelUpdates = async (
         texture.updateSource();
       }
 
-      expect([sprite._contentRevision, nineSlice._contentRevision]).toEqual(revisions);
+      expect(drawables.map(node => node._contentRevision)).toEqual(revisions);
+      expect(retained._contentRevision).toBe(retainedRevision);
+
+      for (const [index, node] of tileNodes.entries()) {
+        expect(node.chunkNodes[0]!.pages).toBe(pages[index]);
+      }
 
       if (!(await assertPixels([0, 255, 0, 255])) || !(await assertPixels([0, 255, 0, 255]))) {
         return;
       }
     } finally {
       root.destroy();
+
+      for (const layer of layers) {
+        layer.destroy();
+      }
+
       texture.destroy();
       onFrame.destroy();
     }

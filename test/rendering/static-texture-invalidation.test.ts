@@ -15,10 +15,7 @@ const canvas = (width = 64, height = 32): HTMLCanvasElement => {
 };
 
 describe('static texture changes on an existing Sprite', () => {
-  test.each([
-    ['setSource', (texture: Texture) => texture.setSource(canvas())],
-    ['updateSource', (texture: Texture) => texture.updateSource()],
-  ] as const)('same-size %s invalidates the sprite and its cached ancestors', (_method, update) => {
+  test('same-size source replacement invalidates the sprite and its cached ancestors', () => {
     const texture = new Texture(canvas());
     const sprite = new Sprite(texture);
     const retained = new RetainedContainer().addChild(sprite);
@@ -33,7 +30,7 @@ describe('static texture changes on an existing Sprite', () => {
       const spriteRevision = sprite._contentRevision;
       const retainedRevision = retained._contentRevision;
 
-      update(texture);
+      texture.setSource(canvas());
 
       expect.soft(sprite._contentRevision).toBeGreaterThan(spriteRevision);
       expect.soft(retained._contentRevision).toBeGreaterThan(retainedRevision);
@@ -42,6 +39,43 @@ describe('static texture changes on an existing Sprite', () => {
       expect([sprite.textureFrame.width, sprite.textureFrame.height, sprite.width, sprite.height]).toEqual([64, 32, 64, 32]);
     } finally {
       cached.destroy();
+      texture.destroy();
+    }
+  });
+
+  test('same-size pixel updates preserve geometry while invalidating every rasterized ancestor', () => {
+    const texture = new Texture(canvas());
+    const sprite = new Sprite(texture);
+    const retained = new RetainedContainer().addChild(sprite);
+    const inner = new Container().addChild(retained);
+    const outer = new Container().addChild(inner);
+
+    for (const cached of [inner, outer]) {
+      cached.cacheAsTexture = true;
+      cached._renderPlanStoreCacheTexture(new RenderTexture(64, 32), 0, 0, 64, 32, 1);
+    }
+
+    try {
+      const coordinates = [...sprite.texCoords];
+      const vertices = [...sprite.vertices];
+      const revisions = [sprite._contentRevision, retained._contentRevision];
+
+      for (const cached of [inner, outer]) {
+        expect(cached._renderPlanCanReuseTextureCache(0, 0, 64, 32, 1)).toBe(true);
+      }
+
+      texture.updateSource();
+
+      expect([sprite._contentRevision, retained._contentRevision]).toEqual(revisions);
+      expect([...sprite.texCoords]).toEqual(coordinates);
+      expect([...sprite.vertices]).toEqual(vertices);
+      expect(sprite.texture).toBe(texture);
+
+      for (const cached of [inner, outer]) {
+        expect(cached._renderPlanCanReuseTextureCache(0, 0, 64, 32, 1)).toBe(false);
+      }
+    } finally {
+      outer.destroy();
       texture.destroy();
     }
   });
@@ -73,17 +107,27 @@ describe('static texture changes on an existing Sprite', () => {
     const previous = new Texture(canvas());
     const current = new Texture(canvas());
     const sprite = new Sprite(previous);
+    const cached = new Container().addChild(sprite);
 
     sprite.setTexture(current);
+    cached.cacheAsTexture = true;
+    cached._renderPlanStoreCacheTexture(new RenderTexture(64, 32), 0, 0, 64, 32, 1);
 
     try {
       const before = sprite._contentRevision;
 
       previous.updateSource();
+      previous.setSource(canvas());
 
       expect(sprite._contentRevision).toBe(before);
+      expect(cached._renderPlanCanReuseTextureCache(0, 0, 64, 32, 1)).toBe(true);
+
+      current.updateSource();
+
+      expect(sprite._contentRevision).toBe(before);
+      expect(cached._renderPlanCanReuseTextureCache(0, 0, 64, 32, 1)).toBe(false);
     } finally {
-      sprite.destroy();
+      cached.destroy();
       previous.destroy();
       current.destroy();
     }

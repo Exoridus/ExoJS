@@ -122,22 +122,55 @@ describe('tileset texture invalidation', () => {
     const node = new TileLayerNode(layer);
     const chunk = node.chunkNodes[0]!;
     const invalidate = vi.spyOn(chunk, 'invalidateCache');
+    const pixels = vi.spyOn(chunk, '_invalidateTexturePixels');
+    const retained = new RetainedContainer().addChild(node);
+    const cached = new Container().addChild(retained);
+
+    cached.cacheAsTexture = true;
+    cached._renderPlanStoreCacheTexture(new RenderTexture(32, 32), 0, 0, 32, 32, 1);
 
     try {
       unused.updateSource();
+      unused.setSource(canvas());
       expect(invalidate).not.toHaveBeenCalled();
+      expect(pixels).not.toHaveBeenCalled();
+      expect(cached._renderPlanCanReuseTextureCache(0, 0, 32, 32, 1)).toBe(true);
 
       layer.setTileAt(0, 0, { tileset: collection, localTileId: 1, transform: TILE_TRANSFORM_IDENTITY });
       invalidate.mockClear();
+      pixels.mockClear();
+      const pages = chunk.pages;
+      const revisions = [chunk._contentRevision, retained._contentRevision];
+      cached._renderPlanStoreCacheTexture(cached._renderPlanGetCacheTexture()!, 0, 0, 32, 32, 1);
       previous.updateSource();
       unused.updateSource();
+      previous.setSource(canvas());
+      unused.setSource(canvas());
       expect(invalidate).not.toHaveBeenCalled();
+      expect(pixels).not.toHaveBeenCalled();
+      expect(cached._renderPlanCanReuseTextureCache(0, 0, 32, 32, 1)).toBe(true);
 
       current.updateSource();
+
+      expect(pixels).toHaveBeenCalledTimes(1);
+      expect(invalidate).not.toHaveBeenCalled();
+      expect([chunk._contentRevision, retained._contentRevision]).toEqual(revisions);
+      expect(cached._renderPlanCanReuseTextureCache(0, 0, 32, 32, 1)).toBe(false);
+      expect(chunk.pages).toBe(pages);
+      expect(chunk.pages[0]?.texture).toBe(current);
+      cached._renderPlanStoreCacheTexture(cached._renderPlanGetCacheTexture()!, 0, 0, 32, 32, 1);
+
+      current.setSource(canvas());
+
       expect(invalidate).toHaveBeenCalledTimes(1);
+      expect(pixels).toHaveBeenCalledTimes(1);
+      expect(chunk._contentRevision).toBeGreaterThan(revisions[0]!);
+      expect(retained._contentRevision).toBeGreaterThan(revisions[1]!);
+      expect(cached._renderPlanCanReuseTextureCache(0, 0, 32, 32, 1)).toBe(false);
+      expect(chunk.pages).toBe(pages);
       expect(chunk.pages[0]?.texture).toBe(current);
     } finally {
-      node.destroy();
+      cached.destroy();
       layer.destroy();
       previous.destroy();
       current.destroy();

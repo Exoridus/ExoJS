@@ -21,6 +21,7 @@ test('WebGL2 same-size canvas and frame updates refresh nested texture caches wi
   const backend = await createWebGl2TestBackend(TEXTURE_RELOAD_SURFACE_SIZE);
 
   try {
+    wireTilemapRenderers(backend);
     await verifyTexturePixelUpdates(async root => {
       renderWebGl2Encoded(backend, root);
 

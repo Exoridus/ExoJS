@@ -29,6 +29,7 @@ test('WebGPU same-size canvas and frame updates refresh nested texture caches wi
 
   try {
     wireCoreRenderers(backend);
+    wireTilemapRenderers(backend);
     await backend.initialize();
     await verifyTexturePixelUpdates(async root => {
       if (!(await renderWebGpuEncoded(ctx, backend, root))) {
