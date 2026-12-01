@@ -990,7 +990,7 @@ const shapeWeightKeys = (keys: readonly Json[], k: number): AnimationKey[] => {
 };
 
 /** The mesh source a linked mesh takes its geometry from. */
-const meshSourceOf = (sources: ReadonlyMap<string, Json>, slot: string, linked: Record<string, Json>): Json => {
+const meshSourceOf = (sources: ReadonlyMap<string, Json>, slot: string, linked: Json): unknown => {
   const slots = sources.get(str(linked.skin) ?? 'default')?.[slot];
 
   return isObject(slots) ? slots[str(linked.parent) ?? ''] : undefined;
