@@ -169,13 +169,10 @@ const isEnginePath = (file: string): boolean => {
 };
 
 /**
- * Audio-fx area: the browser-audio lane renders the audio-fx worklets through a
- * real OfflineAudioContext in headless Chromium. It is expensive relative to its
- * blast radius, so it gates on a NARROW set - the audio-fx package CODE plus the
- * shared roots that can change how it builds/tests (the vitest config that
- * defines the browser-audio project, the shared config preset, the root
- * manifest/lockfile/workspace, and any workflow change). A change anywhere else
- * in the engine does NOT drag in the browser-audio lane.
+ * The browser-audio lane renders core voices and audio-fx worklets through a
+ * real OfflineAudioContext in headless Chromium. Select it for either audio
+ * implementation and the shared roots that can change how they build or test.
+ * Unrelated engine changes do not require native audio rendering.
  */
 const isAudioFxPath = (file: string): boolean => {
   if (isDocPath(file)) {
@@ -199,6 +196,10 @@ const isAudioFxPath = (file: string): boolean => {
   }
 
   if (file.startsWith('packages/exojs-audio-fx/')) {
+    return true;
+  }
+
+  if (file.startsWith('src/audio/') || file.startsWith('test/audio/')) {
     return true;
   }
 
