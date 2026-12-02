@@ -54,7 +54,9 @@ const SPAN_STEPS: f32 = 4095.0;
 fn binAt(bin: i32, part: i32, bins: i32, row: i32) -> vec4<f32> {
     let slot = bin - bins * i32(floor(f32(bin) / f32(bins)));
 
-    return textureLoad(u_shadow, vec2<i32>(slot * 2 + part, row), 0);
+    let texel = textureLoad(u_shadow, vec2<i32>(slot * 2 + part, row), 0);
+
+    return vec4<f32>(texel.rg, texel.ba + vec2<f32>(texel.r * uniforms.u_shadowDepthLowScale));
 }
 
 /** The share of the unit-area tent around `center` that falls in `span`; nothing where it is empty. */
@@ -309,9 +311,6 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {
     // How far the radial distance runs across this fragment; see
     // `light-quad.frag`. Taken first, while control flow is still uniform.
     let clearance = uniforms.u_shadowClearance * fwidth(radial);
-    // Rounding of the stored distance, divided out of the fragment's side once;
-    // see `light-quad.frag`.
-    let rounding = 1.0 + uniforms.u_shadowPrecision;
     // The fragment's span in the light's frame; see `light-quad.frag`. Also
     // taken while control flow is uniform, before the per-sample loop.
     let pixelSpan = max(length(dpdx(input.local)), length(dpdy(input.local)));
@@ -356,13 +355,13 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {
             let rayLength = length(ray);
             let weight = 1.0 / (1.0 + rayLength * rayLength);
 
-            shadow += weight * shadowTerm(ray, (rayLength / reach - rowClearance) / rounding, input.shadowRow + f32(i), input.softness, pixelSpan / max(rayLength, 1e-6));
+            shadow += weight * shadowTerm(ray, rayLength / reach - rowClearance, input.shadowRow + f32(i), input.softness, pixelSpan / max(rayLength, 1e-6));
             weights += weight;
         }
 
         shadow /= weights;
     } else if (input.shadowRow >= 0.0) {
-        shadow = shadowTerm(input.local, (radial - clearance) / rounding, input.shadowRow, input.softness, pixelSpan / max(length(input.local), 1e-6));
+        shadow = shadowTerm(input.local, radial - clearance, input.shadowRow, input.softness, pixelSpan / max(length(input.local), 1e-6));
     }
 
     let surface = surfaceTerm(input.position.xy, input.local, input.surface);

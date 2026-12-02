@@ -52,7 +52,7 @@ import occluderMaskWgsl from './shaders/occluder-mask.wgsl';
 import sunQuadFragment from './shaders/sun-quad.frag';
 import sunQuadVertex from './shaders/sun-quad.vert';
 import sunQuadWgsl from './shaders/sun-quad.wgsl';
-import { ShadowMarchFiller } from './shadowMarch';
+import { marchedDepthLowScale, ShadowMarchFiller } from './shadowMarch';
 import { claimShadowRow, removeStaleShadowRows, ShadowGeometryRevision, type ShadowRowState, type SunShadowRowState } from './shadowRows';
 
 /**
@@ -78,17 +78,9 @@ export const lightCompositeShader = new Shader({
  * well or the floor in front goes dark; three quarters does that.
  * @internal
  */
-export const lightQuadUniforms = { u_shadowPrecision: UniformType.Float, u_shadowClearance: UniformType.Float } as const;
+export const lightQuadUniforms = { u_shadowDepthLowScale: UniformType.Float, u_shadowClearance: UniformType.Float } as const;
 
 type LightQuadMaterial = MeshMaterial<typeof lightQuadUniforms>;
-
-/**
- * How far a distance stored in a half-float shadow row can have rounded,
- * relative to itself: half a unit in the last of its ten mantissa bits. The
- * `RGBA32F` rows round some ten thousand times finer, below anything a fragment
- * resolves, and are read as exact.
- */
-const halfFloatRounding = 2 ** -11;
 
 /** Cone cosine that no direction can fail, which is how a point light says "no cone". */
 const noCone = -1;
@@ -1378,7 +1370,7 @@ ${sunQuadWgsl}`,
   /** Point a light material at the bound rows, and at how finely their format stores a distance. */
   private _bindShadows(material: LightQuadMaterial): void {
     material.setTexture('u_shadow', this._boundShadows());
-    material.uniforms.u_shadowPrecision.set(this.shadowFiller === 'gpu' ? halfFloatRounding : 0);
+    material.uniforms.u_shadowDepthLowScale.set(this.shadowFiller === 'gpu' ? marchedDepthLowScale : 0);
     material.uniforms.u_shadowClearance.set(this._shadowClearance);
   }
 

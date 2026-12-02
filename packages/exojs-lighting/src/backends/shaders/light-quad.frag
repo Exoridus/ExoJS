@@ -52,7 +52,11 @@ const float SPAN_STEPS = 4095.0;
 vec4 binAt(int bin, int part, int bins, int row) {
     int slot = bin - bins * int(floor(float(bin) / float(bins)));
 
-    return texelFetch(u_shadow, ivec2(slot * 2 + part, row), 0);
+    vec4 texel = texelFetch(u_shadow, ivec2(slot * 2 + part, row), 0);
+    // Marched rows split depth across channels to preserve contact at long reach.
+    texel.ba += texel.r * uniforms.u_shadowDepthLowScale;
+
+    return texel;
 }
 
 /**
@@ -349,11 +353,6 @@ void main() {
     // zoom and turn, or the target's resolution. The clearance an occluder's lit
     // face is owed is measured in it; see `lightQuadUniforms`.
     float clearance = uniforms.u_shadowClearance * fwidth(radial);
-    // A stored distance can have rounded towards the light by its format's
-    // relative precision, which a far blocker in a half-float row turns into a
-    // step of its own. Dividing that out of the fragment's side, once, is the
-    // comparison against every stored distance widened by it.
-    float rounding = 1.0 + uniforms.u_shadowPrecision;
     // How far the fragment spans in the light's frame; divided by a ray's length
     // it is the fragment's angular size, the narrowest a shadow edge can be drawn
     // without aliasing.
@@ -380,14 +379,14 @@ void main() {
             // part that actually lights the fragment.
             float weight = 1.0 / (1.0 + rayLength * rayLength);
 
-            shadow += weight * shadowTerm(ray, v_shadowRow + float(i), (rayLength / reach - rowClearance) / rounding, pixelSpan / max(rayLength, 1e-6));
+            shadow += weight * shadowTerm(ray, v_shadowRow + float(i), rayLength / reach - rowClearance, pixelSpan / max(rayLength, 1e-6));
             weights += weight;
         }
 
         shadow /= weights;
     } else if (v_shadowRow >= 0.0) {
         // Kept out of the loop: a one-sample loop measurably slows every point light.
-        shadow = shadowTerm(v_local, v_shadowRow, (radial - clearance) / rounding, pixelSpan / max(length(v_local), 1e-6));
+        shadow = shadowTerm(v_local, v_shadowRow, radial - clearance, pixelSpan / max(length(v_local), 1e-6));
     }
 
     fragColor = vec4(v_tint.rgb * cookie * (falloff * falloff * coneTerm * v_intensity * shadow * surfaceTerm()), 1.0);

@@ -19,9 +19,13 @@ const shadowMarchUniforms = {
   uBins: UniformType.Float,
   uRows: UniformType.Float,
   uStep: UniformType.Float,
+  uMaxSteps: UniformType.Float,
   uToField: UniformType.Vec4,
   uFieldOffset: UniformType.Vec2,
 } as const;
+
+/** Reconstruction scale for the low part of a marched depth. Matches both march shaders. */
+export const marchedDepthLowScale = 1 / 2048;
 
 /**
  * The polar shadow march, as a filter source: the occluder mask is the input,
@@ -77,9 +81,8 @@ export class ShadowMarchFiller {
   public constructor(mask: RenderTexture, bins: number) {
     this._mask = mask;
     this._bins = bins;
-    // Half-float rather than the CPU filler's `RGBA32F`: a normalized distance
-    // needs the range and not the mantissa, and `Rgba16F` is the only float
-    // format both backends render into without a device feature.
+    // Both backends can render half floats. Splitting the depth across channels
+    // retains precision without doubling the atlas's footprint.
     this._atlas = new RenderTexture(bins * shadowRowTexels, 1, { format: TextureFormat.Rgba16F, scaleMode: ScaleModes.Nearest });
     this._lights = new DataTexture({ width: 1, height: lightRows, format: TextureFormat.Rgba32F });
     this._filter = createFilter(this._lights);
@@ -128,8 +131,9 @@ export class ShadowMarchFiller {
    * Close the frame's lights and point the march at the view the mask was
    * rasterised through.
    *
-   * `texel` is one mask texel in world units and is the march's step, so the
-   * walk cannot step over an edge the mask widened to exactly that.
+   * `texel` is the larger mask texel extent in world units. The longest
+   * clipped march is at most the mask's diagonal in texels, plus its two
+   * border candidates.
    */
   public end(field: View, texel: number): void {
     const transform = field.getTransform();
@@ -138,6 +142,7 @@ export class ShadowMarchFiller {
     this._filter.uniforms.uBins.set(this._bins);
     this._filter.uniforms.uRows.set(this._atlas.height);
     this._filter.uniforms.uStep.set(texel);
+    this._filter.uniforms.uMaxSteps.set(Math.floor(Math.hypot(this._mask.width, this._mask.height)) + 3);
     this._filter.uniforms.uToField.set(transform.a, transform.b, transform.c, transform.d);
     this._filter.uniforms.uFieldOffset.set(transform.x, transform.y);
   }
