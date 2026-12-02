@@ -533,6 +533,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
           'tweens-animation/mech-titan',
           'tweens-animation/mech-serpent',
           'tweens-animation/weighted-deformation',
+          'tweens-animation/mesh-shapes',
         ],
         apiLinks: [
           'tween',

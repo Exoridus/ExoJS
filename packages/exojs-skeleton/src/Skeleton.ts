@@ -9,6 +9,7 @@ import {
   type AnimationTarget,
   Component,
   Container,
+  Geometry,
   Mesh,
   type Rectangle,
   type RenderNode,
@@ -16,11 +17,11 @@ import {
   Sprite,
 } from '@codexo/exojs';
 
-import type { Attachment, MeshAttachment, RegionAttachment, SkeletonRegion } from './attachments';
+import type { Attachment, ClipAttachment, MeshAttachment, RegionAttachment, SkeletonRegion } from './attachments';
 import { Bone } from './Bone';
 import { BoneSocket, type BoneSocketOptions } from './BoneSocket';
 import { ChainConstraint, type ConstraintPose, IkConstraint, type SkeletonConstraint } from './constraints';
-import { apply, applyInverse, degrees, multiply, writeLocal } from './math';
+import { apply, applyInverse, composeBone, degrees, inheritedBasis, multiply, writeLocal } from './math';
 import type { SkeletonData } from './SkeletonData';
 import { Slot } from './Slot';
 
@@ -69,6 +70,48 @@ const writePackedTransform = (frame: Rectangle, atlas: NonNullable<SkeletonRegio
   packedLocal[4] = offsetX + (rotation === 90 || rotation === 180 ? width : 0);
   packedLocal[5] = offsetY + (rotation === 180 || rotation === 270 ? height : 0);
 };
+
+/** A region's transform relative to its bone, for a sprite of local size `width` x `height`. */
+const regionTransform = (attachment: RegionAttachment, width: number, height: number): Float64Array => {
+  const region = attachment.region;
+  const atlas = region.frame === null ? undefined : region.atlas;
+  const resolution = atlas === undefined ? 1 : region.frame!.width / width;
+  const sourceWidth = atlas?.originalWidth ?? width;
+  const sourceHeight = atlas?.originalHeight ?? height;
+
+  // Attachment dimensions and pivot describe the original untrimmed image.
+  writeLocal(
+    local,
+    0,
+    attachment.x,
+    attachment.y,
+    attachment.rotation,
+    (attachment.scaleX * (attachment.width ?? sourceWidth / resolution)) / sourceWidth,
+    (attachment.scaleY * (attachment.height ?? sourceHeight / resolution)) / sourceHeight,
+  );
+
+  if (atlas === undefined) {
+    local[4] = local[4]! - (local[0]! * attachment.pivotX * width + local[1]! * attachment.pivotY * height);
+    local[5] = local[5]! - (local[2]! * attachment.pivotX * width + local[3]! * attachment.pivotY * height);
+
+    return local;
+  }
+
+  writePackedTransform(region.frame!, atlas, resolution);
+  packedLocal[4] = packedLocal[4]! - attachment.pivotX * sourceWidth;
+  packedLocal[5] = packedLocal[5]! - attachment.pivotY * sourceHeight;
+  multiply(atlasLocal, 0, local, 0, packedLocal, 0);
+
+  return atlasLocal;
+};
+
+const sameTransform = (cache: Float64Array, o: number, m: Float64Array, mo = 0): boolean =>
+  cache[o] === m[mo] &&
+  cache[o + 1] === m[mo + 1] &&
+  cache[o + 2] === m[mo + 2] &&
+  cache[o + 3] === m[mo + 3] &&
+  cache[o + 4] === m[mo + 4] &&
+  cache[o + 5] === m[mo + 5];
 
 /** Write `(a, b, c, d, tx, ty)` into a node's transform properties, as rotation, scale and horizontal skew. */
 const placeNode = (node: Container | Sprite | Mesh, m: Float64Array, o: number): void => {
@@ -167,7 +210,34 @@ export class Skeleton extends Container implements AnimationTarget {
   private readonly _slotByName = new Map<string, Slot>();
   private readonly _sprites: Array<Sprite | null>;
   private readonly _spriteAttachments: Array<RegionAttachment | null>;
-  private readonly _meshes: Array<Map<MeshAttachment, { mesh: Mesh; mapped: boolean }> | null>;
+  private readonly _meshes: Array<Map<MeshAttachment, MeshEntry> | null>;
+  /**
+   * Per bone: the local values its world transform was last composed from,
+   * a revision bumped on every composition, and the parent revision it saw.
+   * A bone whose inputs match is skipped by {@link updateWorldTransforms}.
+   */
+  private readonly _composedLocal: Float64Array;
+  private readonly _revision: Uint32Array;
+  private readonly _parentRevision: Uint32Array;
+  /** Per slot: the region's transform relative to its bone, computed for `_regionFor` at sprite size `_regionSize`. */
+  private readonly _regionLocal: Float64Array;
+  private readonly _regionSize: Float64Array;
+  private readonly _regionFor: Array<RegionAttachment | null>;
+  /** Per slot: the transform last written to its sprite; NaN until written. */
+  private readonly _placed: Float64Array;
+  /** Per slot: the node last tinted and the color written to it. */
+  private readonly _tinted: Array<Sprite | Mesh | null>;
+  private readonly _tint: Float64Array;
+  /** Per slot: the clipping container and stencil shape of the clip it shows, created on first use. */
+  private readonly _clipNodes: Array<Container | null>;
+  private readonly _clipShapes: Array<Geometry | null>;
+  private readonly _clipFor: Array<ClipAttachment | null>;
+  /** Per slot: the bone world transform its clip shape was last written for. */
+  private readonly _clipPlaced: Float64Array;
+  /** Per slot: the container its drawables belong to in the current pose. */
+  private readonly _parents: Container[];
+  /** Slot indices sorted by draw order, kept between poses. */
+  private readonly _drawOrder: Int32Array;
   private readonly _shown: Array<Attachment | null>;
   private readonly _sockets = new Set<BoneSocket>();
   private readonly _pose: ConstraintPose;
@@ -189,6 +259,9 @@ export class Skeleton extends Container implements AnimationTarget {
     this._local = new Float64Array(count * 5);
     this._baseLocal = new Float64Array(count * 5);
     this._world = Float64Array.from(data.setupWorld);
+    this._composedLocal = new Float64Array(count * 5).fill(Number.NaN);
+    this._revision = new Uint32Array(count);
+    this._parentRevision = new Uint32Array(count);
     this._skin = options.skin ?? 'default';
     this.animationClock = options.clock ?? 'frame';
 
@@ -222,6 +295,18 @@ export class Skeleton extends Container implements AnimationTarget {
     this._sprites = this.slots.map(() => null);
     this._spriteAttachments = this.slots.map(() => null);
     this._meshes = this.slots.map(() => null);
+    this._regionLocal = new Float64Array(this.slots.length * 6);
+    this._regionSize = new Float64Array(this.slots.length * 2);
+    this._regionFor = this.slots.map(() => null);
+    this._placed = new Float64Array(this.slots.length * 6).fill(Number.NaN);
+    this._tinted = this.slots.map(() => null);
+    this._tint = new Float64Array(this.slots.length * 4);
+    this._clipNodes = this.slots.map(() => null);
+    this._clipShapes = this.slots.map(() => null);
+    this._clipFor = this.slots.map(() => null);
+    this._clipPlaced = new Float64Array(this.slots.length * 6).fill(Number.NaN);
+    this._parents = this.slots.map(() => this);
+    this._drawOrder = Int32Array.from(this.slots, slot => slot.index);
     this._shown = this.slots.map(() => null);
     const world = this._world;
     const localPose = this._local;
@@ -230,9 +315,15 @@ export class Skeleton extends Container implements AnimationTarget {
       local: localPose,
       world,
       parentOf: bone => data.bones[bone]!.parent,
-      inheritsTranslationOnly: bone => data.bones[bone]!.inherit === 'translation',
+      inheritedBasis: (bone, out) => inheritedBasis(world, data.bones[bone]!.parent * 6, data.bones[bone]!.inherit, out, 0),
+      inheritOf: bone => data.bones[bone]!.inherit,
       updateBone: bone => this._updateBone(bone),
-      updateFrom: bone => this.updateWorldTransforms(bone),
+      updateFrom: bone => {
+        // An explicit request recomposes everything from `bone` on, as constraints rely on.
+        for (let b = bone; b < this.bones.length; b++) {
+          this._updateBone(b);
+        }
+      },
     };
 
     (this as Skeleton).addComponent(new SkeletonUpdater());
@@ -439,8 +530,23 @@ export class Skeleton extends Container implements AnimationTarget {
 
   /** Recompute skeleton-space transforms from `fromBone` on, without running handlers or constraints. */
   public updateWorldTransforms(fromBone = 0): this {
+    const values = this._local;
+    const composed = this._composedLocal;
+
     for (let bone = fromBone; bone < this.bones.length; bone++) {
-      this._updateBone(bone);
+      const parent = this.data.bones[bone]!.parent;
+      const l = bone * 5;
+
+      if (
+        (parent >= 0 && this._parentRevision[bone] !== this._revision[parent]) ||
+        values[l] !== composed[l] ||
+        values[l + 1] !== composed[l + 1] ||
+        values[l + 2] !== composed[l + 2] ||
+        values[l + 3] !== composed[l + 3] ||
+        values[l + 4] !== composed[l + 4]
+      ) {
+        this._updateBone(bone);
+      }
     }
 
     return this;
@@ -524,7 +630,7 @@ export class Skeleton extends Container implements AnimationTarget {
 
   /**
    * The skeleton's animation channels: `'<bone>/x|y|rotation|scaleX|scaleY'`,
-   * `'<slot>/attachment|red|green|blue|alpha|order'` and `'<constraint>/mix'`.
+   * `'<slot>/attachment|red|green|blue|alpha|order|shape:<name>'` and `'<constraint>/mix'`.
    * Other paths fall back to the node's own properties.
    */
   public resolveAnimationChannel(path: string): AnimationChannel | undefined {
@@ -576,6 +682,11 @@ export class Skeleton extends Container implements AnimationTarget {
   public override destroy(): void {
     this.onPose.destroy();
     this._sockets.clear();
+
+    for (const shape of this._clipShapes) {
+      shape?.destroy();
+    }
+
     super.destroy();
   }
 
@@ -625,34 +736,47 @@ export class Skeleton extends Container implements AnimationTarget {
             slot.order = value as number;
           },
         };
-      default:
-        return undefined;
+      default: {
+        const index = property.startsWith('shape:') ? slot.data.shapes.indexOf(property.slice(6)) : -1;
+        const buffer = slot._shapes;
+
+        return index === -1
+          ? undefined
+          : {
+              kind: 'number',
+              rest: 0,
+              buffer,
+              offset: index,
+              write(value: number) {
+                buffer[index] = value;
+              },
+            };
+      }
     }
   }
 
   private _updateBone(bone: number): void {
     const data = this.data.bones[bone]!;
     const l = bone * 5;
-    const o = bone * 6;
     const values = this._local;
+    const composed = this._composedLocal;
 
-    writeLocal(local, 0, values[l]!, values[l + 1]!, values[l + 2]!, values[l + 3]!, values[l + 4]!);
+    composeBone(this._world, bone * 6, data.parent * 6, values, l, data.inherit);
+    composed[l] = values[l]!;
+    composed[l + 1] = values[l + 1]!;
+    composed[l + 2] = values[l + 2]!;
+    composed[l + 3] = values[l + 3]!;
+    composed[l + 4] = values[l + 4]!;
+    this._revision[bone] = this._revision[bone]! + 1;
 
-    if (data.parent < 0) {
-      this._world.set(local, o);
-    } else if (data.inherit === 'translation') {
-      const p = data.parent * 6;
-      const world = this._world;
-
-      world.set(local, o);
-      world[o + 4] = world[p]! * local[4]! + world[p + 1]! * local[5]! + world[p + 4]!;
-      world[o + 5] = world[p + 2]! * local[4]! + world[p + 3]! * local[5]! + world[p + 5]!;
-    } else {
-      multiply(this._world, o, this._world, data.parent * 6, local, 0);
+    if (data.parent >= 0) {
+      this._parentRevision[bone] = this._revision[data.parent]!;
     }
   }
 
   private _syncSlots(): void {
+    this._syncClips();
+
     for (const slot of this.slots) {
       const index = slot.index;
       const attachment = slot.visible ? slot.attachment : null;
@@ -669,6 +793,112 @@ export class Skeleton extends Container implements AnimationTarget {
         this._syncMesh(slot, attachment);
       }
     }
+  }
+
+  /**
+   * Place each shown clip's stencil shape and assign every slot's drawables
+   * to a clip or the skeleton, sweeping the slots in draw order: a shown clip
+   * starts clipping the slots after it until its end slot has been drawn. A
+   * clip met while another one is active is ignored, and a clip whose end slot
+   * is never reached clips to the last slot.
+   */
+  private _syncClips(): void {
+    const order = this._drawOrder;
+    const slots = this.slots;
+
+    // Draw order changes rarely between poses, so insertion sort is near linear.
+    for (let i = 1; i < order.length; i++) {
+      const index = order[i]!;
+      const value = slots[index]!.order;
+      let at = i;
+
+      while (at > 0 && slots[order[at - 1]!]!.order > value) {
+        order[at] = order[at - 1]!;
+        at--;
+      }
+
+      order[at] = index;
+    }
+
+    let active = -1;
+    let end = -1;
+
+    for (let i = 0; i < order.length; i++) {
+      const slot = slots[order[i]!]!;
+      const index = slot.index;
+      const attachment = slot.visible ? slot.attachment : null;
+
+      this._parents[index] = active === -1 ? this : this._clipNodes[active]!;
+
+      if (attachment?.type === 'clip' && active === -1) {
+        const clip = this._clipNodes[index] ?? this._createClip(index);
+
+        this._placeClip(slot, attachment, clip);
+        active = index;
+        end = attachment.end;
+      } else if (this._clipNodes[index] !== null && this._clipNodes[index]!.visible) {
+        this._clipNodes[index]!.visible = false;
+      }
+
+      if (index === end) {
+        active = -1;
+        end = -1;
+      }
+    }
+  }
+
+  private _createClip(slot: number): Container {
+    const node = new Container();
+
+    node.clip = true;
+    this._clipNodes[slot] = node;
+    this.addChild(node);
+
+    return node;
+  }
+
+  /** Write the clip polygon in skeleton space into its stencil shape, recreating the shape for a new attachment. */
+  private _placeClip(slot: Slot, attachment: ClipAttachment, node: Container): void {
+    let shape = this._clipShapes[slot.index] ?? null;
+
+    if (this._clipFor[slot.index] !== attachment) {
+      shape?.destroy();
+      shape = new Geometry({
+        attributes: [{ name: 'a_position', size: 2, type: 'f32', normalized: false, offset: 0 }],
+        vertexData: new Float32Array(attachment.vertices.length),
+        stride: 8,
+        indices: attachment.triangles,
+        usage: 'dynamic',
+      });
+      this._clipShapes[slot.index] = shape;
+      this._clipFor[slot.index] = attachment;
+      this._clipPlaced[slot.index * 6] = Number.NaN;
+      node.clipShape = shape;
+    }
+
+    const o = slot.bone.index * 6;
+    const p = slot.index * 6;
+
+    // Rewriting an unchanged stencil would bump its version and force a re-upload every frame.
+    if (!sameTransform(this._clipPlaced, p, this._world, o)) {
+      const data = shape!.vertexData as Float32Array;
+      const source = attachment.vertices;
+
+      for (let i = 0; i < 6; i++) {
+        this._clipPlaced[p + i] = this._world[o + i]!;
+      }
+
+      for (let i = 0; i < source.length; i += 2) {
+        apply(this._world, o, source[i]!, source[i + 1]!, point);
+        data[i] = point[0]!;
+        data[i + 1] = point[1]!;
+      }
+
+      shape!.invalidate();
+    }
+
+    node.visible = true;
+    node.zIndex = slot.order;
   }
 
   private _hide(slot: number, attachment: Attachment | null): void {
@@ -694,11 +924,16 @@ export class Skeleton extends Container implements AnimationTarget {
     if (sprite === null) {
       sprite = new Sprite(region.texture);
       this._sprites[slot.index] = sprite;
-      this.addChild(sprite);
+    }
+
+    if (sprite.parent !== this._parents[slot.index]) {
+      this._parents[slot.index]!.addChild(sprite);
     }
 
     if (this._spriteAttachments[slot.index] !== attachment) {
       this._spriteAttachments[slot.index] = attachment;
+      // A texture or frame change resets sprite state the cached transform assumed.
+      this._placed[slot.index * 6] = Number.NaN;
       sprite.texture = region.texture;
 
       if (region.frame !== null) {
@@ -711,39 +946,54 @@ export class Skeleton extends Container implements AnimationTarget {
     const bounds = sprite.getLocalBounds();
     const width = bounds.width || 1;
     const height = bounds.height || 1;
-    const atlas = region.frame === null ? undefined : region.atlas;
-    const resolution = atlas === undefined ? 1 : region.frame!.width / width;
-    const sourceWidth = atlas?.originalWidth ?? width;
-    const sourceHeight = atlas?.originalHeight ?? height;
-    let transform = local;
+    const index = slot.index;
+    const o = index * 6;
 
-    // Attachment dimensions and pivot describe the original untrimmed image.
-    writeLocal(
-      local,
-      0,
-      attachment.x,
-      attachment.y,
-      attachment.rotation,
-      (attachment.scaleX * (attachment.width ?? sourceWidth / resolution)) / sourceWidth,
-      (attachment.scaleY * (attachment.height ?? sourceHeight / resolution)) / sourceHeight,
-    );
-
-    if (atlas !== undefined) {
-      writePackedTransform(region.frame!, atlas, resolution);
-      packedLocal[4] = packedLocal[4]! - attachment.pivotX * sourceWidth;
-      packedLocal[5] = packedLocal[5]! - attachment.pivotY * sourceHeight;
-      multiply(atlasLocal, 0, local, 0, packedLocal, 0);
-      transform = atlasLocal;
-    } else {
-      local[4] = local[4]! - (local[0]! * attachment.pivotX * width + local[1]! * attachment.pivotY * height);
-      local[5] = local[5]! - (local[2]! * attachment.pivotX * width + local[3]! * attachment.pivotY * height);
+    if (this._regionFor[index] !== attachment || this._regionSize[index * 2] !== width || this._regionSize[index * 2 + 1] !== height) {
+      this._regionFor[index] = attachment;
+      this._regionSize[index * 2] = width;
+      this._regionSize[index * 2 + 1] = height;
+      this._regionLocal.set(regionTransform(attachment, width, height), o);
+      // The sprite itself rescales when its frame size changes (a reload at another resolution), even if the pose did not.
+      this._placed[o] = Number.NaN;
     }
 
-    multiply(combined, 0, this._world, slot.bone.index * 6, transform, 0);
-    placeNode(sprite, combined, 0);
+    multiply(combined, 0, this._world, slot.bone.index * 6, this._regionLocal, o);
+
+    // A static bone keeps its sprite's transform; the node setters and their dirty propagation are not free.
+    if (!sameTransform(this._placed, o, combined)) {
+      this._placed.set(combined, o);
+      placeNode(sprite, combined, 0);
+    }
+
     sprite.visible = true;
     sprite.zIndex = slot.order;
-    sprite.tint.set(slot.red, slot.green, slot.blue, slot.alpha);
+    this._tintNode(slot, sprite);
+  }
+
+  /** Write the slot's color to `node` when it or the color changed since the last write. */
+  private _tintNode(slot: Slot, node: Sprite | Mesh): void {
+    if (node.blendMode !== slot.blendMode) {
+      node.blendMode = slot.blendMode;
+    }
+
+    const t = slot.index * 4;
+    const tint = this._tint;
+
+    if (
+      this._tinted[slot.index] !== node ||
+      tint[t] !== slot.red ||
+      tint[t + 1] !== slot.green ||
+      tint[t + 2] !== slot.blue ||
+      tint[t + 3] !== slot.alpha
+    ) {
+      this._tinted[slot.index] = node;
+      tint[t] = slot.red;
+      tint[t + 1] = slot.green;
+      tint[t + 2] = slot.blue;
+      tint[t + 3] = slot.alpha;
+      node.tint.set(slot.red, slot.green, slot.blue, slot.alpha);
+    }
   }
 
   private _syncMesh(slot: Slot, attachment: MeshAttachment): void {
@@ -764,12 +1014,15 @@ export class Skeleton extends Container implements AnimationTarget {
         texture: attachment.region.texture,
       });
 
-      entry = { mesh, mapped: attachment.region.frame === null };
+      entry = { mesh, mapped: attachment.region.frame === null, shaped: null };
       meshes.set(attachment, entry);
-      this.addChild(mesh);
     }
 
     const { mesh } = entry;
+
+    if (mesh.parent !== this._parents[slot.index]) {
+      this._parents[slot.index]!.addChild(mesh);
+    }
 
     if (!entry.mapped) {
       entry.mapped = mapRegionUvs(attachment, mesh.uvs!);
@@ -777,10 +1030,10 @@ export class Skeleton extends Container implements AnimationTarget {
 
     const out = mesh.vertices;
     const world = this._world;
+    const source = shaped(slot, attachment, entry);
 
     if (attachment.vertices !== null) {
       const o = slot.bone.index * 6;
-      const source = attachment.vertices;
 
       for (let i = 0; i < source.length; i += 2) {
         apply(world, o, source[i]!, source[i + 1]!, point);
@@ -788,13 +1041,13 @@ export class Skeleton extends Container implements AnimationTarget {
         out[i + 1] = point[1]!;
       }
     } else {
-      skin(attachment, world, out);
+      skin(attachment, world, out, source);
     }
 
     mesh.recomputeLocalBounds();
     mesh.visible = true;
     mesh.zIndex = slot.order;
-    mesh.tint.set(slot.red, slot.green, slot.blue, slot.alpha);
+    this._tintNode(slot, mesh);
   }
 
   private _placeSocket(socket: BoneSocket): void {
@@ -813,12 +1066,46 @@ export class Skeleton extends Container implements AnimationTarget {
   }
 }
 
+interface MeshEntry {
+  readonly mesh: Mesh;
+  mapped: boolean;
+  /** Instance-owned source geometry with the slot's shape weights applied; allocated on first use. */
+  shaped: Float64Array | null;
+}
+
+/** The attachment's source geometry (rigid vertices or influence offsets) plus the slot's weighted shapes. */
+const shaped = (slot: Slot, attachment: MeshAttachment, entry: MeshEntry): Float64Array => {
+  const base = attachment.vertices ?? attachment.influenceOffsets!;
+  const names = slot.data.shapes;
+  const weights = slot._shapes;
+  let out: Float64Array | null = null;
+
+  for (let s = 0; s < names.length; s++) {
+    const weight = weights[s]!;
+    const shape = weight === 0 ? undefined : attachment.shapes.get(names[s]!);
+
+    if (shape === undefined) {
+      continue;
+    }
+
+    if (out === null) {
+      out = entry.shaped ??= new Float64Array(base.length);
+      out.set(base);
+    }
+
+    for (let i = 0; i < shape.length; i++) {
+      out[i] = out[i]! + shape[i]! * weight;
+    }
+  }
+
+  return out ?? base;
+};
+
 /** Blend each weighted vertex from its bones' current transforms into `out`. */
-const skin = (attachment: MeshAttachment, world: Float64Array, out: Float32Array): void => {
+const skin = (attachment: MeshAttachment, world: Float64Array, out: Float32Array, offsets: Float64Array): void => {
   const starts = attachment.influenceStarts!;
   const bones = attachment.influenceBones!;
   const weights = attachment.influenceWeights!;
-  const offsets = attachment.influenceOffsets!;
 
   for (let vertex = 0; vertex < attachment.vertexCount; vertex++) {
     let x = 0;

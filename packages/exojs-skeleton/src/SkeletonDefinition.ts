@@ -1,15 +1,28 @@
-import type { AnimationClipDefinition } from '@codexo/exojs';
+import type { AnimationClipDefinition, BlendModes } from '@codexo/exojs';
 
 /** Current version of the {@link SkeletonDefinition} format. */
 export const skeletonFormatVersion = 1;
 
 /**
- * How much of its parent's transform a bone inherits. `'all'` (default)
- * composes the full parent transform; `'translation'` follows the parent's
- * position only and keeps its own rotation and scale relative to the
- * skeleton - for a stabilized head, a turret, or a part that must stay upright.
+ * How much of its parent's transform a bone inherits. The bone's origin
+ * always follows the full parent transform; the modes differ in what its
+ * rotation and scale receive.
+ *
+ * `'all'` (default) composes the full parent transform. `'translation'`
+ * keeps the bone's own rotation and scale relative to the skeleton, for a
+ * stabilized head, a turret, or a part that must stay upright.
+ *
+ * `'noRotationOrReflection'` receives the parent's stretch along the
+ * parent's +x axis and perpendicular to it, applied in the parent's current
+ * orientation, but not its rotation, shear or reflection: a foot tip that
+ * stays level while the leg scales.
+ *
+ * `'noScale'` turns with the direction the parent maps the bone's local +x
+ * axis to and mirrors with a reflecting parent, but receives no parent scale
+ * or shear; a parent that maps that axis to zero collapses the bone.
+ * `'noScaleOrReflection'` is `'noScale'` without the mirroring.
  */
-export type BoneInherit = 'all' | 'translation';
+export type BoneInherit = 'all' | 'translation' | 'noRotationOrReflection' | 'noScale' | 'noScaleOrReflection';
 
 /** One bone of a rig. Positions are in pixels, rotations in degrees, relative to the parent. */
 export interface BoneDefinition {
@@ -35,7 +48,12 @@ export interface SlotDefinition {
   readonly color?: number;
   /** 0..1, default 1. */
   readonly alpha?: number;
+  /** How the slot's attachments composite over what is drawn before them. Default `'normal'`. */
+  readonly blend?: SlotBlend;
 }
+
+/** Slot blend modes; each maps to the {@link BlendModes} of the same meaning. */
+export type SlotBlend = 'normal' | 'additive' | 'multiply' | 'screen';
 
 /** A rigid textured quad positioned relative to its slot's bone. */
 export interface RegionAttachmentDefinition {
@@ -72,6 +90,15 @@ export interface MeshAttachmentDefinition {
   readonly triangles: readonly number[];
   /** Per vertex: the influencing bones and their weights. Weights are normalized per vertex. */
   readonly weights?: ReadonlyArray<ReadonlyArray<readonly [bone: string, weight: number]>>;
+  /**
+   * Named vertex offsets (blend shapes), flat `x, y` pairs, one per vertex,
+   * in the same space as `vertices`. The slot channel `'<slot>/shape:<name>'`
+   * weights a shape (rest 0, unclamped); the mesh shows its setup geometry plus
+   * every weighted offset, recomputed each pose, so offsets never accumulate.
+   * Names are per slot: a weight applies to whichever attachment the slot
+   * shows, if it has a shape of that name.
+   */
+  readonly shapes?: Readonly<Record<string, readonly number[]>>;
 }
 
 /** An invisible polygon in its slot bone's space - a hit area, hurt box or trigger outline. */
@@ -81,7 +108,29 @@ export interface BoxAttachmentDefinition {
   readonly vertices: readonly number[];
 }
 
-export type AttachmentDefinition = RegionAttachmentDefinition | MeshAttachmentDefinition | BoxAttachmentDefinition;
+/**
+ * A clipping polygon in its slot bone's space. While its slot shows it, every
+ * slot drawn after it, up to and including `end`, is clipped to the polygon;
+ * the polygon itself is not drawn. The polygon may be concave but must enclose
+ * an area. A clip drawn while another clip is active is ignored, and sockets
+ * are never clipped.
+ */
+export interface ClipAttachmentDefinition {
+  readonly type: 'clip';
+  /** Flat `x, y` pairs, at least three points. */
+  readonly vertices: readonly number[];
+  /**
+   * Last slot (by name) the clip applies to. Omitted, or drawn before the clip
+   * in the current draw order, the clip applies to every slot drawn after it.
+   */
+  readonly end?: string;
+}
+
+export type AttachmentDefinition =
+  | RegionAttachmentDefinition
+  | MeshAttachmentDefinition
+  | BoxAttachmentDefinition
+  | ClipAttachmentDefinition;
 
 /** Attachments by slot name, then attachment name. */
 export type SkinDefinition = Readonly<Record<string, Readonly<Record<string, AttachmentDefinition>>>>;
@@ -125,7 +174,8 @@ export type ConstraintDefinition = IkConstraintDefinition | ChainConstraintDefin
  * Animation tracks address the skeleton's channels: `'<bone>/x'`, `'/y'`,
  * `'/rotation'`, `'/scaleX'`, `'/scaleY'`; `'<slot>/attachment'`, `'/red'`,
  * `'/green'`, `'/blue'` (0..255), `'/alpha'` (0..1), `'/order'` (draw order,
- * stepped); `'<constraint>/mix'`.
+ * stepped), `'<slot>/shape:<name>'` (mesh shape weight, see
+ * {@link MeshAttachmentDefinition.shapes}); `'<constraint>/mix'`.
  */
 export interface SkeletonDefinition {
   readonly format?: 'exojs-skeleton';

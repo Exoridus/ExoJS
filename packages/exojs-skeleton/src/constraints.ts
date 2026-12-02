@@ -1,5 +1,6 @@
 import { apply as applyPoint, applyInverse, applyInverseLinear, degrees, shortestArc } from './math';
 import type { ConstraintData } from './SkeletonData';
+import type { BoneInherit } from './SkeletonDefinition';
 
 /**
  * Pose access a constraint works with. Bones are addressed by index; world
@@ -9,11 +10,20 @@ import type { ConstraintData } from './SkeletonData';
 export interface ConstraintPose {
   /** Local `x, y, rotation, scaleX, scaleY` per bone. */
   readonly local: Float64Array;
-  /** Skeleton-space transforms, six numbers per bone. */
+  /**
+   * Skeleton-space transforms, six numbers per bone. Read only: change a bone
+   * through `local` and {@link updateBone} or {@link updateFrom}; a direct
+   * write is not tracked and can outlive the constraint.
+   */
   readonly world: Float64Array;
   parentOf(bone: number): number;
-  /** Whether the bone ignores its parent's rotation and scale. */
-  inheritsTranslationOnly(bone: number): boolean;
+  /**
+   * Write the basis `[a, b, c, d]` through which `bone` receives its parent's
+   * transform to `out[0..3]`: a direction in the bone's parent frame maps to
+   * a skeleton-space direction through it. Identity for a root bone.
+   */
+  inheritedBasis(bone: number, out: Float64Array): void;
+  inheritOf(bone: number): BoneInherit;
   /** Recompute the world transform of `bone` alone from its parent. */
   updateBone(bone: number): void;
   /** Recompute world transforms from `bone` on, in hierarchy order. */
@@ -36,6 +46,7 @@ const scratch = new Float64Array(4);
 /** Aim arguments, passed through memory rather than as call arguments: a non-inlined call boxes double arguments. */
 const aim = new Float64Array(5);
 const identity = new Float64Array([1, 0, 0, 1, 0, 0]);
+const basis = new Float64Array(4);
 
 /**
  * Rotate `bone` so the local direction `(localX, localY)` points at the
@@ -58,17 +69,34 @@ const aimFromScratch = (pose: ConstraintPose, bone: number): void => {
   const localY = aim[3]!;
   const mix = aim[4]!;
   const o = bone * 6;
-  const parent = pose.parentOf(bone);
-  const frame = parent < 0 || pose.inheritsTranslationOnly(bone) ? identity : pose.world;
-  const p = frame === identity ? 0 : parent * 6;
+  const inherit = pose.inheritOf(bone);
+  let dx = x - pose.world[o + 4]!;
+  let dy = y - pose.world[o + 5]!;
+  let angle = Math.atan2(localY, localX);
 
-  applyInverseLinear(frame, p, x - pose.world[o + 4]!, y - pose.world[o + 5]!, scratch);
+  pose.inheritedBasis(bone, basis);
+
+  if (inherit === 'noScale' || inherit === 'noScaleOrReflection') {
+    // The bone's axes are orthonormal around the direction its +x axis maps
+    // to, so turn the target direction back by the local angle (mirrored
+    // under a reflecting parent) to get that +x direction, then aim +x at it.
+    const turn = inherit === 'noScale' && basis[0]! * basis[3]! - basis[1]! * basis[2]! < 0 ? -angle : angle;
+    const cos = Math.cos(turn);
+    const sin = Math.sin(turn);
+    const tx = dx;
+
+    dx = tx * cos + dy * sin;
+    dy = dy * cos - tx * sin;
+    angle = 0;
+  }
+
+  applyInverseLinear(basis, 0, dx, dy, scratch);
 
   if (scratch[0] === 0 && scratch[1] === 0) {
     return;
   }
 
-  const target = (Math.atan2(localY, localX) - Math.atan2(scratch[1]!, scratch[0]!)) * degrees;
+  const target = (angle - Math.atan2(scratch[1]!, scratch[0]!)) * degrees;
   const r = bone * 5 + 2;
 
   pose.local[r] = pose.local[r]! + shortestArc(pose.local[r]!, target) * mix;

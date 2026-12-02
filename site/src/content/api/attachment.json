@@ -28,10 +28,18 @@
       "members": [
         {
           "name": "Attachment",
-          "signature": "BoxAttachment | MeshAttachment | RegionAttachment",
+          "signature": "BoxAttachment | ClipAttachment | MeshAttachment | RegionAttachment",
           "signatureTokens": [
             {
               "text": "BoxAttachment",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ClipAttachment",
               "kind": "type"
             },
             {

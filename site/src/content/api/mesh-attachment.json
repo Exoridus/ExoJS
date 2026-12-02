@@ -6,11 +6,11 @@
   "subsystem": "skeleton",
   "importPath": "@codexo/exojs/skeleton",
   "tier": "stable",
-  "memberCount": 12,
+  "memberCount": 13,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 12,
+    "properties": 13,
     "events": 0
   },
   "sections": [
@@ -233,6 +233,59 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "shapes",
+          "signature": "shapes: ReadonlyMap<string, Float64Array<ArrayBufferLike>>",
+          "signatureTokens": [
+            {
+              "text": "shapes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ReadonlyMap",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float64Array",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ArrayBufferLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Shape offsets by name: bone-space x, y per vertex of a rigid mesh, per influence of a weighted one."
         },
         {
           "name": "triangles",

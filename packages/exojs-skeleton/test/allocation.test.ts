@@ -6,7 +6,7 @@ import { Skeleton, SkeletonData, type SkeletonDefinition } from '../src/index';
 
 /**
  * Steady-state allocation gate for skeleton animation: controller sampling and
- * blending, pose finalization, a FABRIK chain and CPU skinning, measured with
+ * blending, pose finalization, a FABRIK chain, CPU skinning and mesh shapes, measured with
  * V8's allocation sampling profiler (short-lived garbage never shows up in a
  * `heapUsed` delta).
  * Runs via `pnpm test:alloc`, outside unit coverage instrumentation.
@@ -60,7 +60,7 @@ const sampleBytes = async (body: () => void): Promise<number> => {
   return sumSelfSize(profile.head);
 };
 
-const rig = (bones: number, options: { chain?: boolean; mesh?: boolean } = {}): SkeletonDefinition => {
+const rig = (bones: number, options: { chain?: boolean; mesh?: boolean; shapes?: boolean } = {}): SkeletonDefinition => {
   const definition = {
     bones: [{ name: 'root' }, { name: 'goal', parent: 'root', x: bones * 20, y: 40 }] as Array<Record<string, unknown>>,
     slots: [] as Array<Record<string, unknown>>,
@@ -109,8 +109,24 @@ const rig = (bones: number, options: { chain?: boolean; mesh?: boolean } = {}): 
       triangles.push(a, a + 2, a + 1, a + 2, a + 3, a + 1);
     }
 
+    const shapes = options.shapes
+      ? { bulge: vertices.map((_, i) => (i % 2 === 1 ? 3 : 0)), pinch: vertices.map((_, i) => (i % 2 === 0 ? -2 : 0)) }
+      : undefined;
+
     definition.slots.push({ name: 'skin', bone: 'b0', attachment: 'skin' });
-    definition.skins.default.skin = { skin: { type: 'mesh', region: 'part', vertices, uvs, triangles, weights } };
+    definition.skins.default.skin = { skin: { type: 'mesh', region: 'part', vertices, uvs, triangles, weights, shapes } };
+
+    if (options.shapes) {
+      tracks['skin/shape:bulge'] = [
+        [0, 0],
+        [0.5, 1, 'sineInOut'],
+        [1, 0],
+      ];
+      tracks['skin/shape:pinch'] = [
+        [0, 1],
+        [1, 0],
+      ];
+    }
   }
 
   if (options.chain) {
@@ -176,6 +192,7 @@ describe('skeleton allocation', () => {
     ['64 animated bones', rig(64)],
     ['a 32-bone FABRIK chain', rig(32, { chain: true })],
     ['a 16-bone weighted mesh', rig(16, { mesh: true })],
+    ['a 16-bone weighted mesh with animated shapes', rig(16, { mesh: true, shapes: true })],
   ])('%s stays within the per-frame budget', async (_label, definition) => {
     expect(await measure(definition)).toBeLessThan(BUDGET_PER_INSTANCE);
   });
