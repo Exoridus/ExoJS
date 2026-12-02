@@ -224,6 +224,7 @@ exports[`root index export surface snapshot > sorted runtime export names match 
   "Quadtree",
   "RadialGradient",
   "Random",
+  "RandomStateError",
   "Rectangle",
   "RenderBackendType",
   "RenderBatch",
