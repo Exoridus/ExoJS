@@ -141,12 +141,8 @@ export class Signal<Args extends unknown[] = []> {
     }
 
     if (this._dispatchDepth > 0) {
-      // Always record the latest intent, resolved later against the actual
-      // (unmutated while depth > 0) `_handlers` membership in
-      // `_flushPending` - not against whether `handler` currently "looks"
-      // present/absent from this call's point of view, which is exactly
-      // what let a `remove` immediately before this `add` win regardless of
-      // order.
+      // Reconcile the latest intent in `_flushPending` against `_handlers`,
+      // whose membership stays unchanged until the outermost dispatch ends.
       (this._pendingOps ??= new Map()).set(handler, 'add');
     } else if (!this._handlers.includes(handler)) {
       this._handlers.push(handler);
@@ -323,12 +319,9 @@ export class Signal<Args extends unknown[] = []> {
    * {@link Signal.destroy} still aborts this dispatch immediately, the same
    * as in {@link Signal.dispatch} - destruction is not a "throw" `onError`
    * can observe or recover from.
-   * `_dispatchDepth`/pending-add/pending-remove bookkeeping is guaranteed via
-   * `finally`, so a throw here can never corrupt a later
-   * `dispatch()`/`add()`/`remove()` call on this Signal the way an unguarded
-   * throw inside {@link Signal.dispatch} would. `dispatch` and
-   * `dispatchIsolated` share the same depth counter, so nesting either
-   * variant inside the other still defers adds/removals correctly until the
+   * Both dispatch variants restore their bookkeeping in `finally` and share
+   * the same depth counter, so nesting either variant inside the other still
+   * defers adds/removals correctly until the
    * outermost call finishes.
    */
   public dispatchIsolated(onError: (error: unknown) => void, ...params: Args): this {

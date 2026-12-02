@@ -19,9 +19,9 @@ export type Seconds = number & { readonly [secondsBrand]: true };
 /**
  * A length of time in milliseconds.
  *
- * The unit the platform speaks - `performance.now()`, frame timestamps, Web
- * Audio scheduling. Convert at the boundary with {@link Time.toSeconds} rather
- * than carrying milliseconds inward.
+ * Used by `performance.now()` and frame timestamps. Convert at the boundary
+ * with {@link Time.toSeconds} rather than carrying milliseconds inward.
+ * Web Audio context time and scheduling use seconds.
  */
 export type Milliseconds = number & { readonly [millisecondsBrand]: true };
 
