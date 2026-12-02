@@ -481,7 +481,7 @@ export class CharacterMovementComponent extends Component {
   }
 
   /** @internal - classifies each contact a slide runs into and keeps a walk on the ground. */
-  public _constrainNormal(_target: Collider, normal: Vector): void {
+  public _constrainNormal(target: Collider, normal: Vector): void {
     const upX = this._up.x;
     const upY = this._up.y;
     const along = normal.x * upX + normal.y * upY;
@@ -513,7 +513,11 @@ export class CharacterMovementComponent extends Component {
       }
     }
 
-    const into = this._freeX * normal.x + this._freeY * normal.y;
+    // Keep contact and the support probe in the same velocity frame: a body
+    // resting against a moving surface must retain that surface's normal motion.
+    this._pointVelocity(target.body);
+
+    const into = (this._freeX - this._carryX) * normal.x + (this._freeY - this._carryY) * normal.y;
 
     if (into < 0) {
       this._freeX -= into * normal.x;

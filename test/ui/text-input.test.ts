@@ -4,6 +4,7 @@ import type { Rectangle } from '#math/Rectangle';
 import { BrowserPlatform } from '#platform/BrowserPlatform';
 import type { PlatformTextInput } from '#platform/PlatformTextInput';
 import { Button } from '#ui/Button';
+import { TextArea } from '#ui/TextArea';
 import { TextInput } from '#ui/TextInput';
 
 import { frameDelta } from '../support/frame-delta';
@@ -18,6 +19,68 @@ const nativeKey = (eventType: 'keydown' | 'keyup', code: string): KeyboardEvent 
 };
 
 describe('TextInput', () => {
+  test.each([
+    { name: 'TextInput', Field: TextInput },
+    { name: 'TextArea', Field: TextArea },
+  ])('a repeated canvas press restores the existing $name text transport', ({ Field }) => {
+    const { scene, im } = createUIApp(null, true);
+    const app = scene.app;
+    const canvas = app.canvas as HTMLCanvasElement;
+    const field = new Field({ width: 200, height: 36, value: 'Ada' });
+
+    canvas.width = 800;
+    canvas.height = 600;
+    canvas.tabIndex = 0;
+    document.body.append(canvas);
+    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 800, 600));
+    Object.assign(app, { _backingStoreToLogical: (x: number, y: number) => ({ x, y }) });
+    scene.ui.addChild(field);
+    field.focus();
+    const transport = transportTextarea();
+    const focused = vi.fn();
+    const blurred = vi.fn();
+    const frameListeners = app.onFrame.count;
+
+    field.onFocus.add(focused);
+    field.onBlur.add(blurred);
+
+    try {
+      for (const eventType of ['pointerover', 'pointerdown', 'pointerup']) {
+        canvas.dispatchEvent(
+          new PointerEvent(eventType, {
+            pointerId: 1,
+            pointerType: 'mouse',
+            isPrimary: true,
+            clientX: 100,
+            clientY: 18,
+            button: 0,
+            buttons: eventType === 'pointerdown' ? 1 : 0,
+            bubbles: true,
+          }),
+        );
+      }
+
+      expect(document.activeElement).toBe(canvas);
+      expect(field.focused).toBe(true);
+      app.input.preFrame(frameDelta);
+      im.preFrame(frameDelta);
+
+      expect(document.activeElement).toBe(transport);
+      expect(transportTextarea()).toBe(transport);
+      expect(app.platform.textInputFocused).toBe(true);
+      expect(focused).not.toHaveBeenCalled();
+      expect(blurred).not.toHaveBeenCalled();
+      expect(app.onFrame.count).toBe(frameListeners);
+      expect([field.selectionStart, field.selectionEnd]).toEqual([3, 3]);
+      document.activeElement!.dispatchEvent(
+        new InputEvent('beforeinput', { inputType: 'insertText', data: '!', bubbles: true, cancelable: true }),
+      );
+      expect(field.value).toBe('Ada!');
+    } finally {
+      canvas.remove();
+    }
+  });
+
   test('a canvas click needs the interaction frame before native typing reaches the field', () => {
     const { scene, im } = createUIApp(null, true);
     const app = scene.app;

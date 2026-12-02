@@ -3,6 +3,7 @@ import type { Stage } from '#core/Stage';
 import type { InteractionEvent } from '#input/InteractionEvent';
 import type { KeyEvent } from '#input/KeyEvent';
 import type { Pointer } from '#input/Pointer';
+import { registerPointerDragTermination } from '#input/pointerDragTermination';
 import { Keyboard } from '#input/types';
 import { clamp } from '#math/utils';
 
@@ -64,6 +65,7 @@ export class Slider extends Widget {
   private _value: number;
   private _pointerInside = false;
   private _dragging = false;
+  private _dragTermination: (() => void) | null = null;
   /**
    * The contact that started the current drag. The drag follows the
    * application's pointer signals, which carry every contact, so a second
@@ -274,6 +276,8 @@ export class Slider extends Widget {
 
     this._dragging = true;
     this._dragPointerId = event.pointer.id;
+    this._dragTermination?.();
+    this._dragTermination = registerPointerDragTermination(event.pointer, this._onGlobalPointerUp);
     this._setSkinState('pressed');
     this._subscribeDrag(true);
     this._seekTo(event.x, event.y);
@@ -325,6 +329,11 @@ export class Slider extends Widget {
    * which stop the moment the pointer leaves it.
    */
   private _subscribeDrag(active: boolean): void {
+    if (!active) {
+      this._dragTermination?.();
+      this._dragTermination = null;
+    }
+
     const input = this._stage?.app?.input;
 
     if (input === undefined) {

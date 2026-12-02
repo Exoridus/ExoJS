@@ -22,6 +22,7 @@ import { InteractionEvent } from './InteractionEvent';
 import { InteractionRootBindings } from './InteractionRootBindings';
 import { bubbleInteractionEvent, isDescendantOrSelf, iterateInteractionSubtree, removeScopesInSubtree } from './interactionTree';
 import type { Pointer } from './Pointer';
+import { endAllPointerDrags, endPointerDrags } from './pointerDragTermination';
 import { createScopeToken, type ScopeToken } from './ScopeToken';
 
 // ---------------------------------------------------------------------------
@@ -547,14 +548,19 @@ export class InteractionSystem {
     this._anchoredIndex.destroy();
     this._groupWorldDescendants.clear();
     this._nodeBoundaryGroup.clear();
+
+    const failure = endAllPointerDrags(this._livePointers.values());
+
     this._livePointers.clear();
     this._hoverSettled.clear();
     this._dirty = false;
     this._hoverDirty = false;
 
-    if (this._tree !== null) {
-      this._tree.destroy();
-      this._tree = null;
+    this._tree?.destroy();
+    this._tree = null;
+
+    if (failure !== undefined) {
+      throw failure.error;
     }
   }
 
@@ -596,7 +602,7 @@ export class InteractionSystem {
     this._hoverDirty = false;
 
     if (gated) {
-      this._discardJournal(new Set<number>());
+      this._discardJournal(new Set<Pointer>());
       this._updateCursor();
 
       return;
@@ -1026,19 +1032,19 @@ export class InteractionSystem {
     // system must fail closed: never retain a half-consumed journal, drag,
     // press target, hover target, or pointer capture that can be replayed on a
     // later frame after InputSystem has already retired the Pointer object.
-    const touchedIds = new Set<number>();
+    const touchedPointers = new Set<Pointer>();
 
     for (const entry of this._journal) {
-      touchedIds.add(entry.pointer.id);
+      touchedPointers.add(entry.pointer);
     }
 
     try {
       this._drainJournalUnsafe();
     } catch (error) {
       // A handler may have enqueued additional interaction entries
-      // re-entrantly before throwing. Include those ids in the same failed
+      // re-entrantly before throwing. Include those pointers in the same failed
       // batch cleanup before discarding the journal.
-      this._discardJournal(touchedIds);
+      this._discardJournal(touchedPointers, true);
 
       // Keep the host cursor consistent with the now-cleared capture/hover
       // state, while preserving the original user-handler exception.
@@ -1054,21 +1060,32 @@ export class InteractionSystem {
 
   /**
    * Fail closed: drop every queued entry and forget the drag, capture, press
-   * and hover state of each pointer in `touchedIds` or in the journal.
+   * and hover state of each pointer in `touchedPointers` or in the journal.
    *
    * No fallback `pointerout` is dispatched on this path. It runs after a
    * handler failure or a gated frame, when node handlers must not run again,
    * so the pointer's hover bookkeeping is discarded instead.
    */
-  private _discardJournal(touchedIds: Set<number>): void {
+  private _discardJournal(touchedPointers: Set<Pointer>, suppressFailure = false): void {
     for (const entry of this._journal) {
-      touchedIds.add(entry.pointer.id);
+      touchedPointers.add(entry.pointer);
     }
 
     this._journal.length = 0;
+    let failure: { error: unknown } | undefined;
 
-    for (const id of touchedIds) {
-      this._teardownPointerState(id);
+    for (const pointer of touchedPointers) {
+      // A prior Cancel can remove the live-map entry before a later Down
+      // registers a new widget drag. Keep the actual journal pointer here.
+      try {
+        this._teardownPointerState(pointer);
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
+
+    if (failure !== undefined && !suppressFailure) {
+      throw failure.error;
     }
   }
 
@@ -1169,6 +1186,9 @@ export class InteractionSystem {
             bubbleInteractionEvent(new InteractionEvent('pointerup', hit, pointer, x, y, entry.button, entry.buttons));
           }
 
+          // A widget can have subscribed at this journal's Down, after the
+          // corresponding global input release had already been dispatched.
+          endPointerDrags(pointer);
           this._completeDrag(id, pointer, x, y);
 
           // Closed HERE, unconditionally - whether or not `entry.tap` ends up
@@ -1227,6 +1247,7 @@ export class InteractionSystem {
             bubbleInteractionEvent(new InteractionEvent('pointerout', last, pointer, x, y));
           }
 
+          endPointerDrags(pointer);
           this._lastHit.delete(id);
           this._pressTargets.delete(id);
           this._livePointers.delete(id);
@@ -1514,18 +1535,26 @@ export class InteractionSystem {
 
   /**
    * Tear down everything a normal Cancel/Leave entry would have settled for
-   * `id`, for a path that discards the journal instead of processing it -
+   * `pointer`, for a path that discards the journal instead of processing it -
    * the failed-batch cleanup in {@link _drainJournal} and a scene-transition
    * gated frame in {@link _dispatchFrame} both skip the entry that would
    * otherwise end the drag, release capture, and drop the pointer from
    * `_livePointers`; without this, `_hoverDirty` handling later hit-tests at
    * a pointer `InputSystem` has already destroyed.
    */
-  private _teardownPointerState(id: number): void {
-    this._endDrag(id);
-    this._pressTargets.delete(id);
-    this._lastHit.delete(id);
-    this._livePointers.delete(id);
+  private _teardownPointerState(pointer: Pointer): void {
+    this._pressTargets.delete(pointer.id);
+    this._lastHit.delete(pointer.id);
+    this._livePointers.delete(pointer.id);
+    let failure: { error: unknown } | undefined;
+
+    try {
+      this._endDrag(pointer.id);
+    } catch (error) {
+      failure = { error };
+    }
+
+    endPointerDrags(pointer, failure);
   }
 
   /**

@@ -72,6 +72,11 @@ export class WebGpuOutputPass {
   ): void {
     const gpu = backend as WebGpuBackend;
 
+    // Recovery clears device resources before execute() can apply its guard.
+    if (gpu.deviceLost) {
+      return;
+    }
+
     // The pass samples with a filtering sampler; a 32-bit float source can only be bound that way on a
     // device with `float32-filterable`, and without it the failure would surface as a late validation error.
     if (gpu.isNonFilterableTexture(source)) {

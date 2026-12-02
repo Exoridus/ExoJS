@@ -462,6 +462,72 @@ describe('animation pass completion', () => {
     fixedRig.destroy();
   });
 
+  test('a nested pass on the same clock leaves the outer snapshot intact', () => {
+    const system = new AnimationSystem();
+    const order: string[] = [];
+    let nested = false;
+
+    system.add({
+      destroyed: false,
+      update: () => {
+        order.push(nested ? 'nested first' : 'outer first');
+
+        if (!nested) {
+          nested = true;
+          system.preFrame(seconds(0.1));
+          nested = false;
+        }
+      },
+    });
+    system.add({ destroyed: false, update: () => order.push(nested ? 'nested second' : 'outer second') });
+    system.preFrame(seconds(0.1));
+
+    expect(order).toEqual(['outer first', 'nested first', 'nested second', 'outer second']);
+    system.destroy();
+  });
+
+  test.each(['evaluate', 'finalize'] as const)('a failed %s pass releases every participant from its retained snapshots', phase => {
+    const system = new AnimationSystem();
+    const skipped = { destroyed: false, update: vi.fn() };
+    const failure = {
+      destroyed: false,
+      animationPhase: phase === 'evaluate' ? AnimationPhase.Evaluate : AnimationPhase.Finalize,
+      update: () => {
+        throw new Error('pass failed');
+      },
+    };
+
+    system.add(failure).add(skipped);
+    expect(() => system.preFrame(seconds(0.1))).toThrow('pass failed');
+    system.remove(failure).remove(skipped);
+
+    // The pass is retained for reuse; its scratch storage must not keep removed nodes alive.
+    const pass = Reflect.get(system, '_pass') as Record<string, unknown>;
+
+    expect(pass['current']).toBeNull();
+
+    for (const value of Object.values(pass)) {
+      if (Array.isArray(value)) {
+        expect(value).not.toContain(failure);
+        expect(value).not.toContain(skipped);
+      }
+    }
+
+    const survivor = { destroyed: false, update: vi.fn() };
+
+    system.add(survivor);
+    system.preFrame(seconds(0.1));
+    expect(survivor.update).toHaveBeenCalledOnce();
+
+    for (const value of Object.values(pass)) {
+      if (Array.isArray(value)) {
+        expect(value).not.toContain(survivor);
+      }
+    }
+
+    system.destroy();
+  });
+
   test('destroying a controller during finalization cancels its pending notifications', () => {
     const system = new AnimationSystem();
     const skeleton = rig();

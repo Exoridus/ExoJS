@@ -2,6 +2,7 @@ import { Signal } from '#core/Signal';
 import type { Stage } from '#core/Stage';
 import type { InteractionEvent } from '#input/InteractionEvent';
 import type { Pointer } from '#input/Pointer';
+import { registerPointerDragTermination } from '#input/pointerDragTermination';
 
 import { Widget } from './Widget';
 import { type UIBackgroundNode, WidgetBackground } from './WidgetBackground';
@@ -102,6 +103,7 @@ export class Scrollbar extends Widget {
   private _dragOrigin = 0;
   private _dragOffset = 0;
   private _dragging = false;
+  private _dragTermination: (() => void) | null = null;
   /**
    * The contact that started the current drag. The drag follows the
    * application's pointer signals, which carry every contact, so a second
@@ -281,6 +283,8 @@ export class Scrollbar extends Widget {
 
     this._dragging = true;
     this._dragPointerId = event.pointer.id;
+    this._dragTermination?.();
+    this._dragTermination = registerPointerDragTermination(event.pointer, this._onGlobalPointerUp);
     this._dragOffset = this._offset;
     this._dragOrigin = axis;
     this._thumb.setPressed(true);
@@ -323,8 +327,8 @@ export class Scrollbar extends Widget {
 
     this._dragging = false;
     this._dragPointerId = -1;
-    this._thumb.setPressed(false);
     this._subscribeDrag(false);
+    this._thumb.setPressed(false);
   }
 
   /** The scroll-axis component of a screen point, in this bar's own space. */
@@ -344,6 +348,11 @@ export class Scrollbar extends Widget {
    * the thumb's own - which stop the moment the pointer leaves it.
    */
   private _subscribeDrag(active: boolean): void {
+    if (!active) {
+      this._dragTermination?.();
+      this._dragTermination = null;
+    }
+
     const input = this._stage?.app?.input;
 
     if (input === undefined) {
