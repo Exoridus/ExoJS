@@ -127,6 +127,10 @@ export abstract class BaseVoice implements Voice {
 
   /** Per-voice effect chain, inserted between the output gain and the bus. */
   private readonly _effects: AudioEffect[] = [];
+  /** Only the serial graph edges owned by this voice; output taps stay connected during edits. */
+  private readonly _effectConnections: Array<readonly [AudioNode, AudioNode]> = [];
+  private _busTail: AudioNode | null = null;
+  private _busTarget: AudioNode | null = null;
 
   protected constructor(init: BaseVoiceInit) {
     this._audioContext = init.audioContext;
@@ -221,10 +225,8 @@ export abstract class BaseVoice implements Voice {
       return;
     }
 
-    this._tail().disconnect();
     this._bus = bus;
     this._connectOutput();
-    this._reconnectSends();
   }
 
   /**
@@ -262,15 +264,6 @@ export abstract class BaseVoice implements Voice {
 
     if (index !== -1) {
       this._effects.splice(index, 1);
-
-      // Detach the removed effect's output from the graph (its internal input
-      // wiring is left intact so the caller can reuse it). The rebuild below
-      // only touches the effects still in the chain. Skipped for an effect
-      // whose own nodes have not been created yet - same probe `AudioBus`
-      // uses, since `outputNode` throws on an effect still mid-setup.
-      if (isEffectReady(effect)) {
-        effect.outputNode.disconnect();
-      }
 
       this._rebuildEffectChain();
     }
@@ -936,10 +929,13 @@ export abstract class BaseVoice implements Voice {
 
   /** Connect `tail` to the bus input, or to the destination with a deferred reroute while the bus is still locked. */
   protected _connectTail(tail: AudioNode): void {
+    this._disconnectBusRoute();
     const input = this._bus.getInputNode();
 
     if (input !== null) {
       tail.connect(input);
+      this._busTail = tail;
+      this._busTarget = input;
 
       return;
     }
@@ -950,7 +946,8 @@ export abstract class BaseVoice implements Voice {
     // (or ending) before the first gesture never leaves stale callbacks queued
     // on the bus (AU3).
     tail.connect(this._audioContext.destination);
-    this._pendingBusSetup?.();
+    this._busTail = tail;
+    this._busTarget = this._audioContext.destination;
     this._pendingBusSetup = this._bus.onceSetup((): void => {
       this._pendingBusSetup = null;
 
@@ -961,12 +958,42 @@ export abstract class BaseVoice implements Voice {
       const node = this._bus.getInputNode();
 
       if (node !== null) {
-        const current = this._tail();
-        current.disconnect();
-        current.connect(node);
-        this._reconnectSends();
+        this._connectOutput();
       }
     });
+  }
+
+  private _disconnectBusRoute(): void {
+    this._pendingBusSetup?.();
+    this._pendingBusSetup = null;
+
+    if (this._busTail !== null && this._busTarget !== null) {
+      this._disconnectEdge(this._busTail, this._busTarget);
+    }
+
+    this._busTail = null;
+    this._busTarget = null;
+  }
+
+  private _disconnectEdge(source: AudioNode, target: AudioNode): void {
+    try {
+      source.disconnect(target);
+    } catch {
+      // An externally destroyed effect may already have removed this edge.
+    }
+  }
+
+  private _connectEffectEdge(source: AudioNode, target: AudioNode): void {
+    source.connect(target);
+    this._effectConnections.push([source, target]);
+  }
+
+  private _disconnectEffectEdges(): void {
+    for (const [source, target] of this._effectConnections) {
+      this._disconnectEdge(source, target);
+    }
+
+    this._effectConnections.length = 0;
   }
 
   /** Rewire `output -> [effects...] -> bus` after the per-voice effect chain changes. */
@@ -975,37 +1002,22 @@ export abstract class BaseVoice implements Voice {
       return;
     }
 
-    this._output.disconnect();
-    this._occlusionFilter?.disconnect();
-    this._occlusionGain?.disconnect();
-
-    for (const effect of this._effects) {
-      effect.outputNode.disconnect();
-    }
+    this._disconnectEffectEdges();
 
     let prev: AudioNode = this._output;
 
     if (this._occlusionFilter !== null && this._occlusionGain !== null) {
-      prev.connect(this._occlusionFilter);
-      this._occlusionFilter.connect(this._occlusionGain);
+      this._connectEffectEdge(prev, this._occlusionFilter);
+      this._connectEffectEdge(this._occlusionFilter, this._occlusionGain);
       prev = this._occlusionGain;
     }
 
     for (const effect of this._effects) {
-      prev.connect(effect.inputNode);
+      this._connectEffectEdge(prev, effect.inputNode);
       prev = effect.outputNode;
     }
 
     this._connectTail(prev);
-    this._reconnectSends();
-  }
-
-  private _reconnectSends(): void {
-    // Rebuilding the dry chain can disconnect every edge from the output,
-    // including the independently owned parallel taps.
-    for (const send of this._sends) {
-      send._retarget(this._output);
-    }
   }
 
   protected _clearStopTimer(): void {
@@ -1088,6 +1100,8 @@ export abstract class BaseVoice implements Voice {
     this._pendingBusSetup = null;
 
     this._teardownSource();
+    this._disconnectBusRoute();
+    this._disconnectEffectEdges();
     this._panner?.disconnect();
 
     // Sends read `_output`, so they go before it is disconnected - the shared

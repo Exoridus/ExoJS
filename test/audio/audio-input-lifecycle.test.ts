@@ -57,6 +57,34 @@ describe('AudioInput capture ownership and permission lifecycle', () => {
     expect(source.getTracks()[0]!.stop).toHaveBeenCalledTimes(1);
   });
 
+  test('ownership survives removal from the mutable stream track set', () => {
+    const original = track();
+    const added = track();
+    const tracks = [original];
+    const source = stream(tracks);
+    const input = new AudioInput(source, { ownsTracks: true });
+    tracks.splice(0, 1, added);
+    source.dispatchEvent(new Event('removetrack'));
+    source.dispatchEvent(new Event('addtrack'));
+    input.destroy();
+    input.destroy();
+    expect(original.stop).toHaveBeenCalledTimes(1);
+    expect(added.stop).toHaveBeenCalledTimes(1);
+  });
+
+  test('script removal without events retains original audio and video ownership', () => {
+    const audio = track();
+    const video = track();
+    Object.defineProperty(video, 'kind', { value: 'video' });
+    const tracks = [audio, video];
+    const input = new AudioInput(stream(tracks), { ownsTracks: true });
+    tracks.length = 0;
+    input.destroy();
+    input.destroy();
+    expect(audio.stop).toHaveBeenCalledTimes(1);
+    expect(video.stop).toHaveBeenCalledTimes(1);
+  });
+
   test('mute, enabled and externally ended states remain distinct from disposal', () => {
     const source = stream();
     const input = new AudioInput(source);

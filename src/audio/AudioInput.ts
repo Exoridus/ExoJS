@@ -53,6 +53,7 @@ export class AudioInput implements Destroyable {
 
   private readonly _stream: MediaStream;
   private readonly _observedTracks = new Set<MediaStreamTrack>();
+  private readonly _ownedTracks = new Set<MediaStreamTrack>();
   private _destroyed = false;
   private _lastState: AudioInputState;
   private readonly _onTrackState = (): void => {
@@ -241,8 +242,14 @@ export class AudioInput implements Destroyable {
 
     if (this.ownsTracks) {
       for (const track of this._stream.getTracks()) {
+        this._ownedTracks.add(track);
+      }
+
+      for (const track of this._ownedTracks) {
         track.stop();
       }
+
+      this._ownedTracks.clear();
     }
 
     try {
@@ -253,6 +260,12 @@ export class AudioInput implements Destroyable {
   }
 
   private _observeTracks(): void {
+    if (this.ownsTracks) {
+      for (const track of this._stream.getTracks()) {
+        this._ownedTracks.add(track);
+      }
+    }
+
     const current = new Set(this._stream.getAudioTracks());
 
     for (const track of this._observedTracks) {

@@ -48,6 +48,16 @@ describe('InputVoice recording and explicit monitoring', () => {
   beforeEach(() => {
     Recorder.instances.length = 0;
     vi.stubGlobal('MediaRecorder', Recorder);
+    vi.stubGlobal(
+      'MediaStream',
+      class {
+        public constructor(private readonly tracks: MediaStreamTrack[]) {}
+
+        public getTracks(): MediaStreamTrack[] {
+          return this.tracks;
+        }
+      },
+    );
   });
   afterEach(() => {
     vi.restoreAllMocks();
@@ -120,6 +130,55 @@ describe('InputVoice recording and explicit monitoring', () => {
     const dry = vi.spyOn(voice.output, 'connect');
     voice.removeEffect(fx);
     expect(dry).not.toHaveBeenCalled();
+    voice.stop();
+    input.destroy();
+  });
+
+  test('effect edits preserve the output branches used by analysers and PCM capture', () => {
+    const { voice, input } = createVoice();
+    const tap = getAudioContext().createAnalyser();
+    voice.output.connect(tap);
+    const disconnect = vi.spyOn(voice.output, 'disconnect');
+    const first = effect();
+    const second = effect();
+    voice.addEffect(first).addEffect(second).removeEffect(first).removeEffect(second);
+    expect(disconnect).not.toHaveBeenCalledWith();
+    expect(disconnect).not.toHaveBeenCalledWith(tap);
+    expect(disconnect).toHaveBeenCalledWith(first.inputNode);
+    expect(disconnect).toHaveBeenCalledWith(second.inputNode);
+    voice.stop();
+    input.destroy();
+  });
+
+  test('recording snapshots its abort signal even if the options object is reused', async () => {
+    vi.useFakeTimers();
+    const { voice, input } = createVoice();
+    const original = new AbortController();
+    const replacement = new AbortController();
+    const options = { signal: original.signal };
+    const remove = vi.spyOn(original.signal, 'removeEventListener');
+    const result = voice.record(Time.seconds(10), options);
+    options.signal = replacement.signal;
+    original.abort(new DOMException('Original request cancelled', 'AbortError'));
+    await expect(result).rejects.toMatchObject({ name: 'AbortError', message: 'Original request cancelled' });
+    expect(remove).toHaveBeenCalledWith('abort', expect.any(Function));
+    voice.stop();
+    input.destroy();
+  });
+
+  test('encoded audio recording excludes video tracks in a borrowed source', async () => {
+    const { voice, input } = createVoice();
+    const audio = input.stream.getAudioTracks();
+    const video = { kind: 'video' } as MediaStreamTrack;
+    vi.spyOn(input.stream, 'getTracks').mockReturnValue([...audio, video]);
+    vi.spyOn(input.stream, 'getAudioTracks').mockReturnValue(audio);
+    const controller = new AbortController();
+    const result = voice.record(Time.seconds(10), { signal: controller.signal });
+    const recorded = Recorder.instances[0]!.stream;
+    expect(recorded).not.toBe(input.stream);
+    expect(recorded.getTracks()).toEqual(audio);
+    controller.abort();
+    await expect(result).rejects.toMatchObject({ name: 'AbortError' });
     voice.stop();
     input.destroy();
   });

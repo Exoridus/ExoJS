@@ -103,11 +103,13 @@ export class InputVoice extends BaseVoice {
    * decode fails.
    */
   public async record(duration: Seconds, options: InputRecordingOptions = {}): Promise<Sound> {
+    const { signal } = options;
+
     if (!Number.isFinite(duration) || duration < 0 || duration * 1000 > 2147483647) {
       throw new RangeError('InputVoice.record duration must be finite, nonnegative seconds within the browser timer range.');
     }
 
-    options.signal?.throwIfAborted();
+    signal?.throwIfAborted();
 
     if (typeof MediaRecorder === 'undefined') {
       throw new AudioUnsupportedError('MediaRecorder');
@@ -123,7 +125,9 @@ export class InputVoice extends BaseVoice {
       recorderOptions.audioBitsPerSecond = options.audioBitsPerSecond;
     }
 
-    const recorder = new MediaRecorder(this._stream, recorderOptions);
+    // Borrow the audio tracks in a stable stream view. An external WebRTC
+    // stream can also contain video, which this audio operation must not record.
+    const recorder = new MediaRecorder(new MediaStream(this._stream.getAudioTracks()), recorderOptions);
     const chunks: Blob[] = [];
 
     return new Promise<Sound>((resolve, reject) => {
@@ -143,7 +147,7 @@ export class InputVoice extends BaseVoice {
         recorder.removeEventListener('dataavailable', onData);
         recorder.removeEventListener('stop', onStop);
         recorder.removeEventListener('error', onError);
-        options.signal?.removeEventListener('abort', onAbort);
+        signal?.removeEventListener('abort', onAbort);
         chunks.length = 0;
       };
 
@@ -193,7 +197,7 @@ export class InputVoice extends BaseVoice {
       };
 
       const onAbort = (): void => {
-        fail(options.signal?.reason ?? new DOMException('Recording was cancelled.', 'AbortError'));
+        fail(signal?.reason ?? new DOMException('Recording was cancelled.', 'AbortError'));
 
         if (recorder.state !== 'inactive') {
           try {
@@ -207,7 +211,7 @@ export class InputVoice extends BaseVoice {
       recorder.addEventListener('dataavailable', onData);
       recorder.addEventListener('stop', onStop);
       recorder.addEventListener('error', onError);
-      options.signal?.addEventListener('abort', onAbort, { once: true });
+      signal?.addEventListener('abort', onAbort, { once: true });
 
       try {
         recorder.start();

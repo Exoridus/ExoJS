@@ -28,6 +28,8 @@ A device switch is explicit: acquire the replacement, create its input voice, re
 
 `new AudioInput(externalStream)` borrows the stream. Destroying it removes its listeners but does not stop WebRTC or other externally owned tracks. `{ ownsTracks: true }` explicitly transfers stop responsibility. `AudioInput.open()` always owns the acquired stream. Destroying an input is idempotent and completes directly; calling `MediaStreamTrack.stop()` does not produce an `ended` event to await.
 
+Ownership retains the original tracks even if application code removes them from the mutable stream without an event. Tracks observed on native track-set events and tracks still present at destruction are also released. An owned stream is not a general track-transfer registry: do not add and remove unrelated tracks behind its owner. Borrowed streams never stop their tracks.
+
 `getSettings()` returns the actual capture settings for every audio track in stream order. `getCapabilities()` returns the capability ranges or `null` for a track when unsupported. A requested rate or channel count is not a negotiated guarantee, and Web Audio may resample to the shared context's rate. Requesting the three browser processing flags as false expresses a preference; inspect settings before calling the input unprocessed. These APIs do not promise access to hardware-native PCM.
 
 `state` reports `live`, `muted`, `ended` or `destroyed`. A temporarily muted device and a deliberately disabled track produce silence. `enabled` changes every audio track's enabled flag, including borrowed tracks, without releasing them. `onStateChange` covers native mute/unmute/end events and explicit changes through this wrapper; direct external writes to `track.enabled` do not dispatch a browser event, though the state getter remains current. Context suspension and bus routing are separate from device state.
@@ -43,6 +45,8 @@ Use headphones for deliberate microphone monitoring. Release the input separatel
 `voice.record(duration: Seconds, options?: InputRecordingOptions): Promise<Sound>` retains its existing seconds contract. Use `Time.seconds(2)` for two seconds. Invalid, negative, nonfinite or browser-timer-overflowing durations reject before a recorder starts. Zero retains the existing immediate-stop behavior.
 
 The options are `signal?: AbortSignal`, `mimeType?: string`, and `audioBitsPerSecond?: number`. They select or cancel one recording independently of other recordings and voice routing. A stopped voice does not cancel recording; the recorder captures its underlying stream rather than the voice's gain/effects. To capture processed PCM instead, use `PcmCapture` on the appropriate graph source.
+
+Recording snapshots the stream's audio tracks when called, borrowing those tracks without cloning or stopping them. Video tracks in a mixed external stream are excluded. Later edits to the source stream's track set do not replace the recording's track set.
 
 The resolved `Sound` belongs to the caller. Startup failure, recorder error, early stop, cancellation and decoding failure remove listeners and stop timers. Cancellation stops only that recorder, never stream tracks. Cancellation during decoding discards the eventual buffer without constructing a retained `Sound`.
 
