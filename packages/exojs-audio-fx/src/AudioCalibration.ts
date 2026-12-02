@@ -68,7 +68,14 @@ export class AudioCalibration {
       for (let i = 0; i < half; i++) {
         const early = samples[i]!;
         const late = samples[samples.length - half + i]!;
-        slopes.push(finite(((late.offset - early.offset) / finite(late.time - early.time, 'Calibration span')) * 1e6, 'Offset drift'));
+        const span = late.time - early.time;
+        const change = late.offset - early.offset;
+        // Scaling before subtraction retains a finite ratio for opposite-sign endpoints near Number.MAX_VALUE.
+        const slope =
+          Number.isFinite(span) && Number.isFinite(change)
+            ? change / span
+            : (late.offset / 2 - early.offset / 2) / (late.time / 2 - early.time / 2);
+        slopes.push(finite(slope * 1e6, 'Offset drift'));
       }
 
       drift = median(slopes);

@@ -60,6 +60,22 @@ describe('authored tempo map', () => {
     expect(map.quantizeBeat(0.49)).toBe(0);
   });
 
+  it('rounds decimal grid midpoints forward while preserving neighboring beats and large exact grid values', () => {
+    const map = new TempoMap([{ beat: 0, bpm: 120 }]);
+
+    for (const [beat, expected] of [
+      [0.15, 0.2],
+      [0.35, 0.4],
+      [-0.15, -0.1],
+      [0.15 - 1e-10, 0.1],
+      [-0.15 - 1e-10, -0.2],
+    ] as const) {
+      expect(map.quantizeBeat(beat, 0.1)).toBeCloseTo(expected, 14);
+    }
+
+    expect(map.quantizeBeat(2 ** 52, 1)).toBe(2 ** 52);
+  });
+
   it('rejects a missing origin, invalid tempo, repeated changes and nonfinite queries', () => {
     for (const changes of [
       [],
@@ -108,6 +124,15 @@ describe('paired event calibration', () => {
       }));
       pairs[1]!.observedTime += 0.7;
       expect(AudioCalibration.estimate(pairs, 'synthetic').driftPpm).toBeCloseTo(ppm, 6);
+    }
+  });
+
+  it('keeps a finite drift ratio when a paired span exceeds the number range', () => {
+    const times = [-1.4e308, -1.2e308, 1.2e308, 1.4e308];
+
+    for (const scale of [1, 0, 0.999]) {
+      const pairs = times.map(referenceTime => ({ referenceTime, observedTime: referenceTime * scale }));
+      expect(AudioCalibration.estimate(pairs, 'synthetic clocks').driftPpm).toBeCloseTo((scale - 1) * 1e6, 6);
     }
   });
 

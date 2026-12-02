@@ -119,6 +119,20 @@ describe('time-aligned melody comparison', () => {
     expect(matcher.result(0)).toMatchObject({ observedSeconds: 0.09375, correctSeconds: 0.09375, meanAbsoluteErrorCents: 0 });
   });
 
+  it('retains the last accepted tagged sequence across an untagged segment', () => {
+    const matcher = new MelodyMatcher(reference);
+    matcher.observe({ ...tone(0, 60), epoch: 5, sequence: 10 });
+    matcher.observe({ ...tone(0.03125, 60), epoch: 5, sequence: 11 });
+    matcher.observe(tone(0.0625, 60));
+    matcher.observe(tone(0.09375, 60));
+    matcher.observe({ ...tone(0.125, 72), epoch: 5, sequence: 9 });
+    matcher.observe({ ...tone(0.15625, 72), epoch: 5, sequence: 10 });
+    expect(matcher.result(0)).toMatchObject({ observedSeconds: 0.0625, correctSeconds: 0.0625 });
+    matcher.observe({ ...tone(0.1875, 60), epoch: 5, sequence: 12 });
+    matcher.observe({ ...tone(0.21875, 60), epoch: 5, sequence: 13 });
+    expect(matcher.result(0).correctSeconds).toBe(0.09375);
+  });
+
   it('an epoch rewind cannot double-count previously observed chart time', () => {
     const matcher = new MelodyMatcher(reference, { maxGapSeconds: s(1) });
 
@@ -184,6 +198,15 @@ describe('time-aligned melody comparison', () => {
         meanAbsoluteErrorCents: octaveTolerant ? 37.5 : 637.5,
       });
     }
+  });
+
+  it('uses the same inclusive decimal pitch boundary for duration and timing edges', () => {
+    const chart = new MelodyReference([{ start: s(0), end: s(0.125), midi: 40 }]);
+    const matcher = new MelodyMatcher(chart, { toleranceCents: 20 });
+    matcher.observe(tone(0, null));
+    matcher.observe(tone(0.0625, 40.2));
+    matcher.observe(tone(0.125, 40.2000001));
+    expect(matcher.result(0)).toMatchObject({ correctSeconds: 0.0625, onsetErrorSeconds: 0.0625, releaseErrorSeconds: 0 });
   });
 
   it('rejects a serialized timestamp or a non-boolean octave flag', () => {

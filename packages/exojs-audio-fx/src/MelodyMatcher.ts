@@ -67,6 +67,7 @@ export class MelodyMatcher {
   private _connected = false;
   private _epoch: number | undefined;
   private _highestEpoch = -1;
+  private _highestTaggedSequence = -1;
   private _sequence: number | undefined;
 
   public constructor(
@@ -116,12 +117,15 @@ export class MelodyMatcher {
     // A newer tagged source invalidates the previous segment even when its clock rewinds.
     if (epoch !== undefined && epoch > this._highestEpoch) {
       this._highestEpoch = epoch;
+      this._highestTaggedSequence = -1;
       this._connected = false;
     }
 
     const sameEpoch = epoch === this._epoch;
+    const segmentSequence = sameEpoch ? (this._sequence ?? -1) : -1;
+    const previousSequence = epoch === undefined ? segmentSequence : this._highestTaggedSequence;
 
-    if (time <= this._lastTime || (sameEpoch && sequence !== undefined && this._sequence !== undefined && sequence <= this._sequence)) {
+    if (time <= this._lastTime || (sequence !== undefined && sequence <= previousSequence)) {
       return;
     }
 
@@ -143,6 +147,10 @@ export class MelodyMatcher {
           this._associateEdge(time, cents, this._lastCents, 'end');
         }
       }
+    }
+
+    if (epoch !== undefined && sequence !== undefined) {
+      this._highestTaggedSequence = sequence;
     }
 
     this._epoch = epoch;
@@ -168,6 +176,7 @@ export class MelodyMatcher {
     this._connected = false;
     this._epoch = undefined;
     this._highestEpoch = -1;
+    this._highestTaggedSequence = -1;
     this._sequence = undefined;
 
     for (const result of this._results) {
@@ -185,6 +194,11 @@ export class MelodyMatcher {
     const remainder = distance % 1200;
 
     return Math.min(remainder, 1200 - remainder);
+  }
+
+  private _toleranceFor(midi: number): number {
+    // MIDI-to-cents multiplication can move a decimal boundary by a unit in the last place.
+    return this._tolerance === 0 ? 0 : this._tolerance + Number.EPSILON * (midi * 100 + this._tolerance);
   }
 
   private _integrate(from: number, to: number): void {
@@ -214,7 +228,7 @@ export class MelodyMatcher {
         const mean = result.meanAbsoluteErrorCents ?? 0;
         result.meanAbsoluteErrorCents = mean + (error - mean) * (duration / result.voicedSeconds);
 
-        if (error <= this._tolerance) {
+        if (error <= this._toleranceFor(note.midi)) {
           result.correctSeconds = (result.correctSeconds + duration) as Seconds;
         }
       }
@@ -240,7 +254,9 @@ export class MelodyMatcher {
         continue;
       }
 
-      if (this._error(inside, note.midi) > this._tolerance || (outside !== null && this._error(outside, note.midi) <= this._tolerance)) {
+      const tolerance = this._toleranceFor(note.midi);
+
+      if (this._error(inside, note.midi) > tolerance || (outside !== null && this._error(outside, note.midi) <= tolerance)) {
         continue;
       }
 

@@ -52,6 +52,12 @@ export class TempoMap {
 
   /** Rounds to the nearest multiple of step in beats; ties go toward the later beat. */
   public quantizeBeat(beat: number, step = 1): number {
-    return finite(Math.round(finite(beat, 'Beat') / positive(step, 'Beat subdivision')) * step, 'Quantized beat') || 0;
+    const position = finite(beat, 'Beat') / positive(step, 'Beat subdivision');
+    const earlier = Math.floor(position);
+    // Decimal half-beats can land just below a midpoint. Bound the allowance even at very large grid indices.
+    const rounding = Math.min(Number.EPSILON * Math.abs(position), 1e-12);
+    const index = Math.abs(position - earlier - 0.5) <= rounding ? earlier + 1 : Math.round(position);
+
+    return finite(index * step, 'Quantized beat') || 0;
   }
 }
