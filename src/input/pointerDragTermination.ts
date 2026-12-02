@@ -78,3 +78,18 @@ export const endPointerDrags = (pointer: Pointer, initialFailure?: { error: unkn
     throw failure;
   }
 };
+
+/** End every pointer's drags and return the first cleanup failure, if any. @internal */
+export const endAllPointerDrags = (pointers: Iterable<Pointer>): { error: unknown } | undefined => {
+  let failure: { error: unknown } | undefined;
+
+  for (const pointer of pointers) {
+    try {
+      endPointerDrags(pointer);
+    } catch (error) {
+      failure ??= { error };
+    }
+  }
+
+  return failure;
+};

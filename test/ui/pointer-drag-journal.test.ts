@@ -1,4 +1,6 @@
 import type { Pointer } from '#input/Pointer';
+import { registerPointerDragTermination } from '#input/pointerDragTermination';
+import { Container } from '#rendering/Container';
 import type { RenderNode } from '#rendering/RenderNode';
 import { Scrollbar } from '#ui/Scrollbar';
 import { Slider } from '#ui/Slider';
@@ -336,6 +338,59 @@ const createTwoSliderHarness = () => {
 
   return { ...h, second };
 };
+
+test('destroy releases every pointer and clears hit-test state after a drag owner throws', () => {
+  const h = createTwoSliderHarness();
+  const world = new Container();
+
+  world.interactive = true;
+  h.scene.root.addChild(world);
+
+  const state = h.im as unknown as { _livePointers: Map<number, Pointer> };
+  const first = state._livePointers.get(1);
+  const second = state._livePointers.get(2);
+
+  if (first === undefined || second === undefined) {
+    throw new Error('Both native drag pointers must be live before destroy');
+  }
+
+  const firstFailure = new Error('first drag termination failure');
+  const laterFailure = new Error('later drag termination failure');
+  const terminated: number[] = [];
+
+  const end = (pointer: Pointer): void => {
+    terminated.push(pointer.id);
+
+    throw pointer.id === 1 ? firstFailure : laterFailure;
+  };
+
+  const unregisterFirst = registerPointerDragTermination(first, end);
+  const unregisterSecond = registerPointerDragTermination(second, end);
+
+  try {
+    expect(h.im._getDebugQuadtree()).not.toBeNull();
+    let caught: unknown;
+
+    try {
+      h.im.destroy();
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBe(firstFailure);
+    expect(terminated).toEqual([1, 2]);
+    expect((h.widget as Slider).dragging).toBe(false);
+    expect(h.second.dragging).toBe(false);
+    expect(h.listeners()).toEqual([0, 0, 0]);
+    expect(state._livePointers.size).toBe(0);
+    expect(h.im._getDebugQuadtree()).toBeNull();
+    expect(() => h.im.destroy()).not.toThrow();
+    expect(terminated).toEqual([1, 2]);
+  } finally {
+    unregisterFirst();
+    unregisterSecond();
+  }
+});
 
 test('gated cleanup surfaces its first failure after every pointer owner is released', () => {
   const h = createTwoSliderHarness();

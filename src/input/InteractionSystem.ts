@@ -22,7 +22,7 @@ import { InteractionEvent } from './InteractionEvent';
 import { InteractionRootBindings } from './InteractionRootBindings';
 import { bubbleInteractionEvent, isDescendantOrSelf, iterateInteractionSubtree, removeScopesInSubtree } from './interactionTree';
 import type { Pointer } from './Pointer';
-import { endPointerDrags } from './pointerDragTermination';
+import { endAllPointerDrags, endPointerDrags } from './pointerDragTermination';
 import { createScopeToken, type ScopeToken } from './ScopeToken';
 
 // ---------------------------------------------------------------------------
@@ -549,18 +549,18 @@ export class InteractionSystem {
     this._groupWorldDescendants.clear();
     this._nodeBoundaryGroup.clear();
 
-    for (const pointer of this._livePointers.values()) {
-      endPointerDrags(pointer);
-    }
+    const failure = endAllPointerDrags(this._livePointers.values());
 
     this._livePointers.clear();
     this._hoverSettled.clear();
     this._dirty = false;
     this._hoverDirty = false;
 
-    if (this._tree !== null) {
-      this._tree.destroy();
-      this._tree = null;
+    this._tree?.destroy();
+    this._tree = null;
+
+    if (failure !== undefined) {
+      throw failure.error;
     }
   }
 
