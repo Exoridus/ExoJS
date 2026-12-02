@@ -142,9 +142,21 @@ export const createInlineModulePlugin = (options: InlineModulePluginOptions): In
 
       let entry = source.slice(0, -query.length);
 
-      // Vite can replay an already-resolved import using a project-root URL.
-      if (viteRoot !== undefined && entry.startsWith('/') && !entry.startsWith('//') && !existsSync(entry)) {
-        entry = resolve(viteRoot, `.${entry}`);
+      // Vite replays imports as project-relative or explicit filesystem URLs.
+      if (viteRoot !== undefined && entry.startsWith('/')) {
+        if (entry.startsWith('/@fs/')) {
+          entry = entry.slice('/@fs'.length);
+
+          if (process.platform === 'win32') {
+            entry = entry.replace(/^\/(?=[a-z]:\/)/i, '');
+          }
+        } else if (!entry.startsWith('//')) {
+          const projectEntry = resolve(viteRoot, `.${entry}`);
+
+          if (!existsSync(entry) || (!entry.startsWith(`${viteRoot}/`) && existsSync(projectEntry))) {
+            entry = projectEntry;
+          }
+        }
       }
 
       // An importer id may carry a query of its own; only its path is a
