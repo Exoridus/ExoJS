@@ -50,6 +50,11 @@ const bitReverse = (real: Float32Array, imag: Float32Array): void => {
  */
 export const fft = (real: Float32Array, imag: Float32Array): void => {
   hannWindow(real, imag);
+  transformComplex(real, imag);
+};
+
+/** Raw complex FFT without a window. An optional full-cycle sine table avoids trig on repeated transforms. */
+export const transformComplex = (real: Float32Array, imag: Float32Array, sineTable?: Float32Array): void => {
   bitReverse(real, imag);
 
   const n = real.length;
@@ -62,8 +67,9 @@ export const fft = (real: Float32Array, imag: Float32Array): void => {
     // halfLen times per stage instead of once per butterfly.
     for (let k = 0; k < halfLen; k++) {
       const angle = angleStep * k;
-      const cos = Math.cos(angle);
-      const sin = Math.sin(angle);
+      const index = k * (n / len);
+      const cos = sineTable ? sineTable[index + (n >> 2)]! : Math.cos(angle);
+      const sin = sineTable ? -sineTable[index]! : Math.sin(angle);
 
       for (let i = k; i < n; i += len) {
         const j = i + halfLen;
