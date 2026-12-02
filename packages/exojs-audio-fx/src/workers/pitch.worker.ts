@@ -6,11 +6,10 @@ type Request =
 
 let estimator: PitchEstimator;
 let generation: number | null = null;
-let latest: PitchObservation | null = null;
-const currentObservation = (): PitchObservation | null => (latest?.epoch === estimator.epoch ? latest : null);
+const observations: PitchObservation[] = [];
 
 const observe = (frame: PitchObservation): void => {
-  latest = frame;
+  observations.push({ ...frame });
 };
 
 globalThis.onmessage = (event: MessageEvent<Request>): void => {
@@ -28,10 +27,10 @@ globalThis.onmessage = (event: MessageEvent<Request>): void => {
   }
 
   generation = request.generation;
-  latest = null;
   estimator.push(request.samples, observe, request.startFrame);
   globalThis.postMessage(
-    { type: 'result', generation, samples: request.samples, observation: currentObservation() },
+    { type: 'result', generation, samples: request.samples, epoch: estimator.epoch, observations },
     { transfer: [request.samples.buffer] },
   );
+  observations.length = 0;
 };

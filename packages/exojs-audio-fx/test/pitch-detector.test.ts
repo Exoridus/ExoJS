@@ -45,8 +45,9 @@ const setup = async () => {
   };
 
   const last = () => worker.postMessage.mock.lastCall![0] as { samples: Float32Array; generation: number };
-  const observation = { endAudioTime: 0, frequencyHz: 440 } as PitchObservation;
-  const reply = (request: ReturnType<typeof last>): void => worker.send({ type: 'result', ...request, observation });
+  const observation = { epoch: 0, endAudioTime: 0, frequencyHz: 440 } as PitchObservation;
+  const reply = (request: ReturnType<typeof last>): void =>
+    worker.send({ type: 'result', ...request, epoch: 0, observations: [observation] });
 
   return { detector, worker, block, last, reply, frames, context };
 };
@@ -103,6 +104,36 @@ describe('PitchDetector bounded delivery and lifecycle', () => {
 
     expect(worker.terminate).toHaveBeenCalledOnce();
   });
+
+  it.each(['reset', 'source', 'destroy'] as const)(
+    'expires individual windows and stops the current batch after a callback requests %s',
+    async action => {
+      const { detector, worker, block, last, context } = await setup();
+
+      try {
+        const notify = vi.fn(() => {
+          if (action === 'source') {
+            detector.source = context.createGain();
+          } else {
+            detector[action]();
+          }
+        });
+        detector.onObservation.add(notify);
+        block(0);
+        (context as unknown as { currentTime: number }).currentTime = 0.125;
+        worker.send({
+          type: 'result',
+          ...last(),
+          epoch: 0,
+          observations: [0, 0.0625, 0.125].map(endAudioTime => ({ epoch: 0, endAudioTime })),
+        });
+        expect(notify).toHaveBeenCalledExactlyOnceWith({ epoch: 0, endAudioTime: 0.0625 });
+        expect(detector.latest).toBeNull();
+      } finally {
+        detector.destroy();
+      }
+    },
+  );
 
   it('does not open a capture when an earlier audio-ready listener destroys the waiting detector', async () => {
     const context = getAudioContext();

@@ -13,7 +13,7 @@ export interface PitchDetectorOptions extends PitchEstimatorOptions {
 
 type WorkerReply =
   | { type: 'ready' }
-  | { type: 'result'; generation: number; samples: Float32Array<ArrayBuffer>; observation: PitchObservation | null };
+  | { type: 'result'; generation: number; samples: Float32Array<ArrayBuffer>; epoch: number; observations: PitchObservation[] };
 
 /** Monophonic analysis of channel zero from a borrowed graph source, using bounded PCM capture and a dedicated DSP worker. */
 export class PitchDetector {
@@ -114,7 +114,7 @@ export class PitchDetector {
     try {
       this._context = context;
       const options = resolvePitchOptions(context.sampleRate, this._options);
-      // At least 10 ms for the transfer/return round trip. Coalesce multiple short hops in a block.
+      // At least 10 ms for the transfer/return round trip. Short hops share one bounded delivery.
       const blockFrames = Math.max(256, options.hopSize, Math.ceil(context.sampleRate * 0.01));
       this._buffer = new Float32Array(blockFrames);
       const capture = new PcmCapture({ source: this._source, channels: 1, blockFrames, poolSize: 3 });
@@ -157,12 +157,25 @@ export class PitchDetector {
 
     this._buffer = reply.samples;
 
-    if (reply.generation === this._generation) {
-      this._latest = reply.observation && this._fresh(reply.observation.endAudioTime) ? reply.observation : null;
+    if (reply.generation !== this._generation) {
+      return;
+    }
 
-      if (this._latest) {
-        this.onObservation.dispatch(this._latest);
+    for (const observation of reply.observations) {
+      if (this._fresh(observation.endAudioTime)) {
+        this._latest = observation;
+        this.onObservation.dispatch(observation);
+
+        // A subscriber may reset, change sources or destroy the detector between windows.
+        if (this._ended || reply.generation !== this._generation) {
+          return;
+        }
       }
+    }
+
+    // Invalid PCM can end a segment inside a block, before a fresh window is available.
+    if (this._latest?.epoch !== reply.epoch) {
+      this._latest = null;
     }
   }
 
