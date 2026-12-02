@@ -1,6 +1,6 @@
 import { Random, type RandomState } from '@codexo/exojs';
 
-// #region random-save
+// #region guide:random-save
 interface SimulationSave {
   readonly version: 1;
   readonly draws: number;
@@ -39,4 +39,4 @@ const restored = new Simulation();
 
 restored.load(JSON.parse(saved));
 console.assert(original.draw() === restored.draw());
-// #endregion random-save
+// #endregion guide:random-save
