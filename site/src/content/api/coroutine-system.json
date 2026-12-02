@@ -116,7 +116,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Cancel currently queued work. Work queued by cancellation cleanup runs in a later frame."
+          "description": "Cancel every currently queued coroutine before rethrowing the first error propagated by Coroutine.cancel, if any. Work queued by cancellation cleanup runs in a later frame."
         },
         {
           "name": "destroy",
