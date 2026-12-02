@@ -935,7 +935,7 @@ export abstract class BaseVoice implements Voice {
   }
 
   /** Connect `tail` to the bus input, or to the destination with a deferred reroute while the bus is still locked. */
-  private _connectTail(tail: AudioNode): void {
+  protected _connectTail(tail: AudioNode): void {
     const input = this._bus.getInputNode();
 
     if (input !== null) {
