@@ -187,7 +187,8 @@ const main = async (args: string[]): Promise<number> => {
   }
 
   const native = nativeOptions(args);
-  const root = resolve(native.options.root ?? process.cwd());
+  // Vitest can expand an 8.3 checkout path before discovering test files.
+  const root = realpathSync.native(resolve(native.options.root ?? process.cwd()));
   const document = readAffectedPlan(planPath, root);
   const selection = document.selections.find(item => item.name === 'change');
 
@@ -306,7 +307,7 @@ const main = async (args: string[]): Promise<number> => {
       ],
     });
 
-    if (realpathSync(context.config.root) !== realpathSync(root)) {
+    if (realpathSync.native(context.config.root) !== root) {
       throw new Error('The Vitest root differs from the pinned checkout; pass its root explicitly');
     }
 
