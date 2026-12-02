@@ -384,7 +384,7 @@
     "lint-staged": "^17.5.1",
     "oxfmt": "0.79.0",
     "oxlint": "1.94.0",
-    "oxlint-tsgolint": "7.0.2007",
+    "oxlint-tsgolint": "7.0.2009",
     "playwright": "^1.63.0",
     "prettier": "3.9.10",
     "rimraf": "^6.1.3",
