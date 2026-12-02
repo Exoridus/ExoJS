@@ -10,14 +10,11 @@ export const midiToFrequency = (midi: number, referenceHz = 440): number => {
   finite(midi, 'MIDI pitch');
   positive(referenceHz, 'A4 frequency');
   const octaves = (midi - 69) / 12;
-  const frequency = referenceHz * 2 ** octaves;
+  // Outside the normal exponent range a standalone ratio can lose fractional octaves or overflow,
+  // even when combining it with the reference first leaves a representable frequency.
+  const frequency = octaves < -1022 || octaves >= 1024 ? 2 ** (Math.log2(referenceHz) + octaves) : referenceHz * 2 ** octaves;
 
-  // An intermediate power of two can overflow before scaling by an extreme tuning.
-  if (Number.isFinite(frequency) && frequency > 0) {
-    return frequency;
-  }
-
-  return positive(2 ** (Math.log2(referenceHz) + octaves), 'Result frequency');
+  return positive(frequency, 'Result frequency');
 };
 
 /** Signed interval from targetHz to frequencyHz, in cents (1200 per octave). */

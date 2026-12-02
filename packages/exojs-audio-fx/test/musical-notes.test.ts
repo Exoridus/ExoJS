@@ -9,6 +9,13 @@ describe('equal-tempered musical notes', () => {
     expect(frequencyToMidi(1)).toBeLessThan(0);
   });
 
+  it('preserves fractional octaves when an extreme tuning rescales a subnormal pitch ratio', () => {
+    const midi = 69 - 1074.4 * 12;
+    const frequency = midiToFrequency(midi, 2 ** 1000);
+    expect(frequency / 2 ** -74.4).toBeCloseTo(1, 10);
+    expect(frequencyToMidi(frequency, 2 ** 1000)).toBeCloseTo(midi, 8);
+  });
+
   it('spells the nearest chromatic note and accepts enharmonic accidentals', () => {
     expect(midiToNoteName(0)).toBe('C-1');
     expect(midiToNoteName(60.5)).toBe('C#4');

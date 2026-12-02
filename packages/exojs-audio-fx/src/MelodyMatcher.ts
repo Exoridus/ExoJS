@@ -66,6 +66,7 @@ export class MelodyMatcher {
   private _lastCents: number | null = null;
   private _connected = false;
   private _epoch: number | undefined;
+  private _highestEpoch = -1;
   private _sequence: number | undefined;
 
   public constructor(
@@ -108,17 +109,19 @@ export class MelodyMatcher {
       throw new RangeError('Epoch and sequence must be nonnegative safe integers.');
     }
 
-    if (epoch !== undefined && this._epoch !== undefined && epoch < this._epoch) {
+    if (epoch !== undefined && epoch < this._highestEpoch) {
       return;
     }
 
-    if (epoch !== this._epoch) {
-      this._epoch = epoch;
-      this._sequence = undefined;
+    // A newer tagged source invalidates the previous segment even when its clock rewinds.
+    if (epoch !== undefined && epoch > this._highestEpoch) {
+      this._highestEpoch = epoch;
       this._connected = false;
     }
 
-    if (time <= this._lastTime || (sequence !== undefined && this._sequence !== undefined && sequence <= this._sequence)) {
+    const sameEpoch = epoch === this._epoch;
+
+    if (time <= this._lastTime || (sameEpoch && sequence !== undefined && this._sequence !== undefined && sequence <= this._sequence)) {
       return;
     }
 
@@ -128,7 +131,7 @@ export class MelodyMatcher {
     const clockRounding = Number.EPSILON * Math.max(Math.abs(audioTime), Math.abs(time), this._maxGap);
     const gapLimit = this._maxGap + Math.min(clockRounding, this._maxGap * 1e-6);
 
-    if (this._connected && contiguousSequence && time - this._lastTime <= gapLimit) {
+    if (this._connected && sameEpoch && contiguousSequence && time - this._lastTime <= gapLimit) {
       this._integrate(this._lastTime, time);
 
       if (cents !== this._lastCents) {
@@ -142,6 +145,7 @@ export class MelodyMatcher {
       }
     }
 
+    this._epoch = epoch;
     this._lastCents = cents;
     this._lastTime = time;
     this._sequence = sequence;
@@ -163,6 +167,7 @@ export class MelodyMatcher {
     this._lastCents = null;
     this._connected = false;
     this._epoch = undefined;
+    this._highestEpoch = -1;
     this._sequence = undefined;
 
     for (const result of this._results) {

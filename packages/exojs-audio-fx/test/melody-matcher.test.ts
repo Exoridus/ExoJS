@@ -94,6 +94,31 @@ describe('time-aligned melody comparison', () => {
     expect(matcher.result(0)).toMatchObject({ observedSeconds: 0.125, onsetErrorSeconds: null });
   });
 
+  it('ignores a delayed untagged observation without breaking the current tagged segment', () => {
+    const matcher = new MelodyMatcher(reference);
+    matcher.observe({ ...tone(0, 60), epoch: 5, sequence: 0 });
+    matcher.observe({ ...tone(0.04, 60), epoch: 5, sequence: 1 });
+    matcher.observe(tone(0.01, 72));
+    matcher.observe({ ...tone(0.05, 72), epoch: 4, sequence: 0 });
+    matcher.observe({ ...tone(0.09, 72), epoch: 4, sequence: 1 });
+    expect(matcher.result(0)).toMatchObject({ observedSeconds: 0.04, correctSeconds: 0.04, meanAbsoluteErrorCents: 0 });
+    matcher.observe({ ...tone(0.08, 60), epoch: 5, sequence: 2 });
+    expect(matcher.result(0).correctSeconds).toBe(0.08);
+  });
+
+  it('retains the highest epoch across accepted untagged segments without bridging the tag changes', () => {
+    const matcher = new MelodyMatcher(reference);
+    matcher.observe({ ...tone(0, 60), epoch: 5 });
+    matcher.observe({ ...tone(0.03125, 60), epoch: 5 });
+    matcher.observe(tone(0.0625, 60));
+    matcher.observe(tone(0.09375, 60));
+    matcher.observe({ ...tone(0.125, 72), epoch: 4 });
+    matcher.observe({ ...tone(0.15625, 72), epoch: 4 });
+    matcher.observe({ ...tone(0.1875, 60), epoch: 5 });
+    matcher.observe({ ...tone(0.21875, 60), epoch: 5 });
+    expect(matcher.result(0)).toMatchObject({ observedSeconds: 0.09375, correctSeconds: 0.09375, meanAbsoluteErrorCents: 0 });
+  });
+
   it('an epoch rewind cannot double-count previously observed chart time', () => {
     const matcher = new MelodyMatcher(reference, { maxGapSeconds: s(1) });
 
