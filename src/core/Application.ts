@@ -58,12 +58,14 @@ import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
 import type { TextureFormat } from '#rendering/types';
 
+import { ApplicationState } from './ApplicationState';
 import { Capabilities } from './Capabilities';
 import { Color } from './Color';
 import { Connectivity } from './Connectivity';
 import { DestroyScope } from './DestroyScope';
 import { assert, invariant } from './dev';
 import type { FrameBudget } from './FrameBudget';
+import type { FrameTime } from './FrameTime';
 import { hello, logger } from './Logger';
 import { detachedNodeDirtyIndex, NodeDirtyIndex } from './nodeDirtyIndex';
 import { Perf } from './Perf';
@@ -74,32 +76,7 @@ import { SystemRegistry } from './SystemRegistry';
 import { type Seconds, seconds } from './units';
 import { canvasSourceToDataUrl } from './utils';
 
-/**
- * Lifecycle state of an {@link Application}, in the same vocabulary
- * {@link SceneState} uses for a scene.
- *
- * | State | Meaning |
- * |---|---|
- * | `Stopped` | Constructed, or halted again - no frame loop, still reusable |
- * | `Loading` | {@link Application.start} is running: backend, scene navigation |
- * | `Running` | Frame loop live |
- * | `Halting` | {@link Application.stop} or {@link Application.destroy} is taking the loop down |
- * | `Destroying` | {@link Application.destroy}'s asynchronous teardown is in flight |
- * | `Destroyed` | Teardown finished - the instance is permanently unusable |
- *
- * `Destroying` and `Destroyed` are distinct because teardown is asynchronous:
- * `destroy()` returns a Promise, and everything between that call and its
- * fulfilment is `Destroying`. Both are terminal in the sense that
- * {@link Application.start} rejects from either.
- */
-export enum ApplicationState {
-  Loading = 'loading',
-  Running = 'running',
-  Halting = 'halting',
-  Stopped = 'stopped',
-  Destroying = 'destroying',
-  Destroyed = 'destroyed',
-}
+export { ApplicationState } from './ApplicationState';
 
 /**
  * How the teardown {@link Application.destroy} ran ended.
@@ -887,6 +864,16 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
   }
 
   /**
+   * Stable timing view of the latest begun frame. Raw and capped deltas are
+   * published before preFrame; completed fixed steps accumulate as dispatches
+   * finish. Copy fields when retaining history. This does not change clock,
+   * pause or catch-up policy; {@link frameAlpha} remains the interpolation view.
+   */
+  public get frameTime(): FrameTime {
+    return this._scheduler.frameTime;
+  }
+
+  /**
    * Bounded (20 entries) list of recent engine errors, newest last. Populated
    * by the frame guard and by asynchronous backend render errors; feeds the
    * debug dump. See {@link Application.onError} for live notification.
@@ -1463,6 +1450,7 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
           this.systems._fixedUpdate(this._scheduler.stepSeconds);
           this.scenes.fixedUpdate(this._scheduler.stepSeconds);
           this.onFixedFrame.dispatch(this._scheduler.stepSeconds);
+          this._scheduler.completeFixedStep();
         }
 
         this._inputTickClock.close();

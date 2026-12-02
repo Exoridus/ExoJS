@@ -21,6 +21,7 @@ export type { CoroutineBody, CoroutineOptions, CoroutineStatus, CoroutineSystemO
 export { Coroutine, CoroutineSystem } from './CoroutineSystem';
 export { DestroyScope } from './DestroyScope';
 export type { FrameBudget } from './FrameBudget';
+export type { FrameTime } from './FrameTime';
 export { InlineWorker, type InlineWorkerOptions } from './InlineWorker';
 export { live, type LiveResult } from './live';
 export type { LoadStateValue } from './LoadState';
