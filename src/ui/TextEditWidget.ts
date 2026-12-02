@@ -1,11 +1,13 @@
 import type { Application } from '#core/Application';
 import { SceneState } from '#core/scene/SceneState';
 import { Signal } from '#core/Signal';
+import type { Stage } from '#core/Stage';
 import type { Seconds } from '#core/units';
 import type { TextEditKeyCapture } from '#input/InputSystem';
 import type { InteractionEvent } from '#input/InteractionEvent';
 import type { KeyEvent } from '#input/KeyEvent';
 import type { Pointer } from '#input/Pointer';
+import { registerPointerDragTermination } from '#input/pointerDragTermination';
 import { Keyboard } from '#input/types';
 import { Rectangle } from '#math/Rectangle';
 import { Vector } from '#math/Vector';
@@ -114,6 +116,7 @@ export abstract class TextEditWidget extends Widget {
   private _blinkApp: Application | null = null;
   private _pointerInside = false;
   private _dragging = false;
+  private _dragTermination: (() => void) | null = null;
   /** The application the drag subscribed to; the field may have left the stage by the time it ends. */
   private _dragApp: Application | null = null;
   /**
@@ -171,7 +174,14 @@ export abstract class TextEditWidget extends Widget {
       return;
     }
 
-    this.focus();
+    if (this.focused) {
+      // The platform press focuses the canvas even when logical focus stayed
+      // on this field. Restore its existing transport without restarting edits.
+      this._seam?.focus();
+    } else {
+      this.focus();
+    }
+
     this._goalX = null;
 
     const x = event.x;
@@ -199,7 +209,7 @@ export abstract class TextEditWidget extends Widget {
     } else {
       this.model.setSelection(offset, offset);
       this._dragAnchor = offset;
-      this._startPointerDrag(event.pointer.id);
+      this._startPointerDrag(event.pointer);
     }
 
     this._afterModelChange();
@@ -493,6 +503,15 @@ export abstract class TextEditWidget extends Widget {
     return this;
   }
 
+  /** @internal - a selection drag cannot outlive its input owner. */
+  public override _setStage(stage: Stage | null): void {
+    if (this._dragging && this._stage?.app !== stage?.app) {
+      this._stopPointerDrag();
+    }
+
+    super._setStage(stage);
+  }
+
   public override destroy(): void {
     this._releaseTextKeyCapture();
     this._stopBlink();
@@ -571,6 +590,10 @@ export abstract class TextEditWidget extends Widget {
   }
 
   protected override _onEnabledChanged(effectiveEnabled: boolean): void {
+    if (!effectiveEnabled) {
+      this._stopPointerDrag();
+    }
+
     this.interactive = effectiveEnabled;
     this._refreshState();
 
@@ -895,8 +918,8 @@ export abstract class TextEditWidget extends Widget {
     return false;
   }
 
-  private _startPointerDrag(pointerId: number): void {
-    if (this._dragging) {
+  private _startPointerDrag(pointer: Pointer): void {
+    if (this._dragging || !this.effectiveEnabled || this.destroyed) {
       return;
     }
 
@@ -907,8 +930,9 @@ export abstract class TextEditWidget extends Widget {
     }
 
     this._dragging = true;
-    this._dragPointerId = pointerId;
+    this._dragPointerId = pointer.id;
     this._dragApp = app;
+    this._dragTermination = registerPointerDragTermination(pointer, this._onPointerDragEnd);
     app.input.onPointerMove.add(this._onPointerDragMove);
     app.input.onPointerUp.add(this._onPointerDragEnd);
     app.input.onPointerCancel.add(this._onPointerDragEnd);
@@ -921,6 +945,8 @@ export abstract class TextEditWidget extends Widget {
 
     this._dragging = false;
     this._dragPointerId = -1;
+    this._dragTermination?.();
+    this._dragTermination = null;
 
     const app = this._dragApp;
 

@@ -1,14 +1,24 @@
-import { afterEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
+import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
 import { OutputTransform } from '#rendering/OutputTransform';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { TextureFormat } from '#rendering/types';
-import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
+import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
 import { createMockBackend, createMockWebGpuEnvironment, type MockWebGpuEnvironment } from './webgpuMockEnvironment';
 
-describe('WebGpuOutputPass bind groups', () => {
+const deferred = <T>(): { promise: Promise<T>; resolve: (value: T) => void } => {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>(fulfill => {
+    resolve = fulfill;
+  });
+
+  return { promise, resolve };
+};
+
+describe('WebGpuOutputPass', () => {
   let environment: MockWebGpuEnvironment | null = null;
   let backend: WebGpuBackend | null = null;
   let transform: OutputTransform | null = null;
@@ -125,5 +135,93 @@ describe('WebGpuOutputPass bind groups', () => {
     expect(() => present(source)).not.toThrow();
 
     source.destroy();
+  });
+
+  test.each(['canvas', 'render texture'] as const)(
+    'presentation to a %s skips device recovery and resumes afterward',
+    async destination => {
+      environment = createMockWebGpuEnvironment();
+
+      const adapter = (await navigator.gpu.requestAdapter())!;
+      const firstDevice = await adapter.requestDevice();
+      const loss = deferred<GPUDeviceLostInfo>();
+      const recovery = deferred<GPUAdapter | null>();
+      const replacementDevice = { ...firstDevice, lost: new Promise<GPUDeviceLostInfo>(() => {}) } as GPUDevice;
+
+      Object.defineProperty(firstDevice, 'lost', { value: loss.promise });
+
+      const requestAdapter = vi.spyOn(navigator.gpu, 'requestAdapter').mockResolvedValueOnce(adapter).mockReturnValue(recovery.promise);
+
+      backend = await createMockBackend(environment);
+      transform = new OutputTransform();
+
+      const source = new RenderTexture(8, 8);
+      const target = destination === 'render texture' ? new RenderTexture(8, 8) : undefined;
+
+      try {
+        transform.present(backend, source, false, Color.black, target);
+        backend.flush();
+
+        const restored = deferred<void>();
+
+        backend.onDeviceRestored.add(() => restored.resolve());
+        loss.resolve({ reason: 'unknown', message: 'controlled device loss' } as GPUDeviceLostInfo);
+        await Promise.resolve();
+
+        expect(backend.deviceLost).toBe(true);
+
+        const formatRead = vi.spyOn(backend, 'format', 'get');
+        const deviceRead = vi.spyOn(backend, 'device', 'get');
+        const bufferCount = environment.createBufferLabels().length;
+        const bindGroupCount = environment.bindGroupCount();
+        const renderPassCount = environment.renderPassLabels().length;
+
+        // Frames keep reaching the output transform while the replacement
+        // adapter is pending. No device resource is usable during that interval.
+        for (let frame = 0; frame < 3; frame++) {
+          expect(() => transform!.present(backend!, source, false, Color.black, target)).not.toThrow();
+        }
+
+        expect(formatRead).not.toHaveBeenCalled();
+        expect(deviceRead).not.toHaveBeenCalled();
+        expect(environment.createBufferLabels()).toHaveLength(bufferCount);
+        expect(environment.bindGroupCount()).toBe(bindGroupCount);
+        expect(environment.renderPassLabels()).toHaveLength(renderPassCount);
+
+        recovery.resolve({ requestDevice: async () => replacementDevice } as GPUAdapter);
+        await restored.promise;
+
+        expect(backend.deviceLost).toBe(false);
+        expect(backend.device).toBe(replacementDevice);
+        transform.present(backend, source, false, Color.black, target);
+        backend.flush();
+        expect(environment.renderPassLabels()).toHaveLength(renderPassCount + 1);
+        expect(environment.bindGroupCount()).toBeGreaterThan(bindGroupCount);
+      } finally {
+        backend.destroy();
+        recovery.resolve(null);
+        requestAdapter.mockRestore();
+        vi.restoreAllMocks();
+        source.destroy();
+        target?.destroy();
+      }
+    },
+  );
+
+  test.each(['canvas', 'render texture'] as const)('presentation to a %s still rejects an uninitialized backend', destination => {
+    environment = createMockWebGpuEnvironment();
+    backend = new WebGpuBackend({ canvas: environment.canvas, options: { canvas: { width: 8, height: 8 } } } as Application);
+    transform = new OutputTransform();
+
+    const source = new RenderTexture(8, 8);
+    const target = destination === 'render texture' ? new RenderTexture(8, 8) : undefined;
+
+    try {
+      expect(backend.deviceLost).toBe(false);
+      expect(() => transform!.present(backend!, source, false, Color.black, target)).toThrow(/not initialized yet/);
+    } finally {
+      source.destroy();
+      target?.destroy();
+    }
   });
 });

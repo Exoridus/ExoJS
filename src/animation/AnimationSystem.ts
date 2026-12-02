@@ -37,6 +37,8 @@ interface AnimationPass {
   readonly parent: AnimationPass | null;
   current: AnimationTickable | null;
   evaluating: boolean;
+  readonly evaluators: Array<AnimationTickable | null>;
+  readonly finalizers: Array<AnimationTickable | null>;
   readonly targets: Set<object>;
   readonly completions: Map<DeferredAnimation, object>;
   readonly removed: Set<object>;
@@ -46,6 +48,8 @@ const createPass = (parent: AnimationPass | null = null): AnimationPass => ({
   parent,
   current: null,
   evaluating: false,
+  evaluators: [],
+  finalizers: [],
   targets: new Set(),
   completions: new Map(),
   removed: new Set(),
@@ -182,18 +186,38 @@ export class AnimationSystem {
 
     const previous = this._activePass;
     const pass = previous === null ? this._pass : createPass(previous);
-    const evaluators = [...evaluate];
-    const finalizers = [...finalize];
+    const evaluators = pass.evaluators;
+    const finalizers = pass.finalizers;
+    let evaluatorCount = 0;
+    let finalizerCount = 0;
+
+    for (const participant of evaluate) {
+      evaluators[evaluatorCount++] = participant;
+    }
+
+    for (const participant of finalize) {
+      finalizers[finalizerCount++] = participant;
+    }
 
     this._activePass = pass;
 
     try {
       pass.evaluating = true;
-      this._run(evaluate, evaluators, delta, pass);
+      this._run(evaluate, evaluators, evaluatorCount, delta, pass);
       pass.evaluating = false;
-      this._run(finalize, finalizers, delta, pass);
+      this._run(finalize, finalizers, finalizerCount, delta, pass);
       this._complete(pass);
     } finally {
+      // Keep buffer capacity without retaining participants after the pass,
+      // including entries skipped by removal, destruction or an exception.
+      for (let i = 0; i < evaluatorCount; i++) {
+        evaluators[i] = null;
+      }
+
+      for (let i = 0; i < finalizerCount; i++) {
+        finalizers[i] = null;
+      }
+
       pass.current = null;
       pass.targets.clear();
       pass.completions.clear();
@@ -202,9 +226,17 @@ export class AnimationSystem {
     }
   }
 
-  private _run(participants: Set<AnimationTickable>, snapshot: AnimationTickable[], delta: Seconds, pass: AnimationPass): void {
-    for (const participant of snapshot) {
-      if (!participants.has(participant) || pass.removed.has(participant)) {
+  private _run(
+    participants: Set<AnimationTickable>,
+    snapshot: Array<AnimationTickable | null>,
+    count: number,
+    delta: Seconds,
+    pass: AnimationPass,
+  ): void {
+    for (let i = 0; i < count; i++) {
+      const participant = snapshot[i];
+
+      if (!participant || !participants.has(participant) || pass.removed.has(participant)) {
         continue;
       }
 
