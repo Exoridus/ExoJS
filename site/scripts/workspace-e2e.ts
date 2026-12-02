@@ -415,11 +415,11 @@ export const runWorkspaceChecks = async (browser: Browser, baseUrl: string, evid
     );
     await typeSource(page, workspaceSkeletonSource);
     const authoredSkeletonSource = await sourceText(page);
-    // Monaco auto-indents multiline keyboard input; keep its exact authored bytes for the archive check.
+    // Monaco can change indentation and line endings; the archive check still uses the exact authored bytes.
     assert.equal(
-      authoredSkeletonSource.replace(/^[\t ]+/gm, ''),
+      authoredSkeletonSource.replaceAll('\r\n', '\n').replace(/^[\t ]+/gm, ''),
       workspaceSkeletonSource.replace(/^[\t ]+/gm, ''),
-      'Keyboard insertion must preserve every skeleton helper line apart from leading indentation.',
+      'Keyboard insertion must preserve skeleton helper content across indentation and line endings.',
     );
     await waitForSourceDiagnostics(page, false);
     await explorer.getByTitle('src/main.ts', { exact: true }).click();
