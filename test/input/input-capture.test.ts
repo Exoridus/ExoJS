@@ -179,6 +179,164 @@ describe('accepted input capture', () => {
     );
   });
 
+  describe('focus transition capture', () => {
+    test.each(['surface', 'window', 'inferred text'] as const)(
+      'publishes %s focus loss before a synthetic capture observer refocuses',
+      route => {
+        const { input, platform, key } = setup();
+        const notifications: Array<{ focused: boolean; actual: boolean }> = [];
+        const captures: InputCapture[] = [];
+
+        input.onCanvasFocusChange.add(focused => notifications.push({ focused, actual: input.canvasFocused }));
+        input.onCapture.add(capture => {
+          captures.push(capture);
+
+          if (capture.synthetic) {
+            platform.setSurfaceFocused(true);
+            platform.emitSurfaceEvent('focus', {});
+          }
+        });
+        key('keydown');
+        platform.setSurfaceFocused(false);
+
+        if (route === 'inferred text') {
+          let textFocused = true;
+
+          Object.defineProperty(platform, 'textInputFocused', { get: () => textFocused });
+          platform.emitSurfaceEvent('blur', {});
+          expect(input.canvasFocused).toBe(true);
+          expect(notifications).toEqual([]);
+          textFocused = false;
+          // The next keyboard event discovers that focus left the transport.
+          key('keydown', { code: 'Unidentified' });
+        } else if (route === 'surface') {
+          platform.emitSurfaceEvent('blur', {});
+        } else {
+          platform.emitWindowEvent('blur', {});
+        }
+
+        expect(notifications).toEqual([
+          { focused: false, actual: false },
+          { focused: true, actual: true },
+        ]);
+        expect(input.canvasFocused).toBe(true);
+        expect(captures.map(capture => capture.sequence)).toEqual([1, 2]);
+        expect(captures[1]).toMatchObject({ synthetic: true, channels: [{ channel: Keyboard.Space, value: 0 }] });
+      },
+    );
+
+    test('journals the release before input raised by a native focus listener', () => {
+      const { input, platform, key, frame, clock, now } = setup();
+      const controls = input.attach(new ActionMap({ space: new ButtonAction(Keyboard.Space), confirm: new ButtonAction(Keyboard.Enter) }));
+      const captures: InputCapture[] = [];
+      const trace: string[] = [];
+      const keys: Array<readonly [string, number]> = [];
+
+      input.onCapture.add(capture => {
+        captures.push(capture);
+        trace.push(`capture:${capture.sequence}`);
+      });
+      input.onCanvasFocusChange.add(focused => {
+        trace.push(`focus:${focused}`);
+
+        if (!focused) {
+          now.mockReturnValue(250);
+          platform.setSurfaceFocused(true);
+          platform.emitSurfaceEvent('focus', {});
+          key('keydown', { code: 'Enter' });
+        }
+      });
+      input.onKeyDown.add(channel => keys.push(['down', channel]));
+      input.onKeyUp.add(channel => keys.push(['up', channel]));
+      key('keydown');
+      platform.setSurfaceFocused(false);
+      platform.emitSurfaceEvent('blur', {});
+
+      expect(trace).toEqual(['capture:1', 'focus:false', 'focus:true', 'capture:2', 'capture:3']);
+      expect(captures.map(capture => capture.channels)).toEqual([
+        [{ channel: Keyboard.Space, value: 1 }],
+        [{ channel: Keyboard.Space, value: 0 }],
+        [{ channel: Keyboard.Enter, value: 1 }],
+      ]);
+      expect(captures.map(capture => capture.synthetic)).toEqual([false, true, false]);
+      expect(captures.map(capture => capture.receivedAt)).toEqual([200, 200, 250]);
+      frame();
+      expect(keys).toEqual([
+        ['down', Keyboard.Space],
+        ['up', Keyboard.Space],
+        ['down', Keyboard.Enter],
+      ]);
+      expect(controls.space.active).toBe(false);
+      expect(controls.confirm.active).toBe(true);
+      clock.open();
+      expect(controls.space.tick.pressCount).toBe(1);
+      expect(controls.space.tick.releaseCount).toBe(1);
+      expect(controls.confirm.tick.pressCount).toBe(1);
+      clock.close();
+    });
+
+    test('flushes deferred captures after a throwing focus listener and continues with later input', () => {
+      const { input, platform, key, onError } = setup();
+      const failure = new Error('focus listener failed');
+      const errors: Error[] = [];
+      const notifications: boolean[] = [];
+      const captures: InputCapture[] = [];
+
+      vi.spyOn(logger, 'error').mockImplementation(() => {});
+      onError.add(error => errors.push(error));
+      input.onCanvasFocusChange.add(focused => {
+        if (!focused) {
+          throw failure;
+        }
+      });
+      input.onCanvasFocusChange.add(focused => notifications.push(focused));
+      input.onCapture.add(capture => {
+        captures.push(capture);
+
+        if (capture.synthetic) {
+          platform.setSurfaceFocused(true);
+          platform.emitSurfaceEvent('focus', {});
+        }
+      });
+      key('keydown');
+      platform.setSurfaceFocused(false);
+
+      expect(() => platform.emitWindowEvent('blur', {})).not.toThrow();
+      expect(errors).toEqual([failure]);
+      expect(notifications).toEqual([false, true]);
+      key('keydown', { code: 'Enter' });
+      expect(captures.map(capture => capture.sequence)).toEqual([1, 2, 3]);
+    });
+
+    test('finishes focus publication before destruction from a synthetic capture observer', () => {
+      const { input, platform, key } = setup();
+      const notifications: boolean[] = [];
+      const first: number[] = [];
+      const later: number[] = [];
+
+      input.onCanvasFocusChange.add(focused => notifications.push(focused));
+      input.onCapture.add(capture => {
+        first.push(capture.sequence);
+
+        if (capture.synthetic) {
+          input.destroy();
+        }
+      });
+      input.onCapture.add(capture => later.push(capture.sequence));
+      key('keydown');
+      platform.setSurfaceFocused(false);
+
+      expect(() => platform.emitSurfaceEvent('blur', {})).not.toThrow();
+      expect(notifications).toEqual([false]);
+      expect(input.canvasFocused).toBe(false);
+      expect(first).toEqual([1, 2]);
+      expect(later).toEqual([1]);
+      expect(input.onCapture.count).toBe(0);
+      key('keydown', { code: 'Enter' });
+      expect(first).toEqual([1, 2]);
+    });
+  });
+
   test.each([
     ['relative', { timeStamp: 50 }, 50, 'platform'],
     ['epoch', { timeStamp: origin + 50 }, 50, 'platform'],

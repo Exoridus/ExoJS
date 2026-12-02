@@ -1756,15 +1756,24 @@ export class InputSystem {
       return;
     }
 
-    this.canvasFocusedValue = focused;
+    // Finish native focus publication before a capture observer can refocus.
+    // Releases still enter the journal before input raised by a focus listener.
+    this.captureDeferrals++;
 
-    if (!focused) {
-      this.releaseAllKeyboardChannels();
+    try {
+      this.canvasFocusedValue = focused;
+
+      if (!focused) {
+        this.releaseAllKeyboardChannels();
+      }
+
+      // Raised from inside a host event handler that still has its event to
+      // record once this returns - a throwing listener must not cost it that.
+      this.onCanvasFocusChange.dispatchIsolated(this.reportListenerError, focused);
+    } finally {
+      this.captureDeferrals--;
+      this._flushCaptures();
     }
-
-    // Raised from inside a host event handler that still has its event to
-    // record once this returns - a throwing listener must not cost it that.
-    this.onCanvasFocusChange.dispatchIsolated(this.reportListenerError, focused);
   }
 
   private handleCanvasFocus(): void {
