@@ -1,4 +1,4 @@
-import { getAudioContext } from '@codexo/exojs';
+import { getAudioContext, onAudioContextReady } from '@codexo/exojs';
 
 import type { PitchObservation } from '../src/dsp/PitchEstimator';
 import type { PcmCapture } from '../src/PcmCapture';
@@ -102,6 +102,29 @@ describe('PitchDetector bounded delivery and lifecycle', () => {
     }
 
     expect(worker.terminate).toHaveBeenCalledOnce();
+  });
+
+  it('does not open a capture when an earlier audio-ready listener destroys the waiting detector', async () => {
+    const context = getAudioContext();
+    const mutable = context as unknown as { state: AudioContextState };
+    const previous = mutable.state;
+    let detector: PitchDetector;
+    const cancel = (): void => detector.destroy();
+
+    try {
+      mutable.state = 'suspended';
+      onAudioContextReady.add(cancel);
+      detector = new PitchDetector();
+      const ready = detector.ready;
+      mutable.state = 'running';
+      onAudioContextReady.dispatch(context);
+      await expect(ready).rejects.toMatchObject({ name: 'AbortError' });
+      expect((detector as unknown as { _capture: PcmCapture | null })._capture).toBeNull();
+      expect(TestWorker.current).toBeNull();
+    } finally {
+      mutable.state = previous;
+      onAudioContextReady.remove(cancel);
+    }
   });
 
   it('rejects readiness on early teardown and reports terminal worker failure', async () => {

@@ -99,13 +99,15 @@ export class PitchDetector {
 
   private readonly _onContextReady = (context: AudioContext): void => {
     onAudioContextReady.remove(this._onContextReady);
-    void this._load(context);
+
+    // A listener earlier in this same ready dispatch can already have destroyed us.
+    if (!this._ended) {
+      void this._load(context);
+    }
   };
 
   private readonly _onState = (): void => {
-    if (this._context?.state !== 'running') {
-      this.reset();
-    }
+    this.reset();
   };
 
   private async _load(context: AudioContext): Promise<void> {
@@ -215,8 +217,15 @@ export class PitchDetector {
     this._context = null;
     this._capture?.destroy();
     this._capture = null;
-    this._worker?.destroy();
-    this._worker = null;
+
+    if (this._worker) {
+      this._worker.worker.onmessage = null;
+      this._worker.worker.onerror = null;
+      this._worker.worker.onmessageerror = null;
+      this._worker.destroy();
+      this._worker = null;
+    }
+
     this._source = null;
     this._buffer = null;
     this._latest = null;
