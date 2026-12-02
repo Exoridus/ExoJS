@@ -8,6 +8,7 @@ export { CharacterMovementComponent, type CharacterMovementOptions } from './Cha
 export type { ColliderOptions } from './Collider';
 export { Collider } from './Collider';
 export type { ContactModifier, ContactModifierContext } from './ContactModifier';
+export type { ContactSolvedEvent, SolvedContactPoint } from './ContactSolvedEvent';
 export type { CollisionEvent, ContactPoint, SensorEvent } from './events';
 export { DistanceJoint, type DistanceJointOptions } from './joints/DistanceJoint';
 export { Joint, type JointOptions } from './joints/Joint';

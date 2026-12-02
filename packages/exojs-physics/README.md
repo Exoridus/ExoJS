@@ -65,6 +65,12 @@ An inferred body keeps its selected world across inactivity. Removing the world 
 
 Component-managed bodies cannot participate in joints. Use manually managed bodies for jointed objects. `world.remove(body)` takes any body out of the simulation without destroying it; `world.add(body)` puts it back.
 
+## Observe contact response
+
+`world.onContactSolved` emits owned, frozen snapshots of solved discrete manifolds. Its points include incoming relative normal velocity before forces/warm starting, outgoing velocity after restitution, and the final normal/tangent warm-start accumulators. Velocities include angular motion at each contact point. Accumulators are the final substep values, not total impulse over the fixed step. Sensors, disabled/sleeping contacts and CCD-only impacts do not produce these observations.
+
+The [solved contact guide](https://exoridus.github.io/ExoJS/en/guide/physics/joints-and-dynamics/#observe-solved-contacts) defines units, chain and point identity, exact sampling phases and a scene-owned feedback example. Keep damage, material selection and artistic thresholds in game code.
+
 ## Collision-aware movement
 
 `KinematicMovementComponent` moves a kinematic body in a requested direction without passing through colliders: the motion stops at the first obstacle and slides along it. Issue a command every fixed step, from gameplay input or a navigation agent; a step without one leaves the body at rest.

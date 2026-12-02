@@ -1,7 +1,8 @@
 import type { AabbLike, PointLike, SceneNode, Seconds, SystemContext } from '@codexo/exojs';
-import { logger, Signal, Vector } from '@codexo/exojs';
+import { logger, Signal, Time, Vector } from '@codexo/exojs';
 
 import { aabbOverlap, createAabb } from './Aabb';
+import { assertBodyKeepsItsMass } from './assertBodyKeepsItsMass';
 import { NativePhysicsBackend } from './backend/NativePhysicsBackend';
 import type { PhysicsBackend } from './backend/PhysicsBackend';
 import { BindingRegistry } from './binding/BindingRegistry';
@@ -13,6 +14,7 @@ import type { SweepHit } from './collision/sweep';
 import { canSweep, sweepProxies } from './collision/sweep';
 import { bodyPairKey, type ContactRecord } from './ContactGraph';
 import type { ContactModifier } from './ContactModifier';
+import type { ContactSolvedEvent } from './ContactSolvedEvent';
 import { destroyWorldBodies } from './destroyWorldBodies';
 import { dispatchContactEvents } from './dispatchContactEvents';
 import type { CollisionEvent, SensorEvent } from './events';
@@ -57,49 +59,6 @@ const assertDestructionOwner = (body: PhysicsBody, owner: BodyOwner): void => {
   if (body._isForeignTo(owner)) {
     throw new Error('PhysicsWorld: cannot destroy a body or collider owned by another world.');
   }
-};
-
-/**
- * Reject removing the last collider a dynamic body's mass rests on while it still
- * holds others. Such a body keeps colliding but has `invMass === 0`, which the
- * solver cannot tell apart from a static body - the same state `PhysicsBody`
- * refuses to be constructed in.
- *
- * Removing the body's *only* collider is fine: a body with no geometry at all is
- * a body still being assembled, not a silently broken one.
- */
-const assertBodyKeepsItsMass = (collider: Collider, pendingRemovals: ReadonlySet<Collider>): void => {
-  const body = collider.body;
-
-  if (body.type !== 'dynamic' || collider.shape.massProperties === null || collider.density <= 0) {
-    return;
-  }
-
-  let remaining = 0;
-
-  for (const other of body.colliders) {
-    // A collider already queued for removal in this same dispatch is as good as
-    // gone: without this, two `destroyCollider` calls in one callback each pass
-    // the check against the pre-deferral set, and both deferred removals then
-    // apply, leaving the body massless.
-    if (other === collider || pendingRemovals.has(other)) {
-      continue;
-    }
-
-    if (other.shape.massProperties !== null && other.density > 0) {
-      return;
-    }
-
-    remaining++;
-  }
-
-  if (remaining === 0) {
-    return;
-  }
-
-  throw new Error(
-    'PhysicsWorld.destroyCollider: this is the only collider carrying mass for a dynamic body — removing it would leave the body colliding but massless. Destroy the body instead, or give it another solid collider first.',
-  );
 };
 
 /**
@@ -360,6 +319,16 @@ export class PhysicsWorld implements BodyOwner {
    * the next step's events, ahead of them. `destroy()` ends no pairs.
    */
   public readonly onCollisionEnd = new Signal<[CollisionEvent]>();
+  /**
+   * Observes solved discrete manifolds after collision/sensor events. Snapshots
+   * are captured only when subscribed at the end of the solve. Delivery uses
+   * current Signal membership: a listener added during collision dispatch can
+   * receive snapshots already captured for another observer. Removal commands
+   * use the same deferral as collision callbacks. Destroying the world stops
+   * remaining notifications. See {@link ContactSolvedEvent} for sampling phases,
+   * chain identity, exclusions and the per-substep impulse meaning.
+   */
+  public readonly onContactSolved = new Signal<[ContactSolvedEvent]>();
   /** Fires when a collider enters a sensor. */
   public readonly onSensorEnter = new Signal<[SensorEvent]>();
   /** Fires when a collider leaves a sensor, including by leaving the world; see {@link onCollisionEnd}. */
@@ -507,6 +476,7 @@ export class PhysicsWorld implements BodyOwner {
   private _nextBodyId = 1;
   private _nextColliderId = 1;
   private _dispatching = false;
+  private readonly _solvedContacts: ContactSolvedEvent[] = [];
   private _destroyed = false;
 
   public constructor(options: PhysicsWorldOptions = {}) {
@@ -839,9 +809,11 @@ export class PhysicsWorld implements BodyOwner {
    * The same sequence of deltas replays identically. `timeStepper.alpha`
    * (`[0, 1)`) is the leftover fraction of a step after this call, which an
    * interpolating world uses by default to place bound nodes.
+   * Calling `step` or `fixedUpdate` during event dispatch throws before changing
+   * the clock or simulation; callbacks may queue existing world commands.
    */
   public step(frameDeltaSeconds: number): void {
-    this._assertAlive();
+    this._assertCanAdvance();
 
     const steps = this.timeStepper.advance(frameDeltaSeconds);
 
@@ -883,9 +855,10 @@ export class PhysicsWorld implements BodyOwner {
    * number, throws before anything in the world changes - no body, controller,
    * contact or queued command is touched - because simulating `fixedDelta` per
    * host step would run the world faster or slower than its host.
+   * Like {@link step}, rejects nested advancement during event dispatch.
    */
   public fixedUpdate(step: Seconds): void {
-    this._assertAlive();
+    this._assertCanAdvance();
 
     const subStepCount = this.subStepCount;
     const h = this.timeStepper._hostStep(step) / subStepCount;
@@ -946,6 +919,8 @@ export class PhysicsWorld implements BodyOwner {
     hasJoints: boolean,
     hasBullets: boolean,
   ): void {
+    this._solvedContacts.length = 0;
+
     // Controllers cast against the geometry the previous step left behind and
     // only set velocities, so one index sync serves all of them and the step
     // below integrates exactly the motion they resolved.
@@ -1023,6 +998,10 @@ export class PhysicsWorld implements BodyOwner {
     // Separate restitution pass, then write the accumulated delta into each
     // body's transform and re-sync collider geometry.
     this._backend.applyRestitution();
+
+    if (this.onContactSolved.count > 0) {
+      this._backend.captureSolvedContacts(Time.seconds(this.timeStepper.fixedDelta), this._solvedContacts);
+    }
 
     for (const body of stepped) {
       body._finalizePosition();
@@ -1300,6 +1279,8 @@ export class PhysicsWorld implements BodyOwner {
     this._backend.destroy();
     this.onCollisionStart.destroy();
     this.onCollisionEnd.destroy();
+    this.onContactSolved.destroy();
+    this._solvedContacts.length = 0;
     this.onSensorEnter.destroy();
     this.onSensorExit.destroy();
 
@@ -1361,7 +1342,12 @@ export class PhysicsWorld implements BodyOwner {
 
     try {
       dispatchContactEvents(this._backend.contactGraph, this);
+
+      for (const event of this._solvedContacts) {
+        this.onContactSolved.dispatch(event);
+      }
     } finally {
+      this._solvedContacts.length = 0;
       this._dispatching = false;
     }
   }
@@ -1983,6 +1969,14 @@ export class PhysicsWorld implements BodyOwner {
       if (other.body.type === 'dynamic') {
         other.body.wake();
       }
+    }
+  }
+
+  private _assertCanAdvance(): void {
+    this._assertAlive();
+
+    if (this._dispatching) {
+      throw new Error('PhysicsWorld: cannot advance during event dispatch.');
     }
   }
 

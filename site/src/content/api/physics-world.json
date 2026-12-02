@@ -6,12 +6,12 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics",
   "tier": "stable",
-  "memberCount": 44,
+  "memberCount": 45,
   "counts": {
     "constructors": 1,
     "methods": 22,
     "properties": 17,
-    "events": 4
+    "events": 5
   },
   "sections": [
     {
@@ -2605,6 +2605,47 @@
           "params": [],
           "returnType": null,
           "description": "Fires when two solid colliders begin touching. Argument is an immutable snapshot."
+        },
+        {
+          "name": "onContactSolved",
+          "signature": "onContactSolved: Signal<[ContactSolvedEvent]>",
+          "signatureTokens": [
+            {
+              "text": "onContactSolved",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Signal",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ContactSolvedEvent",
+              "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Observes solved discrete manifolds after collision/sensor events. Snapshots are captured only when subscribed at the end of the solve; a listener added during collision dispatch first observes the next step. Removal commands use the same deferral as collision callbacks. Destroying the world stops remaining notifications. See ContactSolvedEvent for sampling phases, chain identity, exclusions and the per-substep impulse meaning."
         },
         {
           "name": "onSensorEnter",
