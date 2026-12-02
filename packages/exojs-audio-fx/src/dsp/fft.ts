@@ -58,6 +58,8 @@ export const transformComplex = (real: Float32Array, imag: Float32Array, sineTab
   bitReverse(real, imag);
 
   const n = real.length;
+  // A two-sample sine table has no quarter-cycle entry for the cosine.
+  const twiddles = n >= 4 ? sineTable : undefined;
 
   for (let len = 2; len <= n; len <<= 1) {
     const halfLen = len >> 1;
@@ -68,8 +70,8 @@ export const transformComplex = (real: Float32Array, imag: Float32Array, sineTab
     for (let k = 0; k < halfLen; k++) {
       const angle = angleStep * k;
       const index = k * (n / len);
-      const cos = sineTable ? sineTable[index + (n >> 2)]! : Math.cos(angle);
-      const sin = sineTable ? -sineTable[index]! : Math.sin(angle);
+      const cos = twiddles ? twiddles[index + (n >> 2)]! : Math.cos(angle);
+      const sin = twiddles ? -twiddles[index]! : Math.sin(angle);
 
       for (let i = k; i < n; i += len) {
         const j = i + halfLen;
