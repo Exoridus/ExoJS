@@ -148,6 +148,29 @@ describe('affected-test execution adapter with real Vitest', () => {
     expect(existsSync(join(root, '.workspace/affected-tests/results'))).toBe(false);
   });
 
+  it('executes selected files through a checkout alias', () => {
+    const aliasDirectory = mkdtempSync(join(tmpdir(), 'exojs-affected-alias-'));
+
+    try {
+      const alias = join(aliasDirectory, 'checkout');
+      symlinkSync(root, alias, process.platform === 'win32' ? 'junction' : 'dir');
+      write(
+        'vitest.config.mjs',
+        "export default { cacheDir: '.cache/vite', resolve: { preserveSymlinks: true }, test: { name: 'fixture', include: ['test/*.test.ts'], maxWorkers: 1 } };\n",
+      );
+      commit();
+
+      const result = run(plan(), [`--root=${alias}`]);
+      expect({ status: result.status, stderr: result.stderr }).toEqual({ status: 0, stderr: '' });
+      expect(readReport()).toMatchObject({ success: true, numTotalTests: 1, numPassedTests: 1 });
+      expect(executions()).toMatchObject([
+        { inventoryValidated: true, selectedInventoryComplete: true, selected: [selectedFile], omitted: [unrelatedFile] },
+      ]);
+    } finally {
+      rmSync(aliasDirectory, { recursive: true, force: true });
+    }
+  });
+
   it('preserves a selected assertion failure and excludes the unrelated failing file', () => {
     write('src/value.ts', 'export const value = 3;\n');
     commit();

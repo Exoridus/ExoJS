@@ -221,7 +221,8 @@ const main = async (args: string[]): Promise<number> => {
 
   const executionReporter: Reporter = {
     onTestRunEnd(modules, errors, reason): void {
-      const observed = modules.map(module => observeFile(root, module));
+      const specificationRoot = context?.config.root ?? root;
+      const observed = modules.map(module => observeFile(specificationRoot, module));
       const results = new Map(observed.map(file => [fileKey(file), file]));
       const selectedKeys = new Set(selected.map(fileKey));
       const files: ExecutedFile[] = selected.map(
@@ -342,9 +343,11 @@ const main = async (args: string[]): Promise<number> => {
 
     const projects = new Set(context.projects.map(project => project.name));
     const keys = new Set(selection.tests.filter(file => projects.has(file.project)).map(fileKey));
-    const exact = specifications.filter(spec => keys.has(fileKey(specificationFile(root, spec))));
+    // Match the logical paths from discovery, including symlinked test files.
+    const specificationRoot = context.config.root;
+    const exact = specifications.filter(spec => keys.has(fileKey(specificationFile(specificationRoot, spec))));
 
-    selected = exact.map(spec => specificationFile(root, spec));
+    selected = exact.map(spec => specificationFile(specificationRoot, spec));
 
     if (selected.length !== keys.size) {
       throw new Error('The selected project/file identities do not match the discovered specifications');
