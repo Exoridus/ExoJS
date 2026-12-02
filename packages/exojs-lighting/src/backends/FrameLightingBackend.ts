@@ -36,7 +36,14 @@ import { buildShadowRow, buildSunShadowRow, shadowRowStride, shadowRowTexels } f
 import { pickDebugTexture, releaseDestroyedBatches } from './backendHelpers';
 import { fieldGrid } from './fieldGrid';
 import type { LightingBackend } from './LightingBackend';
-import { acquireNormalBatch, releaseUnusedNormalBatches } from './normalBatches';
+import {
+  acquireNormalBatch,
+  acquireNormalBatchGroup,
+  destroyNormalBatchGroup,
+  type NormalBatches,
+  type NormalBatchGroup,
+  releaseUnusedNormalBatches,
+} from './normalBatches';
 import lightCompositeFragment from './shaders/light-composite.frag';
 import lightCompositeVertex from './shaders/light-composite.vert';
 import lightCompositeWgsl from './shaders/light-composite.wgsl';
@@ -269,9 +276,10 @@ export abstract class FrameLightingBackend implements LightingBackend {
    */
   private readonly _maskDrawables: OccluderDrawable[] = [];
   private readonly _normalTarget: RenderTexture;
-  /** One batch per albedo/normal-map pair: a batch binds two textures and draws every surface sharing them. */
-  private readonly _normalBatches = new Map<Texture | RenderTexture, Map<Texture, RenderBatch>>();
-  private readonly _inactiveNormalBatches = new Set<RenderBatch>();
+  /** One material per texture pair, with a batch for each contiguous draw run. */
+  private readonly _normalBatches: NormalBatches = new Map();
+  private readonly _normalDrawOrder: RenderBatch[] = [];
+  private readonly _inactiveNormalBatches = new Set<NormalBatchGroup>();
   private readonly _normalPass: CallbackRenderPass;
   private readonly _lightPass: CallbackRenderPass;
   private readonly _compositePass: CallbackRenderPass;
@@ -1146,13 +1154,13 @@ ${sunQuadWgsl}`,
     this._sunMaterial.destroy();
 
     for (const byNormal of this._normalBatches.values()) {
-      for (const batch of byNormal.values()) {
-        batch.material?.destroy();
-        batch.destroy();
+      for (const group of byNormal.values()) {
+        destroyNormalBatchGroup(group);
       }
     }
 
     this._normalBatches.clear();
+    this._normalDrawOrder.length = 0;
     this._inactiveNormalBatches.clear();
     this._shadowRows.clear();
     this._sunShadowRows.clear();
@@ -1202,12 +1210,8 @@ ${sunQuadWgsl}`,
    * the light field that will read them.
    */
   private _drawNormals(pass: PassContext): void {
-    for (const byNormal of this._normalBatches.values()) {
-      for (const batch of byNormal.values()) {
-        if (batch.count > 0) {
-          pass.drawBatch(batch, { view: this._app.rendering.view });
-        }
-      }
+    for (const batch of this._normalDrawOrder) {
+      pass.drawBatch(batch, { view: this._app.rendering.view });
     }
   }
 
@@ -1215,18 +1219,21 @@ ${sunQuadWgsl}`,
    * One instance per registered surface, mapping the unit quad onto the
    * drawable's own box in world space.
    *
-   * Surfaces sharing an albedo and a normal map share a batch, so a scene whose
-   * art comes from one atlas draws its whole normal field in one call. Within a
-   * batch the order is registration order rather than scene order - overlapping
-   * surfaces resolve topmost-wins against that, which is the one thing a
-   * screen-space normal buffer cannot take from the scene graph.
+   * Batch contiguous surfaces with the same textures. Moving a later surface
+   * into an earlier batch would let an intervening surface cover it.
    */
   private _writeSurfaces(surfaces: readonly NormalSurface[]): void {
     this._inactiveNormalBatches.clear();
 
+    for (const batch of this._normalDrawOrder) {
+      batch.clear();
+    }
+
+    this._normalDrawOrder.length = 0;
+
     for (const byNormal of this._normalBatches.values()) {
-      for (const batch of byNormal.values()) {
-        batch.clear();
+      for (const group of byNormal.values()) {
+        group.used = 0;
       }
     }
 
@@ -1288,11 +1295,15 @@ ${sunQuadWgsl}`,
       scratchSurface.a_basis[3] = world.d * greenSign;
 
       assertNumericNormalTexture(normals.texture);
-      acquireNormalBatch(this._normalBatches, this._normalGeometry, albedo, normals.texture).add(
-        this._transform,
-        Color.white,
-        scratchSurface,
-      );
+      const group = acquireNormalBatchGroup(this._normalBatches, albedo, normals.texture);
+      let batch = this._normalDrawOrder.at(-1);
+
+      if (batch?.material !== group.material) {
+        batch = acquireNormalBatch(group, this._normalGeometry);
+        this._normalDrawOrder.push(batch);
+      }
+
+      batch.add(this._transform, Color.white, scratchSurface);
       written++;
     }
 

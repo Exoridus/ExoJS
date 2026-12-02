@@ -307,7 +307,7 @@ float shadowTerm(vec2 rayLocal, float shadowRow, float threshold, float footprin
  * unregistered drawable lit exactly as it was before the prepass existed - the
  * flat normal's own `N dot L` would darken it by the grazing factor instead.
  */
-float surfaceTerm() {
+float surfaceTerm(vec2 toSegment) {
     vec2 uv = gl_FragCoord.xy / vec2(textureSize(u_normal, 0));
     vec4 encoded = texture(u_normal, uv);
 
@@ -318,12 +318,14 @@ float surfaceTerm() {
     // Stored premultiplied by coverage, so the encoding comes back by dividing
     // it out again.
     vec3 normal = normalize((encoded.rgb / encoded.a) * 2.0 - 1.0);
-    // `v_local` is in the light's own frame; the prepass wrote world-space
-    // normals, so the offset has to be turned back by the light's axis.
+    // The nearest point on a line determines both falloff and incidence.
+    // Rotate the offset back to the world space of the prepass normals.
     vec2 axis = v_surface.zw;
-    vec2 world = vec2(axis.x * v_local.x - axis.y * v_local.y, axis.y * v_local.x + axis.x * v_local.y);
+    vec2 world = vec2(axis.x * toSegment.x - axis.y * toSegment.y, axis.y * toSegment.x + axis.x * toSegment.y);
 
-    return max(dot(normal, normalize(vec3(-world * v_surface.x, v_surface.y))), 0.0);
+    vec3 offset = vec3(-world * v_surface.x, v_surface.y);
+    // At a coincident emitter and receiver there is no direction of incidence.
+    return max(dot(normal, offset) * inversesqrt(max(dot(offset, offset), 1e-12)), 0.0);
 }
 
 void main() {
@@ -389,5 +391,5 @@ void main() {
         shadow = shadowTerm(v_local, v_shadowRow, radial - clearance, pixelSpan / max(length(v_local), 1e-6));
     }
 
-    fragColor = vec4(v_tint.rgb * cookie * (falloff * falloff * coneTerm * v_intensity * shadow * surfaceTerm()), 1.0);
+    fragColor = vec4(v_tint.rgb * cookie * (falloff * falloff * coneTerm * v_intensity * shadow * surfaceTerm(toSegment)), 1.0);
 }

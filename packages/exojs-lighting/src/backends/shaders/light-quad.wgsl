@@ -267,7 +267,7 @@ fn shadowTerm(local: vec2<f32>, threshold: f32, shadowRow: f32, softness: f32, f
  * unregistered drawable lit exactly as it was before the prepass existed - the
  * flat normal's own `N dot L` would darken it by the grazing factor instead.
  */
-fn surfaceTerm(fragment: vec2<f32>, local: vec2<f32>, surface: vec4<f32>) -> f32 {
+fn surfaceTerm(fragment: vec2<f32>, toSegment: vec2<f32>, surface: vec4<f32>) -> f32 {
     let uv = fragment / vec2<f32>(textureDimensions(u_normal, 0));
     let encoded = textureSample(u_normal, u_normalSampler, uv);
 
@@ -278,12 +278,12 @@ fn surfaceTerm(fragment: vec2<f32>, local: vec2<f32>, surface: vec4<f32>) -> f32
     // Stored premultiplied by coverage, so the encoding comes back by dividing
     // it out again.
     let normal = normalize((encoded.rgb / encoded.a) * 2.0 - 1.0);
-    // `local` is in the light's own frame; the prepass wrote world-space
-    // normals, so the offset has to be turned back by the light's axis.
+    // Rotate the nearest-emitter offset to the world space of the prepass normals.
     let axis = surface.zw;
-    let world = vec2<f32>(axis.x * local.x - axis.y * local.y, axis.y * local.x + axis.x * local.y);
+    let world = vec2<f32>(axis.x * toSegment.x - axis.y * toSegment.y, axis.y * toSegment.x + axis.x * toSegment.y);
 
-    return max(dot(normal, normalize(vec3<f32>(-world * surface.x, surface.y))), 0.0);
+    let offset = vec3<f32>(-world * surface.x, surface.y);
+    return max(dot(normal, offset) * inverseSqrt(max(dot(offset, offset), 1e-12)), 0.0);
 }
 
 @vertex
@@ -364,7 +364,7 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {
         shadow = shadowTerm(input.local, radial - clearance, input.shadowRow, input.softness, pixelSpan / max(length(input.local), 1e-6));
     }
 
-    let surface = surfaceTerm(input.position.xy, input.local, input.surface);
+    let surface = surfaceTerm(input.position.xy, toSegment, input.surface);
     // The quad spans -1..1 in the light's own frame, which is the cookie's 0..1
     // exactly - so the pattern turns and scales with the light for free, and a
     // premultiplied texel that is transparent contributes nothing.
