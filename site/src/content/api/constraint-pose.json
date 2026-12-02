@@ -6,10 +6,10 @@
   "subsystem": "skeleton",
   "importPath": "@codexo/exojs/skeleton",
   "tier": "stable",
-  "memberCount": 6,
+  "memberCount": 7,
   "counts": {
     "constructors": 0,
-    "methods": 4,
+    "methods": 5,
     "properties": 2,
     "events": 0
   },
@@ -29,11 +29,79 @@
       "title": "Methods",
       "members": [
         {
-          "name": "inheritsTranslationOnly",
-          "signature": "inheritsTranslationOnly(bone: number): boolean",
+          "name": "inheritedBasis",
+          "signature": "inheritedBasis(bone: number, out: Float64Array): void",
           "signatureTokens": [
             {
-              "text": "inheritsTranslationOnly",
+              "text": "inheritedBasis",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "bone",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "out",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float64Array",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "bone",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "out",
+              "type": "Float64Array",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Write the basis [a, b, c, d] through which bone receives its parent's transform to out[0..3]: a direction in the bone's parent frame maps to a skeleton-space direction through it. Identity for a root bone."
+        },
+        {
+          "name": "inheritOf",
+          "signature": "inheritOf(bone: number): BoneInherit",
+          "signatureTokens": [
+            {
+              "text": "inheritOf",
               "kind": "name"
             },
             {
@@ -61,8 +129,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "boolean",
-              "kind": "keyword"
+              "text": "BoneInherit",
+              "kind": "type"
             }
           ],
           "params": [
@@ -72,8 +140,8 @@
               "optional": false
             }
           ],
-          "returnType": "boolean",
-          "description": "Whether the bone ignores its parent's rotation and scale."
+          "returnType": "BoneInherit",
+          "description": ""
         },
         {
           "name": "parentOf",
@@ -265,7 +333,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Skeleton-space transforms, six numbers per bone."
+          "description": "Skeleton-space transforms, six numbers per bone. Read only: change a bone through local and updateBone or updateFrom; a direct write is not tracked and can outlive the constraint."
         }
       ],
       "paragraphs": [],

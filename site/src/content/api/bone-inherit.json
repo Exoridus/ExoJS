@@ -1,6 +1,6 @@
 {
   "title": "BoneInherit",
-  "description": "How much of its parent's transform a bone inherits. `'all'` (default) composes the full parent transform; `'translation'` follows the parent's position only and keeps its own rotation and scale relative to the skeleton - for a stabilized head, a turret, or a part that must stay upright.",
+  "description": "How much of its parent's transform a bone inherits. The bone's origin always follows the full parent transform; the modes differ in what its rotation and scale receive. `'all'` (default) composes the full parent transform. `'translation'` keeps the bone's own rotation and scale relative to the skeleton, for a stabilized head, a turret, or a part that must stay upright. `'noRotationOrReflection'` receives the parent's stretch along the parent's +x axis and perpendicular to it, applied in the parent's current orientation, but not its rotation, shear or reflection: a foot tip that stays level while the leg scales. `'noScale'` turns with the direction the parent maps the bone's local +x axis to and mirrors with a reflecting parent, but receives no parent scale or shear; a parent that maps that axis to zero collapses the bone. `'noScaleOrReflection'` is `'noScale'` without the mirroring.",
   "symbol": "BoneInherit",
   "kind": "type",
   "subsystem": "skeleton",
@@ -19,7 +19,10 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "How much of its parent's transform a bone inherits. `'all'` (default) composes the full parent transform; `'translation'` follows the parent's position only and keeps its own rotation and scale relative to the skeleton - for a stabilized head, a turret, or a part that must stay upright."
+        "How much of its parent's transform a bone inherits. The bone's origin always follows the full parent transform; the modes differ in what its rotation and scale receive.",
+        "`'all'` (default) composes the full parent transform. `'translation'` keeps the bone's own rotation and scale relative to the skeleton, for a stabilized head, a turret, or a part that must stay upright.",
+        "`'noRotationOrReflection'` receives the parent's stretch along the parent's +x axis and perpendicular to it, applied in the parent's current orientation, but not its rotation, shear or reflection: a foot tip that stays level while the leg scales.",
+        "`'noScale'` turns with the direction the parent maps the bone's local +x axis to and mirrors with a reflecting parent, but receives no parent scale or shear; a parent that maps that axis to zero collapses the bone. `'noScaleOrReflection'` is `'noScale'` without the mirroring."
       ],
       "importLine": "import { BoneInherit } from '@codexo/exojs/skeleton'",
       "sourceLink": null
@@ -30,10 +33,34 @@
       "members": [
         {
           "name": "BoneInherit",
-          "signature": "\"all\" | \"translation\"",
+          "signature": "\"all\" | \"noRotationOrReflection\" | \"noScale\" | \"noScaleOrReflection\" | \"translation\"",
           "signatureTokens": [
             {
               "text": "\"all\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"noRotationOrReflection\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"noScale\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"noScaleOrReflection\"",
               "kind": "keyword"
             },
             {

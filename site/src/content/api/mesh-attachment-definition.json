@@ -6,11 +6,11 @@
   "subsystem": "skeleton",
   "importPath": "@codexo/exojs/skeleton",
   "tier": "stable",
-  "memberCount": 6,
+  "memberCount": 7,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 6,
+    "properties": 7,
     "events": 0
   },
   "sections": [
@@ -52,6 +52,75 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "shapes",
+          "signature": "shapes?: Readonly<Record<string, readonly number[]>>",
+          "signatureTokens": [
+            {
+              "text": "shapes",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Record",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Named vertex offsets (blend shapes), flat x, y pairs, one per vertex, in the same space as vertices. The slot channel '<slot>/shape:<name>' weights a shape (rest 0, unclamped); the mesh shows its setup geometry plus every weighted offset, recomputed each pose, so offsets never accumulate. Names are per slot: a weight applies to whichever attachment the slot shows, if it has a shape of that name."
         },
         {
           "name": "triangles",

@@ -1,6 +1,6 @@
 {
   "title": "SkeletonDefinition",
-  "description": "The engine-native, JSON-serializable rig format: bones, slots, skins, constraints and animations. Author it in code, load it with the skeleton asset type, or produce it with an importer. Animation tracks address the skeleton's channels: `'<bone>/x'`, `'/y'`, `'/rotation'`, `'/scaleX'`, `'/scaleY'`; `'<slot>/attachment'`, `'/red'`, `'/green'`, `'/blue'` (0..255), `'/alpha'` (0..1), `'/order'` (draw order, stepped); `'<constraint>/mix'`.",
+  "description": "The engine-native, JSON-serializable rig format: bones, slots, skins, constraints and animations. Author it in code, load it with the skeleton asset type, or produce it with an importer. Animation tracks address the skeleton's channels: `'<bone>/x'`, `'/y'`, `'/rotation'`, `'/scaleX'`, `'/scaleY'`; `'<slot>/attachment'`, `'/red'`, `'/green'`, `'/blue'` (0..255), `'/alpha'` (0..1), `'/order'` (draw order, stepped), `'<slot>/shape:<name>'` (mesh shape weight, see MeshAttachmentDefinition.shapes); `'<constraint>/mix'`.",
   "symbol": "SkeletonDefinition",
   "kind": "interface",
   "subsystem": "skeleton",
@@ -20,7 +20,7 @@
       "members": [],
       "paragraphs": [
         "The engine-native, JSON-serializable rig format: bones, slots, skins, constraints and animations. Author it in code, load it with the skeleton asset type, or produce it with an importer.",
-        "Animation tracks address the skeleton's channels: `'<bone>/x'`, `'/y'`, `'/rotation'`, `'/scaleX'`, `'/scaleY'`; `'<slot>/attachment'`, `'/red'`, `'/green'`, `'/blue'` (0..255), `'/alpha'` (0..1), `'/order'` (draw order, stepped); `'<constraint>/mix'`."
+        "Animation tracks address the skeleton's channels: `'<bone>/x'`, `'/y'`, `'/rotation'`, `'/scaleX'`, `'/scaleY'`; `'<slot>/attachment'`, `'/red'`, `'/green'`, `'/blue'` (0..255), `'/alpha'` (0..1), `'/order'` (draw order, stepped), `'<slot>/shape:<name>'` (mesh shape weight, see MeshAttachmentDefinition.shapes); `'<constraint>/mix'`."
       ],
       "importLine": "import { SkeletonDefinition } from '@codexo/exojs/skeleton'",
       "sourceLink": null

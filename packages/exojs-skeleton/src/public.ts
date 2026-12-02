@@ -1,5 +1,5 @@
 export type { Attachment, RegionAttachmentOptions, SkeletonRegion } from './attachments';
-export { BoxAttachment, MeshAttachment, RegionAttachment } from './attachments';
+export { BoxAttachment, ClipAttachment, MeshAttachment, RegionAttachment } from './attachments';
 export { Bone } from './Bone';
 export type { BoneSocketOptions } from './BoneSocket';
 export { BoneSocket } from './BoneSocket';
@@ -15,12 +15,14 @@ export type {
   BoneInherit,
   BoxAttachmentDefinition,
   ChainConstraintDefinition,
+  ClipAttachmentDefinition,
   ConstraintDefinition,
   IkConstraintDefinition,
   MeshAttachmentDefinition,
   RegionAttachmentDefinition,
   SkeletonDefinition,
   SkinDefinition,
+  SlotBlend,
   SlotDefinition,
 } from './SkeletonDefinition';
 export { skeletonFormatVersion } from './SkeletonDefinition';

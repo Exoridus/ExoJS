@@ -1,4 +1,4 @@
-import type { Rectangle, Texture } from '@codexo/exojs';
+import { type Rectangle, type Texture, triangulate } from '@codexo/exojs';
 
 /** A texture and the frame of it an attachment shows. */
 export interface SkeletonRegion {
@@ -95,6 +95,8 @@ export class MeshAttachment {
     public readonly influenceWeights: Float64Array | null,
     /** The vertex in each influence bone's setup space, `x, y` per influence. */
     public readonly influenceOffsets: Float64Array | null,
+    /** Shape offsets by name: bone-space `x, y` per vertex of a rigid mesh, per influence of a weighted one. */
+    public readonly shapes: ReadonlyMap<string, Float64Array> = new Map(),
   ) {}
 
   public get weighted(): boolean {
@@ -117,4 +119,51 @@ export class BoxAttachment {
   }
 }
 
-export type Attachment = RegionAttachment | MeshAttachment | BoxAttachment;
+/** Signed area of the polygon given as flat `x, y` pairs. */
+export const polygonArea = (vertices: ArrayLike<number>): number => {
+  let area = 0;
+
+  for (let i = 0, j = vertices.length - 2; i < vertices.length; j = i, i += 2) {
+    area += vertices[j]! * vertices[i + 1]! - vertices[i]! * vertices[j + 1]!;
+  }
+
+  return area / 2;
+};
+
+/**
+ * A clipping polygon in its slot bone's space: while shown, it clips the slots
+ * drawn after it through slot `end` to its shape. See {@link ClipAttachmentDefinition}.
+ */
+export class ClipAttachment {
+  public readonly type = 'clip';
+  /** Vertex indices, three per triangle, of the polygon's triangulation. */
+  public readonly triangles: Uint32Array;
+
+  /**
+   * @param end Index of the last clipped slot, or -1 for every slot drawn after this one.
+   * @throws When the polygon has fewer than three points or no area, or `end` is not a slot index or -1.
+   */
+  public constructor(
+    public readonly name: string,
+    /** Bone-space `x, y` pairs. */
+    public readonly vertices: Float64Array,
+    public readonly end = -1,
+  ) {
+    if (vertices.length < 6 || vertices.length % 2 !== 0) {
+      throw new Error(`ClipAttachment "${name}" needs at least three x, y pairs.`);
+    }
+
+    if (!Number.isInteger(end) || end < -1) {
+      throw new Error(`ClipAttachment "${name}" needs a slot index or -1 as its end (got ${end}).`);
+    }
+
+    // A collinear outline would silently clip everything away.
+    if (Math.abs(polygonArea(vertices)) < 1e-9) {
+      throw new Error(`ClipAttachment "${name}" has a polygon without area.`);
+    }
+
+    this.triangles = triangulate(vertices);
+  }
+}
+
+export type Attachment = RegionAttachment | MeshAttachment | BoxAttachment | ClipAttachment;
