@@ -111,7 +111,7 @@ describe('lighting WebGL2 browser', () => {
     root.addChild(upright);
     root.addChild(mirrored);
 
-    lighting.add(new PointLight({ radius: 64, intensity: 1, height: 20 })).setPosition(32, 32);
+    const light = lighting.add(new PointLight({ radius: 64, intensity: 1, height: 20 })).setPosition(32, 32);
     lighting.update();
 
     try {
@@ -131,6 +131,24 @@ describe('lighting WebGL2 browser', () => {
       expect(far[0]).toBeLessThan(100);
       expect(near[0] - far[0]).toBeGreaterThan(60);
       expect(Math.abs(mirroredNear[0] - near[0])).toBeLessThanOrEqual(2);
+
+      material.receiverElevation = 21;
+      backend.clear(Color.black);
+      root.render(backend);
+      backend.flush();
+
+      // The receiver is above the light, with the same XY separation as before.
+      expect(readWebGl2Pixel(backend, 26, 32)[0]).toBeLessThanOrEqual(1);
+
+      material.receiverElevation = 0;
+      light.height = 1e-7;
+      light.setPosition(26.5, 32.5);
+      lighting.update();
+      backend.clear(Color.black);
+      root.render(backend);
+      backend.flush();
+
+      expect(readWebGl2Pixel(backend, 26, 32)[0]).toBeGreaterThan(240);
     } finally {
       root.destroy();
       material.destroy();

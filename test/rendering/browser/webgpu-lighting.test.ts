@@ -142,6 +142,17 @@ describe('lighting WebGPU browser', () => {
       expect(far[0]).toBeLessThan(100);
       expect(near[0] - far[0]).toBeGreaterThan(60);
       expect(Math.abs(mirroredNear[0] - near[0])).toBeLessThanOrEqual(2);
+
+      material.receiverElevation = 21;
+      device.pushErrorScope('validation');
+      backend.clear(Color.black);
+      root.render(backend);
+      backend.flush();
+
+      expect(await device.popErrorScope()).toBeNull();
+      await device.queue.onSubmittedWorkDone();
+
+      expect(readWebGpuPixels(backend, canvasSize)(26, 32)[0]).toBeLessThanOrEqual(1);
     } finally {
       cleanup();
     }

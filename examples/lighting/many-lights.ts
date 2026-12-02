@@ -129,7 +129,7 @@ class ManyLightsScene extends Scene {
   private draggingFirst = false;
   private manualFirst = true;
   private elapsed = 0;
-  private panel!: DemoPanel<{ lights: SliderSpec }>;
+  private panel!: DemoPanel<{ lights: SliderSpec; elevation: SliderSpec }>;
   private readonly onPointerDown = (_pointer: unknown, x: number, y: number): void => {
     const marker = this.orbits[0]?.marker;
     this.draggingFirst = !!marker && Math.hypot(x - marker.x, y - marker.y) < 36;
@@ -158,7 +158,7 @@ class ManyLightsScene extends Scene {
     this.lighting = new ForwardLighting({ maxLights: MAX_LIGHTS, ambient: new Color(16, 16, 24) });
     this.systems.add(this.lighting);
 
-    const material = new LitMaterial({ lighting: this.lighting, normals: new NormalMap(normalTexture) });
+    const material = this.track(new LitMaterial({ lighting: this.lighting, normals: new NormalMap(normalTexture) }));
 
     for (let y = 0; y < Math.ceil(height / TILE_SIZE); y++) {
       for (let x = 0; x < Math.ceil(width / TILE_SIZE); x++) {
@@ -193,9 +193,16 @@ class ManyLightsScene extends Scene {
       corner: 'top-right',
       controls: {
         lights: slider('Active lights', { min: 1, max: MAX_LIGHTS, value: this.visibleLights, step: 1, format: value => `${value}` }),
+        elevation: slider('Receiver elevation', { min: -46, max: 92, value: 0, step: 1 }),
       },
       actions: { 'Resume first orbit': () => (this.manualFirst = false) },
-      onChange: (_key, value) => this.setVisibleLights(value),
+      onChange: (key, value) => {
+        if (key === 'lights') {
+          this.setVisibleLights(value);
+        } else {
+          material.receiverElevation = value;
+        }
+      },
     });
 
     this.app.input.onPointerDown.add(this.onPointerDown);

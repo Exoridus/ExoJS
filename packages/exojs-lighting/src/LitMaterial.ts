@@ -10,9 +10,18 @@ import wgslSource from './shaders/lit-sprite.wgsl';
 // carries this as a type argument, and the declaration emit keeps no trace of a
 // module-local const - a `typeof` over one leaves the emitted `.d.ts` naming
 // something it does not declare.
-type LitUniforms = Readonly<{ emissive: UniformType.Float; normalY: UniformType.Float }>;
+type LitUniforms = Readonly<{ emissive: UniformType.Float; normalY: UniformType.Float; receiverElevation: UniformType.Float }>;
 
-const litUniforms: LitUniforms = { emissive: UniformType.Float, normalY: UniformType.Float };
+const litUniforms: LitUniforms = { emissive: UniformType.Float, normalY: UniformType.Float, receiverElevation: UniformType.Float };
+
+const checkedElevation = (elevation: number): number => {
+  // Keep one-world-unit increments representable in the shader's float32.
+  if (!Number.isFinite(elevation) || Math.abs(elevation) > 2 ** 24) {
+    throw new RangeError(`LitMaterial receiverElevation must be finite and in [-16777216, 16777216], got ${elevation}.`);
+  }
+
+  return elevation;
+};
 
 /**
  * The one shader pair behind every {@link LitMaterial}. Renderers key their
@@ -37,6 +46,13 @@ export interface LitMaterialOptions {
    * lit rather than black, and normals are an upgrade instead of an entry fee.
    */
   readonly normals?: NormalSource;
+  /**
+   * World elevation shared by sprites using this material, in the same units
+   * and frame as the lights' `height`. Defaults to zero. This changes the
+   * direction of incidence while keeping radius falloff in the XY plane.
+   * Finite values from `-16777216` to `16777216` are accepted.
+   */
+  readonly receiverElevation?: number;
   /**
    * How much light the surface emits of its own, as a multiplier on its albedo.
    * `0` emits nothing, `1` makes the surface as bright as full white light
@@ -89,6 +105,7 @@ export class LitMaterial extends SpriteMaterial<LitUniforms> {
 
   public constructor(options: LitMaterialOptions) {
     const backend = options.lighting.backend;
+    const elevation = checkedElevation(options.receiverElevation ?? 0);
 
     // Both renderers expose a `lightTexture`, and they are nothing alike: this
     // shader reads the forward renderer's packed rgba32f light data, while the
@@ -120,6 +137,7 @@ export class LitMaterial extends SpriteMaterial<LitUniforms> {
     assertNumericNormalTexture(this._normals.texture);
     this.emissive = options.emissive ?? 0;
     this.uniforms.normalY.set(normalGreenSign(this._normals));
+    this.uniforms.receiverElevation.set(elevation);
   }
 
   /**
@@ -141,6 +159,15 @@ export class LitMaterial extends SpriteMaterial<LitUniforms> {
 
   public set emissive(emissive: number) {
     this.uniforms.emissive.set(emissive);
+  }
+
+  /** Elevation shared by sprites using this material. See {@link LitMaterialOptions.receiverElevation}. */
+  public get receiverElevation(): number {
+    return this.uniforms.receiverElevation.value;
+  }
+
+  public set receiverElevation(elevation: number) {
+    this.uniforms.receiverElevation.set(checkedElevation(elevation));
   }
 
   /**
