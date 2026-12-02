@@ -1,0 +1,155 @@
+{
+  "title": "FrameTime",
+  "description": "Readonly timing view of the latest begun Application frame. The application updates the same view in place; copy its fields to keep history. Hidden or inactive updates that skip the frame leave it unchanged.",
+  "symbol": "FrameTime",
+  "kind": "interface",
+  "subsystem": "core",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 5,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 5,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Readonly timing view of the latest begun Application frame. The application updates the same view in place; copy its fields to keep history. Hidden or inactive updates that skip the frame leave it unchanged."
+      ],
+      "importLine": "import { FrameTime } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "delta",
+          "signature": "delta: Seconds",
+          "signatureTokens": [
+            {
+              "text": "delta",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Capped delta delivered to frame-update recipients, in seconds."
+        },
+        {
+          "name": "fixedDelta",
+          "signature": "fixedDelta: Seconds",
+          "signatureTokens": [
+            {
+              "text": "fixedDelta",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Configured fixed-step duration, in seconds, available before the first frame."
+        },
+        {
+          "name": "fixedSteps",
+          "signature": "fixedSteps: number",
+          "signatureTokens": [
+            {
+              "text": "fixedSteps",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Fully completed fixed dispatches in this frame. Zero in preFrame; during a fixed callback it excludes that in-progress step. After the fixed loop it is the executed total. A throwing step is not counted."
+        },
+        {
+          "name": "frameIndex",
+          "signature": "frameIndex: number",
+          "signatureTokens": [
+            {
+              "text": "frameIndex",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Begun frame count, starting at one. Zero before the first active frame."
+        },
+        {
+          "name": "rawDelta",
+          "signature": "rawDelta: Seconds",
+          "signatureTokens": [
+            {
+              "text": "rawDelta",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Uncapped elapsed host-frame time in seconds, available before preFrame."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/core/FrameTime.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/core/FrameTime.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/core/FrameTime.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/core/FrameTime.ts"
+}
