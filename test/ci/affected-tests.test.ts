@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -859,15 +859,7 @@ export default {
 
     const run = spawnSync(
       'node',
-      [
-        vitestCli,
-        'run',
-        '--root',
-        root,
-        '--config',
-        join(root, 'vitest.config.ts'),
-        ...selection.tests.map(entry => resolve(root, entry.file)),
-      ],
+      [vitestCli, 'run', '--root', root, '--config', join(root, 'vitest.config.ts'), ...selection.tests.map(entry => entry.file)],
       { cwd: root, encoding: 'utf8' },
     );
 
