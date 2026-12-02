@@ -447,6 +447,59 @@ By default the controller runs in the application's pre-frame animation pass, be
 
 `onStateEnter`, `onStateExit` and `onStateComplete` report state changes on the same schedule.
 
+### Typed events from authored rigs
+
+Declare the complete event union at the authoring boundary. `AnimationClipDefinition<Event>`, `AnimationClip<Event>` and procedural `AnimationSource<Event>` carry it into `AnimationController<Parameters, States, Event>.onEvent`. `FrameAnimationOptions<Event>`, `AnimationClip.frames()` and `AnimationClip.fromSpritesheet()` preserve it for frame clips too. The default remains `AnimationEvent`, whose `data` is `unknown`.
+
+For a skeletal rig, put the union on `SkeletonDefinition<Event>` or `SkeletonData<Event>`. Compilation preserves it in every clip returned by `data.animation(name)`. This complete program mounts an asset-free training rig, attaches its controller through `Skeleton.animate()`, and uses the fixed clock for both the rig and controller:
+
+<SourceSnippet source="examples/guides/animation/typed-events.ts" region="typed-events" language="ts" title="A mounted fixed-clock rig with typed markers" />
+
+The hit-open branch reads `window` and `damageScale` after narrowing `event.name`; it needs no payload assertion. The rig also emits footsteps and both payload-bearing and payload-free recovery markers, so the recovery branch checks `event.data`. Include all markers authored by the rig in its union, even if a particular gameplay listener ignores some of them. State and attack identity checks remain gameplay policy.
+
+`Skeleton.animate()` attaches the controller as a component. Adding the skeleton to the scene root is what brings both into native scheduling. The controller inherits the rig's clock when omitted and rejects an explicit mismatch. A fixed-clock marker is delivered after the pose and sockets are finalized and before the scene's fixed systems; the controller ends when its skeleton or scene is destroyed. The red square in this example is a marker visualization, not a physics collider. Use the [bone-following sensor recipe](#attaching-nodes-to-bones) for contact detection in that same fixed step.
+
+When all sources share an authored event schema, omit the generic arguments and inference retains that schema along with parameter and state names. If you supply parameter and state type arguments, supply the third event argument too: omitted trailing type arguments use their defaults. For independently typed sources, declare their union on the controller or `AnimationControllerOptions<Parameters, States, Event>`. Existing heterogeneous state/layer calls without a shared schema remain accepted with untyped events. Adding an untyped imported source also keeps payloads `unknown`; it never silently certifies those events as part of a narrower union.
+
+### Checking imported payloads
+
+Types do not validate serialized data. The skeleton loader and Spine importer return untyped definitions or clips. Their format checks validate rig structure, track channels and marker timing, not a game's payload schema. Giving unchecked data a type assertion or passing `JSON.parse()`'s `any` to a generic constructor bypasses that distinction.
+
+After decoding the animation structure, check the event schema at that boundary. This adapter accepts only hit-open markers with a non-negative integer window and a finite damage scale, then builds the existing native clip. A real rig's adapter should cover every variant of its full union.
+
+```ts
+import { AnimationClip, type AnimationClipDefinition, type AnimationEvent } from '@codexo/exojs';
+
+type CheckedHit = { name: 'hit-open'; time: number; data: { window: number; damageScale: number } };
+
+const isCheckedHit = (event: AnimationEvent): event is CheckedHit => {
+    const data = event.data;
+
+    return event.name === 'hit-open'
+        && typeof data === 'object' && data !== null
+        && 'window' in data && typeof data.window === 'number'
+        && Number.isInteger(data.window) && data.window >= 0
+        && 'damageScale' in data && typeof data.damageScale === 'number'
+        && Number.isFinite(data.damageScale);
+};
+
+const compileCheckedHitClip = (definition: AnimationClipDefinition): AnimationClip<CheckedHit> => {
+    const events: CheckedHit[] = [];
+
+    for (const event of definition.events ?? []) {
+        if (!isCheckedHit(event)) {
+            throw new Error(`Invalid hit marker: ${event.name}`);
+        }
+
+        events.push(event);
+    }
+
+    return new AnimationClip({ ...definition, events });
+};
+```
+
+This check runs once when accepting external data. Playback uses the same event shape, ordering and sampler as an untyped clip. Keeping the definition untyped until the check also lets the compiler reject an attempt to use it directly as `AnimationClip<CheckedHit>`.
+
 ### Completion and sequences
 
 `play()` returns an `AnimationPlayback`, a `Completion`: it completes when a non-looping state reaches its end and is cancelled when the layer moves on first, when priority refuses the request, or when the controller is destroyed. Sequences wait for it like any other completion:

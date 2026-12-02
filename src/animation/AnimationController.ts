@@ -45,8 +45,8 @@ export type AnimationCondition<P extends AnimationParameterShape<P>> = (
 export type AnimationMask = readonly string[] | ((path: string) => number | boolean);
 
 /** A state: what to play and how it may be interrupted. */
-export interface AnimationStateOptions<P extends AnimationParameterShape<P>, S extends string> {
-  readonly clip: AnimationSource;
+export interface AnimationStateOptions<P extends AnimationParameterShape<P>, S extends string, E extends AnimationEvent = AnimationEvent> {
+  readonly clip: AnimationSource<E>;
   /** Defaults to the clip's own `loop`. */
   readonly loop?: boolean;
   /** Playback rate, constant or derived from the parameters every update. Negative rates are treated as 0. */
@@ -81,8 +81,8 @@ export interface AnimationTransitionOptions<P extends AnimationParameterShape<P>
 }
 
 /** A group of states evaluated together and blended over the layers below it. */
-export interface AnimationLayerOptions<P extends AnimationParameterShape<P>, S extends string> {
-  readonly states: Readonly<Partial<Record<S, AnimationSource | AnimationStateOptions<P, S>>>>;
+export interface AnimationLayerOptions<P extends AnimationParameterShape<P>, S extends string, E extends AnimationEvent = AnimationEvent> {
+  readonly states: Readonly<Partial<Record<S, AnimationSource<E> | AnimationStateOptions<P, S, E>>>>;
   readonly transitions?: ReadonlyArray<AnimationTransitionOptions<P, S>>;
   /** State entered on the first update. The base layer defaults to its first state; other layers start idle. */
   readonly initial?: NoInfer<S> | null;
@@ -98,10 +98,14 @@ export interface AnimationLayerOptions<P extends AnimationParameterShape<P>, S e
 }
 
 /** Options for an {@link AnimationController}. The top-level states form the base layer. */
-export interface AnimationControllerOptions<P extends AnimationParameterShape<P>, S extends string> extends AnimationLayerOptions<P, S> {
+export interface AnimationControllerOptions<
+  P extends AnimationParameterShape<P>,
+  S extends string,
+  E extends AnimationEvent = AnimationEvent,
+> extends AnimationLayerOptions<P, S, E> {
   readonly parameters?: P;
   /** Additional layers above the base, in evaluation order. State names are unique across all layers. */
-  readonly layers?: Readonly<Record<string, AnimationLayerOptions<P, S>>>;
+  readonly layers?: Readonly<Record<string, AnimationLayerOptions<P, S, E>>>;
   /** Object animated; defaults to the node the controller is attached to. */
   readonly target?: object;
   /** Default cross-fade seconds. Default 0. */
@@ -181,21 +185,21 @@ const maxEntriesPerLayer = 8;
 const maxChainedStates = 8;
 const maxEventLoops = 64;
 
-interface StateRuntime {
+interface StateRuntime<E extends AnimationEvent> {
   readonly name: string;
-  readonly layer: LayerRuntime;
-  readonly source: AnimationSource;
+  readonly layer: LayerRuntime<E>;
+  readonly source: AnimationSource<E>;
   readonly loop: boolean;
   readonly speed: number | ((parameters: Readonly<AnimationParameters>) => number);
-  readonly next: StateRuntime | null;
+  readonly next: StateRuntime<E> | null;
   readonly fade: number | undefined;
   readonly priority: number;
   readonly interruptible: boolean;
   sampler: AnimationSampler | null;
 }
 
-interface Entry {
-  readonly state: StateRuntime;
+interface Entry<E extends AnimationEvent> {
+  readonly state: StateRuntime<E>;
   readonly playback: AnimationPlayback;
   readonly eventGeneration: number;
   time: number;
@@ -204,22 +208,22 @@ interface Entry {
   completed: boolean;
 }
 
-interface TransitionRuntime {
-  readonly from: ReadonlySet<StateRuntime> | null;
-  readonly to: StateRuntime;
+interface TransitionRuntime<E extends AnimationEvent> {
+  readonly from: ReadonlySet<StateRuntime<E>> | null;
+  readonly to: StateRuntime<E>;
   readonly when: ((parameters: Readonly<AnimationParameters>, state: AnimationStateInfo) => boolean) | undefined;
   readonly trigger: string | undefined;
   readonly fade: number | undefined;
 }
 
-interface LayerRuntime {
+interface LayerRuntime<E extends AnimationEvent> {
   readonly name: string;
   readonly additive: boolean;
   readonly maskSpec: AnimationMask | undefined;
-  readonly initial: StateRuntime | null;
-  readonly entries: Entry[];
+  readonly initial: StateRuntime<E> | null;
+  readonly entries: Array<Entry<E>>;
   eventGeneration: number;
-  transitions: TransitionRuntime[];
+  transitions: Array<TransitionRuntime<E>>;
   weight: number;
   configuredWeight: number;
   targetWeight: number;
@@ -230,13 +234,13 @@ interface LayerRuntime {
   maskSize: number;
 }
 
-type Notification =
-  | { kind: 'enter' | 'exit' | 'complete'; state: string; entry: Entry | null; event: null }
-  | { kind: 'event'; state: string; entry: Entry; event: AnimationEvent };
+type Notification<E extends AnimationEvent> =
+  | { kind: 'enter' | 'exit' | 'complete'; state: string; entry: Entry<E> | null; event: null }
+  | { kind: 'event'; state: string; entry: Entry<E>; event: E };
 
-const isStateOptions = (
-  value: AnimationSource | AnimationStateOptions<AnimationParameters, string>,
-): value is AnimationStateOptions<AnimationParameters, string> => !('bind' in value) && 'clip' in value;
+const isStateOptions = <E extends AnimationEvent>(
+  value: AnimationSource<E> | AnimationStateOptions<AnimationParameters, string, E>,
+): value is AnimationStateOptions<AnimationParameters, string, E> => !('bind' in value) && 'clip' in value;
 
 const checkFade = (fade: number | undefined, where: string): number | undefined => {
   if (fade !== undefined && (!Number.isFinite(fade) || fade < 0)) {
@@ -271,6 +275,11 @@ const maskWeight = (mask: AnimationMask, path: string): number => {
  * frame sequences, procedural sources) on one target, switches between them
  * on parameter-driven transitions, cross-fades and layers them, and reports
  * timeline events.
+ *
+ * `E` is the event union shared by the sources. A shared authored schema is
+ * inferred; independently typed sources can be combined with an explicit
+ * union. Untyped sources keep their payloads `unknown`. When supplying `P`
+ * and `S` explicitly, also supply `E` to retain typed events.
  *
  * Attach it to a node with {@link SceneNode.addComponent}: the node becomes
  * the target, and the controller is advanced once per frame by the
@@ -312,9 +321,13 @@ const maskWeight = (mask: AnimationMask, path: string): number => {
  * yield* context.waitFor(anim.play('attack'));
  * ```
  */
-export class AnimationController<P extends AnimationParameterShape<P> = AnimationParameters, S extends string = string> extends Component {
+export class AnimationController<
+  P extends AnimationParameterShape<P> = AnimationParameters,
+  S extends string = string,
+  const E extends AnimationEvent = AnimationEvent,
+> extends Component {
   /** Dispatched for every timeline event the playing state crosses. */
-  public readonly onEvent = new Signal<[event: AnimationEvent, state: S]>();
+  public readonly onEvent = new Signal<[event: E, state: S]>();
   public readonly onStateEnter = new Signal<[state: S]>();
   public readonly onStateExit = new Signal<[state: S]>();
   /** Dispatched when a non-looping state reaches its end. */
@@ -325,14 +338,14 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
   public paused = false;
 
   private readonly _parameters: P;
-  private readonly _layers: LayerRuntime[] = [];
-  private readonly _states = new Map<string, StateRuntime>();
+  private readonly _layers: Array<LayerRuntime<E>> = [];
+  private readonly _states = new Map<string, StateRuntime<E>>();
   private readonly _triggers = new Set<string>();
-  private readonly _notifications: Notification[] = [];
+  private readonly _notifications: Array<Notification<E>> = [];
   private _dispatching = false;
   private _notificationIndex = 0;
   private readonly _infos = new WeakMap<
-    LayerRuntime,
+    LayerRuntime<E>,
     { name: string; time: number; progress: number; completed: boolean; loops: number }
   >();
   private readonly _explicitTarget: object | null;
@@ -347,7 +360,12 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
   private _scheduledSystem: AnimationSystem | null = null;
 
   /** @throws When states, transitions or layers reference unknown states, repeat a state name, or carry invalid numbers. */
-  public constructor(options: AnimationControllerOptions<P, S>) {
+  public constructor(options: AnimationControllerOptions<P, S, E>);
+  /** Heterogeneous sources without a shared event schema keep the untyped event contract. */
+  /* eslint-disable @typescript-eslint/unified-signatures -- A union signature infers E before falling back and rejects heterogeneous sources. */
+  public constructor(options: AnimationControllerOptions<P, S> & (AnimationEvent extends NoInfer<E> ? unknown : never));
+  /* eslint-enable @typescript-eslint/unified-signatures */
+  public constructor(options: AnimationControllerOptions<P, S, E>) {
     super();
 
     const parameters: AnimationParameters = { ...options.parameters };
@@ -358,8 +376,8 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     this._when = options.when ?? SceneAvailability.Active;
     this._clock = options.clock;
 
-    const layerOptions: Array<[string, AnimationLayerOptions<P, S>]> = [['base', options], ...Object.entries(options.layers ?? {})];
-    const pending: Array<[LayerRuntime, AnimationLayerOptions<P, S>]> = [];
+    const layerOptions: Array<[string, AnimationLayerOptions<P, S, E>]> = [['base', options], ...Object.entries(options.layers ?? {})];
+    const pending: Array<[LayerRuntime<E>, AnimationLayerOptions<P, S, E>]> = [];
 
     for (const [name, layer] of layerOptions) {
       pending.push([this._createLayer(name, layer, name === 'base'), layer]);
@@ -371,14 +389,14 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     }
 
     for (const [layer, config] of pending) {
-      for (const [name, state] of Object.entries(config.states) as Array<[string, AnimationSource | AnimationStateOptions<P, S>]>) {
-        const entry = state as AnimationSource | AnimationStateOptions<AnimationParameters, string>;
+      for (const [name, state] of Object.entries(config.states) as Array<[string, AnimationSource<E> | AnimationStateOptions<P, S, E>]>) {
+        const entry = state as AnimationSource<E> | AnimationStateOptions<AnimationParameters, string, E>;
         const next = isStateOptions(entry) ? entry.next : undefined;
 
         if (next !== undefined) {
           const runtime = this._states.get(name)!;
 
-          (runtime as { next: StateRuntime | null }).next = this._requireState(next, `State "${name}" next`, layer);
+          (runtime as { next: StateRuntime<E> | null }).next = this._requireState(next, `State "${name}" next`, layer);
         }
       }
     }
@@ -662,14 +680,14 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     this.onStateComplete.destroy();
   }
 
-  private _createLayer(name: string, options: AnimationLayerOptions<P, S>, base: boolean): LayerRuntime {
+  private _createLayer(name: string, options: AnimationLayerOptions<P, S, E>, base: boolean): LayerRuntime<E> {
     const weight = options.weight ?? 1;
 
     if (!Number.isFinite(weight) || weight < 0 || weight > 1) {
       throw new Error(`Layer "${name}" weight must be within 0..1 (got ${weight}).`);
     }
 
-    const layer: LayerRuntime = {
+    const layer: LayerRuntime<E> = {
       name,
       additive: options.blend === 'additive',
       maskSpec: options.mask,
@@ -685,7 +703,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
       mask: null,
       maskSize: -1,
     };
-    const states = Object.entries(options.states) as Array<[string, AnimationSource | AnimationStateOptions<P, S>]>;
+    const states = Object.entries(options.states) as Array<[string, AnimationSource<E> | AnimationStateOptions<P, S, E>]>;
 
     if (base && states.length === 0) {
       throw new Error('AnimationController needs at least one state.');
@@ -696,7 +714,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     }
 
     for (const [stateName, state] of states) {
-      this._createState(layer, stateName, state as AnimationSource | AnimationStateOptions<AnimationParameters, string>);
+      this._createState(layer, stateName, state as AnimationSource<E> | AnimationStateOptions<AnimationParameters, string, E>);
     }
 
     let initial: string | null = options.initial ?? null;
@@ -708,7 +726,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     if (initial !== null) {
       const runtime = this._requireState(initial, `Layer "${name}" initial`, layer);
 
-      (layer as { initial: StateRuntime | null }).initial = runtime;
+      (layer as { initial: StateRuntime<E> | null }).initial = runtime;
     }
 
     this._layers.push(layer);
@@ -717,18 +735,18 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
   }
 
   private _createState(
-    layer: LayerRuntime,
+    layer: LayerRuntime<E>,
     name: string,
-    state: AnimationSource | AnimationStateOptions<AnimationParameters, string>,
+    state: AnimationSource<E> | AnimationStateOptions<AnimationParameters, string, E>,
   ): void {
     if (this._states.has(name)) {
       throw new Error(`AnimationController state "${name}" is declared twice; state names are unique across layers.`);
     }
 
-    const config: AnimationStateOptions<AnimationParameters, string> = isStateOptions(state) ? state : { clip: state };
+    const config: AnimationStateOptions<AnimationParameters, string, E> = isStateOptions(state) ? state : { clip: state };
     const where = `State "${name}"`;
 
-    if (typeof (config.clip as Partial<AnimationSource> | undefined)?.bind !== 'function') {
+    if (typeof (config.clip as Partial<AnimationSource<E>> | undefined)?.bind !== 'function') {
       throw new Error(`${where} needs a clip (an AnimationClip or another AnimationSource).`);
     }
 
@@ -741,7 +759,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
       layer,
       source: config.clip,
       loop: config.loop ?? config.clip.loop,
-      speed: (config.speed ?? 1) as StateRuntime['speed'],
+      speed: (config.speed ?? 1) as StateRuntime<E>['speed'],
       next: null,
       fade: checkFade(config.fade, where),
       priority: config.priority ?? 0,
@@ -750,20 +768,20 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     });
   }
 
-  private _createTransition(layer: LayerRuntime, options: AnimationTransitionOptions<P, S>, index: number): TransitionRuntime {
+  private _createTransition(layer: LayerRuntime<E>, options: AnimationTransitionOptions<P, S>, index: number): TransitionRuntime<E> {
     const where = `Layer "${layer.name}" transition ${index}`;
     const from: readonly string[] | null = typeof options.from === 'string' ? [options.from] : (options.from ?? null);
 
     return {
       from: from === null ? null : new Set(from.map(name => this._requireState(name, `${where} from`, layer))),
       to: this._requireState(options.to, `${where} to`, layer),
-      when: options.when as TransitionRuntime['when'],
+      when: options.when as TransitionRuntime<E>['when'],
       trigger: options.trigger,
       fade: checkFade(options.fade, where),
     };
   }
 
-  private _requireState(name: string, where: string, layer?: LayerRuntime): StateRuntime {
+  private _requireState(name: string, where: string, layer?: LayerRuntime<E>): StateRuntime<E> {
     const state = this._states.get(name);
 
     if (state === undefined) {
@@ -777,7 +795,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     return state;
   }
 
-  private _requireLayer(name: string): LayerRuntime {
+  private _requireLayer(name: string): LayerRuntime<E> {
     const layer = this._layers.find(candidate => candidate.name === name);
 
     if (layer === undefined) {
@@ -829,7 +847,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     }
   }
 
-  private _canInterrupt(current: Entry | undefined, next: StateRuntime): boolean {
+  private _canInterrupt(current: Entry<E> | undefined, next: StateRuntime<E>): boolean {
     if (current === undefined || current.completed || next.layer.targetWeight === 0) {
       return true;
     }
@@ -839,7 +857,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     return next.priority > state.priority || (next.priority === state.priority && state.interruptible);
   }
 
-  private _enter(state: StateRuntime, fade: number | undefined, continueEvents = false): Entry {
+  private _enter(state: StateRuntime<E>, fade: number | undefined, continueEvents = false): Entry<E> {
     const layer = state.layer;
     const entries = layer.entries;
     const previous = entries[entries.length - 1];
@@ -850,7 +868,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
       }
     });
     const eventGeneration = continueEvents ? layer.eventGeneration : ++layer.eventGeneration;
-    const entry: Entry = { state, playback, eventGeneration, time: 0, weight: 0, loops: 0, completed: false };
+    const entry: Entry<E> = { state, playback, eventGeneration, time: 0, weight: 0, loops: 0, completed: false };
     const idle = previous === undefined || layer.targetWeight === 0;
 
     if (previous !== undefined) {
@@ -935,7 +953,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     }
   }
 
-  private _advance(layer: LayerRuntime): void {
+  private _advance(layer: LayerRuntime<E>): void {
     const entries = layer.entries;
     const total = this._step;
 
@@ -979,7 +997,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
    * Advance one entry by {@link _step}. Leaves the unused time in `_step`
    * when the entry completed during this call, otherwise -1.
    */
-  private _advanceEntry(entry: Entry, current: boolean): void {
+  private _advanceEntry(entry: Entry<E>, current: boolean): void {
     const state = entry.state;
     const rate = typeof state.speed === 'number' ? state.speed : Math.max(0, state.speed(this._parameters) || 0);
     const step = this._step * rate;
@@ -1075,7 +1093,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     this._step = rate > 0 ? (end - duration) / rate : 0;
   }
 
-  private _collectEvents(entry: Entry, events: readonly AnimationEvent[] | null, from: number, to: number, inclusiveEnd: boolean): void {
+  private _collectEvents(entry: Entry<E>, events: readonly E[] | null, from: number, to: number, inclusiveEnd: boolean): void {
     if (events === null || events.length === 0) {
       return;
     }
@@ -1089,7 +1107,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     }
   }
 
-  private _fade(layer: LayerRuntime): void {
+  private _fade(layer: LayerRuntime<E>): void {
     const entries = layer.entries;
     const delta = this._step;
 
@@ -1171,7 +1189,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     pose._apply(finalize);
   }
 
-  private _mask(layer: LayerRuntime, pose: AnimationPose): Float32Array | null {
+  private _mask(layer: LayerRuntime<E>, pose: AnimationPose): Float32Array | null {
     if (layer.maskSpec === undefined) {
       return null;
     }
@@ -1190,7 +1208,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     return layer.mask;
   }
 
-  private _notify(kind: 'enter' | 'exit' | 'complete', state: string, entry: Entry | null): void {
+  private _notify(kind: 'enter' | 'exit' | 'complete', state: string, entry: Entry<E> | null): void {
     this._notifications.push({ kind, state, entry, event: null });
   }
 
@@ -1244,7 +1262,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     }
   }
 
-  private _info(layer: LayerRuntime): AnimationStateInfo {
+  private _info(layer: LayerRuntime<E>): AnimationStateInfo {
     const entry = layer.entries[layer.entries.length - 1]!;
     let info = this._infos.get(layer);
 
