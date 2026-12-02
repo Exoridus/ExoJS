@@ -13,7 +13,7 @@ flat in float v_softness;
 flat in vec4 v_surface;
 flat in float v_half;
 
-// One row per shadowed light, two texels per angular bin: where the occluders
+// One row per shadowed light: where the occluders
 // in it are, as fractions of the light's radius, and which part of the bin each
 // covers (see `buildShadowRow`). A row index below zero means this light sees
 // no occluder at all.
@@ -45,6 +45,10 @@ const float MAX_PENUMBRA = 0.03;
 /** Steps a partial span's ends are stored in; see `buildShadowRow`. */
 const float SPAN_STEPS = 4095.0;
 
+int shadowRowShift() {
+    return uniforms.u_shadowDepthLowScale > 0.0 ? 0 : 1;
+}
+
 /**
  * Texel `part` (0 or 1) of bin `bin`; see `buildShadowRow` for what each holds.
  * The row is polar, so the index wraps.
@@ -52,7 +56,7 @@ const float SPAN_STEPS = 4095.0;
 vec4 binAt(int bin, int part, int bins, int row) {
     int slot = bin - bins * int(floor(float(bin) / float(bins)));
 
-    vec4 texel = texelFetch(u_shadow, ivec2(slot * 2 + part, row), 0);
+    vec4 texel = texelFetch(u_shadow, ivec2((slot << shadowRowShift()) + part, row), 0);
     // Marched rows split depth across channels to preserve contact at long reach.
     texel.ba += texel.r * uniforms.u_shadowDepthLowScale;
 
@@ -215,7 +219,7 @@ vec2 binTerm(int bin, float low, vec4 texel, int bins, int row, float threshold,
  * without lighting the fragment behind it.
  */
 float shadowTerm(vec2 rayLocal, float shadowRow, float threshold, float footprint) {
-    int bins = textureSize(u_shadow, 0).x / 2;
+    int bins = textureSize(u_shadow, 0).x >> shadowRowShift();
     int row = int(shadowRow);
     float narrowest = clamp(0.5 * footprint * float(bins) / (2.0 * PI), 0.02, float(MAX_HALF));
     float widest = clamp(narrowest + max(0.0, v_softness) * float(bins) * MAX_PENUMBRA, narrowest, float(MAX_HALF));

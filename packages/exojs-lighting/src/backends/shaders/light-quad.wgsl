@@ -27,7 +27,7 @@ struct VertexOutput {
     @location(7) @interpolate(flat) half: f32,
 };
 
-// One row per shadowed light, two texels per angular bin: where the occluders
+// One row per shadowed light: where the occluders
 // in it are, as fractions of the light's radius, and which part of the bin each
 // covers (see `buildShadowRow`). A row index below zero means this light sees
 // no occluder at all.
@@ -50,11 +50,15 @@ const MAX_PENUMBRA: f32 = 0.03;
 /** Steps a partial span's ends are stored in; see `buildShadowRow`. */
 const SPAN_STEPS: f32 = 4095.0;
 
+fn shadowRowShift() -> u32 {
+    return select(1u, 0u, uniforms.u_shadowDepthLowScale > 0.0);
+}
+
 /** Texel `part` (0 or 1) of bin `bin`; see `buildShadowRow`. The row is polar, so the index wraps. */
 fn binAt(bin: i32, part: i32, bins: i32, row: i32) -> vec4<f32> {
     let slot = bin - bins * i32(floor(f32(bin) / f32(bins)));
 
-    let texel = textureLoad(u_shadow, vec2<i32>(slot * 2 + part, row), 0);
+    let texel = textureLoad(u_shadow, vec2<i32>((slot << shadowRowShift()) + part, row), 0);
 
     return vec4<f32>(texel.rg, texel.ba + vec2<f32>(texel.r * uniforms.u_shadowDepthLowScale));
 }
@@ -177,7 +181,7 @@ fn binTerm(bin: i32, low: f32, texel: vec4<f32>, bins: i32, row: i32, threshold:
 
 /** The shadow filter and its penumbra width. See `shadowTerm` in `light-quad.frag`. */
 fn shadowTerm(local: vec2<f32>, threshold: f32, shadowRow: f32, softness: f32, footprint: f32) -> f32 {
-    let bins = i32(textureDimensions(u_shadow, 0).x) / 2;
+    let bins = i32(textureDimensions(u_shadow, 0).x) >> shadowRowShift();
     let row = i32(shadowRow);
     let narrowest = clamp(0.5 * footprint * f32(bins) / (2.0 * PI), 0.02, f32(MAX_HALF));
     let widest = clamp(narrowest + max(0.0, softness) * f32(bins) * MAX_PENUMBRA, narrowest, f32(MAX_HALF));

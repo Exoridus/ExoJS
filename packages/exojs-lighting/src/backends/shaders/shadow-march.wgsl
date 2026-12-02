@@ -20,14 +20,8 @@ fn clipAxis(origin: f32, direction: f32, reach: f32) -> vec2<f32> {
 
 @fragment
 fn fragmentMain(@location(0) vUv: vec2<f32>) -> @location(0) vec4<f32> {
-    // Two texels per bin, one row per light; see `shadow-march.frag`.
-    let texel = floor(vUv.x * uniforms.uBins * 2.0);
-    let bin = i32(floor(texel * 0.5));
-
-    if (texel > f32(bin) * 2.0 + 0.5) {
-        return vec4<f32>(1.0, 0.0, 0.0, 0.0);
-    }
-
+    // One texel per bin, one row per light; see `shadow-march.frag`.
+    let bin = i32(floor(vUv.x * uniforms.uBins));
     let row = i32(floor(vUv.y * uniforms.uRows));
 
     let light = textureLoad(uLights, vec2<i32>(row, 0), 0);

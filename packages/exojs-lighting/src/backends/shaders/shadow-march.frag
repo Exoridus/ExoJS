@@ -26,19 +26,8 @@ vec2 clipAxis(float origin, float direction, float reach) {
 }
 
 void main() {
-    // The destination has two texels per bin and one row per light, so the
-    // fragment's own place in it IS the (bin, light) pair `buildShadowRow`
-    // indexes by. The march knows whole bins only, so the second texel - read
-    // only for a silhouette or a corner - stays empty.
-    float texel = floor(vUv.x * uniforms.uBins * 2.0);
-    int bin = int(floor(texel * 0.5));
-
-    if (texel > float(bin) * 2.0 + 0.5) {
-        fragColor = vec4(1.0, 0.0, 0.0, 0.0);
-
-        return;
-    }
-
+    // Marched bins have no partial blocker or corner, so one texel holds the depth.
+    int bin = int(floor(vUv.x * uniforms.uBins));
     int row = int(floor(vUv.y * uniforms.uRows));
 
     vec4 light = texelFetch(uLights, ivec2(row, 0), 0);

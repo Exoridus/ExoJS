@@ -6,6 +6,7 @@ import pointGlsl from '../src/backends/shaders/light-quad.frag';
 import pointWgsl from '../src/backends/shaders/light-quad.wgsl';
 import sunGlsl from '../src/backends/shaders/sun-quad.frag';
 import sunWgsl from '../src/backends/shaders/sun-quad.wgsl';
+import { ShadowMarchFiller } from '../src/backends/shadowMarch';
 import type { LightingHost } from '../src/LightingHost';
 import { LightmapLighting } from '../src/LightmapLighting';
 import { PointLight } from '../src/lights/PointLight';
@@ -49,6 +50,23 @@ const fakeApp = (frameSize = 64): LightingHost => {
 };
 
 describe('lightmap shadow clearance', () => {
+  test('the GPU atlas allocates one texel per angular bin', () => {
+    const mask = new RenderTexture(64, 64);
+    const filler = new ShadowMarchFiller(mask, 64);
+
+    try {
+      filler.begin(4);
+      expect(filler.texture.width).toBe(64);
+      expect(filler.texture.height).toBe(4);
+
+      filler.begin(2);
+      expect(filler.texture.height).toBe(4);
+    } finally {
+      filler.destroy();
+      mask.destroy();
+    }
+  });
+
   test.each([
     ['light-quad.frag', pointGlsl],
     ['light-quad.wgsl', pointWgsl],

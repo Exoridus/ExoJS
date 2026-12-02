@@ -11,7 +11,6 @@ import {
   type View,
 } from '@codexo/exojs';
 
-import { shadowRowTexels } from '../occluders/shadowMap';
 import glslFragment from './shaders/shadow-march.frag';
 import wgslFragment from './shaders/shadow-march.wgsl';
 
@@ -49,10 +48,9 @@ const createFilter = (lights: DataTexture<TextureFormat.Rgba32F>): ShaderFilter<
  * Fills the polar shadow rows by marching the occluder mask on the GPU, in
  * place of walking the collected segments on the CPU.
  *
- * The atlas it writes is the same `bins x lights` field the light shader reads
- * either way, so the two fillers are interchangeable behind one texture
- * binding. What differs is where an occluder comes from: the mask holds what
- * was rasterised for the camera's view and the margin around it, so a caster
+ * Each angular bin is one texel. The light shader switches row stride and
+ * depth decoding when the atlas is bound in place of the CPU rows.
+ * The mask holds what was rasterised for the camera's view and margin, so a caster
  * further out than that casts no shadow here where the segment walk would
  * still find it.
  *
@@ -83,7 +81,7 @@ export class ShadowMarchFiller {
     this._bins = bins;
     // Both backends can render half floats. Splitting the depth across channels
     // retains precision without doubling the atlas's footprint.
-    this._atlas = new RenderTexture(bins * shadowRowTexels, 1, { format: TextureFormat.Rgba16F, scaleMode: ScaleModes.Nearest });
+    this._atlas = new RenderTexture(bins, 1, { format: TextureFormat.Rgba16F, scaleMode: ScaleModes.Nearest });
     this._lights = new DataTexture({ width: 1, height: lightRows, format: TextureFormat.Rgba32F });
     this._filter = createFilter(this._lights);
     this.pass = new CallbackRenderPass((pass: PassContext) => this._march(pass), { label: 'lighting:shadow-march', enabled: false });
@@ -111,7 +109,7 @@ export class ShadowMarchFiller {
       this._filter = createFilter(this._lights);
     }
 
-    this._atlas.setSize(this._bins * shadowRowTexels, Math.max(1, this._lights.width));
+    this._atlas.setSize(this._bins, Math.max(1, this._lights.width));
     this._lights.buffer.fill(0);
   }
 
