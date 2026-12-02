@@ -17,9 +17,10 @@
 // any harness that evaluates the source outside a module context, where
 // `import`/`export` syntax is a SyntaxError).
 //
-// The plugin uses only the two hooks (`resolveId`, `load`) that Rollup and
+// The transform uses `resolveId` and `load`, hooks that Rollup and
 // Vite implement identically, so one implementation serves a production Rollup
 // build, a Vite dev server and every Vitest project.
+import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 import { buildSync } from 'esbuild';
@@ -123,19 +124,29 @@ export interface InlineModulePluginOptions extends Omit<BundleInlineModuleOption
  */
 export const createInlineModulePlugin = (options: InlineModulePluginOptions): InlineSourcePlugin => {
   const { name, query, ...bundleOptions } = options;
+  let viteRoot: string | undefined;
 
-  return {
+  const plugin = {
     name,
     // Vite-only: run this plugin's hooks before Vite's core resolver and
     // TS pipeline would otherwise claim the `.ts` id themselves. Rollup
     // ignores unknown plugin properties, so it is harmless there.
-    enforce: 'pre',
+    enforce: 'pre' as const,
+    configResolved({ root }: { root: string }) {
+      viteRoot = root;
+    },
     resolveId(source: string, importer?: string): string | null {
       if (!source.endsWith(query)) {
         return null;
       }
 
-      const entry = source.slice(0, -query.length);
+      let entry = source.slice(0, -query.length);
+
+      // Vite can replay an already-resolved import using a project-root URL.
+      if (viteRoot !== undefined && entry.startsWith('/') && !entry.startsWith('//') && !existsSync(entry)) {
+        entry = resolve(viteRoot, `.${entry}`);
+      }
+
       // An importer id may carry a query of its own; only its path is a
       // directory to resolve against. A hook called without an importer (an
       // entry point, or a harness driving the plugin directly) resolves the
@@ -165,4 +176,6 @@ export const createInlineModulePlugin = (options: InlineModulePluginOptions): In
       return `export default ${JSON.stringify(code)};`;
     },
   };
+
+  return plugin;
 };

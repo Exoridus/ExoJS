@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 
+import { resolveConfig } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createWorkerPlugin, createWorkletPlugin, exojs } from '../src/index.ts';
@@ -193,6 +194,15 @@ describe('bundleInlineModule', () => {
 });
 
 describe('createWorkletPlugin', () => {
+  it('loads a project-root URL requested by the Vite module runner', async () => {
+    const plugin = createWorkletPlugin();
+    await resolveConfig({ configFile: false, root: fixtureDirectory, plugins: [plugin] }, 'serve');
+
+    const source = sourceFromModule(loadThroughPlugin(plugin, join(fixtureDirectory, 'importer.ts'), '/sample.worklet.ts?worklet'));
+
+    expect(runInScope(source)['__workletValue']).toBe(8);
+  });
+
   it('claims only the ?worklet query', () => {
     const plugin = createWorkletPlugin();
 
