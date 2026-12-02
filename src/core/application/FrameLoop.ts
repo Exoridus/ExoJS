@@ -22,6 +22,8 @@ const defaultDisplayFrameSeconds = 1 / 60;
 
 /** What one frame is given to work with, derived once at the top of the frame. */
 export interface FrameTiming {
+  /** Identity of this begun frame, used to attribute completed work across nested updates. */
+  readonly frameIndex: number;
   /** Unclamped host time since the previous frame began. */
   readonly rawDeltaMs: number;
   /** `rawDeltaMs` capped at {@link maxDeltaMs} - the delta the simulation actually advances by. */
@@ -234,6 +236,7 @@ export class FrameLoop {
     this._frameTime.fixedSteps = 0;
 
     return {
+      frameIndex: this._frameTime.frameIndex,
       rawDeltaMs,
       clampedDeltaMs,
       frameDelta,
@@ -242,8 +245,12 @@ export class FrameLoop {
   }
 
   /** Record a fixed dispatch only after every recipient returned successfully. */
-  public completeFixedStep(): void {
-    this._frameTime.fixedSteps++;
+  public completeFixedStep(frameIndex: number): void {
+    // A recipient can synchronously call Application.update(). The live view
+    // then belongs to that newer frame, not to the older caller unwinding.
+    if (this._frameTime.frameIndex === frameIndex) {
+      this._frameTime.fixedSteps++;
+    }
   }
 
   /**

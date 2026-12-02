@@ -17,7 +17,9 @@ export interface FrameTime {
   /**
    * Fully completed fixed dispatches in this frame. Zero in preFrame; during
    * a fixed callback it excludes that in-progress step. After the fixed loop
-   * it is the executed total. A throwing step is not counted.
+   * it is the executed total. A throwing step is not counted. If a callback
+   * synchronously begins another frame, this view belongs to that newer frame;
+   * completions from the older frame cannot increase its count.
    */
   readonly fixedSteps: number;
 }

@@ -45,7 +45,7 @@ describe('Random state persistence', () => {
 
     expect(first).not.toBe(second);
     expect(first.words).not.toBe(second.words);
-    (first.words as number[])[0] = 0;
+    Reflect.set(first.words, '0', 0);
     expect(random.next()).toBe(reference.next());
 
     const input = state();

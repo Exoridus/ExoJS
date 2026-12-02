@@ -1417,7 +1417,7 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
       let completed = false;
 
       try {
-        const { rawDeltaMs, frameDelta, fixedSteps } = this._scheduler.beginFrame(timestamp);
+        const { frameIndex, rawDeltaMs, frameDelta, fixedSteps } = this._scheduler.beginFrame(timestamp);
         const frameStart = this.platform.now();
 
         this._frameStart = frameStart;
@@ -1450,7 +1450,7 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
           this.systems._fixedUpdate(this._scheduler.stepSeconds);
           this.scenes.fixedUpdate(this._scheduler.stepSeconds);
           this.onFixedFrame.dispatch(this._scheduler.stepSeconds);
-          this._scheduler.completeFixedStep();
+          this._scheduler.completeFixedStep(frameIndex);
         }
 
         this._inputTickClock.close();

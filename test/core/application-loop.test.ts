@@ -224,6 +224,35 @@ describe('Application.update() — loop timing', () => {
       expect(app.frameTime.fixedSteps).toBe(3);
     });
 
+    test.each(['preFrame', 'fixed'] as const)("keeps nested %s updates from receiving an older frame's completed steps", phase => {
+      let nested = false;
+      let dispatched = 0;
+
+      const beginNested = (): void => {
+        if (!nested) {
+          nested = true;
+          app.update(50);
+        }
+      };
+
+      if (phase === 'preFrame') {
+        app.systems.add({ preFrame: beginNested });
+      }
+
+      app.onFixedFrame.add(() => {
+        dispatched++;
+
+        if (phase === 'fixed') {
+          beginNested();
+        }
+      });
+      setLastFrameTimestamp(app, 0);
+      app.update(50);
+
+      expect(dispatched).toBe(3);
+      expect(app.frameTime).toEqual({ frameIndex: 2, rawDelta: 0, delta: 0, fixedDelta: 1 / 60, fixedSteps: 0 });
+    });
+
     test('retains the actual completed count when a fixed listener throws', () => {
       const failure = new Error('fixed dispatch failed');
       let dispatched = 0;
