@@ -148,7 +148,9 @@ const sharedViteOptions = {
 // themselves, or needs none of them) opts out of the whole declaring config, so it
 // restates the root test options it relies on.
 const standaloneProject = { extends: false as const };
-const standaloneTestOptions = { clearMocks: true };
+// Standalone projects do not inherit the root worker cap. Vitest requires one
+// worker limit per sequence group.
+const standaloneTestOptions = { clearMocks: true, sequence: { groupOrder: 1 } };
 
 // Per-project browser headedness:
 //  - WebGL2 Chromium: new headless. EXOJS_BROWSER_HEADED=1 only for local headed debug.

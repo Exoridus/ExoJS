@@ -1,25 +1,8 @@
-// Bundles a TypeScript entry point into one self-contained JavaScript string,
-// and wraps that as a Rollup/Vite plugin keyed on an import query.
-//
-// Two classes of source execute outside the module graph that loaded them:
-// AudioWorklet processors (`*.worklet.ts`) and Web Workers (`*.worker.ts`).
-// Both are handed to the platform as source text
-// (`audioWorklet.addModule(blobUrl)` / `new Worker(blobUrl)`), so neither can
-// resolve an `import` at runtime and neither may ship as a separate network
-// asset. Authoring them as template-string constants would keep them out of
-// every type, lint and test program; bundling them here keeps them ordinary
-// TypeScript modules that may import ordinary TypeScript modules, and still
-// produces the single string those APIs require.
-//
-// `format: 'iife'` is what makes the output valid in both shapes the emitted
-// text is evaluated in: as a real ES module (`addModule()` always parses
-// worklet scripts as modules) and as a plain script (a classic `Worker`, and
-// any harness that evaluates the source outside a module context, where
-// `import`/`export` syntax is a SyntaxError).
-//
-// The plugin uses only the two hooks (`resolveId`, `load`) that Rollup and
-// Vite implement identically, so one implementation serves a production Rollup
-// build, a Vite dev server and every Vitest project.
+/* Worklets and Workers run outside the importing module graph.
+ * One IIFE works as an AudioWorklet module and as a classic Worker script,
+ * without adding a separate runtime request or leaving imports to resolve.
+ */
+import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 import { buildSync } from 'esbuild';
@@ -123,19 +106,41 @@ export interface InlineModulePluginOptions extends Omit<BundleInlineModuleOption
  */
 export const createInlineModulePlugin = (options: InlineModulePluginOptions): InlineSourcePlugin => {
   const { name, query, ...bundleOptions } = options;
+  let viteRoot: string | undefined;
 
-  return {
+  const plugin = {
     name,
     // Vite-only: run this plugin's hooks before Vite's core resolver and
     // TS pipeline would otherwise claim the `.ts` id themselves. Rollup
     // ignores unknown plugin properties, so it is harmless there.
-    enforce: 'pre',
+    enforce: 'pre' as const,
+    configResolved({ root }: { root: string }) {
+      viteRoot = root;
+    },
     resolveId(source: string, importer?: string): string | null {
       if (!source.endsWith(query)) {
         return null;
       }
 
-      const entry = source.slice(0, -query.length);
+      let entry = source.slice(0, -query.length);
+
+      // Vite replays imports as project-relative or explicit filesystem URLs.
+      if (viteRoot !== undefined && entry.startsWith('/')) {
+        if (entry.startsWith('/@fs/')) {
+          entry = entry.slice('/@fs'.length);
+
+          if (process.platform === 'win32') {
+            entry = entry.replace(/^\/(?=[a-z]:\/)/i, '');
+          }
+        } else if (!entry.startsWith('//')) {
+          const projectEntry = resolve(viteRoot, `.${entry}`);
+
+          if (!existsSync(entry) || (!entry.startsWith(`${viteRoot}/`) && existsSync(projectEntry))) {
+            entry = projectEntry;
+          }
+        }
+      }
+
       // An importer id may carry a query of its own; only its path is a
       // directory to resolve against. A hook called without an importer (an
       // entry point, or a harness driving the plugin directly) resolves the
@@ -165,4 +170,6 @@ export const createInlineModulePlugin = (options: InlineModulePluginOptions): In
       return `export default ${JSON.stringify(code)};`;
     },
   };
+
+  return plugin;
 };

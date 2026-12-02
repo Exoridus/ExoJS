@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { dirname, isAbsolute, join, parse, posix, relative } from 'node:path';
 
+import { resolveConfig } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createWorkerPlugin, createWorkletPlugin, exojs } from '../src/index.ts';
@@ -193,6 +194,31 @@ describe('bundleInlineModule', () => {
 });
 
 describe('createWorkletPlugin', () => {
+  it('loads a project-root URL requested by the Vite module runner', async () => {
+    const plugin = createWorkletPlugin();
+    await resolveConfig({ configFile: false, root: fixtureDirectory, plugins: [plugin] }, 'serve');
+
+    const source = sourceFromModule(loadThroughPlugin(plugin, join(fixtureDirectory, 'importer.ts'), '/sample.worklet.ts?worklet'));
+
+    expect(runInScope(source)['__workletValue']).toBe(8);
+  });
+
+  it('loads a Vite filesystem URL outside the project root', async () => {
+    const root = join(fixtureDirectory, 'filesystem-url');
+    const entry = join(fixtureDirectory, 'sample.worklet.ts');
+    const importer = join(root, 'importer.ts');
+    const plugin = createWorkletPlugin();
+    mkdirSync(root);
+
+    const direct = sourceFromModule(loadThroughPlugin(plugin, importer, `${entry}?worklet`));
+    await resolveConfig({ configFile: false, root, plugins: [plugin] }, 'serve');
+
+    const url = posix.join('/@fs/', entry.replaceAll('\\', '/'));
+    const replayed = sourceFromModule(loadThroughPlugin(plugin, importer, `${url}?worklet`));
+    expect(runInScope(direct)['__workletValue']).toBe(8);
+    expect(replayed).toBe(direct);
+  });
+
   it('claims only the ?worklet query', () => {
     const plugin = createWorkletPlugin();
 
@@ -221,6 +247,21 @@ describe('createWorkletPlugin', () => {
 });
 
 describe('createWorkerPlugin', () => {
+  it('prefers a Vite project URL when its pathname exists outside the root', async () => {
+    const root = join(fixtureDirectory, 'root-url');
+    const physical = join(fixtureDirectory, 'sample.worker.ts');
+    const urlPath = relative(parse(physical).root, physical).replaceAll('\\', '/');
+    const projectEntry = join(root, urlPath);
+    mkdirSync(dirname(projectEntry), { recursive: true });
+    writeFileSync(projectEntry, 'globalThis.__workerValue = 24;\n', 'utf8');
+
+    const plugin = createWorkerPlugin();
+    await resolveConfig({ configFile: false, root, plugins: [plugin] }, 'serve');
+    const source = sourceFromModule(loadThroughPlugin(plugin, join(root, 'importer.ts'), `/${urlPath}?worker`));
+
+    expect(runInScope(source)['__workerValue']).toBe(24);
+  });
+
   it('bundles an imported helper into the emitted worker source', () => {
     const plugin = createWorkerPlugin();
     const source = sourceFromModule(loadThroughPlugin(plugin, join(fixtureDirectory, 'importer.ts'), './sample.worker.ts?worker'));
