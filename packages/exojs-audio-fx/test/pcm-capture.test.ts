@@ -38,6 +38,8 @@ const deliver = (epoch: number, node = nodes[0]): void =>
         type: 'data',
         epoch,
         sequence: 0,
+        slot: 1,
+        ticket: 7,
         startFrame: 60,
         droppedFrames: 0,
         discontinuity: true,
@@ -77,7 +79,14 @@ describe('PcmCapture', () => {
     capture.stop();
     deliver(3);
     expect(listen).toHaveBeenCalledTimes(1);
-    expect(postMessage.mock.calls.filter(([p]) => (p as { type: string }).type === 'recycle')).toHaveLength(4);
+    const recycled = postMessage.mock.calls.filter(([p]) => (p as { type: string }).type === 'recycle');
+    expect(recycled).toHaveLength(4);
+
+    for (const [packet, transfer] of recycled) {
+      expect(packet).toMatchObject({ type: 'recycle', slot: 1, ticket: 7 });
+      expect(transfer).toEqual([(packet as { data: Float32Array }).data.buffer]);
+    }
+
     capture.destroy();
     expect(nodes[0].port.onmessage).toBeNull();
     expect(capture.state).toBe('destroyed');
