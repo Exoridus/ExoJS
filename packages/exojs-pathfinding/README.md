@@ -69,17 +69,27 @@ agent.onStatusChange.add(status => console.log(status));
 Register one `NavigationScheduler` in the scene and pass it to the agents that share its query allowance:
 
 ```ts
-import { type Scene, SystemOrder } from '@codexo/exojs';
-import { NavigationScheduler } from '@codexo/exojs/pathfinding';
+import { Container, type Scene, SystemOrder } from '@codexo/exojs';
+import { GridSpace, NavigationAgentComponent, NavigationScheduler } from '@codexo/exojs/pathfinding';
 
 declare const scene: Scene;
 
 const planning = scene.systems.add(new NavigationScheduler({ maxQueriesPerStep: 14 }), { order: SystemOrder.Physics - 1 });
-const crowdActor = scene.addChild(new Container());
+const grid = GridSpace.from(12, 8, (x, y) => (x === 5 && y !== 4 ? 0 : 1), { cellSize: 32 });
+const crowdActor = new Container();
+scene.addChild(crowdActor);
 const crowdAgent = crowdActor.addComponent(
   new NavigationAgentComponent({
     space: grid,
-    movement: new NodeMovement(crowdActor, 120),
+    movement: {
+      maxSpeed: 120,
+      move(direction, distance, step) {
+        const travel = Math.min(this.maxSpeed * step, distance);
+        crowdActor.x += direction.x * travel;
+        crowdActor.y += direction.y * travel;
+      },
+      stop() {},
+    },
     scheduler: planning,
     search: { maxExpandedNodes: 1400 },
   }),
