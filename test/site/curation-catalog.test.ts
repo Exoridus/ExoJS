@@ -50,6 +50,7 @@ describe('curated curriculum preservation', () => {
         'examples/tweens-animation/mech-serpent.ts',
         'examples/tweens-animation/weighted-deformation.ts',
         'examples/tweens-animation/mesh-shapes.ts',
+        'examples/lighting/color-transmission.ts',
       ].sort(),
     );
 

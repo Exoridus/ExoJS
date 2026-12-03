@@ -308,7 +308,7 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
     output.shadowRow = input.shadow.x;
     output.softness = input.shadow.y;
     output.surface = input.surface;
-    output.transmissionOrigin = exoTransforms[input.nodeIndex].m1.xy;
+    output.transmissionOrigin = exoInstanceOrigin(input.nodeIndex);
 
     return output;
 }

@@ -30,5 +30,5 @@ void main() {
     v_shadowRow = a_shadow.x;
     v_softness = a_shadow.y;
     v_surface = a_surface;
-    v_transmissionOrigin = texelFetch(u_transforms, exoTransformTexel(int(a_nodeIndex), 1), 0).xy;
+    v_transmissionOrigin = exoInstanceOrigin(a_nodeIndex);
 }

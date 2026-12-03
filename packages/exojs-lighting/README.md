@@ -56,6 +56,10 @@ Occluder sources can read physics, tilemap, alpha, mesh, or explicit polygon geo
 An experimental Lightmap filter attenuates a ray where it crosses a world-space segment. The three coefficients are linear RGB multipliers in the range [0, 1]. For example, `[1, 0.2, 0.1]` preserves red and attenuates green and blue. Crossing several sheets multiplies their coefficients. The contribution from a ray blocked by an opaque caster still goes to zero.
 
 ```ts
+import { Container } from '@codexo/exojs';
+import { OccluderComponent, PolygonOccluder } from '@codexo/exojs/lighting';
+
+const pane = new Container().setPosition(120, 80);
 const filter = new PolygonOccluder(
   [
     { x: 0, y: -65 },
@@ -66,7 +70,7 @@ const filter = new PolygonOccluder(
 pane.addComponent(new OccluderComponent(filter));
 ```
 
-The node transform places the sheet and component registration controls its lifetime. Draw the pane separately as normal scene art. This path models hard transmission for point and spot lights on WebGL2 and WebGPU, with at most 64 active sheets. The sheet has no thickness. Line emitters, directional lighting, cascade propagation, refraction and caustics are outside the experiment.
+Add the pane to an active lightmap scene. The node transform places the sheet and component registration controls its lifetime. Draw the pane separately as normal scene art. This path models hard transmission for point and spot lights on WebGL2 and WebGPU, with at most 64 active sheets. The sheet has no thickness. Line emitters, directional lighting, cascade propagation, refraction and caustics are outside the experiment.
 
 ## Light an obstacle's visible faces
 
