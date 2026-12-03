@@ -218,11 +218,9 @@ for (const [modeIndex, mode] of modes.entries()) {
           cellOrdinal++;
           process.stdout.write(`${cellStarted} START ${id}\n`);
           const result = spawnSync(
-            'corepack',
+            process.execPath,
             [
-              'pnpm',
-              'exec',
-              'vitest',
+              join(variant.checkout, 'node_modules', 'vitest', 'vitest.mjs'),
               'run',
               '--config',
               'vitest.graphics-benchmark.config.ts',
