@@ -93,6 +93,37 @@ Capture and pitch setup can reject, including on destruction while pending. List
 
 Review the core/extension split, the callback-scoped PCM ownership contract, the detector's monophonic defaults and loss/freshness policy, and the matcher's observation and edge semantics before accepting these signatures. Changing a window, threshold or gap policy can change both coverage and error even with the same take. The chart and calibration APIs leave offset provenance, score weighting and playback policy with the application. More elaborate alignment, meter, speech or hardware conclusions need independent fixtures and a defined evaluation metric before they merit public API.
 
-## Pending integration measurements
+## Integration qualification
 
-Final base-versus-feature package size and tree-shaking results, full gate totals and platform CI status belong to the integrated revision. The fixture and browser observations above are scoped measurements and remain independently reproducible from their named sources.
+The integrated implementation passed 773 Core audio tests in 41 files and 1,651 audio-fx tests in 70 files. The full native Chromium audio suite passed 42 tests across 13 files, including the existing effects, PCM playback and beat contracts. These are separate suites; the browser run uses real worklets and a generated MediaStream, with no physical microphone. The examples also passed the consumer compilation and native pointer-driven checks at desktop, compact and narrow sizes.
+
+An actual packed Core tarball installed offline into a temporary consumer outside the checkout passed four strict TypeScript 6.0.3 programs: Bundler and NodeNext resolution, each with combined Core/audio-fx and audio-fx-only imports. The checks include 14 deliberately invalid type contracts, runtime musical/pitch use and execution of the packed worker. The committed [public type regression](../../../test/type-tests/audio-analysis.type-test.ts) additionally verifies 19 invalid contracts in both strict and loose consumer profiles. No source aliases are needed by an installed consumer.
+
+Both baseline and candidate passed all seven existing `pnpm size` budgets without changing a limit or dependency. The production Core bundle measured 439,639 versus 440,892 gzip bytes, a 1,253-byte increase against its 700,000-byte limit. The following supplementary measurements use identical esbuild 0.28.2 browser/ES2022 minification and gzip level 9, with Core externalized. They describe retained imports, not extra assigned budgets.
+
+| Optional audio-fx consumer     | Baseline gzip bytes | Candidate gzip bytes |
+| ------------------------------ | ------------------: | -------------------: |
+| All exports retained           |              36,311 |               46,428 |
+| `PcmCapture`                   |              Absent |                3,183 |
+| `PitchDetector`                |              Absent |                6,644 |
+| `PitchEstimator`               |              Absent |                2,365 |
+| `MelodyMatcher` and `TempoMap` |              Absent |                2,066 |
+
+The full optional bundle grows by 10,117 gzip bytes. The offline pitch import retains only its estimator and FFT modules; musical comparison does not retain either worker. The live detector includes its capture worklet, transfer/lifecycle code and embedded pitch worker. Re-run size comparisons on production builds with identical dependencies; minifier consumer output can change slightly even when a selected source module is unchanged.
+
+Reproduce the relevant suites from the repository root:
+
+```sh
+pnpm build
+pnpm exec vitest run --project=exojs test/audio
+pnpm exec vitest run --project=exojs-audio-fx
+pnpm test:browser:audio
+pnpm typecheck:type-tests
+pnpm typecheck:examples
+pnpm verify:exports
+pnpm verify:declaration-imports
+pnpm verify:declaration-semantics
+pnpm size
+```
+
+The native browser suite requires the repository's Chromium installation. The reported local run used Chromium 158.0.8127.0 through a private executable-path override with the original test assertions. The package check used Node 24.22.3 and pnpm 11.25.0. Host-specific browser coverage, required CI verdicts and human visual review are integration gates, separate from these scoped measurements. Firefox, real-device capture and independently annotated singing remain unqualified by this evidence.
