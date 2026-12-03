@@ -490,7 +490,7 @@ export const startGraphicsLab = async (options: GraphicsLabOptions): Promise<voi
 
       const cpu = this.cpuTotal / this.cpuFrames;
       const gpu = stats.gpuFrameTimeMs === null ? 'unavailable' : `${stats.gpuFrameTimeMs.toFixed(2)} ms`;
-      this.metrics.text = `CPU frame ${cpu.toFixed(2)} ms avg · GPU ${gpu}\nDraws ${stats.drawCalls} · Upload ${bytes(stats.bufferUploadBytes + stats.textureUploadBytes)} · Est. GPU memory ${bytes(stats.gpuMemoryBytes)}`;
+      this.metrics.text = `CPU frame ${cpu.toFixed(2)} ms avg · GPU ${gpu}\nDraws ${stats.drawCalls} · Native upload ${bytes(stats.bufferUploadBytes + stats.textureUploadBytes)} · Est. GPU memory ${bytes(stats.gpuMemoryBytes)}`;
       const method =
         settings.technique === 'Legacy arrays'
           ? `Legacy array access: observable fallback; ${bytes(this.exposedBytes)} exposed, inspection included in build cost.`
@@ -498,7 +498,7 @@ export const startGraphicsLab = async (options: GraphicsLabOptions): Promise<voi
             ? `cacheAsTexture: ${this.panel.values.motion ? 'motion invalidates and rebakes' : 'stable drawings reuse their raster cache'}.`
             : 'Automatic: public Mesh arrays remain untouched.';
       this.panel.status(
-        `${method}\nLast example edit ${this.lastBuildMs.toFixed(2)} ms · ${this.app.backend.backendType} · display DPR ${this.app.pixelRatio.toFixed(2)}`,
+        `${method}\nLast example edit ${this.lastBuildMs.toFixed(2)} ms · ${this.app.backend.backendType} · display DPR ${this.app.pixelRatio.toFixed(2)}\nUploads use engine counters; some WebGPU buffer uploads are not counted.`,
       );
       this.cpuTotal = 0;
       this.cpuFrames = 0;
