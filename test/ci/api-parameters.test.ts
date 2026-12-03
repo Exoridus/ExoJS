@@ -89,8 +89,14 @@ describe('API documentation parameter contracts', () => {
     rmSync(directory, { recursive: true, force: true });
   });
 
-  const member = (name: string) => {
+  const declarationFor = (name: string) => {
     const declaration = project.getChildByName(name);
+
+    return declaration?.isDeclaration() ? declaration : undefined;
+  };
+
+  const member = (name: string) => {
+    const declaration = declarationFor(name);
     const signature = declaration?.signatures?.[0];
 
     if (!declaration || !signature) {
@@ -104,7 +110,7 @@ describe('API documentation parameter contracts', () => {
   };
 
   it('uses real TypeDoc default initializers for optional constructor arguments', () => {
-    const parameter = project.getChildByName('Parameters.constructor')?.signatures?.[0]?.parameters?.[0];
+    const parameter = declarationFor('Parameters.constructor')?.signatures?.[0]?.parameters?.[0];
     expect(parameter?.flags.isOptional).toBe(false);
     expect(parameter?.defaultValue).toBe("'voice'");
     const constructor = member('Parameters.constructor');
