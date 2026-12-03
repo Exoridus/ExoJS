@@ -908,7 +908,8 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
     format: GPUTextureFormat,
     stencil: WebGpuStencilMode,
   ): GPURenderPipeline {
-    const pipelineKey = `${blendMode}:${format}:${stencil}`;
+    const sampleCount = this._backend?.renderTargetSampleCount ?? 1;
+    const pipelineKey = `${blendMode}:${format}:${stencil}:${sampleCount}`;
     const existingPipeline = resources.pipelines.get(pipelineKey);
 
     if (existingPipeline) {
@@ -917,6 +918,7 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
 
     const descriptor: GPURenderPipelineDescriptor = {
       layout: this._pipelineLayout!,
+      multisample: { count: sampleCount },
       vertex: {
         module: resources.shaderModule,
         entryPoint: 'vertexMain',

@@ -176,7 +176,7 @@ export class WebGpuMaskCompositor {
     // stencil-enabled pass. Select the matching pipeline variant - a stencil-free
     // pipeline is incompatible with the pass's depth/stencil attachment.
     const stencil = manager.passCoordinator.stencilMode;
-    const pipeline = this._getOrCreatePipeline(targetFormat, blendMode, stencil);
+    const pipeline = this._getOrCreatePipeline(targetFormat, blendMode, stencil, manager.renderTargetSampleCount);
 
     // The coordinator owns the GPU pass (load/clear resolution, pass count and
     // scissor are applied there) and ends + submits it below.
@@ -196,8 +196,13 @@ export class WebGpuMaskCompositor {
     manager.passCoordinator.endPass();
   }
 
-  private _getOrCreatePipeline(format: GPUTextureFormat, blendMode: BlendModes, stencil: WebGpuStencilMode): GPURenderPipeline {
-    const key = `${format}|${blendMode}|${stencil}`;
+  private _getOrCreatePipeline(
+    format: GPUTextureFormat,
+    blendMode: BlendModes,
+    stencil: WebGpuStencilMode,
+    sampleCount = 1,
+  ): GPURenderPipeline {
+    const key = `${format}|${blendMode}|${stencil}|${sampleCount}`;
     const cached = this._pipelines.get(key);
 
     if (cached !== undefined) {
@@ -207,6 +212,7 @@ export class WebGpuMaskCompositor {
     const device = this._device!;
     const descriptor: GPURenderPipelineDescriptor = {
       label: 'mask:render-pipeline',
+      multisample: { count: sampleCount },
       layout: this._pipelineLayout!,
       vertex: {
         module: this._shaderModule!,

@@ -825,7 +825,8 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
     stencil: WebGpuStencilMode,
     device: GPUDevice,
   ): GPURenderPipeline {
-    const key = `${blendMode}:${format}:${stencil}`;
+    const sampleCount = this._backend?.renderTargetSampleCount ?? 1;
+    const key = `${blendMode}:${format}:${stencil}:${sampleCount}`;
     const existing = this._persistentPipelines.get(key);
 
     if (existing !== undefined) {
@@ -834,6 +835,7 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
 
     const descriptor: GPURenderPipelineDescriptor = {
       label: 'sprite:persistent-render-pipeline',
+      multisample: { count: sampleCount },
       layout: this._persistentPipelineLayout!,
       // No vertex buffers at all: every per-instance value is read from storage,
       // indexed through the order stream by @builtin(instance_index).
@@ -1884,7 +1886,8 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
   }
 
   private _getPipeline(blendMode: BlendModes, format: GPUTextureFormat, stencil: WebGpuStencilMode): GPURenderPipeline {
-    const pipelineKey = pipelineVariantKey(blendMode, stencil);
+    const sampleCount = this._backend?.renderTargetSampleCount ?? 1;
+    const pipelineKey = pipelineVariantKey(blendMode, stencil, sampleCount);
     const existingPipeline = this._pipelines.get(format, pipelineKey);
 
     if (existingPipeline) {
@@ -1895,7 +1898,7 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
       throw new Error('Renderer has to be connected first!');
     }
 
-    const pipeline = this._device.createRenderPipeline(this._buildPipelineDescriptor(blendMode, format, stencil));
+    const pipeline = this._device.createRenderPipeline(this._buildPipelineDescriptor(blendMode, format, stencil, sampleCount));
 
     this._pipelines.set(format, pipelineKey, pipeline);
 
@@ -1906,6 +1909,7 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
     blendMode: BlendModes,
     format: GPUTextureFormat,
     stencil = WebGpuStencilMode.None,
+    sampleCount = 1,
   ): GPURenderPipelineDescriptor {
     if (!this._shaderModule || !this._pipelineLayout) {
       throw new Error('Renderer has to be connected first!');
@@ -1913,6 +1917,7 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
 
     const descriptor: GPURenderPipelineDescriptor = {
       label: 'sprite:render-pipeline',
+      multisample: { count: sampleCount },
       layout: this._pipelineLayout,
       vertex: {
         module: this._shaderModule,
@@ -2074,7 +2079,8 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
     // pipeline must declare one target per attachment of the pass it runs in, so
     // the same material in a one-attachment and a two-attachment pass needs two
     // pipelines.
-    const cacheKey = `${blendMode}:${formats.join(',')}:${stencil}`;
+    const sampleCount = this._backend?.renderTargetSampleCount ?? 1;
+    const cacheKey = `${blendMode}:${formats.join(',')}:${stencil}:${sampleCount}`;
     const existing = resources.pipelines.get(cacheKey);
 
     if (existing !== undefined) {
@@ -2083,6 +2089,7 @@ export class WebGpuSpriteRenderer extends AbstractWebGpuRenderer<Sprite> impleme
 
     const descriptor: GPURenderPipelineDescriptor = {
       label: 'sprite:material-render-pipeline',
+      multisample: { count: sampleCount },
       layout: resources.pipelineLayout,
       vertex: {
         module: resources.shaderModule,
