@@ -1635,6 +1635,12 @@ const exampleLifecycleChecks = async (browser: Browser, origin: string, base: st
             if (!phone) {
               await page.evaluate('document.body.style.height = "440px"');
               await page.setViewportSize({ width: 390, height: 844 });
+              // CSS presentation precedes the debounced logical/backing resize.
+              // Observe the native geometry commit before checking the next scene layout.
+              await page.waitForFunction(`(() => {
+                const app = globalThis.__acceptanceApp, box = app.canvas.getBoundingClientRect();
+                return box.width > 0 && box.height > 0 && Math.abs(app.width / app.height - box.width / box.height) < 1e-6;
+              })()`);
               await frames();
               await contained('desktop resized to phone');
               await shot('resized');
