@@ -57,6 +57,7 @@ export class GraphicsMesh extends Mesh {
   private _renderEnvelope: Rectangle | null = null;
   private _renderEnvelopeTransformVersion = -1;
   private _pendingRenderFlush: (() => void) | null = null;
+  private _activeRenderFlush: (() => void) | null = null;
   private _dataRevision = 0;
 
   public constructor(data: MeshGeometryData, options: GraphicsMeshOptions = {}) {
@@ -181,8 +182,25 @@ export class GraphicsMesh extends Mesh {
 
   public override _flushRenderData(): void {
     const flush = this._pendingRenderFlush;
-    this._pendingRenderFlush = null;
-    flush?.();
+
+    if (flush === null || flush === this._activeRenderFlush) {
+      return;
+    }
+
+    const previous = this._activeRenderFlush;
+    this._activeRenderFlush = flush;
+
+    try {
+      // Keep the lease visible so an explicit release during a failed flush
+      // remains authoritative. Otherwise a failed renderer retains its retry.
+      flush();
+
+      if (this._pendingRenderFlush === flush) {
+        this._pendingRenderFlush = null;
+      }
+    } finally {
+      this._activeRenderFlush = previous;
+    }
   }
 
   public override _getRenderBounds(): Rectangle {
