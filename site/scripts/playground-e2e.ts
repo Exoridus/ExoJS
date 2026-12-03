@@ -3666,8 +3666,12 @@ const endOfDocumentKey = process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Con
 
 const galleryChecks = async (browser: Browser, origin: string, base: string): Promise<void> => {
   await check('gallery discovery, keyboard navigation, motion and responsive cards', async () => {
-    const report = await runGalleryChecks(browser, `${origin}${base}/`, options.shots);
+    const report = await runGalleryChecks(browser, `${origin}${base}/`, options.shots, {
+      executablePath: options.browser === 'chromium' ? options['executable-path'] : undefined,
+      browserArgsFile: options['browser-args-file'],
+    });
     console.log(`[e2e] Gallery: ${report.checks.join('; ')}`);
+    console.log(`[e2e] Gallery playback provenance: ${JSON.stringify(report.motionCapture)}`);
   });
 };
 
