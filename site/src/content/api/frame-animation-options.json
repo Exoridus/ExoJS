@@ -67,7 +67,7 @@
         },
         {
           "name": "events",
-          "signature": "events?: readonly AnimationEvent[]",
+          "signature": "events?: readonly E[]",
           "signatureTokens": [
             {
               "text": "events",
@@ -90,7 +90,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "AnimationEvent",
+              "text": "E",
               "kind": "type"
             },
             {

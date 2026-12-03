@@ -1,6 +1,6 @@
 {
   "title": "AnimationSource",
-  "description": "Anything an AnimationController state can play: an AnimationClip, or a procedural source of your own. A source is immutable and shareable; bind is called once per controller that plays it and returns that controller's sampler, which is where channel indices and other per-instance caches belong.",
+  "description": "Anything an AnimationController state can play: an AnimationClip, or a procedural source of your own. A source is immutable and shareable; bind is called once per controller that plays it and returns that controller's sampler, which is where channel indices and other per-instance caches belong. The event type flows into the controller's AnimationController.onEvent.",
   "symbol": "AnimationSource",
   "kind": "interface",
   "subsystem": "animation",
@@ -20,7 +20,7 @@
       "members": [],
       "paragraphs": [
         "Anything an AnimationController state can play: an AnimationClip, or a procedural source of your own.",
-        "A source is immutable and shareable; bind is called once per controller that plays it and returns that controller's sampler, which is where channel indices and other per-instance caches belong."
+        "A source is immutable and shareable; bind is called once per controller that plays it and returns that controller's sampler, which is where channel indices and other per-instance caches belong. The event type flows into the controller's AnimationController.onEvent."
       ],
       "importLine": "import { AnimationSource } from '@codexo/exojs'",
       "sourceLink": null
@@ -108,7 +108,7 @@
         },
         {
           "name": "events",
-          "signature": "events: readonly AnimationEvent[]",
+          "signature": "events: readonly E[]",
           "signatureTokens": [
             {
               "text": "events",
@@ -127,7 +127,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "AnimationEvent",
+              "text": "E",
               "kind": "type"
             },
             {
