@@ -192,7 +192,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Soft-spring damping ratio (used when hertz > 0). Default 1."
+          "description": "Spring damping ratio: 0 permits oscillation; 1 critically damps an isolated spring. Used when hertz > 0. Default 1."
         },
         {
           "name": "hertz",
