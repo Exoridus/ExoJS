@@ -50,6 +50,13 @@ describe('curated curriculum preservation', () => {
         'examples/tweens-animation/mech-serpent.ts',
         'examples/tweens-animation/weighted-deformation.ts',
         'examples/tweens-animation/mesh-shapes.ts',
+        'examples/geometry-graphics/graphics-quality-lab.ts',
+        'examples/geometry-graphics/circles-curves-strokes.ts',
+        'examples/geometry-graphics/vector-zoom-dpi.ts',
+        'examples/geometry-graphics/static-graphics-optimization.ts',
+        'examples/geometry-graphics/dynamic-graphics-stress.ts',
+        'examples/geometry-graphics/large-graphics-reuse.ts',
+        'examples/geometry-graphics/antialiasing-backends.ts',
       ].sort(),
     );
 
