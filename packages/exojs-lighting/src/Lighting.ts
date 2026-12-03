@@ -196,7 +196,7 @@ export abstract class Lighting {
   private readonly _lights: Light[] = [];
   private readonly _occluders: OccluderSource[] = [];
   private readonly _surfaces: NormalSurface[] = [];
-  private readonly _field = new OccluderField();
+  private readonly _field: OccluderField;
   private readonly _region = new Rectangle();
 
   /**
@@ -208,7 +208,9 @@ export abstract class Lighting {
     backend: LightingBackend | ((host: LightingHost) => LightingBackend),
     _host: LightingHost | null,
     options: LightingOptions,
+    field = new OccluderField(),
   ) {
+    this._field = field;
     this.ambient = options.ambient ?? new Color(28, 28, 38);
     this._post = options.post ?? [];
     this._scene = options.scene ?? null;

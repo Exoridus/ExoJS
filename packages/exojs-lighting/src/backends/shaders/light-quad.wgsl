@@ -25,6 +25,7 @@ struct VertexOutput {
     // Half the emitting segment, in falloff radii. Zero for every shape that
     // emits from a point.
     @location(7) @interpolate(flat) half: f32,
+    @location(8) @interpolate(flat) transmissionOrigin: vec2<f32>,
 };
 
 // One row per shadowed light: where the occluders
@@ -41,6 +42,8 @@ struct VertexOutput {
 // bounding square. Opaque white for a batch whose lights carry none.
 @group(2) @binding(5) var u_cookie: texture_2d<f32>;
 @group(2) @binding(6) var u_cookieSampler: sampler;
+@group(2) @binding(7) var u_transmission: texture_2d<f32>;
+@group(2) @binding(8) var u_transmissionSampler: sampler;
 
 const PI: f32 = 3.14159265359;
 /** Widest kernel, as a half-width in bins, and the fetch budget. See `light-quad.frag`. */
@@ -305,8 +308,35 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
     output.shadowRow = input.shadow.x;
     output.softness = input.shadow.y;
     output.surface = input.surface;
+    output.transmissionOrigin = exoTransforms[input.nodeIndex].m1.xy;
 
     return output;
+}
+
+fn cross2(a: vec2<f32>, b: vec2<f32>) -> f32 {
+    return a.x * b.y - a.y * b.x;
+}
+
+fn transmissionTerm(input: VertexOutput) -> vec3<f32> {
+    let axis = input.surface.zw;
+    let ray = vec2<f32>(axis.x * input.local.x - axis.y * input.local.y, axis.y * input.local.x + axis.x * input.local.y) * input.surface.x;
+    var transmission = vec3<f32>(1.0);
+
+    for (var i = 0; i < uniforms.u_transmissionCount; i++) {
+        let sheet = textureLoad(u_transmission, vec2<i32>(0, i), 0);
+        let edge = sheet.zw - sheet.xy;
+        let denominator = cross2(ray, edge);
+        if (abs(denominator) < 1e-8) { continue; }
+
+        let offset = sheet.xy - input.transmissionOrigin;
+        let t = cross2(offset, edge) / denominator;
+        let u = cross2(offset, ray) / denominator;
+        if (t > 0.0 && t < 1.0 && u >= 0.0 && u < 1.0) {
+            transmission *= textureLoad(u_transmission, vec2<i32>(1, i), 0).rgb;
+        }
+    }
+
+    return transmission;
 }
 
 @fragment
@@ -374,5 +404,10 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {
     // premultiplied texel that is transparent contributes nothing.
     let cookie = textureSample(u_cookie, u_cookieSampler, vec2<f32>(input.local.x / (input.half + 1.0), input.local.y) * 0.5 + vec2<f32>(0.5)).rgb;
 
-    return vec4<f32>(input.tint.rgb * cookie * (falloff * falloff * coneTerm * input.intensity * shadow * surface), 1.0);
+    var incident = input.tint.rgb * cookie;
+    if (uniforms.u_transmissionCount != 0 && input.half == 0.0 && falloff > 0.0 && shadow > 0.0) {
+        incident *= transmissionTerm(input);
+    }
+
+    return vec4<f32>(incident * (falloff * falloff * coneTerm * input.intensity * shadow * surface), 1.0);
 }

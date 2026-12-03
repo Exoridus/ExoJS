@@ -6,10 +6,10 @@
   "subsystem": "lighting",
   "importPath": "@codexo/exojs/lighting",
   "tier": "stable",
-  "memberCount": 4,
+  "memberCount": 5,
   "counts": {
     "constructors": 0,
-    "methods": 4,
+    "methods": 5,
     "properties": 0,
     "events": 0
   },
@@ -341,6 +341,141 @@
           ],
           "returnType": "void",
           "description": "Append one segment from (x1, y1) to (x2, y2), in world space."
+        },
+        {
+          "name": "addTransmissionSegment",
+          "signature": "addTransmissionSegment?(x1: number, y1: number, x2: number, y2: number, transmission: OccluderTransmission): void",
+          "signatureTokens": [
+            {
+              "text": "addTransmissionSegment",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "x1",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "y1",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "x2",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "y2",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "transmission",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "OccluderTransmission",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "x1",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "y1",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "x2",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "y2",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "transmission",
+              "type": "OccluderTransmission",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Offer a thin optical sheet to a field that supports point-light transmission. The sheet may lie outside the opaque raster field, between an offscreen light and a visible receiver."
         }
       ],
       "paragraphs": [],

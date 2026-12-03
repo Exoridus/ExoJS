@@ -51,6 +51,23 @@ Occluder sources can read physics, tilemap, alpha, mesh, or explicit polygon geo
 
 `SunLight` casts parallel shadows in its travel direction. Its shadow strips cover the visible view; `fieldMargin` extends collection beyond that view so upstream walls can shadow visible receivers before entering the picture. The default margin is `0.25` of the view size on each side. Choose enough margin to include the upstream casters the scene needs as the camera moves or zooms.
 
+## Filter light through a thin sheet
+
+An experimental Lightmap filter attenuates a ray where it crosses a world-space segment. The three coefficients are linear RGB multipliers in the range [0, 1]. For example, `[1, 0.2, 0.1]` preserves red and attenuates green and blue. Crossing several sheets multiplies their coefficients. The contribution from a ray blocked by an opaque caster still goes to zero.
+
+```ts
+const filter = new PolygonOccluder(
+  [
+    { x: 0, y: -65 },
+    { x: 0, y: 65 },
+  ],
+  { node: pane, transmission: [1, 0.2, 0.1] },
+);
+pane.addComponent(new OccluderComponent(filter));
+```
+
+The node transform places the sheet and component registration controls its lifetime. Draw the pane separately as normal scene art. This path models hard transmission for point and spot lights on WebGL2 and WebGPU, with at most 64 active sheets. The sheet has no thickness. Line emitters, directional lighting, cascade propagation, refraction and caustics are outside the experiment.
+
 ## Light an obstacle's visible faces
 
 Register the wall outline with `occludeFrom`, and draw the visible faces as ordinary sprites. The outline determines where a planar ray stops. Place a front-facing receiver on the light-facing side of that outline so it can receive direct light and still be shadowed by another obstacle. Register overlapping receivers with `normalsFrom` in the same back-to-front order as they are drawn.

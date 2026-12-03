@@ -9,6 +9,9 @@ import type { AlphaOccluderDrawable } from './alphaTrace';
  */
 export type OccluderDrawable = RenderNode;
 
+/** Linear-light multipliers between zero and one for a thin filter crossing. */
+export type OccluderTransmission = readonly [red: number, green: number, blue: number];
+
 /**
  * Where an {@link OccluderSource} writes what blocks light.
  *
@@ -20,6 +23,12 @@ export type OccluderDrawable = RenderNode;
 export interface OccluderSink {
   /** Append one segment from `(x1, y1)` to `(x2, y2)`, in world space. */
   addSegment(x1: number, y1: number, x2: number, y2: number): void;
+
+  /**
+   * Offer a thin optical sheet to a field that supports point-light transmission.
+   * The sheet may lie outside the opaque raster field, between an offscreen light and a visible receiver.
+   */
+  addTransmissionSegment?(x1: number, y1: number, x2: number, y2: number, transmission: OccluderTransmission): void;
   /**
    * Append a polyline given as `[x0, y0, x1, y1, ...]` in world space. With
    * `closed`, the last point is joined back to the first, which is how a
