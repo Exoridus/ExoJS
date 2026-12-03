@@ -466,8 +466,16 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
 
   private _plan(x: number, y: number): void {
     if (this.scheduler !== null) {
-      this._scheduledGoalNode = this._nodeAt(this._destination.x, this._destination.y);
-      this._scheduledRevision = this.space.revision;
+      const generation = this._planGeneration;
+      const goalNode = this._nodeAt(this._destination.x, this._destination.y);
+      const revision = this.space.revision;
+
+      if (!this._ownsPlan(generation)) {
+        return;
+      }
+
+      this._scheduledGoalNode = goalNode;
+      this._scheduledRevision = revision;
       this._scheduledCommanded ||= this._replanRequested;
       this._scheduledStalled = this._stalled && !this._scheduledCommanded;
       this._queued = this.scheduler._enqueue(this);
@@ -492,18 +500,35 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     this._queued = false;
 
     try {
-      if (this._target !== null) {
-        this._destination.set(this._target.x, this._target.y);
+      const target = this._target;
+
+      if (target !== null) {
+        const targetX = target.x;
+        const targetY = target.y;
+
+        if (!this._ownsPlan(generation)) {
+          return 0;
+        }
+
+        this._destination.set(targetX, targetY);
       }
 
       const position = this._position ?? this.node;
+      const x = position.x;
+      const y = position.y;
       const goalX = this._destination.x;
       const goalY = this._destination.y;
       const goalNode = this._nodeAt(goalX, goalY);
-      const startNode = this._nodeAt(position.x, position.y);
+      const startNode = this._nodeAt(x, y);
       const revision = this.space.revision;
       const commanded = this._scheduledCommanded || this._replanRequested;
       const stalled = this._scheduledStalled && !commanded;
+
+      // Successful application callbacks can replace the command too. Publish
+      // only after every preparation read still belongs to this activation.
+      if (!this._ownsPlan(generation)) {
+        return 0;
+      }
 
       this._scheduledCommanded = false;
       this._scheduledStalled = false;
@@ -513,11 +538,13 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
       this._pendingSince = -1;
       this._lastPlanTime = this._clock;
 
-      const result = this.pathfinder.findPathBetween(this.space, position.x, position.y, goalX, goalY, this._search);
+      const result = this.pathfinder.findPathBetween(this.space, x, y, goalX, goalY, this._search);
       const expandedNodes = result.expandedNodes;
+      const currentRevision = this.space.revision;
+      const resultRevision = result.revision;
 
-      if (this._hasGoal && this.active && generation === this._planGeneration) {
-        if (revision === this.space.revision && result.revision === revision) {
+      if (this._ownsPlan(generation)) {
+        if (revision === currentRevision && resultRevision === revision) {
           this._scheduledResult = { result, generation, revision, startNode, goalX, goalY, goalNode, commanded, stalled };
         } else {
           this._replanRequested = true;
@@ -526,13 +553,17 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
 
       return expandedNodes;
     } catch (error) {
-      if (this._hasGoal && this.active && generation === this._planGeneration) {
+      if (this._ownsPlan(generation)) {
         // The next component phase appends the retry behind agents already waiting.
         this._replanRequested = true;
       }
 
       throw error;
     }
+  }
+
+  private _ownsPlan(generation: number): boolean {
+    return this._hasGoal && this.active && generation === this._planGeneration;
   }
 
   /** Forget work from an unavailable scheduler while preserving the navigation command. @internal */
@@ -562,28 +593,38 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     }
 
     this._scheduledResult = null;
-    const startMoved = pending.startNode !== this._nodeAt(x, y);
 
-    if (
-      pending.generation !== this._planGeneration ||
-      pending.revision !== this.space.revision ||
-      pending.goalNode !== this._nodeAt(this._destination.x, this._destination.y) ||
-      startMoved
-    ) {
-      this._replanRequested = true;
+    try {
+      const startMoved = pending.startNode !== this._nodeAt(x, y);
+      const revision = this.space.revision;
+      const goalNode = this._nodeAt(this._destination.x, this._destination.y);
 
-      if (startMoved) {
-        // Physics can advance after the query phase. Do not join the returned
-        // route from a different node, potentially cutting across an obstacle.
-        this._path = null;
-        this._waypoint = 0;
-        this._halt();
+      if (!this._ownsPlan(pending.generation)) {
+        return;
       }
 
-      return;
+      if (pending.revision !== revision || pending.goalNode !== goalNode || startMoved) {
+        this._replanRequested = true;
+
+        if (startMoved) {
+          // Physics can advance after the query phase. Do not join the returned
+          // route from a different node, potentially cutting across an obstacle.
+          this._path = null;
+          this._waypoint = 0;
+          this._halt();
+        }
+
+        return;
+      }
+    } catch (error) {
+      if (this._ownsPlan(pending.generation)) {
+        this._replanRequested = true;
+      }
+
+      throw error;
     }
 
-    this._applyPlan(pending.result, x, y, pending.goalX, pending.goalY, pending.commanded, pending.stalled);
+    this._applyPlan(pending.result, x, y, pending.goalX, pending.goalY, pending.commanded, pending.stalled, pending.generation);
   }
 
   private _applyPlan(
@@ -594,19 +635,41 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     goalY: number,
     commanded: boolean,
     stalled: boolean,
+    generation?: number,
   ): void {
-    const nodes = result.nodes;
+    let nodes: PathResult<Payload>['nodes'];
+    let revision: number;
+    let goalNode: number;
+    let reachesGoal: boolean;
+    let waypoint: number;
+    let status: PathResult<Payload>['status'];
+
+    try {
+      nodes = result.nodes;
+      revision = result.revision;
+      goalNode = this._nodeAt(goalX, goalY);
+      status = result.status;
+      // A snapped outside destination is not reached by standing on its nearest node.
+      reachesGoal =
+        status === 'found' && nodes.length > 0 && nodes[nodes.length - 1] === goalNode && this.space.pointToNode(goalX, goalY) >= 0;
+      waypoint = result.points.length > 1 ? 1 : 0;
+    } catch (error) {
+      if (generation !== undefined && this._ownsPlan(generation)) {
+        this._replanRequested = true;
+      }
+
+      throw error;
+    }
+
+    if (generation !== undefined && !this._ownsPlan(generation)) {
+      return;
+    }
 
     this._path = result;
-    this._plannedRevision = result.revision;
-    this._plannedGoalNode = this._nodeAt(goalX, goalY);
-    // A destination outside the space is only substituted by its nearest node; standing on that node is not reaching the destination.
-    this._reachesGoal =
-      result.status === 'found' &&
-      nodes.length > 0 &&
-      nodes[nodes.length - 1] === this._plannedGoalNode &&
-      this.space.pointToNode(goalX, goalY) >= 0;
-    this._waypoint = result.points.length > 1 ? 1 : 0;
+    this._plannedRevision = revision;
+    this._plannedGoalNode = goalNode;
+    this._reachesGoal = reachesGoal;
+    this._waypoint = waypoint;
     this._lastPlanTime = this._clock;
     this._pendingSince = -1;
     this._replanRequested = false;
@@ -627,7 +690,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
 
     // A budget too small to get past the start leaves nothing to walk, and
     // searching again from the same spot would end the same way.
-    if (result.status === 'unreachable' || (result.status === 'budget-exceeded' && nodes.length <= 1)) {
+    if (status === 'unreachable' || (status === 'budget-exceeded' && nodes.length <= 1)) {
       this._halt();
       this._setStatus('unreachable');
 

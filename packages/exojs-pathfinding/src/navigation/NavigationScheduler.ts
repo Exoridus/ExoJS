@@ -12,7 +12,7 @@ export interface NavigationScheduleOptions {
 export interface NavigationScheduleStats {
   /** Agents waiting for a query. Completed results awaiting their component phase are not queued. */
   readonly queued: number;
-  /** Queries that returned, including unreachable, partial and subsequently discarded results. Cumulative. */
+  /** Scheduled attempts that returned, including superseded preparation, unreachable, partial and discarded results. Cumulative. */
   readonly completed: number;
   /** Queued requests removed before service by stop, disable, removal or teardown. Coalesced replacements do not count. Cumulative. */
   readonly cancelled: number;
