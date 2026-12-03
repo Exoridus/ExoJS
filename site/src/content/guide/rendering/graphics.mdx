@@ -43,6 +43,65 @@ g.fillColor = new Color(0x4682b4);
 g.drawRectangle(40, -20, 60, 40);
 ```
 
+## Stroke widths and contour styling
+
+Set `strokeOptions` for subsequent draws. Assignment copies the options and dash array; changing a caller-owned array later does not change an existing drawing. `clear()` restores the default options as well as the existing pen state.
+
+```ts
+import { Color, Graphics, GraphicsPath } from '@codexo/exojs';
+
+const route = new Graphics();
+route.lineColor = Color.cyan;
+route.lineWidth = 2;
+route.strokeOptions = {
+  widthSpace: 'screen',
+  cap: 'round',
+  join: 'round',
+  dash: [12, 6],
+  dashOffset: 3,
+};
+route.drawShape(new GraphicsPath().moveTo(0, 0).lineTo(120, 0).quadraticCurveTo(180, 0, 180, 60));
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `widthSpace` | `'local'` | `'local'` transforms the authored width with the path. `'screen'` constructs the stroke after the complete parent and camera transform. |
+| `minScreenWidth` | `0` | A floor on the projected perpendicular width in logical screen pixels. With local width, it leaves wider strokes unchanged. It does not enable a zero-width stroke. |
+| `cap` | `'butt'` | `'butt'`, `'round'`, or `'square'` at open ends and dash ends. |
+| `join` | `'miter'` | `'miter'`, `'bevel'`, or `'round'` between connected segments. |
+| `miterLimit` | `14` | Maximum center-to-miter distance divided by half the width; longer miters become bevels. |
+| `dash` | `[]` | Alternating painted and empty lengths. Odd arrays repeat twice; an all-zero array is solid. |
+| `dashOffset` | `0` | Signed distance into the repeating pattern at the start of each subpath. |
+| `alignment` | `'center'` | `'inside'` and `'outside'` require a simple, explicitly closed contour. |
+
+A local width is not an untransformed world width: parent scale, child scale, shear and the camera all participate. A screen width remains constant through those transforms. The minimum policy measures each segment normal after projection; an average scale would give incorrect widths under shear. Local dash lengths remain in local path units even when a minimum width is active. Screen dash lengths are logical screen distances. Each `GraphicsPath` subpath starts its own dash phase; a painted interval spanning a vertex keeps its join, and painted first/last intervals join across a closed seam.
+
+On the canvas, a screen pixel is one logical pixel. The active root resolution converts it to physical device pixels; browser DPR is not read directly. An explicit `RenderTexture` is sized in texels and has no separate logical density, so one screen pixel there is one texel. Enlarging that texture alone does not enlarge a screen-width stroke. Filter, node-mask and cached-layer captures preserve the enclosing screen metric and use their own raster resolution for edge coverage. A cached layer is refreshed when a changed screen metric changes its geometry.
+
+Use a minimum width when a grid or debug line should remain visible while zooming out:
+
+```ts
+import { Color, Graphics } from '@codexo/exojs';
+
+const grid = new Graphics();
+grid.lineColor = new Color(0x77919a);
+grid.lineWidth = 1;
+grid.strokeOptions = { minScreenWidth: 0.75 };
+grid.drawLine(-500, 0, 500, 0);
+```
+
+The default local-width policy has no opacity or width floor. Subpixel lines lose coverage as their projected area shrinks; this is expected. Pixel snapping changes position, not width policy.
+
+Use `drawShape(GraphicsPath)` or a single `drawPath` for connected strokes. Immediate `lineTo` calls still emit separate meshes and restart the dash pattern. `drawPath` retains its existing convention that equal first and last points close the contour; `GraphicsPath` distinguishes explicit `closePath()` from an open contour that returns to its start.
+
+Inside/outside alignment supports simple closed contours, including concave contours whose offsets remain valid. Open, self-intersecting, collapsed or crossing offsets are rejected with `RangeError`; they do not silently become centered strokes. Centered self-intersections, very wide folded strokes, and overlapping round or square dash caps can composite more than once. This implementation does not provide a union-coverage path rasterizer. Singular transforms produce no projected stroke and recover when the transform becomes nonsingular.
+
+Solid straight strokes use native analytic edge coverage, including butt, square and round caps. Their shader integrates the ideal stroke's intersection with a square physical pixel, with finite-precision arithmetic and target quantization still applying. Curved, connected and dashed paths use adaptive triangles and the active target's MSAA. Gradient paint uses the existing texture path. Those triangle paths do not provide the same analytic subpixel coverage as eligible straight strokes.
+
+Public Mesh children, authored bounds and mathematical picking stay in local coordinates. Reading a child's mutable `vertices`, `indices`, `uvs` or `colors` selects that authored Mesh representation, including its ordinary local width, as it does for automatic Graphics optimization. A projected style that cannot be constructed in the authored coordinate system retains the ordinary centered local stroke as its editable fallback. This lets arbitrary edits remain authoritative. Reauthor the drawing to restore procedural screen-width rendering. Serialized Graphics likewise stores its authored Mesh geometry, not a procedural stroke program.
+
+Camera translation reuses stroke geometry. Screen-width geometry depends on the linear projection, while adaptive curve outlines use a bounded cache of scale and width variants. Repeated zoom can therefore rebuild projected geometry; screen width does not imply a camera-independent triangle mesh. For grids, choose application-level adaptive spacing and retain a padded window of lines until its spacing or integer window changes. This bounds density without adding a separate engine grid object.
+
 ## Live shape sources
 
 Use `addShape` to retain a borrowed `Rectangle` with a solid fill. The same source can drive different Graphics, each with its own appearance:
@@ -227,7 +286,7 @@ Drawings with active `cutShape` cuts retain their authored Boolean geometry acro
 | Appearance | Relevant control or behavior |
 | --- | --- |
 | A curved outline has visible straight facets at high zoom | Automatic curve detail or analytic fill addresses the approximation. |
-| A straight diagonal edge has stair steps | Multisampling addresses triangle edge coverage; more curve segments cannot fix it. |
+| A straight diagonal edge has stair steps | Eligible solid straight strokes use analytic coverage. Multisampling improves other triangle edges; more curve segments cannot fix a straight edge. |
 | An enlarged cached drawing looks soft or blocky | The cache is a raster image at its capture resolution. Live vectors retain their rendering approximation under zoom. |
 | The entire canvas looks blurry | Check canvas sizing, display pixel ratio, and CSS scaling. |
 | Pixel art has unwanted interpolation | Keep the intended texture sampler and pixel snapping policy. |
@@ -246,6 +305,10 @@ This reduces draw submission and repeated vertex/index uploads for suitable runs
 
 ## Examples
 
+<ExamplePreview chapter="geometry-graphics" slug="graphics-stroke-lab" />
+
+The Graphics Stroke Laboratory contains five deterministic scenes: width and zoom, caps and joins, dash continuity, gradient contours, and an adaptive grid. Use the timeline, width policy, backend and target controls to compare movement, target density and supported MSAA settings. The target-based preview labels its widths in texels; root-canvas DPR behavior is covered separately by the native rendering tests.
+
 <ExamplePreview chapter="geometry-graphics" slug="graphics-quality-lab" />
 
 The Graphics Quality Laboratory compares automatic rendering, mutable authored arrays, and texture caching. The companion labs cover curves and strokes, zoom and target density, static and dynamic workloads, shared sources, and backend antialiasing. Counters come from the running backend; GPU timings are displayed only when available, and GPU memory is an estimate.
@@ -261,7 +324,7 @@ Drag gradient handle A or B, or focus it and use the arrow keys. The colour tran
 Animated vertex deformation on a `Mesh` — the lower-level primitive `Graphics` builds on.
 
 <TryIt
-  examples={['geometry-graphics/graphics-quality-lab', 'geometry-graphics/circles-curves-strokes', 'geometry-graphics/vector-zoom-dpi', 'geometry-graphics/antialiasing-backends']}
+  examples={['geometry-graphics/graphics-stroke-lab', 'geometry-graphics/graphics-quality-lab', 'geometry-graphics/vector-zoom-dpi', 'geometry-graphics/antialiasing-backends']}
   api={['graphics', 'color']}
 />
 

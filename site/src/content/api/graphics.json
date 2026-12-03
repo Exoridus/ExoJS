@@ -6,11 +6,11 @@
   "subsystem": "rendering",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 129,
+  "memberCount": 130,
   "counts": {
     "constructors": 1,
     "methods": 69,
-    "properties": 45,
+    "properties": 46,
     "events": 14
   },
   "sections": [
@@ -5385,6 +5385,51 @@
           "params": [],
           "returnType": null,
           "description": "Vertical skew angle in degrees. Shears the node along the Y axis (positive values lean the left edge downward). Combines correctly with rotation and scale."
+        },
+        {
+          "name": "strokeOptions",
+          "signature": "strokeOptions: Readonly<Required<GraphicsStrokeOptions>>",
+          "signatureTokens": [
+            {
+              "text": "strokeOptions",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Required",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GraphicsStrokeOptions",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Stroke geometry for subsequent draws, copied and frozen on assignment. widthSpace: 'local' keeps the existing transform-scaled width; 'screen' uses logical canvas pixels (one texel on an explicit RenderTexture). minScreenWidth adds a directional projected-width floor. Caps, joins, dashes and alignment share this snapshot; paint remains in strokeStyle. Inside/outside alignment requires a simple closed contour."
         },
         {
           "name": "strokeStyle",

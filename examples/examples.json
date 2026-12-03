@@ -651,6 +651,17 @@
   ],
   "graphics-text": [
     {
+      "slug": "graphics-stroke-lab",
+      "path": "geometry-graphics/graphics-stroke-lab.js",
+      "language": "typescript",
+      "title": "Graphics Stroke Lab",
+      "description": "Inspect native caps, joins, dashes, aligned outlines and gradient-painted curved or concave contours. Seek deterministic frames, compare local, screen and minimum widths through extreme zoom, and explore adaptive grids and selection overlays with backend, target-density and native MSAA controls.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["graphics", "stroke", "quality", "zoom"],
+      "level": "intermediate"
+    },
+    {
       "slug": "graphics-quality-lab",
       "path": "geometry-graphics/graphics-quality-lab.js",
       "language": "typescript",
