@@ -17,7 +17,7 @@ import type {
   Voice,
   VoiceProfile,
 } from '#audio/Playable';
-import type { Sound } from '#audio/Sound';
+import type { Sound, SoundPlayOptions } from '#audio/Sound';
 import type { Application } from '#core/Application';
 import { logger } from '#core/Logger';
 import { SceneAvailability, sceneAvailabilityAllows } from '#core/scene/SceneAvailability';
@@ -1069,7 +1069,10 @@ export class SceneAudio implements Destroyable {
    * {@link AudioGenerator} voice is narrowed with a capability check because
    * the play call may yield an already-ended voice without them.
    */
-  public play(source: Sound, options?: SceneAudioPlayOptions): Voice | (Voice & Seekable & Pausable & Loopable & RatePitched);
+  public play(
+    source: Sound,
+    options?: SceneAudioPlayOptions & SoundPlayOptions,
+  ): Voice | (Voice & Seekable & Pausable & Loopable & RatePitched);
   public play(source: MediaAudio, options?: SceneAudioPlayOptions): Voice & Seekable & Pausable & Loopable & RatePitched;
   public play(source: AudioGenerator, options?: SceneAudioPlayOptions): Voice | (Voice & Pausable & RatePitched);
   public play(source: Playable, options?: SceneAudioPlayOptions): Voice;
