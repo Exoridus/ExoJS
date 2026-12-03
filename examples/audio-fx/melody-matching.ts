@@ -7,6 +7,7 @@ import {
   Graphics,
   type InputVoice,
   Scene,
+  type SignalSubscription,
   Text,
   Time,
 } from '@codexo/exojs';
@@ -50,6 +51,7 @@ class MelodyMatchingScene extends Scene {
   private detector: PitchDetector | null = null;
   private stream: PcmStreamSource | null = null;
   private input: AudioInput | null = null;
+  private inputSubscription: SignalSubscription | null = null;
   private voice: InputVoice | null = null;
   private request: AbortController | null = null;
   private matcher: MelodyMatcher | null = null;
@@ -106,6 +108,14 @@ class MelodyMatchingScene extends Scene {
 
         this.request = null;
         this.input = input;
+        this.inputSubscription = input.onStateChange.subscribe(() => {
+          this.checkInput(revision);
+        });
+
+        if (!this.checkInput(revision)) {
+          return;
+        }
+
         this.voice = this.app.audio.open(input);
         source = this.voice;
       } else {
@@ -126,10 +136,15 @@ class MelodyMatchingScene extends Scene {
       const detector = new PitchDetector({ source, minHz: 65, maxHz: 1200 });
       this.detector = detector;
       detector.onError.add(error => this.fail(error, revision));
-      detector.onObservation.add(this.observe);
+      detector.onObservation.add(frame => {
+        // Track.stop() can change state without emitting an ended event.
+        if (this.checkInput(revision)) {
+          this.observe(frame);
+        }
+      });
       await detector.ready;
 
-      if (revision !== this.revision) {
+      if (!this.checkInput(revision)) {
         return;
       }
 
@@ -313,6 +328,22 @@ class MelodyMatchingScene extends Scene {
     text.setPosition(x, y);
   }
 
+  private checkInput(revision: number): boolean {
+    if (revision !== this.revision) {
+      return false;
+    }
+
+    const state = this.input?.state;
+
+    if (state !== undefined && state !== 'live') {
+      this.fail(new Error(`Microphone ${state}. Take interrupted; collected evidence is retained. Start a new take to resume.`), revision);
+
+      return false;
+    }
+
+    return true;
+  }
+
   private fail(error: unknown, revision: number): void {
     if (revision === this.revision) {
       this.release();
@@ -325,6 +356,8 @@ class MelodyMatchingScene extends Scene {
     this.revision++;
     this.request?.abort();
     this.request = null;
+    this.inputSubscription?.();
+    this.inputSubscription = null;
     this.detector?.destroy();
     this.detector = null;
     this.stream?.destroy();
