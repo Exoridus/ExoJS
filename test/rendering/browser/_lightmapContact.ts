@@ -9,6 +9,7 @@
  */
 
 import { type Light, LightmapLighting, LineLight, PointLight, PolygonOccluder, SpotLight, SunLight } from '@codexo/exojs/lighting';
+import { page, server } from 'vitest/browser';
 
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
@@ -25,6 +26,9 @@ import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 import type { LightmapBackend } from '../../../packages/exojs-lighting/src/backends/LightmapBackend';
 import { readWebGl2Frame, readWebGpuFrame } from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';
+
+/** Set by `EXOJS_CAPTURE_LIGHTMAP_REFERENCES=1`. */
+declare const __EXOJS_CAPTURE_LIGHTMAP_REFERENCES__: boolean;
 
 export type ContactBackend = 'webgl2' | 'webgpu';
 export type ContactLight = 'point' | 'spot' | 'line' | 'sun';
@@ -45,6 +49,7 @@ export interface ContactScene {
   readonly lightResolution?: number;
   readonly shadowResolution?: number;
   readonly filler?: 'cpu' | 'gpu';
+  readonly capture?: string;
   /** Where the wall sits within its pixel: `0` on a pixel edge, `0.5` through pixel centres. */
   readonly offset?: number;
 }
@@ -66,6 +71,32 @@ export interface ContactProfile {
 
 export const contactCanvasSize = 256;
 
+/** Capture the actual pixel readback used by the reference tests. */
+export const captureLightmapReadback = async (
+  name: string,
+  backend: ContactBackend,
+  pixels: Uint8Array | Uint8ClampedArray,
+): Promise<void> => {
+  if (!__EXOJS_CAPTURE_LIGHTMAP_REFERENCES__) {
+    return;
+  }
+
+  const canvas = document.createElement('canvas');
+
+  canvas.width = contactCanvasSize;
+  canvas.height = contactCanvasSize;
+  document.body.appendChild(canvas);
+
+  try {
+    const data = new ImageData(new Uint8ClampedArray(pixels), contactCanvasSize);
+
+    canvas.getContext('2d')!.putImageData(data, 0, 0);
+    await page.screenshot({ element: canvas, path: `../../../.workspace/visual-review/current/${name}-${backend}-${server.browser}.png` });
+  } finally {
+    canvas.remove();
+  }
+};
+
 export interface ContactHost {
   readonly app: Application;
   readonly context: RenderingContext;
@@ -73,8 +104,7 @@ export interface ContactHost {
   destroy(): void;
 }
 
-export const createContactHost = async (kind: ContactBackend): Promise<ContactHost> => {
-  const size = contactCanvasSize;
+export const createContactHost = async (kind: ContactBackend, size = contactCanvasSize): Promise<ContactHost> => {
   const canvas = document.createElement('canvas');
 
   canvas.width = size;
@@ -215,7 +245,7 @@ export const measureContact = async (kind: ContactBackend, scene: ContactScene):
   lighting.add(createLight(scene)).setPosition(lightX, axisY);
 
   try {
-    const open = await host.render(lighting);
+    const open = (await host.render(lighting))?.slice() ?? null;
     const thickness = scene.thickness ?? 0;
     const top = axisY - worldSize;
     const bottom = axisY + worldSize;
@@ -241,6 +271,11 @@ export const measureContact = async (kind: ContactBackend, scene: ContactScene):
 
     if (open === null || walled === null) {
       return null;
+    }
+
+    if (scene.capture !== undefined && backend.shadowFiller === scene.filler) {
+      await captureLightmapReadback(`${scene.capture}-open`, kind, open);
+      await captureLightmapReadback(scene.capture, kind, walled);
     }
 
     /** The shadow term at a world point on the axis, from the pixel under it. */

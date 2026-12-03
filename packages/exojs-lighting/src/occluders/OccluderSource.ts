@@ -1,5 +1,7 @@
 import type { ReadonlyRectangle, RenderNode } from '@codexo/exojs';
 
+import type { AlphaOccluderDrawable } from './alphaTrace';
+
 /**
  * A scene node offered whole, for a field that can rasterise a silhouette
  * instead of tracing one. What blocks light is the node's own subtree as it
@@ -45,6 +47,13 @@ export interface OccluderSink {
    * is why the offer comes first and the geometry second.
    */
   addDrawable(drawable: OccluderDrawable): boolean;
+  /**
+   * Offer a textured alpha caster using its frame, local bounds and world
+   * transform. Each sampled alpha at or above `alphaThreshold` blocks on its
+   * own, before other casters are combined. The caller's material and tint
+   * do not change this texture-alpha silhouette, matching the traced path.
+   */
+  addDrawable(drawable: OccluderDrawable & AlphaOccluderDrawable, alphaThreshold: number): boolean;
 }
 
 /**

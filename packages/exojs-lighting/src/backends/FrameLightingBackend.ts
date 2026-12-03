@@ -33,10 +33,18 @@ import type { NormalSurface } from '../normals/NormalSurface';
 import type { OccluderField } from '../occluders/OccluderField';
 import type { OccluderDrawable } from '../occluders/OccluderSource';
 import { buildShadowRow, buildSunShadowRow, shadowRowStride, shadowRowTexels } from '../occluders/shadowMap';
+import { collectAlphaMasks, destroyAlphaMaskBatches, drawAlphaMasks } from './alphaMask';
 import { pickDebugTexture, releaseDestroyedBatches } from './backendHelpers';
 import { fieldGrid } from './fieldGrid';
 import type { LightingBackend } from './LightingBackend';
-import { acquireNormalBatch, releaseUnusedNormalBatches } from './normalBatches';
+import {
+  acquireNormalBatch,
+  acquireNormalBatchGroup,
+  destroyNormalBatchGroup,
+  type NormalBatches,
+  type NormalBatchGroup,
+  releaseUnusedNormalBatches,
+} from './normalBatches';
 import lightCompositeFragment from './shaders/light-composite.frag';
 import lightCompositeVertex from './shaders/light-composite.vert';
 import lightCompositeWgsl from './shaders/light-composite.wgsl';
@@ -52,8 +60,17 @@ import occluderMaskWgsl from './shaders/occluder-mask.wgsl';
 import sunQuadFragment from './shaders/sun-quad.frag';
 import sunQuadVertex from './shaders/sun-quad.vert';
 import sunQuadWgsl from './shaders/sun-quad.wgsl';
-import { ShadowMarchFiller } from './shadowMarch';
-import { claimShadowRow, removeStaleShadowRows, ShadowGeometryRevision, type ShadowRowState, type SunShadowRowState } from './shadowRows';
+import { marchedDepthLowScale, ShadowMarchFiller } from './shadowMarch';
+import {
+  activeSunCount,
+  claimShadowRow,
+  claimSunShadowRow,
+  removeStaleShadowRows,
+  ShadowGeometryRevision,
+  type ShadowRowState,
+  sunShadowRange,
+  type SunShadowRowState,
+} from './shadowRows';
 
 /**
  * The composite that multiplies the frame by the light: one instanced quad,
@@ -78,17 +95,19 @@ export const lightCompositeShader = new Shader({
  * well or the floor in front goes dark; three quarters does that.
  * @internal
  */
-export const lightQuadUniforms = { u_shadowPrecision: UniformType.Float, u_shadowClearance: UniformType.Float } as const;
+export const lightQuadUniforms = { u_shadowDepthLowScale: UniformType.Float, u_shadowClearance: UniformType.Float } as const;
 
 type LightQuadMaterial = MeshMaterial<typeof lightQuadUniforms>;
 
-/**
- * How far a distance stored in a half-float shadow row can have rounded,
- * relative to itself: half a unit in the last of its ten mantissa bits. The
- * `RGBA32F` rows round some ten thousand times finer, below anything a fragment
- * resolves, and are read as exact.
- */
-const halfFloatRounding = 2 ** -11;
+/** Reconstruction of a directional depth when the rows are marched into half floats. @internal */
+export const sunQuadUniforms = { u_shadowDepthLowScale: UniformType.Float } as const;
+
+/** Directional light program, composed exactly as both native backends compile it. @internal */
+export const sunQuadShader = new Shader({
+  uniforms: sunQuadUniforms,
+  glsl: { vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${sunQuadVertex}`, fragment: sunQuadFragment },
+  wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${sunQuadWgsl}`,
+});
 
 /** Cone cosine that no direction can fail, which is how a point light says "no cone". */
 const noCone = -1;
@@ -153,7 +172,7 @@ const segmentQuad = (): Geometry =>
   });
 
 /**
- * Which filler writes the polar shadow rows: the CPU segment walk, the GPU
+ * Which filler writes the shadow rows: the CPU segment walk, the GPU
  * march over the occluder mask, or the renderer's own choice.
  * @internal
  */
@@ -168,7 +187,7 @@ export interface FrameLightingBackendOptions {
    * half resolution is hard to tell apart and costs a quarter of the fill.
    */
   readonly resolution: number;
-  /** Angular bins in each light's shadow map. */
+  /** Angular bins for local lights, or linear strips for directional lights. */
   readonly shadowResolution: number;
   /** How far beyond the view the mask and the geometry a ray walks reach, as a fraction of the view per side. */
   readonly fieldMargin: number;
@@ -253,7 +272,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
    * does not care which draw arrived first.
    */
   private readonly _sunBatch: RenderBatch;
-  private readonly _sunMaterial: MeshMaterial;
+  private readonly _sunMaterial: MeshMaterial<typeof sunQuadUniforms>;
   private readonly _compositeMaterial: MeshMaterial<{ readonly u_exposure: UniformType.Float }>;
   private readonly _debugMaterial: MeshMaterial;
   private readonly _compositeBatch: RenderBatch;
@@ -276,10 +295,13 @@ export abstract class FrameLightingBackend implements LightingBackend {
    * it, because the field is the system's and is refilled without asking.
    */
   private readonly _maskDrawables: OccluderDrawable[] = [];
+  /** Source-alpha casters use their own threshold before any mask blending. */
+  private readonly _alphaMaskBatches = new Map<Texture | RenderTexture, RenderBatch>();
   private readonly _normalTarget: RenderTexture;
-  /** One batch per albedo/normal-map pair: a batch binds two textures and draws every surface sharing them. */
-  private readonly _normalBatches = new Map<Texture | RenderTexture, Map<Texture, RenderBatch>>();
-  private readonly _inactiveNormalBatches = new Set<RenderBatch>();
+  /** One material per texture pair, with a batch for each contiguous draw run. */
+  private readonly _normalBatches: NormalBatches = new Map();
+  private readonly _normalDrawOrder: RenderBatch[] = [];
+  private readonly _inactiveNormalBatches = new Set<NormalBatchGroup>();
   private readonly _normalPass: CallbackRenderPass;
   private readonly _lightPass: CallbackRenderPass;
   private readonly _compositePass: CallbackRenderPass;
@@ -310,12 +332,13 @@ export abstract class FrameLightingBackend implements LightingBackend {
   /**
    * The directional lights' rows, in a texture of their own. A sun's row is
    * linear where a point light's is polar, so the two are numbered per texture
-   * rather than by one counter across both - which is also what lets the polar
-   * rows move to a render target without the suns having to follow.
+   * rather than by one counter across both.
    */
   private _sunShadowMap: DataTexture<TextureFormat.R32F>;
   /** Built only where a float render target exists; `null` pins the renderer to the CPU filler. */
   private readonly _filler: ShadowMarchFiller | null;
+  /** Allocated only when a GPU-filled directional shadow is requested. */
+  private _sunFiller: ShadowMarchFiller | null = null;
   private _fillerRequest: ShadowFillerOption = 'auto';
   /** What each light's rows were last built from, one entry per emitter sample. */
   private readonly _shadowRows = new Map<Light, ShadowRowState[]>();
@@ -353,16 +376,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
     this._sunShadowMap = new DataTexture({ width: this._shadowResolution, height: 1, format: TextureFormat.R32F });
 
     this._sunMaterial = new MeshMaterial({
-      shader: new Shader({
-        glsl: {
-          vertex: `#version 300 es
-${INSTANCE_TRANSFORM_GLSL}
-${sunQuadVertex}`,
-          fragment: sunQuadFragment,
-        },
-        wgsl: `${INSTANCE_TRANSFORM_WGSL}
-${sunQuadWgsl}`,
-      }),
+      shader: sunQuadShader,
       // Declaration order is the group(2) binding order on WebGPU: the shadow
       // rows at bindings 1/2 and the normal prepass at 3/4, matching
       // `sun-quad.wgsl`.
@@ -483,6 +497,10 @@ ${sunQuadWgsl}`,
       this._app.framePasses.addPass(this._filler.pass);
     }
 
+    if (this._sunFiller !== null) {
+      this._app.framePasses.addPass(this._sunFiller.pass);
+    }
+
     // The radiance gather reads the normals while it builds the light field, so
     // the prepass has to be ahead of the cascades; the quads read them in the
     // light pass, after the field passes.
@@ -521,6 +539,7 @@ ${sunQuadWgsl}`,
     for (const pass of [
       this._maskPass,
       this._filler?.pass,
+      this._sunFiller?.pass,
       this._normalPass,
       this._lightPass,
       this._compositePass,
@@ -638,12 +657,12 @@ ${sunQuadWgsl}`,
   }
 
   /**
-   * The filler actually writing the polar shadow rows, which is what a caller
+   * The filler actually writing the shadow rows, which is what a caller
    * reads back after asking for one: `'gpu'` needs a float render target, and
    * where there is none the request resolves to `'cpu'` rather than failing.
    *
    * `'auto'` is `'cpu'`. The march covers only what the occluder mask holds -
-   * the camera's view - so it stays opt-in until its picture is on the record
+   * the camera's view and margin - so it stays opt-in until its picture is on the record
    * against the segment walk's.
    * @internal
    */
@@ -658,7 +677,9 @@ ${sunQuadWgsl}`,
 
     this._fillerRequest = filler;
     this._shadowRows.clear();
+    this._sunShadowRows.clear();
     this._syncMask();
+    this._bindSunShadows();
 
     for (const batch of this._lightBatches.values()) {
       this._bindShadows(batch.material as LightQuadMaterial);
@@ -674,8 +695,8 @@ ${sunQuadWgsl}`,
   }
 
   /**
-   * The field's own bounds wherever the renderer rasterises occluders, and the
-   * lights' reach otherwise.
+   * The field's own bounds wherever the renderer rasterises occluders or
+   * needs upstream sun casters, and the lights' reach otherwise.
    *
    * What the mask holds is what the cascades and the shadow march can see, so
    * that region - the camera's view plus the configured margin - is exactly
@@ -684,8 +705,8 @@ ${sunQuadWgsl}`,
    * light's nominal radius, and a pillar just outside it would appear and
    * disappear as a lamp drifts.
    */
-  public collectRegion(out: Rectangle): boolean {
-    if (!this.rasterisesOccluders) {
+  public collectRegion(out: Rectangle, directional = false): boolean {
+    if (!this.rasterisesOccluders && !directional) {
       return false;
     }
 
@@ -833,6 +854,7 @@ ${sunQuadWgsl}`,
 
     if (marching) {
       this._filler!.end(this._fieldView, texel);
+      this._sunFiller?.end(this._fieldView, texel);
     }
 
     this._updateWalk(texel);
@@ -962,9 +984,8 @@ ${sunQuadWgsl}`,
    * A sun's quad is the camera's own world box and its shadow row is a line of
    * strips across the light rather than a circle of rays around it, because
    * there is no centre to measure angles from. The strips span the same box, so
-   * the region the occluder sources were collected for has to cover it - which
-   * is what the system arranges by folding the view into that region whenever a
-   * sun is registered.
+   * the region the occluder sources were collected for has to cover it and
+   * the upstream margin that can shadow it.
    */
   private _writeSuns(
     lights: readonly Light[],
@@ -976,6 +997,24 @@ ${sunQuadWgsl}`,
   ): number {
     this._sunBatch.clear();
 
+    const marching = this.shadowFiller === 'gpu';
+    const rows = casting && marching ? activeSunCount(lights) : 0;
+
+    if (rows > 0 && this._sunFiller === null) {
+      this._sunFiller = new ShadowMarchFiller(this._maskTarget, this._shadowResolution, true);
+
+      if (this._attached) {
+        this._app.framePasses.insertPass(this._sunFiller.pass, this._app.framePasses.indexOf(this._filler!.pass) + 1);
+      }
+    }
+
+    if (this._sunFiller !== null) {
+      this._sunFiller.begin(rows);
+      this._sunFiller.pass.enabled = rows > 0;
+    }
+
+    this._bindSunShadows();
+
     let written = 0;
     let firstDirtyRow = Infinity;
     let lastDirtyRow = -1;
@@ -985,125 +1024,79 @@ ${sunQuadWgsl}`,
         continue;
       }
 
-      const view = this._app.rendering.view.getBounds();
-      const halfWidth = Math.max(1, view.width) / 2;
-      const halfHeight = Math.max(1, view.height) / 2;
-      const centerX = view.left + halfWidth;
-      const centerY = view.top + halfHeight;
-
       light.getWorldDirection(scratchDirection);
 
-      const alongX = scratchDirection.x;
-      const alongY = scratchDirection.y;
-      const acrossX = -alongY;
-      const acrossY = alongX;
-      // The box is axis-aligned in world space, so its extent along an
-      // arbitrary axis is the sum of each side's projection onto it - no need
-      // to walk the corners.
-      const acrossReach = Math.abs(acrossX) * halfWidth + Math.abs(acrossY) * halfHeight;
-      const alongReach = Math.abs(alongX) * halfWidth + Math.abs(alongY) * halfHeight;
-      const acrossCenter = acrossX * centerX + acrossY * centerY;
-      const alongCenter = alongX * centerX + alongY * centerY;
-      const spanMin = acrossCenter - acrossReach;
-      const spanSize = 2 * acrossReach;
-      const depthMin = alongCenter - alongReach;
-      const depthSpan = 2 * alongReach;
+      const range = sunShadowRange(this._app.rendering.view.getBounds(), scratchDirection);
 
       if (!casting) {
         scratchSun.a_sun[3] = noShadow;
+      } else if (marching) {
+        scratchSun.a_sun[3] = written;
+        this._sunFiller!.write(
+          written,
+          range.alongX * range.depthMin + range.acrossX * range.spanMin,
+          range.alongY * range.depthMin + range.acrossY * range.spanMin,
+          range.depthSpan,
+          range.alongX,
+          range.alongY,
+          range.spanSize,
+        );
+        this._shadowRowsRebuilt++;
       } else {
         scratchSun.a_sun[3] = written;
-        const state = this._sunShadowRows.get(light);
 
-        if (
-          state?.row === written &&
-          state.alongX === alongX &&
-          state.alongY === alongY &&
-          state.spanMin === spanMin &&
-          state.spanSize === spanSize &&
-          state.depthMin === depthMin &&
-          state.depthSpan === depthSpan &&
-          state.geometryRevision === geometryRevision
-        ) {
-          state.epoch = epoch;
-        } else {
+        if (claimSunShadowRow(this._sunShadowRows, light, written, range, geometryRevision, epoch)) {
           buildSunShadowRow(
             segments,
             segmentCount,
-            alongX,
-            alongY,
-            acrossX,
-            acrossY,
-            spanMin,
-            spanSize,
-            depthMin,
-            depthSpan,
+            range.alongX,
+            range.alongY,
+            range.acrossX,
+            range.acrossY,
+            range.spanMin,
+            range.spanSize,
+            range.depthMin,
+            range.depthSpan,
             this._sunShadowMap.buffer.subarray(written * this._shadowResolution, (written + 1) * this._shadowResolution),
             this._shadowResolution,
           );
           this._shadowRowsRebuilt++;
           firstDirtyRow = Math.min(firstDirtyRow, written);
           lastDirtyRow = written;
-
-          if (state === undefined) {
-            const next: SunShadowRowState = {
-              row: written,
-              alongX,
-              alongY,
-              spanMin,
-              spanSize,
-              depthMin,
-              depthSpan,
-              geometryRevision,
-              epoch,
-            };
-
-            this._sunShadowRows.set(light, next);
-          } else {
-            state.row = written;
-            state.alongX = alongX;
-            state.alongY = alongY;
-            state.spanMin = spanMin;
-            state.spanSize = spanSize;
-            state.depthMin = depthMin;
-            state.depthSpan = depthSpan;
-            state.geometryRevision = geometryRevision;
-            state.epoch = epoch;
-          }
         }
       }
 
-      scratchSun.a_box[0] = centerX;
-      scratchSun.a_box[1] = centerY;
-      scratchSun.a_box[2] = halfWidth;
-      scratchSun.a_box[3] = halfHeight;
-      scratchSun.a_sun[0] = alongX;
-      scratchSun.a_sun[1] = alongY;
+      scratchSun.a_box[0] = range.centerX;
+      scratchSun.a_box[1] = range.centerY;
+      scratchSun.a_box[2] = range.halfWidth;
+      scratchSun.a_box[3] = range.halfHeight;
+      scratchSun.a_sun[0] = range.alongX;
+      scratchSun.a_sun[1] = range.alongY;
       scratchSun.a_sun[2] = light.height;
-      scratchSun.a_range[0] = spanMin;
-      scratchSun.a_range[1] = spanSize;
-      scratchSun.a_range[2] = depthMin;
-      scratchSun.a_range[3] = depthSpan;
+      scratchSun.a_range[0] = range.spanMin;
+      scratchSun.a_range[1] = range.spanSize;
+      scratchSun.a_range[2] = range.depthMin;
+      scratchSun.a_range[3] = range.depthSpan;
       scratchSun.a_beam[0] = light.intensity;
       scratchSun.a_beam[1] = light.softness;
 
-      this._transform.set(halfWidth, 0, centerX, 0, halfHeight, centerY);
+      this._transform.set(range.halfWidth, 0, range.centerX, 0, range.halfHeight, range.centerY);
       this._tint.set(light.color.r, light.color.g, light.color.b, 255);
       this._sunBatch.add(this._transform, this._tint, scratchSun);
       written++;
     }
 
-    if (!casting) {
+    if (!casting || marching) {
       this._sunShadowRows.clear();
     } else {
       removeStaleShadowRows(this._sunShadowRows, epoch);
     }
 
     if (lastDirtyRow >= firstDirtyRow) {
-      const rows = lastDirtyRow - firstDirtyRow + 1;
+      const dirtyRows = lastDirtyRow - firstDirtyRow + 1;
 
-      this._sunShadowMap.commitRect(0, firstDirtyRow, this._shadowResolution, rows);
-      this._shadowBytesUploaded += this._shadowResolution * rows * Float32Array.BYTES_PER_ELEMENT;
+      this._sunShadowMap.commitRect(0, firstDirtyRow, this._shadowResolution, dirtyRows);
+      this._shadowBytesUploaded += this._shadowResolution * dirtyRows * Float32Array.BYTES_PER_ELEMENT;
     }
 
     return written;
@@ -1123,6 +1116,7 @@ ${sunQuadWgsl}`,
     this.detach();
     this._destroyOwnResources();
     this._filler?.destroy();
+    this._sunFiller?.destroy();
     this._maskPass.destroy();
     this._normalPass.destroy();
     this._lightPass.destroy();
@@ -1149,18 +1143,19 @@ ${sunQuadWgsl}`,
     }
 
     this._maskDrawables.length = 0;
+    destroyAlphaMaskBatches(this._alphaMaskBatches);
     this._lightBatches.clear();
     this._sunBatch.destroy();
     this._sunMaterial.destroy();
 
     for (const byNormal of this._normalBatches.values()) {
-      for (const batch of byNormal.values()) {
-        batch.material?.destroy();
-        batch.destroy();
+      for (const group of byNormal.values()) {
+        destroyNormalBatchGroup(group);
       }
     }
 
     this._normalBatches.clear();
+    this._normalDrawOrder.length = 0;
     this._inactiveNormalBatches.clear();
     this._shadowRows.clear();
     this._sunShadowRows.clear();
@@ -1210,12 +1205,8 @@ ${sunQuadWgsl}`,
    * the light field that will read them.
    */
   private _drawNormals(pass: PassContext): void {
-    for (const byNormal of this._normalBatches.values()) {
-      for (const batch of byNormal.values()) {
-        if (batch.count > 0) {
-          pass.drawBatch(batch, { view: this._app.rendering.view });
-        }
-      }
+    for (const batch of this._normalDrawOrder) {
+      pass.drawBatch(batch, { view: this._app.rendering.view });
     }
   }
 
@@ -1223,18 +1214,21 @@ ${sunQuadWgsl}`,
    * One instance per registered surface, mapping the unit quad onto the
    * drawable's own box in world space.
    *
-   * Surfaces sharing an albedo and a normal map share a batch, so a scene whose
-   * art comes from one atlas draws its whole normal field in one call. Within a
-   * batch the order is registration order rather than scene order - overlapping
-   * surfaces resolve topmost-wins against that, which is the one thing a
-   * screen-space normal buffer cannot take from the scene graph.
+   * Batch contiguous surfaces with the same textures. Moving a later surface
+   * into an earlier batch would let an intervening surface cover it.
    */
   private _writeSurfaces(surfaces: readonly NormalSurface[]): void {
     this._inactiveNormalBatches.clear();
 
+    for (const batch of this._normalDrawOrder) {
+      batch.clear();
+    }
+
+    this._normalDrawOrder.length = 0;
+
     for (const byNormal of this._normalBatches.values()) {
-      for (const batch of byNormal.values()) {
-        batch.clear();
+      for (const group of byNormal.values()) {
+        group.used = 0;
       }
     }
 
@@ -1296,11 +1290,15 @@ ${sunQuadWgsl}`,
       scratchSurface.a_basis[3] = world.d * greenSign;
 
       assertNumericNormalTexture(normals.texture);
-      acquireNormalBatch(this._normalBatches, this._normalGeometry, albedo, normals.texture).add(
-        this._transform,
-        Color.white,
-        scratchSurface,
-      );
+      const group = acquireNormalBatchGroup(this._normalBatches, albedo, normals.texture);
+      let batch = this._normalDrawOrder.at(-1);
+
+      if (batch?.material !== group.material) {
+        batch = acquireNormalBatch(group, this._normalGeometry);
+        this._normalDrawOrder.push(batch);
+      }
+
+      batch.add(this._transform, Color.white, scratchSurface);
       written++;
     }
 
@@ -1378,8 +1376,15 @@ ${sunQuadWgsl}`,
   /** Point a light material at the bound rows, and at how finely their format stores a distance. */
   private _bindShadows(material: LightQuadMaterial): void {
     material.setTexture('u_shadow', this._boundShadows());
-    material.uniforms.u_shadowPrecision.set(this.shadowFiller === 'gpu' ? halfFloatRounding : 0);
+    material.uniforms.u_shadowDepthLowScale.set(this.shadowFiller === 'gpu' ? marchedDepthLowScale : 0);
     material.uniforms.u_shadowClearance.set(this._shadowClearance);
+  }
+
+  private _bindSunShadows(): void {
+    const marching = this.shadowFiller === 'gpu' && this._sunFiller !== null;
+
+    this._sunMaterial.setTexture('u_shadow', marching ? this._sunFiller!.texture : this._sunShadowMap);
+    this._sunMaterial.uniforms.u_shadowDepthLowScale.set(marching ? marchedDepthLowScale : 0);
   }
 
   /**
@@ -1399,6 +1404,10 @@ ${sunQuadWgsl}`,
 
     if (this._filler !== null) {
       this._filler.pass.enabled = marching;
+    }
+
+    if (this._sunFiller !== null) {
+      this._sunFiller.pass.enabled = marching && !cascades;
     }
 
     this._syncWalk(cascades, cascadeMask);
@@ -1441,6 +1450,8 @@ ${sunQuadWgsl}`,
       pass.drawBatch(this._maskBatch, { view });
     }
 
+    drawAlphaMasks(this._alphaMaskBatches, pass, view);
+
     // A drawable blocks light where it is opaque, so what the mask needs from
     // it is the alpha it draws with - which is what drawing it here produces,
     // at its own place, for whatever it happens to be showing this frame.
@@ -1461,14 +1472,10 @@ ${sunQuadWgsl}`,
    */
   private _writeMask(occluders: OccluderField): void {
     this._maskBatch.clear();
-    this._maskDrawables.length = 0;
+    collectAlphaMasks(this._alphaMaskBatches, this._normalGeometry, occluders, this._maskDrawables, this._maskPass.enabled);
 
     if (!this._maskPass.enabled) {
       return;
-    }
-
-    for (let index = 0; index < occluders.drawableCount; index++) {
-      this._maskDrawables.push(occluders.drawables[index]!);
     }
 
     const texel = this._maskTexel();
@@ -1572,7 +1579,7 @@ ${sunQuadWgsl}`,
       this._bindShadows(batch.material as LightQuadMaterial);
     }
 
-    this._sunMaterial.setTexture('u_shadow', this._sunShadowMap);
+    this._bindSunShadows();
   }
 
   private readonly _onResize = (): void => {

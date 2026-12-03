@@ -13,7 +13,7 @@ flat in float v_softness;
 flat in vec4 v_surface;
 flat in float v_half;
 
-// One row per shadowed light, two texels per angular bin: where the occluders
+// One row per shadowed light: where the occluders
 // in it are, as fractions of the light's radius, and which part of the bin each
 // covers (see `buildShadowRow`). A row index below zero means this light sees
 // no occluder at all.
@@ -45,6 +45,10 @@ const float MAX_PENUMBRA = 0.03;
 /** Steps a partial span's ends are stored in; see `buildShadowRow`. */
 const float SPAN_STEPS = 4095.0;
 
+int shadowRowShift() {
+    return uniforms.u_shadowDepthLowScale > 0.0 ? 0 : 1;
+}
+
 /**
  * Texel `part` (0 or 1) of bin `bin`; see `buildShadowRow` for what each holds.
  * The row is polar, so the index wraps.
@@ -52,7 +56,11 @@ const float SPAN_STEPS = 4095.0;
 vec4 binAt(int bin, int part, int bins, int row) {
     int slot = bin - bins * int(floor(float(bin) / float(bins)));
 
-    return texelFetch(u_shadow, ivec2(slot * 2 + part, row), 0);
+    vec4 texel = texelFetch(u_shadow, ivec2((slot << shadowRowShift()) + part, row), 0);
+    // Marched rows split depth across channels to preserve contact at long reach.
+    texel.ba += texel.r * uniforms.u_shadowDepthLowScale;
+
+    return texel;
 }
 
 /**
@@ -211,7 +219,7 @@ vec2 binTerm(int bin, float low, vec4 texel, int bins, int row, float threshold,
  * without lighting the fragment behind it.
  */
 float shadowTerm(vec2 rayLocal, float shadowRow, float threshold, float footprint) {
-    int bins = textureSize(u_shadow, 0).x / 2;
+    int bins = textureSize(u_shadow, 0).x >> shadowRowShift();
     int row = int(shadowRow);
     float narrowest = clamp(0.5 * footprint * float(bins) / (2.0 * PI), 0.02, float(MAX_HALF));
     float widest = clamp(narrowest + max(0.0, v_softness) * float(bins) * MAX_PENUMBRA, narrowest, float(MAX_HALF));
@@ -303,7 +311,7 @@ float shadowTerm(vec2 rayLocal, float shadowRow, float threshold, float footprin
  * unregistered drawable lit exactly as it was before the prepass existed - the
  * flat normal's own `N dot L` would darken it by the grazing factor instead.
  */
-float surfaceTerm() {
+float surfaceTerm(vec2 toSegment) {
     vec2 uv = gl_FragCoord.xy / vec2(textureSize(u_normal, 0));
     vec4 encoded = texture(u_normal, uv);
 
@@ -314,12 +322,14 @@ float surfaceTerm() {
     // Stored premultiplied by coverage, so the encoding comes back by dividing
     // it out again.
     vec3 normal = normalize((encoded.rgb / encoded.a) * 2.0 - 1.0);
-    // `v_local` is in the light's own frame; the prepass wrote world-space
-    // normals, so the offset has to be turned back by the light's axis.
+    // The nearest point on a line determines both falloff and incidence.
+    // Rotate the offset back to the world space of the prepass normals.
     vec2 axis = v_surface.zw;
-    vec2 world = vec2(axis.x * v_local.x - axis.y * v_local.y, axis.y * v_local.x + axis.x * v_local.y);
+    vec2 world = vec2(axis.x * toSegment.x - axis.y * toSegment.y, axis.y * toSegment.x + axis.x * toSegment.y);
 
-    return max(dot(normal, normalize(vec3(-world * v_surface.x, v_surface.y))), 0.0);
+    vec3 offset = vec3(-world * v_surface.x, v_surface.y);
+    // At a coincident emitter and receiver there is no direction of incidence.
+    return max(dot(normal, offset) * inversesqrt(max(dot(offset, offset), 1e-12)), 0.0);
 }
 
 void main() {
@@ -349,11 +359,6 @@ void main() {
     // zoom and turn, or the target's resolution. The clearance an occluder's lit
     // face is owed is measured in it; see `lightQuadUniforms`.
     float clearance = uniforms.u_shadowClearance * fwidth(radial);
-    // A stored distance can have rounded towards the light by its format's
-    // relative precision, which a far blocker in a half-float row turns into a
-    // step of its own. Dividing that out of the fragment's side, once, is the
-    // comparison against every stored distance widened by it.
-    float rounding = 1.0 + uniforms.u_shadowPrecision;
     // How far the fragment spans in the light's frame; divided by a ray's length
     // it is the fragment's angular size, the narrowest a shadow edge can be drawn
     // without aliasing.
@@ -380,15 +385,15 @@ void main() {
             // part that actually lights the fragment.
             float weight = 1.0 / (1.0 + rayLength * rayLength);
 
-            shadow += weight * shadowTerm(ray, v_shadowRow + float(i), (rayLength / reach - rowClearance) / rounding, pixelSpan / max(rayLength, 1e-6));
+            shadow += weight * shadowTerm(ray, v_shadowRow + float(i), rayLength / reach - rowClearance, pixelSpan / max(rayLength, 1e-6));
             weights += weight;
         }
 
         shadow /= weights;
     } else if (v_shadowRow >= 0.0) {
         // Kept out of the loop: a one-sample loop measurably slows every point light.
-        shadow = shadowTerm(v_local, v_shadowRow, (radial - clearance) / rounding, pixelSpan / max(length(v_local), 1e-6));
+        shadow = shadowTerm(v_local, v_shadowRow, radial - clearance, pixelSpan / max(length(v_local), 1e-6));
     }
 
-    fragColor = vec4(v_tint.rgb * cookie * (falloff * falloff * coneTerm * v_intensity * shadow * surfaceTerm()), 1.0);
+    fragColor = vec4(v_tint.rgb * cookie * (falloff * falloff * coneTerm * v_intensity * shadow * surfaceTerm(toSegment)), 1.0);
 }

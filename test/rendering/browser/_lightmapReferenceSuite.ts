@@ -13,17 +13,13 @@
 
 import { type Light, LightmapLighting, LineLight, PointLight, PolygonOccluder, SpotLight } from '@codexo/exojs/lighting';
 import { describe, expect, test, vi } from 'vitest';
-import { page, server } from 'vitest/browser';
 
 import { Color } from '#core/Color';
 import { TextureFormat } from '#rendering/types';
 import { View } from '#rendering/View';
 
 import type { LightmapBackend } from '../../../packages/exojs-lighting/src/backends/LightmapBackend';
-import { type ContactBackend, contactCanvasSize, type ContactHost, createContactHost } from './_lightmapContact';
-
-/** Set by `EXOJS_CAPTURE_LIGHTMAP_REFERENCES=1`: also capture the finite-line framebuffer readbacks for visual review. */
-declare const __EXOJS_CAPTURE_LIGHTMAP_REFERENCES__: boolean;
+import { captureLightmapReadback, type ContactBackend, contactCanvasSize, type ContactHost, createContactHost } from './_lightmapContact';
 
 type Polygon = ReadonlyArray<readonly [number, number]>;
 
@@ -312,38 +308,6 @@ const quantile = (values: number[], q: number): number => {
 
 const mean = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
 
-/** Capture the exact readback used by the reference, not the live GPU canvas. */
-const captureLineSource = async (
-  backend: ContactBackend,
-  rotation: number | string,
-  filler: ShadowFiller,
-  open: Uint8Array | Uint8ClampedArray,
-  walled: Uint8Array | Uint8ClampedArray,
-): Promise<void> => {
-  const canvas = document.createElement('canvas');
-
-  canvas.width = contactCanvasSize;
-  canvas.height = contactCanvasSize;
-  document.body.appendChild(canvas);
-
-  try {
-    const context = canvas.getContext('2d')!;
-
-    for (const [kind, pixels] of [
-      [`open-${filler}`, open],
-      [filler, walled],
-    ] as const) {
-      context.putImageData(new ImageData(new Uint8ClampedArray(pixels), contactCanvasSize), 0, 0);
-      await page.screenshot({
-        element: canvas,
-        path: `../../../.workspace/visual-review/current/line-source-${kind}-${rotation}-${backend}-${server.browser}.png`,
-      });
-    }
-  } finally {
-    canvas.remove();
-  }
-};
-
 /** `null` when the device was dropped. */
 const lineShadowError = async (backend: ContactBackend, scene: LineScene, filler: ShadowFiller): Promise<LineShadowResult | null> => {
   const host = await createContactHost(backend);
@@ -374,8 +338,9 @@ const lineShadowError = async (backend: ContactBackend, scene: LineScene, filler
     }
 
     // Never label a CPU fallback as a GPU capture.
-    if (__EXOJS_CAPTURE_LIGHTMAP_REFERENCES__ && frameBackend.shadowFiller === filler) {
-      await captureLineSource(backend, scene.rotation, filler, open, walled);
+    if (frameBackend.shadowFiller === filler) {
+      await captureLightmapReadback(`line-source-open-${filler}-${scene.rotation}`, backend, open);
+      await captureLightmapReadback(`line-source-${filler}-${scene.rotation}`, backend, walled);
     }
 
     const axis = { x: 0, y: 0 };
@@ -489,6 +454,8 @@ export const describeLightmapReference = (backend: ContactBackend): void => {
     ])('%s matches it wherever no edge crosses the pixel', async (_name, scene) => {
       const result = await worstDisagreement(backend, scene);
 
+      expect(result).not.toBeNull();
+
       if (result === null) {
         return;
       }
@@ -505,6 +472,8 @@ export const describeLightmapReference = (backend: ContactBackend): void => {
       '$name ($filler filler)',
       async ({ name, scene, filler }, ctx) => {
         const result = await lineShadowError(backend, scene, filler);
+
+        expect(result).not.toBeNull();
 
         if (result === null) {
           return;
@@ -561,6 +530,9 @@ export const describeLightmapReference = (backend: ContactBackend): void => {
       try {
         const near = await penumbraWidth(host, lighting, 110);
         const far = await penumbraWidth(host, lighting, 230);
+
+        expect(near).not.toBeNull();
+        expect(far).not.toBeNull();
 
         if (near === null || far === null) {
           return;
@@ -632,9 +604,11 @@ export const describeLightmapReference = (backend: ContactBackend): void => {
           const expectedFiller = filler === 'gpu' && !host.context.supportsColorFormat(TextureFormat.Rgba16F) ? 'cpu' : filler;
           expect(frameBackend.shadowFiller).toBe(expectedFiller);
 
-          if (__EXOJS_CAPTURE_LIGHTMAP_REFERENCES__ && expectedFiller === filler) {
-            await captureLineSource(backend, '0-penumbra-hard', filler, open, hard);
-            await captureLineSource(backend, '0-penumbra-soft', filler, open, soft);
+          if (expectedFiller === filler) {
+            await captureLightmapReadback(`line-source-open-${filler}-0-penumbra-hard`, backend, open);
+            await captureLightmapReadback(`line-source-${filler}-0-penumbra-hard`, backend, hard);
+            await captureLightmapReadback(`line-source-open-${filler}-0-penumbra-soft`, backend, open);
+            await captureLightmapReadback(`line-source-${filler}-0-penumbra-soft`, backend, soft);
           }
 
           // Require a genuinely lit and a genuinely shadowed region on both

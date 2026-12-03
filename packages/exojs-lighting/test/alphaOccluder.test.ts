@@ -11,7 +11,7 @@ import type { OccluderSource } from '../src/occluders/OccluderSource';
  * being read. That makes two things observable that the real read hides - how
  * often a trace happens, and that stepping frames changes the outline.
  */
-const probe = vi.hoisted(() => ({ regions: [] as string[] }));
+const probe = vi.hoisted(() => ({ regions: [] as string[], asymmetric: false }));
 
 vi.mock('../src/readAlphaField', () => ({
   readAlphaField: (_texture: unknown, width: number, height: number, region?: ReadonlyRectangle): Float32Array => {
@@ -22,7 +22,7 @@ vi.mock('../src/readAlphaField', () => ({
     // nothing, frame 1 to a thin block, frame 2 to a wider one.
     const solid = Math.round((region?.left ?? 0) / width);
 
-    for (let y = 1; y < height - 1; y++) {
+    for (let y = 1; y < (probe.asymmetric ? 3 : height - 1); y++) {
       for (let x = 1; x <= solid; x++) {
         alpha[y * width + x] = 1;
       }
@@ -65,13 +65,13 @@ describe('an animated alpha occluder', () => {
     const drawable = animated(new Texture(null));
     const source = new AlphaOccluder(drawable, { simplify: 0 });
 
-    // Construction traces frame 0.
-    expect(probe.regions).toEqual(['0,0 8x8']);
+    // The field chooses tracing or rasterisation when it collects the source.
+    expect(probe.regions).toEqual([]);
 
     // Collecting without stepping costs a comparison, not a trace.
     segmentCount(source);
     segmentCount(source);
-    expect(probe.regions).toHaveLength(1);
+    expect(probe.regions).toEqual(['0,0 8x8']);
 
     drawable.step(2);
     const wide = segmentCount(source);
@@ -122,5 +122,40 @@ describe('an animated alpha occluder', () => {
     segmentCount(source);
 
     expect(probe.regions).toHaveLength(2);
+  });
+
+  test('a texture flip mirrors the cropped outline and reuses the correct cached orientation', () => {
+    probe.regions.length = 0;
+    probe.asymmetric = true;
+
+    const texture = new Texture(null);
+    const drawable = animated(texture);
+    const source = new AlphaOccluder(drawable, { simplify: 0 });
+    const field = new OccluderField();
+
+    const verticalBounds = (): number[] => {
+      field.collect([source], everywhere);
+
+      const ys = [...field.segments.subarray(0, field.count * 4)].filter((_value, index) => index % 2 === 1);
+
+      return [Math.min(...ys), Math.max(...ys)];
+    };
+
+    drawable.step(1);
+
+    try {
+      expect(verticalBounds()).toEqual([1, 3]);
+
+      texture.flipY = true;
+      expect(verticalBounds()).toEqual([5, 7]);
+      expect(probe.regions).toHaveLength(2);
+
+      texture.flipY = false;
+      expect(verticalBounds()).toEqual([1, 3]);
+      expect(probe.regions).toHaveLength(2);
+    } finally {
+      probe.asymmetric = false;
+      texture.destroy();
+    }
   });
 });

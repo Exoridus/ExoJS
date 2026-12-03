@@ -182,7 +182,6 @@ export abstract class Lighting {
   private _renderer: LightingBackend | null;
   /** Set for a system built from options alone: run once per registration, with the registry's application. */
   private readonly _createRenderer: ((host: LightingHost) => LightingBackend) | null;
-  private _host: LightingHost | null;
   private _scene: LightingScene | null;
   /** In the frame between `onEnable` and `onDisable` rather than by host or scene signals. */
   private _followsRegistry = false;
@@ -207,11 +206,10 @@ export abstract class Lighting {
    */
   protected constructor(
     backend: LightingBackend | ((host: LightingHost) => LightingBackend),
-    host: LightingHost | null,
+    _host: LightingHost | null,
     options: LightingOptions,
   ) {
     this.ambient = options.ambient ?? new Color(28, 28, 38);
-    this._host = host;
     this._post = options.post ?? [];
     this._scene = options.scene ?? null;
 
@@ -610,7 +608,6 @@ export abstract class Lighting {
     const host = context.app;
 
     this._renderer = this._createRenderer(host);
-    this._host = host;
     this._followsRegistry = true;
     this._start();
   }
@@ -659,7 +656,6 @@ export abstract class Lighting {
       this._followsRegistry = false;
       this._renderer?.destroy();
       this._renderer = null;
-      this._host = null;
     }
 
     if (context !== null) {
@@ -766,29 +762,22 @@ export abstract class Lighting {
     // A renderer that transports light through a field answers with the field
     // itself: what it can see is what is worth collecting, and a light's
     // nominal radius bounds neither.
-    if (this._backend.collectRegion(this._region)) {
+    const directional = this._lights.some(light => light instanceof SunLight && light.enabled && light.intensity > 0);
+    const fieldRegion = this._backend.collectRegion(this._region, directional);
+
+    if (fieldRegion && this._backend.rasterisesOccluders) {
       this._field.collect(this._occluders, this._region);
 
       return;
     }
 
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-
-    // A directional light has no reach to bound, so what bounds it is what can
-    // be seen: its shadows are parallel and every visible occluder casts one.
-    // The renderer reads the same view when it builds the strips, so the two
-    // agree without the region having to travel between them.
-    if (this._host !== null && this._lights.some(light => light instanceof SunLight && light.enabled && light.intensity > 0)) {
-      const view = this._host.rendering.view.getBounds();
-
-      minX = view.left;
-      minY = view.top;
-      maxX = view.right;
-      maxY = view.bottom;
-    }
+    // Directional shadows also need casters just upstream of the view. Keep
+    // the field margin while extending CPU collection to every local light's
+    // reach, which can extend beyond the raster field.
+    let minX = fieldRegion ? this._region.left : Infinity;
+    let minY = fieldRegion ? this._region.top : Infinity;
+    let maxX = fieldRegion ? this._region.right : -Infinity;
+    let maxY = fieldRegion ? this._region.bottom : -Infinity;
 
     for (const light of this._lights) {
       if (!light.enabled || light.intensity <= 0) {

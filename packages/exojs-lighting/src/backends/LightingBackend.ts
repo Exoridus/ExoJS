@@ -88,8 +88,12 @@ export interface LightingBackend {
    * well past any light's nominal radius, so a wall outside every radius still
    * casts, and a region bounded by the radii drops it from the frame as soon
    * as a lamp moves away from it.
+   *
+   * `directional` also requests the field margin for sun casters. A CPU
+   * filler extends this region by the local lights' reach; a raster filler
+   * uses only the returned field.
    */
-  collectRegion(out: Rectangle): boolean;
+  collectRegion(out: Rectangle, directional?: boolean): boolean;
 
   /**
    * Take this renderer's place in the host's frame: install whatever passes it

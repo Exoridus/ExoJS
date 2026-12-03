@@ -7,19 +7,21 @@
 @group(1) @binding(1) var uLights: texture_2d<f32>;
 
 const PI: f32 = 3.14159265359;
-/** Hard ceiling on the walk, so a degenerate step cannot hang the device. */
-const MAX_STEPS: i32 = 2048;
+
+fn clipAxis(origin: f32, direction: f32, reach: f32) -> vec2<f32> {
+    if (direction == 0.0) {
+        return select(vec2<f32>(reach, 0.0), vec2<f32>(0.0, reach), abs(origin) <= 1.0);
+    }
+
+    let ends = (vec2<f32>(-1.0, 1.0) - origin) / direction;
+
+    return vec2<f32>(min(ends.x, ends.y), max(ends.x, ends.y));
+}
 
 @fragment
 fn fragmentMain(@location(0) vUv: vec2<f32>) -> @location(0) vec4<f32> {
-    // Two texels per bin, one row per light; see `shadow-march.frag`.
-    let texel = floor(vUv.x * uniforms.uBins * 2.0);
-    let bin = i32(floor(texel * 0.5));
-
-    if (texel > f32(bin) * 2.0 + 0.5) {
-        return vec4<f32>(1.0, 0.0, 0.0, 0.0);
-    }
-
+    // One texel per bin, one row per light; see `shadow-march.frag`.
+    let bin = i32(floor(vUv.x * uniforms.uBins));
     let row = i32(floor(vUv.y * uniforms.uRows));
 
     let light = textureLoad(uLights, vec2<i32>(row, 0), 0);
@@ -29,7 +31,7 @@ fn fragmentMain(@location(0) vUv: vec2<f32>) -> @location(0) vec4<f32> {
     // A row past the last active light, and a light with no reach at all: both
     // read as "nothing blocks" rather than as a shadow over everything.
     if (reach <= 0.0) {
-        return vec4<f32>(1.0, 0.0, 1.0, 1.0);
+        return vec4<f32>(0.0, 0.0, 1.0, 1.0);
     }
 
     // Bin centres, where the CPU builder measures a bin an occluder covers
@@ -40,37 +42,37 @@ fn fragmentMain(@location(0) vUv: vec2<f32>) -> @location(0) vec4<f32> {
     // The rows are built in the light's own frame, so the bin's direction has to
     // be turned back into the world by the light's axis.
     let direction = vec2<f32>(axis.x * local.x - axis.y * local.y, axis.y * local.x + axis.x * local.y);
+    let origin = vec2<f32>(dot(uniforms.uToField.xy, light.xy), dot(uniforms.uToField.zw, light.xy)) + uniforms.uFieldOffset;
+    let ray = vec2<f32>(dot(uniforms.uToField.xy, direction), dot(uniforms.uToField.zw, direction));
+    let xRange = clipAxis(origin.x, ray.x, reach);
+    let yRange = clipAxis(origin.y, ray.y, reach);
+    // Keep border candidates that clipping can round out; see `shadow-march.frag`.
+    let first = max(1.0, floor(max(xRange.x, yRange.x) / uniforms.uStep));
+    let last = min(xRange.y, yRange.y) + uniforms.uStep;
 
     var walked = reach;
 
-    for (var taken: i32 = 1; taken <= MAX_STEPS; taken = taken + 1) {
-        let distance = f32(taken) * uniforms.uStep;
+    for (var taken: i32 = 0; taken < i32(uniforms.uMaxSteps); taken = taken + 1) {
+        let distance = (first + f32(taken)) * uniforms.uStep;
 
-        if (distance >= reach) {
+        if (distance >= reach || distance > last) {
             break;
         }
 
+        // WebGPU writes the render target top-down, so clip +1 is the first row.
         let world = light.xy + direction * distance;
-        // Through the mask's own projection, which turns and scales as the
-        // camera does; WebGPU writes a render target top-down, so clip +1 is
-        // the first row.
         let clip = vec2<f32>(dot(uniforms.uToField.xy, world), dot(uniforms.uToField.zw, world)) + uniforms.uFieldOffset;
         let uv = vec2<f32>(clip.x, -clip.y) * 0.5 + 0.5;
 
-        // Outside the mask nothing is known to block, and the ray may well come
-        // back in - so this skips the sample rather than ending the walk.
-        // Clamping to the edge instead would smear whatever sits on the border
-        // across everything beyond it.
-        if (uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0) {
-            if (textureSampleLevel(uTexture, uSampler, uv, 0.0).a > 0.5) {
-                walked = distance;
+        if (all(uv >= vec2<f32>(0.0)) && all(uv <= vec2<f32>(1.0)) && textureSampleLevel(uTexture, uSampler, uv, 0.0).a > 0.5) {
+            walked = distance;
 
-                break;
-            }
+            break;
         }
     }
 
-    // The light shader's texel layout (see `buildShadowRow`): the march only
-    // knows whole bins, so the distance covers all of it and no part is partial.
-    return vec4<f32>(walked / reach, 0.0, walked / reach, walked / reach);
+    // The high part survives half precision exactly; see `shadow-march.frag`.
+    let scaledDepth = (walked / reach) * 2048.0;
+    let highDepth = floor(scaledDepth) / 2048.0;
+    return vec4<f32>(fract(scaledDepth), 0.0, highDepth, highDepth);
 }

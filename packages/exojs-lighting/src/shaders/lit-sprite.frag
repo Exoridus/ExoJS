@@ -51,15 +51,17 @@ void main(void) {
         if (cone.z < -1.0) {
             float along = clamp(dot(v_worldPosition - light.xy, cone.xy), -cone.w, cone.w);
             toLight = light.xy + along * cone.xy - v_worldPosition;
-        } else {
-            // A point writes both cone cosines as -1, which no direction fails.
+        } else if ((cone.z != -1.0 || cone.w != -1.0) && dot(toLight, toLight) > 0.0) {
+            // The cone includes its XY apex; only elevation sets incidence there.
             vec2 fromLight = normalize(-toLight);
             float alignment = dot(fromLight, cone.xy);
             coneTerm = cone.z == cone.w ? step(cone.z, alignment) : smoothstep(cone.z, cone.w, alignment);
         }
 
         float falloff = clamp(1.0 - length(toLight) / light.z, 0.0, 1.0);
-        vec3 direction = normalize(vec3(toLight, tint.w));
+        vec3 offset = vec3(toLight, tint.w - uniforms.receiverElevation);
+        float squaredLength = dot(offset, offset);
+        vec3 direction = offset * inversesqrt(squaredLength > 0.0 ? squaredLength : 1.0);
 
         lit += tint.rgb * (max(dot(normal, direction), 0.0) * falloff * falloff * light.w * coneTerm);
     }

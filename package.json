@@ -313,7 +313,7 @@
     {
       "name": "@codexo/exojs/lighting",
       "path": "dist/esm/lighting/index.js",
-      "limit": "41 KB",
+      "limit": "43.1 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
@@ -324,7 +324,7 @@
       "name": "@codexo/exojs/lighting (lightmap, no cascades)",
       "path": "dist/esm/lighting/index.js",
       "import": "{ LightmapLighting, PointLight, SpotLight, PolygonOccluder }",
-      "limit": "19 KB",
+      "limit": "20.9 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
@@ -335,7 +335,7 @@
       "name": "@codexo/exojs/lighting (forward, no occluder tracing)",
       "path": "dist/esm/lighting/index.js",
       "import": "{ ForwardLighting, PointLight, SpotLight, LitMaterial, NormalMap }",
-      "limit": "5.5 KB",
+      "limit": "5.6 KB",
       "gzip": true,
       "ignore": [
         "../index.js",

@@ -35,8 +35,9 @@ export interface SunLightOptions extends LightOptions {
  * A sun's shadow map is a LINE, not a circle. There is no centre to measure
  * angles from, so instead of an angular bin per direction it has one bin per
  * strip across the light's direction, holding how far along the light the
- * nearest occluder in that strip sits. The strips span the region the
- * registered occluder sources were collected for, which is the visible world.
+ * nearest occluder in that strip sits. The strips span the visible world;
+ * casters are collected beyond it by `fieldMargin` so an upstream wall still
+ * shadows the view before entering the picture.
  *
  * Because the shape has no radius, {@link LightOptions.softness} widens the
  * penumbra in strips rather than in degrees - the same knob, a different unit.

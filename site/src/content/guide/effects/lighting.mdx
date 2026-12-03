@@ -66,6 +66,10 @@ Use the same atlas layout for albedo and normals. A material binding is shared b
 
 The normal prepass of the lightmap and radiance models stores one normal per covered pixel. Overlapping registered surfaces resolve by registration order within that prepass, not by an inferred full scene ordering. Test layered surfaces rather than assuming that a single normal buffer describes every overlap.
 
+In the current development version, `LitMaterial.receiverElevation` sets the elevation of a Forward receiver in the same world units as a point, spot, or line light's `height`. It defaults to zero and is shared by every sprite using that material. Raising the receiver changes the direction toward the light; radius falloff and spotlight alignment remain in the XY plane. A spotlight includes its XY apex in the cone; elevation still determines incidence there. A flat receiver above a light receives no direct contribution from it. A light exactly coincident with the receiver has no direction and contributes no direct light. Ambient and emission remain independent of elevation.
+
+Receiver elevation does not move the sprite, change draw order, or create a shadow volume. Use separate materials when surfaces need different elevations. The [Many Lights playground](/ExoJS/en/playground/?example=lighting/many-lights) exposes this value while keeping the emitters in place.
+
 <ExamplePreview chapter="lighting" slug="lightmap-normals" />
 
 ## Cookies and shadow softness
@@ -75,6 +79,16 @@ A cookie is a mask carried by a light. Its coordinates follow the light's boundi
 `softness` means different things in the two shadowed models. Lightmap softness filters angular shadow information around a point-like source. Radiance softness changes source size, from which the sampled penumbra follows. Do not compare equal numeric values as though they specified the same physical width.
 
 <ExamplePreview chapter="lighting" slug="light-cookies" />
+
+## Directional shadows and camera bounds
+
+Frame lighting uses the active `app.rendering.view` for its light field, normal prepass, and occluder collection. A custom scene camera must be assigned there while that scene owns the frame. Passing a different view only to `context.render(root, { view })` changes that draw, while frame lighting continues to use the active world view. Keep the same view object for both and restore the previous active view when its owning scene releases it. Check camera panning and zoom with a fixed light and caster to detect a mismatch.
+
+`SunLight` travels along its world rotation and casts parallel shadows. Its `height` describes the slope used for surface illumination; it does not assign heights to occluders. Lightmap sunlight uses strips across the visible world rather than the angular bins of a point light.
+
+Keep `fieldMargin` large enough to include the upstream geometry that should shadow the visible scene. It defaults to `0.25` of the view width and height on each side. Geometry outside that collected region is unavailable to the shadow calculation. Inspect the same world location while panning and zooming: a caster within the margin should continue shading the receiver when the caster itself leaves the image. Increasing ambient light cannot restore missing blocking geometry.
+
+`lightResolution` controls the light field's texel density, while `shadowResolution` controls the shadow rows. GPU shadow filling samples a rasterized mask, so a silhouette thinner than a mask texel can require a denser field. Increasing the shadow row resolution alone does not add detail to that mask. CPU filling traces registered segment geometry instead. Compare the selected filler with identical camera, lights, geometry, and resolution settings when investigating a difference.
 
 ## Radiance quality and temporal behavior
 

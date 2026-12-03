@@ -47,7 +47,15 @@ Authored `NormalMap` sources default to the OpenGL tangent-space convention. Set
 
 Colour and data stay separate. Albedo textures are sRGB colour, and light and ambient `Color` values are authored sRGB, converted to linear light once, with the light term accumulated and multiplied against albedo there. Normal maps, lightmap accumulation buffers and radiance records are numeric and never colour-transformed: declare a loaded normal image `colorSpace: 'none'`, or the map is rejected. Lighting can accumulate above display white internally (`lighting.hdr`), but the frame carries that headroom to the output transform only when the application sets `rendering.color.workingFormat: 'hdr'`; on the default SDR working target it clips when the lit frame is written. Exposure and tone mapping belong to the application's output transform, not to a post filter.
 
-Occluder sources can read physics, tilemap, alpha, mesh, or explicit polygon geometry. Rendering an object does not automatically register an occluder. Alpha extraction cannot synchronously trace a GPU-only render texture, and cached silhouettes do not automatically follow arbitrary pixel or mesh deformation.
+Occluder sources can read physics, tilemap, alpha, mesh, or explicit polygon geometry. Rendering an object does not automatically register an occluder. An `AlphaOccluder` thresholds the source texture's alpha before tint or material shading. CPU extraction cannot synchronously trace a GPU-only render texture, and cached outlines do not follow arbitrary pixel deformation. GPU masks sample the current drawable texture directly, including live render textures, and apply each caster's threshold before combining silhouettes.
+
+`SunLight` casts parallel shadows in its travel direction. Its shadow strips cover the visible view; `fieldMargin` extends collection beyond that view so upstream walls can shadow visible receivers before entering the picture. The default margin is `0.25` of the view size on each side. Choose enough margin to include the upstream casters the scene needs as the camera moves or zooms.
+
+## Light an obstacle's visible faces
+
+Register the wall outline with `occludeFrom`, and draw the visible faces as ordinary sprites. The outline determines where a planar ray stops. Place a front-facing receiver on the light-facing side of that outline so it can receive direct light and still be shadowed by another obstacle. Register overlapping receivers with `normalsFrom` in the same back-to-front order as they are drawn.
+
+The normal source is optional. Leave a face as an ordinary sprite for planar illumination, register a `NormalMap` for an authored face direction, or use `AlphaNormals` for edge response from a textured silhouette. Choose the authored source when one is available. Registering a new source for a drawable replaces its existing source.
 
 The lighting system owns its renderer resources. Registered lights remain owned by their scene tree; supplied occluder sources, post filters, normal sources, and textures remain caller-owned. Uncapped light counts do not mean zero per-light or per-scene cost.
 

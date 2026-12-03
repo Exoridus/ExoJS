@@ -475,7 +475,7 @@ describe('AlphaOccluder', () => {
     const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
 
     try {
-      new AlphaOccluder({ ...drawableOver(null), texture: target });
+      collect(new AlphaOccluder({ ...drawableOver(null), texture: target }));
 
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn.mock.calls[0]?.[0]).toContain('RenderTexture');
@@ -489,7 +489,7 @@ describe('AlphaOccluder', () => {
     const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
 
     try {
-      new AlphaOccluder(drawableOver(null));
+      collect(new AlphaOccluder(drawableOver(null)));
 
       expect(warn.mock.calls[0]?.[0]).toContain('no texture');
     } finally {
@@ -499,6 +499,32 @@ describe('AlphaOccluder', () => {
 });
 
 describe('the drawable channel', () => {
+  test('a GPU alpha source carries its threshold without tracing or warning about a render texture', () => {
+    const target = new RenderTexture(8, 8);
+    const sprite = new Sprite(target);
+    const field = new OccluderField();
+    const warn = vi.spyOn(logger, 'warn').mockImplementation(() => undefined);
+
+    try {
+      const source = new AlphaOccluder(sprite, { threshold: 0.6 });
+
+      field.rasterisesDrawables = true;
+      field.collect([source], everywhere);
+
+      expect(warn).not.toHaveBeenCalled();
+      expect(field.drawableCount).toBe(1);
+      expect(field.drawables[0]).toBe(sprite);
+      expect(field.drawableThresholds).toEqual([0.6]);
+
+      field.collect([], everywhere);
+      expect(field.drawableThresholds).toEqual([]);
+    } finally {
+      warn.mockRestore();
+      sprite.destroy();
+      target.destroy();
+    }
+  });
+
   test('a field that does not rasterise refuses a drawable, so the source falls back to geometry', () => {
     const field = new OccluderField();
 

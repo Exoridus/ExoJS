@@ -48,7 +48,9 @@ const MIN_SLOPE: f32 = 1e-4;
  * are a line, and the far side of the range is not the near side of it.
  */
 fn depthAt(strip: i32, bins: i32, row: i32) -> f32 {
-    return textureLoad(u_shadow, vec2<i32>(clamp(strip, 0, bins - 1), row), 0).r;
+    let depth = textureLoad(u_shadow, vec2<i32>(clamp(strip, 0, bins - 1), row), 0);
+
+    return depth.r + depth.g * uniforms.u_shadowDepthLowScale;
 }
 
 /**

@@ -731,6 +731,23 @@ describe('Lighting', () => {
     expect(lighting.surfaces).toHaveLength(0);
   });
 
+  test('a lit material accepts only representable receiver elevations', () => {
+    const lighting = new ForwardLighting();
+    const material = new LitMaterial({ lighting, receiverElevation: -16 });
+
+    try {
+      expect(material.receiverElevation).toBe(-16);
+      expect(() => {
+        material.receiverElevation = Number.NaN;
+      }).toThrow(RangeError);
+      expect(material.receiverElevation).toBe(-16);
+      expect(() => new LitMaterial({ lighting, receiverElevation: 2 ** 25 })).toThrow(RangeError);
+    } finally {
+      material.destroy();
+      lighting.destroy();
+    }
+  });
+
   test('a lit material refuses a renderer whose light texture it cannot read', () => {
     const lighting = lightmapLighting();
 

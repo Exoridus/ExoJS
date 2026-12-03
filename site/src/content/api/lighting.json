@@ -42,7 +42,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(backend: (host: LightingHost) => LightingBackend | LightingBackend, host: LightingHost | null, options: LightingOptions): Lighting",
+          "signature": "new(backend: (host: LightingHost) => LightingBackend | LightingBackend, _host: LightingHost | null, options: LightingOptions): Lighting",
           "signatureTokens": [
             {
               "text": "new",
@@ -97,7 +97,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "host",
+              "text": "_host",
               "kind": "param"
             },
             {
@@ -152,7 +152,7 @@
               "optional": false
             },
             {
-              "name": "host",
+              "name": "_host",
               "type": "LightingHost | null",
               "optional": false
             },
