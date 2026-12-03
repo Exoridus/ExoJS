@@ -87,6 +87,35 @@ describe('Pathfinder.findPath', () => {
     expect(walkCost(grid, result.nodes)).toBeCloseTo(result.cost, 9);
   });
 
+  it('counts both the pruned search and the nearest-reachable fallback', () => {
+    const grid = gridFrom(['..#..', '..#..', '..#..']);
+    const pathfinder = new Pathfinder();
+    const start = grid.nodeAt(0, 0);
+    const goal = grid.nodeAt(4, 1);
+    const pruned = pathfinder.findPath(grid, start, goal);
+    const unpruned = pathfinder.findPath(grid, start, goal, { pruning: false, snapToNearest: true });
+    const snapped = pathfinder.findPath(grid, start, goal, { snapToNearest: true });
+
+    expect(pruned.status).toBe('unreachable');
+    expect(pruned.expandedNodes).toBeGreaterThan(0);
+    expect(snapped.nodes).toEqual(unpruned.nodes);
+    expect(snapped.expandedNodes).toBe(pruned.expandedNodes + unpruned.expandedNodes);
+  });
+
+  it('reports all expansions when the fallback exhausts its own search budget', () => {
+    const grid = gridFrom(['..#..', '..#..', '..#..']);
+    const pathfinder = new Pathfinder();
+    const start = grid.nodeAt(0, 0);
+    const goal = grid.nodeAt(4, 1);
+    const pruned = pathfinder.findPath(grid, start, goal, { maxExpandedNodes: 3 });
+    const snapped = pathfinder.findPath(grid, start, goal, { snapToNearest: true, maxExpandedNodes: 3 });
+
+    expect(pruned.status).toBe('unreachable');
+    expect(snapped.status).toBe('budget-exceeded');
+    expect(snapped.expandedNodes).toBe(pruned.expandedNodes + 3);
+    expect(walkCost(grid, snapped.nodes)).toBeCloseTo(snapped.cost, 9);
+  });
+
   it('returns a traversable prefix when the node budget runs out', () => {
     const grid = gridFrom(MAZE);
     const result = new Pathfinder().findPath(grid, grid.nodeAt(0, 0), grid.nodeAt(9, 8), { maxExpandedNodes: 5 });
