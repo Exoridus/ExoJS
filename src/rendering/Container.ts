@@ -891,6 +891,19 @@ export class Container extends RenderNode {
     return !this._isTransformGroupBoundary;
   }
 
+  /** @internal */
+  public override _prepareViewGeometry(builder: RenderPlanBuilder): void {
+    if (this.destroyed || !this.visible || this._viewGeometryNodes === 0) {
+      return;
+    }
+
+    for (const child of this._childList) {
+      if (child._viewGeometryNodes > 0) {
+        builder._prepareNodeViewGeometry(child);
+      }
+    }
+  }
+
   /** Part of the renderer SDK contract for extension renderers. */
   protected override _collectContent(builder: RenderPlanBuilder): void {
     if (this._childList.length === 0) {

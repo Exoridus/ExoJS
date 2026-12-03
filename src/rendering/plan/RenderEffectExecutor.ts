@@ -7,6 +7,7 @@ import { Texture } from '#rendering/texture/Texture';
 import { type ColorTextureFormat, TextureFormat } from '#rendering/types';
 
 import { type BarrierScope, ClipKind, type GroupScope } from './RenderScope';
+import { swapScreenProjection } from './screenProjection';
 import { targetTexels } from './targetResolution';
 
 /**
@@ -82,8 +83,14 @@ export class RenderEffectExecutor {
   /** Body: render a node mask's own subtree into the mask target. */
   private static readonly _renderMaskSource = (): void => {
     const frame = RenderEffectExecutor._current();
+    const backend = frame.backend!;
+    const previous = swapScreenProjection(backend, frame.barrier!.screenProjection);
 
-    frame.maskSource!.render(frame.backend!);
+    try {
+      frame.maskSource!.render(backend);
+    } finally {
+      swapScreenProjection(backend, previous);
+    }
   };
 
   /**

@@ -12,7 +12,7 @@ import type { MeshIndexArray, MeshIndexFormat } from '#rendering/mesh/indices';
 import { createIndexArray, meshIndexBytes } from '#rendering/mesh/indices';
 import type { Mesh } from '#rendering/mesh/Mesh';
 import type { DrawCommand } from '#rendering/plan/renderCommand';
-import { analyticGraphicsBatchMaterial, retainAnalyticGraphicsMaterial } from '#rendering/primitives/analyticGraphicsFill';
+import { nativeGraphicsBatchMaterial, retainNativeGraphicsMaterial } from '#rendering/primitives/nativeGraphicsMaterials';
 import type { InstanceDataView } from '#rendering/RenderBatch';
 import { isSampleableTexture } from '#rendering/texture/deferredTexture';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
@@ -84,8 +84,10 @@ const transformUniformByteLength = 128; // mat3x3<f32> projection (48B) + mat3x3
 //   mat3x3<f32> projection   - 48 bytes (3 vec3 columns padded to vec4 in WGSL)
 //   mat3x3<f32> translation  - 48 bytes
 //   vec4<f32>   tint         - 16 bytes
-// Total: 112 bytes; aligned up to 256 for dynamic offset.
-const customMeshUniformBytes = 112;
+//   vec4<f32>   viewport     - 16 bytes (optional trailing field)
+// The original 112-byte prefix remains valid for existing material shaders.
+// Total: 128 bytes; aligned up to 256 for dynamic offset.
+const customMeshUniformBytes = 128;
 
 interface MeshDrawCall {
   readonly mesh: Mesh;
@@ -813,7 +815,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
           }
 
           if (dc.customShader !== null) {
-            const material = analyticGraphicsBatchMaterial(dc.customShader)!;
+            const material = nativeGraphicsBatchMaterial(dc.customShader)!;
             const resources = this._getOrCreateCustomShaderResources(material);
 
             this._uploadUserUniforms(material, resources);
@@ -1086,7 +1088,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
 
         if (batchLength >= 2) {
           const automatic = dc.automaticMesh !== null;
-          const material = dc.customShader === null ? null : analyticGraphicsBatchMaterial(dc.customShader)!;
+          const material = dc.customShader === null ? null : nativeGraphicsBatchMaterial(dc.customShader)!;
           const resources = material === null ? null : this._getOrCreateCustomShaderResources(material);
           const shaderKind = material ?? (automatic ? 'packed' : 'instanced');
           const needsPipeline = lastShader !== shaderKind || dc.blendMode !== lastBlendMode || renderTargetFormat !== lastFormat;
@@ -1834,7 +1836,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     return (
       draw.mesh._autoBatchGeometry &&
       (this._backend?.renderTargetFormats.length ?? 1) === 1 &&
-      (draw.customShader === null || analyticGraphicsBatchMaterial(draw.customShader) !== null) &&
+      (draw.customShader === null || nativeGraphicsBatchMaterial(draw.customShader) !== null) &&
       draw.command?.groupIndex !== undefined &&
       Math.round(draw.mesh.tint.a * 255) / 255 === draw.mesh.tint.a
     );
@@ -2864,7 +2866,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
 
     this._customShaders.set(material, resources);
 
-    const release = retainAnalyticGraphicsMaterial(material);
+    const release = retainNativeGraphicsMaterial(material);
 
     if (release !== null) {
       this._analyticMaterialLeases.set(material, release);
@@ -2988,7 +2990,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     mesh: Mesh,
     backend: WebGpuBackend,
   ): void {
-    // Layout: mat3x3 projection (48B) + mat3x3 translation (48B) + vec4 tint (16B) = 112B.
+    // Original 112-byte transform/tint prefix, followed by the physical viewport.
     // WGSL mat3x3 stores 3 vec3 columns padded to vec4 alignment.
     const slotBytes = meshUniformAlignment;
     const slotFloats = slotBytes / Float32Array.BYTES_PER_ELEMENT;
@@ -3014,6 +3016,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     data[off + 1] = tint.g / 255;
     data[off + 2] = tint.b / 255;
     data[off + 3] = tint.a;
+    packSnapViewport(backend, data, 28);
 
     this._device!.queue.writeBuffer(resources.meshUniformBuffer!, drawCursor * slotBytes, data);
   }

@@ -18,6 +18,8 @@ import {
   graphicsPixelScale,
 } from './adaptiveGraphicsGeometry';
 import { type AnalyticGraphicsFill, type AnalyticGraphicsShape, createAnalyticGraphicsFill } from './analyticGraphicsFill';
+import { type AnalyticGraphicsStroke, createAnalyticGraphicsStroke } from './analyticGraphicsStroke';
+import { type GraphicsStrokeSource, ProjectedGraphicsStroke, type StrokeProjection } from './ProjectedGraphicsStroke';
 
 interface GraphicsMeshOptions {
   readonly texture?: Texture | RenderTexture | null | undefined;
@@ -25,6 +27,7 @@ interface GraphicsMeshOptions {
   readonly factory?: GraphicsGeometryFactory | undefined;
   readonly bounds?: GraphicsGeometryBounds | undefined;
   readonly analytic?: AnalyticGraphicsShape | undefined;
+  readonly stroke?: GraphicsStrokeSource | undefined;
 }
 
 interface GeometryVariant {
@@ -59,6 +62,14 @@ export class GraphicsMesh extends Mesh {
   private _pendingRenderFlush: (() => void) | null = null;
   private _activeRenderFlush: (() => void) | null = null;
   private _dataRevision = 0;
+  private _strokeSource: GraphicsStrokeSource | undefined;
+  private _projectedStroke: ProjectedGraphicsStroke | null = null;
+  private _analyticStroke: AnalyticGraphicsStroke | null = null;
+  private _analyticStrokeActive = false;
+  private _strokeActive = false;
+  private _strokePrepared = false;
+  private readonly _strokePhysical: StrokeProjection = { a: 1, b: 0, c: 0, d: 1 };
+  private readonly _strokeLogical: StrokeProjection = { a: 1, b: 0, c: 0, d: 1 };
 
   public constructor(data: MeshGeometryData, options: GraphicsMeshOptions = {}) {
     super({
@@ -73,6 +84,17 @@ export class GraphicsMesh extends Mesh {
 
     if (options.bounds !== undefined || this._analytic !== null) {
       this._setRenderBounds(options.bounds);
+    }
+
+    this._strokeSource = options.stroke;
+
+    if (options.stroke !== undefined) {
+      this._projectedStroke = new ProjectedGraphicsStroke(options.stroke, this._uvs === null ? null : this._uvBounds);
+      this._analyticStroke =
+        !options.stroke.closed && this.texture === null
+          ? createAnalyticGraphicsStroke(options.stroke.points, options.stroke.width, options.stroke.options)
+          : null;
+      this._setViewGeometryEnabled(true);
     }
 
     this._ready = true;
@@ -111,14 +133,26 @@ export class GraphicsMesh extends Mesh {
   }
 
   public override get _renderVertices(): Float32Array {
+    if (this._strokeActive) {
+      return this._analyticStrokeActive ? this._analyticStroke!.vertices : this._projectedStroke!.selected!.data.vertices;
+    }
+
     return this._analyticActive ? this._analytic!.vertices : (this._selected?.data.vertices ?? this._vertices);
   }
 
   public override get _renderIndices(): MeshIndexArray | null {
+    if (this._strokeActive) {
+      return this._analyticStrokeActive ? this._analyticStroke!.indices : this._projectedStroke!.selected!.data.indices;
+    }
+
     return this._analyticActive ? this._analytic!.indices : (this._selected?.data.indices ?? this._indices);
   }
 
   public override get _renderUvs(): Float32Array | null {
+    if (this._strokeActive) {
+      return this._analyticStrokeActive ? this._analyticStroke!.uvs : this._projectedStroke!.selected!.uvs;
+    }
+
     return this._analyticActive ? this._analytic!.uvs : (this._selected?.uvs ?? this._uvs);
   }
 
@@ -131,6 +165,10 @@ export class GraphicsMesh extends Mesh {
       return null;
     }
 
+    if (this._strokeActive) {
+      return this._analyticStrokeActive ? this._analyticStroke!.geometry : this._projectedStroke!.selected!.geometry;
+    }
+
     if (this._analyticActive) {
       return this._analytic!.geometry;
     }
@@ -141,6 +179,10 @@ export class GraphicsMesh extends Mesh {
   }
 
   public override get _renderMaterial(): AnyMeshMaterial | null {
+    if (this._strokeActive && this._analyticStrokeActive) {
+      return this._analyticStroke!.material;
+    }
+
     return this._analyticActive ? this._analytic!.material : this._material;
   }
 
@@ -263,7 +305,98 @@ export class GraphicsMesh extends Mesh {
     this.invalidateContent();
   }
 
+  /** @internal */
+  public override _prepareViewGeometry(builder: RenderPlanBuilder): void {
+    if (!this.destroyed && this.visible && !this._exposed && this._strokeSource !== undefined) {
+      this._updateStroke(builder);
+    }
+  }
+
+  private _updateStroke(builder: RenderPlanBuilder): void {
+    const world = this.getWorldTransform();
+    const physical = this._strokePhysical;
+    const logical = this._strokeLogical;
+    const capture = builder._isOffscreenCapture;
+    const view = builder.view;
+    const target = builder.backend.renderTarget;
+    const resolution = capture || target.root ? builder._targetResolution : 1;
+
+    if (capture) {
+      physical.a = world.a * resolution;
+      physical.b = world.b * resolution;
+      physical.c = world.c * resolution;
+      physical.d = world.d * resolution;
+    } else {
+      const width = Math.round(Math.round(target.width * view.viewport.width) * resolution) / 2;
+      const height = Math.round(Math.round(target.height * view.viewport.height) * resolution) / 2;
+      const projection = view.getTransform();
+      physical.a = (projection.a * world.a + projection.b * world.c) * width;
+      physical.b = (projection.a * world.b + projection.b * world.d) * width;
+      physical.c = (projection.c * world.a + projection.d * world.c) * height;
+      physical.d = (projection.c * world.b + projection.d * world.d) * height;
+    }
+
+    const screenProjection = builder._screenProjection;
+
+    if (screenProjection !== undefined) {
+      logical.a = screenProjection.a * world.a + screenProjection.b * world.c;
+      logical.b = screenProjection.a * world.b + screenProjection.b * world.d;
+      logical.c = screenProjection.c * world.a + screenProjection.d * world.c;
+      logical.d = screenProjection.c * world.b + screenProjection.d * world.d;
+      this._strokePrepared = true;
+    } else if (!capture || !this._strokePrepared) {
+      logical.a = physical.a / resolution;
+      logical.b = physical.b / resolution;
+      logical.c = physical.c / resolution;
+      logical.d = physical.d / resolution;
+      this._strokePrepared = true;
+    }
+
+    // Queued commands lease these arrays. Flush before selecting another view's
+    // geometry, even when both targets belong to the same backend.
+    this._flushRenderData();
+    const previous = this._strokeActive;
+    const previousAnalytic = this._analyticStrokeActive;
+    const previousGeometry = this._analyticStrokeActive ? this._analyticStroke?.geometry : this._projectedStroke?.selected?.geometry;
+    const previousVersion = previousGeometry?.version;
+    this._strokeActive = this._material === null;
+    this._analyticStrokeActive =
+      this._strokeActive &&
+      this.texture === null &&
+      this.pixelSnapMode === PixelSnapMode.None &&
+      (this._analyticStroke?.update(physical, logical) ?? false);
+    let changed = false;
+
+    if (this._strokeActive && !this._analyticStrokeActive) {
+      // A capture preserves the enclosing logical width metric; only curve
+      // detail follows its own physical raster density.
+      changed = this._projectedStroke!.update(physical, logical);
+    }
+
+    const geometry = this._analyticStrokeActive ? this._analyticStroke?.geometry : this._projectedStroke?.selected?.geometry;
+
+    if (
+      changed ||
+      previous !== this._strokeActive ||
+      previousAnalytic !== this._analyticStrokeActive ||
+      previousGeometry !== geometry ||
+      previousVersion !== geometry?.version
+    ) {
+      const bounds = this._analyticStrokeActive ? this._analyticStroke!.bounds : this._projectedStroke?.selected?.bounds;
+      this._setRenderBounds(bounds);
+      this.invalidateContent();
+      this.invalidateCache();
+    }
+  }
+
   protected override _collectContent(builder: RenderPlanBuilder): void {
+    if (!this._exposed && this._strokeSource !== undefined) {
+      this._updateStroke(builder);
+      super._collectContent(builder);
+
+      return;
+    }
+
     if (!this._exposed && (this._factory !== undefined || this._analytic !== null)) {
       this._flushRenderData();
       // A render-plan capture must revisit this producer when the camera or
@@ -393,6 +526,15 @@ export class GraphicsMesh extends Mesh {
 
   private _resetGeometry(analytic?: AnalyticGraphicsShape): void {
     this._dataRevision++;
+    this._setViewGeometryEnabled(false);
+    this._strokeSource = undefined;
+    this._projectedStroke?.destroy();
+    this._projectedStroke = null;
+    this._analyticStroke?.destroy();
+    this._analyticStroke = null;
+    this._strokeActive = false;
+    this._analyticStrokeActive = false;
+    this._strokePrepared = false;
 
     for (const variant of this._variants) {
       variant.geometry.destroy();

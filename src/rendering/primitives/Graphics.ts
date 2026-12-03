@@ -26,12 +26,18 @@ import {
   buildGraphicsRoundedRectangle,
   buildGraphicsStroke,
   graphicsBoundsUvs,
+  graphicsEllipsePoints,
   type GraphicsGeometryBounds,
   type GraphicsGeometryFactory,
 } from './adaptiveGraphicsGeometry';
 import type { AnalyticGraphicsShape } from './analyticGraphicsFill';
 import { arcSweep, tangentArc } from './arcGeometry';
 import { GraphicsMesh } from './GraphicsMesh';
+import type { GraphicsStrokeOptions } from './GraphicsStrokeOptions';
+import type { GraphicsStrokeSource } from './ProjectedGraphicsStroke';
+import { buildStyledGraphicsStroke, normalizeGraphicsStrokeOptions } from './strokeGeometry';
+
+const defaultStrokeOptions = normalizeGraphicsStrokeOptions({});
 
 /**
  * Edge length of the square gradient texture rasterized for gradient paints.
@@ -135,6 +141,7 @@ export class Graphics extends Container {
   }
 
   private _lineWidth = 0;
+  private _strokeOptions = defaultStrokeOptions;
   // Fill defaults to transparent: a shape is filled only when a fill color/style is
   // set, mirroring how the stroke is gated on `lineWidth > 0`. This keeps an
   // outline-only shape (just `lineColor` + `lineWidth`) from silently painting an
@@ -154,6 +161,22 @@ export class Graphics extends Container {
 
   public set lineWidth(lineWidth: number) {
     this._lineWidth = lineWidth;
+  }
+
+  /**
+   * Stroke geometry for subsequent draws, copied and frozen on assignment.
+   * `widthSpace: 'local'` keeps the existing transform-scaled width; `'screen'`
+   * uses logical canvas pixels (one texel on an explicit RenderTexture).
+   * `minScreenWidth` adds a directional projected-width floor. Caps, joins,
+   * dashes and alignment share this snapshot; paint remains in `strokeStyle`.
+   * Inside/outside alignment requires a simple closed contour.
+   */
+  public get strokeOptions(): Readonly<Required<GraphicsStrokeOptions>> {
+    return this._strokeOptions;
+  }
+
+  public set strokeOptions(options: GraphicsStrokeOptions) {
+    this._strokeOptions = normalizeGraphicsStrokeOptions(options);
   }
 
   /** Solid stroke color slot: the last solid color assigned to the stroke. */
@@ -340,7 +363,7 @@ export class Graphics extends Container {
   public drawLine(startX: number, startY: number, endX: number, endY: number): this {
     const data = buildLine(startX, startY, endX, endY, this._lineWidth);
 
-    this.addChild(this._createStrokeMesh(data));
+    this.addChild(this._createStrokeMesh(data, undefined, undefined, false));
 
     return this;
   }
@@ -350,7 +373,9 @@ export class Graphics extends Container {
     const data = buildPath(path, this._lineWidth);
 
     if (data.indices.length > 0) {
-      this.addChild(this._createStrokeMesh(data));
+      this.addChild(
+        this._createStrokeMesh(data, undefined, undefined, path[0] === path[path.length - 2] && path[1] === path[path.length - 1]),
+      );
     }
 
     return this;
@@ -370,6 +395,8 @@ export class Graphics extends Container {
             return contour === undefined ? null : buildGraphicsStroke(contour.points, width, contour.closed, contour);
           },
           path._geometryBounds(width),
+          false,
+          (tolerance, effectiveWidth = width) => path._renderContours(tolerance, effectiveWidth)[0]?.points,
         ),
       );
     }
@@ -422,7 +449,32 @@ export class Graphics extends Container {
     let fillTolerance = 0.25;
     let fillContours = new Map(snapshot?._renderContours(fillTolerance).map(contour => [contour.subpathId, contour]));
     let strokeTolerance = 0.25;
+    let strokeWidth = width;
     let strokeContours = new Map(snapshot?._renderContours(strokeTolerance, width).map(contour => [contour.subpathId, contour]));
+
+    // Validate every stroked contour before attaching any fill. Projected
+    // offsets are validated later, once their actual rendering metric exists.
+    if (width > 0 && this._strokeOptions.alignment !== 'center') {
+      const projected = this._strokeOptions.widthSpace === 'screen' || this._strokeOptions.minScreenWidth > 0;
+
+      for (const contour of contours) {
+        buildStyledGraphicsStroke(contour.points, projected ? 0 : width, contour.closed, this._strokeOptions);
+      }
+    }
+
+    const selectStrokeContour = (
+      subpathId: number,
+      limit: number,
+      effectiveWidth: number,
+    ): ReturnType<GraphicsPath['_renderContours']>[number] | undefined => {
+      if (snapshot !== null && (strokeTolerance !== limit || strokeWidth !== effectiveWidth)) {
+        strokeTolerance = limit;
+        strokeWidth = effectiveWidth;
+        strokeContours = new Map(snapshot._renderContours(limit, effectiveWidth).map(candidate => [candidate.subpathId, candidate]));
+      }
+
+      return strokeContours.get(subpathId);
+    };
 
     for (const contour of contours) {
       const { subpathId } = contour;
@@ -456,7 +508,13 @@ export class Graphics extends Container {
       }
 
       if (width > 0) {
-        const data = buildAuthoredStroke(points, width, contour.closed);
+        let data = buildAuthoredStroke(points, width, contour.closed);
+
+        if (data === null && !contour.closed && this._strokeOptions.cap !== 'butt') {
+          // Keep a valid authored mesh while the procedural source renders
+          // the round or square cap of an explicit zero-length open contour.
+          data = buildLine(points[0]!, points[1]!, points[0]!, points[1]!, width);
+        }
 
         if (data !== null) {
           this.addChild(
@@ -465,16 +523,15 @@ export class Graphics extends Container {
               snapshot === null
                 ? undefined
                 : limit => {
-                    if (strokeTolerance !== limit) {
-                      strokeTolerance = limit;
-                      strokeContours = new Map(snapshot._renderContours(limit, width).map(candidate => [candidate.subpathId, candidate]));
-                    }
-
-                    const selected = strokeContours.get(subpathId);
+                    const selected = selectStrokeContour(subpathId, limit, width);
 
                     return selected === undefined ? null : buildGraphicsStroke(selected.points, width, selected.closed, selected);
                   },
               strokeBounds?.get(subpathId),
+              contour.closed,
+              snapshot === null
+                ? undefined
+                : (limit, effectiveWidth = width) => selectStrokeContour(subpathId, limit, effectiveWidth)?.points,
             ),
           );
         }
@@ -508,6 +565,8 @@ export class Graphics extends Container {
             stroke,
             tolerance => buildGraphicsStroke(buildGraphicsEllipse(centerX, centerY, radius, radius, tolerance, width).points, width, true),
             expandBounds(bounds, width),
+            true,
+            (tolerance, effectiveWidth = width) => graphicsEllipsePoints(centerX, centerY, radius, radius, tolerance, effectiveWidth),
           ),
         );
       }
@@ -541,6 +600,8 @@ export class Graphics extends Container {
             tolerance =>
               buildGraphicsStroke(buildGraphicsEllipse(centerX, centerY, radiusX, radiusY, tolerance, width).points, width, true),
             expandBounds(bounds, width),
+            true,
+            (tolerance, effectiveWidth = width) => graphicsEllipsePoints(centerX, centerY, radiusX, radiusY, tolerance, effectiveWidth),
           ),
         );
       }
@@ -594,6 +655,9 @@ export class Graphics extends Container {
                 true,
               ),
             expandBounds(bounds, strokeWidth),
+            true,
+            (tolerance, effectiveWidth = strokeWidth) =>
+              buildGraphicsRoundedRectangle(x, y, width, height, radius, tolerance, effectiveWidth).points,
           ),
         );
       }
@@ -648,6 +712,7 @@ export class Graphics extends Container {
     }
 
     this._lineWidth = 0;
+    this._strokeOptions = defaultStrokeOptions;
     this._fillColor.copy(Color.transparentBlack);
     this._lineColor.copy(Color.black);
     this._fillStyle = this._fillColor;
@@ -734,14 +799,61 @@ export class Graphics extends Container {
     return this._createGradientMesh(data, this._fillStyleTexture, factory, bounds);
   }
 
-  private _createStrokeMesh(data: MeshGeometryData, factory?: GraphicsGeometryFactory, bounds?: GraphicsGeometryBounds): Mesh {
-    if (this._strokeStyle instanceof Color) {
-      return this._createSolidMesh(data, this._strokeStyle, factory, bounds);
+  private _createStrokeMesh(
+    data: MeshGeometryData,
+    factory?: GraphicsGeometryFactory,
+    bounds?: GraphicsGeometryBounds,
+    closed = false,
+    flatten?: GraphicsStrokeSource['flatten'],
+  ): Mesh {
+    const options = this._strokeOptions;
+    const styled =
+      options.cap !== 'butt' ||
+      options.join !== 'miter' ||
+      options.miterLimit !== 14 ||
+      options.dash.length > 0 ||
+      options.alignment !== 'center';
+    const projected = options.widthSpace !== 'local' || options.minScreenWidth > 0;
+    const points = [...data.points];
+    const source: GraphicsStrokeSource | undefined =
+      styled || projected || (!closed && points.length === 4)
+        ? {
+            points,
+            closed,
+            width: this._lineWidth,
+            options,
+            flatten,
+          }
+        : undefined;
+
+    if (styled) {
+      const styledData = buildStyledGraphicsStroke(points, projected ? 0 : this._lineWidth, closed, options);
+
+      if (!projected && styledData !== null) {
+        data = styledData;
+      }
     }
 
-    this._strokeStyleTexture ??= this._rasterizeGradient(this._strokeStyle);
+    const solid = this._strokeStyle instanceof Color;
 
-    return this._createGradientMesh(data, this._strokeStyleTexture, factory, bounds);
+    if (!solid) {
+      this._strokeStyleTexture ??= this._rasterizeGradient(this._strokeStyle as Gradient);
+    }
+
+    const mesh = new GraphicsMesh(data, {
+      factory,
+      bounds,
+      stroke: source,
+      ...(solid ? {} : { texture: this._strokeStyleTexture, uvs: graphicsBoundsUvs(data.vertices) }),
+    });
+
+    if (solid) {
+      mesh.tint = this._strokeStyle as Color;
+    }
+
+    this._createdMeshes.add(mesh);
+
+    return mesh;
   }
 
   private _createSolidMesh(

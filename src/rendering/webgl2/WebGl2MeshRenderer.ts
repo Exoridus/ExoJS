@@ -9,7 +9,7 @@ import type { MeshIndexArray, MeshIndexFormat } from '#rendering/mesh/indices';
 import { createIndexArray } from '#rendering/mesh/indices';
 import type { Mesh } from '#rendering/mesh/Mesh';
 import type { DrawCommand } from '#rendering/plan/renderCommand';
-import { analyticGraphicsBatchMaterial, retainAnalyticGraphicsMaterial } from '#rendering/primitives/analyticGraphicsFill';
+import { nativeGraphicsBatchMaterial, retainNativeGraphicsMaterial } from '#rendering/primitives/nativeGraphicsMaterials';
 import type { InstanceDataView } from '#rendering/RenderBatch';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
@@ -616,7 +616,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
       draw.mesh._autoBatchGeometry &&
       draw.command?.groupIndex !== undefined &&
       (draw.material === null ||
-        (analyticGraphicsBatchMaterial(draw.material) !== null && Math.round(draw.mesh.tint.a * 255) / 255 === draw.mesh.tint.a))
+        (nativeGraphicsBatchMaterial(draw.material) !== null && Math.round(draw.mesh.tint.a * 255) / 255 === draw.mesh.tint.a))
     );
   }
 
@@ -644,7 +644,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     }
 
     const first = this._pendingDraws[start]!;
-    const material = first.material === null ? null : analyticGraphicsBatchMaterial(first.material);
+    const material = first.material === null ? null : nativeGraphicsBatchMaterial(first.material);
     const shader = material === null ? first.shader : this._getOrCreateCustomShader(material, connection.gl);
     const entry = this._getOrCreateGeometryEntry(mesh._renderGeometry!, mesh, connection);
     const vao = this._getOrCreateStaticGeometryVao(entry, shader, connection.gl, connection.dynamicNodeIndexBuffer, null, null, 0);
@@ -1411,7 +1411,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
 
     this._customShaders.set(material, shader);
 
-    const release = retainAnalyticGraphicsMaterial(material);
+    const release = retainNativeGraphicsMaterial(material);
 
     if (release !== null) {
       this._analyticMaterialLeases.set(material, release);
