@@ -1,8 +1,7 @@
 name: Animation qualification
 
 on:
-  pull_request:
-    branches: [next]
+  pull_request: # Stacked feature PRs need captures of their own candidate head too.
     paths:
       - '.github/workflows/animation-qualification.yml'
       - '.github/actions/setup/action.yml'
