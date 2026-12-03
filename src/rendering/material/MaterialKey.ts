@@ -48,6 +48,11 @@ const getTextureId = (texture: object): number => {
 
 const pipelineKeyRegistry = new Map<string, number>();
 let nextPipelineKey = 1;
+let lastPipelineKey = 0;
+let lastPipelineShaderId = 0;
+let lastPipelineBlendMode = BlendModes.Normal;
+let lastPipelineWritesDepth = false;
+let lastPipelineBlendModes = '';
 
 const bindKeyRegistry = new Map<string, number>();
 let nextBindKey = 1;
@@ -84,9 +89,27 @@ const isTextureBinding = (value: UniformValue): value is Texture | RenderTexture
 // The list arrives pre-joined because this runs per draw while the list never
 // changes over a material's lifetime, so its owner builds that string once.
 export const derivePipelineKey = (shaderId: number, blendMode: BlendModes, writesDepth = false, blendModes = ''): number => {
-  const descriptor = `${shaderId}|${blendMode}|${writesDepth ? 'd' : '-'}|${blendModes}`;
+  // Consecutive draws often share a material. Avoid creating its descriptor
+  // again while preserving the interned identity when another tuple intervenes.
+  if (
+    lastPipelineKey !== 0 &&
+    shaderId === lastPipelineShaderId &&
+    blendMode === lastPipelineBlendMode &&
+    writesDepth === lastPipelineWritesDepth &&
+    blendModes === lastPipelineBlendModes
+  ) {
+    return lastPipelineKey;
+  }
 
-  return intern(pipelineKeyRegistry, descriptor, () => nextPipelineKey++);
+  const descriptor = `${shaderId}|${blendMode}|${writesDepth ? 'd' : '-'}|${blendModes}`;
+  const key = intern(pipelineKeyRegistry, descriptor, () => nextPipelineKey++);
+  lastPipelineShaderId = shaderId;
+  lastPipelineBlendMode = blendMode;
+  lastPipelineWritesDepth = writesDepth;
+  lastPipelineBlendModes = blendModes;
+  lastPipelineKey = key;
+
+  return key;
 };
 
 /** @internal */
