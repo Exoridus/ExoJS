@@ -402,7 +402,7 @@
         },
         {
           "name": "addSend",
-          "signature": "addSend(bus: AudioBus, level: number): AudioSend",
+          "signature": "addSend(bus: AudioBus, level?: number): AudioSend",
           "signatureTokens": [
             {
               "text": "addSend",
@@ -431,6 +431,10 @@
             {
               "text": "level",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -462,7 +466,7 @@
             {
               "name": "level",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "AudioSend",

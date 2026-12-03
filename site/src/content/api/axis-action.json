@@ -31,7 +31,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(binding: OneOrMany<AxisBinding>, options: ActionOptions): AxisAction",
+          "signature": "new(binding: OneOrMany<AxisBinding>, options?: ActionOptions): AxisAction",
           "signatureTokens": [
             {
               "text": "new",
@@ -74,6 +74,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -103,7 +107,7 @@
             {
               "name": "options",
               "type": "ActionOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "AxisAction",

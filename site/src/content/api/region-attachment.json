@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(name: string, region: SkeletonRegion, options: RegionAttachmentOptions): RegionAttachment",
+          "signature": "new(name: string, region: SkeletonRegion, options?: RegionAttachmentOptions): RegionAttachment",
           "signatureTokens": [
             {
               "text": "new",
@@ -77,6 +77,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -111,7 +115,7 @@
             {
               "name": "options",
               "type": "RegionAttachmentOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "RegionAttachment",

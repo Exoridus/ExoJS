@@ -614,7 +614,7 @@
         },
         {
           "name": "checkEffects",
-          "signature": "checkEffects(style: TextStyle | TextStyleOptions): TextEffectIssue | null",
+          "signature": "checkEffects(style?: TextStyle | TextStyleOptions): TextEffectIssue | null",
           "signatureTokens": [
             {
               "text": "checkEffects",
@@ -627,6 +627,10 @@
             {
               "text": "style",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -669,7 +673,7 @@
             {
               "name": "style",
               "type": "TextStyle | TextStyleOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "TextEffectIssue | null",
@@ -1493,7 +1497,7 @@
         },
         {
           "name": "project",
-          "signature": "project(axis: Vector, result: Interval): Interval",
+          "signature": "project(axis: Vector, result?: Interval): Interval",
           "signatureTokens": [
             {
               "text": "project",
@@ -1522,6 +1526,10 @@
             {
               "text": "result",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1553,7 +1561,7 @@
             {
               "name": "result",
               "type": "Interval",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Interval",
@@ -1777,7 +1785,7 @@
         },
         {
           "name": "setAnchor",
-          "signature": "setAnchor(x: number, y: number): this",
+          "signature": "setAnchor(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setAnchor",
@@ -1806,6 +1814,10 @@
             {
               "text": "y",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1837,7 +1849,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -2002,7 +2014,7 @@
         },
         {
           "name": "setOrigin",
-          "signature": "setOrigin(x: number, y: number): this",
+          "signature": "setOrigin(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setOrigin",
@@ -2033,6 +2045,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -2062,7 +2078,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -2070,7 +2086,7 @@
         },
         {
           "name": "setPosition",
-          "signature": "setPosition(x: number, y: number): this",
+          "signature": "setPosition(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setPosition",
@@ -2101,6 +2117,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -2130,7 +2150,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -2185,7 +2205,7 @@
         },
         {
           "name": "setScale",
-          "signature": "setScale(x: number, y: number): this",
+          "signature": "setScale(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setScale",
@@ -2216,6 +2236,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -2245,7 +2269,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -2253,7 +2277,7 @@
         },
         {
           "name": "setSkew",
-          "signature": "setSkew(x: number, y: number): this",
+          "signature": "setSkew(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setSkew",
@@ -2284,6 +2308,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -2313,7 +2341,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",

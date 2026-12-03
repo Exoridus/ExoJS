@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(width: number, height: number, options: GridSpaceOptions): GridSpace",
+          "signature": "new(width: number, height: number, options?: GridSpaceOptions): GridSpace",
           "signatureTokens": [
             {
               "text": "new",
@@ -80,6 +80,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -114,7 +118,7 @@
             {
               "name": "options",
               "type": "GridSpaceOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "GridSpace",
@@ -1107,7 +1111,7 @@
         },
         {
           "name": "from",
-          "signature": "from(width: number, height: number, cost: (x: number, y: number) => number, options: GridSpaceOptions): GridSpace",
+          "signature": "from(width: number, height: number, cost: (x: number, y: number) => number, options?: GridSpaceOptions): GridSpace",
           "signatureTokens": [
             {
               "text": "from",
@@ -1206,6 +1210,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1245,7 +1253,7 @@
             {
               "name": "options",
               "type": "GridSpaceOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "GridSpace",

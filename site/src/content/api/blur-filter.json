@@ -35,7 +35,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: BlurFilterOptions): BlurFilter",
+          "signature": "new(options?: BlurFilterOptions): BlurFilter",
           "signatureTokens": [
             {
               "text": "new",
@@ -48,6 +48,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -74,7 +78,7 @@
             {
               "name": "options",
               "type": "BlurFilterOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "BlurFilter",
@@ -91,7 +95,7 @@
       "members": [
         {
           "name": "apply",
-          "signature": "apply(backend: RenderBackend, input: RenderTexture, output: RenderTexture, resolution: number): void",
+          "signature": "apply(backend: RenderBackend, input: RenderTexture, output: RenderTexture, resolution?: number): void",
           "signatureTokens": [
             {
               "text": "apply",
@@ -154,6 +158,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -193,7 +201,7 @@
             {
               "name": "resolution",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "void",

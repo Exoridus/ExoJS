@@ -32,7 +32,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(x: number, y: number, radius: number): Circle",
+          "signature": "new(x?: number, y?: number, radius?: number): Circle",
           "signatureTokens": [
             {
               "text": "new",
@@ -45,6 +45,10 @@
             {
               "text": "x",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -63,6 +67,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -77,6 +85,10 @@
             {
               "text": "radius",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -103,17 +115,17 @@
             {
               "name": "x",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "radius",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Circle",
@@ -358,7 +370,7 @@
         },
         {
           "name": "equals",
-          "signature": "equals(__namedParameters: Partial<Circle>): boolean",
+          "signature": "equals(__namedParameters?: Partial<Circle>): boolean",
           "signatureTokens": [
             {
               "text": "equals",
@@ -371,6 +383,10 @@
             {
               "text": "__namedParameters",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -409,7 +425,7 @@
             {
               "name": "__namedParameters",
               "type": "Partial<Circle>",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "boolean",
@@ -417,7 +433,7 @@
         },
         {
           "name": "getBounds",
-          "signature": "getBounds(out: Rectangle): Rectangle",
+          "signature": "getBounds(out?: Rectangle): Rectangle",
           "signatureTokens": [
             {
               "text": "getBounds",
@@ -430,6 +446,10 @@
             {
               "text": "out",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -456,7 +476,7 @@
             {
               "name": "out",
               "type": "Rectangle",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Rectangle",
@@ -544,7 +564,7 @@
         },
         {
           "name": "project",
-          "signature": "project(axis: Vector, result: Interval): Interval",
+          "signature": "project(axis: Vector, result?: Interval): Interval",
           "signatureTokens": [
             {
               "text": "project",
@@ -573,6 +593,10 @@
             {
               "text": "result",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -604,7 +628,7 @@
             {
               "name": "result",
               "type": "Interval",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Interval",

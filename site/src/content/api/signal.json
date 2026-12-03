@@ -199,7 +199,7 @@
         },
         {
           "name": "dispatch",
-          "signature": "dispatch(params: Args): this",
+          "signature": "dispatch(...params: Args): this",
           "signatureTokens": [
             {
               "text": "dispatch",
@@ -207,6 +207,10 @@
             },
             {
               "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
@@ -246,7 +250,7 @@
         },
         {
           "name": "dispatchIsolated",
-          "signature": "dispatchIsolated(onError: (error: unknown) => void, params: Args): this",
+          "signature": "dispatchIsolated(onError: (error: unknown) => void, ...params: Args): this",
           "signatureTokens": [
             {
               "text": "dispatchIsolated",
@@ -290,6 +294,10 @@
             },
             {
               "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {

@@ -37,7 +37,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(source: string, options: InlineWorkerOptions): InlineWorker",
+          "signature": "new(source: string, options?: InlineWorkerOptions): InlineWorker",
           "signatureTokens": [
             {
               "text": "new",
@@ -66,6 +66,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -97,7 +101,7 @@
             {
               "name": "options",
               "type": "InlineWorkerOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "InlineWorker",

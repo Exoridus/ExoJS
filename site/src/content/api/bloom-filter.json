@@ -37,7 +37,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: BloomFilterOptions): BloomFilter",
+          "signature": "new(options?: BloomFilterOptions): BloomFilter",
           "signatureTokens": [
             {
               "text": "new",
@@ -50,6 +50,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -76,7 +80,7 @@
             {
               "name": "options",
               "type": "BloomFilterOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "BloomFilter",
@@ -93,7 +97,7 @@
       "members": [
         {
           "name": "apply",
-          "signature": "apply(backend: RenderBackend, input: RenderTexture, output: RenderTexture, resolution: number): void",
+          "signature": "apply(backend: RenderBackend, input: RenderTexture, output: RenderTexture, resolution?: number): void",
           "signatureTokens": [
             {
               "text": "apply",
@@ -156,6 +160,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -195,7 +203,7 @@
             {
               "name": "resolution",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "void",

@@ -144,7 +144,7 @@
         },
         {
           "name": "setRig",
-          "signature": "setRig(rig: CameraRig, options: CameraTransitionOptions): CameraTransition",
+          "signature": "setRig(rig: CameraRig, options?: CameraTransitionOptions): CameraTransition",
           "signatureTokens": [
             {
               "text": "setRig",
@@ -173,6 +173,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -204,7 +208,7 @@
             {
               "name": "options",
               "type": "CameraTransitionOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "CameraTransition",
@@ -212,7 +216,7 @@
         },
         {
           "name": "shake",
-          "signature": "shake(intensity: number, duration: Seconds | number, frequency: number): this",
+          "signature": "shake(intensity: number, duration: Seconds | number, frequency?: number): this",
           "signatureTokens": [
             {
               "text": "shake",
@@ -267,6 +271,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -301,7 +309,7 @@
             {
               "name": "frequency",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",

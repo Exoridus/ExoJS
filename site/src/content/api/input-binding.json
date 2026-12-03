@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(channels: readonly number[], options: InputBindingOptions, detacher: InternalChannelDetacher | null, watermark: number, constructionBaseline: Float32Array<ArrayBufferLike> | null): InputBinding",
+          "signature": "new(channels: readonly number[], options?: InputBindingOptions, detacher?: InternalChannelDetacher | null, watermark?: number, constructionBaseline?: Float32Array<ArrayBufferLike> | null): InputBinding",
           "signatureTokens": [
             {
               "text": "new",
@@ -76,6 +76,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -90,6 +94,10 @@
             {
               "text": "detacher",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -116,6 +124,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -130,6 +142,10 @@
             {
               "text": "constructionBaseline",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -181,22 +197,22 @@
             {
               "name": "options",
               "type": "InputBindingOptions",
-              "optional": false
+              "optional": true
             },
             {
               "name": "detacher",
               "type": "InternalChannelDetacher | null",
-              "optional": false
+              "optional": true
             },
             {
               "name": "watermark",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "constructionBaseline",
               "type": "Float32Array<ArrayBufferLike> | null",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "InputBinding",

@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(settings: SpatialSmoothingSettings): AudioListener",
+          "signature": "new(settings?: SpatialSmoothingSettings): AudioListener",
           "signatureTokens": [
             {
               "text": "new",
@@ -46,6 +46,10 @@
             {
               "text": "settings",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -72,7 +76,7 @@
             {
               "name": "settings",
               "type": "SpatialSmoothingSettings",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "AudioListener",

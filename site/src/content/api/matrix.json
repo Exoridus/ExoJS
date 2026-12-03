@@ -32,7 +32,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(a: number, b: number, x: number, c: number, d: number, y: number, e: number, f: number, z: number): Matrix",
+          "signature": "new(a?: number, b?: number, x?: number, c?: number, d?: number, y?: number, e?: number, f?: number, z?: number): Matrix",
           "signatureTokens": [
             {
               "text": "new",
@@ -45,6 +45,10 @@
             {
               "text": "a",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -63,6 +67,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -77,6 +85,10 @@
             {
               "text": "x",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -95,6 +107,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -109,6 +125,10 @@
             {
               "text": "d",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -127,6 +147,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -141,6 +165,10 @@
             {
               "text": "e",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -159,6 +187,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -173,6 +205,10 @@
             {
               "text": "z",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -199,47 +235,47 @@
             {
               "name": "a",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "b",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "x",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "c",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "d",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "e",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "f",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "z",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Matrix",
@@ -408,7 +444,7 @@
         },
         {
           "name": "equals",
-          "signature": "equals(__namedParameters: Partial<Matrix>): boolean",
+          "signature": "equals(__namedParameters?: Partial<Matrix>): boolean",
           "signatureTokens": [
             {
               "text": "equals",
@@ -421,6 +457,10 @@
             {
               "text": "__namedParameters",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -459,7 +499,7 @@
             {
               "name": "__namedParameters",
               "type": "Partial<Matrix>",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "boolean",
@@ -467,7 +507,7 @@
         },
         {
           "name": "getInverse",
-          "signature": "getInverse(result: Matrix): Matrix",
+          "signature": "getInverse(result?: Matrix): Matrix",
           "signatureTokens": [
             {
               "text": "getInverse",
@@ -480,6 +520,10 @@
             {
               "text": "result",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -506,7 +550,7 @@
             {
               "name": "result",
               "type": "Matrix",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Matrix",
@@ -514,7 +558,7 @@
         },
         {
           "name": "rotate",
-          "signature": "rotate(angle: number, centerX: number, centerY: number): this",
+          "signature": "rotate(angle: number, centerX?: number, centerY?: number): this",
           "signatureTokens": [
             {
               "text": "rotate",
@@ -545,6 +589,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -559,6 +607,10 @@
             {
               "text": "centerY",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -590,12 +642,12 @@
             {
               "name": "centerX",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "centerY",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -603,7 +655,7 @@
         },
         {
           "name": "scale",
-          "signature": "scale(scaleX: number, scaleY: number, centerX: number, centerY: number): this",
+          "signature": "scale(scaleX: number, scaleY?: number, centerX?: number, centerY?: number): this",
           "signatureTokens": [
             {
               "text": "scale",
@@ -634,6 +686,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -650,6 +706,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -664,6 +724,10 @@
             {
               "text": "centerY",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -695,17 +759,17 @@
             {
               "name": "scaleY",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "centerX",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "centerY",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -713,7 +777,7 @@
         },
         {
           "name": "set",
-          "signature": "set(a: number, b: number, x: number, c: number, d: number, y: number, e: number, f: number, z: number): this",
+          "signature": "set(a?: number, b?: number, x?: number, c?: number, d?: number, y?: number, e?: number, f?: number, z?: number): this",
           "signatureTokens": [
             {
               "text": "set",
@@ -726,6 +790,10 @@
             {
               "text": "a",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -744,6 +812,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -758,6 +830,10 @@
             {
               "text": "x",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -776,6 +852,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -790,6 +870,10 @@
             {
               "text": "d",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -808,6 +892,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -822,6 +910,10 @@
             {
               "text": "e",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -840,6 +932,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -854,6 +950,10 @@
             {
               "text": "z",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -880,47 +980,47 @@
             {
               "name": "a",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "b",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "x",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "c",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "d",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "e",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "f",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "z",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -928,7 +1028,7 @@
         },
         {
           "name": "toArray",
-          "signature": "toArray(transpose: boolean): Float32Array",
+          "signature": "toArray(transpose?: boolean): Float32Array",
           "signatureTokens": [
             {
               "text": "toArray",
@@ -941,6 +1041,10 @@
             {
               "text": "transpose",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -967,7 +1071,7 @@
             {
               "name": "transpose",
               "type": "boolean",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Float32Array",
@@ -975,7 +1079,7 @@
         },
         {
           "name": "translate",
-          "signature": "translate(x: number, y: number): this",
+          "signature": "translate(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "translate",
@@ -1006,6 +1110,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1035,7 +1143,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",

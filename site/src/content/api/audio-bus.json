@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(name: string, options: AudioBusOptions): AudioBus",
+          "signature": "new(name: string, options?: AudioBusOptions): AudioBus",
           "signatureTokens": [
             {
               "text": "new",
@@ -62,6 +62,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -93,7 +97,7 @@
             {
               "name": "options",
               "type": "AudioBusOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "AudioBus",
@@ -233,7 +237,7 @@
         },
         {
           "name": "fadeOut",
-          "signature": "fadeOut(duration: Seconds, options: { stopAfter?: boolean }): this",
+          "signature": "fadeOut(duration: Seconds, options?: { stopAfter?: boolean }): this",
           "signatureTokens": [
             {
               "text": "fadeOut",
@@ -262,6 +266,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -313,7 +321,7 @@
             {
               "name": "options",
               "type": "{ stopAfter?: boolean }",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",

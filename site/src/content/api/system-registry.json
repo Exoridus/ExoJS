@@ -397,7 +397,7 @@
       "members": [
         {
           "name": "onAdd",
-          "signature": "onAdd: Signal<[system]>",
+          "signature": "onAdd: Signal<[system: System]>",
           "signatureTokens": [
             {
               "text": "onAdd",
@@ -421,6 +421,14 @@
             },
             {
               "text": "system",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "System",
               "kind": "type"
             },
             {
@@ -438,7 +446,7 @@
         },
         {
           "name": "onRemove",
-          "signature": "onRemove: Signal<[system]>",
+          "signature": "onRemove: Signal<[system: System]>",
           "signatureTokens": [
             {
               "text": "onRemove",
@@ -462,6 +470,14 @@
             },
             {
               "text": "system",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "System",
               "kind": "type"
             },
             {

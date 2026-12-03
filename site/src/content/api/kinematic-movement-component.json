@@ -217,7 +217,7 @@
         },
         {
           "name": "move",
-          "signature": "move(direction: Readonly<PointLike>, distance: number): void",
+          "signature": "move(direction: Readonly<PointLike>, distance?: number): void",
           "signatureTokens": [
             {
               "text": "move",
@@ -260,6 +260,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -289,7 +293,7 @@
             {
               "name": "distance",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "void",
@@ -297,7 +301,7 @@
         },
         {
           "name": "moveVelocity",
-          "signature": "moveVelocity(velocity: Readonly<PointLike>, distance: number): void",
+          "signature": "moveVelocity(velocity: Readonly<PointLike>, distance?: number): void",
           "signatureTokens": [
             {
               "text": "moveVelocity",
@@ -340,6 +344,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -369,7 +377,7 @@
             {
               "name": "distance",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "void",

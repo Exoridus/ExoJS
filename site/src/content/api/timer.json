@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(limit: Seconds, autoStart: boolean, timeSource?: TimeSource): Timer",
+          "signature": "new(limit: Seconds, autoStart?: boolean, timeSource?: TimeSource): Timer",
           "signatureTokens": [
             {
               "text": "new",
@@ -59,6 +59,10 @@
             {
               "text": "autoStart",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -110,7 +114,7 @@
             {
               "name": "autoStart",
               "type": "boolean",
-              "optional": false
+              "optional": true
             },
             {
               "name": "timeSource",

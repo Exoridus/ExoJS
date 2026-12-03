@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(message: string): SequenceCancelledError",
+          "signature": "new(message?: string): SequenceCancelledError",
           "signatureTokens": [
             {
               "text": "new",
@@ -43,6 +43,10 @@
             {
               "text": "message",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -69,7 +73,7 @@
             {
               "name": "message",
               "type": "string",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "SequenceCancelledError",

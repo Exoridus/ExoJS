@@ -30,10 +30,14 @@
       "members": [
         {
           "name": "ApplicationLike",
-          "signature": "(args: any[]) => Application<any> | Application<any>",
+          "signature": "(...args: any[]) => Application<any> | Application<any>",
           "signatureTokens": [
             {
               "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
