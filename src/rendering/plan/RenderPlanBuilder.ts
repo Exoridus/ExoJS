@@ -477,7 +477,17 @@ export class RenderPlanBuilder {
   /**
    * Effective resolution of the target being collected into - the innermost
    * enclosing barrier's, or the canvas root's when there is none.
+   * @internal
    */
+  public get _targetResolution(): number {
+    return this._currentTargetResolution();
+  }
+
+  /** Whether content is being rasterized in world-space bounds of an effect. @internal */
+  public get _isOffscreenCapture(): boolean {
+    return this._captureNode !== null;
+  }
+
   private _currentTargetResolution(): number {
     const depth = this._resolutionStack.length;
 
@@ -558,7 +568,7 @@ export class RenderPlanBuilder {
         // and the composite placement all read it from here, so both backends
         // consume one calculation (see `effectBounds.ts`). `false` means there
         // is nothing to capture, an empty drawable included.
-        if (!this._effectBounds.resolve(node.getBounds(), effect.filters)) {
+        if (!this._effectBounds.resolve(node._getRenderBounds(), effect.filters)) {
           return;
         }
 
@@ -1597,7 +1607,7 @@ export class RenderPlanBuilder {
       return;
     }
 
-    tracked.noteKept(node.cullArea ?? node.getBounds());
+    tracked.noteKept(node.cullArea ?? node._getRenderBounds());
   }
 
   private _materialForDraw(drawable: Drawable): MaterialKey {
@@ -1663,14 +1673,14 @@ export class RenderPlanBuilder {
       // nodeIndex, no transform row, no material key - the cut-1 invariant.
       // Bounds are read because they ARE the item's payload, and they are a
       // cache hit for an unmoved node.
-      const bounds = drawable.getBounds();
+      const bounds = drawable._getRenderBounds();
 
       scope.items.push(drawable, placementSeq, placementZ, bounds.left, bounds.top, bounds.right, bounds.bottom);
 
       return;
     }
 
-    const bounds = drawable.getBounds();
+    const bounds = drawable._getRenderBounds();
 
     const command = this._acquireDrawCommand();
 

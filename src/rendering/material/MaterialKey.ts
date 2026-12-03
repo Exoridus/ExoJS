@@ -271,7 +271,8 @@ const getShaderId = (drawable: Drawable): number => {
 };
 
 const getMaterial = (drawable: Drawable): Material | null => {
-  const material = (drawable as MaterialCarrier).material;
+  const carrier = drawable as MaterialCarrier & { readonly _renderMaterial?: Material | null };
+  const material = carrier._renderMaterial ?? carrier.material;
 
   return material ?? null;
 };

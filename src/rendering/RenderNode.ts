@@ -590,6 +590,11 @@ export abstract class RenderNode extends SceneNode {
     return this._inCullRect(view.getBounds());
   }
 
+  /** Rendering envelope in global-transform space, without changing collision or layout bounds. @internal */
+  public _getRenderBounds(): Rectangle {
+    return this.getBounds();
+  }
+
   /**
    * The view test against an explicit rect rather than a view's own bounds.
    *
@@ -644,7 +649,7 @@ export abstract class RenderNode extends SceneNode {
       return rect.intersectsWith(area);
     }
 
-    return intersectionRectRect(rect, bounds ?? this.getBounds());
+    return intersectionRectRect(rect, bounds ?? this._getRenderBounds());
   }
 
   /**

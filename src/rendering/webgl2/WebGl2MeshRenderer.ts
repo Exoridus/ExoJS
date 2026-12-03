@@ -4,10 +4,12 @@ import type { Drawable } from '#rendering/Drawable';
 import type { Geometry } from '#rendering/geometry/Geometry';
 import type { AnyMaterial, UniformValue } from '#rendering/material/Material';
 import { attachmentBlendModes, drawWritesDepth, resolveBlendMode } from '#rendering/material/MeshMaterial';
+import { AutomaticMeshBatchCache, automaticMeshBatchVertexLimit, packAutomaticMeshNodeIndices } from '#rendering/mesh/automaticMeshBatch';
 import type { MeshIndexArray, MeshIndexFormat } from '#rendering/mesh/indices';
 import { createIndexArray } from '#rendering/mesh/indices';
 import type { Mesh } from '#rendering/mesh/Mesh';
-import { type DrawCommand, RenderEntryKind } from '#rendering/plan/renderCommand';
+import type { DrawCommand } from '#rendering/plan/renderCommand';
+import { analyticGraphicsBatchMaterial, retainAnalyticGraphicsMaterial } from '#rendering/primitives/analyticGraphicsFill';
 import type { InstanceDataView } from '#rendering/RenderBatch';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
@@ -16,13 +18,14 @@ import { BufferTypes, BufferUsage, IndexElementTypes, RenderingPrimitives } from
 import { WebGl2Shader } from '#rendering/webgl2/WebGl2Shader';
 
 import { AbstractWebGl2Renderer } from './AbstractWebGl2Renderer';
+import { createMeshBufferRuntime, createMeshDrawCommand, createMeshVaoRuntime } from './meshRenderRuntime';
 import { createWebGl2ShaderProgram } from './shaderProgram';
 import fragmentSource from './shaders/mesh.frag';
 import vertexSource from './shaders/mesh.vert';
 import type { WebGl2Backend } from './WebGl2Backend';
-import { uploadBufferRange, uploadBufferStore, WebGl2RenderBuffer, type WebGl2RenderBufferRuntime } from './WebGl2RenderBuffer';
+import { WebGl2RenderBuffer } from './WebGl2RenderBuffer';
 import type { WebGl2RetainedBatchPayload, WebGl2RetainedBatchReplayer, WebGl2RetainedNodeIndexRange } from './WebGl2RetainedGroupResources';
-import { WebGl2VertexArrayObject, type WebGl2VertexArrayObjectRuntime } from './WebGl2VertexArrayObject';
+import { WebGl2VertexArrayObject } from './WebGl2VertexArrayObject';
 
 // Per-vertex layout (20 bytes):
 //   position: vec2 f32 (offset  0,  8 bytes)
@@ -64,6 +67,7 @@ interface PendingMeshDraw {
   blendMode: BlendModes;
   texture: Texture | RenderTexture;
   supportsInstancing: boolean;
+  dataRevision: number;
 }
 
 /** WebGL2 element type for a mesh index width. */
@@ -118,7 +122,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
    * @internal
    */
   public admitsRetainedRecording(drawable: Drawable): boolean {
-    return (drawable as Mesh).geometry?.usage === 'static';
+    return !(drawable as Mesh)._autoBatchGeometry && (drawable as Mesh)._renderGeometry?.usage === 'static';
   }
 
   /** Reusable single-slot texture list handed to the recorder (avoids a per-batch array). */
@@ -129,6 +133,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     spliceGlslPrologue(fragmentSource, colorShaderSourcesGlsl),
   );
   private readonly _customShaders = new Map<AnyMaterial, WebGl2Shader>();
+  private readonly _analyticMaterialLeases = new Map<AnyMaterial, () => void>();
   private readonly _compatibilityCache = new Map<WebGl2Shader, boolean>();
   private readonly _textureUnitScratch: Int32Array = new Int32Array([0]);
   private readonly _transformUnitScratch: Int32Array = new Int32Array([transformTextureUnit]);
@@ -166,8 +171,10 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
   // only resets the cursor (the slot objects survive for the next frame, so no
   // PendingMeshDraw literal is allocated per mesh per frame).
   private readonly _pendingDraws: PendingMeshDraw[] = [];
+  private readonly _flushRenderData = (): void => this.flush();
   private _pendingCount = 0;
   private readonly _geometryCache = new Map<Geometry, GeometryCacheEntry>();
+  private readonly _automaticBatches = new AutomaticMeshBatchCache();
   private _connection: MeshRendererConnection | null = null;
 
   public render(mesh: Mesh): void {
@@ -177,17 +184,18 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
       throw new Error('WebGl2MeshRenderer is not connected to a backend.');
     }
 
-    if (mesh.vertexCount === 0) {
+    if (mesh._renderVertexCount === 0) {
       return;
     }
 
     const backend = this.getBackend();
-    const material = mesh.material;
+    const material = mesh._renderMaterial;
     const shader = material === null ? this._defaultShader : this._getOrCreateCustomShader(material, connection.gl);
     const blendMode = backend.activeDrawCommand?.material.blendMode ?? resolveBlendMode(mesh.blendMode, material);
     const texture = mesh.texture ?? Texture.white;
     const command = backend.activeDrawCommand;
     const supportsInstancing = material === null || this._isInstancingCompatible(shader);
+    const dataRevision = mesh._renderDataRevision;
 
     // Reuse a pooled slot if one exists at the cursor, otherwise grow the pool.
     // Overwrite every field (see PendingMeshDraw): a forgotten field leaks the
@@ -195,7 +203,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     let slot = this._pendingDraws[this._pendingCount];
 
     if (slot === undefined) {
-      slot = { mesh, command, material, shader, blendMode, texture, supportsInstancing };
+      slot = { mesh, command, material, shader, blendMode, texture, supportsInstancing, dataRevision };
       this._pendingDraws.push(slot);
     } else {
       slot.mesh = mesh;
@@ -205,8 +213,10 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
       slot.blendMode = blendMode;
       slot.texture = texture;
       slot.supportsInstancing = supportsInstancing;
+      slot.dataRevision = dataRevision;
     }
 
+    mesh._retainRenderData(this._flushRenderData);
     this._pendingCount++;
   }
 
@@ -225,11 +235,11 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
       throw new Error('WebGl2MeshRenderer is not connected to a backend.');
     }
 
-    if (count <= 0 || mesh.vertexCount === 0) {
+    if (count <= 0 || mesh._renderVertexCount === 0) {
       return;
     }
 
-    const geometry = mesh.geometry;
+    const geometry = mesh._renderGeometry;
 
     if (geometry === null) {
       throw new Error('drawInstancedBatch requires a mesh constructed from a geometry.');
@@ -238,7 +248,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     this.flush();
 
     const backend = this.getBackend();
-    const material = mesh.material;
+    const material = mesh._renderMaterial;
     const shader = material === null ? this._defaultShader : this._getOrCreateCustomShader(material, connection.gl);
 
     // A batch reads its per-instance transform from the shared buffer via
@@ -308,19 +318,60 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
   }
 
   public flush(): void {
+    try {
+      this._flushQueued();
+    } finally {
+      this._releasePendingRenderData();
+    }
+  }
+
+  private _flushQueued(): void {
     const backend = this.getBackendOrNull();
     const connection = this._connection;
     const count = this._pendingCount;
 
     if (backend === null || connection === null || count === 0) {
-      this._pendingCount = 0;
-
       return;
+    }
+
+    // Public array exposure can replace an internal analytic representation
+    // after enqueue. Refresh the whole queue before any look-ahead batching.
+    for (let index = 0; index < count; index++) {
+      const draw = this._pendingDraws[index]!;
+
+      if (draw.dataRevision !== draw.mesh._renderDataRevision) {
+        draw.dataRevision = draw.mesh._renderDataRevision;
+        draw.material = draw.mesh._renderMaterial;
+        draw.shader = draw.material === null ? this._defaultShader : this._getOrCreateCustomShader(draw.material, connection.gl);
+        draw.supportsInstancing = draw.material === null || this._isInstancingCompatible(draw.shader);
+      }
     }
 
     for (let i = 0; i < count; i++) {
       // In-bounds: `i` ranges over `0..count-1` (pool slots filled by render()).
       const draw = this._pendingDraws[i]!;
+
+      if (this._canBatchAutomatic(draw)) {
+        let end = i + 1;
+        let vertices = draw.mesh._renderVertexCount;
+
+        while (end < count && this._isSameAutomaticBatch(draw, this._pendingDraws[end]!)) {
+          const nextVertices = this._pendingDraws[end]!.mesh._renderVertexCount;
+
+          if (vertices + nextVertices > automaticMeshBatchVertexLimit) {
+            break;
+          }
+
+          vertices += nextVertices;
+          end++;
+        }
+
+        if (end - i >= 2) {
+          this._drawAutomaticBatch(i, end, backend, connection);
+          i = end - 1;
+          continue;
+        }
+      }
 
       if (this._canBatchStatic(draw)) {
         let end = i + 1;
@@ -339,8 +390,14 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
 
       this._drawSingle(i, backend, connection);
     }
+  }
 
-    // Reset only the cursor; pooled slots stay allocated for the next frame.
+  private _releasePendingRenderData(): void {
+    for (let index = 0; index < this._pendingCount; index++) {
+      this._pendingDraws[index]!.mesh._releaseRenderData(this._flushRenderData);
+    }
+
+    // Pooled slots stay allocated for the next frame.
     this._pendingCount = 0;
   }
 
@@ -377,10 +434,10 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
         customShader.sync();
       }
 
-      dynamicIndexBuffer.connect(this._createBufferRuntime(gl, buffers), backend.accountant);
-      dynamicVertexBuffer.connect(this._createBufferRuntime(gl, buffers), backend.accountant);
-      dynamicNodeIndexBuffer.connect(this._createBufferRuntime(gl, buffers), backend.accountant);
-      dynamicInstanceBuffer.connect(this._createBufferRuntime(gl, buffers), backend.accountant);
+      dynamicIndexBuffer.connect(createMeshBufferRuntime(gl, buffers), backend.accountant);
+      dynamicVertexBuffer.connect(createMeshBufferRuntime(gl, buffers), backend.accountant);
+      dynamicNodeIndexBuffer.connect(createMeshBufferRuntime(gl, buffers), backend.accountant);
+      dynamicInstanceBuffer.connect(createMeshBufferRuntime(gl, buffers), backend.accountant);
 
       dynamicVaoHandle = gl.createVertexArray();
 
@@ -395,7 +452,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
         .addAttribute(dynamicVertexBuffer, this._defaultShader.getAttribute('a_texcoord'), gl.FLOAT, false, vertexStrideBytes, 8)
         .addAttribute(dynamicVertexBuffer, this._defaultShader.getAttribute('a_color'), gl.UNSIGNED_BYTE, true, vertexStrideBytes, 16)
         .addAttribute(dynamicNodeIndexBuffer, nodeIndexAttribute, gl.UNSIGNED_INT, false, Uint32Array.BYTES_PER_ELEMENT, 0, true, 1)
-        .connect(this._createVaoRuntime(gl, dynamicVaoHandle));
+        .connect(createMeshVaoRuntime(gl, dynamicVaoHandle));
 
       this._connection = {
         gl,
@@ -424,6 +481,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
   }
 
   protected onDisconnect(): void {
+    this._releasePendingRenderData();
     const connection = this._connection;
 
     if (!connection) {
@@ -435,6 +493,20 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     for (const customShader of this._customShaders.values()) {
       customShader.destroy();
     }
+
+    // Internal analytic materials live with the renderer, so immediate-mode
+    // clear/redraw reuses programs. Drop these entries before releasing leases;
+    // reconnect must compile against the new context, even if another backend
+    // still owns the same shared material.
+    for (const [material, release] of this._analyticMaterialLeases) {
+      this._compatibilityCache.delete(this._customShaders.get(material)!);
+      this._customShaders.delete(material);
+      release();
+    }
+
+    this._analyticMaterialLeases.clear();
+
+    this._automaticBatches.clear();
 
     for (const [geometry, entry] of this._geometryCache) {
       geometry._offDispose(entry.disposeListener);
@@ -501,16 +573,16 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
       // bindTransformBufferTexture uploads the buffer: a write afterwards would
       // miss this frame's upload, leaving the slot stale (zeroed on the first
       // frame) so the draw collapses to the origin.
-      backend._writeTransformCommand(this._createSyntheticCommand(draw.mesh, nodeIndex));
+      backend._writeTransformCommand(createMeshDrawCommand(draw.mesh, nodeIndex));
     }
 
     backend.setBlendMode(draw.blendMode);
     this._bindInstancedShaderState(draw.shader, draw.texture, draw.material, backend, nodeIndex);
 
-    const indexFormat = draw.mesh.indexFormat;
+    const indexFormat = draw.mesh._renderIndexFormat;
 
-    this._ensureVertexCapacity(draw.mesh.vertexCount);
-    this._ensureIndexCapacity(draw.mesh.indexCount, indexFormat);
+    this._ensureVertexCapacity(draw.mesh._renderVertexCount);
+    this._ensureIndexCapacity(draw.mesh._renderIndexCount, indexFormat);
     this._ensureNodeIndexCapacity(1);
 
     const indexScratch = this._indexScratch(indexFormat);
@@ -522,10 +594,10 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
 
     connection.dynamicVao.setIndexType(glIndexType(indexFormat));
     backend.bindVertexArrayObject(connection.dynamicVao);
-    connection.dynamicVertexBuffer.upload(this._float32View, 0, draw.mesh.vertexCount * vertexStrideWords);
-    connection.dynamicIndexBuffer.upload(indexScratch, 0, draw.mesh.indexCount);
+    connection.dynamicVertexBuffer.upload(this._float32View, 0, draw.mesh._renderVertexCount * vertexStrideWords);
+    connection.dynamicIndexBuffer.upload(indexScratch, 0, draw.mesh._renderIndexCount);
     connection.dynamicNodeIndexBuffer.upload(this._nodeIndexData, 0, 1);
-    connection.dynamicVao.drawInstanced(draw.mesh.indexCount, 0, 1, RenderingPrimitives.Triangles);
+    connection.dynamicVao.drawInstanced(draw.mesh._renderIndexCount, 0, 1, RenderingPrimitives.Triangles);
 
     backend.stats.batches++;
     backend.stats.drawCalls++;
@@ -541,10 +613,62 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
    * Iterating the range in place avoids the per-batch array copy a `slice()`
    * would allocate.
    */
+  private _canBatchAutomatic(draw: PendingMeshDraw): boolean {
+    return (
+      draw.mesh._autoBatchGeometry &&
+      draw.command?.groupIndex !== undefined &&
+      (draw.material === null ||
+        (analyticGraphicsBatchMaterial(draw.material) !== null && Math.round(draw.mesh.tint.a * 255) / 255 === draw.mesh.tint.a))
+    );
+  }
+
+  private _isSameAutomaticBatch(first: PendingMeshDraw, next: PendingMeshDraw): boolean {
+    return (
+      this._canBatchAutomatic(next) &&
+      first.command!.groupIndex === next.command!.groupIndex &&
+      first.texture === next.texture &&
+      first.blendMode === next.blendMode &&
+      first.material === next.material &&
+      first.command!.material.pipelineKey === next.command!.material.pipelineKey &&
+      first.command!.material.bindKey === next.command!.material.bindKey
+    );
+  }
+
+  private _drawAutomaticBatch(start: number, end: number, backend: WebGl2Backend, connection: MeshRendererConnection): void {
+    const first = this._pendingDraws[start]!;
+    const material = first.material === null ? null : analyticGraphicsBatchMaterial(first.material);
+    const shader = material === null ? first.shader : this._getOrCreateCustomShader(material, connection.gl);
+    const mesh = this._automaticBatches.get(this._pendingDraws, start, end, backend.stats.frame);
+    const entry = this._getOrCreateGeometryEntry(mesh._renderGeometry!, mesh, connection);
+    const vao = this._getOrCreateStaticGeometryVao(entry, shader, connection.gl, connection.dynamicNodeIndexBuffer, null, null, 0);
+
+    this._ensureNodeIndexCapacity(mesh.vertexCount);
+
+    const maxNodeIndex = packAutomaticMeshNodeIndices(this._pendingDraws, start, end, this._nodeIndexData);
+
+    if (backend._isRetainedCapturing) {
+      backend._poisonRetainedCaptures();
+    }
+
+    backend.setBlendMode(first.blendMode);
+    backend.setAttachmentBlendModes(attachmentBlendModes(material), first.blendMode);
+    backend.setDepthWrite(drawWritesDepth(material, backend.renderTarget));
+    this._bindInstancedShaderState(shader, first.texture, material, backend, maxNodeIndex);
+    backend.bindVertexArrayObject(vao);
+    connection.dynamicNodeIndexBuffer.upload(this._nodeIndexData, 0, mesh.vertexCount);
+    this._bindBaseTextureSampler(backend, material);
+    vao.draw(entry.indexCount, 0, RenderingPrimitives.Triangles);
+    this._unbindBaseTextureSampler(backend, material);
+    backend.setAttachmentBlendModes(null, first.blendMode);
+    backend.setDepthWrite(false);
+    backend.stats.batches++;
+    backend.stats.drawCalls++;
+  }
+
   private _drawStaticBatch(start: number, end: number, backend: WebGl2Backend, connection: MeshRendererConnection): void {
     // In-bounds: `start < end <= _pendingCount`, so `start` is a filled slot.
     const first = this._pendingDraws[start]!;
-    const geometry = first.mesh.geometry!;
+    const geometry = first.mesh._renderGeometry!;
     const count = end - start;
     const cacheEntry = this._getOrCreateGeometryEntry(geometry, first.mesh, connection);
     const vao = this._getOrCreateStaticGeometryVao(cacheEntry, first.shader, connection.gl, connection.dynamicNodeIndexBuffer);
@@ -648,10 +772,10 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
       this._bindCustomUniforms(shader, draw.material, backend);
     }
 
-    const indexFormat = mesh.indexFormat;
+    const indexFormat = mesh._renderIndexFormat;
 
-    this._ensureVertexCapacity(mesh.vertexCount);
-    this._ensureIndexCapacity(mesh.indexCount, indexFormat);
+    this._ensureVertexCapacity(mesh._renderVertexCount);
+    this._ensureIndexCapacity(mesh._renderIndexCount, indexFormat);
 
     const indexScratch = this._indexScratch(indexFormat);
 
@@ -661,10 +785,10 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     shader.sync();
     connection.dynamicVao.setIndexType(glIndexType(indexFormat));
     backend.bindVertexArrayObject(connection.dynamicVao);
-    connection.dynamicVertexBuffer.upload(this._float32View, 0, mesh.vertexCount * vertexStrideWords);
-    connection.dynamicIndexBuffer.upload(indexScratch, 0, mesh.indexCount);
+    connection.dynamicVertexBuffer.upload(this._float32View, 0, mesh._renderVertexCount * vertexStrideWords);
+    connection.dynamicIndexBuffer.upload(indexScratch, 0, mesh._renderIndexCount);
     this._bindBaseTextureSampler(backend, draw.material);
-    connection.dynamicVao.draw(mesh.indexCount, 0, RenderingPrimitives.Triangles);
+    connection.dynamicVao.draw(mesh._renderIndexCount, 0, RenderingPrimitives.Triangles);
     this._unbindBaseTextureSampler(backend, draw.material);
     backend.setAttachmentBlendModes(null, draw.blendMode);
     backend.setDepthWrite(false);
@@ -884,7 +1008,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
       return false;
     }
 
-    const geometry = draw.mesh.geometry;
+    const geometry = draw.mesh._renderGeometry;
 
     return geometry?.usage === 'static';
   }
@@ -896,7 +1020,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
 
     return (
       left.command!.groupIndex === right.command!.groupIndex &&
-      left.mesh.geometry === right.mesh.geometry &&
+      left.mesh._renderGeometry === right.mesh._renderGeometry &&
       left.shader === right.shader &&
       left.material === right.material &&
       left.blendMode === right.blendMode &&
@@ -961,15 +1085,15 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
       return existing;
     }
 
-    const vertexCount = mesh.vertexCount;
-    const indexCount = mesh.indexCount;
+    const vertexCount = mesh._renderVertexCount;
+    const indexCount = mesh._renderIndexCount;
     const interleaved = new ArrayBuffer(vertexCount * vertexStrideBytes);
     const floatView = new Float32Array(interleaved);
     const uintView = new Uint32Array(interleaved);
 
     this._packVertices(mesh, 0, floatView, uintView);
 
-    const indexFormat = mesh.indexFormat;
+    const indexFormat = mesh._renderIndexFormat;
     const indexData = createIndexArray(indexFormat, indexCount);
 
     this._packIndices(mesh, 0, indexData);
@@ -979,11 +1103,11 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     // driver is told to expect repeated writes to the same buffer object.
     const bufferUsage = geometry.usage === 'static' ? BufferUsage.StaticDraw : BufferUsage.DynamicDraw;
     const vertexBuffer = new WebGl2RenderBuffer(BufferTypes.ArrayBuffer, floatView, bufferUsage).connect(
-      this._createBufferRuntime(connection.gl, connection.buffers),
+      createMeshBufferRuntime(connection.gl, connection.buffers),
       accountant,
     );
     const indexBuffer = new WebGl2RenderBuffer(BufferTypes.ElementArrayBuffer, indexData, bufferUsage).connect(
-      this._createBufferRuntime(connection.gl, connection.buffers),
+      createMeshBufferRuntime(connection.gl, connection.buffers),
       accountant,
     );
 
@@ -1034,15 +1158,15 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
    * valid and no VAO rebuild is needed.
    */
   private _repackGeometryEntry(entry: GeometryCacheEntry, mesh: Mesh): void {
-    const vertexCount = mesh.vertexCount;
-    const indexCount = mesh.indexCount;
+    const vertexCount = mesh._renderVertexCount;
+    const indexCount = mesh._renderIndexCount;
     const interleaved = new ArrayBuffer(vertexCount * vertexStrideBytes);
     const floatView = new Float32Array(interleaved);
     const uintView = new Uint32Array(interleaved);
 
     this._packVertices(mesh, 0, floatView, uintView);
 
-    const indexData = createIndexArray(mesh.indexFormat, indexCount);
+    const indexData = createIndexArray(mesh._renderIndexFormat, indexCount);
 
     this._packIndices(mesh, 0, indexData);
 
@@ -1053,12 +1177,12 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     // A re-pack may cross the 16-bit ceiling in either direction, and every VAO
     // cached against this entry draws with the type set at its creation - so a
     // changed width has to be pushed onto all of them, not just recorded here.
-    if (entry.indexFormat !== mesh.indexFormat) {
-      entry.indexFormat = mesh.indexFormat;
+    if (entry.indexFormat !== mesh._renderIndexFormat) {
+      entry.indexFormat = mesh._renderIndexFormat;
 
       for (const perLayout of entry.vaos.values()) {
         for (const vao of perLayout.values()) {
-          vao.setIndexType(glIndexType(mesh.indexFormat));
+          vao.setIndexType(glIndexType(mesh._renderIndexFormat));
         }
       }
     }
@@ -1073,11 +1197,12 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     nodeIndexBuffer: WebGl2RenderBuffer,
     instances: InstanceDataView | null = null,
     instanceBuffer: WebGl2RenderBuffer | null = null,
+    nodeIndexDivisor = 1,
   ): WebGl2VertexArrayObject {
     // The divisor-1 free-attribute layout is a property of the BATCH, not of the
     // geometry or the shader, so two batches sharing both still need separate
     // VAOs when their layouts differ - hence the second cache level.
-    const layoutKey = instances?.layoutKey ?? '';
+    const layoutKey = `${nodeIndexDivisor}:${instances?.layoutKey ?? ''}`;
     let perLayout = entry.vaos.get(shader);
 
     if (perLayout === undefined) {
@@ -1126,7 +1251,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
       Uint32Array.BYTES_PER_ELEMENT,
       0,
       true,
-      1,
+      nodeIndexDivisor,
     );
 
     if (instances !== null && instanceBuffer !== null) {
@@ -1155,7 +1280,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
       }
     }
 
-    vao.connect(this._createVaoRuntime(gl, vaoHandle));
+    vao.connect(createMeshVaoRuntime(gl, vaoHandle));
     perLayout.set(layoutKey, vao);
 
     return vao;
@@ -1167,10 +1292,10 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     floatView: Float32Array = this._float32View,
     uintView: Uint32Array = this._uint32View,
   ): void {
-    const positions = mesh.vertices;
-    const uvs = mesh.uvs;
-    const colors = mesh.colors;
-    const vertexCount = mesh.vertexCount;
+    const positions = mesh._renderVertices;
+    const uvs = mesh._renderUvs;
+    const colors = mesh._renderColors;
+    const vertexCount = mesh._renderVertexCount;
 
     for (let i = 0; i < vertexCount; i++) {
       const word = (vertexStart + i) * vertexStrideWords;
@@ -1194,10 +1319,10 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
   }
 
   private _packIndices(mesh: Mesh, indexStart: number, target: MeshIndexArray): void {
-    const indexCount = mesh.indexCount;
+    const indexCount = mesh._renderIndexCount;
 
-    if (mesh.indices !== null) {
-      target.set(mesh.indices, indexStart);
+    if (mesh._renderIndices !== null) {
+      target.set(mesh._renderIndices, indexStart);
 
       return;
     }
@@ -1253,116 +1378,6 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     this._nodeIndexData = new Uint32Array(this._nodeIndexCapacity);
   }
 
-  private _createBufferRuntime(
-    gl: WebGL2RenderingContext,
-    buffers: Map<WebGl2RenderBuffer, { handle: WebGLBuffer; dataByteLength: number }>,
-  ): WebGl2RenderBufferRuntime {
-    const handle = gl.createBuffer();
-
-    if (handle === null) {
-      throw new Error('Could not create render buffer.');
-    }
-
-    return {
-      bind: (buffer: WebGl2RenderBuffer): void => {
-        gl.bindBuffer(buffer.type, handle);
-      },
-      upload: (buffer: WebGl2RenderBuffer, offset: number): void => {
-        const state = buffers.get(buffer);
-        gl.bindBuffer(buffer.type, handle);
-
-        // A stream buffer is fully rewritten before every draw. Re-specifying the
-        // store (orphaning) instead of overwriting it in place lets the draw that
-        // still reads the previous contents keep them: an in-place bufferSubData
-        // needs an implicit sync with pending draws, which Firefox's native-GL
-        // WebGL path does not honor, so earlier draws of the same flush render
-        // the later draw's geometry.
-        if (buffer.usage !== BufferUsage.StreamDraw && state && state.dataByteLength >= buffer.uploadByteLength) {
-          uploadBufferRange(gl, buffer, offset);
-        } else {
-          uploadBufferStore(gl, buffer);
-
-          // Stream buffers take this branch on every draw, so reuse the entry
-          // rather than allocating one per upload.
-          if (state) {
-            state.dataByteLength = buffer.uploadByteLength;
-          } else {
-            buffers.set(buffer, { handle, dataByteLength: buffer.uploadByteLength });
-          }
-        }
-      },
-      destroy: (buffer: WebGl2RenderBuffer): void => {
-        gl.deleteBuffer(handle);
-        buffers.delete(buffer);
-        buffer.disconnect();
-      },
-    };
-  }
-
-  private _createVaoRuntime(gl: WebGL2RenderingContext, vaoHandle: WebGLVertexArrayObject): WebGl2VertexArrayObjectRuntime {
-    let appliedVersion = -1;
-
-    return {
-      bind: (vao: WebGl2VertexArrayObject): void => {
-        gl.bindVertexArray(vaoHandle);
-
-        if (appliedVersion !== vao.version) {
-          let lastBuffer: WebGl2RenderBuffer | null = null;
-
-          for (const attribute of vao.attributes) {
-            if (lastBuffer !== attribute.buffer) {
-              attribute.buffer.bind();
-              lastBuffer = attribute.buffer;
-            }
-
-            if (attribute.integer) {
-              gl.vertexAttribIPointer(attribute.location, attribute.size, attribute.type, attribute.stride, attribute.start);
-            } else {
-              gl.vertexAttribPointer(
-                attribute.location,
-                attribute.size,
-                attribute.type,
-                attribute.normalized,
-                attribute.stride,
-                attribute.start,
-              );
-            }
-
-            gl.enableVertexAttribArray(attribute.location);
-            gl.vertexAttribDivisor(attribute.location, attribute.divisor);
-          }
-
-          if (vao.indexBuffer) {
-            vao.indexBuffer.bind();
-          }
-
-          appliedVersion = vao.version;
-        }
-      },
-      unbind: (): void => {
-        gl.bindVertexArray(null);
-      },
-      draw: (vao: WebGl2VertexArrayObject, size: number, start: number, type: number): void => {
-        if (vao.indexBuffer) {
-          gl.drawElements(type, size, vao.indexType, start);
-        } else {
-          gl.drawArrays(type, start, size);
-        }
-      },
-      drawInstanced: (vao: WebGl2VertexArrayObject, count: number, start: number, instanceCount: number, type: number): void => {
-        if (vao.indexBuffer) {
-          gl.drawElementsInstanced(type, count, vao.indexType, start, instanceCount);
-        } else {
-          gl.drawArraysInstanced(type, start, count, instanceCount);
-        }
-      },
-      destroy: (vao: WebGl2VertexArrayObject): void => {
-        gl.deleteVertexArray(vaoHandle);
-        vao.disconnect();
-      },
-    };
-  }
-
   private _getOrCreateCustomShader(material: AnyMaterial, gl: WebGL2RenderingContext): WebGl2Shader {
     const cached = this._customShaders.get(material);
 
@@ -1388,6 +1403,14 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     shader.sync();
 
     this._customShaders.set(material, shader);
+
+    const release = retainAnalyticGraphicsMaterial(material);
+
+    if (release !== null) {
+      this._analyticMaterialLeases.set(material, release);
+
+      return shader;
+    }
 
     // Wire material.destroy() through to evict + dispose the cached program.
     material.onDispose(() => {
@@ -1455,30 +1478,5 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
 
     // readonly tuple [a, b], [a, b, c], [a, b, c, d]
     return new Float32Array(value as readonly number[]);
-  }
-
-  private _createSyntheticCommand(mesh: Mesh, nodeIndex: number): DrawCommand {
-    return {
-      kind: RenderEntryKind.Draw,
-      drawable: mesh,
-      nodeIndex,
-      seq: 0,
-      zIndex: mesh.zIndex,
-      material: {
-        rendererId: 0,
-        blendMode: mesh.blendMode,
-        textureId: -1,
-        shaderId: -1,
-        pipelineKey: 0,
-        bindKey: 0,
-        ownMaterial: false,
-      },
-      minX: 0,
-      minY: 0,
-      maxX: 0,
-      maxY: 0,
-      groupIndex: 0,
-      boundsStale: false,
-    };
   }
 }
