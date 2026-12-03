@@ -498,7 +498,7 @@ export const startGraphicsLab = async (options: GraphicsLabOptions): Promise<voi
             ? `cacheAsTexture: ${this.panel.values.motion ? 'motion invalidates and rebakes' : 'stable drawings reuse their raster cache'}.`
             : 'Automatic: public Mesh arrays remain untouched.';
       this.panel.status(
-        `${method}\nLast example edit ${this.lastBuildMs.toFixed(2)} ms · ${this.app.backend.backendType} · display DPR ${this.app.pixelRatio.toFixed(2)}\nUploads use engine counters; some WebGPU buffer uploads are not counted.`,
+        `Some WebGPU buffer uploads are uncounted.\n${method}\nLast example edit ${this.lastBuildMs.toFixed(2)} ms · ${this.app.backend.backendType} · display DPR ${this.app.pixelRatio.toFixed(2)}`,
       );
       this.cpuTotal = 0;
       this.cpuFrames = 0;
