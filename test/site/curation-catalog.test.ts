@@ -51,6 +51,7 @@ describe('curated curriculum preservation', () => {
         'examples/tweens-animation/weighted-deformation.ts',
         'examples/tweens-animation/mesh-shapes.ts',
         'examples/geometry-graphics/graphics-quality-lab.ts',
+        'examples/geometry-graphics/graphics-stroke-lab.ts',
         'examples/geometry-graphics/circles-curves-strokes.ts',
         'examples/geometry-graphics/vector-zoom-dpi.ts',
         'examples/geometry-graphics/static-graphics-optimization.ts',

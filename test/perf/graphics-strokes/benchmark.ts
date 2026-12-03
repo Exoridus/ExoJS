@@ -86,31 +86,13 @@ const server = await createServer({
   logLevel: 'error',
 });
 await server.listen();
-const browser = await chromium.launch({
-  headless: true,
-  executablePath,
-  args: browserArguments,
-});
-const page = await browser.newPage();
 const errors: string[] = [];
-page.on('pageerror', error => {
-  errors.push(error.message);
-  console.error(error.message);
-});
-page.on('crash', () => errors.push('Browser page crashed'));
-page.on('console', message => {
-  if (message.type() === 'error') {
-    errors.push(message.text());
-  }
-});
-const cdp = await page.context().newCDPSession(page);
+let browserVersion = '';
 const records: unknown[] = [];
 let environment: unknown;
+let completed = false;
 
 try {
-  await page.goto(`${server.resolvedUrls!.local[0]}stroke-benchmark.html?backend=${kind}`);
-  await page.waitForFunction(() => window.strokeBenchmark !== undefined);
-  environment = await page.evaluate(() => window.strokeBenchmark.environment());
   const workloadNames = flag(
     'workloads',
     'static-grid,debug-lines,moving-polylines,dashed-curves,complex-outlines,zoom-grid,incremental-paths,mixed-fill-stroke',
@@ -119,63 +101,104 @@ try {
 
   for (const workload of workloadNames) {
     for (const mode of modes) {
-      const options = { workload, screen: mode === 'screen', frames: Number(flag('frames', '60')), observe: false };
-      const timing = await page.evaluate(
-        options => window.strokeBenchmark.run(options as Parameters<typeof window.strokeBenchmark.run>[0]),
-        options,
-      );
-      await cdp.send('HeapProfiler.collectGarbage');
-      await cdp.send('HeapProfiler.startSampling', {
-        samplingInterval: 16384,
-        includeObjectsCollectedByMajorGC: true,
-        includeObjectsCollectedByMinorGC: true,
-      });
-      const allocation = await page.evaluate(
-        options => window.strokeBenchmark.run(options as Parameters<typeof window.strokeBenchmark.run>[0]),
-        options,
-      );
-      const sample = await cdp.send('HeapProfiler.stopSampling');
-      const attributed = { wholePage: 0, engine: 0 };
+      const browser = await chromium.launch({ headless: true, executablePath, args: browserArguments });
 
-      const visit = (node: { selfSize: number; callFrame: { url: string }; children: unknown[] }, inherited = false): void => {
-        const engine = node.callFrame.url.length === 0 ? inherited : node.callFrame.url.includes('/src/');
-        attributed.wholePage += node.selfSize;
+      try {
+        const version = browser.version();
 
-        if (engine) {
-          attributed.engine += node.selfSize;
+        if (browserVersion !== '' && browserVersion !== version) {
+          throw new Error('Browser version changed between benchmark cases');
         }
 
-        for (const child of node.children) {
-          visit(child as Parameters<typeof visit>[0], engine);
-        }
-      };
+        browserVersion = version;
+        const page = await browser.newPage();
+        page.on('pageerror', error => errors.push(`${workload}/${mode}: ${error.message}`));
+        page.on('crash', () => errors.push(`${workload}/${mode}: Browser page crashed`));
+        page.on('console', message => {
+          if (message.type() === 'error') {
+            errors.push(`${workload}/${mode}: ${message.text()}`);
+          }
+        });
+        const cdp = await page.context().newCDPSession(page);
+        await page.goto(`${server.resolvedUrls!.local[0]}stroke-benchmark.html?backend=${kind}`);
+        await page.waitForFunction(() => window.strokeBenchmark !== undefined);
+        const currentEnvironment = await page.evaluate(() => window.strokeBenchmark.environment());
 
-      visit(sample.profile.head);
-      const counters = await page.evaluate(
-        options => window.strokeBenchmark.run(options as Parameters<typeof window.strokeBenchmark.run>[0]),
-        { ...options, observe: true },
-      );
-      records.push({
-        timing,
-        allocation: {
-          ...allocation,
-          sampledBytes: attributed,
+        if (environment !== undefined && JSON.stringify(environment) !== JSON.stringify(currentEnvironment)) {
+          throw new Error('Renderer environment changed between benchmark cases');
+        }
+
+        environment = currentEnvironment;
+        const options = { workload, screen: mode === 'screen', frames: Number(flag('frames', '60')), observe: false };
+        const timing = await page.evaluate(
+          options => window.strokeBenchmark.run(options as Parameters<typeof window.strokeBenchmark.run>[0]),
+          options,
+        );
+        await cdp.send('HeapProfiler.collectGarbage');
+        await cdp.send('HeapProfiler.startSampling', {
           samplingInterval: 16384,
-          includesCollectedObjects: true,
-          scope: 'Whole run including setup, warmup and teardown; source-URL attribution is sampled, not an exact allocation census',
-        },
-        counters,
-      });
-      writeFileSync(resolve(output, 'records.json'), `${JSON.stringify({ sourceHash, environment, records, errors }, null, 2)}\n`);
-      console.log(
-        `${kind} ${workload} ${mode}: CPU p50 ${timing.cpuMs.p50.toFixed(3)} ms, ${timing.drawCallsPerFrame.toFixed(1)} draws, ${counters.geometryVariantBuilds} geometry variants`,
-      );
+          includeObjectsCollectedByMajorGC: true,
+          includeObjectsCollectedByMinorGC: true,
+        });
+        const allocation = await page.evaluate(
+          options => window.strokeBenchmark.run(options as Parameters<typeof window.strokeBenchmark.run>[0]),
+          options,
+        );
+        const sample = await cdp.send('HeapProfiler.stopSampling');
+        const attributed = { wholePage: 0, engine: 0 };
+
+        const visit = (node: { selfSize: number; callFrame: { url: string }; children: unknown[] }, inherited = false): void => {
+          const engine = node.callFrame.url.length === 0 ? inherited : node.callFrame.url.includes('/src/');
+          attributed.wholePage += node.selfSize;
+
+          if (engine) {
+            attributed.engine += node.selfSize;
+          }
+
+          for (const child of node.children) {
+            visit(child as Parameters<typeof visit>[0], engine);
+          }
+        };
+
+        visit(sample.profile.head);
+        const counters = await page.evaluate(
+          options => window.strokeBenchmark.run(options as Parameters<typeof window.strokeBenchmark.run>[0]),
+          { ...options, observe: true },
+        );
+        records.push({
+          timing,
+          allocation: {
+            ...allocation,
+            sampledBytes: attributed,
+            samplingInterval: 16384,
+            includesCollectedObjects: true,
+            scope: 'Whole run including setup, warmup and teardown; source-URL attribution is sampled, not an exact allocation census',
+          },
+          counters,
+        });
+        writeFileSync(resolve(output, 'records.json'), `${JSON.stringify({ sourceHash, environment, records, errors }, null, 2)}\n`);
+        console.log(
+          `${kind} ${workload} ${mode}: CPU p50 ${timing.cpuMs.p50.toFixed(3)} ms, ${timing.drawCallsPerFrame.toFixed(1)} draws, ${counters.geometryVariantBuilds} geometry variants`,
+        );
+      } finally {
+        await browser.close();
+      }
+
+      if (errors.length > 0) {
+        throw new Error(errors.join('\n'));
+      }
     }
   }
 
   if (errors.length > 0) {
     throw new Error(errors.join('\n'));
   }
+
+  completed = true;
+} catch (error) {
+  errors.push(error instanceof Error ? error.message : String(error));
+
+  throw error;
 } finally {
   const finalSourceHash = hashSources();
   const finalHarnessHash = hashHarness();
@@ -195,24 +218,26 @@ try {
     `${JSON.stringify(
       {
         sourceHead: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
+        completed: completed && errors.length === 0,
         sourceHash,
         finalSourceHash,
         sourceStable: sourceHash === finalSourceHash,
         harnessHash,
         finalHarnessHash,
         harnessStable: harnessHash === finalHarnessHash,
-        browser: browser.version(),
+        browser: browserVersion,
         browserExecutable: executablePath,
         browserArguments,
         environment,
         limitations: [
           'Source modules transformed by Vite with production defines; not the minified distribution bundle.',
-          'Synchronized time includes CPU and queue completion; no physical GPU benchmark claim.',
+          'Synchronized time includes CPU and queue completion, plus blocking 1px readback for WebGL2; no physical GPU clock claim.',
           'API buffer bytes count requested calls; native upload telemetry remains partial on WebGPU.',
           'Parent screen/styling rows are unsupported controls, not matched-output speed comparisons.',
           'Variant counts and returned array bytes are hook observations, not a census of geometry work or allocations.',
           'Geometry work timings include cache checks. Projected update contains variant creation; do not sum overlapping timings.',
-          'GPU memory is the live backend estimate at measurement end; the reused backend may retain earlier resources.',
+          'Each workload/mode starts a fresh browser. Timing, allocation and counters run as separate passes within that case.',
+          'GPU memory is the live backend estimate at measurement end; it is not an allocation or peak-memory census.',
         ],
         records,
         errors,
@@ -221,6 +246,5 @@ try {
       2,
     )}\n`,
   );
-  await browser.close();
   await server.close();
 }

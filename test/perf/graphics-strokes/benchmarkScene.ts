@@ -26,6 +26,7 @@ const application = {
 } as unknown as Application;
 const backend = kind === 'webgpu' ? new WebGpuBackend(application) : new WebGl2Backend(application);
 const target = new RenderTexture(width, height);
+const completionPixel = new Uint8Array(4);
 const ready = (async () => {
   if (backend instanceof WebGpuBackend) {
     materializeRendererBindings(backend, buildCoreRendererBindings({}));
@@ -69,11 +70,24 @@ const settle = async (): Promise<void> => {
   if (backend instanceof WebGpuBackend) {
     await backend.device.queue.onSubmittedWorkDone();
   } else {
-    backend.context.finish();
+    // Chromium implements WebGL finish as a flush. A typed-array readback is
+    // the completion barrier for this single-sample, already-bound target.
+    const gl = backend.context;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      throw new Error('Benchmark readback framebuffer is incomplete');
+    }
+
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, completionPixel);
+
+    if (gl.getError() !== gl.NO_ERROR) {
+      throw new Error('Benchmark completion readback failed');
+    }
   }
 };
 
-const run = async (options: Options) => {
+const runCase = async (options: Options) => {
   await ready;
   const scene = new Container();
   scene.preserveDrawOrder = true;
@@ -270,8 +284,8 @@ const run = async (options: Options) => {
       ...options,
       supported,
       count,
-      cpuMs: { p50: percentile(cpu, 0.5), p95: percentile(cpu, 0.95) },
-      synchronizedMs: { p50: percentile(synchronized, 0.5), p95: percentile(synchronized, 0.95) },
+      cpuMs: { p50: percentile(cpu, 0.5), p95: percentile(cpu, 0.95), samples: cpu },
+      synchronizedMs: { p50: percentile(synchronized, 0.5), p95: percentile(synchronized, 0.95), samples: synchronized },
       drawCallsPerFrame: draws / options.frames,
       submittedNodesPerFrame: nativeNodes / options.frames,
       nativeBufferUploadBytesPerFrame: nativeUploadBytes / options.frames,
@@ -295,6 +309,27 @@ const run = async (options: Options) => {
     fillColor.destroy();
     await settle();
   }
+};
+
+const run = async (options: Options) => {
+  await ready;
+  const device = backend instanceof WebGpuBackend ? backend.device : undefined;
+  device?.pushErrorScope('validation');
+  const outcome = await runCase(options).then(
+    result => ({ ok: true as const, result }),
+    (error: unknown) => ({ ok: false as const, error }),
+  );
+  const validationError = device === undefined ? null : await device.popErrorScope();
+
+  if (!outcome.ok) {
+    throw outcome.error;
+  }
+
+  if (validationError !== null) {
+    throw new Error(`Benchmark WebGPU validation failed: ${validationError.message}`);
+  }
+
+  return outcome.result;
 };
 
 const environment = async () => {
@@ -322,7 +357,8 @@ const environment = async () => {
   return {
     backend: kind,
     renderer: debug === null ? gl.getParameter(gl.RENDERER) : gl.getParameter(debug.UNMASKED_RENDERER_WEBGL),
-    timing: 'CPU wall and gl.finish; software renderer unless adapter record says otherwise',
+    timing:
+      'CPU submission wall and completion wall including blocking 1px readPixels; software renderer unless adapter record says otherwise',
   };
 };
 
