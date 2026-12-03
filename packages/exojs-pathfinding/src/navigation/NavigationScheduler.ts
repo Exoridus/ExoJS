@@ -198,7 +198,7 @@ export class NavigationScheduler {
     return true;
   }
 
-  /** Cancel a request without removing the agent's lifecycle subscription. @internal */
+  /** Cancel a request while retaining its navigation component's lifecycle subscription. @internal */
   public _cancel(agent: NavigationAgentComponent): void {
     if (this._queue.delete(agent)) {
       this._stats.cancelled++;
