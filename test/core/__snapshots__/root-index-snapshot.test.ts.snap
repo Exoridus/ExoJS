@@ -95,7 +95,6 @@ exports[`root index export surface snapshot > sorted runtime export names match 
   "CollisionType",
   "Color",
   "ColorMatrixFilter",
-  "CompiledGraphics",
   "Component",
   "ComponentQuery",
   "ComponentTypeRegistry",

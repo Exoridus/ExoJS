@@ -235,23 +235,6 @@ export class Graphics extends Container {
     return super.addChildAt(child, index);
   }
 
-  /** Immediate draw provenance in native paint order, for static snapshots. @internal */
-  public _getImmediateMeshes(): readonly Mesh[] | null {
-    if (this._shapes.size > 0) {
-      return null;
-    }
-
-    const children = this._childrenInPaintOrder();
-
-    for (const child of children) {
-      if (!this._createdMeshes.has(child)) {
-        return null;
-      }
-    }
-
-    return children as readonly Mesh[];
-  }
-
   /** Move the current pen position to (`x`, `y`) without drawing anything. */
   public moveTo(x: number, y: number): this {
     this._currentPoint.set(x, y);
