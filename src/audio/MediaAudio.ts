@@ -4,9 +4,11 @@ import type { PlaybackOptions } from '#core/types';
 import { clamp } from '#math/utils';
 
 import { getAudioContext } from './audioContext';
+import type { AudioEffect } from './AudioEffect';
 import { AudioStreamVoice } from './AudioStreamVoice';
 import type { AudioSystem } from './AudioSystem';
 import type { Playable, PlayOptions, Voice, VoiceProfile } from './Playable';
+import { installVoiceEffects, snapshotPlayOptions } from './playbackEffects';
 import { seedVoiceFromPlayOptions, seedVoiceSends } from './spatialOptions';
 
 /**
@@ -44,6 +46,8 @@ export abstract class MediaAudio implements Playable {
   public playbackRate: number;
   /** Default muted flag (starts a voice at volume 0). */
   public muted: boolean;
+  /** Reusable insert defaults. The single media playhead still permits one voice at a time. */
+  public effects: readonly AudioEffect[];
 
   private _sourceNode: MediaElementAudioSourceNode | null = null;
   private _activeVoice: AudioStreamVoice | null = null;
@@ -52,13 +56,14 @@ export abstract class MediaAudio implements Playable {
     this._onMediaError(new Error(mediaErrorMessage(this._audioElement, 'Audio playback failed.')));
   };
 
-  public constructor(audioElement: HTMLAudioElement, options?: Partial<PlaybackOptions>) {
+  public constructor(audioElement: HTMLAudioElement, options?: Partial<PlaybackOptions> & { effects?: readonly AudioEffect[] }) {
     this._audioElement = audioElement;
     this._audioElement.addEventListener('error', this._onErrorHandler);
     this.volume = clamp(options?.volume ?? 1, 0, 1);
     this.loop = options?.loop ?? false;
     this.playbackRate = clamp(options?.playbackRate ?? 1, 0.1, 20);
     this.muted = options?.muted ?? false;
+    this.effects = options?.effects ?? [];
 
     if (options?.time !== undefined) {
       this._audioElement.currentTime = Math.max(0, options.time);
@@ -116,6 +121,8 @@ export abstract class MediaAudio implements Playable {
    * hard-to-trace runtime failure that a production build must not walk into.
    */
   public createVoice(system: AudioSystem, options: PlayOptions): Voice {
+    options = snapshotPlayOptions(this, options);
+
     if (this._destroyed) {
       throw new Error(
         `Cannot play a destroyed ${this.constructor.name}. \`destroy()\` releases the MediaElementAudioSourceNode that is ` +
@@ -149,6 +156,7 @@ export abstract class MediaAudio implements Playable {
       bus,
       system,
       volume,
+      prepare: options._prepare ?? false,
       element: this._audioElement,
       sourceNode: this._sourceNode,
       loop,
@@ -159,6 +167,7 @@ export abstract class MediaAudio implements Playable {
       ...(options.time !== undefined && { startTime: options.time }),
     });
 
+    installVoiceEffects(voice, options);
     seedVoiceFromPlayOptions(voice, options);
     seedVoiceSends(voice, options);
 
@@ -170,6 +179,17 @@ export abstract class MediaAudio implements Playable {
     });
 
     return voice;
+  }
+
+  /** @internal Capture defaults once before deferred playback. */
+  public _snapshotOptions(options: PlayOptions): PlayOptions {
+    return {
+      ...options,
+      volume: options.muted ? 0 : (options.volume ?? (this.muted ? 0 : this.volume)),
+      muted: false,
+      loop: options.loop ?? this.loop,
+      playbackRate: options.playbackRate ?? this.playbackRate,
+    };
   }
 
   /** Implements {@link Playable._profileVoice}. @internal */

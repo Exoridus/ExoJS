@@ -671,6 +671,19 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         apiLinks: ['audio-bus', 'audio-effect'],
       },
       {
+        path: 'audio/audio-composition',
+        kind: 'concept',
+        level: 'intermediate',
+        learningGoals: [
+          'Select reusable source, emitter and per-play effects without sharing runtime state',
+          'Prepare the actual playback graph and own component or recording lifetimes',
+          'Choose raw input or processed PCM recording and reuse the resulting Sound',
+        ],
+        prerequisites: ['audio/audio-basics', 'audio/audio-effects', 'audio/spatial-audio'],
+        examples: ['audio-fx/source-effects-and-emitters', 'audio-fx/record-and-replay'],
+        apiLinks: ['audio-emitter-component', 'audio-effect', 'prepared-playback', 'audio-recording', 'input-voice'],
+      },
+      {
         path: 'audio/beat-detection',
         kind: 'concept',
         level: 'intermediate',

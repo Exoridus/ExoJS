@@ -6,11 +6,11 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs/audio-fx",
   "tier": "stable",
-  "memberCount": 11,
+  "memberCount": 13,
   "counts": {
     "constructors": 1,
-    "methods": 3,
-    "properties": 7,
+    "methods": 4,
+    "properties": 8,
     "events": 0
   },
   "sections": [
@@ -231,6 +231,35 @@
           "params": [],
           "returnType": "void",
           "description": "Disconnects all audio nodes and releases resources. Must be called when the effect is no longer needed."
+        },
+        {
+          "name": "snapshot",
+          "signature": "snapshot(): AudioEffectDefinition",
+          "signatureTokens": [
+            {
+              "text": "snapshot",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioEffectDefinition",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "AudioEffectDefinition",
+          "description": "Capture current parameters without creating nodes. Source defaults and per-play effects call this when playback is requested, then instantiate independent, voice-owned runtimes when the graph is built. Custom effects must override this method explicitly, copying mutable data now and returning a factory that creates a fresh instance from those copies. Returning the current effect or reading its fields later is invalid. The default implementation throws; caller-managed effects remain usable through voice.addEffect() and bus.addEffect() without implementing snapshots."
         }
       ],
       "paragraphs": [],
@@ -282,6 +311,27 @@
           "params": [],
           "returnType": null,
           "description": "LFO modulation depth in milliseconds (peak deviation from base delay), clamped to 0..delayMs so the swept delay never reaches below zero, which would flatten one half of the sweep. Default 5."
+        },
+        {
+          "name": "destroyed",
+          "signature": "destroyed: boolean",
+          "signatureTokens": [
+            {
+              "text": "destroyed",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Whether this effect has released its runtime resources. Destroyed effects cannot be reused."
         },
         {
           "name": "inputNode",

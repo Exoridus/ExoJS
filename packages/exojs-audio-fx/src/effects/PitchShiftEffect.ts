@@ -1,4 +1,4 @@
-import { WorkletEffect } from '@codexo/exojs';
+import { type AudioEffectDefinition, WorkletEffect } from '@codexo/exojs';
 
 import pitchShiftWorkletSource from '../worklets/pitch-shift.worklet.ts?worklet';
 
@@ -46,6 +46,20 @@ export class PitchShiftEffect extends WorkletEffect {
 
     this._grainSize = Math.max(2, grainSize - (grainSize % 2));
     this.wet = options.wet ?? 1;
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== PitchShiftEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      pitch: this._pitch,
+      wet: this._wet,
+      grainSize: this._grainSize,
+    };
+
+    return { instantiate: () => new PitchShiftEffect(options) };
   }
 
   protected get _workletName(): string {

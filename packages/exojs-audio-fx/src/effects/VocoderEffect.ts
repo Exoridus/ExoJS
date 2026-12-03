@@ -1,4 +1,4 @@
-import { type AudioBus, WorkletEffect } from '@codexo/exojs';
+import { type AudioBus, type AudioEffectDefinition, WorkletEffect } from '@codexo/exojs';
 
 import { validateVocoderBands } from '../dsp/validateVocoderBands';
 import vocoderWorkletSource from '../worklets/vocoder.worklet.ts?worklet';
@@ -72,6 +72,24 @@ export class VocoderEffect extends WorkletEffect {
     this._bandQ = bandQ;
     this._envelopeSmoothing = Math.max(0.0001, Math.min(0.1, options.envelopeSmoothing ?? 0.005));
     this.wet = options.wet ?? 1;
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== VocoderEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      modulator: this._modulator!,
+      numBands: this._numBands,
+      minHz: this._minHz,
+      maxHz: this._maxHz,
+      bandQ: this._bandQ,
+      wet: this._wet,
+      envelopeSmoothing: this._envelopeSmoothing,
+    };
+
+    return { instantiate: () => new VocoderEffect(options) };
   }
 
   protected get _workletName(): string {

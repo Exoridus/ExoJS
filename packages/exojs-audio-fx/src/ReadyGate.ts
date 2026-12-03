@@ -55,7 +55,7 @@ export class ReadyGate {
     }
 
     this._state = 'failed';
-    this._failure = error instanceof Error ? error : new Error(String(error));
+    this._failure = error instanceof Error || error instanceof DOMException ? error : new Error(String(error));
     this._reject?.(this._failure);
     this._clear();
   }

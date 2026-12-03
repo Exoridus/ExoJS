@@ -343,6 +343,10 @@ Start the tracks, then crossfade. Listen to the overlap during the ramp: the out
   api={['sound', 'music', 'audio-stream', 'audio-system']}
 />
 
+## Source effects, emitters and recording
+
+A `Sound` can keep reusable `effects` defaults; each accepted playback snapshots their settings and creates its own instances. `AudioEmitterComponent` binds these plays to a scene node and owns their lifetime. Recordings return ordinary caller-owned Sounds. See [Audio composition and recording](/ExoJS/en/guide/audio/audio-composition/) for effect selection, explicit preparation, microphone ownership and raw versus processed capture.
+
 ## Where to go next
 
 Continue with [Spatial audio](/ExoJS/en/guide/audio/spatial-audio/), which covers 2D positional audio — how to place sounds in world space so they pan and attenuate based on the listener's position.

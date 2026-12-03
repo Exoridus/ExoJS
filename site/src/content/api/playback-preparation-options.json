@@ -1,0 +1,75 @@
+{
+  "title": "PlaybackPreparationOptions",
+  "description": "Additional lifetime options for explicitly prepared playback.",
+  "symbol": "PlaybackPreparationOptions",
+  "kind": "interface",
+  "subsystem": "audio",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Additional lifetime options for explicitly prepared playback."
+      ],
+      "importLine": "import { PlaybackPreparationOptions } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "signal",
+          "signature": "signal?: AbortSignal",
+          "signatureTokens": [
+            {
+              "text": "signal",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AbortSignal",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Cancels preparation. Once start() succeeds, the voice owns its normal playback lifetime."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/audio/PreparedPlayback.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/audio/PreparedPlayback.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/audio/PreparedPlayback.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/audio/PreparedPlayback.ts"
+}

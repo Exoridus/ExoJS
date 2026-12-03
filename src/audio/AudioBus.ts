@@ -1,11 +1,12 @@
 import { assert } from '#core/dev';
 import { logger } from '#core/Logger';
+import { Signal } from '#core/Signal';
 import type { Seconds } from '#core/units';
 import { clamp } from '#math/utils';
 
 import { getAudioContext, isAudioContextReady, onAudioContextReady } from './audioContext';
 import type { AudioEffect } from './AudioEffect';
-import { isEffectReady } from './AudioEffect';
+import { AudioEffectChain } from './AudioEffectChain';
 import { rampGain } from './rampGain';
 
 /** Construction options for {@link AudioBus}. */
@@ -50,7 +51,14 @@ export class AudioBus {
   private _volume: number;
   private _muted: boolean;
   private _pan: number;
-  private readonly _effects: AudioEffect[] = [];
+  public readonly onEffectError = new Signal<[effect: AudioEffect, error: Error]>();
+  /** Fires once before this bus releases its graph. */
+  public readonly onDestroy = new Signal();
+  private readonly _effectChain = new AudioEffectChain(
+    () => this._rebuildEffectChain(),
+    (effect, error) => this.onEffectError.dispatch(effect, error),
+  );
+  private readonly _effectConnections: Array<readonly [AudioNode, AudioNode]> = [];
   private _setup: AudioBusSetup | null = null;
   private _destroyed = false;
   private _scheduledStopId: ReturnType<typeof setTimeout> | null = null;
@@ -79,14 +87,24 @@ export class AudioBus {
     this._muted = options.muted ?? false;
     this._pan = clamp(options.pan ?? 0, -1, 1);
 
-    if (options.effects) {
-      this._effects.push(...options.effects);
-    }
+    try {
+      for (const effect of options.effects ?? []) {
+        this.addEffect(effect);
+      }
 
-    if (isAudioContextReady()) {
-      this._setupAudio(getAudioContext());
-    } else {
-      onAudioContextReady.add(this._onAudioContextReady);
+      if (isAudioContextReady()) {
+        this._setupAudio(getAudioContext());
+      } else {
+        onAudioContextReady.add(this._onAudioContextReady);
+      }
+    } catch (error) {
+      try {
+        this.destroy();
+      } catch {
+        // Preserve the construction failure after releasing borrowed inserts.
+      }
+
+      throw error;
     }
   }
 
@@ -166,14 +184,13 @@ export class AudioBus {
       return this;
     }
 
-    if (this._effects.includes(effect)) {
+    if (this.effects.includes(effect)) {
       assert(false, 'AudioBus.addEffect: this effect is already attached to the bus.');
 
       return this;
     }
 
-    this._effects.push(effect);
-    this._rebuildEffectChain();
+    this._effectChain.add(effect);
 
     return this;
   }
@@ -184,26 +201,31 @@ export class AudioBus {
    * follows for whatever is still attached when the bus goes away.
    */
   public removeEffect(effect: AudioEffect): this {
-    const index = this._effects.indexOf(effect);
-
-    if (index !== -1) {
-      this._effects.splice(index, 1);
-
-      // Detach the removed effect's output from the graph before rewiring: the
-      // rebuild below only touches the effects still in the chain, so an
-      // outgoing edge left live would keep feeding the pan stage and let a
-      // delay/reverb tail bleed through after removal. Its internal input
-      // wiring is deliberately left intact so the caller can reuse the effect
-      // (same contract as `BaseVoice.removeEffect`). Skipped for an effect
-      // whose own nodes have not been created yet - it was never wired in.
-      if (isEffectReady(effect)) {
-        effect.outputNode.disconnect();
-      }
-
-      this._rebuildEffectChain();
-    }
+    this._effectChain.remove(effect);
 
     return this;
+  }
+
+  /** Caller-owned runtime inserts in processing order, including pending slots. */
+  public get effects(): readonly AudioEffect[] {
+    return this._effectChain.effects;
+  }
+
+  /** Resolves once nodes and all inserts are installed on this bus. */
+  public get effectsReady(): Promise<void> {
+    this._effectChain.refresh();
+
+    return this._effectChain.ready;
+  }
+
+  /** @internal Used to validate the actual output route at prepared start. */
+  public get _effectsInstalled(): boolean {
+    return this._effectChain.installed;
+  }
+
+  /** Whether this bus has released its graph. */
+  public get destroyed(): boolean {
+    return this._destroyed;
   }
 
   /**
@@ -263,11 +285,14 @@ export class AudioBus {
    * and disconnect this bus's own nodes from the graph.
    *
    * Attached effects are detached, **not** destroyed - a bus never owns them
-   * (see {@link AudioBus.addEffect}), and the same instance may still be in
-   * use on a voice or another bus. Destroy each effect yourself once it is no
-   * longer needed anywhere.
+   * (see {@link AudioBus.addEffect}), and are available for attachment elsewhere after teardown. Destroy each
+   * effect yourself once it is no longer needed.
    */
   public destroy(): void {
+    if (this._destroyed) {
+      return;
+    }
+
     this._destroyed = true;
     onAudioContextReady.remove(this._onAudioContextReady);
     this._parentSetupDispose?.();
@@ -277,25 +302,33 @@ export class AudioBus {
     this._pendingSetup = null;
     this._clearScheduledStop();
 
-    // Detach, never destroy: a bus does not own the effects handed to it. The
-    // same instance may also sit on a voice or on another bus, and destroying
-    // it here would pull it out from under them. Mirrors
-    // {@link AudioBus.removeEffect} and `BaseVoice._finish` - cut the outgoing
-    // edge, leave the effect's own internal wiring intact, skip an effect whose
-    // nodes were never created.
-    for (const effect of this._effects) {
-      if (isEffectReady(effect)) {
-        effect.outputNode.disconnect();
+    let failure: Error | undefined;
+
+    const release = (cleanup: () => void): void => {
+      try {
+        cleanup();
+      } catch (error) {
+        failure ??= error instanceof Error ? error : new Error(String(error));
       }
+    };
+
+    release(() => this._disconnectEffectEdges());
+    release(() => this._effectChain.destroy());
+    release(() => this.onEffectError.destroy());
+    release(() => this.onDestroy.dispatch());
+    release(() => this.onDestroy.destroy());
+
+    const setup = this._setup;
+    this._setup = null;
+
+    if (setup !== null) {
+      release(() => setup.inputNode.disconnect());
+      release(() => setup.outputNode.disconnect());
+      release(() => setup.panNode.disconnect());
     }
 
-    this._effects.length = 0;
-
-    if (this._setup) {
-      this._setup.inputNode.disconnect();
-      this._setup.outputNode.disconnect();
-      this._setup.panNode.disconnect();
-      this._setup = null;
+    if (failure !== undefined) {
+      throw failure;
     }
   }
 
@@ -343,7 +376,7 @@ export class AudioBus {
     panNode.pan.setTargetAtTime(this._pan, audioContext.currentTime, 0.01);
 
     this._setup = { audioContext, inputNode, outputNode, panNode };
-    this._rebuildEffectChain();
+    this._effectChain.refresh();
     this._connectUpstream();
     this._flushPendingSetup();
   }
@@ -440,74 +473,43 @@ export class AudioBus {
     };
   }
 
-  private _rebuildEffectChain(retried = false): void {
-    if (!this._setup) {
-      return;
-    }
-
-    const { inputNode, panNode } = this._setup;
-
-    // An effect attached via `addEffect()` before the shared AudioContext became
-    // ready may not have finished its OWN setup yet: `onAudioContextReady`
-    // dispatches to every registered listener in a single synchronous pass, and
-    // this bus's listener - typically registered early, e.g. at AudioSystem
-    // construction - can run before an attached effect's listener (registered
-    // later, e.g. from a Scene's async `init()`). Touching that effect's
-    // `inputNode`/`outputNode` here would throw ("not yet initialized").
-    // Retrying once on a microtask is sufficient: by then every listener queued
-    // for that same dispatch pass - including the effect's own setup - has
-    // already run.
-    if (!retried && this._effects.some(effect => !isEffectReady(effect))) {
-      queueMicrotask(() => this._rebuildEffectChain(true));
-
-      return;
-    }
-
-    // Resolve the chain BEFORE touching the graph. An effect still not ready on
-    // the retry pass throws from `inputNode`/`outputNode`, and the retry runs
-    // inside a `queueMicrotask` where no caller can catch it - a throw part-way
-    // through the rewiring below would leave the bus input cut from the pan
-    // stage and silence the whole subtree with an unrelated stack. Such an
-    // effect is bypassed instead, so the bus keeps passing audio.
-    const chain: AudioEffect[] = [];
-
-    for (const effect of this._effects) {
-      if (isEffectReady(effect)) {
-        chain.push(effect);
-        continue;
+  private _disconnectEffectEdges(): void {
+    for (const [source, target] of this._effectConnections) {
+      try {
+        source.disconnect(target);
+      } catch {
+        // A caller-owned effect may already have disconnected its nodes.
       }
-
-      logger.warn(
-        `AudioBus: effect ${effect.constructor.name} never finished its setup and is bypassed on bus "${this.name}". ` +
-          'Await its `ready` promise before attaching it, or check that a custom effect builds its nodes through `_deferSetup()`.',
-        { source: 'AudioBus', once: `audiobus-effect-unready:${effect.constructor.name}` },
-      );
     }
 
-    // Disconnect current chain. Only the edges this bus created are cut: the
-    // bus input, each effect's output, and the pan stage. An effect's *input*
-    // node is deliberately left alone - for any effect built from more than
-    // one node (a wet/dry mix, a filter bank) the edges leaving its input node
-    // are its own internal wiring, and disconnecting them silences the effect
-    // permanently.
-    inputNode.disconnect();
+    this._effectConnections.length = 0;
+  }
 
-    for (const effect of chain) {
-      effect.outputNode.disconnect();
+  private _rebuildEffectChain(): boolean {
+    if (this._setup === null || this._destroyed) {
+      return false;
     }
 
-    panNode.disconnect();
+    this._disconnectEffectEdges();
 
-    // Rebuild: input → effect[0].input → effect[0].output → effect[1].input → ... → pan → output
-    let prev: AudioNode = inputNode;
+    const connect = (source: AudioNode, target: AudioNode): void => {
+      source.connect(target);
+      this._effectConnections.push([source, target]);
+    };
 
-    for (const effect of chain) {
-      prev.connect(effect.inputNode);
-      prev = effect.outputNode;
+    let previous: AudioNode = this._setup.inputNode;
+
+    for (const effect of this.effects) {
+      if (this._effectChain.isActive(effect)) {
+        connect(previous, effect.inputNode);
+        previous = effect.outputNode;
+      }
     }
 
-    prev.connect(panNode);
-    panNode.connect(this._setup.outputNode);
+    connect(previous, this._setup.panNode);
+    connect(this._setup.panNode, this._setup.outputNode);
+
+    return true;
   }
 
   private _applyVolume(): void {

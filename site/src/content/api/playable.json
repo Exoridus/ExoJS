@@ -6,11 +6,11 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "advanced",
-  "memberCount": 1,
+  "memberCount": 2,
   "counts": {
     "constructors": 0,
     "methods": 1,
-    "properties": 0,
+    "properties": 1,
     "events": 0
   },
   "sections": [
@@ -97,6 +97,52 @@
           ],
           "returnType": "Voice",
           "description": "Create and start a new playback instance. Called by AudioSystem.play; do not call directly."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "effects",
+          "signature": "effects?: readonly AudioEffect[]",
+          "signatureTokens": [
+            {
+              "text": "effects",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioEffect",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Reusable insert defaults, captured once for each playback request."
         }
       ],
       "paragraphs": [],

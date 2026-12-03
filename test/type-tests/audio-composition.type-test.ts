@@ -1,0 +1,64 @@
+import {
+  type AudioEffectDefinition,
+  type AudioGenerator,
+  type AudioInput,
+  type AudioStream,
+  type AudioSystem,
+  type InputPlayOptions,
+  type InputVoice,
+  LowpassFilter,
+  type Pausable,
+  type PreparedPlayback,
+  type Seekable,
+  type Sound,
+  Time,
+  type Voice,
+} from '@codexo/exojs';
+import { AudioRecording, AudioRecordingError, type AudioRecordingOptions } from '@codexo/exojs/audio-fx';
+
+type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
+const assertType = <T extends true>(): T => true as T;
+
+declare const audio: AudioSystem;
+declare const input: AudioInput;
+declare const sound: Sound;
+declare const stream: AudioStream;
+declare const generator: AudioGenerator;
+
+const filter = new LowpassFilter({ frequency: 700 });
+const definition: AudioEffectDefinition = filter.snapshot();
+const instance = definition.instantiate();
+const inputOptions: InputPlayOptions = { effects: [filter], volume: 0.4, refDistance: 100 };
+const opened: InputVoice = audio.open(input, inputOptions);
+void opened.effectsReady.then(() => undefined);
+opened.addEffect(instance);
+const preparation: PreparedPlayback = audio.prepare(sound, { effects: [], signal: new AbortController().signal });
+assertType<Equal<typeof preparation.ready, Promise<void>>>();
+const preparedStream = audio.prepare(stream, { effects: [filter] });
+const mediaVoice: Voice & Seekable & Pausable = preparedStream.start();
+mediaVoice.seek(2);
+const generated = audio.prepare(generator);
+
+if ('pause' in generated.voice) {
+  generated.voice.pause();
+}
+
+const options: AudioRecordingOptions = { duration: Time.seconds(1), stage: 'processed', channels: 2, maxBytes: 1024 * 1024 };
+const recording = new AudioRecording(opened, options);
+assertType<Equal<typeof recording.result, Promise<Sound>>>();
+const result = recording.result.then(clip => audio.play(clip, { effects: [filter] }));
+void result;
+new AudioRecording(audio.master, { duration: Time.seconds(1), stage: 'output' });
+const error = new AudioRecordingError('discontinuity', 2048, 128);
+assertType<Equal<typeof error.capturedFrames, number>>();
+
+// @ts-expect-error Live input has no playback rate.
+audio.open(input, { playbackRate: 2 });
+// @ts-expect-error Live input is acquired and opened, not prepared as a replayable source.
+audio.prepare(input);
+// @ts-expect-error Recording duration is explicitly measured in Seconds.
+new AudioRecording(opened, { duration: 1 });
+// @ts-expect-error Recording a source descriptor requires creating its graph first.
+new AudioRecording(sound, options);
+// @ts-expect-error A generator voice cannot seek.
+generated.voice.seek(1);

@@ -2,18 +2,30 @@ import type { Seconds } from '#core/units';
 
 import type { AudioBus } from './AudioBus';
 import { decodeAudioData } from './audioContext';
+import { AudioInput } from './AudioInput';
 import { AudioUnsupportedError } from './AudioUnsupportedError';
 import { BaseVoice, type BaseVoiceInit } from './BaseVoice';
+import type { PlayOptions } from './Playable';
 import { Sound } from './Sound';
+
+/** Live input supports inserts, routing and spatial controls, but no seek, loop or rate transport. */
+export type InputPlayOptions = Omit<
+  PlayOptions,
+  'time' | 'loop' | 'playbackRate' | 'detune' | '_prepare' | '_startHeld' | '_effectDefinitions'
+>;
 
 /** Construction parameters for {@link InputVoice}. */
 export interface InputVoiceInit extends BaseVoiceInit {
   sourceNode: MediaStreamAudioSourceNode;
   stream: MediaStream;
+  /** The borrowed input descriptor, retained for source lifecycle observation. */
+  input?: AudioInput;
 }
 
 /** Encoded recording options; the browser selects the actual container/codec. */
 export interface InputRecordingOptions {
+  /** Maximum retained encoded bytes; default 32 MiB. Browser encoder/decode working memory is separate. */
+  maxBytes?: number;
   /** Cancel this recording independently of the input voice and device. */
   signal?: AbortSignal;
   /** Browser MediaRecorder MIME preference. Unsupported requests reject. */
@@ -35,6 +47,9 @@ export interface InputRecordingOptions {
  * Voice surface (volume / fade / stop / effects / output tap / bus).
  */
 export class InputVoice extends BaseVoice {
+  /** Borrowed source. Stopping this voice never stops its tracks. */
+  public readonly input: AudioInput;
+  private readonly _ownsInputWrapper: boolean;
   private readonly _sourceNode: MediaStreamAudioSourceNode;
   private readonly _stream: MediaStream;
   private _monitoring = false;
@@ -47,6 +62,8 @@ export class InputVoice extends BaseVoice {
     super({ ...init, autoConnect: false });
     this._sourceNode = init.sourceNode;
     this._stream = init.stream;
+    this._ownsInputWrapper = init.input === undefined;
+    this.input = init.input ?? new AudioInput(init.stream);
     this._sourceNode.connect(this._output);
   }
 
@@ -103,7 +120,11 @@ export class InputVoice extends BaseVoice {
    * decode fails.
    */
   public async record(duration: Seconds, options: InputRecordingOptions = {}): Promise<Sound> {
-    const { signal } = options;
+    const { signal, maxBytes = 32 * 1024 * 1024 } = options;
+
+    if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
+      throw new RangeError('InputVoice.record maxBytes must be a positive safe integer.');
+    }
 
     if (!Number.isFinite(duration) || duration < 0 || duration * 1000 > 2147483647) {
       throw new RangeError('InputVoice.record duration must be finite, nonnegative seconds within the browser timer range.');
@@ -132,6 +153,7 @@ export class InputVoice extends BaseVoice {
 
     return new Promise<Sound>((resolve, reject) => {
       let settled = false;
+      let bytes = 0;
       let decoding = false;
       let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -163,6 +185,21 @@ export class InputVoice extends BaseVoice {
 
       const onData = (event: BlobEvent): void => {
         if (!settled && event.data.size > 0) {
+          if (bytes + event.data.size > maxBytes) {
+            fail(new RangeError('InputVoice.record exceeded its encoded byte budget.'));
+
+            if (recorder.state !== 'inactive') {
+              try {
+                recorder.stop();
+              } catch {
+                // Failure already settled the operation and owns no tracks.
+              }
+            }
+
+            return;
+          }
+
+          bytes += event.data.size;
           chunks.push(event.data);
         }
       };
@@ -214,7 +251,7 @@ export class InputVoice extends BaseVoice {
       signal?.addEventListener('abort', onAbort, { once: true });
 
       try {
-        recorder.start();
+        recorder.start(250);
 
         if (!settled && !decoding) {
           timer = setTimeout(() => {
@@ -286,6 +323,10 @@ export class InputVoice extends BaseVoice {
   }
 
   protected override _teardownSource(): void {
+    if (this._ownsInputWrapper) {
+      this.input.destroy();
+    }
+
     this._disconnectMonitor();
     this._sourceNode.disconnect();
   }

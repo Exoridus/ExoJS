@@ -6,11 +6,11 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 17,
+  "memberCount": 18,
   "counts": {
     "constructors": 1,
     "methods": 4,
-    "properties": 10,
+    "properties": 11,
     "events": 2
   },
   "sections": [
@@ -294,6 +294,39 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "effects",
+          "signature": "effects: readonly AudioEffect[]",
+          "signatureTokens": [
+            {
+              "text": "effects",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioEffect",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Reusable insert defaults. The single media playhead still permits one voice at a time."
+        },
         {
           "name": "loop",
           "signature": "loop: boolean",

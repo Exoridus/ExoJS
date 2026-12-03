@@ -6,12 +6,12 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 15,
+  "memberCount": 20,
   "counts": {
     "constructors": 1,
     "methods": 8,
-    "properties": 6,
-    "events": 0
+    "properties": 9,
+    "events": 2
   },
   "sections": [
     {
@@ -182,7 +182,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Tear the bus down: drop pending setup work, detach every attached effect and disconnect this bus's own nodes from the graph. Attached effects are detached, **not** destroyed - a bus never owns them (see AudioBus.addEffect), and the same instance may still be in use on a voice or another bus. Destroy each effect yourself once it is no longer needed anywhere."
+          "description": "Tear the bus down: drop pending setup work, detach every attached effect and disconnect this bus's own nodes from the graph. Attached effects are detached, **not** destroyed - a bus never owns them (see AudioBus.addEffect), and are available for attachment elsewhere after teardown. Destroy each effect yourself once it is no longer needed."
         },
         {
           "name": "fadeIn",
@@ -534,6 +534,93 @@
           "description": ""
         },
         {
+          "name": "destroyed",
+          "signature": "destroyed: boolean",
+          "signatureTokens": [
+            {
+              "text": "destroyed",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Whether this bus has released its graph."
+        },
+        {
+          "name": "effects",
+          "signature": "effects: readonly AudioEffect[]",
+          "signatureTokens": [
+            {
+              "text": "effects",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioEffect",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Caller-owned runtime inserts in processing order, including pending slots."
+        },
+        {
+          "name": "effectsReady",
+          "signature": "effectsReady: Promise<void>",
+          "signatureTokens": [
+            {
+              "text": "effectsReady",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Resolves once nodes and all inserts are installed on this bus."
+        },
+        {
           "name": "inputNode",
           "signature": "inputNode: GainNode | null",
           "signatureTokens": [
@@ -648,6 +735,101 @@
             {
               "text": "number",
               "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "events",
+      "title": "Events",
+      "members": [
+        {
+          "name": "onDestroy",
+          "signature": "onDestroy: Signal<[]>",
+          "signatureTokens": [
+            {
+              "text": "onDestroy",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Signal",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Fires once before this bus releases its graph."
+        },
+        {
+          "name": "onEffectError",
+          "signature": "onEffectError: Signal<[effect, error]>",
+          "signatureTokens": [
+            {
+              "text": "onEffectError",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Signal",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "effect",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "error",
+              "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [],
