@@ -502,7 +502,7 @@ This check runs once when accepting external data. Playback uses the same event 
 
 ### Completion and sequences
 
-`play()` returns an `AnimationPlayback`, a `Completion`: it completes when a non-looping state reaches its end and is cancelled when the layer moves on first, when priority refuses the request, or when the controller is destroyed. Sequences wait for it like any other completion:
+`play()` returns an `AnimationPlayback`, a `Completion`. A non-looping run completes after the update that crosses its end successfully applies and finalizes the controller pose, before the timeline notifications are delivered. It is cancelled when the layer moves on first, when priority refuses the request, when its handle is cancelled, or when the controller is destroyed before completion. An automatic `next` transition can advance through several states in one update; the resulting pose is finalized once, without sampling every predecessor's terminal pose separately. Sequences wait for it like any other completion:
 
 ```ts
 import { AnimationController, type SequenceContext, type SequenceGenerator } from '@codexo/exojs';
@@ -518,6 +518,10 @@ const intro = function* (context: SequenceContext): SequenceGenerator {
 
 void intro;
 ```
+
+`playback.done` resolves with the same terminal outcome, including failure; it does not reject. A source binding, sample or channel-write exception fails the affected controller's still-pending runs. A shared pose-finalizer exception fails the still-pending runs of every contributing controller. The original exception is also thrown synchronously from the native update. Writes already made to the target are not rolled back. A persistent controller keeps its existing retry and queued-event behavior: its owner can continue it, restart to obtain a new run, or destroy it. The old failed outcome stays terminal.
+
+After successful finalization, all eligible runs settle before the system dispatches any controller's timeline listeners. A throwing listener therefore cannot leave another completed run pending. Notification errors retain the existing queue-drain behavior. If a user-defined finalizer manually calls `evaluate()` and lets a nested listener exception escape, that finalizer itself did not complete; its contributing pending runs fail like any other finalizer exception.
 
 ### Procedural sources
 
