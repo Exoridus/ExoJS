@@ -370,39 +370,23 @@ const tokenizeType = (type: SomeType | undefined): ApiToken[] => {
 
 const renderType = (type: SomeType | undefined): string => tokensToText(tokenizeType(type));
 
-/** A rest tuple can still require positional arguments; an ordinary rest array cannot. */
-const restRequiresArgument = (type: SomeType | undefined): boolean => {
-  if (type?.type === 'array') {
-    return false;
+/** TypeScript adds rest arity only for a concrete tuple's required prefix. */
+const restHasRequiredPrefix = (type: SomeType | undefined): boolean => {
+  if (type?.type === 'typeOperator' && type.operator === 'readonly') {
+    return restHasRequiredPrefix(type.target);
   }
 
-  if (type?.type === 'tuple') {
-    return type.elements.some(element => {
-      if (element.type === 'optional' || (element.type === 'namedTupleMember' && element.isOptional)) {
-        return false;
-      }
-
-      return element.type === 'rest' ? restRequiresArgument(element.elementType) : true;
-    });
+  // Resolve only the alias shapes TypeDoc exposes. Unresolved references
+  // cannot supply a concrete required prefix.
+  if (type?.type === 'reference' && !type.refersToTypeParameter && type.reflection instanceof DeclarationReflection) {
+    return restHasRequiredPrefix(type.reflection.type);
   }
 
-  if (type?.type === 'union') {
-    return type.types.every(restRequiresArgument);
-  }
+  const first = type?.type === 'tuple' ? type.elements[0] : undefined;
 
-  if (type?.type === 'namedTupleMember') {
-    return !type.isOptional && restRequiresArgument(type.element);
-  }
-
-  if (type?.type === 'reference' && type.refersToTypeParameter) {
-    return false;
-  }
-
-  if (type?.type === 'reference' && type.reflection instanceof DeclarationReflection && type.reflection.type) {
-    return restRequiresArgument(type.reflection.type);
-  }
-
-  return true;
+  return (
+    first !== undefined && first.type !== 'rest' && first.type !== 'optional' && !(first.type === 'namedTupleMember' && first.isOptional)
+  );
 };
 
 interface ParameterContract {
@@ -418,7 +402,7 @@ const parameterContracts = (signature: SignatureReflection): ParameterContract[]
     parameter =>
       !parameter.flags.isOptional &&
       parameter.defaultValue === undefined &&
-      (!parameter.flags.isRest || restRequiresArgument(parameter.type)),
+      (!parameter.flags.isRest || restHasRequiredPrefix(parameter.type)),
   );
 
   return parameters.map((parameter: ParameterReflection, index: number) => {

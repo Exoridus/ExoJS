@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import ts from 'typescript';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { buildCallableMember, convertEntryPoints } from '../../site/scripts/build-api';
@@ -23,6 +24,9 @@ export class Parameters {
   unionRest(count = 1, ...values: [] | [name: string]): number { return count + values.length; }
   genericRest<Values extends unknown[]>(count = 1, ...values: Values): number { return count + values.length; }
   constrainedRest<Values extends [string]>(count = 1, ...values: Values): number { return count + values.length; }
+  readonlyRest(count = 1, ...values: readonly number[]): number { return count + values.length; }
+  trailingRequired(count = 1, ...values: [...numbers: number[], name: string]): number { return count + values.length; }
+  unionRequired(count = 1, ...values: [name: string] | [name: string, extra: number]): number { return count + values.length; }
   defaultCallback(observe: (sample: number) => void = () => {}, name: string): void { observe(name.length); }
   defaultUnion(count: number | undefined = 1, name: string): string { return name + count; }
   callback(observe: (name?: string, ...values: number[]) => void): void { observe(); }
@@ -36,6 +40,7 @@ export class PositionalConstructor {
 describe('API documentation parameter contracts', () => {
   let directory: string;
   let project: Awaited<ReturnType<typeof convertEntryPoints>>;
+  const compilerParameters = new Map<string, readonly ts.ParameterDeclaration[]>();
 
   beforeAll(async () => {
     directory = mkdtempSync(join(tmpdir(), 'exojs-api-parameters-'));
@@ -49,6 +54,34 @@ describe('API documentation parameter contracts', () => {
         files: ['fixture.ts'],
       }),
     );
+
+    const program = ts.createProgram([entryPoint], {
+      strict: true,
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+      types: [],
+      declaration: true,
+      emitDeclarationOnly: true,
+    });
+    expect(ts.getPreEmitDiagnostics(program).map(diagnostic => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'))).toEqual([]);
+    const emitted = program.emit(undefined, (fileName, content) => {
+      if (!fileName.endsWith('.d.ts')) {
+        return;
+      }
+
+      const declaration = ts.createSourceFile(fileName, content, ts.ScriptTarget.ES2022, true);
+
+      for (const statement of declaration.statements) {
+        if (ts.isClassDeclaration(statement) && statement.name?.text === 'Parameters') {
+          for (const member of statement.members) {
+            if (ts.isMethodDeclaration(member) && ts.isIdentifier(member.name)) {
+              compilerParameters.set(member.name.text, member.parameters);
+            }
+          }
+        }
+      }
+    });
+    expect(emitted.emitSkipped).toBe(false);
     project = await convertEntryPoints([entryPoint], tsconfig);
   }, 30_000);
 
@@ -152,6 +185,16 @@ describe('API documentation parameter contracts', () => {
       expect(method.signature).toContain('(count?: number, ...values: Values)');
       expect(method.params[0]).toEqual({ name: 'count', type: 'number', optional: true });
     }
+  });
+
+  it.each(['readonlyRest', 'trailingRequired', 'unionRequired'])('matches compiler declaration arity for %s', name => {
+    const emitted = compilerParameters.get(name)?.[0];
+    const method = member(`Parameters.${name}`);
+
+    expect(emitted).toBeDefined();
+    expect(emitted?.questionToken).toBeDefined();
+    expect(method.params[0]).toEqual({ name: 'count', type: emitted?.type?.getText(), optional: Boolean(emitted?.questionToken) });
+    expect(method.signature).toContain(`${name}(count?: number, ...values: `);
   });
 
   it('preserves explicit optional and rest parameters in callback types', () => {
