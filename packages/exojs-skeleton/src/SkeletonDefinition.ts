@@ -1,4 +1,4 @@
-import type { AnimationClipDefinition, BlendModes } from '@codexo/exojs';
+import type { AnimationClipDefinition, AnimationEvent, BlendModes } from '@codexo/exojs';
 
 /** Current version of the {@link SkeletonDefinition} format. */
 export const skeletonFormatVersion = 1;
@@ -177,7 +177,7 @@ export type ConstraintDefinition = IkConstraintDefinition | ChainConstraintDefin
  * stepped), `'<slot>/shape:<name>'` (mesh shape weight, see
  * {@link MeshAttachmentDefinition.shapes}); `'<constraint>/mix'`.
  */
-export interface SkeletonDefinition {
+export interface SkeletonDefinition<E extends AnimationEvent = AnimationEvent> {
   readonly format?: 'exojs-skeleton';
   readonly version?: typeof skeletonFormatVersion;
   readonly name?: string;
@@ -186,7 +186,7 @@ export interface SkeletonDefinition {
   /** `default` holds the attachments every skin falls back to. */
   readonly skins?: Readonly<Record<string, SkinDefinition>>;
   readonly constraints?: readonly ConstraintDefinition[];
-  readonly animations?: Readonly<Record<string, AnimationClipDefinition>>;
+  readonly animations?: Readonly<Record<string, AnimationClipDefinition<E>>>;
   /** Image per region name, resolved against the definition's own location when loaded as an asset. */
   readonly images?: Readonly<Record<string, string>>;
 }

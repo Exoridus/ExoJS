@@ -26,6 +26,7 @@ export * from './Polygon';
 export type * from './PolygonLike';
 export * from './Quadtree';
 export * from './Random';
+export * from './RandomStateError';
 export * from './Rectangle';
 export type * from './RectangleLike';
 export type * from './ShapeLike';

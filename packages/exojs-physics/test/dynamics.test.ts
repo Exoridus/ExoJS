@@ -683,6 +683,7 @@ describe('ContactSolver internals', () => {
       ownerB: colliderB,
       isSensor: false,
       touching: true,
+      began: true,
       seen: true,
       enabled: true,
       friction: 0.2,

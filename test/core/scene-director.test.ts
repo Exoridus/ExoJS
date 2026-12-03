@@ -203,6 +203,102 @@ class FakeTransition extends SceneTransition {
   }
 }
 
+describe('SceneDirector checked current scene', () => {
+  test('matches runtime constructors even when their structural types are identical', async () => {
+    class First extends Scene {}
+    class Second extends Scene {}
+    const director = new SceneDirector(createApplicationStub(), { first: First, second: Second });
+
+    expect(director.current(First)).toBeNull();
+    await director.change(First);
+    expect(director.current(First)).toBe(director.currentScene);
+    expect(director.current(Second)).toBeNull();
+    director.pause();
+    expect(director.current(First)?.state).toBe(SceneState.Active);
+    await director._dispose();
+    expect(director.current(First)).toBeNull();
+  });
+
+  test('returns a data-bearing scene with its actual fields and accepts its base class', async () => {
+    class Level extends Scene<{ number: number }> {
+      public number = 0;
+
+      public override init(data: Readonly<{ number: number }>): void {
+        this.number = data.number;
+      }
+    }
+    class Bonus extends Level {}
+    const director = new SceneDirector(createApplicationStub(), { level: Level, bonus: { scene: Bonus } });
+
+    await director.change(Bonus, { data: { number: 7 } });
+    expect(director.current(Level)?.number).toBe(7);
+    expect(director.current(Bonus)).toBe(director.current(Level));
+    director.destroy();
+  });
+
+  test('does not discover preloaded or retained instances until they become current', async () => {
+    class First extends Scene {}
+    class Second extends Scene {}
+    const director = new SceneDirector(createApplicationStub(), { first: First, second: Second });
+
+    await director.preload(First);
+    expect(director.current(First)).toBeNull();
+    await director.change(First);
+    const retained = director.current(First);
+
+    await director.change(Second, { suspendCurrent: true });
+    expect(director.current(First)).toBeNull();
+    expect(director.current(Second)).toBeInstanceOf(Second);
+    await director.restore(First);
+    expect(director.current(First)).toBe(retained);
+    expect(director.current(Second)).toBeNull();
+    director.destroy();
+  });
+
+  test('keeps queries local to the owning application', async () => {
+    class Level extends Scene {}
+    const first = new SceneDirector(createApplicationStub(), { level: Level });
+    const second = new SceneDirector(createApplicationStub(), { level: Level });
+
+    await first.change(Level);
+    await second.change(Level);
+    expect(first.current(Level)).toBeInstanceOf(Level);
+    expect(second.current(Level)).toBeInstanceOf(Level);
+    expect(first.current(Level)).not.toBe(second.current(Level));
+    first.destroy();
+    expect(second.current(Level)).toBeInstanceOf(Level);
+    second.destroy();
+  });
+
+  test('keeps the existing current scene while a new load is pending or fails', async () => {
+    let finish!: () => void;
+    const pending = new Promise<void>(resolve => {
+      finish = resolve;
+    });
+    class First extends Scene {}
+    class Failing extends Scene {
+      public override async load(): Promise<void> {
+        await pending;
+
+        throw new Error('load failed');
+      }
+    }
+    const director = new SceneDirector(createApplicationStub(), { first: First, failing: Failing });
+
+    await director.change(First);
+    const first = director.current(First);
+    const navigation = director.change(Failing);
+
+    expect(director.current(First)).toBe(first);
+    expect(director.current(Failing)).toBeNull();
+    finish();
+    await expect(navigation).rejects.toThrow('load failed');
+    expect(director.current(First)).toBe(first);
+    expect(director.current(Failing)).toBeNull();
+    director.destroy();
+  });
+});
+
 describe('SceneDirector', () => {
   test('keeps scene unset and cleans up when load() fails, without calling unload()', async () => {
     const unload = vi.fn(async () => {});

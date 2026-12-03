@@ -1,0 +1,371 @@
+{
+  "title": "KinematicSensorBinding",
+  "description": "Places a sensor at a world-space segment's midpoint and angle, retaining endpoints for game-owned sweep queries. The collider's authored shape, dimensions and filters are unchanged. No velocity or rotational sweep is inferred from the segment. The caller schedules sync after its authoritative pose is available: advance history once before physics, then optionally refresh the current endpoints after physics with `advanceHistory: false`. For a source under an interpolated physics node, restore its simulation pose through the existing `PhysicsBinding.sync()` before sampling, or read simulation coordinates directly. This class never evaluates animation or writes a source node. Give the body one pose writer. Active native movement and nonzero velocity are rejected; arbitrary external transform writes cannot be detected. Keep any body-bound presentation node separate from the source attachment. The body and source are borrowed. A detached body is skipped until it joins a world. Destroying this binding releases its borrowed references without ending the body, colliders, source or nodes. Track it with their common owner, for example `scene.track(new KinematicSensorBinding(options))`.",
+  "symbol": "KinematicSensorBinding",
+  "kind": "class",
+  "subsystem": "physics",
+  "importPath": "@codexo/exojs/physics",
+  "tier": "stable",
+  "memberCount": 8,
+  "counts": {
+    "constructors": 1,
+    "methods": 3,
+    "properties": 4,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Places a sensor at a world-space segment's midpoint and angle, retaining endpoints for game-owned sweep queries. The collider's authored shape, dimensions and filters are unchanged. No velocity or rotational sweep is inferred from the segment.",
+        "The caller schedules sync after its authoritative pose is available: advance history once before physics, then optionally refresh the current endpoints after physics with `advanceHistory: false`. For a source under an interpolated physics node, restore its simulation pose through the existing `PhysicsBinding.sync()` before sampling, or read simulation coordinates directly. This class never evaluates animation or writes a source node.",
+        "Give the body one pose writer. Active native movement and nonzero velocity are rejected; arbitrary external transform writes cannot be detected. Keep any body-bound presentation node separate from the source attachment.",
+        "The body and source are borrowed. A detached body is skipped until it joins a world. Destroying this binding releases its borrowed references without ending the body, colliders, source or nodes. Track it with their common owner, for example `scene.track(new KinematicSensorBinding(options))`."
+      ],
+      "importLine": "import { KinematicSensorBinding } from '@codexo/exojs/physics'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(options: KinematicSensorBindingOptions): KinematicSensorBinding",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "KinematicSensorBindingOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "KinematicSensorBinding",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "KinematicSensorBindingOptions",
+              "optional": false
+            }
+          ],
+          "returnType": "KinematicSensorBinding",
+          "description": "Accepts a live unattached body, including one awaiting component activation."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "destroy",
+          "signature": "destroy(): void",
+          "signatureTokens": [
+            {
+              "text": "destroy",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "End this binding without destroying its borrowed body or source. Safe to repeat."
+        },
+        {
+          "name": "resetHistory",
+          "signature": "resetHistory(): void",
+          "signatureTokens": [
+            {
+              "text": "resetHistory",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Copy current endpoints to previous after a successful teleport/resync. Does not sample or move the body. No-op before first success or after destruction; throws if called from the source while sampling."
+        },
+        {
+          "name": "sync",
+          "signature": "sync(options: { advanceHistory: boolean }): boolean",
+          "signatureTokens": [
+            {
+              "text": "sync",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "advanceHistory",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "{ advanceHistory: boolean }",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Sample and place the body using its native teleport API. The first success initializes both histories. Later calls with advanceHistory: true copy current endpoints to previous; false refreshes current only. A zero-length segment keeps the body's angle. Call only once per intended history advance. Returns false without sampling for a detached/destroyed body or an ended binding, and if either ends during sampling. Invalid configuration, incomplete/nonfinite samples, promises and recursive calls throw. A source failure never publishes binding-owned pose or history changes; the source remains responsible for its own side effects."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "currentEnd",
+          "signature": "currentEnd: Readonly<PointLike>",
+          "signatureTokens": [
+            {
+              "text": "currentEnd",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PointLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Reused readonly view, initially (0, 0). Copy it to retain a snapshot."
+        },
+        {
+          "name": "currentStart",
+          "signature": "currentStart: Readonly<PointLike>",
+          "signatureTokens": [
+            {
+              "text": "currentStart",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PointLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Reused readonly view, initially (0, 0). Copy it to retain a snapshot."
+        },
+        {
+          "name": "previousEnd",
+          "signature": "previousEnd: Readonly<PointLike>",
+          "signatureTokens": [
+            {
+              "text": "previousEnd",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PointLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Reused readonly view, initially (0, 0). Copy it to retain a snapshot."
+        },
+        {
+          "name": "previousStart",
+          "signature": "previousStart: Readonly<PointLike>",
+          "signatureTokens": [
+            {
+              "text": "previousStart",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PointLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Reused readonly view, initially (0, 0). Copy it to retain a snapshot."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-physics/src/KinematicSensorBinding.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/KinematicSensorBinding.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-physics/src/KinematicSensorBinding.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/KinematicSensorBinding.ts"
+}

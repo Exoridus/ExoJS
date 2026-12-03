@@ -300,6 +300,10 @@ export class BrowserPlatform implements PlatformAdapter {
     return this._track(unsubscribe);
   }
 
+  public get timeOrigin(): number {
+    return this._window.performance.timeOrigin;
+  }
+
   public now(): number {
     return this._window.performance.now();
   }

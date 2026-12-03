@@ -79,6 +79,16 @@ if (data) scene.deserialize(data); // restore
 
 Choose the backend by capability: [`WebStorageStore`](/ExoJS/en/api/web-storage-store/) for small synchronous JSON saves, [`IndexedDbKeyValueStore`](/ExoJS/en/api/indexed-db-key-value-store/) for large or binary saves, [`MemoryStore`](/ExoJS/en/api/memory-store/) for tests. They share one `KeyValueStore` interface, so swapping is a one-line change.
 
+## Continuing a random stream
+
+[`Random.captureState()`](/ExoJS/en/api/random/) returns independent plain data with an algorithm identifier, version, four state words, seed, and last drawn value. Save it alongside gameplay state. Restoring it continues at the next draw; `reset()` still rewinds to the saved seed. Capturing a seed alone only reproduces a stream from its beginning.
+
+<SourceSnippet source="examples/guides/serialization-and-prefabs/random-state.ts" region="random-save" language="ts" title="Save and resume a native random stream" />
+
+`restoreState(data)` accepts parsed, untrusted data and validates the whole snapshot before changing the generator. Catch `RandomStateError` to handle unsupported or damaged saves. State words must be four unsigned 32-bit integers and cannot all be zero. Both the seed and last value must be finite for JSON persistence; `captureState()` rejects nonfinite values without changing existing `setSeed` or `next` behavior. The last value can be outside `[0, 1)` when you draw from another range.
+
+Snapshots and restored input arrays never share storage with the generator. Snapshotting allocates a small object and array when requested; ordinary draws keep their existing allocation-free path. JSON follows its usual number rules, including normalization of negative zero. A save format based on repeated reseeding needs an explicit application-level version migration. Deterministic random continuation does not imply deterministic physics, platform input, asynchronous work or audio across devices.
+
 ## Asset readiness by serializer
 
 | Document or node | Resolution and failure behavior | What the caller owns |
