@@ -1,9 +1,12 @@
 import type { Application } from '#core/Application';
-import { CoroutineSystem } from '#core/CoroutineSystem';
+import { notifyCoroutineSettlement, observeCoroutineSettlement } from '#core/coroutineSettlement';
+import { type Coroutine, CoroutineSystem } from '#core/CoroutineSystem';
+import { DestroyScope } from '#core/DestroyScope';
 import type { FrameBudget } from '#core/FrameBudget';
 import { SceneAvailability } from '#core/scene/SceneAvailability';
 import { SceneCoroutines } from '#core/scene/SceneCoroutines';
 import { SceneState } from '#core/scene/SceneState';
+import type { Destroyable } from '#core/types';
 import { seconds } from '#core/units';
 
 /**
@@ -227,5 +230,375 @@ describe('SceneCoroutines', () => {
     frame();
 
     expect(log).toEqual([1]);
+  });
+
+  test.each(['done', 'failed', 'cancelled'] as const)('settlement releases %s handles without another scene operation', status => {
+    const { coroutines, system, frame } = createHarness();
+    const settled = coroutines.queue(function* () {
+      yield;
+
+      if (status === 'failed') {
+        throw new Error('work failed');
+      }
+
+      return { chunks: [1, 2, 3] };
+    });
+
+    frame();
+
+    if (status === 'cancelled') {
+      settled.cancel();
+    }
+
+    frame();
+    expect(settled.status).toBe(status);
+    expect(system.pending).toBe(0);
+
+    const retained = (coroutines as unknown as { _coroutines: ReadonlyMap<unknown, unknown> })._coroutines;
+
+    expect(retained.has(settled)).toBe(false);
+
+    const current = coroutines.queue(countTo(1, []));
+
+    expect(retained.has(current)).toBe(true);
+    expect(coroutines.pending).toBe(1);
+    coroutines.add(settled);
+    expect(retained.has(settled)).toBe(false);
+    coroutines.destroy();
+    system.destroy();
+  });
+
+  test('settlement releases a handle from every facade that tracks it', () => {
+    const { app, coroutines, system, frame } = createHarness();
+    const second = new SceneCoroutines(app, () => SceneState.Active);
+    const coroutine = coroutines.queue(countTo(1, []));
+
+    second.add(coroutine);
+    second.add(coroutine);
+    frame();
+    frame();
+
+    for (const facade of [coroutines, second]) {
+      const retained = (facade as unknown as { _coroutines: ReadonlyMap<unknown, unknown> })._coroutines;
+
+      expect(retained.has(coroutine)).toBe(false);
+      facade.destroy();
+    }
+
+    system.destroy();
+  });
+
+  test('repeated active-scene batches release the final results without allocating promises', () => {
+    const { coroutines, system, frame } = createHarness();
+    const retained = (coroutines as unknown as { _coroutines: ReadonlyMap<unknown, unknown> })._coroutines;
+
+    for (let batch = 0; batch < 4; batch++) {
+      const handles = Array.from({ length: 64 }, () =>
+        coroutines.queue(function* () {
+          yield;
+
+          return new Uint8Array(1024);
+        }),
+      );
+
+      expect(retained.size).toBe(64);
+      frame();
+      frame();
+      expect(handles.every(handle => handle.status === 'done')).toBe(true);
+      expect(retained.size).toBe(0);
+      expect(system.pending).toBe(0);
+
+      for (const handle of handles) {
+        expect((handle as unknown as { _promise: unknown })._promise).toBeNull();
+      }
+    }
+
+    coroutines.destroy();
+    system.destroy();
+  });
+
+  test.each([new Error('scope release failed'), undefined])(
+    'teardown completes after a caller scope throws %s',
+    async (failure: unknown) => {
+      const { coroutines, system, frame } = createHarness();
+      const closed: string[] = [];
+
+      class FailingScope extends DestroyScope {
+        public override untrack(item: Destroyable): boolean {
+          super.untrack(item);
+
+          throw failure;
+        }
+      }
+
+      const scope = new FailingScope();
+
+      const cleanup = (): void => {
+        closed.push('first');
+
+        throw new Error('generator cleanup failed');
+      };
+
+      const first = coroutines.queue(
+        function* () {
+          try {
+            yield;
+          } finally {
+            cleanup();
+          }
+        },
+        { scope },
+      );
+      const second = coroutines.queue(function* () {
+        try {
+          yield;
+        } finally {
+          closed.push('second');
+        }
+      });
+      const outcome = first.done.catch(error => error as unknown);
+
+      observeCoroutineSettlement(first as unknown as Coroutine<unknown, unknown>, () => {
+        throw new Error('later observer failed');
+      });
+
+      frame();
+
+      const failures: unknown[] = [];
+
+      try {
+        coroutines.destroy();
+      } catch (error) {
+        failures.push(error);
+      }
+
+      expect(failures).toEqual([failure]);
+      expect(closed).toEqual(['first', 'second']);
+      expect(first.status).toBe('cancelled');
+      expect(second.status).toBe('cancelled');
+      expect(scope.has(first)).toBe(false);
+      expect(coroutines.pending).toBe(0);
+      expect(await outcome).toBe(first.error);
+      expect(first.error?.name).toBe('AbortError');
+      expect(() => coroutines.destroy()).not.toThrow();
+      system.destroy();
+    },
+  );
+
+  test.each([new Error('observer failed'), undefined])(
+    'settlement observers finish after a reentrant callback throws %s',
+    (failure: unknown) => {
+      const { app, coroutines, system } = createHarness();
+      const coroutine = app.coroutines.queue(countTo(1, [])) as unknown as Coroutine<unknown, unknown>;
+      const order: string[] = [];
+
+      observeCoroutineSettlement(coroutine, settled => {
+        order.push('first');
+        notifyCoroutineSettlement(settled);
+        observeCoroutineSettlement(settled, () => order.push('late'));
+        coroutines.add(settled);
+
+        throw failure;
+      });
+
+      coroutines.add(coroutine);
+
+      const last = (): void => {
+        order.push('last');
+
+        throw new Error('later observer failed');
+      };
+
+      observeCoroutineSettlement(coroutine, last);
+      observeCoroutineSettlement(coroutine, last);
+
+      const failures: unknown[] = [];
+
+      try {
+        coroutine.cancel();
+      } catch (error) {
+        failures.push(error);
+      }
+
+      const retained = (coroutines as unknown as { _coroutines: ReadonlyMap<unknown, unknown> })._coroutines;
+
+      expect(failures).toEqual([failure]);
+      expect(order).toEqual(['first', 'late', 'last']);
+      expect(retained.has(coroutine)).toBe(false);
+      expect(coroutine.status).toBe('cancelled');
+      notifyCoroutineSettlement(coroutine);
+      coroutine.cancel();
+      observeCoroutineSettlement(coroutine, () => order.push('after'));
+      notifyCoroutineSettlement(coroutine);
+      expect(order).toEqual(['first', 'late', 'last', 'after']);
+      coroutines.destroy();
+      system.destroy();
+    },
+  );
+
+  describe.each(['scope', 'observer'] as const)('in-step %s release failures', source => {
+    test.each(
+      (['done', 'failed', 'self-cancel'] as const).flatMap(mode => [
+        { mode, label: 'Error', thrown: new Error('release failed') },
+        { mode, label: 'undefined', thrown: undefined },
+        { mode, label: 'NaN', thrown: Number.NaN },
+      ]),
+    )('preserves step error routing after $mode ($label)', async ({ mode, thrown }) => {
+      const { coroutines, system, frame } = createHarness();
+      const failure: unknown = thrown;
+      const bodyFailure = new Error('body failed');
+      let finalized = 0;
+
+      class FailingScope extends DestroyScope {
+        public override untrack(item: Destroyable): boolean {
+          super.untrack(item);
+
+          throw failure;
+        }
+      }
+
+      const scope = new FailingScope();
+      const coroutine: Coroutine<number> = coroutines.queue(
+        function* () {
+          try {
+            yield;
+
+            if (mode === 'failed') {
+              throw bodyFailure;
+            }
+
+            if (mode === 'self-cancel') {
+              coroutine.cancel();
+            }
+
+            return 42;
+          } finally {
+            finalized++;
+          }
+        },
+        source === 'scope' ? { scope } : {},
+      );
+
+      if (source === 'observer') {
+        observeCoroutineSettlement(coroutine as unknown as Coroutine<unknown, unknown>, () => {
+          throw failure;
+        });
+      }
+
+      const done = coroutine.done.then(
+        value => ({ value }),
+        error => ({ error: error as unknown }),
+      );
+      const failures: unknown[] = [];
+
+      frame();
+
+      try {
+        frame();
+      } catch (error) {
+        failures.push(error);
+      }
+
+      if (mode === 'failed') {
+        expect(failures).toHaveLength(1);
+        expect(failures[0]).toBe(failure);
+      } else {
+        expect(failures).toEqual([]);
+      }
+
+      expect(coroutine.status).toBe(mode === 'self-cancel' ? 'cancelled' : mode);
+      expect(finalized).toBe(1);
+
+      const outcome = await done;
+
+      if (mode === 'done') {
+        expect(outcome).toEqual({ value: 42 });
+        expect(coroutine.result).toBe(42);
+      } else {
+        expect('error' in outcome).toBe(true);
+
+        if ('error' in outcome) {
+          expect(outcome.error).toBe(coroutine.error);
+        }
+
+        if (mode === 'failed') {
+          expect(coroutine.error).toBe(bodyFailure);
+        } else {
+          expect(coroutine.error?.name).toBe('AbortError');
+        }
+      }
+
+      const retained = (coroutines as unknown as { _coroutines: ReadonlyMap<unknown, unknown> })._coroutines;
+
+      expect(retained.has(coroutine)).toBe(false);
+      expect(scope.has(coroutine)).toBe(false);
+      expect(() => frame()).not.toThrow();
+      expect(system.pending).toBe(0);
+      expect(finalized).toBe(1);
+      coroutines.destroy();
+      system.destroy();
+    });
+
+    test.each(['return', 'throw', 'rethrow'] as const)('a body may catch the release failure and then %s', continuation => {
+      const { coroutines, system, frame } = createHarness();
+      const failure: unknown = undefined;
+      const caught: unknown[] = [];
+
+      class FailingScope extends DestroyScope {
+        public override untrack(item: Destroyable): boolean {
+          super.untrack(item);
+
+          throw failure;
+        }
+      }
+
+      const coroutine: Coroutine<void> = coroutines.queue(
+        function* () {
+          yield;
+
+          try {
+            coroutine.cancel();
+          } catch (error) {
+            caught.push(error);
+          }
+
+          if (continuation === 'throw') {
+            throw new Error('body failed after cancellation');
+          }
+
+          if (continuation === 'rethrow') {
+            throw failure;
+          }
+        },
+        source === 'scope' ? { scope: new FailingScope() } : {},
+      );
+
+      if (source === 'observer') {
+        observeCoroutineSettlement(coroutine as unknown as Coroutine<unknown, unknown>, () => {
+          throw failure;
+        });
+      }
+
+      frame();
+
+      const failures: unknown[] = [];
+
+      try {
+        frame();
+      } catch (error) {
+        failures.push(error);
+      }
+
+      expect(failures).toEqual([]);
+      expect(caught).toHaveLength(1);
+      expect(caught[0]).toBe(failure);
+      expect(coroutine.status).toBe('cancelled');
+      expect(coroutine.error?.name).toBe('AbortError');
+      expect(coroutines.pending).toBe(0);
+      expect(() => frame()).not.toThrow();
+      expect(system.pending).toBe(0);
+      coroutines.destroy();
+      system.destroy();
+    });
   });
 });

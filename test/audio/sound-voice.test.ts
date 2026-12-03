@@ -333,7 +333,9 @@ describe('SoundVoice — capabilities', () => {
     mutable(ctx).currentTime = 2;
     voice.detune = 1200;
     mutable(ctx).currentTime = 3;
-    expect(voice.time).toBeCloseTo(4);
+    // The existing 10 ms target ramp is sampled per native 128-frame block at
+    // 44.1 kHz. An instantaneous octave change would incorrectly report 4.
+    expect(voice.time).toBeCloseTo(3.9867294635, 8);
 
     mutable(ctx).currentTime = 0;
     factory.restore();

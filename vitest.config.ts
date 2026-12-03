@@ -345,6 +345,8 @@ export default defineConfig({
           // `InlineWorker` needs a real Worker and a real object URL, neither
           // of which jsdom has; browser-core-chromium runs this suite.
           'test/core/browser/**/*.test.ts',
+          // Source progress needs actual k-rate rendering, not the jsdom audio mock.
+          'test/audio/browser/**/*.test.ts',
           ...releaseDistTests,
         ],
       }),
@@ -886,17 +888,15 @@ export default defineConfig({
       },
 
       // ── browser-audio-chromium - real OfflineAudioContext + AudioWorklet ──
-      // Renders the audio-fx worklet effects through a real Web Audio engine in
-      // headless Chromium (the jsdom AudioContext mock cannot render). This is
-      // the acoustic-contract layer for our own DSP (PitchShift/Vocoder/Granular)
-      // - exactly where the shipped pitch/gain bugs lived. Path-gated in CI so it
-      // only runs when audio-fx changes.
+      // Native source progress and audio-fx DSP need real Web Audio rendering;
+      // jsdom audio mocks cannot establish either contract. Selected in CI for
+      // core audio, audio-fx, their tests, or shared configuration changes.
       {
         test: {
           name: 'browser-audio-chromium',
           globals: true,
           setupFiles: browserSetupFiles,
-          include: ['packages/exojs-audio-fx/test/browser/**/*.test.ts'],
+          include: ['packages/exojs-audio-fx/test/browser/**/*.test.ts', 'test/audio/browser/**/*.test.ts'],
           browser: {
             ...browserDefaults,
             enabled: true,

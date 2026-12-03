@@ -1,4 +1,5 @@
 import type { Application } from '#core/Application';
+import { observeCoroutineSettlement } from '#core/coroutineSettlement';
 import type { Coroutine, CoroutineBody, CoroutineOptions } from '#core/CoroutineSystem';
 import { SceneAvailability, sceneAvailabilityAllows } from '#core/scene/SceneAvailability';
 import type { SceneState } from '#core/scene/SceneState';
@@ -35,6 +36,9 @@ export interface SceneCoroutineOptions extends CoroutineOptions {
  */
 export class SceneCoroutines implements Destroyable {
   private readonly _coroutines = new Map<Coroutine<unknown, unknown>, SceneAvailability>();
+  private readonly _releaseCoroutine = (coroutine: Coroutine<unknown, unknown>): void => {
+    this._coroutines.delete(coroutine);
+  };
 
   public constructor(
     private readonly _app: Application,
@@ -98,19 +102,33 @@ export class SceneCoroutines implements Destroyable {
   }
 
   public destroy(): void {
+    let failed = false;
+    let failure: unknown;
+
     for (const coroutine of this._coroutines.keys()) {
-      coroutine.cancel();
+      try {
+        coroutine.cancel();
+      } catch (error) {
+        if (!failed) {
+          failed = true;
+          failure = error;
+        }
+      }
     }
 
     this._coroutines.clear();
+
+    if (failed) {
+      throw failure;
+    }
   }
 
   private _track(coroutine: Coroutine<unknown, unknown>, options: SceneCoroutineOptions): void {
     const when = options.when ?? SceneAvailability.Always;
 
-    this._coroutines.set(coroutine, when);
-
     if (!coroutine.settled) {
+      this._coroutines.set(coroutine, when);
+      observeCoroutineSettlement(coroutine, this._releaseCoroutine);
       coroutine._suspended = !sceneAvailabilityAllows(when, this._getState(), this._getPaused());
     }
   }

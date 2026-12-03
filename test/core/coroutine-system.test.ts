@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type Coroutine, CoroutineSystem } from '#core/CoroutineSystem';
 import { DestroyScope } from '#core/DestroyScope';
 import type { FrameBudget } from '#core/FrameBudget';
+import type { Destroyable } from '#core/types';
 import { type Seconds, seconds } from '#core/units';
 
 /**
@@ -40,6 +41,46 @@ const countTo = function* (limit: number, log?: number[]): Generator<void, numbe
 };
 
 describe('Coroutine clear snapshots', () => {
+  test.each(['clear', 'destroy'] as const)('%s cancels later work after a caller scope fails to release', action => {
+    const system = new CoroutineSystem({ budget: seconds(1) });
+    const failure = new Error('scope release failed');
+    const closed: number[] = [];
+
+    class FailingScope extends DestroyScope {
+      public override untrack(item: Destroyable): boolean {
+        super.untrack(item);
+
+        throw failure;
+      }
+    }
+
+    const first = system.queue(
+      function* () {
+        try {
+          yield;
+        } finally {
+          closed.push(1);
+        }
+      },
+      { scope: new FailingScope() },
+    );
+    const second = system.queue(function* () {
+      try {
+        yield;
+      } finally {
+        closed.push(2);
+      }
+    });
+
+    frame(system);
+    expect(() => system[action]()).toThrow(failure);
+    expect(closed).toEqual([1, 2]);
+    expect(first.status).toBe('cancelled');
+    expect(second.status).toBe('cancelled');
+    expect(system.pending).toBe(0);
+    system.destroy();
+  });
+
   test('throwing after self-cancellation preserves the cancellation error and closes once', () => {
     const system = new CoroutineSystem({ budget: seconds(1) });
     const cleanup = vi.fn(() => ({ done: true as const, value: undefined }));
