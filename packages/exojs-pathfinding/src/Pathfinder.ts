@@ -47,6 +47,7 @@ export class Pathfinder {
 
     let expansion = options.pruning === false || space.pruning === undefined ? null : space.pruning(agentSize);
     let outcome = runSearch(this.state, space, start, goal, agentSize, budget, expansion);
+    let expandedNodes = outcome.expandedNodes;
 
     // A pruned expansion only ever settles jump points, so the closest node it
     // can name is a jump point and not the nearest reachable one. Re-running
@@ -55,6 +56,7 @@ export class Pathfinder {
     if (outcome.status === 'unreachable' && snapToNearest && expansion !== null) {
       expansion = null;
       outcome = runSearch(this.state, space, start, goal, agentSize, budget, null);
+      expandedNodes += outcome.expandedNodes;
     }
 
     const snapped = outcome.status === 'unreachable' && snapToNearest;
@@ -67,7 +69,7 @@ export class Pathfinder {
         edges: EMPTY_EDGES,
         cost: 0,
         revision: space.revision,
-        expandedNodes: outcome.expandedNodes,
+        expandedNodes,
       };
     }
 
@@ -92,7 +94,7 @@ export class Pathfinder {
       edges: smoothed ? EMPTY_EDGES : this.toEdges(space, path),
       cost: outcome.cost,
       revision: space.revision,
-      expandedNodes: outcome.expandedNodes,
+      expandedNodes,
     };
   }
 

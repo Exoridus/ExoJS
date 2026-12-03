@@ -484,7 +484,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "When true, all currently-playing instances of this sound are stopped before the new one starts (singleton-replace mode). Useful for non-overlapping playback such as UI confirmation chimes. Default: false (multi-instance / pooled mode)."
+          "description": "When true, all currently-playing instances of this sound are stopped before the new one starts (singleton-replace mode). Useful for non-overlapping playback such as UI confirmation chimes. If an end callback starts another voice of this sound, that later play supersedes this request, which returns an ended voice. Default: false (multi-instance / pooled mode)."
         },
         {
           "name": "rolloffFactor",
