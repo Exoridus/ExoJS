@@ -4,7 +4,9 @@ import { join } from 'node:path';
 
 import type { Browser, Page } from 'playwright';
 
-import { parseGalleryMediaManifest } from '../src/lib/gallery-media';
+import { type GalleryMedia, parseGalleryMediaManifest } from '../src/lib/gallery-media';
+import { type GalleryCaptureOptions, installGalleryMedia, prepareGalleryMovie, readGalleryCaptureIdentity } from './gallery-e2e-capture';
+import { selectGalleryMovie } from './gallery-e2e-media';
 
 export interface GalleryCheckReport {
   checks: string[];
@@ -13,10 +15,20 @@ export interface GalleryCheckReport {
   graphicsContexts: number;
   readyMs: number;
   motionSeconds: number;
+  motionCapture: {
+    origin: 'served-manifest' | 'isolated-current-capture';
+    capture: GalleryMedia;
+    evidenceDirectory?: string;
+  } | null;
 }
 
 /** Real browser checks; the caller owns the browser and the built-site server. */
-export const runGalleryChecks = async (browser: Browser, baseUrl: string, screenshotsDir?: string): Promise<GalleryCheckReport> => {
+export const runGalleryChecks = async (
+  browser: Browser,
+  baseUrl: string,
+  screenshotsDir?: string,
+  captureOptions: GalleryCaptureOptions = {},
+): Promise<GalleryCheckReport> => {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 1000 },
     colorScheme: 'dark',
@@ -38,10 +50,15 @@ export const runGalleryChecks = async (browser: Browser, baseUrl: string, screen
   const page = await context.newPage();
   page.setDefaultTimeout(20_000);
   const errors: string[] = [];
+  const mediaRequests: string[] = [];
   const movieRequests: string[] = [];
   const monacoRequests: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => {
+    if (new URL(request.url()).pathname.includes('/playground-media/')) {
+      mediaRequests.push(request.url());
+    }
+
     if (/\/playground-media\/.+\.(?:webm|mp4)(?:[?#]|$)/.test(request.url())) {
       movieRequests.push(request.url());
     }
@@ -55,7 +72,15 @@ export const runGalleryChecks = async (browser: Browser, baseUrl: string, screen
     await mkdir(screenshotsDir, { recursive: true });
   }
 
-  const report: GalleryCheckReport = { checks: [], initialCards: 0, expandedCards: 0, graphicsContexts: 0, readyMs: 0, motionSeconds: 0 };
+  const report: GalleryCheckReport = {
+    checks: [],
+    initialCards: 0,
+    expandedCards: 0,
+    graphicsContexts: 0,
+    readyMs: 0,
+    motionSeconds: 0,
+    motionCapture: null,
+  };
   const graphicsCalls = (): Promise<number> =>
     page.evaluate(() => (window as Window & { __galleryGraphicsCalls?: number }).__galleryGraphicsCalls ?? 0);
 
@@ -158,13 +183,68 @@ export const runGalleryChecks = async (browser: Browser, baseUrl: string, screen
     const mediaResponse = await context.request.get(new URL('playground-media/manifest.json', baseUrl).toString());
     const manifest = parseGalleryMediaManifest(await mediaResponse.json());
     assert.ok(manifest, 'The served capture manifest must be valid.');
-    const movie = manifest.entries
-      .filter(entry => entry.version === 'current' && entry.video)
-      .sort((left, right) => Date.parse(right.capturedAt) - Date.parse(left.capturedAt))[0];
-    assert.ok(movie, 'Capture at least one real current motion preview before running gallery checks.');
     const catalogResponse = await context.request.get(new URL('examples/examples.json', baseUrl).toString());
     const catalog = (await catalogResponse.json()) as Record<string, Array<{ path: string; title: string }>>;
     const examples = Object.entries(catalog).flatMap(([section, entries]) => entries.map(entry => ({ ...entry, section })));
+    const paths = new Set(examples.map(example => example.path));
+    const identity = await readGalleryCaptureIdentity();
+    const fixture = await prepareGalleryMovie(baseUrl, manifest, identity, paths, captureOptions);
+    const movie = selectGalleryMovie(fixture.manifest, identity, paths);
+    assert.ok(movie?.video, 'Gallery playback requires actual footage matching this runtime, package and catalog.');
+    report.motionCapture = {
+      origin: fixture.evidenceDirectory ? 'isolated-current-capture' : 'served-manifest',
+      capture: movie,
+      ...(fixture.evidenceDirectory ? { evidenceDirectory: fixture.evidenceDirectory } : {}),
+    };
+
+    // Choose the negative oracle independently of the product's media selector.
+    const stale = manifest.entries.find(
+      entry =>
+        entry.version === 'current' &&
+        paths.has(entry.examplePath) &&
+        (entry.runtimeFingerprint !== identity.runtimeFingerprint || entry.packageVersion !== identity.packageVersion),
+    );
+    // Even an entirely fresh manifest must exercise rejection of incompatible package metadata.
+    const rejected = stale ?? { ...movie, packageVersion: identity.packageVersion === '0.0.0' ? '0.0.1' : '0.0.0' };
+    const beforeRejected = mediaRequests.length;
+    const restoreManifest = stale
+      ? undefined
+      : await installGalleryMedia(context, baseUrl, {
+          manifest: { schemaVersion: 1, entries: [rejected] },
+          files: new Map(),
+        });
+
+    if (restoreManifest) {
+      await page.mouse.move(0, 0);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await cards.first().waitFor();
+    }
+
+    const rejectedExample = examples.find(example => example.path === rejected.examplePath)!;
+    await revealExample(page, rejectedExample.section, rejectedExample.path);
+    const rejectedCard = gallery.locator(`[data-gallery-example="${rejected.examplePath}"]`);
+    await rejectedCard.getByText('Preview unavailable', { exact: true }).waitFor();
+    assert.equal(await rejectedCard.locator('img, video').count(), 0);
+    await rejectedCard.hover();
+    await page.waitForTimeout(400);
+    await page.keyboard.press('Tab');
+    await rejectedCard.focus();
+    await page.waitForTimeout(400);
+    assert.equal(await rejectedCard.locator('img, video').count(), 0, 'Pointer or keyboard intent must not revive stale media.');
+    const rejectedUrls = new Set([rejected.poster, rejected.video].filter(Boolean).map(path => new URL(path!, baseUrl).toString()));
+    assert.deepEqual(
+      mediaRequests.slice(beforeRejected).filter(url => rejectedUrls.has(url)),
+      [],
+    );
+    report.checks.push(
+      'Incompatible current capture remains unavailable without image, movie or media requests under pointer and keyboard intent',
+    );
+    await restoreManifest?.();
+    await installGalleryMedia(context, baseUrl, fixture);
+    await page.mouse.move(0, 0);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await cards.first().waitFor();
+
     const example = examples.find(entry => entry.path === movie.examplePath);
     assert.ok(example);
 
@@ -184,6 +264,10 @@ export const runGalleryChecks = async (browser: Browser, baseUrl: string, screen
     const movieCard = gallery.locator(`[data-gallery-example="${example.path}"]`);
     await movieCard.locator('img').waitFor();
     await movieCard.locator('img').evaluate(image => (image as HTMLImageElement).decode());
+    assert.equal(
+      await movieCard.locator('img').evaluate(image => (image as HTMLImageElement).currentSrc),
+      new URL(movie.poster, baseUrl).toString(),
+    );
     await movieCard.hover();
     await page.mouse.move(0, 0);
     await page.waitForTimeout(350);
@@ -196,6 +280,10 @@ export const runGalleryChecks = async (browser: Browser, baseUrl: string, screen
     });
     report.motionSeconds = await movieCard.locator('video').evaluate(video => (video as HTMLVideoElement).duration);
     assert.ok(report.motionSeconds > 0);
+    assert.equal(
+      await movieCard.locator('video').evaluate(video => (video as HTMLVideoElement).currentSrc),
+      new URL(movie.video, baseUrl).toString(),
+    );
     await page.mouse.move(0, 0);
     await page.waitForFunction(() => document.querySelectorAll('[data-gallery-example] video').length === 0);
     assert.equal(await movieCard.locator('img').count(), 1, 'Leaving a card must restore its poster.');
@@ -218,6 +306,7 @@ export const runGalleryChecks = async (browser: Browser, baseUrl: string, screen
     });
 
     try {
+      await installGalleryMedia(touchContext, baseUrl, fixture);
       const touchPage = await touchContext.newPage();
       touchPage.on('pageerror', error => errors.push(error.message));
       const touchMovies: string[] = [];
@@ -238,6 +327,8 @@ export const runGalleryChecks = async (browser: Browser, baseUrl: string, screen
       assert.ok(headerBox && headerBox.y + headerBox.height <= 0, 'The website header must scroll naturally on a phone.');
       await revealExample(touchPage, example.section, example.path);
       const touchCard = touchPage.locator(`[data-gallery-example="${example.path}"]`);
+      await touchCard.locator('img').waitFor();
+      await touchCard.locator('img').evaluate(image => (image as HTMLImageElement).decode());
       assert.equal(await touchPage.locator('[data-gallery-example] video').count(), 0);
       assert.deepEqual(touchMovies, [], 'Touch scrolling must not fetch preview movies.');
       await touchCard.tap();
