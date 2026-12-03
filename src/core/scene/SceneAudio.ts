@@ -251,6 +251,7 @@ class PendingVoice implements Voice {
   private _playbackRate: number | undefined;
   private _detune: number | undefined;
   private readonly _pendingEffects: AudioEffect[] = [];
+  private _effectsFlushed = false;
   private _effectView: readonly AudioEffect[] | null = null;
   private _effectsReady: Promise<void> | null = null;
   private _effectsSettled = false;
@@ -573,7 +574,7 @@ class PendingVoice implements Voice {
       return this;
     }
 
-    if (this._real && !this._flushing) {
+    if (this._real && this._effectsFlushed) {
       this._real.addEffect(effect);
     } else {
       AudioEffectChain.reserve(effect);
@@ -917,6 +918,9 @@ class PendingVoice implements Voice {
         AudioEffectChain.release(effect);
         real.addEffect(effect);
       }
+
+      // Later capability and send replay callbacks can add effects to the live chain.
+      this._effectsFlushed = true;
 
       if (!this.ended) {
         this._replaySpatial(real);

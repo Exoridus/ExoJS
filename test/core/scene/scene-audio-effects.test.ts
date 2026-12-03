@@ -201,6 +201,42 @@ describe('SceneAudio deferred effect surface', () => {
     }
   });
 
+  test('attaches effects added during deferred follow replay and releases them on stop', async () => {
+    const f = fixture();
+    const effect = new BiquadEffect();
+    const source: Playable = {
+      createVoice: (system, options) => {
+        const real = f.sound.createVoice(system, options);
+        const follow = real.follow.bind(real);
+
+        real.follow = target => {
+          voice.addEffect(effect);
+
+          return follow(target);
+        };
+
+        return real;
+      },
+    };
+    const voice = f.audio.play(source);
+    const bus = f.system.sound;
+
+    try {
+      voice.follow(null);
+      f.audio._flushPending();
+      await voice.effectsReady;
+      expect(voice.effects).toEqual([effect]);
+      expect(() => bus.addEffect(effect)).toThrow(/already attached/);
+
+      voice.stop();
+      expect(effect.destroyed).toBe(false);
+      expect(bus.addEffect(effect).effects).toEqual([effect]);
+    } finally {
+      f.dispose();
+      effect.destroy();
+    }
+  });
+
   test('does not report runtime readiness when only the definition has finished', async () => {
     const f = fixture();
     const gate = setupGate();
