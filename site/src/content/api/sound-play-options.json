@@ -6,11 +6,11 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 23,
+  "memberCount": 25,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 23,
+    "properties": 25,
     "events": 0
   },
   "sections": [
@@ -227,6 +227,39 @@
           "params": [],
           "returnType": null,
           "description": "Initial vertical velocity for Doppler. Default 0."
+        },
+        {
+          "name": "late",
+          "signature": "late?: \"skip\" | \"start-now\"",
+          "signatureTokens": [
+            {
+              "text": "late",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"skip\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"start-now\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Policy when SoundPlayOptions.startAt is already past when the voice is created. 'start-now' (default) starts at the requested source offset; 'skip' returns an ended voice without starting a source. Does nothing when startAt is omitted."
         },
         {
           "name": "loop",
@@ -583,6 +616,31 @@
           "params": [],
           "returnType": null,
           "description": "Parallel sends to open on the voice right after play - one per bus."
+        },
+        {
+          "name": "startAt",
+          "signature": "startAt?: number",
+          "signatureTokens": [
+            {
+              "text": "startAt",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Absolute AudioContext time (seconds) at which the decoded source starts. Must be finite and nonnegative. Omit for immediate playback. The source offset remains PlayOptions.time; waiting does not advance it. A created voice reserves a pool slot while waiting. Pausing or holding it before onset freezes the remaining delay; resuming shifts the deadline. Rate, detune and Doppler targets written while waiting begin smoothing in the render quantum containing onset; the latest target wins. Locked audio still skips the sound rather than queuing it for unlock."
         },
         {
           "name": "time",

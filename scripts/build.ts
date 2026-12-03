@@ -23,7 +23,7 @@ import { dirname, join, relative as relativePath, resolve as resolvePath } from 
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { codecovRollupPlugin } from '@codecov/rollup-plugin';
-import { createShaderPlugin, createWorkletPlugin } from '@codexo/exojs-build';
+import { createShaderPlugin, createWorkerPlugin, createWorkletPlugin } from '@codexo/exojs-build';
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { createRuntimeModuleBuildOptions, createShippedExternalsPlugin, type RuntimeModule } from '@codexo/exojs-config/rolldown';
 import { runTypeScriptCompiler } from '@codexo/exojs-config/typescript/compiler';
@@ -117,7 +117,11 @@ const codecovBundlePlugin = (bundleName: string): Plugin[] =>
 // minification never descends into a string literal - so the outputs that
 // minify get the comment-stripped variant and the readable ones keep the
 // source as authored.
-const shaderAndWorkletPlugins = (minify: boolean): Plugin[] => [createShaderPlugin({ minify }), createWorkletPlugin({ minify })];
+const shaderAndWorkletPlugins = (minify: boolean): Plugin[] => [
+  createShaderPlugin({ minify }),
+  createWorkletPlugin({ minify }),
+  createWorkerPlugin({ minify }),
+];
 
 // No `pure_funcs`-equivalent config needed here: once `__DEV__` is replaced by
 // `false`, Rolldown's own dead-code elimination already removes calls to the

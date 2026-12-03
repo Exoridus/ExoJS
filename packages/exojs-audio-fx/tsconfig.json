@@ -12,5 +12,5 @@
   // — so excluding them from `include` fully removes them from this program.
   // Leaving one in would let it compile against DOM globals it will not have
   // at runtime.
-  "exclude": ["dist", "node_modules", "src/worklets/*.worklet.ts"]
+  "exclude": ["dist", "node_modules", "src/worklets/*.worklet.ts", "src/workers/*.worker.ts"]
 }
