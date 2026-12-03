@@ -101,7 +101,7 @@ The scheduler is owned by the scene registry. Removing it, destroying it, or ret
 | Counter | Meaning |
 | --- | --- |
 | `queued` | Agents waiting for service. Results already computed but not yet consumed are excluded. |
-| `completed` | Cumulative queries that returned, including unreachable, partial and subsequently discarded results. |
+| `completed` | Cumulative scheduled attempts that returned, including superseded preparation, unreachable, partial and discarded results. |
 | `cancelled` | Cumulative queued requests removed before service. Coalescing a newer goal in the same slot does not increment it. |
 | `queriesThisStep` | Scheduled query attempts started in the most recent scheduler fixed phase, including attempts that throw. |
 | `expandedNodesThisStep` | Settled nodes from all search passes in queries that returned in that phase. |
