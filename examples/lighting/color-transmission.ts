@@ -107,6 +107,7 @@ class TransmissionScene extends Scene {
   }
 
   public override update(delta: Seconds): void {
+    this.app.rendering.view.setCenter(this.app.width / 2, this.app.height / 2);
     const viewport = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
     const scale = viewport.scale * Math.min(viewport.width / width, viewport.contentHeight / height);
     this.world
