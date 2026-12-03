@@ -313,14 +313,18 @@ describe('WebGpuMeshRenderer uniform packing parity', () => {
       {
         view: { getTransform: (): Matrix => projection },
         renderGroupTransform: null,
+        _snapViewport: { x: 13, y: 7, width: 513, height: 257 },
       },
     );
 
     expect(capture.writes).toHaveLength(1);
 
     // MeshUniforms layout: mat3x3 projection (floats 0..11),
-    // mat3x3 translation (floats 12..23), vec4 tint.
+    // mat3x3 translation (floats 12..23), vec4 tint, optional vec4 viewport.
     const floats = capture.writes[0]!.floats;
+
+    expect(Array.from(floats.slice(24, 28))).toEqual([1, 1, 1, 1]);
+    expect(Array.from(floats.slice(28, 32))).toEqual([13, 7, 513, 257]);
 
     for (const [x, y] of samplePoints) {
       expectPointsClose(applyMat3Std140(floats, 0, x, y), applyMatrix(projection, x, y));
