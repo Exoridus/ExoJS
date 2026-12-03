@@ -1,4 +1,4 @@
-import { AnimationClip, BlendModes, type Rectangle, Texture } from '@codexo/exojs';
+import { AnimationClip, type AnimationEvent, BlendModes, type Rectangle, Texture } from '@codexo/exojs';
 
 import {
   type Attachment,
@@ -242,14 +242,15 @@ const resolveRegion = (regions: SkeletonRegions | undefined, name: string, path:
  *   duplicate names, invalid numbers, malformed meshes and animation tracks
  *   that address channels the rig does not have.
  */
-export class SkeletonData {
+export class SkeletonData<const E extends AnimationEvent = AnimationEvent> {
   public readonly name: string;
   public readonly bones: readonly BoneData[];
   public readonly slots: readonly SlotData[];
   public readonly constraints: readonly ConstraintData[];
   /** Attachments by skin name, then slot index, then attachment name. */
   public readonly skins: ReadonlyMap<string, ReadonlyMap<number, ReadonlyMap<string, Attachment>>>;
-  public readonly animations: ReadonlyMap<string, AnimationClip>;
+  /** Compiled clips retain the definition's authored event union; format validation does not validate game-specific payloads. */
+  public readonly animations: ReadonlyMap<string, AnimationClip<E>>;
   /** Skeleton-space setup transforms, six numbers per bone. */
   public readonly setupWorld: Float64Array;
 
@@ -257,7 +258,12 @@ export class SkeletonData {
   private readonly _slotIndex = new Map<string, number>();
   private readonly _constraintIndex = new Map<string, number>();
 
-  public constructor(definition: SkeletonDefinition, options: SkeletonDataOptions = {}) {
+  public constructor(definition: SkeletonDefinition<E>, options?: SkeletonDataOptions);
+  /** Heterogeneous definitions without a shared event schema keep the untyped event contract. */
+  /* eslint-disable @typescript-eslint/unified-signatures -- A union signature infers E before falling back and rejects heterogeneous definitions. */
+  public constructor(definition: SkeletonDefinition & (AnimationEvent extends NoInfer<E> ? unknown : never), options?: SkeletonDataOptions);
+  /* eslint-enable @typescript-eslint/unified-signatures */
+  public constructor(definition: SkeletonDefinition<E>, options: SkeletonDataOptions = {}) {
     if (!isRecord(definition)) {
       throw new SkeletonFormatError('$', 'a skeleton definition must be an object');
     }
@@ -348,7 +354,7 @@ export class SkeletonData {
   }
 
   /** @throws When the rig has no such animation. */
-  public animation(name: string): AnimationClip {
+  public animation(name: string): AnimationClip<E> {
     const clip = this.animations.get(name);
 
     if (clip === undefined) {
@@ -786,14 +792,14 @@ export class SkeletonData {
     } satisfies ConstraintData);
   }
 
-  private _compileAnimations(definitions: NonNullable<SkeletonDefinition['animations']>): Map<string, AnimationClip> {
-    const animations = new Map<string, AnimationClip>();
+  private _compileAnimations(definitions: NonNullable<SkeletonDefinition<E>['animations']>): Map<string, AnimationClip<E>> {
+    const animations = new Map<string, AnimationClip<E>>();
 
     for (const [name, definition] of Object.entries(definitions)) {
-      let clip: AnimationClip;
+      let clip: AnimationClip<E>;
 
       try {
-        clip = new AnimationClip({ ...definition, name });
+        clip = new AnimationClip<E>({ ...definition, name });
       } catch (error) {
         throw new SkeletonFormatError(`animations.${name}`, error instanceof Error ? error.message : String(error));
       }

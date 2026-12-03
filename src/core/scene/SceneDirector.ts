@@ -228,6 +228,18 @@ export class SceneDirector<Registry extends SceneRegistryShape<Registry> = {}> {
     return (this._activeScope?.scene as Scene | undefined) ?? null;
   }
 
+  /**
+   * Return the current scene when it is an instance of `constructor`, otherwise
+   * `null`. Subclasses match through `instanceof`; preloaded and retained scenes
+   * are not searched. The returned instance is borrowed, with the same lifetime
+   * and availability as {@link currentScene}.
+   */
+  public current<C extends AnySceneConstructor & NavigableSceneConstructor<Registry>>(constructor: C): InstanceType<C> | null {
+    const scene = this.currentScene;
+
+    return scene instanceof constructor ? (scene as InstanceType<C>) : null;
+  }
+
   /** The active scene's current {@link SceneState}, or `null` when no scene is active. */
   public get state(): SceneState | null {
     return this._activeScope?.state ?? null;

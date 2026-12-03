@@ -2,6 +2,7 @@ import type { CandidatePair } from '../broadphase/BroadPhase';
 import type { Collider } from '../Collider';
 import type { ContactGraph } from '../ContactGraph';
 import type { ContactModifier } from '../ContactModifier';
+import type { ContactSolvedEvent } from '../ContactSolvedEvent';
 import type { SpatialIndex } from '../query/SpatialIndex';
 
 /**
@@ -25,14 +26,17 @@ export interface PhysicsBackend {
   applyContactModifier(modifier: ContactModifier): void;
   /** Build the per-frame contact constraints from the solid contacts. `h` is the sub-step duration; the soft factors derive from it plus `contactHertz`/`dampingRatio`. Call once per frame after {@link detect}. */
   prepareSolve(h: number, contactHertz: number, dampingRatio: number): void;
-  /** Re-apply the cached warm-start impulses to the contacting bodies (first sub-step only). */
+  /** Re-apply the cached warm-start impulses to the contacting bodies each sub-step. */
   warmStart(): void;
   /** One velocity pass over the solid contacts. `useBias` selects the main soft-bias pass; `false` is the relax pass. */
   solveVelocities(useBias: boolean): void;
   /** Restitution pass, run once per frame after the sub-step loop. */
   applyRestitution(): void;
+  /** Append owned solved snapshots after restitution and before transform finalization. Opt-in observation only. */
+  captureSolvedContacts(step: Seconds, output: ContactSolvedEvent[]): void;
   /** Forget any state referencing `collider` (called on destruction). */
   removeCollider(collider: Collider): void;
   /** Release all backend state. */
   destroy(): void;
 }
+import type { Seconds } from '@codexo/exojs';

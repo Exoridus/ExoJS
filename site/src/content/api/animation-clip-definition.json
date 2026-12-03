@@ -1,6 +1,6 @@
 {
   "title": "AnimationClipDefinition",
-  "description": "Plain, JSON-compatible description of an AnimationClip. Each entry of `tracks` maps a channel path to its keys. What a path means is decided by the target the clip is bound to: a property path such as `'x'`, `'scale.y'` or `'tint.a'` on an ordinary object or scene node, `'frame'` for a sprite's texture frame, or the target's own channel names (a skeleton's `'bone/rotation'`). A track whose values are all numbers interpolates; any other value type (strings, rectangles, booleans) makes it a discrete track that holds each value until the next key.",
+  "description": "Plain, JSON-compatible description of an AnimationClip. Each entry of `tracks` maps a channel path to its keys. What a path means is decided by the target the clip is bound to: a property path such as `'x'`, `'scale.y'` or `'tint.a'` on an ordinary object or scene node, `'frame'` for a sprite's texture frame, or the target's own channel names (a skeleton's `'bone/rotation'`). A track whose values are all numbers interpolates; any other value type (strings, rectangles, booleans) makes it a discrete track that holds each value until the next key. `E` describes an authored or independently validated event union. It does not validate payloads loaded from JSON.",
   "symbol": "AnimationClipDefinition",
   "kind": "interface",
   "subsystem": "animation",
@@ -20,7 +20,8 @@
       "members": [],
       "paragraphs": [
         "Plain, JSON-compatible description of an AnimationClip.",
-        "Each entry of `tracks` maps a channel path to its keys. What a path means is decided by the target the clip is bound to: a property path such as `'x'`, `'scale.y'` or `'tint.a'` on an ordinary object or scene node, `'frame'` for a sprite's texture frame, or the target's own channel names (a skeleton's `'bone/rotation'`). A track whose values are all numbers interpolates; any other value type (strings, rectangles, booleans) makes it a discrete track that holds each value until the next key."
+        "Each entry of `tracks` maps a channel path to its keys. What a path means is decided by the target the clip is bound to: a property path such as `'x'`, `'scale.y'` or `'tint.a'` on an ordinary object or scene node, `'frame'` for a sprite's texture frame, or the target's own channel names (a skeleton's `'bone/rotation'`). A track whose values are all numbers interpolates; any other value type (strings, rectangles, booleans) makes it a discrete track that holds each value until the next key.",
+        "`E` describes an authored or independently validated event union. It does not validate payloads loaded from JSON."
       ],
       "importLine": "import { AnimationClipDefinition } from '@codexo/exojs'",
       "sourceLink": null
@@ -56,7 +57,7 @@
         },
         {
           "name": "events",
-          "signature": "events?: readonly AnimationEvent[]",
+          "signature": "events?: readonly E[]",
           "signatureTokens": [
             {
               "text": "events",
@@ -79,7 +80,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "AnimationEvent",
+              "text": "E",
               "kind": "type"
             },
             {

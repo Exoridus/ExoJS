@@ -1,5 +1,6 @@
 import { Clock } from '#core/Clock';
 import { FixedTimestep } from '#core/FixedTimestep';
+import type { FrameTime } from '#core/FrameTime';
 import { type Seconds, seconds } from '#core/units';
 import type { PlatformAdapter } from '#platform/PlatformAdapter';
 
@@ -21,6 +22,8 @@ const defaultDisplayFrameSeconds = 1 / 60;
 
 /** What one frame is given to work with, derived once at the top of the frame. */
 export interface FrameTiming {
+  /** Identity of this begun frame, used to attribute completed work across nested updates. */
+  readonly frameIndex: number;
   /** Unclamped host time since the previous frame began. */
   readonly rawDeltaMs: number;
   /** `rawDeltaMs` capped at {@link maxDeltaMs} - the delta the simulation actually advances by. */
@@ -50,6 +53,7 @@ export class FrameLoop {
   private readonly _fixed: FixedTimestep;
   private readonly _fixedSeconds: Seconds;
   private readonly _handler: (timestamp: number) => void;
+  private readonly _frameTime = { frameIndex: 0, rawDelta: seconds(0), delta: seconds(0), fixedDelta: seconds(0), fixedSteps: 0 };
 
   private _active = false;
   private _request = 0;
@@ -89,6 +93,7 @@ export class FrameLoop {
     this._frameClock = new Clock(false, _platform);
     this._fixed = new FixedTimestep(fixedStepMs, FixedTimestep.deriveMaxSteps(maxDeltaMs, fixedStepMs));
     this._fixedSeconds = seconds(fixedStepMs / 1000);
+    this._frameTime.fixedDelta = this._fixedSeconds;
 
     this._handler = (timestamp: number): void => {
       tick(timestamp);
@@ -111,6 +116,11 @@ export class FrameLoop {
   /** Frames completed since construction, counted only while the loop is live. */
   public get frameCount(): number {
     return this._frameCount;
+  }
+
+  /** Stable timing view of the latest begun frame, forwarded by Application. */
+  public get frameTime(): FrameTime {
+    return this._frameTime;
   }
 
   /** Interpolation factor `[0, 1)` as of the last frame that reached its fixed steps. */
@@ -218,13 +228,29 @@ export class FrameLoop {
     this._recordRawDelta(rawDeltaMs);
 
     const clampedDeltaMs = Math.min(rawDeltaMs, maxDeltaMs);
+    const frameDelta = seconds(clampedDeltaMs / 1000);
+
+    this._frameTime.frameIndex++;
+    this._frameTime.rawDelta = seconds(rawDeltaMs / 1000);
+    this._frameTime.delta = frameDelta;
+    this._frameTime.fixedSteps = 0;
 
     return {
+      frameIndex: this._frameTime.frameIndex,
       rawDeltaMs,
       clampedDeltaMs,
-      frameDelta: seconds(clampedDeltaMs / 1000),
+      frameDelta,
       fixedSteps: this._fixed.advance(clampedDeltaMs),
     };
+  }
+
+  /** Record a fixed dispatch only after every recipient returned successfully. */
+  public completeFixedStep(frameIndex: number): void {
+    // A recipient can synchronously call Application.update(). The live view
+    // then belongs to that newer frame, not to the older caller unwinding.
+    if (this._frameTime.frameIndex === frameIndex) {
+      this._frameTime.fixedSteps++;
+    }
   }
 
   /**

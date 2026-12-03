@@ -104,6 +104,38 @@ Use sensors for regions that report overlap without physical response. Use colli
 
 A contact modifier changes contact policy, not the existence of the entire gameplay event system. For one-way platforms or conditional material behavior, see [Joints and contact behavior](/ExoJS/en/guide/physics/joints-and-dynamics/).
 
+### Sensors that follow animated segments
+
+`KinematicSensorBinding` places an existing sensor body at the midpoint and orientation of two world-space endpoints. Its source overwrites two borrowed `Vector` outputs synchronously; ordinary nodes, procedural geometry and skeletal sockets can all provide those points. Physics has no skeleton dependency. For a single simple attachment, sampling the points yourself and calling `body.setTransform` remains useful; the optional binding adds validated sampling and reusable previous/current endpoint history.
+
+The complete program below uses a fixed-clock rig on a moving kinematic actor. The scene owns the world, the world owns the bodies, and the scene graph owns the drawings. A separate sensor node receives its pose through the ordinary body-to-node binding. Mirroring the rig therefore changes the sampled endpoints without giving the skeleton and physics competing control over one node.
+
+<SourceSnippet source="examples/guides/physics-basics/kinematic-sensor-pose.ts" region="kinematic-sensor-pose" language="ts" title="A fixed-clock arm, an independent sensor, and explicit pre/post-physics sampling" />
+
+Click the canvas and use M to mirror, T to teleport, and P to pause. The amber outline is the authored sensor box; the blue circle is the target. Red fill reports a physics overlap, while the grey dot shows the retained previous tip. These are diagnostic drawings, and the overlap is sampled at fixed steps.
+
+**Choose the history boundary explicitly.** The binding does not register a system or evaluate animation. Core's fixed animation pass finishes the skeleton and sockets before the scene's fixed phases. The preparation system runs before the scene's `PhysicsWorld`; the refresh system runs after it:
+
+| Call | Meaning |
+| --- | --- |
+| `sync({ advanceHistory: true })` before physics | Copy the last current endpoints to previous, then sample the new current pose. Call once for each intended history advance. |
+| `sync({ advanceHistory: false })` after physics | Refresh the current pose after the actor moved, keeping the same previous endpoints. |
+| `sync({ advanceHistory: false })`, then `resetHistory()` | Collapse history after a teleport, mirror change or other discontinuity. The game still decides when a sweep becomes valid. |
+
+The first successful sample initializes previous and current equally. A zero-length segment keeps the body's angle while still moving its center. `previousStart`, `previousEnd`, `currentStart` and `currentEnd` are reused readonly views; copy their coordinates when retaining snapshots beyond the next call. Before the first success they read `(0, 0)`.
+
+**Sample simulation coordinates.** With interpolation enabled, an actor's visible node can still hold the preceding frame's interpolated transform when the next fixed step begins. The example retains the existing `PhysicsBinding` returned by `world.bind` and calls its `sync()` before reading sockets, both before and after physics. A source can instead calculate its world points directly from simulation data. Do not derive physics velocity from the rendered node. The world's `update` phase resumes interpolated presentation after the fixed work.
+
+The sensor body must be kinematic, have at least one collider and contain only sensor colliders. Keep its linear and angular velocity zero and give it one pose writer. The binding uses `setTransform`, which teleports without clearing velocity: leaving another velocity driver active would move the sensor again during physics. An active `KinematicMovementComponent` or nonzero velocity is rejected, without changing that velocity. Use the body's native velocity or movement APIs for continuously integrated kinematic motion instead. Pose placement also collapses the sensor body's presentation interpolation pair; the endpoint history is separate from that display history.
+
+The binding keeps collider shape, dimensions, offsets and filtering unchanged. It aligns the body's positive X axis with the segment in physics radians. Sampling a mirrored or scaled source does not resize the authored collider and does not relax the existing transform restrictions on a body-bound node. Keep the sensor's presentation node under a supported rigid parent.
+
+**Keep the owner explicit.** `scene.track` ends the binding with the scene. Its body and source are borrowed: destroying the binding releases them but does not remove or destroy the body, colliders, nodes or skeleton. Construction accepts a live body before activation. A body that is detached, including a disabled `PhysicsBodyComponent` or a retained scene's component, makes `sync` return `false` without sampling or advancing history. A destroyed body or binding also returns `false`. Scene-owned systems stop during pause; a manual caller owns its own availability checks. On reactivation, explicitly refresh and reset history when the gap should not count as motion. End the binding, or stop calling it, when its source is no longer available.
+
+Both endpoints must be fully written and finite. Source exceptions, incomplete samples, asynchronous sources and recursive calls throw before the binding publishes a new pose or history. A source remains responsible for any side effects it performs itself and must not retain its output vectors. The helper cannot detect arbitrary external transform writers.
+
+Endpoint history does not provide rotational continuous collision detection. Fast rotating sensors still need game-owned sweep/overlap checks with an explicitly chosen geometry and timing. Contact masks, hit windows, deduplication and damage rules remain with the game; `shapeCast` sweeps a translation, not a rotation.
+
 ### Collision filters
 
 | Field | Default | Rule |

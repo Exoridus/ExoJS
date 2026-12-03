@@ -1,4 +1,7 @@
+import type { Seconds } from '@codexo/exojs';
+
 import type { ContactRecord } from '../ContactGraph';
+import type { ContactSolvedEvent, SolvedContactPoint } from '../ContactSolvedEvent';
 import type { PhysicsBody } from '../PhysicsBody';
 import { contactSlop } from './tolerances';
 
@@ -339,6 +342,62 @@ export class ContactSolver {
         constraint.record.normalImpulse[i] = newNormal;
         applyImpulse(bodyA, bodyB, rAx, rAy, rBx, rBy, deltaNormal * nx, deltaNormal * ny);
       }
+    }
+  }
+
+  /**
+   * Capture only prepared constraints, after restitution and before body delta
+   * transforms are finalized. Called only when the world has solved observers.
+   * In particular, do not rebuild incoming speed from the now-solved bodies.
+   */
+  public captureSolvedContacts(step: Seconds, output: ContactSolvedEvent[]): void {
+    for (let ci = 0; ci < this._count; ci++) {
+      const constraint = this._at(ci);
+      const record = constraint.record;
+      const points: SolvedContactPoint[] = [];
+
+      this._updateArms(constraint);
+
+      for (let i = 0; i < constraint.pointCount; i++) {
+        const point = i === 0 ? record.manifold.points[0] : record.manifold.points[1];
+
+        points.push(
+          Object.freeze({
+            x: point.x,
+            y: point.y,
+            penetration: point.penetration,
+            featureId: point.id,
+            incomingNormalVelocity: n(constraint.relativeVelocity, i),
+            outgoingNormalVelocity: normalVelocity(
+              constraint.bodyA,
+              constraint.bodyB,
+              n(constraint.rotAx, i),
+              n(constraint.rotAy, i),
+              n(constraint.rotBx, i),
+              n(constraint.rotBy, i),
+              constraint.nx,
+              constraint.ny,
+            ),
+            accumulatedNormalImpulse: n(record.normalImpulse, i),
+            accumulatedTangentImpulse: n(record.tangentImpulse, i),
+          }),
+        );
+      }
+
+      output.push(
+        Object.freeze({
+          bodyA: constraint.bodyA,
+          bodyB: constraint.bodyB,
+          colliderA: record.ownerA,
+          colliderB: record.ownerB,
+          partA: record.ownerA.chainEdges?.indexOf(record.a) ?? null,
+          partB: record.ownerB.chainEdges?.indexOf(record.b) ?? null,
+          normal: Object.freeze({ x: constraint.nx, y: constraint.ny }),
+          points: Object.freeze(points),
+          began: record.began,
+          step,
+        }),
+      );
     }
   }
 

@@ -137,6 +137,7 @@ export type { MeshIndexArray, MeshIndexFormat } from '#rendering/mesh/indices';
 export { maxUint16VertexCount, meshIndexBytes, meshIndexFormatFor } from '#rendering/mesh/indices';
 export type { MeshOptions } from '#rendering/mesh/Mesh';
 export { Mesh } from '#rendering/mesh/Mesh';
+export { CompiledGraphics } from '#rendering/primitives/CompiledGraphics';
 export { Graphics } from '#rendering/primitives/Graphics';
 export { GraphicsPath, type PathContour } from '#rendering/primitives/GraphicsPath';
 export { type GraphicsAppearancePatch, GraphicsShape, type GraphicsShapeSource } from '#rendering/primitives/GraphicsShape';

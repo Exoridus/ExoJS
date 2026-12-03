@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 import { GATE_GROUPS, orderGates } from './gate-groups.ts';
 import { isRelatedEligible } from './related-tests.ts';
-import { CHECKED_README_PATHS } from './select-lanes.ts';
+import { CHECKED_README_PATHS, selectAreas } from './select-lanes.ts';
 
 const ALL_GATES = orderGates(Object.values(GATE_GROUPS).flat());
 const ALL_BROWSER = ['webgl', 'webgpu', 'audio', 'tilemap'] as const;
@@ -389,10 +389,6 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
         policy.bench = true;
       }
 
-      if (packageDirectory === 'exojs-audio-fx') {
-        browsers.add('audio');
-      }
-
       if (packageDirectory === 'exojs-tilemap') {
         browsers.add('tilemap');
       }
@@ -453,6 +449,12 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
       nodeTests: true,
       relatedTests: false,
     };
+  }
+
+  // Native audio covers core voices as well as worklets. Reuse the hosted
+  // classifier so local filtering cannot discard one of its audio inputs.
+  if (selectAreas(files).audioFx) {
+    browsers.add('audio');
   }
 
   policy.gates = orderGates([

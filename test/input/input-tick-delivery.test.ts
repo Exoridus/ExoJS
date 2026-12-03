@@ -20,6 +20,7 @@ import { ChordAction } from '#input/actions/ChordAction';
 import { InputScope } from '#input/actions/InputScope';
 import { SequenceAction } from '#input/actions/SequenceAction';
 import { GamepadButton } from '#input/GamepadButton';
+import type { InputCapture } from '#input/InputCapture';
 import { Keyboard } from '#input/types';
 import { Container } from '#rendering/Container';
 
@@ -230,6 +231,32 @@ const nativePad = (south: number): Gamepad =>
   }) as unknown as Gamepad;
 
 describe('assignment to fixed steps', () => {
+  test('capture observations remain stable through zero-step and multi-step frames without consuming occurrences', async () => {
+    const { app, scene, frame } = await setup();
+    const captures: InputCapture[] = [];
+    const delivery: number[] = [];
+    const receipt = vi.spyOn(app.platform, 'now').mockReturnValue(200);
+
+    app.input.onCapture.add(capture => captures.push(capture));
+    app.input.onKeyDown.add(() => delivery.push(app.platform.now()));
+    const event = new KeyboardEvent('keydown', { code: 'Space' });
+    Object.defineProperty(event, 'timeStamp', { value: 20 });
+    window.dispatchEvent(event);
+
+    expect(captures[0]).toMatchObject({ capturedAt: 20, receivedAt: 200, timestampSource: 'platform', sequence: 1 });
+    expect(delivery).toEqual([]);
+    expect(scene.controls.jump.tick.pressCount).toBe(0);
+    receipt.mockReturnValue(350);
+    frame(5);
+    expect(delivery).toEqual([350]);
+    expect(scene.steps).toHaveLength(0);
+    frame(STEP_MS * 3);
+
+    expect(presses(scene)).toEqual([1, 0, 0]);
+    expect(captures).toHaveLength(1);
+    expect(captures[0]).toMatchObject({ capturedAt: 20, receivedAt: 200, sequence: 1 });
+  });
+
   test('a press in a frame without a fixed step reaches the next fixed step, once', async () => {
     const { scene, frame } = await setup();
 
@@ -674,6 +701,25 @@ describe('ownership', () => {
     frame(STEP_MS);
 
     expect(presses(retained)).toEqual([0]);
+  });
+
+  test('global capture observes suspended-scene input without making its action ticks available', async () => {
+    const { app, frame } = await setup();
+    const retained = app.scenes.currentScene as PlayScene;
+    const captures: InputCapture[] = [];
+
+    app.input.onCapture.add(capture => captures.push(capture));
+    await app.scenes.change(OtherScene, { suspendCurrent: true });
+    tapKey('Space');
+
+    expect(captures).toHaveLength(2);
+    frame(STEP_MS);
+    expect(retained.steps).toHaveLength(0);
+    await app.scenes.restore(PlayScene, { suspendCurrent: true });
+    frame(STEP_MS);
+
+    expect(presses(retained)).toEqual([0]);
+    expect(captures.map(capture => capture.channels[0].value)).toEqual([1, 0]);
   });
 
   test('a detached map delivers nothing it captured before the detach', async () => {

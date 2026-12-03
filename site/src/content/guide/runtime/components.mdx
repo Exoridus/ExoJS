@@ -94,7 +94,7 @@ Acquire in `onEnable()` what you release in `onDisable()`. Components on a scene
 Pausing a scene stops behaviours from being called, nothing more. Components stay enabled, stay attached, and stay in query results; no `onDisable()` runs. Retaining a scene for later disables its components and restoring it enables them again — with their state intact.
 </Callout>
 
-`component.enabled = false` switches one component off without detaching it: an active component is disabled and a behaviour stops ticking, but it stays on its node and in queries. Changes made during a frame — a component attached, enabled, or a node added to the scene — take effect from the next frame; removing, disabling or destroying takes effect at once, so a component is never called again later in the same frame.
+`component.enabled = false` switches one component off without detaching it: an active component is disabled and a behaviour stops ticking, but it stays on its node and in queries. New query membership, activation hooks and behaviour dispatch caused by attaching or enabling during a frame take effect at the next frame boundary. The `enabled` flag itself changes immediately, so an `.enabled()` query can select an already published member in the current frame; the pooling recipe below uses this distinction. Removing, disabling or destroying takes effect at once, so a behaviour is never called again later in the same frame.
 
 ## Querying many nodes at once
 
@@ -145,6 +145,55 @@ Start the scene from the same module:
 <SourceSnippet source="examples/guides/components/components.ts" region="bootstrap" language="ts" title="Run the component example" />
 
 The white sprite spins inside a moving container; the yellow ring is a separate component-owned visual. Try `this.heroHealth.damage(80)` at the end of `init()`: the next update removes the ring while movement and spinning continue. Damage the remaining health to destroy the whole node and all its components. Keep shared asset textures owned by their asset scope; a component should only destroy resources it created or acquired for itself.
+
+## Pooling components already attached to a scene
+
+For repeated short-lived objects, reserve native nodes and components during scene setup, then reuse them by changing their state. Keep simulation in a cached native query. The pool below owns only availability and node lifetime; it is application code in the example, with projectile-specific reset fields and an explicit capacity.
+
+The complete recipe consists of `projectile-pool.ts` and `pooled-projectiles.ts`. Each listing links to its full source. Copy both files together and call `startPooledProjectileExample()` from your browser entry point to run the asset-free scene. Its capacity of 256 is an example workload choice; choose your own bound from the largest population and retained memory your game can afford.
+
+### Reserve before the frame boundary
+
+`reserve(count)` creates enough disabled, invisible Sprite/Projectile pairs to reach the requested total. Call it in `init()`, or during an explicitly quiescent interval before the next native frame. It never flushes component publication. `acquire(spawn)` takes only an already reserved slot; saturation returns `null` and increments `overflow`, without expanding the pool or evicting a live projectile.
+
+A component attached during a display frame joins queries at the next frame boundary. A reserved component whose membership was already published remains in the query index while disabled, so `.enabled()` can see it as soon as its `enabled` flag changes, including in each of several fixed steps in one display frame. Activation hooks, `.active()` and BehaviorComponent dispatch still follow their normal frame-boundary rules. This recipe uses a plain data component and a scene-owned system; it does not rely on `onEnable()` running before the current fixed step's query.
+
+<SourceSnippet source="examples/guides/components/pooled-projectiles.ts" region="projectile-scene" language="ts" title="Reserve during initialization and spawn before simulation" />
+
+The scene's fixed hook spawns before the motion system's pass. Query filters are evaluated as candidates are visited: releasing and reacquiring an already published component during a pass does not create a new structural join. A candidate whose turn is still ahead can be visited with its new state; a candidate already visited is not revisited. Spawn before the pass when every new checkout must receive exactly one complete simulation update.
+
+<SourceSnippet source="examples/guides/components/pooled-projectiles.ts" region="projectile-motion" language="ts" title="Simulate through the cached native enabled query" />
+
+### Reset and checkout ownership
+
+The projectile reset covers position and previous position, velocity, age, lifetime, hit identities, rotation, tint and scale. Add every game-specific field that belongs to one lifetime. Reset runs synchronously while the sprite is disabled and hidden; the pool enables and shows the item only after it succeeds. Reset must leave those lifecycle switches to the pool.
+
+<SourceSnippet source="examples/guides/components/projectile-pool.ts" region="pooled-projectile" language="ts" title="State and cleanup belonging to one projectile lifetime" />
+
+`pendingCleanup` is optional synchronous cleanup for work this checkout owns, such as cancelling its own pending callback. Release hides and disables first, invalidates `generation`, clears the cleanup reference, and then calls it. Do not cancel shared controller, audio or asset work through this hook. Cancellation code can also run while a node is being destroyed; do not read `item.node` after the component has detached.
+
+When asynchronous work cannot be cancelled, capture the numeric `generation` before starting it and compare it again before applying a result. Also check `destroyed`. Reusing the same component object does not make an old callback belong to its new lifetime. No lease object is allocated by acquire; asynchronous work created by game code has its own allocation and lifetime costs.
+
+<SourceSnippet source="examples/guides/components/projectile-pool.ts" region="pool-acquire-release" language="ts" title="Track actual checkouts independently of component.enabled" />
+
+The complete pool implementation also handles reservation and teardown. Its contracts are:
+
+| Operation or state | Behavior |
+|---|---|
+| `capacity` | Explicit positive safe-integer bound. |
+| `reserved` / `inUse` | Live owned slots / actual checkouts. Temporarily disabling a checkout does not return it to the pool. |
+| `created` / `overflow` | Cumulative constructed Sprite/Projectile pairs / rejected acquisitions. These are object and workload counters, not heap or GPU memory measurements. |
+| Duplicate / foreign release | Releasing an already returned owned item is harmless; releasing an item from another pool throws. |
+| Throwing reset or cleanup | The affected slot is destroyed and cannot reenter circulation. A later quiescent reserve can replace it. |
+| Reentrant hook calls | Reserve, acquire and release reject reentry. Destroy is allowed and cannot resurrect an item when the hook returns. |
+| External node destruction | The component's native destruction hook retires its slot and cancels checkout-owned work. |
+| Scene end | `scene.track(pool)` destroys every remaining owned node, including disabled checkouts; teardown attempts all slots even if one cleanup throws. |
+
+The parent and texture are borrowed. Destroying this pool leaves both alone; the example uses shared `Texture.white`. Keep loaded textures with their loader scope, and separately own any texture your game creates. Do not transfer a pooled component or its node to another owner while it belongs to this pool.
+
+Use `forEach()` to avoid a query row allocation for each projectile. Pooling keeps these Sprite/Projectile instances and their slots reusable; it does not make arbitrary resets, native query passes, scene activation, spawning data or rendering allocation-free. Measure the complete native fixed-step workload and retained resources for your game before claiming a frame-rate or memory improvement.
+
+<SourceSnippet source="examples/guides/components/pooled-projectiles.ts" region="projectile-bootstrap" language="ts" title="Run the pooled projectile scene at 120 fixed steps per second" />
 
 ## Saving scenes with components
 

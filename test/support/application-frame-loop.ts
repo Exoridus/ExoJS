@@ -60,6 +60,7 @@ export interface FrameLoopDouble {
   stepMs: number;
   displayFrameSeconds: Seconds;
   beginFrame: (timestamp: number) => FrameTiming;
+  completeFixedStep: (frameIndex: number) => void;
   captureAlpha: () => void;
   skipFrame: (timestamp: number) => void;
   endFrame: () => void;
@@ -84,7 +85,8 @@ export const createFrameLoopDouble = (overrides: Partial<FrameLoopDouble> = {}):
   stepSeconds: seconds(1 / 60),
   stepMs: 1000 / 60,
   displayFrameSeconds: seconds(1 / 60),
-  beginFrame: vi.fn((): FrameTiming => ({ rawDeltaMs: 16, clampedDeltaMs: 16, frameDelta: seconds(0.016), fixedSteps: 0 })),
+  beginFrame: vi.fn((): FrameTiming => ({ frameIndex: 1, rawDeltaMs: 16, clampedDeltaMs: 16, frameDelta: seconds(0.016), fixedSteps: 0 })),
+  completeFixedStep: vi.fn(),
   captureAlpha: vi.fn(),
   skipFrame: vi.fn(),
   endFrame: vi.fn(),

@@ -44,6 +44,58 @@ robot.attach('hand', new Container());
 anim.play('wave');
 ```
 
+## Typed timeline events
+
+Declare the rig's complete marker union on `SkeletonDefinition<Event>` or `SkeletonData<Event>`. The compiled `animations` map and `animation(name)` retain `AnimationClip<Event>`, and `skeleton.animate({ states })` infers the shared event type for `onEvent`. Narrow `event.name` before reading its payload. If one marker name has both payload-bearing and payload-free forms, check `event.data` in that branch as well.
+
+```ts
+import type { AnimationController, AnimationStateOptions, Scene } from '@codexo/exojs';
+import { Skeleton, SkeletonData, type SkeletonDefinition } from '@codexo/exojs/skeleton';
+
+type RigEvent =
+  | { name: 'hit-open'; time: number; data: { window: number; damageScale: number } }
+  | { name: 'recover'; time: number; data?: undefined };
+type Parameters = { speed: number };
+type Action = 'attack';
+declare const scene: Scene;
+
+const definition: SkeletonDefinition<RigEvent> = {
+  bones: [{ name: 'root' }],
+  animations: {
+    attack: {
+      duration: 0.5,
+      events: [
+        { name: 'hit-open', time: 0.1, data: { window: 0, damageScale: 1.5 } },
+        { name: 'recover', time: 0.4 },
+      ],
+    },
+  },
+};
+const data = new SkeletonData(definition);
+const skeleton = new Skeleton(data, { clock: 'fixed' });
+scene.root.addChild(skeleton);
+const states: Record<Action, AnimationStateOptions<Parameters, Action, RigEvent>> = {
+  attack: { clip: data.animation('attack'), speed: parameters => parameters.speed },
+};
+const animator: AnimationController<Parameters, Action, RigEvent> = skeleton.animate<Parameters, Action, RigEvent>({
+  clock: 'fixed',
+  parameters: { speed: 1 },
+  states,
+});
+
+animator.onEvent.add(event => {
+  if (event.name === 'hit-open') {
+    console.log(event.data.window, event.data.damageScale);
+  }
+});
+```
+
+`animate` attaches the controller as a component and inherits the skeleton's clock. An explicit clock must match it. Adding the skeleton to an active scene schedules the rig and its controller; constructing a controller with a target alone does not. Fixed-clock events arrive after the finalized pose and before scene fixed systems. Destroying the skeleton or its scene ends the attached controller.
+
+When supplying parameter and state type arguments, supply the third event argument too. When sources have different event schemas, declare their union explicitly on the controller or its options. Heterogeneous sources without a common declared schema remain compatible through the untyped `AnimationEvent` contract, whose `data` is `unknown`.
+
+The skeleton loader and Spine importer return that untyped contract. Skeleton format validation checks the rig and animation structure; it does not validate game-specific event payloads. Validate external markers with a schema or type guard before constructing typed definitions. A type argument or assertion does not perform that validation. The Animation guide includes a complete mounted fixed-clock scene and a checked external-data adapter.
+
 ## What it covers
 
 - **Rigs** (`SkeletonData`): validated, immutable bones, slots, skins,

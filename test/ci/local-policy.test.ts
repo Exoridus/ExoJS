@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { GATE_GROUPS, orderGates } from '../../scripts/ci/gate-groups.ts';
 import { LANES } from '../../scripts/ci/lanes.ts';
-import { needsDist, parseLocalLaneOptions, selectLocalLanes } from '../../scripts/ci/local-lanes.ts';
+import { needsDist, parseLocalLaneOptions, planLocalLanes, selectLocalLanes } from '../../scripts/ci/local-lanes.ts';
 import { CI_TOOLING_FILES, isCiTooling, selectLocalPolicy } from '../../scripts/ci/local-policy.ts';
 import { effectiveLanes, selectAreas } from '../../scripts/ci/select-lanes.ts';
 
@@ -205,6 +205,38 @@ describe('local validation policy', () => {
     expect(rendering.smoke).toBe(true);
     expect(selectLocalPolicy(['src/math/Matrix.ts']).browser).toEqual(['webgl', 'webgpu']);
   });
+
+  it.each(['src/audio/rampGain.ts', 'test/audio/browser/gain-hold.audio.test.ts'])(
+    'retains the native audio lane selected by CI for %s',
+    file => {
+      expect(effectiveLanes(selectAreas([file])).browserAudio).toBe(true);
+      expect(selectLocalPolicy([file]).browser).toContain('audio');
+      const audio = lanesFor(file).find(lane => lane.id === 'audio');
+
+      expect(audio).toBeDefined();
+      expect(audio!.run).toContain('--project="browser-audio-chromium"');
+    },
+  );
+
+  it.each(['src/audio/rampGain.ts', 'test/audio/browser/gain-hold.audio.test.ts'])(
+    'reports native audio as an explicit pre-push deferral for %s',
+    file => {
+      const options = parseLocalLaneOptions(['--pre-push', '--tests-only', '--base', 'HEAD']);
+      const plan = planLocalLanes(effectiveLanes(selectAreas([file])), options, [file]);
+
+      expect(plan.selected.map(lane => lane.id)).not.toContain('audio');
+      expect(plan.deferred.map(lane => lane.id)).toContain('audio');
+    },
+  );
+
+  it.each(['src/core/scene/SceneAudio.ts', 'test/core/scene/scene-audio.test.ts', 'src/rendering/Drawable.ts'])(
+    'preserves the existing CI native-audio boundary for %s',
+    file => {
+      expect(effectiveLanes(selectAreas([file])).browserAudio).toBe(false);
+      expect(selectLocalPolicy([file]).browser).not.toContain('audio');
+      expect(lanesFor(file).map(lane => lane.id)).not.toContain('audio');
+    },
+  );
 
   it('uses package dependencies and special browser contracts', () => {
     const pathfinding = selectLocalPolicy(['packages/exojs-pathfinding/src/Grid.ts']);
