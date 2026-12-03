@@ -109,10 +109,21 @@ export const createLocalCaptureFixture = (backend: RenderBackend, kind: CaptureC
 export const expectLocalCaptureFrame = (actual: Uint8Array | Uint8ClampedArray, expected: Uint8Array | Uint8ClampedArray): void => {
   expect(actual.length).toBe(expected.length);
   let largestError = 0;
+  let worstIndex = 0;
+  let differingChannels = 0;
   let coloured = 0;
 
   for (let index = 0; index < actual.length; index++) {
-    largestError = Math.max(largestError, Math.abs(actual[index]! - expected[index]!));
+    const error = Math.abs(actual[index]! - expected[index]!);
+
+    if (error > largestError) {
+      largestError = error;
+      worstIndex = index;
+    }
+
+    if (error > 2) {
+      differingChannels++;
+    }
 
     if (index % 4 !== 3 && expected[index]! > 10) {
       coloured++;
@@ -122,5 +133,17 @@ export const expectLocalCaptureFrame = (actual: Uint8Array | Uint8ClampedArray, 
   expect(coloured).toBeGreaterThan(1000);
   // At most two encoded byte values accommodate backend UNORM rounding;
   // every pixel, including both internal strip seams, participates.
+  const pixelStart = worstIndex - (worstIndex % 4);
+  const pixel = pixelStart / 4;
+
+  if (largestError > 2) {
+    console.info('Local capture pixel difference', {
+      differingChannels,
+      pixel: [pixel % localCaptureSize, Math.floor(pixel / localCaptureSize)],
+      actual: Array.from(actual.subarray(pixelStart, pixelStart + 4)),
+      expected: Array.from(expected.subarray(pixelStart, pixelStart + 4)),
+    });
+  }
+
   expect(largestError).toBeLessThanOrEqual(2);
 };
