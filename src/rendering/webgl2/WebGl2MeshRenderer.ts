@@ -633,10 +633,19 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
   }
 
   private _drawAutomaticBatch(start: number, end: number, backend: WebGl2Backend, connection: MeshRendererConnection): void {
+    const mesh = this._automaticBatches.get(this._pendingDraws, start, end, backend.stats.frame);
+
+    if (mesh === null) {
+      for (let index = start; index < end; index++) {
+        this._drawSingle(index, backend, connection);
+      }
+
+      return;
+    }
+
     const first = this._pendingDraws[start]!;
     const material = first.material === null ? null : analyticGraphicsBatchMaterial(first.material);
     const shader = material === null ? first.shader : this._getOrCreateCustomShader(material, connection.gl);
-    const mesh = this._automaticBatches.get(this._pendingDraws, start, end, backend.stats.frame);
     const entry = this._getOrCreateGeometryEntry(mesh._renderGeometry!, mesh, connection);
     const vao = this._getOrCreateStaticGeometryVao(entry, shader, connection.gl, connection.dynamicNodeIndexBuffer, null, null, 0);
 

@@ -17,14 +17,16 @@ interface Member {
 interface Entry {
   readonly members: Member[];
   readonly mesh: Mesh;
+  readonly vertexCount: number;
   readonly dispose: () => void;
   frame: number;
 }
 
-const maxEntries = 64;
+const maxEntries = 256;
 const maxIdleFrames = 120;
 /** Bound one upload and keep unchanged chunks reusable during edits or appends. @internal */
 export const automaticMeshBatchVertexLimit = 16384;
+const maxRetainedVertices = 64 * automaticMeshBatchVertexLimit;
 
 /**
  * Renderer-owned packs of consecutive immutable Graphics geometry. Mesh identities,
@@ -33,29 +35,46 @@ export const automaticMeshBatchVertexLimit = 16384;
  */
 export class AutomaticMeshBatchCache {
   private readonly _entries = new Map<Mesh, Entry>();
+  private _retainedVertices = 0;
+  private _frame = -1;
+  private _protectedEntries = 0;
+  private _protectedVertices = 0;
 
-  public get(sources: readonly BatchSource[], start: number, end: number, frame: number): Mesh {
+  public get(sources: readonly BatchSource[], start: number, end: number, frame: number): Mesh | null {
+    if (this._frame !== frame) {
+      this._frame = frame;
+      this._protectedEntries = 0;
+      this._protectedVertices = 0;
+    }
+
     const first = sources[start]!.mesh;
     let entry = this._entries.get(first);
 
     if (entry !== undefined && !this._matches(entry, sources, start, end)) {
+      // Another planned run or open pass may still reference this exact pack.
+      if (entry.frame === frame) {
+        return null;
+      }
+
       entry.dispose();
       entry = undefined;
     }
 
     if (entry !== undefined) {
-      entry.frame = frame;
+      if (entry.frame !== frame) {
+        entry.frame = frame;
+        this._protectedEntries++;
+        this._protectedVertices += entry.vertexCount;
+      }
 
       return entry.mesh;
     }
 
-    for (const candidate of this._entries.values()) {
-      if (frame - candidate.frame > maxIdleFrames || this._entries.size >= maxEntries) {
-        candidate.dispose();
-      }
+    // Reject a saturated working set before allocating or walking resident packs.
+    if (this._protectedEntries >= maxEntries) {
+      return null;
     }
 
-    const members: Member[] = [];
     let vertexCount = 0;
     let indexCount = 0;
 
@@ -67,11 +86,26 @@ export class AutomaticMeshBatchCache {
         throw new Error('Automatic mesh packing requires native immutable geometry.');
       }
 
-      members.push({ mesh, geometry, version: geometry.version });
       vertexCount += mesh._renderVertexCount;
       indexCount += mesh._renderIndexCount;
     }
 
+    if (this._protectedVertices + vertexCount > maxRetainedVertices) {
+      return null;
+    }
+
+    for (const candidate of this._entries.values()) {
+      if (
+        candidate.frame !== frame &&
+        (frame - candidate.frame > maxIdleFrames ||
+          this._entries.size >= maxEntries ||
+          this._retainedVertices + vertexCount > maxRetainedVertices)
+      ) {
+        candidate.dispose();
+      }
+    }
+
+    const members: Member[] = [];
     const buffer = new ArrayBuffer(vertexCount * 20);
     const floats = new Float32Array(buffer);
     const words = new Uint32Array(buffer);
@@ -80,7 +114,10 @@ export class AutomaticMeshBatchCache {
     let vertexOffset = 0;
     let indexOffset = 0;
 
-    for (const { mesh } of members) {
+    for (let sourceIndex = start; sourceIndex < end; sourceIndex++) {
+      const mesh = sources[sourceIndex]!.mesh;
+      const sourceGeometry = mesh._renderGeometry!;
+      members.push({ mesh, geometry: sourceGeometry, version: sourceGeometry.version });
       const vertices = mesh._renderVertices;
       const uvs = mesh._renderUvs;
       const colors = mesh._renderColors;
@@ -117,11 +154,19 @@ export class AutomaticMeshBatchCache {
     const packed = new Mesh({ geometry });
 
     const dispose = (): void => {
-      if (this._entries.get(first)?.mesh !== packed) {
+      const current = this._entries.get(first);
+
+      if (current?.mesh !== packed) {
         return;
       }
 
       this._entries.delete(first);
+      this._retainedVertices -= vertexCount;
+
+      if (current.frame === this._frame) {
+        this._protectedEntries--;
+        this._protectedVertices -= vertexCount;
+      }
 
       for (const member of members) {
         member.geometry._offDispose(dispose);
@@ -132,7 +177,10 @@ export class AutomaticMeshBatchCache {
       members.length = 0;
     };
 
-    this._entries.set(first, { members, mesh: packed, dispose, frame });
+    this._entries.set(first, { members, mesh: packed, vertexCount, dispose, frame });
+    this._retainedVertices += vertexCount;
+    this._protectedEntries++;
+    this._protectedVertices += vertexCount;
 
     for (const member of members) {
       member.geometry._onDispose(dispose);
