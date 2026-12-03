@@ -1,0 +1,307 @@
+{
+  "title": "AudioCalibration",
+  "description": "Immutable estimate for a particular pair of clocks, device path and observation method.",
+  "symbol": "AudioCalibration",
+  "kind": "class",
+  "subsystem": "audio",
+  "importPath": "@codexo/exojs/audio-fx",
+  "tier": "stable",
+  "memberCount": 7,
+  "counts": {
+    "constructors": 0,
+    "methods": 2,
+    "properties": 5,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Immutable estimate for a particular pair of clocks, device path and observation method."
+      ],
+      "importLine": "import { AudioCalibration } from '@codexo/exojs/audio-fx'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "toReferenceTime",
+          "signature": "toReferenceTime(observedTime: number): Seconds",
+          "signatureTokens": [
+            {
+              "text": "toReferenceTime",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "observedTime",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "observedTime",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "Seconds",
+          "description": "Applies just the measured fixed offset to an observation. Drift is diagnostic."
+        },
+        {
+          "name": "estimate",
+          "signature": "estimate(pairs: readonly AudioCalibrationPair[], provenance: string): AudioCalibration",
+          "signatureTokens": [
+            {
+              "text": "estimate",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "pairs",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioCalibrationPair",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "provenance",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioCalibration",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "pairs",
+              "type": "readonly AudioCalibrationPair[]",
+              "optional": false
+            },
+            {
+              "name": "provenance",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "returnType": "AudioCalibration",
+          "description": "Estimates a fixed offset, spread and optional drift from distinct reference events in any order."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "driftPpm",
+          "signature": "driftPpm: null | number",
+          "signatureTokens": [
+            {
+              "text": "driftPpm",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Offset trend in microseconds per reference second, or null with fewer than four distinct events."
+        },
+        {
+          "name": "jitterSeconds",
+          "signature": "jitterSeconds: Seconds | null",
+          "signatureTokens": [
+            {
+              "text": "jitterSeconds",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Median absolute offset deviation, or null with only one sample. Includes any drift."
+        },
+        {
+          "name": "offsetSeconds",
+          "signature": "offsetSeconds: Seconds",
+          "signatureTokens": [
+            {
+              "text": "offsetSeconds",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Median observed minus reference time. Positive means observed late."
+        },
+        {
+          "name": "provenance",
+          "signature": "provenance: string",
+          "signatureTokens": [
+            {
+              "text": "provenance",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Caller-supplied description of the measurement path, source and clock domains."
+        },
+        {
+          "name": "sampleCount",
+          "signature": "sampleCount: number",
+          "signatureTokens": [
+            {
+              "text": "sampleCount",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-audio-fx/src/AudioCalibration.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/src/AudioCalibration.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-audio-fx/src/AudioCalibration.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/src/AudioCalibration.ts"
+}

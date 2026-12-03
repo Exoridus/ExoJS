@@ -38,6 +38,20 @@ Use `PcmStreamSource` for bounded mono/stereo Float32 streaming into an `AudioBu
 
 For GPU-generated samples, the [GPU stereo PCM guide](docs/gpu-pcm.md) and [example](../../examples/audio-fx/gpu-pcm-stream.ts) connect bounded readback slots to the source, with explicit byte packing or typed float readback on both rendering backends.
 
+## Live input and musical performance
+
+The provisional audio evolution APIs add bounded sample capture, local monophonic pitch analysis and authored musical comparison. Start with the [integrated API and qualification guide](docs/audio-evolution.md), then choose the capability your scene owns:
+
+| Workflow                                                          | Native API                          | Contract and example                                                                                                                  |
+| ----------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Explicit microphone permission, device settings, mute and release | Core `AudioInput` / `InputVoice`    | [Live input](docs/live-input.md), [input inspector](../../examples/audio-fx/input-inspector.ts)                                       |
+| Bounded planar PCM without a speaker route                        | `PcmCapture`                        | [Capture contract](docs/pcm-capture.md)                                                                                               |
+| Offline or live monophonic pitch                                  | `PitchEstimator` / `PitchDetector`  | [Pitch analysis and measured limits](docs/pitch-analysis.md), [tuner](../../examples/audio-fx/musical-tuner.ts)                       |
+| Compare timestamped pitch with timed notes and rests              | `MelodyReference` / `MelodyMatcher` | [Musical interaction](docs/musical-interaction.md), [melody matching](../../examples/audio-fx/melody-matching.ts)                     |
+| Authored tempo and explicit event-pair calibration                | `TempoMap` / `AudioCalibration`     | [Rhythm analysis](../../examples/audio-fx/rhythm-analysis.ts), [calibration laboratory](../../examples/audio-fx/audio-calibration.ts) |
+
+An analyser never opens a microphone. Borrowed streams remain caller-owned; microphone monitoring is an explicit routing choice. `PitchDetector` uses a worker with bounded transfer credit and rejects stale observations. Its periodicity is an uncalibrated signal measure, not a probability or speech classification. Capture and pitch timestamps identify the audio graph, not the physical acoustic arrival time.
+
 ## Important boundaries
 
 Browser audio needs a real user-gesture path. Worklet-backed processors can have asynchronous initialization and capability requirements; handle failure and teardown rather than assuming construction means readiness.
@@ -66,7 +80,7 @@ The [meter model and interpretation contract](docs/meter-estimation.md) describe
 
 [The synthetic MIR evaluation](docs/mir-evaluation.md) documents reproducible quality and posting-latency measurements, adversarial fixtures, provisional-versus-locked comparisons, and their limits. Run the named evaluation test from the repository root; no external audio dataset is required.
 
-[The recorded music corpus](test/fixtures/music/README.md) complements it with five committed CC0 excerpts. Its tests run offline and distinguish unreviewed beat proposals from reviewed references; passing integration checks alone does not establish accuracy on music.
+[The recorded music corpus](test/fixtures/music/README.md) complements it with thirteen committed CC0 excerpts. Its tests run offline and distinguish unreviewed beat proposals from reviewed references; passing integration checks alone does not establish accuracy on music.
 
 ## License
 
