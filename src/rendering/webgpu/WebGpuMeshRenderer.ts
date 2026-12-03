@@ -7,10 +7,12 @@ import type { Drawable } from '#rendering/Drawable';
 import type { Geometry } from '#rendering/geometry/Geometry';
 import type { AnyMaterial } from '#rendering/material/Material';
 import { attachmentBlendModes, drawWritesDepth, resolveBlendMode } from '#rendering/material/MeshMaterial';
+import { AutomaticMeshBatchCache, automaticMeshBatchVertexLimit, packAutomaticMeshNodeIndices } from '#rendering/mesh/automaticMeshBatch';
 import type { MeshIndexArray, MeshIndexFormat } from '#rendering/mesh/indices';
 import { createIndexArray, meshIndexBytes } from '#rendering/mesh/indices';
 import type { Mesh } from '#rendering/mesh/Mesh';
 import type { DrawCommand } from '#rendering/plan/renderCommand';
+import { analyticGraphicsBatchMaterial, retainAnalyticGraphicsMaterial } from '#rendering/primitives/analyticGraphicsFill';
 import type { InstanceDataView } from '#rendering/RenderBatch';
 import { isSampleableTexture } from '#rendering/texture/deferredTexture';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
@@ -87,7 +89,8 @@ const customMeshUniformBytes = 112;
 
 interface MeshDrawCall {
   readonly mesh: Mesh;
-  readonly customShader: AnyMaterial | null;
+  customShader: AnyMaterial | null;
+  dataRevision: number;
   readonly command: DrawCommand | null;
   readonly blendMode: BlendModes;
   readonly texture: Texture | RenderTexture;
@@ -316,7 +319,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
    * @internal
    */
   public admitsRetainedRecording(drawable: Drawable): boolean {
-    return (drawable as Mesh).geometry?.usage === 'static';
+    return !(drawable as Mesh)._autoBatchGeometry && (drawable as Mesh)._renderGeometry?.usage === 'static';
   }
 
   /** Reusable single-slot texture list handed to the recorder (avoids a per-batch array). */
@@ -324,11 +327,14 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
 
   private readonly _combinedTransform: Matrix = new Matrix();
   private readonly _drawCalls: MeshDrawCall[] = [];
+  private readonly _flushRenderData = (): void => this.flush();
   private readonly _pipelines = new Map<string, GPURenderPipeline>();
   private readonly _instancedPipelines = new Map<string, GPURenderPipeline>();
   private readonly _geometryCache = new Map<Geometry, GeometryCacheEntry>();
+  private readonly _automaticBatches = new AutomaticMeshBatchCache();
   private _textureBindGroups = new WeakMap<Texture | RenderTexture, { group: GPUBindGroup; view: GPUTextureView }>();
   private readonly _customShaders = new Map<AnyMaterial, CustomShaderResources>();
+  private readonly _analyticMaterialLeases = new Map<AnyMaterial, () => void>();
   private readonly _disposeHooked = new WeakSet<AnyMaterial>();
 
   private _device: GPUDevice | null = null;
@@ -415,13 +421,13 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       throw new Error('WebGpuMeshRenderer is not connected to a backend.');
     }
 
-    const customShader = mesh.material;
+    const customShader = mesh._renderMaterial;
 
     if (customShader !== null && customShader.shader._resolveWgsl(materialUniformGroup) === null) {
       throw new Error('Mesh material shader has no `wgsl` source; cannot render through the WebGPU backend.');
     }
 
-    const vertexCount = mesh.vertexCount;
+    const vertexCount = mesh._renderVertexCount;
 
     if (vertexCount === 0) {
       return;
@@ -448,15 +454,8 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     // shaders (they handle premultiplication themselves), but we still record
     // it so the default path uses the right value.
     const premultiplySample = backend.shouldPremultiplyTextureSample(meshTexture);
-    const indexCount = mesh.indexCount;
-    const indexFormat = mesh.indexFormat;
-
-    if (customShader !== null) {
-      const resources = this._getOrCreateCustomShaderResources(customShader);
-      resources.drawCount++;
-      resources.totalVertices += vertexCount;
-      resources.totalIndexBytes += alignIndexBytes(indexCount, indexFormat);
-    }
+    const indexCount = mesh._renderIndexCount;
+    const indexFormat = mesh._renderIndexFormat;
 
     // Plan offsets within the shared (default) or per-shader (custom) buffers;
     // actual data packing happens in flush() after all drawcalls are known so
@@ -464,6 +463,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     const drawCall: MeshDrawCall = {
       mesh,
       customShader,
+      dataRevision: mesh._renderDataRevision,
       command,
       blendMode,
       texture: meshTexture,
@@ -477,6 +477,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
 
     // Use mutable record (interface readonly is for type safety against
     // callers; the renderer fills these slots in flush()).
+    mesh._retainRenderData(this._flushRenderData);
     this._drawCalls[this._drawCallCount++] = drawCall;
   }
 
@@ -505,12 +506,12 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     const backend = this._backend;
     const device = this._device;
 
-    if (backend === null || device === null || count <= 0 || mesh.vertexCount === 0) {
+    if (backend === null || device === null || count <= 0 || mesh._renderVertexCount === 0) {
       return;
     }
 
     const coordinator = backend.passCoordinator;
-    const material = mesh.material;
+    const material = mesh._renderMaterial;
     const writesDepth = drawWritesDepth(material, backend.renderTarget);
 
     // Before the pass is acquired below: a depth attachment cannot be added to a
@@ -542,7 +543,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     coordinator: WebGpuBackend['passCoordinator'],
     writesDepth: boolean,
   ): void {
-    const material = mesh.material;
+    const material = mesh._renderMaterial;
     const texture = mesh.texture ?? TextureClass.white;
     const premultiplySample = backend.shouldPremultiplyTextureSample(texture);
     const resources = material === null ? null : this._getOrCreateCustomShaderResources(material);
@@ -559,8 +560,8 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     // Re-packing a cached geometry rewrites (and on growth replaces) the very
     // vertex/index buffers an earlier draw in this pass binds. A geometry not
     // cached yet allocates fresh buffers and is no hazard.
-    const cachedGeometry = mesh.geometry === null ? undefined : this._geometryCache.get(mesh.geometry);
-    const geometryWouldRewrite = cachedGeometry !== undefined && cachedGeometry.version !== mesh.geometry!.version;
+    const cachedGeometry = mesh._renderGeometry === null ? undefined : this._geometryCache.get(mesh._renderGeometry);
+    const geometryWouldRewrite = cachedGeometry !== undefined && cachedGeometry.version !== mesh._renderGeometry!.version;
 
     let active = coordinator.acquirePass();
 
@@ -713,6 +714,14 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   }
 
   public flush(): void {
+    try {
+      this._flushQueued();
+    } finally {
+      this._resetFrame();
+    }
+  }
+
+  private _flushQueued(): void {
     const backend = this._backend;
     const device = this._device;
 
@@ -737,12 +746,24 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
         backend.passCoordinator.acquirePass();
       }
 
-      this._resetFrame();
-
       return;
     }
 
     const coordinator = backend.passCoordinator;
+
+    // Resolve public-array exposure before look-ahead batching or stream layout.
+    // Command, texture and blend state retain their enqueue-time semantics.
+    for (let index = 0; index < this._drawCallCount; index++) {
+      const draw = this._drawCalls[index]!;
+
+      if (draw.dataRevision !== draw.mesh._renderDataRevision) {
+        draw.dataRevision = draw.mesh._renderDataRevision;
+        draw.customShader = draw.mesh._renderMaterial;
+        draw.vertexCount = draw.mesh._renderVertexCount;
+        draw.indexCount = draw.mesh._renderIndexCount;
+        draw.indexFormat = draw.mesh._renderIndexFormat;
+      }
+    }
 
     // Phase 1: compute layout offsets RELATIVE TO THIS FLUSH (default vs. custom
     // paths use separate buffers, so default offsets are independent of custom
@@ -750,6 +771,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     // the CPU staging arrays stay flush-local and only the GPU buffers carry the
     // whole pass.
     let defaultVertices = 0;
+    let automaticNodeCount = 0;
     let defaultDrawCalls = 0;
     // Byte cursor, not an element count: two draws in one flush may carry
     // different index widths, so element arithmetic cannot express the layout.
@@ -772,6 +794,19 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       // Instanced draws bind cached geometry and their own uniforms, so they
       // must not reserve space in the CPU-baked streams.
       if (batchLength >= 2) {
+        if (this._canBatchAutomatic(dc)) {
+          for (let j = 0; j < batchLength; j++) {
+            automaticNodeCount += this._drawCalls[i + j]!.vertexCount;
+          }
+
+          if (dc.customShader !== null) {
+            const material = analyticGraphicsBatchMaterial(dc.customShader)!;
+            const resources = this._getOrCreateCustomShaderResources(material);
+
+            this._uploadUserUniforms(material, resources);
+          }
+        }
+
         i += batchLength - 1;
         continue;
       }
@@ -783,6 +818,10 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
         defaultIndexBytes += alignIndexBytes(dc.indexCount, dc.indexFormat);
         defaultDrawCalls++;
       } else {
+        const resources = this._getOrCreateCustomShaderResources(dc.customShader);
+        resources.drawCount++;
+        resources.totalVertices += dc.vertexCount;
+        resources.totalIndexBytes += alignIndexBytes(dc.indexCount, dc.indexFormat);
         const vCursor = customVertexCursors.get(dc.customShader) ?? 0;
         const iCursor = customIndexCursors.get(dc.customShader) ?? 0;
         dc.vertexByteOffset = vCursor * vertexStrideBytes;
@@ -798,7 +837,8 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     const defaultVertexBytes = defaultVertices * vertexStrideBytes;
     // Upper bounds: not every draw call becomes an instanced batch, and each
     // instanced batch takes one uniform slot plus one node index per instance.
-    const nodeIndexBytes = this._drawCallCount * Uint32Array.BYTES_PER_ELEMENT;
+    const nodeIndexCount = this._drawCallCount + automaticNodeCount;
+    const nodeIndexBytes = nodeIndexCount * Uint32Array.BYTES_PER_ELEMENT;
 
     // Phases 3-4 below write into the shared vertex/index/uniform and instanced
     // node-index buffers, and may reallocate them. Draws of OURS left in the
@@ -860,7 +900,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     // Every instanced batch in this pass gets a distinct node-index sub-range;
     // size the buffer to the pass total upfront so no mid-loop realloc
     // invalidates a written range.
-    this._ensureInstancedNodeIndexCapacity(this._drawCallCount, targetNodeIndexBytes);
+    this._ensureInstancedNodeIndexCapacity(nodeIndexCount, targetNodeIndexBytes);
 
     // Phase 3: pack default-path vertex/index/uniform data.
     const defaultUniformBytes = defaultDrawCalls * this._uniformAlignment;
@@ -930,6 +970,12 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       for (let i = 0; i < this._drawCallCount; i++) {
         // i < _drawCallCount, and slots 0.._drawCallCount-1 are always populated.
         const dc = this._drawCalls[i]!;
+        const batchLength = this._getStaticBatchLength(i);
+
+        if (batchLength >= 2) {
+          i += batchLength - 1;
+          continue;
+        }
 
         if (dc.customShader !== material) {
           continue;
@@ -1011,7 +1057,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       const stencil = backend.passCoordinator.stencilMode;
       const passDepth = depthPass ? MeshDepthMode.Present : MeshDepthMode.None;
 
-      let lastShader: AnyMaterial | 'default' | 'instanced' | null = null;
+      let lastShader: AnyMaterial | 'default' | 'instanced' | 'packed' | null = null;
       let lastBlendMode: BlendModes | null = null;
       let lastFormat: GPUTextureFormat | null = null;
       let lastTexture: Texture | RenderTexture | null = null;
@@ -1023,79 +1069,102 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
         // i < _drawCallCount, and slots 0.._drawCallCount-1 are always populated.
         const dc = this._drawCalls[i]!;
 
-        if (dc.customShader === null) {
-          const batchLength = this._getStaticBatchLength(i);
+        const batchLength = this._getStaticBatchLength(i);
 
-          if (batchLength >= 2) {
-            const needsPipeline = lastShader !== 'instanced' || dc.blendMode !== lastBlendMode || renderTargetFormat !== lastFormat;
+        if (batchLength >= 2) {
+          const automatic = this._canBatchAutomatic(dc);
+          const material = dc.customShader === null ? null : analyticGraphicsBatchMaterial(dc.customShader)!;
+          const resources = material === null ? null : this._getOrCreateCustomShaderResources(material);
+          const shaderKind = material ?? (automatic ? 'packed' : 'instanced');
+          const needsPipeline = lastShader !== shaderKind || dc.blendMode !== lastBlendMode || renderTargetFormat !== lastFormat;
 
-            if (needsPipeline) {
-              pass.setPipeline(
-                this._getInstancedPipeline({ blendMode: dc.blendMode, format: renderTargetFormat, stencil, depth: passDepth }),
-              );
-              lastShader = 'instanced';
-              lastBlendMode = dc.blendMode;
-              lastFormat = renderTargetFormat;
-              lastTexture = null;
+          if (needsPipeline) {
+            pass.setPipeline(
+              resources === null
+                ? this._getInstancedPipeline({ blendMode: dc.blendMode, format: renderTargetFormat, stencil, depth: passDepth }, automatic)
+                : this._getOrCreateCustomInstancedPipeline(resources, dc.blendMode, renderTargetFormat, stencil, null, passDepth, true),
+            );
+
+            if (resources !== null) {
+              pass.setBindGroup(2, this._getUserBindGroup(backend, material!, resources));
             }
 
-            const maxNodeIndex = this._uploadInstancedNodeIndices(i, batchLength);
-            const nodeIndexByteOffset = this._instancedNodeIndexByteOffset;
-            const storage = backend.getTransformStorageBuffer(maxNodeIndex + 1);
-
-            const instancedUniformSlot = instancedUniformSlotBase + instancedDrawCursor;
-
-            this._writeInstancedUniformSlot(instancedUniformSlot, backend, dc.premultiplySample);
-            pass.setBindGroup(0, this._getOrCreateInstancedTransformBindGroup(storage.buffer, storage.tintBuffer), [
-              instancedUniformSlot * this._uniformAlignment,
-            ]);
-
-            if (dc.texture !== lastTexture) {
-              lastTexture = dc.texture;
-              pass.setBindGroup(1, this._getTextureBindGroup(backend, dc.texture));
-            }
-
-            const staticGeometry = this._getOrCreateGeometryEntry(dc.mesh);
-            const instanceNodeIndexBuffer = this._instancedNodeIndexBuffer;
-
-            if (instanceNodeIndexBuffer === null) {
-              throw new Error('Instanced node-index buffer must be initialized before drawing.');
-            }
-
-            pass.setVertexBuffer(0, staticGeometry.vertexBuffer);
-            pass.setVertexBuffer(1, instanceNodeIndexBuffer, nodeIndexByteOffset);
-            pass.setIndexBuffer(staticGeometry.indexBuffer, staticGeometry.indexFormat);
-            pass.drawIndexed(staticGeometry.indexCount, batchLength);
-
-            backend.stats.batches++;
-            backend.stats.drawCalls++;
-
-            // Retained recording (mesh opt-in): hand this instanced flush's
-            // per-instance node-index stream + a reference to the SHARED,
-            // persistent geometry to the recorder. Geometry bytes are never
-            // copied into the group bundle - only the node-index words are
-            // group-owned. `staticGeometry` is structurally a
-            // WebGpuRetainedGeometryRef (vertexBuffer/indexBuffer/indexCount).
-            if (backend._retainedCaptureActive) {
-              this._retainedTextureScratch[0] = dc.texture;
-              backend.recordRetainedBatch(
-                this,
-                // Real ArrayBuffer: `_instancedNodeIndexData` is a plain Uint32Array.
-                this._instancedNodeIndexData.buffer as ArrayBuffer,
-                batchLength * Uint32Array.BYTES_PER_ELEMENT,
-                batchLength,
-                dc.blendMode,
-                this._retainedTextureScratch,
-                1,
-                staticGeometry,
-              );
-            }
-
-            instancedDrawCursor++;
-            i += batchLength - 1;
-            continue;
+            lastShader = shaderKind;
+            lastBlendMode = dc.blendMode;
+            lastFormat = renderTargetFormat;
+            lastTexture = null;
           }
 
+          const maxNodeIndex = this._uploadInstancedNodeIndices(i, batchLength, automatic);
+          const nodeIndexByteOffset = this._instancedNodeIndexByteOffset;
+          const storage = backend.getTransformStorageBuffer(maxNodeIndex + 1);
+
+          const instancedUniformSlot = instancedUniformSlotBase + instancedDrawCursor;
+
+          this._writeInstancedUniformSlot(instancedUniformSlot, backend, dc.premultiplySample);
+          pass.setBindGroup(0, this._getOrCreateInstancedTransformBindGroup(storage.buffer, storage.tintBuffer), [
+            instancedUniformSlot * this._uniformAlignment,
+          ]);
+
+          if (dc.texture !== lastTexture) {
+            lastTexture = dc.texture;
+            pass.setBindGroup(
+              1,
+              resources === null
+                ? this._getTextureBindGroup(backend, dc.texture)
+                : this._getOrCreateMeshTextureBindGroup(resources, backend, dc.texture, material!.sampler),
+            );
+          }
+
+          if (resources !== null) {
+            addUserUniformBuffersInPass(resources.userUniform, this._instancedBatchUniformBuffersInPass);
+          }
+
+          const batchMesh = automatic ? this._automaticBatches.get(this._drawCalls, i, i + batchLength, backend.stats.frame) : dc.mesh;
+          const staticGeometry = this._getOrCreateGeometryEntry(batchMesh);
+          const instanceNodeIndexBuffer = this._instancedNodeIndexBuffer;
+
+          if (instanceNodeIndexBuffer === null) {
+            throw new Error('Instanced node-index buffer must be initialized before drawing.');
+          }
+
+          pass.setVertexBuffer(0, staticGeometry.vertexBuffer);
+          pass.setVertexBuffer(1, instanceNodeIndexBuffer, nodeIndexByteOffset);
+          pass.setIndexBuffer(staticGeometry.indexBuffer, staticGeometry.indexFormat);
+          pass.drawIndexed(staticGeometry.indexCount, automatic ? 1 : batchLength);
+
+          backend.stats.batches++;
+          backend.stats.drawCalls++;
+
+          // Retained recording (mesh opt-in): hand this instanced flush's
+          // per-instance node-index stream + a reference to the SHARED,
+          // persistent geometry to the recorder. Geometry bytes are never
+          // copied into the group bundle - only the node-index words are
+          // group-owned. `staticGeometry` is structurally a
+          // WebGpuRetainedGeometryRef (vertexBuffer/indexBuffer/indexCount).
+          if (automatic && backend._retainedCaptureActive) {
+            backend._poisonActiveRetainedCaptures();
+          } else if (backend._retainedCaptureActive) {
+            this._retainedTextureScratch[0] = dc.texture;
+            backend.recordRetainedBatch(
+              this,
+              // Real ArrayBuffer: `_instancedNodeIndexData` is a plain Uint32Array.
+              this._instancedNodeIndexData.buffer as ArrayBuffer,
+              batchLength * Uint32Array.BYTES_PER_ELEMENT,
+              batchLength,
+              dc.blendMode,
+              this._retainedTextureScratch,
+              1,
+              staticGeometry,
+            );
+          }
+
+          instancedDrawCursor++;
+          i += batchLength - 1;
+          continue;
+        }
+
+        if (dc.customShader === null) {
           // ----- Default path -----
           // A single (non-batched) mesh renders through the CPU-baked default
           // pipeline (view * group folded into vertex positions), which is
@@ -1216,8 +1285,6 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
         coordinator.endDepthWrites();
       }
     }
-
-    this._resetFrame();
   }
 
   public destroy(): void {
@@ -1349,6 +1416,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   }
 
   protected onDisconnect(): void {
+    this._resetFrame();
     // The teardown below destroys the very buffers a draw of ours left in the
     // open pass still binds, and the pass no longer ends at the tail of a
     // flush. Submit it first so those draws reach the queue against live
@@ -1371,6 +1439,8 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       this._pipelines.clear();
       this._instancedPipelines.clear();
       this._textureBindGroups = new WeakMap<Texture | RenderTexture, { group: GPUBindGroup; view: GPUTextureView }>();
+
+      this._automaticBatches.clear();
 
       for (const [geometry, entry] of this._geometryCache) {
         geometry._offDispose(entry.disposeListener);
@@ -1406,6 +1476,12 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       }
 
       this._customShaders.clear();
+
+      for (const release of this._analyticMaterialLeases.values()) {
+        release();
+      }
+
+      this._analyticMaterialLeases.clear();
       this._device = null;
       this._backend = null;
       this._drawCallCount = 0;
@@ -1426,10 +1502,10 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   // ---------------------------------------------------------------------------
 
   private _writeMeshVertices(backend: WebGpuBackend, mesh: Mesh, vertexStart: number): void {
-    const vertices = mesh.vertices;
-    const uvs = mesh.uvs;
-    const colors = mesh.colors;
-    const vertexCount = mesh.vertexCount;
+    const vertices = mesh._renderVertices;
+    const uvs = mesh._renderUvs;
+    const colors = mesh._renderColors;
+    const vertexCount = mesh._renderVertexCount;
 
     // Bake (view * group * globalTransform) into vertex positions on the CPU,
     // matching the primitive renderer's no-uniforms approach.
@@ -1579,6 +1655,24 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     // Called with startIndex < _drawCallCount; the loop keeps i < _drawCallCount.
     const first = this._drawCalls[startIndex]!;
 
+    if (this._canBatchAutomatic(first)) {
+      let length = 1;
+      let vertices = first.vertexCount;
+
+      for (let i = startIndex + 1; i < this._drawCallCount; i++) {
+        const next = this._drawCalls[i]!;
+
+        if (!this._isSameAutomaticBatch(first, next) || vertices + next.vertexCount > automaticMeshBatchVertexLimit) {
+          break;
+        }
+
+        vertices += next.vertexCount;
+        length++;
+      }
+
+      return length;
+    }
+
     if (!this._isStaticBatchCandidate(first)) {
       return 1;
     }
@@ -1645,8 +1739,13 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
         continue;
       }
 
+      // Replacing an automatic pack may release buffers referenced by an earlier flush.
+      if (this._canBatchAutomatic(this._drawCalls[i]!)) {
+        return true;
+      }
+
       // A static batch candidate always carries its geometry.
-      const geometry = this._drawCalls[i]!.mesh.geometry!;
+      const geometry = this._drawCalls[i]!.mesh._renderGeometry!;
       const cached = this._geometryCache.get(geometry);
 
       if (cached !== undefined && cached.version !== geometry.version) {
@@ -1681,10 +1780,40 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     return false;
   }
 
+  private _canBatchAutomatic(draw: MeshDrawCall): boolean {
+    // The existing scalar path preserves float alpha. Shared transform storage
+    // is RGBA8, so only losslessly representable tints may switch to it.
+    return (
+      draw.mesh._autoBatchGeometry &&
+      (this._backend?.renderTargetFormats.length ?? 1) === 1 &&
+      (draw.customShader === null || analyticGraphicsBatchMaterial(draw.customShader) !== null) &&
+      draw.command?.groupIndex !== undefined &&
+      Math.round(draw.mesh.tint.a * 255) / 255 === draw.mesh.tint.a
+    );
+  }
+
+  private _isSameAutomaticBatch(first: MeshDrawCall, next: MeshDrawCall): boolean {
+    return (
+      this._canBatchAutomatic(next) &&
+      first.command!.groupIndex === next.command!.groupIndex &&
+      first.texture === next.texture &&
+      first.blendMode === next.blendMode &&
+      first.customShader === next.customShader &&
+      first.premultiplySample === next.premultiplySample &&
+      first.command!.material.pipelineKey === next.command!.material.pipelineKey &&
+      first.command!.material.bindKey === next.command!.material.bindKey
+    );
+  }
+
   private _isStaticBatchCandidate(drawCall: MeshDrawCall): boolean {
     const command = drawCall.command;
 
-    return drawCall.customShader === null && command?.groupIndex !== undefined && drawCall.mesh.geometry?.usage === 'static';
+    return (
+      !drawCall.mesh._autoBatchGeometry &&
+      drawCall.customShader === null &&
+      command?.groupIndex !== undefined &&
+      drawCall.mesh._renderGeometry?.usage === 'static'
+    );
   }
 
   private _isSameStaticBatch(left: MeshDrawCall, right: MeshDrawCall): boolean {
@@ -1694,7 +1823,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
 
     return (
       left.command!.groupIndex === right.command!.groupIndex &&
-      left.mesh.geometry === right.mesh.geometry &&
+      left.mesh._renderGeometry === right.mesh._renderGeometry &&
       left.texture === right.texture &&
       left.blendMode === right.blendMode &&
       left.command!.material.pipelineKey === right.command!.material.pipelineKey &&
@@ -1702,20 +1831,36 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     );
   }
 
-  private _uploadInstancedNodeIndices(startIndex: number, batchLength: number): number {
+  private _uploadInstancedNodeIndices(startIndex: number, batchLength: number, perVertex = false): number {
     // The frame-total capacity is ensured once in flush(); this is a floor.
-    this._ensureInstancedNodeIndexCapacity(batchLength);
+    let indexCount = batchLength;
+
+    if (perVertex) {
+      indexCount = 0;
+
+      for (let i = 0; i < batchLength; i++) {
+        indexCount += this._drawCalls[startIndex + i]!.vertexCount;
+      }
+    }
+
+    this._ensureInstancedNodeIndexCapacity(indexCount);
 
     let maxNodeIndex = 0;
 
-    for (let i = 0; i < batchLength; i++) {
-      // batchLength is bounded so startIndex + i stays < _drawCallCount.
-      const nodeIndex = this._drawCalls[startIndex + i]!.command!.nodeIndex >>> 0;
+    if (perVertex) {
+      maxNodeIndex = packAutomaticMeshNodeIndices(this._drawCalls, startIndex, startIndex + batchLength, this._instancedNodeIndexData);
+    }
 
-      this._instancedNodeIndexData[i] = nodeIndex;
+    if (!perVertex) {
+      for (let i = 0; i < batchLength; i++) {
+        // batchLength is bounded so startIndex + i stays < _drawCallCount.
+        const nodeIndex = this._drawCalls[startIndex + i]!.command!.nodeIndex >>> 0;
 
-      if (nodeIndex > maxNodeIndex) {
-        maxNodeIndex = nodeIndex;
+        this._instancedNodeIndexData[i] = nodeIndex;
+
+        if (nodeIndex > maxNodeIndex) {
+          maxNodeIndex = nodeIndex;
+        }
       }
     }
 
@@ -1728,11 +1873,11 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       byteOffset,
       this._instancedNodeIndexData.buffer,
       this._instancedNodeIndexData.byteOffset,
-      batchLength * Uint32Array.BYTES_PER_ELEMENT,
+      indexCount * Uint32Array.BYTES_PER_ELEMENT,
     );
 
     this._instancedNodeIndexByteOffset = byteOffset;
-    this._instancedNodeIndexFrameBytes = byteOffset + batchLength * Uint32Array.BYTES_PER_ELEMENT;
+    this._instancedNodeIndexFrameBytes = byteOffset + indexCount * Uint32Array.BYTES_PER_ELEMENT;
 
     return maxNodeIndex;
   }
@@ -1799,9 +1944,10 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     stencil: WebGpuStencilMode,
     instances: InstanceDataView | null,
     depth: MeshDepthMode = MeshDepthMode.None,
+    perVertex = false,
   ): GPURenderPipeline {
     const sampleCount = this._backend?.renderTargetSampleCount ?? 1;
-    const cacheKey = `${meshPipelineCacheKey(blendMode, format, stencil, depth, sampleCount)}:${instances?.layoutKey ?? ''}`;
+    const cacheKey = `${meshPipelineCacheKey(blendMode, format, stencil, depth, sampleCount)}:${instances?.layoutKey ?? ''}${perVertex ? ':vertex' : ''}`;
     let pipeline = resources.instancedPipelines.get(cacheKey);
 
     if (pipeline !== undefined) {
@@ -1820,7 +1966,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       },
       {
         arrayStride: Uint32Array.BYTES_PER_ELEMENT,
-        stepMode: 'instance',
+        stepMode: perVertex ? 'vertex' : 'instance',
         attributes: [{ shaderLocation: 6, offset: 0, format: 'uint32' }],
       },
     ];
@@ -2227,14 +2373,14 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     return this._instancedTransformBindGroup;
   }
 
-  private _getInstancedPipeline(key: InstancedPipelineKey): GPURenderPipeline {
+  private _getInstancedPipeline(key: InstancedPipelineKey, perVertex = false): GPURenderPipeline {
     const sampleCount = this._backend?.renderTargetSampleCount ?? 1;
-    const cacheKey = meshPipelineCacheKey(key.blendMode, key.format, key.stencil, key.depth, sampleCount);
+    const cacheKey = meshPipelineCacheKey(key.blendMode, key.format, key.stencil, key.depth, sampleCount) + (perVertex ? ':vertex' : '');
     let pipeline = this._instancedPipelines.get(cacheKey);
 
     if (!pipeline) {
       pipeline = this._device!.createRenderPipeline(
-        this._buildInstancedPipelineDescriptor(key.blendMode, key.format, key.stencil, key.depth, sampleCount),
+        this._buildInstancedPipelineDescriptor(key.blendMode, key.format, key.stencil, key.depth, sampleCount, perVertex),
       );
       this._instancedPipelines.set(cacheKey, pipeline);
     }
@@ -2248,6 +2394,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     stencil = WebGpuStencilMode.None,
     depth: MeshDepthMode = MeshDepthMode.None,
     sampleCount = 1,
+    perVertex = false,
   ): GPURenderPipelineDescriptor {
     const descriptor: GPURenderPipelineDescriptor = {
       label: 'mesh:instanced-render-pipeline',
@@ -2268,7 +2415,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
           },
           {
             arrayStride: Uint32Array.BYTES_PER_ELEMENT,
-            stepMode: 'instance',
+            stepMode: perVertex ? 'vertex' : 'instance',
             attributes: [{ shaderLocation: 6, offset: 0, format: 'uint32' }],
           },
         ],
@@ -2306,7 +2453,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
    */
   private _packIndices(dc: MeshDrawCall, target: Uint16Array | Uint32Array): void {
     const start = dc.indexByteOffset / target.BYTES_PER_ELEMENT;
-    const indices = dc.mesh.indices;
+    const indices = dc.mesh._renderIndices;
 
     if (indices !== null) {
       target.set(indices, start);
@@ -2320,7 +2467,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   }
 
   private _getOrCreateGeometryEntry(mesh: Mesh): GeometryCacheEntry {
-    const geometry = mesh.geometry;
+    const geometry = mesh._renderGeometry;
 
     if (geometry === null) {
       throw new Error('Mesh geometry batching requires a mesh constructed from a Geometry.');
@@ -2370,7 +2517,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       geometry,
       vertexBuffer,
       indexBuffer,
-      indexCount: mesh.indexCount,
+      indexCount: mesh._renderIndexCount,
       indexFormat: packed.indexFormat,
       disposeListener,
       version: geometry.version,
@@ -2390,22 +2537,22 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     indexFormat: MeshIndexFormat;
     alignedIndexByteLen: number;
   } {
-    const vertexData = new ArrayBuffer(mesh.vertexCount * vertexStrideBytes);
+    const vertexData = new ArrayBuffer(mesh._renderVertexCount * vertexStrideBytes);
     const vertexFloatView = new Float32Array(vertexData);
     const vertexUintView = new Uint32Array(vertexData);
 
     this._writeMeshVerticesIntoBuffer(mesh, 0, vertexFloatView, vertexUintView);
 
-    const indexFormat = mesh.indexFormat;
-    const alignedIndexByteLen = alignIndexBytes(mesh.indexCount, indexFormat);
+    const indexFormat = mesh._renderIndexFormat;
+    const alignedIndexByteLen = alignIndexBytes(mesh._renderIndexCount, indexFormat);
     // Sized from the ALIGNED byte length, so `writeBuffer`'s 4-byte multiple is
     // covered by real backing rather than by an overread past the array.
     const indexData = createIndexArray(indexFormat, alignedIndexByteLen / meshIndexBytes(indexFormat));
 
-    if (mesh.indices !== null) {
-      indexData.set(mesh.indices, 0);
+    if (mesh._renderIndices !== null) {
+      indexData.set(mesh._renderIndices, 0);
     } else {
-      for (let i = 0; i < mesh.indexCount; i++) {
+      for (let i = 0; i < mesh._renderIndexCount; i++) {
         indexData[i] = i;
       }
     }
@@ -2444,7 +2591,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     device.queue.writeBuffer(entry.vertexBuffer, 0, packed.vertexData, 0, packed.vertexData.byteLength);
     device.queue.writeBuffer(entry.indexBuffer, 0, packed.indexData.buffer, packed.indexData.byteOffset, packed.alignedIndexByteLen);
 
-    entry.indexCount = mesh.indexCount;
+    entry.indexCount = mesh._renderIndexCount;
     entry.indexFormat = packed.indexFormat;
     entry.version = entry.geometry.version;
   }
@@ -2559,6 +2706,10 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   }
 
   private _resetFrame(): void {
+    for (let index = 0; index < this._drawCallCount; index++) {
+      this._drawCalls[index]!.mesh._releaseRenderData(this._flushRenderData);
+    }
+
     this._drawCallCount = 0;
     // Stale slots would keep last frame's meshes, materials and textures alive.
     this._drawCalls.length = 0;
@@ -2659,6 +2810,14 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
 
     this._customShaders.set(material, resources);
 
+    const release = retainAnalyticGraphicsMaterial(material);
+
+    if (release !== null) {
+      this._analyticMaterialLeases.set(material, release);
+
+      return resources;
+    }
+
     // Material cannot unregister callbacks: hook once per dispose cycle, not per (re)connect.
     if (this._disposeHooked.has(material)) {
       return resources;
@@ -2750,10 +2909,10 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   }
 
   private _writeMeshVerticesIntoBuffer(mesh: Mesh, vertexStart: number, floatView: Float32Array, uintView: Uint32Array): void {
-    const vertices = mesh.vertices;
-    const uvs = mesh.uvs;
-    const colors = mesh.colors;
-    const vertexCount = mesh.vertexCount;
+    const vertices = mesh._renderVertices;
+    const uvs = mesh._renderUvs;
+    const colors = mesh._renderColors;
+    const vertexCount = mesh._renderVertexCount;
 
     // vertices/uvs/colors are sized to vertexCount (×2 for the vec2 attrs).
     for (let i = 0; i < vertexCount; i++) {

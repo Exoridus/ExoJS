@@ -302,7 +302,7 @@ export class RetainedCaptureSlot {
         return true;
       }
 
-      const rect = node.cullArea ?? node.getBounds();
+      const rect = node.cullArea ?? node._getRenderBounds();
 
       if (!insideCaptureRect && !viewRect.intersectsWith(rect)) {
         return false;

@@ -1,6 +1,13 @@
 import { ShapeRevision } from '#math/ShapeRevision';
 import { TAU } from '#math/utils';
 
+import {
+  graphicsArcSegments,
+  graphicsEllipsePoints,
+  type GraphicsGeometryBounds,
+  graphicsStrokeTangentFits,
+  type GraphicsStrokeTangents,
+} from './adaptiveGraphicsGeometry';
 import { arcSweep, tangentArc } from './arcGeometry';
 
 /** One flattened subpath produced by {@link GraphicsPath.contours}. */
@@ -12,12 +19,19 @@ export interface PathContour {
   readonly closed: boolean;
 }
 
+interface IdentifiedPathContour extends PathContour {
+  readonly subpathId: number;
+}
+
+interface RenderPathContour extends IdentifiedPathContour, GraphicsStrokeTangents {}
+
 enum PathOp {
   Move,
   Line,
   Quadratic,
   Cubic,
   Arc,
+  Ellipse,
   Close,
 }
 
@@ -27,6 +41,7 @@ const ARITY: Readonly<Record<PathOp, number>> = {
   [PathOp.Quadratic]: 4,
   [PathOp.Cubic]: 6,
   [PathOp.Arc]: 6,
+  [PathOp.Ellipse]: 4,
   [PathOp.Close]: 0,
 };
 
@@ -218,24 +233,16 @@ export class GraphicsPath extends ShapeRevision {
   }
 
   /**
-   * Add a closed axis-aligned elliptical subpath. Approximated by four cubic
-   * Bézier quadrants, which stays within the flattening tolerance for every
-   * radius ratio.
+   * Add a closed axis-aligned elliptical subpath. Native rendering samples the
+   * exact ellipse; {@link contours} retains its four-cubic approximation.
    */
   public ellipse(centerX: number, centerY: number, radiusX: number, radiusY: number): this {
     const rx = Math.abs(radiusX);
     const ry = Math.abs(radiusY);
-    // Control-point distance that makes a cubic Bézier match a quarter ellipse
-    // to within about 0.03% of the radius.
-    const kx = rx * 0.5522847498307936;
-    const ky = ry * 0.5522847498307936;
+    this.moveTo(centerX + rx, centerY);
+    this._push(PathOp.Ellipse, centerX, centerY, rx, ry);
 
-    return this.moveTo(centerX + rx, centerY)
-      .bezierCurveTo(centerX + rx, centerY + ky, centerX + kx, centerY + ry, centerX, centerY + ry)
-      .bezierCurveTo(centerX - kx, centerY + ry, centerX - rx, centerY + ky, centerX - rx, centerY)
-      .bezierCurveTo(centerX - rx, centerY - ky, centerX - kx, centerY - ry, centerX, centerY - ry)
-      .bezierCurveTo(centerX + kx, centerY - ry, centerX + rx, centerY - ky, centerX + rx, centerY)
-      .closePath();
+    return this.closePath();
   }
 
   /** Close the current subpath and return the cursor to where that subpath began. */
@@ -285,13 +292,237 @@ export class GraphicsPath extends ShapeRevision {
    *
    * `tolerance` is the largest distance, in the path's own units, that a
    * flattened edge may deviate from the true curve. Smaller values produce more
-   * vertices: halving it roughly doubles the vertex count of a curve. Pass the
-   * path unit size in device pixels to keep curves smooth on a scaled-up path.
+   * vertices. For a known projected scale, divide the desired pixel error by
+   * the number of device pixels per path unit. {@link Graphics.drawShape}
+   * selects this automatically when no tolerance is supplied.
    *
    * Subpaths of fewer than two points are dropped, and so is the closing vertex
    * of a closed subpath that merely repeats its first.
    */
   public contours(tolerance: number = DEFAULT_TOLERANCE): readonly PathContour[] {
+    return this._flatten(tolerance, false, 0);
+  }
+
+  /** Authored contours with command-stable identities, without changing public contour objects. @internal */
+  public _authoredContours(tolerance: number = DEFAULT_TOLERANCE): readonly IdentifiedPathContour[] {
+    return this._flatten(tolerance, false, 0, true) as readonly IdentifiedPathContour[];
+  }
+
+  /** Exact native curves with additional subdivision for wide strokes. @internal */
+  public _renderContours(tolerance: number, strokeWidth = 0): readonly RenderPathContour[] {
+    return this._flatten(tolerance, true, Math.abs(strokeWidth)) as readonly RenderPathContour[];
+  }
+
+  /** Exact curve extents plus bounded stroke joins, independent of rendering detail. @internal */
+  public _geometryBounds(strokeWidth = 0): GraphicsGeometryBounds {
+    return this._measureGeometryBounds(strokeWidth);
+  }
+
+  /** Exact bounds for each command subpath, keyed like the native/authored contours. @internal */
+  public _subpathBounds(strokeWidth = 0): ReadonlyMap<number, GraphicsGeometryBounds> {
+    const subpaths = new Map<number, GraphicsGeometryBounds>();
+    this._measureGeometryBounds(strokeWidth, subpaths);
+
+    return subpaths;
+  }
+
+  private _measureGeometryBounds(strokeWidth: number, subpaths?: Map<number, GraphicsGeometryBounds>): GraphicsGeometryBounds {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    let cursorX = 0;
+    let cursorY = 0;
+    let startX = 0;
+    let startY = 0;
+    let previousX = 0;
+    let previousY = 0;
+    let previousCurve = false;
+    let firstX = 0;
+    let firstY = 0;
+    let firstCurve = false;
+    let read = 0;
+    let subpathId = 0;
+    let subpathMinX = Infinity;
+    let subpathMinY = Infinity;
+    let subpathMaxX = -Infinity;
+    let subpathMaxY = -Infinity;
+    const width = Math.abs(strokeWidth);
+
+    const include = (x: number, y: number): void => {
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+
+      if (subpaths !== undefined) {
+        subpathMinX = Math.min(subpathMinX, x);
+        subpathMinY = Math.min(subpathMinY, y);
+        subpathMaxX = Math.max(subpathMaxX, x);
+        subpathMaxY = Math.max(subpathMaxY, y);
+      }
+    };
+
+    const flush = (): void => {
+      if (subpathMinX !== Infinity) {
+        subpaths!.set(subpathId, {
+          x: subpathMinX - width,
+          y: subpathMinY - width,
+          width: subpathMaxX - subpathMinX + width * 2,
+          height: subpathMaxY - subpathMinY + width * 2,
+        });
+      }
+
+      subpathId++;
+      subpathMinX = subpathMinY = Infinity;
+      subpathMaxX = subpathMaxY = -Infinity;
+    };
+
+    const join = (x: number, y: number, dx: number, dy: number, curved: boolean): void => {
+      const lengths = Math.hypot(previousX, previousY) * Math.hypot(dx, dy);
+
+      if (width === 0 || lengths === 0) {
+        return;
+      }
+
+      const cosine = Math.max(-1, Math.min(1, (previousX * dx + previousY * dy) / lengths));
+      // Each flattened curve tangent stays within 45 degrees of its chord.
+      // Explicit corners can reach the same 14-half-width miter limit as the
+      // stroke builder; only that corner's envelope needs the extra reach.
+      const turn = Math.min(Math.PI, Math.acos(cosine) + (previousCurve ? Math.PI / 4 : 0) + (curved ? Math.PI / 4 : 0));
+      const reach = Math.min(width * 7, width / (2 * Math.cos(turn / 2)));
+
+      if (reach > width) {
+        include(x - reach + width, y - reach + width);
+        include(x + reach - width, y + reach - width);
+      }
+    };
+
+    const edge = (sx: number, sy: number, ex: number, ey: number, curved: boolean): void => {
+      include(cursorX, cursorY);
+      join(cursorX, cursorY, sx, sy, curved);
+
+      if (firstX === 0 && firstY === 0) {
+        firstX = sx;
+        firstY = sy;
+        firstCurve = curved;
+      }
+
+      previousX = ex;
+      previousY = ey;
+      previousCurve = curved;
+    };
+
+    for (const op of this._ops) {
+      const at = read;
+      read += ARITY[op];
+
+      switch (op) {
+        case PathOp.Move:
+          flush();
+          cursorX = startX = this._data[at]!;
+          cursorY = startY = this._data[at + 1]!;
+          previousX = previousY = firstX = firstY = 0;
+          include(cursorX, cursorY);
+          break;
+        case PathOp.Line: {
+          const x = this._data[at]!;
+          const y = this._data[at + 1]!;
+          edge(x - cursorX, y - cursorY, x - cursorX, y - cursorY, false);
+          cursorX = x;
+          cursorY = y;
+          include(x, y);
+          break;
+        }
+        case PathOp.Quadratic:
+        case PathOp.Cubic: {
+          const xs = [cursorX];
+          const ys = [cursorY];
+
+          for (let index = at; index < read; index += 2) {
+            xs.push(this._data[index]!);
+            ys.push(this._data[index + 1]!);
+          }
+
+          let first = 1;
+          let last = xs.length - 2;
+
+          while (first < xs.length - 1 && xs[first] === cursorX && ys[first] === cursorY) {
+            first++;
+          }
+
+          const x = xs[xs.length - 1]!;
+          const y = ys[ys.length - 1]!;
+
+          while (last > 0 && xs[last] === x && ys[last] === y) {
+            last--;
+          }
+
+          edge(xs[first]! - cursorX, ys[first]! - cursorY, x - xs[last]!, y - ys[last]!, true);
+          includeBezierExtrema(xs, ys, include, width);
+          cursorX = x;
+          cursorY = y;
+          include(x, y);
+          break;
+        }
+        case PathOp.Arc: {
+          const x = this._data[at]!;
+          const y = this._data[at + 1]!;
+          const radius = this._data[at + 2]!;
+          const start = this._data[at + 3]!;
+          const end = this._data[at + 4]!;
+          const sweep = arcSweep(start, end, this._data[at + 5] === 1);
+          const direction = Math.sign(sweep);
+          edge(-Math.sin(start) * direction, Math.cos(start) * direction, -Math.sin(end) * direction, Math.cos(end) * direction, true);
+          cursorX = x + Math.cos(end) * radius;
+          cursorY = y + Math.sin(end) * radius;
+          include(cursorX, cursorY);
+
+          for (let quadrant = 0; quadrant < 4; quadrant++) {
+            const angle = (quadrant * Math.PI) / 2;
+            const distance = ((((angle - start) * direction) % TAU) + TAU) % TAU;
+
+            if (distance <= Math.abs(sweep)) {
+              include(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+            }
+          }
+
+          break;
+        }
+        case PathOp.Ellipse: {
+          const x = this._data[at]!;
+          const y = this._data[at + 1]!;
+          const rx = this._data[at + 2]!;
+          const ry = this._data[at + 3]!;
+          edge(0, ry, 0, ry, true);
+          include(x - rx, y - ry);
+          include(x + rx, y + ry);
+          cursorX = x + rx;
+          cursorY = y;
+          break;
+        }
+        case PathOp.Close:
+          if (cursorX !== startX || cursorY !== startY) {
+            edge(startX - cursorX, startY - cursorY, startX - cursorX, startY - cursorY, false);
+          }
+
+          join(startX, startY, firstX, firstY, firstCurve);
+          flush();
+          cursorX = startX;
+          cursorY = startY;
+          previousX = previousY = firstX = firstY = 0;
+          break;
+      }
+    }
+
+    flush();
+
+    return minX === Infinity
+      ? { x: 0, y: 0, width: 0, height: 0 }
+      : { x: minX - width, y: minY - width, width: maxX - minX + width * 2, height: maxY - minY + width * 2 };
+  }
+
+  private _flatten(tolerance: number, exact: boolean, strokeWidth: number, identify = false): readonly PathContour[] {
     const limit = tolerance > 0 ? tolerance : DEFAULT_TOLERANCE;
     const contours: PathContour[] = [];
 
@@ -302,14 +533,46 @@ export class GraphicsPath extends ShapeRevision {
     let startX = 0;
     let startY = 0;
     let read = 0;
+    let subpathId = 0;
+    let hasTangent = false;
+    let startTangentX = 0;
+    let startTangentY = 0;
+    let endTangentX = 0;
+    let endTangentY = 0;
+
+    const tangent = (sx: number, sy: number, ex = sx, ey = sy): void => {
+      if (!hasTangent && (sx !== 0 || sy !== 0)) {
+        startTangentX = sx;
+        startTangentY = sy;
+        hasTangent = true;
+      }
+
+      if (ex !== 0 || ey !== 0) {
+        endTangentX = ex;
+        endTangentY = ey;
+      }
+    };
 
     const flush = (): void => {
       if (points.length >= 4) {
-        contours.push({ points, closed });
+        if (exact) {
+          const contour: RenderPathContour = { points, closed, subpathId, startTangentX, startTangentY, endTangentX, endTangentY };
+          contours.push(contour);
+        } else if (identify) {
+          const contour: IdentifiedPathContour = { points, closed, subpathId };
+          contours.push(contour);
+        } else {
+          contours.push({ points, closed });
+        }
       }
 
+      // Advance for every command boundary, including contours omitted at this
+      // tolerance, so native and authored flattening cannot shift one another.
+      subpathId++;
       points = [];
       closed = false;
+      hasTangent = false;
+      startTangentX = startTangentY = endTangentX = endTangentY = 0;
     };
 
     for (const op of this._ops) {
@@ -326,6 +589,7 @@ export class GraphicsPath extends ShapeRevision {
           break;
 
         case PathOp.Line:
+          tangent(this._data[at]! - cursorX, this._data[at + 1]! - cursorY);
           cursorX = this._data[at]!;
           cursorY = this._data[at + 1]!;
           points.push(cursorX, cursorY);
@@ -337,7 +601,14 @@ export class GraphicsPath extends ShapeRevision {
           const toX = this._data[at + 2]!;
           const toY = this._data[at + 3]!;
 
-          flattenQuadratic(points, cursorX, cursorY, cpX, cpY, toX, toY, limit, 0);
+          tangent(
+            cpX === cursorX && cpY === cursorY ? toX - cursorX : cpX - cursorX,
+            cpX === cursorX && cpY === cursorY ? toY - cursorY : cpY - cursorY,
+            toX === cpX && toY === cpY ? toX - cursorX : toX - cpX,
+            toX === cpX && toY === cpY ? toY - cursorY : toY - cpY,
+          );
+
+          flattenQuadratic(points, cursorX, cursorY, cpX, cpY, toX, toY, limit, 0, strokeWidth, exact ? 1 : 0);
           cursorX = toX;
           cursorY = toY;
           break;
@@ -351,7 +622,34 @@ export class GraphicsPath extends ShapeRevision {
           const toX = this._data[at + 4]!;
           const toY = this._data[at + 5]!;
 
-          flattenCubic(points, cursorX, cursorY, cpX1, cpY1, cpX2, cpY2, toX, toY, limit, 0);
+          let startDx = cpX1 - cursorX;
+          let startDy = cpY1 - cursorY;
+          let endDx = toX - cpX2;
+          let endDy = toY - cpY2;
+
+          if (startDx === 0 && startDy === 0) {
+            startDx = cpX2 - cursorX;
+            startDy = cpY2 - cursorY;
+
+            if (startDx === 0 && startDy === 0) {
+              startDx = toX - cursorX;
+              startDy = toY - cursorY;
+            }
+          }
+
+          if (endDx === 0 && endDy === 0) {
+            endDx = toX - cpX1;
+            endDy = toY - cpY1;
+
+            if (endDx === 0 && endDy === 0) {
+              endDx = toX - cursorX;
+              endDy = toY - cursorY;
+            }
+          }
+
+          tangent(startDx, startDy, endDx, endDy);
+
+          flattenCubic(points, cursorX, cursorY, cpX1, cpY1, cpX2, cpY2, toX, toY, limit, 0, strokeWidth, exact ? 1 : 0);
           cursorX = toX;
           cursorY = toY;
           break;
@@ -365,9 +663,46 @@ export class GraphicsPath extends ShapeRevision {
           const endAngle = this._data[at + 4]!;
           const anticlockwise = this._data[at + 5] === 1;
 
-          flattenArc(points, centerX, centerY, radius, startAngle, endAngle, anticlockwise, limit);
+          const direction = Math.sign(arcSweep(startAngle, endAngle, anticlockwise));
+          tangent(
+            -Math.sin(startAngle) * direction,
+            Math.cos(startAngle) * direction,
+            -Math.sin(endAngle) * direction,
+            Math.cos(endAngle) * direction,
+          );
+
+          flattenArc(points, centerX, centerY, radius, startAngle, endAngle, anticlockwise, limit, exact, strokeWidth);
           cursorX = centerX + Math.cos(endAngle) * radius;
           cursorY = centerY + Math.sin(endAngle) * radius;
+          break;
+        }
+
+        case PathOp.Ellipse: {
+          const x = this._data[at]!;
+          const y = this._data[at + 1]!;
+          const rx = this._data[at + 2]!;
+          const ry = this._data[at + 3]!;
+          tangent(0, ry);
+
+          if (exact) {
+            const ellipse = graphicsEllipsePoints(x, y, rx, ry, limit, strokeWidth);
+
+            for (let index = 2; index < ellipse.length; index += 2) {
+              points.push(ellipse[index]!, ellipse[index + 1]!);
+            }
+
+            points.push(x + rx, y);
+          } else {
+            const kx = rx * 0.5522847498307936;
+            const ky = ry * 0.5522847498307936;
+            flattenCubic(points, x + rx, y, x + rx, y + ky, x + kx, y + ry, x, y + ry, limit, 0);
+            flattenCubic(points, x, y + ry, x - kx, y + ry, x - rx, y + ky, x - rx, y, limit, 0);
+            flattenCubic(points, x - rx, y, x - rx, y - ky, x - kx, y - ry, x, y - ry, limit, 0);
+            flattenCubic(points, x, y - ry, x + kx, y - ry, x + rx, y - ky, x + rx, y, limit, 0);
+          }
+
+          cursorX = x + rx;
+          cursorY = y;
           break;
         }
 
@@ -435,10 +770,21 @@ const flattenQuadratic = (
   toY: number,
   tolerance: number,
   depth: number,
+  strokeWidth = 0,
+  minimumDepth = 0,
 ): void => {
   const distanceSquared = distanceToChordSquared(cpX, cpY, fromX, fromY, toX, toY);
+  const flatness = strokeWidth === 0 ? tolerance : tolerance / 2;
+  const dx = toX - fromX;
+  const dy = toY - fromY;
 
-  if (depth >= MAX_SUBDIVISION_DEPTH || distanceSquared <= tolerance * tolerance) {
+  if (
+    depth >= MAX_SUBDIVISION_DEPTH ||
+    (depth >= minimumDepth &&
+      distanceSquared <= flatness * flatness &&
+      graphicsStrokeTangentFits(dx, dy, cpX - fromX, cpY - fromY, tolerance, strokeWidth) &&
+      graphicsStrokeTangentFits(dx, dy, toX - cpX, toY - cpY, tolerance, strokeWidth))
+  ) {
     out.push(toX, toY);
 
     return;
@@ -451,8 +797,8 @@ const flattenQuadratic = (
   const midX = (midCpX1 + midCpX2) / 2;
   const midY = (midCpY1 + midCpY2) / 2;
 
-  flattenQuadratic(out, fromX, fromY, midCpX1, midCpY1, midX, midY, tolerance, depth + 1);
-  flattenQuadratic(out, midX, midY, midCpX2, midCpY2, toX, toY, tolerance, depth + 1);
+  flattenQuadratic(out, fromX, fromY, midCpX1, midCpY1, midX, midY, tolerance, depth + 1, strokeWidth, minimumDepth);
+  flattenQuadratic(out, midX, midY, midCpX2, midCpY2, toX, toY, tolerance, depth + 1, strokeWidth, minimumDepth);
 };
 
 const flattenCubic = (
@@ -467,11 +813,23 @@ const flattenCubic = (
   toY: number,
   tolerance: number,
   depth: number,
+  strokeWidth = 0,
+  minimumDepth = 0,
 ): void => {
   const distance1 = distanceToChordSquared(cpX1, cpY1, fromX, fromY, toX, toY);
   const distance2 = distanceToChordSquared(cpX2, cpY2, fromX, fromY, toX, toY);
+  const flatness = strokeWidth === 0 ? tolerance : tolerance / 2;
+  const dx = toX - fromX;
+  const dy = toY - fromY;
 
-  if (depth >= MAX_SUBDIVISION_DEPTH || Math.max(distance1, distance2) <= tolerance * tolerance) {
+  if (
+    depth >= MAX_SUBDIVISION_DEPTH ||
+    (depth >= minimumDepth &&
+      Math.max(distance1, distance2) <= flatness * flatness &&
+      graphicsStrokeTangentFits(dx, dy, cpX1 - fromX, cpY1 - fromY, tolerance, strokeWidth) &&
+      graphicsStrokeTangentFits(dx, dy, cpX2 - cpX1, cpY2 - cpY1, tolerance, strokeWidth) &&
+      graphicsStrokeTangentFits(dx, dy, toX - cpX2, toY - cpY2, tolerance, strokeWidth))
+  ) {
     out.push(toX, toY);
 
     return;
@@ -490,8 +848,8 @@ const flattenCubic = (
   const midX = (dx1 + ex) / 2;
   const midY = (dy1 + ey) / 2;
 
-  flattenCubic(out, fromX, fromY, ax, ay, dx1, dy1, midX, midY, tolerance, depth + 1);
-  flattenCubic(out, midX, midY, ex, ey, cx, cy, toX, toY, tolerance, depth + 1);
+  flattenCubic(out, fromX, fromY, ax, ay, dx1, dy1, midX, midY, tolerance, depth + 1, strokeWidth, minimumDepth);
+  flattenCubic(out, midX, midY, ex, ey, cx, cy, toX, toY, tolerance, depth + 1, strokeWidth, minimumDepth);
 };
 
 const flattenArc = (
@@ -503,6 +861,8 @@ const flattenArc = (
   endAngle: number,
   anticlockwise: boolean,
   tolerance: number,
+  exact: boolean,
+  strokeWidth: number,
 ): void => {
   if (radius <= 0) {
     out.push(centerX, centerY);
@@ -520,11 +880,73 @@ const flattenArc = (
   // A tolerance at or above the radius would admit any angle, so cap the step
   // at a quarter turn to keep even a coarse arc recognisable.
   const maxStep = tolerance >= radius ? Math.PI / 2 : Math.min(Math.PI / 2, 2 * Math.acos(1 - tolerance / radius));
-  const segments = Math.max(1, Math.ceil(Math.abs(sweep) / maxStep));
+  const segments = exact ? graphicsArcSegments(radius, sweep, tolerance, strokeWidth) : Math.max(1, Math.ceil(Math.abs(sweep) / maxStep));
 
   for (let i = 1; i <= segments; i++) {
-    const angle = startAngle + (sweep * i) / segments;
+    const angle = exact && i === segments && Math.abs(sweep) === TAU ? startAngle : startAngle + (sweep * i) / segments;
 
     out.push(centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius);
+  }
+};
+
+const evaluateBezier = (values: readonly number[], t: number): number => {
+  const u = 1 - t;
+
+  return values.length === 3
+    ? u * u * values[0]! + 2 * u * t * values[1]! + t * t * values[2]!
+    : u * u * u * values[0]! + 3 * u * u * t * values[1]! + 3 * u * t * t * values[2]! + t * t * t * values[3]!;
+};
+
+const bezierDerivativeRoots = (values: readonly number[]): number[] => {
+  const first = values[0]!;
+  const second = values[1]!;
+  const third = values[2]!;
+
+  if (values.length === 3) {
+    const denominator = first - 2 * second + third;
+
+    return denominator === 0 ? [] : [(first - second) / denominator];
+  }
+
+  const a = -first + 3 * second - 3 * third + values[3]!;
+  const b = 2 * (first - 2 * second + third);
+  const c = second - first;
+
+  if (a === 0) {
+    return b === 0 ? [] : [-c / b];
+  }
+
+  const discriminant = b * b - 4 * a * c;
+
+  return discriminant < 0 ? [] : [(-b - Math.sqrt(discriminant)) / (2 * a), (-b + Math.sqrt(discriminant)) / (2 * a)];
+};
+
+const includeBezierExtrema = (
+  xs: readonly number[],
+  ys: readonly number[],
+  include: (x: number, y: number) => void,
+  width: number,
+): void => {
+  for (const t of [...bezierDerivativeRoots(xs), ...bezierDerivativeRoots(ys)]) {
+    if (t <= 0 || t >= 1) {
+      continue;
+    }
+
+    const x = evaluateBezier(xs, t);
+    const y = evaluateBezier(ys, t);
+    include(x, y);
+
+    if (width > 0) {
+      const dx = xs.slice(1).map((value, index) => value - xs[index]!);
+      const dy = ys.slice(1).map((value, index) => value - ys[index]!);
+      const derivativeX = dx.length === 2 ? dx[0]! * (1 - t) + dx[1]! * t : evaluateBezier(dx, t);
+      const derivativeY = dy.length === 2 ? dy[0]! * (1 - t) + dy[1]! * t : evaluateBezier(dy, t);
+      const epsilon = Math.max(...dx.map(Math.abs), ...dy.map(Math.abs)) * Number.EPSILON * 32;
+
+      if (Math.hypot(derivativeX, derivativeY) <= epsilon) {
+        include(x - width * 6, y - width * 6);
+        include(x + width * 6, y + width * 6);
+      }
+    }
   }
 };

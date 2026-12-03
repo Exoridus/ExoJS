@@ -167,6 +167,11 @@ export class RetainedContainer extends Container {
   private _aggregateStructureRevision = -1;
   private _aggregateTransformRevision = -1;
   private _groupAggregateEmpty = true;
+  private _renderGroupAggregate: Bounds | null = null;
+  private _renderAggregateContentRevision = -1;
+  private _renderAggregateStructureRevision = -1;
+  private _renderAggregateTransformRevision = -1;
+  private _renderGroupAggregateEmpty = true;
 
   /**
    * World AABB of the group: children aggregate in group-local space, so
@@ -273,6 +278,63 @@ export class RetainedContainer extends Container {
         this._groupAggregate.addRect(child.getBounds());
         this._groupAggregateEmpty = false;
       }
+    }
+  }
+
+  protected override _updateRenderBounds(bounds: Bounds): void {
+    // Reuse the public aggregate's revision-keyed escape/live-child split.
+    this.getBounds();
+    const world = this.getGlobalTransform();
+
+    if (
+      this._renderGroupAggregate === null ||
+      this._renderAggregateContentRevision !== this._aggregateContentRevision ||
+      this._renderAggregateStructureRevision !== this._aggregateStructureRevision ||
+      this._renderAggregateTransformRevision !== this._aggregateTransformRevision
+    ) {
+      this._renderGroupAggregate ??= new Bounds();
+      this._renderGroupAggregate.reset();
+      const local = this.getLocalBounds();
+      this._renderGroupAggregateEmpty = local.width === 0 && local.height === 0;
+
+      if (!this._renderGroupAggregateEmpty) {
+        this._renderGroupAggregate.addRect(local);
+      }
+
+      for (let index = 0; index < this._children.length; index++) {
+        const child = this._children[index]!;
+
+        if (
+          child.visible &&
+          !child._renderPlanHasBarrierEffects() &&
+          !this._backdropEscapedChildren.has(child) &&
+          !this._escapedBranches.has(child) &&
+          !child._isTransformGroupBoundary
+        ) {
+          this._renderGroupAggregate.addRect(child._getRenderBounds());
+          this._renderGroupAggregateEmpty = false;
+        }
+      }
+
+      this._renderAggregateContentRevision = this._aggregateContentRevision;
+      this._renderAggregateStructureRevision = this._aggregateStructureRevision;
+      this._renderAggregateTransformRevision = this._aggregateTransformRevision;
+    }
+
+    bounds.reset();
+
+    if (!this._renderGroupAggregateEmpty) {
+      bounds.addRect(this._renderGroupAggregate.getRect(), world);
+    }
+
+    for (let index = 0; index < this._liveBoundsChildren.length; index++) {
+      const child = this._liveBoundsChildren[index]!;
+      const escaped = child._renderPlanHasBarrierEffects() || this._backdropEscapedChildren.has(child) || this._escapedBranches.has(child);
+      bounds.addRect(child._getRenderBounds(), escaped ? undefined : world);
+    }
+
+    if (this._renderGroupAggregateEmpty && this._liveBoundsChildren.length === 0) {
+      bounds.addRect(this.getLocalBounds(), world);
     }
   }
 
@@ -444,6 +506,8 @@ export class RetainedContainer extends Container {
       // dispose(): invalidates AND releases the retained GPU bundle.
       this._fragment.dispose();
       this._groupAggregate.destroy();
+      this._renderGroupAggregate?.destroy();
+      this._renderGroupAggregate = null;
       this._liveBoundsChildren.length = 0;
       this._escapedBranches.clear();
       this._backdropEscapedChildren.clear();

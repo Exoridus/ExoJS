@@ -149,6 +149,8 @@ export class SceneNode implements Collidable {
   private readonly _nodeRevision: NodeRevision = new NodeRevision();
 
   protected _bounds = new Bounds();
+  /** Separate from public bounds: a logical query must not consume render-envelope invalidation. */
+  protected _renderBoundsDirty = true;
   protected _transform: Matrix = new Matrix();
   protected _position: ObservableVector = new ObservableVector(this, SceneNodeVectorChannel.Position, 0, 0);
   protected _scale: ObservableVector = new ObservableVector(this, SceneNodeVectorChannel.Scale, 1, 1);
@@ -1208,6 +1210,7 @@ export class SceneNode implements Collidable {
    */
   public _invalidateSubtreeTransform(): void {
     this.flags.addMask(SceneNodeTransformFlags.GlobalTransform | SceneNodeTransformFlags.BoundsRect);
+    this._renderBoundsDirty = true;
   }
 
   /**
@@ -1254,6 +1257,7 @@ export class SceneNode implements Collidable {
     // the system filters to tracked interactive nodes so this call is O(1)
     // for the common case (non-interactive node - fast Set.has miss).
     this.flags.addMask(SceneNodeTransformFlags.BoundsRect);
+    this._renderBoundsDirty = true;
     this._stage?.interaction._notifyBoundsInvalidated(this as unknown as RenderNode);
 
     // Walk up, but stop at the first ancestor already flagged dirty: if a parent
@@ -1261,8 +1265,9 @@ export class SceneNode implements Collidable {
     // so re-walking it is redundant work.
     let ancestor = this._parentNode;
 
-    while (ancestor !== null && !ancestor.flags.hasMask(SceneNodeTransformFlags.BoundsRect)) {
+    while (ancestor !== null && (!ancestor.flags.hasMask(SceneNodeTransformFlags.BoundsRect) || !ancestor._renderBoundsDirty)) {
       ancestor.flags.addMask(SceneNodeTransformFlags.BoundsRect);
+      ancestor._renderBoundsDirty = true;
       ancestor._stage?.interaction._notifyBoundsInvalidated(ancestor);
       ancestor = ancestor.parent;
     }
