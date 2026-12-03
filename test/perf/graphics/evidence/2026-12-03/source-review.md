@@ -1,5 +1,7 @@
 # Independent Graphics and WebGPU MSAA source review
 
+This receipt preserves the earlier source checkpoints and their execution order. The [follow-up source review](source-review-followup.md) covers the subsequent cache, pipeline-key, and measurement repairs. [Completed CI checkpoints](ci-checkpoints.md) preserve exact prior-head results; see the [qualification index](README.md) for current evidence locations.
+
 Date: 2026-12-03.
 
 ## Assessment
