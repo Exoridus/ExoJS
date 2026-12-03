@@ -100,6 +100,8 @@ interface MeshDrawCall {
   indexByteOffset: number;
   indexCount: number;
   indexFormat: MeshIndexFormat;
+  batchLength: number;
+  automaticMesh: Mesh | null;
 }
 
 /**
@@ -473,6 +475,8 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       indexByteOffset: 0,
       indexCount,
       indexFormat,
+      batchLength: 1,
+      automaticMesh: null,
     };
 
     // Use mutable record (interface readonly is for type safety against
@@ -720,6 +724,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       // Layout is recomputed on retry, but the queue and its native geometry
       // leases must survive a failed pass or texture validation.
       this._resetCustomDrawCounts();
+      this._resetBatchPlan();
 
       throw error;
     }
@@ -771,6 +776,8 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       }
     }
 
+    this._planBatches(backend.stats.frame);
+
     // Phase 1: compute layout offsets RELATIVE TO THIS FLUSH (default vs. custom
     // paths use separate buffers, so default offsets are independent of custom
     // offsets). The pass base offsets resolved below are added at bind time, so
@@ -795,12 +802,12 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
 
     for (let i = 0; i < this._drawCallCount; i++) {
       const dc = this._drawCalls[i] as { -readonly [K in keyof MeshDrawCall]: MeshDrawCall[K] };
-      const batchLength = this._getStaticBatchLength(i);
+      const batchLength = dc.batchLength;
 
       // Instanced draws bind cached geometry and their own uniforms, so they
       // must not reserve space in the CPU-baked streams.
       if (batchLength >= 2) {
-        if (this._canBatchAutomatic(dc)) {
+        if (dc.automaticMesh !== null) {
           for (let j = 0; j < batchLength; j++) {
             automaticNodeCount += this._drawCalls[i + j]!.vertexCount;
           }
@@ -925,7 +932,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     for (let i = 0; i < this._drawCallCount; i++) {
       // i < _drawCallCount, and slots 0.._drawCallCount-1 are always populated.
       const dc = this._drawCalls[i]!;
-      const batchLength = this._getStaticBatchLength(i);
+      const batchLength = dc.batchLength;
 
       if (batchLength >= 2) {
         i += batchLength - 1;
@@ -976,7 +983,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       for (let i = 0; i < this._drawCallCount; i++) {
         // i < _drawCallCount, and slots 0.._drawCallCount-1 are always populated.
         const dc = this._drawCalls[i]!;
-        const batchLength = this._getStaticBatchLength(i);
+        const batchLength = dc.batchLength;
 
         if (batchLength >= 2) {
           i += batchLength - 1;
@@ -1075,10 +1082,10 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
         // i < _drawCallCount, and slots 0.._drawCallCount-1 are always populated.
         const dc = this._drawCalls[i]!;
 
-        const batchLength = this._getStaticBatchLength(i);
+        const batchLength = dc.batchLength;
 
         if (batchLength >= 2) {
-          const automatic = this._canBatchAutomatic(dc);
+          const automatic = dc.automaticMesh !== null;
           const material = dc.customShader === null ? null : analyticGraphicsBatchMaterial(dc.customShader)!;
           const resources = material === null ? null : this._getOrCreateCustomShaderResources(material);
           const shaderKind = material ?? (automatic ? 'packed' : 'instanced');
@@ -1126,7 +1133,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
             addUserUniformBuffersInPass(resources.userUniform, this._instancedBatchUniformBuffersInPass);
           }
 
-          const batchMesh = automatic ? this._automaticBatches.get(this._drawCalls, i, i + batchLength, backend.stats.frame) : dc.mesh;
+          const batchMesh = dc.automaticMesh ?? dc.mesh;
           const staticGeometry = this._getOrCreateGeometryEntry(batchMesh);
           const instanceNodeIndexBuffer = this._instancedNodeIndexBuffer;
 
@@ -1657,6 +1664,41 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     return group;
   }
 
+  private _resetBatchPlan(): void {
+    for (let index = 0; index < this._drawCallCount; index++) {
+      const draw = this._drawCalls[index]!;
+      draw.batchLength = 1;
+      draw.automaticMesh = null;
+    }
+  }
+
+  /** Admission precedes every layout and hazard walk; a declined run stays scalar. */
+  private _planBatches(frame: number): void {
+    this._resetBatchPlan();
+
+    for (let index = 0; index < this._drawCallCount; index++) {
+      const length = this._getStaticBatchLength(index);
+      const draw = this._drawCalls[index]!;
+
+      if (length < 2) {
+        continue;
+      }
+
+      if (this._canBatchAutomatic(draw)) {
+        draw.automaticMesh = this._automaticBatches.get(this._drawCalls, index, index + length, frame);
+
+        if (draw.automaticMesh !== null) {
+          draw.batchLength = length;
+        }
+      } else {
+        draw.batchLength = length;
+      }
+
+      // Skip the entire candidate, including a declined run's scalar members.
+      index += length - 1;
+    }
+  }
+
   private _getStaticBatchLength(startIndex: number): number {
     // Called with startIndex < _drawCallCount; the loop keeps i < _drawCallCount.
     const first = this._drawCalls[startIndex]!;
@@ -1709,7 +1751,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     let max = -1;
 
     for (let i = 0; i < this._drawCallCount; i++) {
-      const batchLength = this._getStaticBatchLength(i);
+      const batchLength = this._drawCalls[i]!.batchLength;
 
       if (batchLength < 2) {
         continue;
@@ -1739,14 +1781,14 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
    */
   private _flushWouldRewriteGeometry(): boolean {
     for (let i = 0; i < this._drawCallCount; i++) {
-      const batchLength = this._getStaticBatchLength(i);
+      const batchLength = this._drawCalls[i]!.batchLength;
 
       if (batchLength < 2) {
         continue;
       }
 
       // Replacing an automatic pack may release buffers referenced by an earlier flush.
-      if (this._canBatchAutomatic(this._drawCalls[i]!)) {
+      if (this._drawCalls[i]!.automaticMesh !== null) {
         return true;
       }
 
@@ -2713,7 +2755,10 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
 
   private _resetFrame(): void {
     for (let index = 0; index < this._drawCallCount; index++) {
-      this._drawCalls[index]!.mesh._releaseRenderData(this._flushRenderData);
+      const draw = this._drawCalls[index]!;
+      draw.automaticMesh = null;
+      draw.batchLength = 1;
+      draw.mesh._releaseRenderData(this._flushRenderData);
     }
 
     this._drawCallCount = 0;

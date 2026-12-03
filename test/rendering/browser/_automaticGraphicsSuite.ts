@@ -277,7 +277,7 @@ export const automaticGraphicsSuite = (create: (size: number) => Promise<Backend
     });
   }
 
-  test('evicting many packed retained groups keeps earlier recorded buffers alive through submission', async () => {
+  test('many packed retained groups keep earlier recorded buffers alive through submission', async () => {
     const backend = await create(size);
     const target = new RenderTexture(size, size);
     const graphics = new Container();
@@ -315,4 +315,69 @@ export const automaticGraphicsSuite = (create: (size: number) => Promise<Backend
       backend.destroy();
     }
   });
+
+  for (const kind of ['analytic', 'triangles'] as const) {
+    test(`over-budget ${kind} runs preserve ordinary draw layouts, tint and painter order`, async () => {
+      const backend = await create(size);
+      const target = new RenderTexture(size, size);
+      const graphics = new Graphics();
+      graphics.preserveDrawOrder = true;
+      const device = backend instanceof WebGpuBackend ? backend.device : null;
+      device?.pushErrorScope('validation');
+
+      try {
+        for (let index = 0; index < 300; index++) {
+          const x = index < 256 ? 12 : 76;
+          graphics.fillColor = Color.red;
+
+          if (kind === 'analytic') {
+            graphics.drawCircle(x + 12, 32, 12);
+          } else {
+            graphics.drawRectangle(x, 20, 24, 24);
+          }
+
+          graphics.fillColor = Color.green;
+
+          if (kind === 'analytic') {
+            graphics.drawRoundedRectangle(x + 8, 26, 20, 20, 5);
+          } else {
+            graphics.drawRectangle(x + 8, 26, 20, 20);
+          }
+
+          graphics.fillColor = Color.blue;
+
+          if (kind === 'analytic') {
+            graphics.drawRectangle(108, 96, 12, 12);
+          } else {
+            graphics.drawCircle(114, 102, 6);
+          }
+        }
+
+        backend.setRenderTarget(target);
+
+        for (let frame = 0; frame < 2; frame++) {
+          backend.resetStats();
+          graphics.position.x = frame * 2;
+          backend.clear(Color.black);
+          graphics.render(backend);
+          backend.flush();
+          expect(backend.stats.drawCalls).toBe(644);
+          const pixels = await backend.readPixels(target, 0, 0, size, size);
+          const rgb = (x: number, y: number) => [...pixels.slice((y * size + x + frame * 2) * 4, (y * size + x + frame * 2) * 4 + 3)];
+          expect(rgb(16, 32)).toEqual([255, 0, 0]);
+          expect(rgb(28, 32)).toEqual([0, 255, 0]);
+          expect(rgb(80, 32)).toEqual([255, 0, 0]);
+          expect(rgb(92, 32)).toEqual([0, 255, 0]);
+          expect(rgb(114, 102)).toEqual([0, 0, 255]);
+        }
+
+        expect((await device?.popErrorScope()) ?? null).toBeNull();
+      } finally {
+        graphics.destroy();
+        backend.setRenderTarget(null);
+        target.destroy();
+        backend.destroy();
+      }
+    });
+  }
 };

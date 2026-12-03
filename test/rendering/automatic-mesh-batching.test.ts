@@ -2,6 +2,7 @@ import { Color } from '#core/Color';
 import { Rectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
 import { Geometry } from '#rendering/geometry/Geometry';
+import { AutomaticMeshBatchCache } from '#rendering/mesh/automaticMeshBatch';
 import { Mesh } from '#rendering/mesh/Mesh';
 import { Graphics } from '#rendering/primitives/Graphics';
 
@@ -174,6 +175,99 @@ describe('automatic native mesh consolidation', () => {
     } finally {
       root.destroy();
       backend.destroy();
+      environment.restore();
+    }
+  });
+
+  test('171 interleaved analytic runs reuse every packed buffer during warm motion', async () => {
+    const environment = createMockWebGpuEnvironment();
+    const backend = await createMockBackend(environment);
+    const graphics = new Graphics();
+    graphics.fillColor = Color.red;
+
+    try {
+      for (let index = 0; index < 512; index++) {
+        switch (index % 3) {
+          case 0:
+            graphics.drawCircle(20, 20, 4);
+            break;
+          case 1:
+            graphics.drawRoundedRectangle(16, 16, 8, 8, 2);
+            break;
+          default:
+            graphics.drawRectangle(16, 16, 8, 8);
+        }
+      }
+
+      graphics.render(backend);
+      backend.flush();
+      expect(backend.stats.drawCalls).toBe(341);
+      const before = environment.writeBufferLabels().length;
+      const createdBefore = environment.createBufferLabels().length;
+      graphics.position.x = 2;
+      backend.resetStats();
+      graphics.render(backend);
+      backend.flush();
+      const writes = environment.writeBufferLabels().slice(before);
+
+      expect(backend.stats.drawCalls).toBe(341);
+      expect(writes.filter(label => label === 'mesh:cached-geometry-vertex-buffer')).toHaveLength(0);
+      expect(writes.filter(label => label === 'mesh:cached-geometry-index-buffer')).toHaveLength(0);
+      expect(environment.createBufferLabels().slice(createdBefore)).not.toContain('mesh:cached-geometry-vertex-buffer');
+      expect(environment.createBufferLabels().slice(createdBefore)).not.toContain('mesh:cached-geometry-index-buffer');
+    } finally {
+      graphics.destroy();
+      backend.destroy();
+      environment.restore();
+    }
+  });
+
+  test('over-budget runs choose scalar layouts once per flush attempt and survive a failed pass', async () => {
+    const environment = createMockWebGpuEnvironment();
+    const backend = await createMockBackend(environment);
+    const graphics = new Graphics();
+    graphics.fillColor = Color.red;
+    graphics.preserveDrawOrder = true;
+    const getPack = vi.spyOn(AutomaticMeshBatchCache.prototype, 'get');
+
+    try {
+      for (let index = 0; index < 300; index++) {
+        graphics.drawCircle(20, 20, 4);
+        graphics.drawRoundedRectangle(16, 16, 8, 8, 2);
+        graphics.drawRectangle(16, 16, 8, 8);
+      }
+
+      graphics.render(backend);
+      const renderer = backend.rendererRegistry.resolve(graphics.getChildAt(0)) as unknown as {
+        _drawCalls: Array<{ automaticMesh: Mesh | null; batchLength: number }>;
+      };
+      const acquire = vi.spyOn(backend.passCoordinator, 'acquirePass').mockImplementationOnce(() => {
+        throw new Error('pass failed after admission');
+      });
+      expect(() => backend.flush()).toThrow('pass failed after admission');
+      expect(getPack).toHaveBeenCalledTimes(300);
+      expect(getPack.mock.results.filter(result => result.type === 'return' && result.value === null)).toHaveLength(44);
+      expect(renderer._drawCalls).toHaveLength(900);
+      expect(renderer._drawCalls.every(draw => draw.automaticMesh === null && draw.batchLength === 1)).toBe(true);
+      acquire.mockRestore();
+
+      backend.flush();
+      expect(backend.stats.drawCalls).toBe(644);
+      expect(getPack).toHaveBeenCalledTimes(600);
+      expect(renderer._drawCalls).toHaveLength(0);
+      const before = environment.writeBufferLabels().length;
+      backend.resetStats();
+      graphics.position.x = 2;
+      graphics.render(backend);
+      backend.flush();
+      expect(backend.stats.drawCalls).toBe(644);
+      expect(getPack).toHaveBeenCalledTimes(900);
+      expect(environment.writeBufferLabels().slice(before)).not.toContain('mesh:cached-geometry-vertex-buffer');
+      expect(environment.writeBufferLabels().slice(before)).not.toContain('mesh:cached-geometry-index-buffer');
+    } finally {
+      vi.restoreAllMocks();
+      backend.destroy();
+      graphics.destroy();
       environment.restore();
     }
   });
