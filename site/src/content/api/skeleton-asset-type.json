@@ -68,7 +68,7 @@
       "members": [
         {
           "name": "createFactory",
-          "signature": "createFactory(): AssetFactory<SkeletonDefinition, SkeletonData>",
+          "signature": "createFactory(): AssetFactory<SkeletonDefinition<AnimationEvent>, SkeletonData<AnimationEvent>>",
           "signatureTokens": [
             {
               "text": "createFactory",
@@ -99,6 +99,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationEvent",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ", ",
               "kind": "punctuation"
             },
@@ -107,17 +119,29 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationEvent",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             }
           ],
           "params": [],
-          "returnType": "AssetFactory<SkeletonDefinition, SkeletonData>",
+          "returnType": "AssetFactory<SkeletonDefinition<AnimationEvent>, SkeletonData<AnimationEvent>>",
           "description": "Creates the factory for one application, at install time. Called once per Loader, never per request and never at module import, so loader-local state a factory needs - a worker, a compiled module, a lookup shared across every resource of this type - can be built here and torn down with the loader."
         },
         {
           "name": "persistedOptions",
-          "signature": "persistedOptions?(resource: SkeletonData | undefined, options: Readonly<Record<string, unknown>> | undefined, donor?: SkeletonData): Readonly<Record<string, unknown>> | undefined",
+          "signature": "persistedOptions?(resource: SkeletonData<AnimationEvent> | undefined, options: Readonly<Record<string, unknown>> | undefined, donor?: SkeletonData<AnimationEvent>): Readonly<Record<string, unknown>> | undefined",
           "signatureTokens": [
             {
               "text": "persistedOptions",
@@ -142,6 +166,18 @@
             {
               "text": "SkeletonData",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationEvent",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": " | ",
@@ -228,6 +264,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationEvent",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -283,7 +331,7 @@
           "params": [
             {
               "name": "resource",
-              "type": "SkeletonData | undefined",
+              "type": "SkeletonData<AnimationEvent> | undefined",
               "optional": false
             },
             {
@@ -293,7 +341,7 @@
             },
             {
               "name": "donor",
-              "type": "SkeletonData",
+              "type": "SkeletonData<AnimationEvent>",
               "optional": true
             }
           ],
@@ -566,7 +614,7 @@
       "members": [
         {
           "name": "codec",
-          "signature": "codec: AssetSourceCodec<SkeletonDefinition, string>",
+          "signature": "codec: AssetSourceCodec<SkeletonDefinition<AnimationEvent>, string>",
           "signatureTokens": [
             {
               "text": "codec",
@@ -587,6 +635,18 @@
             {
               "text": "SkeletonDefinition",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationEvent",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -694,7 +754,7 @@
         },
         {
           "name": "leaf",
-          "signature": "leaf: AssetLeaf<SkeletonData>",
+          "signature": "leaf: AssetLeaf<SkeletonData<AnimationEvent>>",
           "signatureTokens": [
             {
               "text": "leaf",
@@ -715,6 +775,18 @@
             {
               "text": "SkeletonData",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationEvent",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ">",
