@@ -55,8 +55,8 @@ const gradientTextureSize = 256;
  * and released on {@link clear} / {@link destroy}.
  *
  * Call {@link clear} to remove all child meshes and reset pen state. Because
- * each shape is a separate Mesh, `Graphics` inherits full filter, blend,
- * tint, and mask support from {@link Container}.
+ * each shape is a separate Mesh, its tint and blend mode remain independent.
+ * The Graphics group inherits transforms, filters and masks from {@link Container}.
  */
 export class Graphics extends Container {
   private readonly _shapes = new Map<GraphicsShapeSource, GraphicsShape>();
@@ -233,6 +233,23 @@ export class Graphics extends Container {
     }
 
     return super.addChildAt(child, index);
+  }
+
+  /** Immediate draw provenance in native paint order, for static snapshots. @internal */
+  public _getImmediateMeshes(): readonly Mesh[] | null {
+    if (this._shapes.size > 0) {
+      return null;
+    }
+
+    const children = this._childrenInPaintOrder();
+
+    for (const child of children) {
+      if (!this._createdMeshes.has(child)) {
+        return null;
+      }
+    }
+
+    return children as readonly Mesh[];
   }
 
   /** Move the current pen position to (`x`, `y`) without drawing anything. */
