@@ -1,6 +1,7 @@
 import type { AudioBus } from '#audio/AudioBus';
 import { isAudioContextReady, onAudioContextReady } from '#audio/audioContext';
 import type { AudioEffect } from '#audio/AudioEffect';
+import { AudioEffectChain } from '#audio/AudioEffectChain';
 import type { AudioGenerator } from '#audio/AudioGenerator';
 import { AudioSend } from '#audio/AudioSend';
 import type { MediaAudio } from '#audio/MediaAudio';
@@ -511,12 +512,17 @@ class PendingVoice implements Voice {
 
     this._cancelled = true;
 
+    for (const effect of this._pendingEffects) {
+      AudioEffectChain.release(effect);
+    }
+
+    this._pendingEffects.length = 0;
+
     for (const send of this._sendList) {
       send.destroy();
     }
 
     this._sendList.length = 0;
-    this._pendingEffects.length = 0;
     this._followTarget = null;
     this._releasePoints();
     this._settleEffects(new DOMException('The deferred voice ended before its effects were installed.', 'AbortError'));
@@ -570,6 +576,7 @@ class PendingVoice implements Voice {
     if (this._real && !this._flushing) {
       this._real.addEffect(effect);
     } else {
+      AudioEffectChain.reserve(effect);
       this._pendingEffects.push(effect);
     }
 
@@ -581,6 +588,7 @@ class PendingVoice implements Voice {
 
     if (index !== -1) {
       this._pendingEffects.splice(index, 1);
+      AudioEffectChain.release(effect);
     }
 
     if (this._real) {
@@ -905,10 +913,10 @@ class PendingVoice implements Voice {
       }
 
       while (this._pendingEffects.length > 0 && !this.ended) {
-        real.addEffect(this._pendingEffects.shift()!);
+        const effect = this._pendingEffects.shift()!;
+        AudioEffectChain.release(effect);
+        real.addEffect(effect);
       }
-
-      this._pendingEffects.length = 0;
 
       if (!this.ended) {
         this._replaySpatial(real);

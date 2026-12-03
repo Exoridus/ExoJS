@@ -13,12 +13,11 @@ interface Waiter {
   reject(error: Error): void;
 }
 
-// A runtime contains signal history. Sharing it between chains mixes their
-// inputs and lets one chain's rewiring disconnect the other.
-const owners = new WeakMap<AudioEffect, AudioEffectChain>();
-
 /** Ordered insert ownership and readiness, shared by voices and buses. @internal */
 export class AudioEffectChain {
+  // Sharing runtime nodes mixes inputs and lets one chain disconnect the other.
+  private static readonly _attached = new WeakSet<AudioEffect>();
+
   private readonly _entries: Entry[] = [];
   private readonly _effects: AudioEffect[] = [];
   private readonly _waiters = new Set<Waiter>();
@@ -30,6 +29,22 @@ export class AudioEffectChain {
     private readonly _rebuild: () => boolean,
     private readonly _onError: (effect: AudioEffect, error: Error) => void,
   ) {}
+
+  public static reserve(effect: AudioEffect): void {
+    if (effect.destroyed) {
+      throw new Error('Cannot attach a destroyed AudioEffect.');
+    }
+
+    if (AudioEffectChain._attached.has(effect)) {
+      throw new Error('AudioEffect is already attached to a voice or bus. Use a definition for independent playback.');
+    }
+
+    AudioEffectChain._attached.add(effect);
+  }
+
+  public static release(effect: AudioEffect): void {
+    AudioEffectChain._attached.delete(effect);
+  }
 
   public get effects(): readonly AudioEffect[] {
     return this._effects;
@@ -65,16 +80,8 @@ export class AudioEffectChain {
       throw new DOMException('The audio chain has ended.', 'AbortError');
     }
 
-    if (effect.destroyed) {
-      throw new Error('Cannot attach a destroyed AudioEffect.');
-    }
-
-    if (owners.has(effect)) {
-      throw new Error('AudioEffect is already attached to a voice or bus. Use a definition for independent playback.');
-    }
-
+    AudioEffectChain.reserve(effect);
     const entry: Entry = { effect, owned, error: null };
-    owners.set(effect, this);
     this._entries.push(entry);
     this._effects.push(effect);
 
@@ -85,7 +92,7 @@ export class AudioEffectChain {
       // created; direct instances remain borrowed even when wiring fails.
       this._entries.splice(this._entries.indexOf(entry), 1);
       this._effects.splice(this._effects.indexOf(effect), 1);
-      owners.delete(effect);
+      AudioEffectChain.release(effect);
 
       try {
         this.refresh();
@@ -128,7 +135,7 @@ export class AudioEffectChain {
         } catch (error) {
           // A malformed definition may return a runtime borrowed elsewhere.
           // Never destroy that other owner's state while rolling back.
-          if (!owners.has(effect)) {
+          if (!AudioEffectChain._attached.has(effect)) {
             effect.destroy();
           }
 
@@ -151,7 +158,7 @@ export class AudioEffectChain {
 
     const [entry] = this._entries.splice(index, 1);
     this._effects.splice(index, 1);
-    owners.delete(effect);
+    AudioEffectChain.release(effect);
 
     try {
       this.refresh();
@@ -197,7 +204,7 @@ export class AudioEffectChain {
     let failure: Error | undefined;
 
     for (const entry of entries) {
-      owners.delete(entry.effect);
+      AudioEffectChain.release(entry.effect);
 
       if (entry.owned) {
         try {

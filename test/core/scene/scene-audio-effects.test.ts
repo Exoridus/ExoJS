@@ -150,6 +150,57 @@ describe('SceneAudio deferred effect surface', () => {
     f.dispose();
   });
 
+  test('reserves deferred borrowed inserts until removal or cancellation', () => {
+    const f = fixture();
+    const effect = new BiquadEffect();
+    const first = f.audio.play(f.sound);
+    const second = f.audio.play(f.sound);
+    const bus = f.system.sound;
+
+    try {
+      first.addEffect(effect);
+      expect(() => second.addEffect(effect)).toThrow(/already attached/);
+      expect(() => first.addEffect(effect)).toThrow(/already attached/);
+      expect(() => bus.addEffect(effect)).toThrow(/already attached/);
+      expect(first.effects).toEqual([effect]);
+      expect(second.effects).toEqual([]);
+
+      first.stop();
+      expect(effect.destroyed).toBe(false);
+      second.addEffect(effect).removeEffect(effect);
+      expect(bus.addEffect(effect).effects).toEqual([effect]);
+    } finally {
+      f.dispose();
+      effect.destroy();
+    }
+  });
+
+  test('rejects a bus-owned insert before deferred playback activates', () => {
+    const f = fixture();
+    const effect = new BiquadEffect();
+    const voice = f.audio.play(f.sound);
+    const bus = f.system.sound;
+
+    try {
+      bus.addEffect(effect);
+      expect(() => voice.addEffect(effect)).toThrow(/already attached/);
+      expect(voice.effects).toEqual([]);
+
+      bus.removeEffect(effect);
+      voice.addEffect(effect);
+      f.audio._flushPending();
+      expect(voice.effects).toEqual([effect]);
+      expect(() => bus.addEffect(effect)).toThrow(/already attached/);
+
+      voice.stop();
+      expect(effect.destroyed).toBe(false);
+      expect(bus.addEffect(effect).effects).toEqual([effect]);
+    } finally {
+      f.dispose();
+      effect.destroy();
+    }
+  });
+
   test('does not report runtime readiness when only the definition has finished', async () => {
     const f = fixture();
     const gate = setupGate();
