@@ -7,7 +7,7 @@
  * Run via:  pnpm test:browser:webgl2
  */
 
-import { ForwardLighting, LineLight, LitMaterial, NormalMap, PointLight } from '@codexo/exojs/lighting';
+import { ForwardLighting, LineLight, LitMaterial, NormalMap, PointLight, SpotLight } from '@codexo/exojs/lighting';
 
 import type { Application } from '#core/Application';
 import { Color } from '#core/Color';
@@ -131,6 +131,53 @@ describe('lighting WebGL2 browser', () => {
       expect(far[0]).toBeLessThan(100);
       expect(near[0] - far[0]).toBeGreaterThan(60);
       expect(Math.abs(mirroredNear[0] - near[0])).toBeLessThanOrEqual(2);
+    } finally {
+      root.destroy();
+      material.destroy();
+      lighting.destroy();
+      normalMap.destroy();
+      albedo.destroy();
+      backend.destroy();
+    }
+  });
+
+  test.each(['point', 'spot'] as const)('normalizes tiny light heights and preserves ambient at a %s apex', async shape => {
+    const backend = await createBackend();
+    const albedo = createAlbedo();
+    const normalMap = createFlatNormalMap();
+    const lighting = new ForwardLighting({ maxLights: 1, ambient: new Color(64, 64, 64) });
+    const material = new LitMaterial({ lighting, normals: new NormalMap(normalMap) });
+    const root = new Container();
+    const surface = new Sprite(albedo);
+
+    surface.material = material;
+    // A power-of-two quad exactly covers the viewport: interpolating world
+    // position must not introduce an XY gap larger than the tested light height.
+    surface.width = canvasSize;
+    surface.height = canvasSize;
+    root.addChild(surface);
+
+    const options = { radius: 32, intensity: 1, height: 0 };
+    const light = lighting.add(shape === 'spot' ? new SpotLight({ ...options, angle: 17 }) : new PointLight(options));
+
+    light.setPosition(32.5, 32.5);
+
+    try {
+      for (const [height, expected] of [
+        [1e-7, 255],
+        [0, 13],
+        [-1e-7, 13],
+      ] as const) {
+        light.height = height;
+        lighting.update();
+        backend.clear(Color.black);
+        root.render(backend);
+        backend.flush();
+
+        expect(Math.abs(readWebGl2Pixel(backend, 32, 32)[0] - expected)).toBeLessThanOrEqual(1);
+        // Ambient alone is linear-light byte 13; a nearby receiver stays grazing.
+        expect(Math.abs(readWebGl2Pixel(backend, 33, 32)[0] - 13)).toBeLessThanOrEqual(1);
+      }
     } finally {
       root.destroy();
       material.destroy();
