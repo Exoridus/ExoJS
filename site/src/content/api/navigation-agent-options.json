@@ -6,11 +6,11 @@
   "subsystem": "pathfinding",
   "importPath": "@codexo/exojs/pathfinding",
   "tier": "stable",
-  "memberCount": 7,
+  "memberCount": 8,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 7,
+    "properties": 8,
     "events": 0
   },
   "sections": [
@@ -159,7 +159,32 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Shortest time between two searches the component starts on its own - for a followed target changing node, a space revision, the end of a partial route or missing progress. It also sets how long the component watches for progress before it decides it is stuck. A new command searches at once. Defaults to a quarter second."
+          "description": "Shortest time between two searches the component starts on its own - for a followed target changing node, a space revision, the end of a partial route or missing progress. It also sets how long the component watches for progress before it decides it is stuck. A new command bypasses this interval, but still waits for an optional scheduler's allowance. Defaults to a quarter second."
+        },
+        {
+          "name": "scheduler",
+          "signature": "scheduler?: NavigationScheduler",
+          "signatureTokens": [
+            {
+              "text": "scheduler",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationScheduler",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Optional scene-wide query allowance. Register it in this agent's scene's systems. Every explicit and automatic search goes through it; results are consumed in the component phase after the scheduler runs. Without one, searches stay synchronous in this component's fixed update."
         },
         {
           "name": "search",
