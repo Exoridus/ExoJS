@@ -63,7 +63,7 @@ WebGPU supports one or four samples for eligible RGBA8, sRGB RGBA8, and RGBA16F 
 
 The multisampled attachment keeps color between interrupted passes. A separate single-sample texture receives the resolve and is the texture sampled by sprites, filters, masks, and readback. Call `backend.resolveRenderTarget(target)` before explicitly sampling a target you render into; WebGPU also resolves at each completed render pass. Resize or sample-count changes recreate compatible color and stencil storage, and pipeline variants match the effective sample count.
 
-Multisampling improves polygon edge coverage. It does not add curve detail, repair an undersized texture cache, or change the sampler used to magnify a texture. Keep offscreen dimensions and the target view matched to the intended display density.
+Multisampling improves polygon edge coverage. It does not add curve detail, repair an undersized texture cache, or change the sampler used to magnify a texture. Keep offscreen dimensions and the target view matched to the intended display density; use the [Graphics quality labs](/ExoJS/en/guide/rendering/graphics/#examples) to compare these effects independently.
 
 ## Drawing into a RenderTexture
 
