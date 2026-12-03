@@ -58,7 +58,7 @@ const server = await createServer({
         vite.middlewares.use('/graphics-evidence.html', (_request, response) => {
           response.setHeader('content-type', 'text/html');
           response.end(
-            `<html><head><title>Native offscreen Graphics evidence</title><style>body{margin:0;background:#f5f6ef}canvas{display:block}</style></head><body><script>globalThis.__DEV__=true;globalThis.__VERSION__='qualification';globalThis.__REVISION__='qualification';</script><script type="module" src="/@fs/${directory}/scene.ts"></script></body></html>`,
+            `<html><head><title>Native offscreen Graphics evidence</title><link rel="icon" href="data:,"><style>body{margin:0;background:#f5f6ef}canvas{display:block}</style></head><body><script>globalThis.__DEV__=true;globalThis.__VERSION__='qualification';globalThis.__REVISION__='qualification';</script><script type="module" src="/@fs/${directory}/scene.ts"></script></body></html>`,
           );
         });
       },
