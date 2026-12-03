@@ -19,7 +19,7 @@ export interface DistanceJointOptions extends JointOptions {
   length?: number;
   /** Soft-spring frequency in Hz; `0` (default) makes it a rigid constraint. */
   hertz?: number;
-  /** Soft-spring damping ratio (used when `hertz > 0`). Default `1`. */
+  /** Spring damping ratio: `0` permits oscillation; `1` critically damps an isolated spring. Used when `hertz > 0`. Default `1`. */
   dampingRatio?: number;
   /**
    * Minimum allowed distance. Specifying `minLength` and/or `maxLength` turns the
@@ -40,6 +40,11 @@ const scratch: PointLike = { x: 0, y: 0 };
  * connecting axis. With `hertz === 0` it is rigid; with `hertz > 0` it behaves
  * as a damped spring. Solved as a soft constraint in the sub-step loop, warm-
  * started across frames.
+ *
+ * For a spring, `length` is the unloaded rest length: a constant force can hold
+ * it at a stretched or compressed equilibrium. Even an undamped spring has
+ * numerical damping at finite timesteps; increasing the world's solver
+ * substeps reduces that integration error.
  */
 export class DistanceJoint extends Joint {
   /** Target distance between the anchors. */
@@ -61,6 +66,12 @@ export class DistanceJoint extends Joint {
   private readonly _localAnchorBx: number;
   private readonly _localAnchorBy: number;
 
+  private _rAx0 = 0;
+  private _rAy0 = 0;
+  private _rBx0 = 0;
+  private _rBy0 = 0;
+  private _dx0 = 0;
+  private _dy0 = 0;
   private _rAx = 0;
   private _rAy = 0;
   private _rBx = 0;
@@ -119,26 +130,14 @@ export class DistanceJoint extends Joint {
     this._rAy = pAy - bodyA.worldCenterOfMassY;
     this._rBx = pBx - bodyB.worldCenterOfMassX;
     this._rBy = pBy - bodyB.worldCenterOfMassY;
+    this._rAx0 = this._rAx;
+    this._rAy0 = this._rAy;
+    this._rBx0 = this._rBx;
+    this._rBy0 = this._rBy;
+    this._dx0 = pBx - pAx;
+    this._dy0 = pBy - pAy;
 
-    let dx = pBx - pAx;
-    let dy = pBy - pAy;
-    const len = Math.hypot(dx, dy);
-
-    if (len > 1e-9) {
-      dx /= len;
-      dy /= len;
-    } else {
-      dx = 1;
-      dy = 0;
-    }
-
-    this._nx = dx;
-    this._ny = dy;
-
-    const crA = this._rAx * dy - this._rAy * dx;
-    const crB = this._rBx * dy - this._rBy * dx;
-    const k = bodyA.invMass + bodyB.invMass + bodyA.invInertia * crA * crA + bodyB.invInertia * crB * crB;
-    this._effMass = k > 0 ? 1 / k : 0;
+    const len = this._updateAxis(this._dx0, this._dy0);
 
     if (this._limited) {
       // Rope/limit: solve only the violated bound; slack between min and max.
@@ -186,6 +185,10 @@ export class DistanceJoint extends Joint {
   /** @internal */
   public override _warmStart(): void {
     if (this._active) {
+      if (this.hertz > 0 && !this._limited) {
+        this._refreshSpringGeometry();
+      }
+
       this._applyAxisImpulse(this._impulse);
     }
   }
@@ -198,6 +201,11 @@ export class DistanceJoint extends Joint {
 
     const bodyA = this.bodyA;
     const bodyB = this.bodyB;
+    const spring = this.hertz > 0 && !this._limited;
+
+    if (spring) {
+      this._refreshSpringGeometry();
+    }
 
     // Relative velocity of the anchors projected onto the axis.
     const vax = bodyA.linearVelocityX - bodyA.angularVelocity * this._rAy;
@@ -206,7 +214,8 @@ export class DistanceJoint extends Joint {
     const vby = bodyB.linearVelocityY + bodyB.angularVelocity * this._rBx;
     const cdot = (vbx - vax) * this._nx + (vby - vay) * this._ny;
 
-    const bias = useBias ? this._biasRate * this._separation : 0;
+    // A spring's restoring force remains active during relaxation.
+    const bias = useBias || spring ? this._biasRate * this._separation : 0;
     const raw = -this._effMass * this._massScale * (cdot + bias) - this._impulseScale * this._impulse;
     // Clamp the accumulated impulse to the limit's sign range (±Infinity = equality, no clamp).
     const clamped = Math.min(this._maxImpulse, Math.max(this._minImpulse, this._impulse + raw));
@@ -214,6 +223,38 @@ export class DistanceJoint extends Joint {
 
     this._impulse = clamped;
     this._applyAxisImpulse(applied);
+  }
+
+  private _refreshSpringGeometry(): void {
+    const bodyA = this.bodyA;
+    const bodyB = this.bodyB;
+
+    // Transforms still hold the frame-start pose. Substeps translate the
+    // centers of mass and rotate the anchor arms through their body deltas.
+    this._rAx = this._rAx0 * bodyA._deltaCos - this._rAy0 * bodyA._deltaSin;
+    this._rAy = this._rAx0 * bodyA._deltaSin + this._rAy0 * bodyA._deltaCos;
+    this._rBx = this._rBx0 * bodyB._deltaCos - this._rBy0 * bodyB._deltaSin;
+    this._rBy = this._rBx0 * bodyB._deltaSin + this._rBy0 * bodyB._deltaCos;
+
+    const dx = this._dx0 + (bodyB._deltaPosX + this._rBx - this._rBx0) - (bodyA._deltaPosX + this._rAx - this._rAx0);
+    const dy = this._dy0 + (bodyB._deltaPosY + this._rBy - this._rBy0) - (bodyA._deltaPosY + this._rAy - this._rAy0);
+
+    this._separation = this._updateAxis(dx, dy) - this.length;
+  }
+
+  private _updateAxis(dx: number, dy: number): number {
+    const len = Math.hypot(dx, dy);
+    this._nx = len > 1e-9 ? dx / len : 1;
+    this._ny = len > 1e-9 ? dy / len : 0;
+
+    const bodyA = this.bodyA;
+    const bodyB = this.bodyB;
+    const crA = this._rAx * this._ny - this._rAy * this._nx;
+    const crB = this._rBx * this._ny - this._rBy * this._nx;
+    const k = bodyA.invMass + bodyB.invMass + bodyA.invInertia * crA * crA + bodyB.invInertia * crB * crB;
+    this._effMass = k > 0 ? 1 / k : 0;
+
+    return len;
   }
 
   private _applyAxisImpulse(impulse: number): void {

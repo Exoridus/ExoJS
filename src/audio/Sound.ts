@@ -75,7 +75,9 @@ export interface SoundPlayOptions extends PlayOptions {
   /**
    * When `true`, all currently-playing instances of this sound are stopped
    * before the new one starts (singleton-replace mode). Useful for
-   * non-overlapping playback such as UI confirmation chimes.
+   * non-overlapping playback such as UI confirmation chimes. If an end
+   * callback starts another voice of this sound, that later play supersedes
+   * this request, which returns an ended voice.
    *
    * Default: `false` (multi-instance / pooled mode).
    */
@@ -581,7 +583,10 @@ export class Sound implements Playable {
    * Pool limits are enforced: if the pool is full the configured eviction
    * strategy picks a victim to stop before the new voice starts.
    * If an `onEnd` callback destroys this sound or its parent while stopping a
-   * previous voice, this call returns an already-ended voice.
+   * previous voice, this call returns an already-ended voice. The same applies
+   * if a callback fills the pool, or starts another voice during `replace`:
+   * callback-created playback keeps its ownership rather than being evicted
+   * repeatedly by this older request.
    */
   public createVoice(system: AudioSystem, options: SoundPlayOptions): Voice {
     if (this.destroyed) {
@@ -691,29 +696,11 @@ export class Sound implements Playable {
     const volume = clamp(options.muted ? 0 : (options.volume ?? (this.muted ? 0 : this.volume)), 0, 1);
     const bus = options.bus ?? system.sound;
 
-    if (options.replace === true) {
-      // Singleton-replace mode: every other active voice of this sound is
-      // stopped so the new one plays alone, bypassing pool eviction policy
-      // entirely (there is nothing left in the pool to evict against).
-      this._stopAllVoices();
-    } else {
-      // Pool eviction: stop the victim voice if we're at capacity.
-      this._pruneEndedVoices();
-
-      if (this._activeVoices.length >= this._poolSize) {
-        const victimIndex = this._pickEvictionVictim();
-        const victim = this._activeVoices[victimIndex];
-
-        if (victim) {
-          this._activeVoices.splice(victimIndex, 1);
-          victim.voice.stop();
-        }
-      }
-    }
+    const admitted = this._preparePool(options.replace === true);
 
     // Stopping a victim dispatches onEnd after createVoice captured the buffer.
     // The callback may have made this sound or its parent terminal.
-    if (this.destroyed) {
+    if (!admitted || this.destroyed) {
       return new NoopVoice(bus);
     }
 
@@ -750,6 +737,32 @@ export class Sound implements Playable {
     this._activeVoices.push(pooledVoice);
 
     return voice;
+  }
+
+  private _preparePool(replace: boolean): boolean {
+    if (replace) {
+      // Singleton-replace mode stops the existing voices without selecting a
+      // pool victim. A later play from an end callback retains its ownership.
+      this._stopAllVoices();
+    } else {
+      this._pruneEndedVoices();
+
+      if (this._activeVoices.length >= this._poolSize) {
+        const victimIndex = this._pickEvictionVictim();
+        const victim = this._activeVoices[victimIndex];
+
+        if (victim) {
+          this._activeVoices.splice(victimIndex, 1);
+          victim.voice.stop();
+        }
+      }
+    }
+
+    // A victim's onEnd can refill or resize the pool. Preserve those later
+    // plays; repeatedly evicting them could recurse through replay handlers.
+    this._pruneEndedVoices();
+
+    return this._activeVoices.length < this._poolSize && (!replace || this._activeVoices.length === 0);
   }
 
   /** @internal - stop all currently active voices (e.g. for replace mode). */

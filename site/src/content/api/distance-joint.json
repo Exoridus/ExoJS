@@ -1,6 +1,6 @@
 {
   "title": "DistanceJoint",
-  "description": "Holds the anchor points on two bodies at a target length along their connecting axis. With `hertz === 0` it is rigid; with `hertz > 0` it behaves as a damped spring. Solved as a soft constraint in the sub-step loop, warm- started across frames.",
+  "description": "Holds the anchor points on two bodies at a target length along their connecting axis. With `hertz === 0` it is rigid; with `hertz > 0` it behaves as a damped spring. Solved as a soft constraint in the sub-step loop, warm- started across frames. For a spring, `length` is the unloaded rest length: a constant force can hold it at a stretched or compressed equilibrium. Even an undamped spring has numerical damping at finite timesteps; increasing the world's solver substeps reduces that integration error.",
   "symbol": "DistanceJoint",
   "kind": "class",
   "subsystem": "physics",
@@ -19,7 +19,8 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Holds the anchor points on two bodies at a target length along their connecting axis. With `hertz === 0` it is rigid; with `hertz > 0` it behaves as a damped spring. Solved as a soft constraint in the sub-step loop, warm- started across frames."
+        "Holds the anchor points on two bodies at a target length along their connecting axis. With `hertz === 0` it is rigid; with `hertz > 0` it behaves as a damped spring. Solved as a soft constraint in the sub-step loop, warm- started across frames.",
+        "For a spring, `length` is the unloaded rest length: a constant force can hold it at a stretched or compressed equilibrium. Even an undamped spring has numerical damping at finite timesteps; increasing the world's solver substeps reduces that integration error."
       ],
       "importLine": "import { DistanceJoint } from '@codexo/exojs/physics'",
       "sourceLink": null
