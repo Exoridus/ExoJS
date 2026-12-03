@@ -1,4 +1,5 @@
 import type { MaterialOptions } from '#rendering/material/Material';
+import { deriveCapturePipelineKey, derivePipelineKey } from '#rendering/material/MaterialKey';
 import { MeshMaterial } from '#rendering/material/MeshMaterial';
 import { SpriteMaterial } from '#rendering/material/SpriteMaterial';
 import { Shader } from '#rendering/shader/Shader';
@@ -316,6 +317,56 @@ describe('MeshMaterial / SpriteMaterial', () => {
 });
 
 describe('Material.pipelineKey', () => {
+  test('warm reads avoid repeated pipeline registry lookups', () => {
+    const material = new MeshMaterial(createMaterialOptions());
+    const initial = material.pipelineKey;
+    const lookup = vi.spyOn(Map.prototype, 'get');
+    let checksum = 0;
+    let lookups: number;
+
+    try {
+      for (let i = 0; i < 1000; i++) {
+        checksum += material.pipelineKey;
+      }
+
+      lookups = lookup.mock.calls.length;
+    } finally {
+      lookup.mockRestore();
+      material.destroy();
+    }
+
+    expect(checksum).toBe(initial * 1000);
+    expect(lookups).toBe(0);
+  });
+
+  test('all pipeline inputs retain distinct interned identities across interleaving and captures', () => {
+    const shaderId = createShader().id;
+    const otherShaderId = createShader().id;
+    const inputs = [
+      [shaderId, BlendModes.Normal, false, ''],
+      [otherShaderId, BlendModes.Normal, false, ''],
+      [shaderId, BlendModes.Additive, false, ''],
+      [shaderId, BlendModes.Normal, true, ''],
+      [shaderId, BlendModes.Normal, false, '0,1'],
+    ] as const;
+    const keys = inputs.map(([shader, blend, depth, attachments]) => derivePipelineKey(shader, blend, depth, attachments));
+    const captured = deriveCapturePipelineKey(keys[0]!);
+
+    expect(new Set(keys).size).toBe(inputs.length);
+    expect(keys).not.toContain(captured);
+
+    for (let round = 0; round < 3; round++) {
+      for (let index = inputs.length - 1; index >= 0; index--) {
+        const [shader, blend, depth, attachments] = inputs[index]!;
+        const key = derivePipelineKey(shader, blend, depth, attachments);
+
+        expect(key).toBe(keys[index]);
+        expect(derivePipelineKey(shader, blend, depth, attachments)).toBe(key);
+        expect(deriveCapturePipelineKey(keys[0]!)).toBe(captured);
+      }
+    }
+  });
+
   test('is stable across repeated reads without state changes', () => {
     const material = new MeshMaterial(createMaterialOptions({ sampler: linearClamp }));
 
