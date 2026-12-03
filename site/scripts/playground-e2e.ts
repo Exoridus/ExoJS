@@ -1639,7 +1639,7 @@ const exampleLifecycleChecks = async (browser: Browser, origin: string, base: st
               // Observe the native geometry commit before checking the next scene layout.
               await page.waitForFunction(`(() => {
                 const app = globalThis.__acceptanceApp, box = app.canvas.getBoundingClientRect();
-                return box.width > 0 && box.height > 0 && Math.abs(app.width / app.height - box.width / box.height) < 1e-6;
+                return box.width === 390 && box.height === 440 && Math.abs(app.width / app.height - box.width / box.height) < 1e-6;
               })()`);
               await frames();
               await contained('desktop resized to phone');
