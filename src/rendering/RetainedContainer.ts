@@ -281,6 +281,7 @@ export class RetainedContainer extends Container {
     }
   }
 
+  /** @internal */
   protected override _updateRenderBounds(bounds: Bounds): void {
     // Reuse the public aggregate's revision-keyed escape/live-child split.
     this.getBounds();
