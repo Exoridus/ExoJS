@@ -68,7 +68,7 @@ The normal prepass of the lightmap and radiance models stores one normal per cov
 
 In the current development version, `LitMaterial.receiverElevation` sets the elevation of a Forward receiver in the same world units as a point, spot, or line light's `height`. It defaults to zero and is shared by every sprite using that material. Raising the receiver changes the direction toward the light; radius falloff and spotlight alignment remain in the XY plane. A spotlight includes its XY apex in the cone; elevation still determines incidence there. A flat receiver above a light receives no direct contribution from it. A light exactly coincident with the receiver has no direction and contributes no direct light. Ambient and emission remain independent of elevation.
 
-Receiver elevation does not move the sprite, change draw order, or create a shadow volume. Use separate materials when surfaces need different elevations. The [Many Lights playground](/ExoJS/en/playground/?example=lighting/many-lights) exposes this value while keeping the emitters in place.
+Receiver elevation does not move the sprite, change draw order, or create a shadow volume. Use separate materials when surfaces need different elevations. The [Many Lights playground](/ExoJS/en/playground/?example=lighting/many-lights&version=current) exposes this value while keeping the emitters in place.
 
 <ExamplePreview chapter="lighting" slug="lightmap-normals" />
 

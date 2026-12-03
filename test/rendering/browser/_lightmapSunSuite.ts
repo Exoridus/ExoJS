@@ -7,6 +7,7 @@ import { Container } from '#rendering/Container';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
+import { ScaleModes } from '#rendering/types';
 import { View } from '#rendering/View';
 import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
@@ -16,6 +17,18 @@ import { readWebGl2Frame, readWebGpuFrame } from './_backendSetup';
 import { captureLightmapReadback, type ContactBackend, contactCanvasSize, createContactHost } from './_lightmapContact';
 
 const red = (frame: Uint8Array | Uint8ClampedArray, x: number, y: number): number => frame[(y * contactCanvasSize + x) * 4]!;
+
+const coveredPixels = (pixels: Uint8ClampedArray, start = 0): number => {
+  let count = 0;
+
+  for (let index = start + 3; index < pixels.length; index += 4) {
+    if (pixels[index]! > 0) {
+      count++;
+    }
+  }
+
+  return count;
+};
 
 export const describeLightmapSun = (kind: ContactBackend): void => {
   describe('directional lightmap shadows', () => {
@@ -324,12 +337,84 @@ export const describeLightmapSun = (kind: ContactBackend): void => {
           expect(red(frame, 160, 200)).toBeGreaterThan(240);
         }
 
+        if (filler === 'gpu') {
+          const mask = await host.context.readPixels(backend.maskTexture);
+
+          // Only the rejected caster lies below the view center. Inspect the
+          // mask itself because a march can miss a one-pixel atlas leak.
+          expect(coveredPixels(mask.data, Math.floor(mask.height / 2) * mask.width * 4)).toBe(0);
+        }
+
         expect(low.tint.a).toBe(0.1);
         expect(low.material).toBeNull();
         expect(low.texture).toBe(texture);
       } finally {
         lighting.destroy();
         parent.destroy();
+        texture.destroy();
+        host.destroy();
+      }
+    });
+
+    test.each([
+      ['one-texel frame', 1, 24],
+      ['minified frame', 8, 4],
+    ] as const)('a GPU alpha %s excludes neighboring atlas pixels and mipmaps', async (_name, frameSize, width) => {
+      const host = await createContactHost(kind);
+      const lighting = new LightmapLighting(host.app, { ambient: Color.black, lightResolution: 1 });
+      const backend = lighting.backend as LightmapBackend;
+      const canvas = document.createElement('canvas');
+
+      canvas.width = 32;
+      canvas.height = 32;
+      const context = canvas.getContext('2d')!;
+
+      context.fillStyle = 'white';
+      context.fillRect(0, 0, 32, 32);
+      context.clearRect(9, 9, frameSize, frameSize);
+      context.fillStyle = 'rgba(255,255,255,0.55)';
+      context.fillRect(9, 9, frameSize, frameSize);
+
+      const texture = new Texture(canvas, { scaleMode: ScaleModes.LinearMipmapLinear });
+      const wall = new Sprite(texture);
+
+      wall.setTextureFrame(new Rectangle(9, 9, frameSize, frameSize));
+      wall.width = width;
+      wall.height = 64;
+      wall.setPosition(72, 96);
+      backend.shadowFiller = 'gpu';
+      lighting.add(new SunLight({ softness: 0 }));
+
+      try {
+        expect(backend.shadowFiller).toBe('gpu');
+
+        for (const [threshold, blocked] of [
+          [0.6, false],
+          [0.4, true],
+        ] as const) {
+          lighting.clearOccluders();
+          lighting.occludeFrom(new AlphaOccluder(wall, { threshold, simplify: 0 }));
+          const frame = await host.render(lighting);
+          const mask = await host.context.readPixels(backend.maskTexture);
+
+          expect(frame).not.toBeNull();
+
+          if (frame !== null) {
+            expect(red(frame, 160, 128)).toBe(blocked ? 0 : 255);
+          }
+
+          if (blocked) {
+            expect(coveredPixels(mask.data)).toBeGreaterThan(0);
+          } else {
+            expect(coveredPixels(mask.data)).toBe(0);
+          }
+        }
+
+        expect(texture.scaleMode).toBe(ScaleModes.LinearMipmapLinear);
+        expect(texture.generateMipMap).toBe(true);
+      } finally {
+        lighting.destroy();
+        wall.destroy();
         texture.destroy();
         host.destroy();
       }
