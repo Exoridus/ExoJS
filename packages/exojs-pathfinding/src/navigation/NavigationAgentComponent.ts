@@ -3,6 +3,7 @@ import { BehaviorComponent, type PointLike, type Seconds, Signal, Time, Vector }
 import { Pathfinder } from '../Pathfinder';
 import type { FindPathOptions, NavigationSpace, PathResult } from '../types';
 import type { NavigationMovement } from './NavigationMovement';
+import type { NavigationScheduler } from './NavigationScheduler';
 
 /**
  * Where a {@link NavigationAgentComponent} stands.
@@ -51,6 +52,13 @@ export interface NavigationAgentOptions<Payload = unknown> {
    * the per-pathfinder buffers.
    */
   readonly pathfinder?: Pathfinder | undefined;
+  /**
+   * Optional scene-wide query allowance. Register it in this agent's scene's
+   * `systems`. Every explicit and automatic search goes through it; results
+   * are consumed in the component phase after the scheduler runs. Without
+   * one, searches stay synchronous in this component's fixed update.
+   */
+  readonly scheduler?: NavigationScheduler | undefined;
   /** Search options for every route the component plans. */
   readonly search?: FindPathOptions | undefined;
   /**
@@ -65,10 +73,24 @@ export interface NavigationAgentOptions<Payload = unknown> {
    * Shortest time between two searches the component starts on its own - for a
    * followed target changing node, a space revision, the end of a partial
    * route or missing progress. It also sets how long the component watches for
-   * progress before it decides it is stuck. A new command searches at once.
+   * progress before it decides it is stuck. A new command bypasses this
+   * interval, but still waits for an optional scheduler's allowance.
    * Defaults to a quarter second.
    */
   readonly repathInterval?: Seconds | undefined;
+}
+
+/** A completed query awaiting its owning component's next fixed phase. */
+interface ScheduledRoute<Payload> {
+  readonly result: PathResult<Payload>;
+  readonly generation: number;
+  readonly revision: number;
+  readonly startNode: number;
+  readonly goalX: number;
+  readonly goalY: number;
+  readonly goalNode: number;
+  readonly commanded: boolean;
+  readonly stalled: boolean;
 }
 
 /** Repath intervals a `blocked` agent waits before it tries a fresh route on its own. */
@@ -111,6 +133,9 @@ let sharedPathfinder: Pathfinder | null = null;
  * no progress - and automatic replans are at most one per
  * {@link NavigationAgentOptions.repathInterval}.
  *
+ * With an optional {@link NavigationScheduler}, every search is queued and
+ * its result is applied in the component phase after the scheduler runs.
+ * A route with an unknown revision is stopped while a replacement is pending.
  * Disabling the component stops the movement and keeps the command; enabling it
  * again plans a fresh route to it. Pausing the scene pauses it.
  *
@@ -130,6 +155,8 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
   public readonly space: NavigationSpace<Payload>;
   public readonly movement: NavigationMovement;
   public readonly pathfinder: Pathfinder;
+  /** The explicit scene scheduler, or `null` for synchronous planning. */
+  public readonly scheduler: NavigationScheduler | null;
 
   private readonly _position: Readonly<PointLike> | null;
   private readonly _search: FindPathOptions;
@@ -158,6 +185,13 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
   private _stalled = false;
   private _stallRetry = false;
   private _steering = false;
+  private _planGeneration = 0;
+  private _queued = false;
+  private _scheduledGoalNode = -1;
+  private _scheduledRevision = -1;
+  private _scheduledCommanded = false;
+  private _scheduledStalled = false;
+  private _scheduledResult: ScheduledRoute<Payload> | null = null;
 
   /** @throws RangeError for a negative or non-finite `arrivalDistance` or `repathInterval`. */
   public constructor(options: NavigationAgentOptions<Payload>) {
@@ -177,6 +211,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     this.space = options.space;
     this.movement = options.movement;
     this.pathfinder = options.pathfinder ?? (sharedPathfinder ??= new Pathfinder());
+    this.scheduler = options.scheduler ?? null;
     this._position = options.position ?? null;
     this._search = { ...options.search };
     this._arrivalDistance = arrivalDistance;
@@ -188,7 +223,17 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     return this._status;
   }
 
-  /** The route being followed, or `null` before the first search and after {@link stop}. */
+  /** A query is queued or its result awaits the next component phase. Always false without a scheduler. */
+  public get planning(): boolean {
+    return this._queued || this._scheduledResult !== null;
+  }
+
+  /**
+   * The most recently applied route, or `null` before the first result and
+   * after {@link stop}. Scheduled agents also discard it while disabled or
+   * their scheduler is unavailable. A stale revision is retained for
+   * inspection but is not followed by a scheduled agent.
+   */
   public get path(): PathResult<Payload> | null {
     return this._path;
   }
@@ -214,7 +259,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
   /**
    * Navigates to a fixed point, which is copied. A destination in the node the
    * current route already ends in reuses the route; any other one is searched
-   * in the next fixed step.
+   * in the next fixed step, or queued there when using a scheduler.
    */
   public moveTo(destination: Readonly<PointLike>): void {
     this._target = null;
@@ -243,6 +288,8 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     this._waypoint = 0;
     this._replanRequested = false;
     this._pendingSince = -1;
+    this._cancelScheduled();
+    this.scheduler?._unregister(this);
     this._halt();
 
     if (wasActive || this._status !== 'idle') {
@@ -250,9 +297,11 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     }
   }
 
-  /** Plans a fresh route in the next fixed step, regardless of the repath interval. */
+  /** Plans or queues a fresh route in the next fixed step, regardless of the repath interval. */
   public repath(): void {
     if (this._hasGoal) {
+      this._planGeneration++;
+      this._scheduledResult = null;
       this._replanRequested = true;
     }
   }
@@ -272,9 +321,25 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
       this._destination.set(this._target.x, this._target.y);
     }
 
+    if (this.scheduler !== null) {
+      if (!this.scheduler._register(this)) {
+        this._schedulerUnavailable();
+
+        return;
+      }
+
+      this._consumeScheduledResult(x, y);
+
+      // Applying a result dispatches status listeners, which may stop, disable
+      // or detach this agent before it can request movement.
+      if (this.destination === null || !this.active) {
+        return;
+      }
+    }
+
     if (this._replanRequested) {
       this._plan(x, y);
-    } else if (this._needsReplan()) {
+    } else if (!this._queued && this._needsReplan()) {
       if (this._pendingSince < 0) {
         this._pendingSince = this._clock;
       }
@@ -289,6 +354,14 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
       this._pendingSince = -1;
     }
 
+    if (this.scheduler !== null && this._path?.revision !== this.space.revision) {
+      // A revision does not say which edges changed. Conservatively stop an
+      // unknown route even while the automatic repath interval is pending.
+      this._halt();
+
+      return;
+    }
+
     if (this._status === 'navigating' || this._status === 'arrived') {
       this._steer(x, y, step);
     }
@@ -299,10 +372,25 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
   }
 
   protected override onDisable(): void {
+    this._cancelScheduled();
+    this.scheduler?._unregister(this);
+
+    if (this.scheduler !== null) {
+      this._path = null;
+      this._waypoint = 0;
+    }
+
     this._halt();
   }
 
+  protected override onDetach(): void {
+    this._cancelScheduled();
+    this.scheduler?._unregister(this);
+  }
+
   protected override onDestroy(): void {
+    this._cancelScheduled();
+    this.scheduler?._unregister(this);
     this._target = null;
     this._path = null;
     this._waypoint = 0;
@@ -323,11 +411,21 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
       (status === 'navigating' ||
         status === 'arrived' ||
         ((status === 'unreachable' || status === 'blocked') && this.space.revision === this._plannedRevision));
+    const pendingMatches = this.planning && node === this._scheduledGoalNode && this.space.revision === this._scheduledRevision;
+
+    if (!pendingMatches) {
+      this._planGeneration++;
+      this._scheduledResult = null;
+
+      if (resumable && this._queued) {
+        this._cancelScheduled();
+      }
+    }
 
     this._destination.set(x, y);
     this._hasGoal = true;
     this._pendingSince = -1;
-    this._replanRequested = !resumable;
+    this._replanRequested = !resumable && !pendingMatches;
 
     if (resumable && this._status === 'arrived') {
       this._setStatus('navigating');
@@ -356,9 +454,9 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
       return false;
     }
 
-    const path = this._path!;
+    const path = this._path;
 
-    return this._stalled || (path.status === 'budget-exceeded' && this._waypoint >= path.points.length - 1);
+    return path === null || this._stalled || (path.status === 'budget-exceeded' && this._waypoint >= path.points.length - 1);
   }
 
   /** Whether the destination is now in another node than the one the route was planned to. */
@@ -367,11 +465,126 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
   }
 
   private _plan(x: number, y: number): void {
+    if (this.scheduler !== null) {
+      this._scheduledGoalNode = this._nodeAt(this._destination.x, this._destination.y);
+      this._scheduledRevision = this.space.revision;
+      this._scheduledCommanded ||= this._replanRequested;
+      this._scheduledStalled = this._stalled && !this._scheduledCommanded;
+      this._queued = this.scheduler._enqueue(this);
+      this._replanRequested = !this._queued;
+      this._pendingSince = -1;
+
+      return;
+    }
+
     const goalX = this._destination.x;
     const goalY = this._destination.y;
     const commanded = this._replanRequested;
     const stalled = this._stalled && !commanded;
     const result = this.pathfinder.findPathBetween(this.space, x, y, goalX, goalY, this._search);
+
+    this._applyPlan(result, x, y, goalX, goalY, commanded, stalled);
+  }
+
+  /** Run only from the scheduler's system phase; never issue movement here. @internal */
+  public _runScheduledQuery(): number {
+    this._queued = false;
+
+    if (this._target !== null) {
+      this._destination.set(this._target.x, this._target.y);
+    }
+
+    const position = this._position ?? this.node;
+    const goalX = this._destination.x;
+    const goalY = this._destination.y;
+    const goalNode = this._nodeAt(goalX, goalY);
+    const startNode = this._nodeAt(position.x, position.y);
+    const generation = this._planGeneration;
+    const revision = this.space.revision;
+    const commanded = this._scheduledCommanded || this._replanRequested;
+    const stalled = this._scheduledStalled && !commanded;
+
+    this._scheduledCommanded = false;
+    this._scheduledStalled = false;
+    this._scheduledGoalNode = goalNode;
+    this._scheduledRevision = revision;
+    this._replanRequested = false;
+    this._pendingSince = -1;
+    this._lastPlanTime = this._clock;
+
+    const result = this.pathfinder.findPathBetween(this.space, position.x, position.y, goalX, goalY, this._search);
+
+    if (this._hasGoal && this.active && generation === this._planGeneration) {
+      if (revision === this.space.revision && result.revision === revision) {
+        this._scheduledResult = { result, generation, revision, startNode, goalX, goalY, goalNode, commanded, stalled };
+      } else {
+        this._replanRequested = true;
+      }
+    }
+
+    return result.expandedNodes;
+  }
+
+  /** Forget work from an unavailable scheduler while preserving the navigation command. @internal */
+  public _schedulerUnavailable(): void {
+    this._cancelScheduled();
+    this.scheduler?._unregister(this);
+    this._path = null;
+    this._waypoint = 0;
+    this._replanRequested = this._hasGoal;
+    this._halt();
+  }
+
+  private _cancelScheduled(): void {
+    this._planGeneration++;
+    this.scheduler?._cancel(this);
+    this._queued = false;
+    this._scheduledResult = null;
+    this._scheduledCommanded = false;
+    this._scheduledStalled = false;
+  }
+
+  private _consumeScheduledResult(x: number, y: number): void {
+    const pending = this._scheduledResult;
+
+    if (pending === null) {
+      return;
+    }
+
+    this._scheduledResult = null;
+    const startMoved = pending.startNode !== this._nodeAt(x, y);
+
+    if (
+      pending.generation !== this._planGeneration ||
+      pending.revision !== this.space.revision ||
+      pending.goalNode !== this._nodeAt(this._destination.x, this._destination.y) ||
+      startMoved
+    ) {
+      this._replanRequested = true;
+
+      if (startMoved) {
+        // Physics can advance after the query phase. Do not join the returned
+        // route from a different node, potentially cutting across an obstacle.
+        this._path = null;
+        this._waypoint = 0;
+        this._halt();
+      }
+
+      return;
+    }
+
+    this._applyPlan(pending.result, x, y, pending.goalX, pending.goalY, pending.commanded, pending.stalled);
+  }
+
+  private _applyPlan(
+    result: PathResult<Payload>,
+    x: number,
+    y: number,
+    goalX: number,
+    goalY: number,
+    commanded: boolean,
+    stalled: boolean,
+  ): void {
     const nodes = result.nodes;
 
     this._path = result;
