@@ -53,7 +53,11 @@ export interface PathResult<Payload = unknown> {
    * revision to detect a path that the world has invalidated since.
    */
   readonly revision: number;
-  /** Nodes taken off the open list. Useful for sizing `maxExpandedNodes`. */
+  /**
+   * Nodes settled across every search pass, including the unpruned fallback
+   * for `snapToNearest`. Does not count successor scans, nearest-node lookup,
+   * reconstruction or smoothing, so it is not an elapsed-time bound.
+   */
   readonly expandedNodes: number;
 }
 
@@ -81,9 +85,11 @@ export interface FindPathOptions {
    */
   readonly agentSize?: number | undefined;
   /**
-   * Stop after this many expanded nodes and return the best partial path with
-   * status `budget-exceeded`. Defaults to `0`, meaning no budget - a search
-   * over a finite space terminates regardless.
+   * Stop each search pass after this many expanded nodes and return the best
+   * partial path with status `budget-exceeded`. A pruned, unreachable query
+   * with `snapToNearest` can run an unpruned fallback with its own allowance;
+   * `PathResult.expandedNodes` includes both passes. Defaults to `0`, meaning
+   * no budget - a search over a finite space terminates regardless.
    */
   readonly maxExpandedNodes?: number | undefined;
   /**

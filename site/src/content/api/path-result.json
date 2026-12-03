@@ -113,7 +113,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Nodes taken off the open list. Useful for sizing maxExpandedNodes."
+          "description": "Nodes settled across every search pass, including the unpruned fallback for snapToNearest. Does not count successor scans, nearest-node lookup, reconstruction or smoothing, so it is not an elapsed-time bound."
         },
         {
           "name": "nodes",

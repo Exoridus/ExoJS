@@ -1,6 +1,6 @@
 {
   "title": "AnimationPlayback",
-  "description": "One run of a state, from AnimationController.play or an automatic transition. It completes when a non-looping state reaches its end, and is cancelled when the layer moves to another state first, when the request was refused by priority, or when the controller is destroyed. Wait for it in a sequence with `yield* context.waitFor(playback)`.",
+  "description": "One run of a state, from AnimationController.play or an automatic transition. A finite run completes after the update that crosses its end applies and finalizes the controller pose, before system timeline notifications. Interruption before the endpoint, explicit cancellation or destruction before finalization cancels it. Source binding, sampling and pose-finalizer exceptions settle still-pending runs as failed and remain synchronous errors. Failure does not destroy the persistent controller or change its existing retry and queued-event behavior. Its owner decides whether to continue, restart or release it. Timeline listener exceptions do not fail playback. An explicitly nested evaluation may deliver notifications while its enclosing finalizer still owns the pending outcome; an exception escaping that finalizer fails the run. Wait for a run in a sequence with `yield* context.waitFor(playback)`.",
   "symbol": "AnimationPlayback",
   "kind": "class",
   "subsystem": "animation",
@@ -19,8 +19,8 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "One run of a state, from AnimationController.play or an automatic transition. It completes when a non-looping state reaches its end, and is cancelled when the layer moves to another state first, when the request was refused by priority, or when the controller is destroyed.",
-        "Wait for it in a sequence with `yield* context.waitFor(playback)`."
+        "One run of a state, from AnimationController.play or an automatic transition. A finite run completes after the update that crosses its end applies and finalizes the controller pose, before system timeline notifications. Interruption before the endpoint, explicit cancellation or destruction before finalization cancels it. Source binding, sampling and pose-finalizer exceptions settle still-pending runs as failed and remain synchronous errors.",
+        "Failure does not destroy the persistent controller or change its existing retry and queued-event behavior. Its owner decides whether to continue, restart or release it. Timeline listener exceptions do not fail playback. An explicitly nested evaluation may deliver notifications while its enclosing finalizer still owns the pending outcome; an exception escaping that finalizer fails the run. Wait for a run in a sequence with `yield* context.waitFor(playback)`."
       ],
       "importLine": "import { AnimationPlayback } from '@codexo/exojs'",
       "sourceLink": null
@@ -56,7 +56,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Stop the layer if it is still playing this run: an upper layer fades out, the base layer returns to its initial state."
+          "description": "Stop this run; if still current, an upper layer fades out or the base returns to its initial state."
         }
       ],
       "paragraphs": [],
@@ -119,7 +119,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Resolves with the outcome."
+          "description": "Resolves with the outcome, including failure; it does not reject."
         },
         {
           "name": "outcome",
@@ -162,11 +162,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "src/animation/AnimationController.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationController.ts"
+        "label": "src/animation/AnimationPlayback.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationPlayback.ts"
       }
     }
   ],
-  "sourcePath": "src/animation/AnimationController.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationController.ts"
+  "sourcePath": "src/animation/AnimationPlayback.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationPlayback.ts"
 }

@@ -1,11 +1,14 @@
 import type { AnimationSystem } from '#animation/AnimationSystem';
-import type { Cancelable, Completion, CompletionOutcome } from '#core/Completion';
+import type { CompletionOutcome } from '#core/Completion';
 import { Component } from '#core/Component';
 import { SceneAvailability } from '#core/scene/SceneAvailability';
 import { Signal } from '#core/Signal';
 
 import type { AnimationEvent, AnimationSampler, AnimationSource } from './AnimationClip';
+import { AnimationPlayback } from './AnimationPlayback';
 import { AnimationPose, type AnimationTarget } from './AnimationPose';
+
+export { AnimationPlayback } from './AnimationPlayback';
 
 /** Values a controller's transition conditions read. Set them with {@link AnimationController.set}. */
 export type AnimationParameters = Record<string, number | boolean>;
@@ -122,59 +125,6 @@ export interface AnimationPlayOptions {
   readonly force?: boolean;
 }
 
-/**
- * One run of a state, from {@link AnimationController.play} or an automatic
- * transition. It completes when a non-looping state reaches its end, and is
- * cancelled when the layer moves to another state first, when the request was
- * refused by priority, or when the controller is destroyed.
- *
- * Wait for it in a sequence with `yield* context.waitFor(playback)`.
- */
-export class AnimationPlayback implements Completion, Cancelable {
-  private _outcome: CompletionOutcome | undefined;
-  private _done: Promise<CompletionOutcome> | undefined;
-  private _resolve: ((outcome: CompletionOutcome) => void) | undefined;
-
-  /** @internal */
-  public constructor(
-    public readonly state: string,
-    private _cancel: (() => void) | null,
-  ) {}
-
-  public get outcome(): CompletionOutcome | undefined {
-    return this._outcome;
-  }
-
-  /** Resolves with the outcome. */
-  public get done(): Promise<CompletionOutcome> {
-    return (this._done ??=
-      this._outcome === undefined
-        ? new Promise(resolve => {
-            this._resolve = resolve;
-          })
-        : Promise.resolve(this._outcome));
-  }
-
-  /** Stop the layer if it is still playing this run: an upper layer fades out, the base layer returns to its initial state. */
-  public cancel(): void {
-    this._cancel?.();
-  }
-
-  /** @internal */
-  public _settle(outcome: CompletionOutcome): void {
-    if (this._outcome !== undefined) {
-      return;
-    }
-
-    this._outcome = outcome;
-    this._cancel = null;
-    const resolve = this._resolve;
-
-    this._resolve = undefined;
-    resolve?.(outcome);
-  }
-}
-
 const completed: CompletionOutcome = Object.freeze({ status: 'completed', value: undefined });
 const cancelled: CompletionOutcome = Object.freeze({ status: 'cancelled' });
 const maxEntriesPerLayer = 8;
@@ -202,7 +152,16 @@ interface Entry {
   weight: number;
   loops: number;
   completed: boolean;
+  completionPending: boolean;
 }
+
+const cancelInterrupted = (entry: Entry): void => {
+  // A state crossed at the end of this update still awaits sampling/finalization.
+  // Its complete notification retains the run even after a successor replaces it.
+  if (!entry.completionPending) {
+    entry.playback._settle(cancelled);
+  }
+};
 
 interface TransitionRuntime {
   readonly from: ReadonlySet<StateRuntime> | null;
@@ -329,6 +288,8 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
   private readonly _states = new Map<string, StateRuntime>();
   private readonly _triggers = new Set<string>();
   private readonly _notifications: Notification[] = [];
+  private readonly _pendingCompletions = new Set<Entry>();
+  private _completionHolds = 0;
   private _dispatching = false;
   private _notificationIndex = 0;
   private readonly _infos = new WeakMap<
@@ -560,25 +521,37 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
       }
     }
 
-    this._start();
+    let deferred: boolean;
 
-    if (!this.paused) {
-      this._transition();
-      this._triggers.clear();
+    this._completionHolds++;
 
-      if (delta > 0) {
-        for (const layer of this._layers) {
-          this._step = delta * Math.max(0, this.speed);
-          this._advance(layer);
+    try {
+      this._start();
+
+      if (!this.paused) {
+        this._transition();
+        this._triggers.clear();
+
+        if (delta > 0) {
+          for (const layer of this._layers) {
+            this._step = delta * Math.max(0, this.speed);
+            this._advance(layer);
+          }
         }
       }
+
+      deferred = this._scheduledSystem?._deferCompletion(this, this._pose!.target) ?? false;
+      this._evaluate(!deferred);
+    } catch (error) {
+      this._failAnimation(error);
+
+      throw error;
+    } finally {
+      this._completionHolds--;
     }
 
-    const deferred = this._scheduledSystem?._deferCompletion(this, this._pose!.target) ?? false;
-
-    this._evaluate(!deferred);
-
     if (!deferred) {
+      this._settleCompletions(completed);
       this._dispatch();
     }
 
@@ -601,8 +574,20 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
   /** Write the current pose without advancing time, e.g. right after {@link play} or {@link seek}. */
   public evaluate(): this {
     if (!this.destroyed) {
-      this._start();
-      this._evaluate();
+      this._completionHolds++;
+
+      try {
+        this._start();
+        this._evaluate();
+      } catch (error) {
+        this._failAnimation(error);
+
+        throw error;
+      } finally {
+        this._completionHolds--;
+      }
+
+      this._settleCompletions(completed);
       this._dispatch();
     }
 
@@ -611,12 +596,52 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
 
   /** @internal Complete, or cancel, the notifications from a system-driven update. */
   public _completeAnimationPass(notify: boolean): void {
+    this._settleAnimationPass(notify);
+
     if (notify) {
       this._dispatch();
     } else {
       this._notifications.length = 0;
       this._notificationIndex = 0;
     }
+  }
+
+  /** @internal Settle the finalized pass before any participant dispatches listeners. */
+  public _settleAnimationPass(notify: boolean): void {
+    this._settleCompletions(notify ? completed : cancelled);
+  }
+
+  /** @internal Nested execution cannot commit success before its owning pass finalizes. */
+  public _holdAnimationCompletion(hold: boolean): void {
+    this._completionHolds += hold ? 1 : -1;
+  }
+
+  /** @internal Report execution failure without changing native retry/event delivery. */
+  public _failAnimation(error: unknown): void {
+    const outcome: CompletionOutcome = Object.freeze({ status: 'failed', error });
+
+    for (const layer of this._layers) {
+      for (const entry of layer.entries) {
+        entry.playback._settle(outcome);
+      }
+    }
+
+    this._settleCompletions(outcome);
+  }
+
+  private _settleCompletions(outcome: CompletionOutcome): void {
+    if (outcome.status === 'completed' && this._completionHolds > 0) {
+      return;
+    }
+
+    // Explicit nested evaluations may drain notifications before their
+    // enclosing finalizer returns. Settlement ownership outlives that drain.
+    for (const entry of this._pendingCompletions) {
+      entry.completionPending = false;
+      entry.playback._settle(outcome);
+    }
+
+    this._pendingCompletions.clear();
   }
 
   /** @internal */
@@ -646,6 +671,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
   protected override onDestroy(): void {
     this._system?.remove(this);
     this._system = null;
+    this._settleCompletions(cancelled);
 
     for (const layer of this._layers) {
       for (const entry of layer.entries) {
@@ -845,23 +871,25 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     const previous = entries[entries.length - 1];
     const seconds = fade ?? state.fade ?? this._defaultFade;
     const playback = new AnimationPlayback(state.name, () => {
+      playback._settle(cancelled);
+
       if (entries[entries.length - 1]?.playback === playback) {
         this.stop(layer.name);
       }
     });
     const eventGeneration = continueEvents ? layer.eventGeneration : ++layer.eventGeneration;
-    const entry: Entry = { state, playback, eventGeneration, time: 0, weight: 0, loops: 0, completed: false };
+    const entry: Entry = { state, playback, eventGeneration, time: 0, weight: 0, loops: 0, completed: false, completionPending: false };
     const idle = previous === undefined || layer.targetWeight === 0;
 
     if (previous !== undefined) {
-      previous.playback._settle(cancelled);
+      cancelInterrupted(previous);
       this._notify('exit', previous.state.name, previous);
     }
 
     if (idle) {
       // An idle layer fades in as a whole rather than from its own stale entries.
       for (const stale of entries) {
-        stale.playback._settle(cancelled);
+        cancelInterrupted(stale);
       }
 
       entries.length = 0;
@@ -879,13 +907,13 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
 
       if (seconds === 0) {
         for (const old of entries) {
-          old.playback._settle(cancelled);
+          cancelInterrupted(old);
         }
 
         entries.length = 0;
         entry.weight = 1;
       } else if (entries.length >= maxEntriesPerLayer) {
-        entries.shift()!.playback._settle(cancelled);
+        cancelInterrupted(entries.shift()!);
       }
     }
 
@@ -1068,7 +1096,8 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
     }
 
     if (current) {
-      entry.playback._settle(completed);
+      entry.completionPending = true;
+      this._pendingCompletions.add(entry);
       this._notify('complete', state.name, entry);
     }
 
@@ -1103,7 +1132,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
 
       if (layer.weight === 0 && layer.targetWeight === 0) {
         for (const entry of entries) {
-          entry.playback._settle(cancelled);
+          cancelInterrupted(entry);
         }
 
         entries.length = 0;
@@ -1124,7 +1153,7 @@ export class AnimationController<P extends AnimationParameterShape<P> = Animatio
 
     if (newest.weight >= 1) {
       for (let i = 0; i < entries.length - 1; i++) {
-        entries[i]!.playback._settle(cancelled);
+        cancelInterrupted(entries[i]!);
       }
 
       entries.splice(0, entries.length - 1);

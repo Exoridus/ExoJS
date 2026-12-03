@@ -26,7 +26,10 @@ export interface AnimationTickable {
 
 interface DeferredAnimation extends AnimationTickable {
   _updateAnimation(delta: number, system: AnimationSystem): unknown;
+  _holdAnimationCompletion?(hold: boolean): void;
+  _settleAnimationPass?(notify: boolean): void;
   _completeAnimationPass(notify: boolean): void;
+  _failAnimation?(error: unknown): void;
 }
 
 interface DeferredFinalizer extends AnimationTickable {
@@ -41,6 +44,8 @@ interface AnimationPass {
   readonly finalizers: Array<AnimationTickable | null>;
   readonly targets: Set<object>;
   readonly completions: Map<DeferredAnimation, object>;
+  readonly completionHolds: Array<DeferredAnimation | null>;
+  completionHoldCount: number;
   readonly removed: Set<object>;
 }
 
@@ -52,6 +57,8 @@ const createPass = (parent: AnimationPass | null = null): AnimationPass => ({
   finalizers: [],
   targets: new Set(),
   completions: new Map(),
+  completionHolds: [],
+  completionHoldCount: 0,
   removed: new Set(),
 });
 
@@ -170,6 +177,11 @@ export class AnimationSystem {
       return false;
     }
 
+    if (!pass.completions.has(animation)) {
+      animation._holdAnimationCompletion?.(true);
+      pass.completionHolds[pass.completionHoldCount++] = animation;
+    }
+
     pass.completions.set(animation, target);
 
     if (typeof (target as Partial<AnimationTarget>).animationApplied === 'function') {
@@ -208,6 +220,8 @@ export class AnimationSystem {
       this._run(finalize, finalizers, finalizerCount, delta, pass);
       this._complete(pass);
     } finally {
+      this._releaseCompletionHolds(pass);
+
       // Keep buffer capacity without retaining participants after the pass,
       // including entries skipped by removal, destruction or an exception.
       for (let i = 0; i < evaluatorCount; i++) {
@@ -250,13 +264,21 @@ export class AnimationSystem {
       const animation = participant as Partial<DeferredAnimation>;
       const finalizer = participant as Partial<DeferredFinalizer>;
 
-      if (pass.evaluating && typeof animation._updateAnimation === 'function') {
-        animation._updateAnimation(delta, this);
-      } else if (!pass.evaluating && pass.targets.has(participant) && typeof finalizer._finalizeAnimation === 'function') {
-        pass.targets.delete(participant);
-        finalizer._finalizeAnimation(delta);
-      } else {
-        participant.update(delta);
+      try {
+        if (pass.evaluating && typeof animation._updateAnimation === 'function') {
+          animation._updateAnimation(delta, this);
+        } else if (!pass.evaluating && pass.targets.has(participant) && typeof finalizer._finalizeAnimation === 'function') {
+          pass.targets.delete(participant);
+          finalizer._finalizeAnimation(delta);
+        } else {
+          participant.update(delta);
+        }
+      } catch (error) {
+        if (!pass.evaluating) {
+          this._failTarget(participant, pass, error);
+        }
+
+        throw error;
       }
     }
 
@@ -266,8 +288,24 @@ export class AnimationSystem {
   private _complete(pass: AnimationPass): void {
     for (const target of pass.targets) {
       if (this._canComplete(target, pass)) {
-        (target as Partial<AnimationTarget>).animationApplied?.();
+        try {
+          (target as Partial<AnimationTarget>).animationApplied?.();
+        } catch (error) {
+          this._failTarget(target, pass, error);
+
+          throw error;
+        }
       }
+    }
+
+    // All target work succeeded. A listener on an earlier controller must not
+    // prevent an already-finalized run on a later controller from settling.
+    this._releaseCompletionHolds(pass);
+
+    for (const [animation, target] of pass.completions) {
+      const notify = this._canComplete(animation, pass) && this.has(animation) && this._canComplete(target, pass);
+
+      animation._settleAnimationPass?.(notify);
     }
 
     for (const [animation, target] of pass.completions) {
@@ -275,6 +313,24 @@ export class AnimationSystem {
 
       animation._completeAnimationPass(notify);
       pass.completions.delete(animation);
+    }
+  }
+
+  private _failTarget(target: object, pass: AnimationPass, error: unknown): void {
+    for (const [animation, pendingTarget] of pass.completions) {
+      if (pendingTarget === target) {
+        animation._failAnimation?.(error);
+      }
+    }
+  }
+
+  private _releaseCompletionHolds(pass: AnimationPass): void {
+    while (pass.completionHoldCount > 0) {
+      const index = --pass.completionHoldCount;
+      const animation = pass.completionHolds[index];
+
+      pass.completionHolds[index] = null;
+      animation?._holdAnimationCompletion?.(false);
     }
   }
 

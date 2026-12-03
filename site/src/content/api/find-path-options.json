@@ -76,7 +76,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Stop after this many expanded nodes and return the best partial path with status budget-exceeded. Defaults to 0, meaning no budget - a search over a finite space terminates regardless."
+          "description": "Stop each search pass after this many expanded nodes and return the best partial path with status budget-exceeded. A pruned, unreachable query with snapToNearest can run an unpruned fallback with its own allowance; PathResult.expandedNodes includes both passes. Defaults to 0, meaning no budget - a search over a finite space terminates regardless."
         },
         {
           "name": "pruning",
