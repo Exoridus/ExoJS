@@ -55,6 +55,7 @@ import { textureNormalizeWgsl } from '#rendering/webgpu/WebGpuTextureNormalizer'
 
 import { galleryDissolveShader } from '../../examples/shared/gallery-transitions';
 import { analyticGraphicsShaderSources } from './analyticGraphicsShaderSources';
+import { analyticGraphicsStrokeShaderSources } from './analyticGraphicsStrokeShaderSources';
 
 /** Kept in step with the entries in `test/rendering/browser/webgpu-shader-compile.test.ts`. */
 const shaders: ReadonlyArray<readonly [name: string, source: string]> = [
@@ -64,7 +65,10 @@ const shaders: ReadonlyArray<readonly [name: string, source: string]> = [
   ['WebGpuMaskCompositor', maskCompositorWgsl],
   ['WebGpuMeshRenderer (default)', meshShaderSource],
   ['WebGpuMeshRenderer (instanced)', instancedMeshShaderSource],
-  ...analyticGraphicsShaderSources.map(({ name, wgsl }): readonly [string, string] => [name, wgsl]),
+  ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources].map(({ name, wgsl }): readonly [string, string] => [
+    name,
+    wgsl,
+  ]),
   ['WebGpuScalableSpriteRenderer (combined)', scalableSpriteShaderSource],
   ...spriteBatchTextureSlotTiers.map((tier): readonly [string, string] => [
     `WebGpuSpriteRenderer (${tier} texture slots)`,
