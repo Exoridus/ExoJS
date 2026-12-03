@@ -1,14 +1,14 @@
 {
   "title": "AnimationController",
-  "description": "Plays named states built from AnimationSources (clips, sprite frame sequences, procedural sources) on one target, switches between them on parameter-driven transitions, cross-fades and layers them, and reports timeline events. Attach it to a node with SceneNode.addComponent: the node becomes the target, and the controller is advanced once per frame by the application's AnimationSystem in the pre-frame phase - before fixed steps, so physics and gameplay in the same frame observe the pose that frame renders. Parameters set during a frame take effect on the next update. A controller that is not attached is driven with update. Each update, per layer: the first applicable transition fires, playback advances, cross-fades progress; then the pose is blended layer by layer and written to the target, and only after that are state notifications and timeline events dispatched, so handlers observe the pose of the frame that crossed the event. A handler may play other states; events of a state that a handler replaced are not dispatched any more. Numeric channels cross-fade; discrete channels (frames, attachments) switch to the newly started state at once. Events fire only for the state a layer is moving to, never for the one fading out, so a hit marker cannot fire twice.",
+  "description": "Plays named states built from AnimationSources (clips, sprite frame sequences, procedural sources) on one target, switches between them on parameter-driven transitions, cross-fades and layers them, and reports timeline events. `E` is the event union shared by the sources. A shared authored schema is inferred; independently typed sources can be combined with an explicit union. Untyped sources keep their payloads `unknown`. When supplying `P` and `S` explicitly, also supply `E` to retain typed events. Attach it to a node with SceneNode.addComponent: the node becomes the target, and the controller is advanced once per frame by the application's AnimationSystem in the pre-frame phase - before fixed steps, so physics and gameplay in the same frame observe the pose that frame renders. Parameters set during a frame take effect on the next update. A controller that is not attached is driven with update. Each update, per layer: the first applicable transition fires, playback advances, cross-fades progress; then the pose is blended layer by layer and written to the target, and only after that are state notifications and timeline events dispatched, so handlers observe the pose of the frame that crossed the event. A handler may play other states; events of a state that a handler replaced are not dispatched any more. Numeric channels cross-fade; discrete channels (frames, attachments) switch to the newly started state at once. Events fire only for the state a layer is moving to, never for the one fading out, so a hit marker cannot fire twice.",
   "symbol": "AnimationController",
   "kind": "class",
   "subsystem": "animation",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 32,
+  "memberCount": 33,
   "counts": {
-    "constructors": 1,
+    "constructors": 2,
     "methods": 13,
     "properties": 14,
     "events": 4
@@ -20,6 +20,7 @@
       "members": [],
       "paragraphs": [
         "Plays named states built from AnimationSources (clips, sprite frame sequences, procedural sources) on one target, switches between them on parameter-driven transitions, cross-fades and layers them, and reports timeline events.",
+        "`E` is the event union shared by the sources. A shared authored schema is inferred; independently typed sources can be combined with an explicit union. Untyped sources keep their payloads `unknown`. When supplying `P` and `S` explicitly, also supply `E` to retain typed events.",
         "Attach it to a node with SceneNode.addComponent: the node becomes the target, and the controller is advanced once per frame by the application's AnimationSystem in the pre-frame phase - before fixed steps, so physics and gameplay in the same frame observe the pose that frame renders. Parameters set during a frame take effect on the next update. A controller that is not attached is driven with update.",
         "Each update, per layer: the first applicable transition fires, playback advances, cross-fades progress; then the pose is blended layer by layer and written to the target, and only after that are state notifications and timeline events dispatched, so handlers observe the pose of the frame that crossed the event. A handler may play other states; events of a state that a handler replaced are not dispatched any more.",
         "Numeric channels cross-fade; discrete channels (frames, attachments) switch to the newly started state at once. Events fire only for the state a layer is moving to, never for the one fading out, so a hit marker cannot fire twice."
@@ -33,7 +34,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: AnimationControllerOptions<P, S>): AnimationController<P, S>",
+          "signature": "new(options: AnimationControllerOptions<P, S, E>): AnimationController<P, S, E>",
           "signatureTokens": [
             {
               "text": "new",
@@ -72,6 +73,14 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             },
@@ -104,6 +113,14 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             }
@@ -111,12 +128,167 @@
           "params": [
             {
               "name": "options",
-              "type": "AnimationControllerOptions<P, S>",
+              "type": "AnimationControllerOptions<P, S, E>",
               "optional": false
             }
           ],
-          "returnType": "AnimationController<P, S>",
+          "returnType": "AnimationController<P, S, E>",
           "description": ""
+        },
+        {
+          "name": "new",
+          "signature": "new(options: AnimationControllerOptions<P, S, AnimationEvent> & AnimationEvent extends NoInfer<E> ? unknown : never): AnimationController<P, S, E>",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationControllerOptions",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "P",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationEvent",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationEvent",
+              "kind": "type"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NoInfer",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationController",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "P",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "AnimationControllerOptions<P, S, AnimationEvent> & AnimationEvent extends NoInfer<E> ? unknown : never",
+              "optional": false
+            }
+          ],
+          "returnType": "AnimationController<P, S, E>",
+          "description": "Heterogeneous sources without a shared event schema keep the untyped event contract."
         }
       ],
       "paragraphs": [],

@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "clip",
-          "signature": "clip: AnimationSource",
+          "signature": "clip: AnimationSource<E>",
           "signatureTokens": [
             {
               "text": "clip",
@@ -43,6 +43,18 @@
             {
               "text": "AnimationSource",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [],

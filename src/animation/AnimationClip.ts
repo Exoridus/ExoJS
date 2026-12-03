@@ -21,7 +21,7 @@ export type AnimationInterpolation = 'linear' | 'stepped' | AnimationEasingName 
  */
 export type AnimationKey<V = unknown> = readonly [time: number, value: V, interpolation?: AnimationInterpolation];
 
-/** A named marker on a clip's timeline, dispatched when playback crosses it. */
+/** A named marker on a clip's timeline, dispatched when playback crosses it. Unchecked payloads remain `unknown`. */
 export interface AnimationEvent {
   readonly name: string;
   /** Seconds from the start of the clip. */
@@ -39,15 +39,18 @@ export interface AnimationEvent {
  * (a skeleton's `'bone/rotation'`). A track whose values are all numbers
  * interpolates; any other value type (strings, rectangles, booleans) makes it
  * a discrete track that holds each value until the next key.
+ *
+ * `E` describes an authored or independently validated event union. It does
+ * not validate payloads loaded from JSON.
  */
-export interface AnimationClipDefinition {
+export interface AnimationClipDefinition<E extends AnimationEvent = AnimationEvent> {
   readonly name?: string;
   /** Seconds. Defaults to the time of the last key or event; must not be shorter than either. */
   readonly duration?: number;
   /** Whether a state playing this clip loops unless the state says otherwise. Defaults to `false`. */
   readonly loop?: boolean;
   readonly tracks?: Readonly<Record<string, readonly AnimationKey[]>>;
-  readonly events?: readonly AnimationEvent[];
+  readonly events?: readonly E[];
 }
 
 /** Writes one source's contribution into the pose it was bound to. */
@@ -68,6 +71,7 @@ export interface AnimationSampler {
  * A source is immutable and shareable; {@link bind} is called once per
  * controller that plays it and returns that controller's sampler, which is
  * where channel indices and other per-instance caches belong.
+ * The event type flows into the controller's {@link AnimationController.onEvent}.
  *
  * @example
  * ```ts
@@ -82,17 +86,17 @@ export interface AnimationSampler {
  * };
  * ```
  */
-export interface AnimationSource {
+export interface AnimationSource<E extends AnimationEvent = AnimationEvent> {
   /** Seconds; `Infinity` for a source that never ends on its own. */
   readonly duration: number;
   readonly loop: boolean;
   /** Sorted by time. */
-  readonly events: readonly AnimationEvent[];
+  readonly events: readonly E[];
   bind(pose: AnimationPose): AnimationSampler;
 }
 
 /** Options for {@link AnimationClip.frames}. */
-export interface FrameAnimationOptions {
+export interface FrameAnimationOptions<E extends AnimationEvent = AnimationEvent> {
   readonly name?: string;
   /** Frames per second. Defaults to 12; ignored when `durations` is given. */
   readonly fps?: number;
@@ -100,7 +104,7 @@ export interface FrameAnimationOptions {
   readonly durations?: readonly number[];
   /** Defaults to `true`. */
   readonly loop?: boolean;
-  readonly events?: readonly AnimationEvent[];
+  readonly events?: readonly E[];
   /** Channel the frames are written to. Defaults to `'frame'`, a sprite's texture frame. */
   readonly path?: string;
 }
@@ -327,11 +331,11 @@ class ClipSampler implements AnimationSampler {
  * });
  * ```
  */
-export class AnimationClip implements AnimationSource {
+export class AnimationClip<const E extends AnimationEvent = AnimationEvent> implements AnimationSource<E> {
   public readonly name: string;
   public readonly duration: number;
   public readonly loop: boolean;
-  public readonly events: readonly AnimationEvent[];
+  public readonly events: readonly E[];
   /** Channel paths keyed by this clip, numeric tracks first. */
   public readonly paths: readonly string[];
 
@@ -339,7 +343,7 @@ export class AnimationClip implements AnimationSource {
   private readonly _discrete: readonly DiscreteTrack[];
 
   /** @throws When keys are unsorted or non-finite, a track mixes numbers with other values, or an interpolation is unknown. */
-  public constructor(definition: AnimationClipDefinition) {
+  public constructor(definition: AnimationClipDefinition<E>) {
     const name = definition.name ?? '';
     const label = name ? `AnimationClip "${name}"` : 'AnimationClip';
     const numeric: NumericTrack[] = [];
@@ -387,7 +391,10 @@ export class AnimationClip implements AnimationSource {
    * A frame-by-frame clip for a sprite: one discrete `'frame'` key per
    * rectangle. Frames are copied, so the caller may reuse the originals.
    */
-  public static frames(frames: readonly Rectangle[], options: FrameAnimationOptions = {}): AnimationClip {
+  public static frames<const E extends AnimationEvent = AnimationEvent>(
+    frames: readonly Rectangle[],
+    options: FrameAnimationOptions<E> = {},
+  ): AnimationClip<E> {
     const label = options.name === undefined ? 'AnimationClip.frames()' : `AnimationClip.frames("${options.name}")`;
 
     if (frames.length === 0) {
@@ -429,7 +436,11 @@ export class AnimationClip implements AnimationSource {
   }
 
   /** {@link frames} for one of a {@link Spritesheet}'s named animations. */
-  public static fromSpritesheet(spritesheet: Spritesheet, animation: string, options: FrameAnimationOptions = {}): AnimationClip {
+  public static fromSpritesheet<const E extends AnimationEvent = AnimationEvent>(
+    spritesheet: Spritesheet,
+    animation: string,
+    options: FrameAnimationOptions<E> = {},
+  ): AnimationClip<E> {
     const names = spritesheet.animations.get(animation);
 
     if (names === undefined) {

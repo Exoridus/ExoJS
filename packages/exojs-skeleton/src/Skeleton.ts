@@ -2,6 +2,7 @@ import {
   type AnimationChannel,
   AnimationController,
   type AnimationControllerOptions,
+  type AnimationEvent,
   type AnimationParameters,
   type AnimationParameterShape,
   AnimationPhase,
@@ -385,16 +386,33 @@ export class Skeleton extends Container implements AnimationTarget {
   /**
    * Create an {@link AnimationController} that animates this skeleton and
    * attach it as a component. Clips address bone and slot channels such as
-   * `'arm/rotation'` and `'hand/attachment'`.
+   * `'arm/rotation'` and `'hand/attachment'`. Its event type comes from the
+   * sources; when supplying parameter and state types, also supply the event
+   * union. The controller inherits this skeleton's clock unless specified.
    */
-  public animate<P extends AnimationParameterShape<P> = AnimationParameters, S extends string = string>(
-    options: AnimationControllerOptions<P, S>,
-  ): AnimationController<P, S> {
+  public animate<
+    P extends AnimationParameterShape<P> = AnimationParameters,
+    S extends string = string,
+    const E extends AnimationEvent = AnimationEvent,
+  >(options: AnimationControllerOptions<P, S, E>): AnimationController<P, S, E>;
+  /** Heterogeneous sources without a shared event schema keep the untyped event contract. */
+  /* eslint-disable @typescript-eslint/unified-signatures -- A union signature infers E before falling back and rejects heterogeneous sources. */
+  public animate<
+    P extends AnimationParameterShape<P> = AnimationParameters,
+    S extends string = string,
+    const E extends AnimationEvent = AnimationEvent,
+  >(options: AnimationControllerOptions<P, S> & (AnimationEvent extends NoInfer<E> ? unknown : never)): AnimationController<P, S, E>;
+  /* eslint-enable @typescript-eslint/unified-signatures */
+  public animate<
+    P extends AnimationParameterShape<P> = AnimationParameters,
+    S extends string = string,
+    const E extends AnimationEvent = AnimationEvent,
+  >(options: AnimationControllerOptions<P, S, E>): AnimationController<P, S, E> {
     if (options.clock !== undefined && options.clock !== this.animationClock) {
       throw new Error('Skeleton.animate(): the controller clock must match the skeleton clock.');
     }
 
-    return (this as Skeleton).addComponent(new AnimationController<P, S>({ ...options, target: this }));
+    return (this as Skeleton).addComponent(new AnimationController<P, S, E>({ ...options, target: this }));
   }
 
   /**

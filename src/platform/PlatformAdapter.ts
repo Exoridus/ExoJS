@@ -115,12 +115,30 @@ export interface PlatformEvent {
  */
 export type PlatformEventData<E extends PlatformEvent> = Omit<E, keyof PlatformEvent>;
 
+/** Optional source timing for an accepted keyboard or pointer event. */
+export interface PlatformInputEvent extends PlatformEvent {
+  /**
+   * Capture timestamp in milliseconds. By default it shares the adapter's
+   * `now()` origin; a legacy epoch timestamp is also accepted when the adapter
+   * supplies `timeOrigin`. Missing, non-finite, negative, future or unmappable
+   * values fall back to observed JavaScript receipt time.
+   */
+  readonly timeStamp?: number;
+  /**
+   * Epoch-millisecond origin of a forwarded relative `timeStamp`, such as the
+   * sending window's `performance.timeOrigin` when forwarding into a worker.
+   * Supply `0` for an explicitly epoch-based stamp. The receiving adapter must
+   * also expose `timeOrigin`; otherwise this timestamp cannot be mapped.
+   */
+  readonly timeOrigin?: number;
+}
+
 /**
  * A pointer contact. Field-for-field a subset of the DOM's `PointerEvent`,
  * carrying the identity, position, geometry, tilt, pressure and button state
  * the engine's pointer model reads, and nothing else.
  */
-export interface PlatformPointerEvent extends PlatformEvent {
+export interface PlatformPointerEvent extends PlatformInputEvent {
   readonly pointerId: number;
   readonly pointerType: string;
   readonly clientX: number;
@@ -153,7 +171,7 @@ export interface PlatformPointerEvent extends PlatformEvent {
  * the character the active layout produces. `repeat` marks an OS auto-repeat
  * rather than a fresh press.
  */
-export interface PlatformKeyboardEvent extends PlatformEvent {
+export interface PlatformKeyboardEvent extends PlatformInputEvent {
   readonly code: string;
   readonly repeat: boolean;
 }
@@ -223,6 +241,14 @@ export interface PlatformWindowEventMap {
  * an action is decided entirely by the input system above it.
  */
 export interface PlatformAdapter extends TimeSource, FrameScheduler {
+  /**
+   * Epoch-millisecond origin of `now()`, when known. Used only to map epoch or
+   * cross-realm input timestamps onto this adapter's monotonic timeline.
+   * Omit for a clock with no such mapping; relative input stamps may still
+   * share its `now()` timeline directly.
+   */
+  readonly timeOrigin?: number;
+
   /** Whether the drawing surface currently holds host focus. */
   readonly surfaceFocused: boolean;
 

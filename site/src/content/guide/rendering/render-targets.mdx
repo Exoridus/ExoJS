@@ -23,7 +23,7 @@ import { RenderTexture } from '@codexo/exojs';
 const rt = new RenderTexture(256, 256);
 ```
 
-The constructor accepts an optional `SamplerOptions` object to control how the texture is sampled when used on a sprite:
+The constructor accepts an optional `RenderTextureOptions` object to control the attachment and how it is sampled when used on a sprite:
 
 ```ts
 import { RenderTexture, ScaleModes, WrapModes } from '@codexo/exojs';
@@ -119,6 +119,64 @@ The `setSize()` method changes the texture dimensions. `powerOfTwo` reports whet
 **Compositing.** Render two independent scene layers into separate `RenderTexture` instances, then composite them with different blend modes, tints, or filters applied to the result sprites.
 
 **Staging for post-processing.** Render a scene into a `RenderTexture`, apply a filter to the sprite that displays it, and render the result to the canvas. The [Post-processing](/ExoJS/en/guide/effects/post-processing/) chapter covers this pattern in detail.
+
+## Reusing a layer in local coordinates
+
+A static scenery layer can be expensive to draw but cheap to move as an image. Keep its source container detached with an identity transform, author its children in local coordinates, and give each target a view centered on the local region you want to capture. Moving the display sprites then leaves the source coordinates and captured pixels unchanged.
+
+The application-local `LocalLayerCapture` recipe below combines those existing native pieces. It is guide code to adapt to your scene, imported from the companion file rather than from `@codexo/exojs`. It owns a display container, horizontal sprite strips and their `RenderTexture` targets. The source stays alive for explicit refreshes and backend restoration.
+
+<SourceSnippet
+  source="examples/guides/render-targets/local-scenery-scene.ts"
+  region="local-source-owner"
+  language="ts"
+  title="examples/guides/render-targets/local-scenery-scene.ts"
+/>
+
+Populate that source with the scenery, then construct the capture during `init()`:
+
+<SourceSnippet
+  source="examples/guides/render-targets/local-scenery-scene.ts"
+  region="local-layer-ownership"
+  language="ts"
+  title="examples/guides/render-targets/local-scenery-scene.ts"
+/>
+
+The scene tracks its source before the capture, so native reverse-order cleanup releases the capture before its borrowed source. With `sourceOwnership: 'owned'`, the recipe releases the source itself after its last submitted work and targets. Construction failure always leaves the offered source with the caller. Source ownership does not transfer textures, filters or other resources that its nodes merely borrow.
+
+The capture bounds are copied integer coordinates, independent of world bounds. Include any filter reach you want visible. This recipe uses one texel per local unit, premultiplied `Rgba8Srgb` colour, linear sampling, no mipmaps and a one-texel gutter around every strip. The sprite frame excludes the gutter while sampling retains the neighbouring pixel support needed at fractional display positions. It rejects an extent beyond the current device limit; it does not silently reduce resolution.
+
+For width `W`, height `H` and `N` strips, its `textureBytes` is exactly `4 * (H + 2) * (W + 2 * N)`. The explicit budget covers those generated colour attachments, including gutters. Driver overhead, row alignment, source textures, filter and mask intermediates, optional stencil storage and the application's presentation target are separate costs. The recipe also caps the strip count at 256. This keeps a generous byte budget from creating an unbounded number of tiny sprite resources.
+
+Prepare the capture in the scene's normal draw phase, before rendering the display subtree:
+
+<SourceSnippet
+  source="examples/guides/render-targets/local-scenery-scene.ts"
+  region="prepare-local-layer"
+  language="ts"
+  title="examples/guides/render-targets/local-scenery-scene.ts"
+/>
+
+A clean `prepare` reuses its pixels without walking the source tree. Moving, scaling or rotating the output does not require a refresh. Changes to the source, loaded source assets or capture-relevant application state require `invalidate()`:
+
+<SourceSnippet
+  source="examples/guides/render-targets/local-scenery-scene.ts"
+  region="invalidate-local-layer"
+  language="ts"
+  title="examples/guides/render-targets/local-scenery-scene.ts"
+/>
+
+Invalidation hides the previous image until every strip has been captured successfully. A failed draw leaves it hidden and retryable, and invalidation during a draw remains pending. The recipe subscribes to `Application.onBackendLost` and `onBackendRestored`: loss hides the image, and restoration schedules a refresh for the next draw. It never renders inside a recovery listener. Create it during scene initialization, after the application backend is ready; its first successful capture binds it to that application's current `RenderingContext`. An already-bound capture does not migrate between contexts or applications.
+
+Keep the generated child sprites and textures under the recipe's control. Its public `node` is the display transform and attachment point. `destroy()` releases generated resources even if a child was detached, unsubscribes recovery listeners and is idempotent. A destruction request made inside the capture waits until the native child pass returns before freeing its resources.
+
+Choose the representation for the work you need to reuse:
+
+| Workflow | Native building blocks | Refresh and cost |
+| --- | --- | --- |
+| Local scenery image that moves independently | `RenderTexture`, a local `View`, `RenderingContext.renderTo`, display `Sprite` | Explicit refresh; raster memory and fixed capture resolution |
+| Automatically cached scene subtree | `cacheAsTexture` | Native content and world-transform invalidation; moving its own node re-bakes |
+| Reusable geometric shapes | `Mesh` and `Geometry` | Keeps geometry rather than pixels; no raster capture, texture resolution or source-effect snapshot |
 
 ## Several attachments in one pass: MultiRenderTarget
 

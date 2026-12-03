@@ -1,0 +1,218 @@
+{
+  "title": "SolvedContactPoint",
+  "description": "An owned observation of one discrete solver contact point.",
+  "symbol": "SolvedContactPoint",
+  "kind": "interface",
+  "subsystem": "physics",
+  "importPath": "@codexo/exojs/physics",
+  "tier": "stable",
+  "memberCount": 8,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 8,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "An owned observation of one discrete solver contact point."
+      ],
+      "importLine": "import { SolvedContactPoint } from '@codexo/exojs/physics'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "accumulatedNormalImpulse",
+          "signature": "accumulatedNormalImpulse: number",
+          "signatureTokens": [
+            {
+              "text": "accumulatedNormalImpulse",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Final nonnegative normal warm-start accumulator, in mass-unit * px/s. This is the last substep's accumulated value plus the restitution change, NOT total impulse over the fixed step. Warm starts reapply it per substep; for a resting load it is approximately mass * gravity * substep duration."
+        },
+        {
+          "name": "accumulatedTangentImpulse",
+          "signature": "accumulatedTangentImpulse: number",
+          "signatureTokens": [
+            {
+              "text": "accumulatedTangentImpulse",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Final signed tangent warm-start accumulator, in mass-unit * px/s, with the same substep meaning as accumulatedNormalImpulse. Tangent direction is (-normal.y, normal.x); a positive impulse acts along it on B and against it on A. It includes friction, not joint or CCD impulses."
+        },
+        {
+          "name": "featureId",
+          "signature": "featureId: number",
+          "signatureTokens": [
+            {
+              "text": "featureId",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Geometric feature identifier, stable while this manifold's contacting features remain unchanged."
+        },
+        {
+          "name": "incomingNormalVelocity",
+          "signature": "incomingNormalVelocity: number",
+          "signatureTokens": [
+            {
+              "text": "incomingNormalVelocity",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Relative contact-point velocity of B minus A along the A-to-B normal, in px/s. Negative means closing. Includes angular velocity at the original contact arms; sampled before this fixed step's forces and warm starting."
+        },
+        {
+          "name": "outgoingNormalVelocity",
+          "signature": "outgoingNormalVelocity: number",
+          "signatureTokens": [
+            {
+              "text": "outgoingNormalVelocity",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Relative normal velocity in px/s after the final restitution pass, using the solver's rotated contact arms. Positive means separating. Sampled before CCD and movement follower correction, not during event dispatch."
+        },
+        {
+          "name": "penetration",
+          "signature": "penetration: number",
+          "signatureTokens": [
+            {
+              "text": "penetration",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Penetration depth in px (≥ 0)."
+        },
+        {
+          "name": "x",
+          "signature": "x: number",
+          "signatureTokens": [
+            {
+              "text": "x",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "y",
+          "signature": "y: number",
+          "signatureTokens": [
+            {
+              "text": "y",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-physics/src/ContactSolvedEvent.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/ContactSolvedEvent.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-physics/src/ContactSolvedEvent.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-physics/src/ContactSolvedEvent.ts"
+}

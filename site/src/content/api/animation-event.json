@@ -1,6 +1,6 @@
 {
   "title": "AnimationEvent",
-  "description": "A named marker on a clip's timeline, dispatched when playback crosses it.",
+  "description": "A named marker on a clip's timeline, dispatched when playback crosses it. Unchecked payloads remain `unknown`.",
   "symbol": "AnimationEvent",
   "kind": "interface",
   "subsystem": "animation",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "A named marker on a clip's timeline, dispatched when playback crosses it."
+        "A named marker on a clip's timeline, dispatched when playback crosses it. Unchecked payloads remain `unknown`."
       ],
       "importLine": "import { AnimationEvent } from '@codexo/exojs'",
       "sourceLink": null
