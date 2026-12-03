@@ -17,6 +17,7 @@ export { RevoluteJoint, type RevoluteJointOptions } from './joints/RevoluteJoint
 export { WeldJoint, type WeldJointOptions } from './joints/WeldJoint';
 export { WheelJoint, type WheelJointOptions } from './joints/WheelJoint';
 export { KinematicMovementComponent, type KinematicMovementOptions } from './KinematicMovementComponent';
+export { KinematicSensorBinding, type KinematicSensorBindingOptions, type SensorSegmentSource } from './KinematicSensorBinding';
 export type { BodyOptions } from './PhysicsBody';
 export { PhysicsBody } from './PhysicsBody';
 export { PhysicsBodyComponent } from './PhysicsBodyComponent';
