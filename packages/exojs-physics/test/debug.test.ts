@@ -2,11 +2,19 @@ import type { Application, Color, PointLike } from '@codexo/exojs';
 import { Graphics } from '@codexo/exojs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { createRenderBackendDouble } from '../../../test/support/render-backend-double';
 import { PhysicsDebugDraw } from '../src/debug/PhysicsDebugDraw';
 import { BoxShape, CapsuleShape, ChainShape, CircleShape, DistanceJoint, PhysicsBody, PhysicsWorld, SegmentShape } from '../src/index';
 import { colliderAt } from './support';
 
 const fakeApp = {} as Application;
+const backends: Array<ReturnType<typeof createRenderBackendDouble>> = [];
+
+afterEach(() => {
+  for (const backend of backends.splice(0)) {
+    backend.renderTarget.destroy();
+  }
+});
 
 const FRAME = 1 / 60;
 
@@ -19,22 +27,20 @@ const advance = (world: PhysicsWorld, seconds: number): void => {
 };
 
 /** Minimal fake render backend - never a real WebGL2/WebGPU backend (jsdom project). */
-const makeBackend = () => ({
-  stats: {
-    frameTimeMs: 0,
-    drawCalls: 0,
-    culledNodes: 0,
-    submittedNodes: 0,
-    batches: 0,
-    renderPasses: 0,
-    renderTargetChanges: 0,
-    frame: 0,
-  },
-  view: { width: 800, height: 600, getBounds: () => ({ intersectsWith: () => true }) },
-  setView: vi.fn().mockReturnThis(),
-  draw: vi.fn().mockReturnThis(),
-  flush: vi.fn().mockReturnThis(),
-});
+const makeBackend = () => {
+  const backend = createRenderBackendDouble();
+  backends.push(backend);
+
+  return {
+    ...backend,
+    get view() {
+      return backend.renderTarget.view;
+    },
+    setView: vi.fn(backend.setView),
+    draw: vi.fn().mockReturnThis(),
+    flush: vi.fn().mockReturnThis(),
+  };
+};
 
 /** Render `debug` against a fresh fake backend and return it for assertions. */
 const renderWith = (debug: PhysicsDebugDraw) => {

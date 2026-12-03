@@ -44,3 +44,25 @@ Straight lines use analytic edge coverage. General joins, dashed paths and align
 The independent browser tests use resolved alpha area and interior/exterior pixel probes to check widths, caps, corner regions, dash phase, alignment and style snapshots. Diagonal subpixel strokes are checked across quarter-pixel phases against exact length times width. Round endpoints, short capsules and coincident endpoints are compared with an independently integrated geometric reference and RGBA8 quantization bounds. Separate probes check authored gradient mapping and screen-width preservation through masks and cached captures, including restoration of explicit-target texel units afterward.
 
 These images supplement those assertions; neither substitutes for native Playground interaction or human visual review. Device-loss skips are reported separately from passes. Keep output untracked under `.workspace/visual-review/current/`.
+
+## Matched performance measurements
+
+Run the same candidate-owned harness against each source checkout, serially on an otherwise idle host:
+
+```bash
+node --import tsx test/perf/graphics-strokes/benchmark.ts \
+  --root /absolute/path/to/source-checkout \
+  --backend webgl2 \
+  --chromium /absolute/path/to/chromium \
+  --modes local,screen \
+  --frames 60 \
+  --out /absolute/path/to/stroke-benchmark
+```
+
+Repeat for WebGPU. Use `--modes local` for a parent without `strokeOptions`; its ignored style options remain explicitly labeled unsupported controls. Workloads cover 400-line static and zooming grids, 1,000 debug lines, and 120 moving polylines, dashed curves, complex outlines, incrementally modified paths, or mixed fill/stroke drawings. The single-sample target is 512 x 512. Each workload/mode starts a fresh browser, then runs separate timing, allocation-sampling and instrumented-counter passes. Each pass has 24 warmup frames before the requested measured frames.
+
+CPU submission wall time includes authored changes and native submission but excludes the completion wait. Completion wall time includes that CPU work and `queue.onSubmittedWorkDone()` for WebGPU or a blocking one-pixel typed-array `readPixels()` for WebGL2. Chromium's [WebGL `finish()` implementation](https://chromium.googlesource.com/chromium/src/+/9e818a5aefb3c9cffe78cd1877c32d2ac89584cf/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc) calls `Flush()`. A typed-array readback supplies the required completion barrier, with its own transfer/IPC cost, as described in the [WebGL 2 specification](https://registry.khronos.org/webgl/specs/latest/2.0/#3.7.9). These are wall times, not GPU clock measurements. Every measured frame waits for completion before the next submission. Raw ordered samples accompany p50/p95 summaries. WebGL errors and scoped WebGPU validation errors fail a run.
+
+Allocation measurements use a separate Chrome sampling pass with a 16 KiB interval and include collected objects. The reported byte estimates cover the whole run, including setup, warmup and teardown; they are neither an exact allocation census nor per-frame allocation counts. Source-URL attribution separates engine-associated samples from the whole page. Instrumented counters separately record native draw calls, requested API buffer bytes, geometry variant builds, returned variant array bytes, geometry invalidations and geometry-work wall time. Projected-update timing includes nested variant creation, so those timings must not be added together. Native WebGPU upload telemetry is partial; the API traffic counters are reported alongside it.
+
+Source and harness digests are checked before and after each run. The records identify the actual browser executable, launch arguments and renderer/adapter. Software-renderer results must be labeled as such. A source-module Vite run with production defines is not a minified distribution benchmark, and a parent that lacks a requested style is not an equivalent-output performance baseline for that style. Keep timings, allocation estimates and counter observations distinct when drawing conclusions.

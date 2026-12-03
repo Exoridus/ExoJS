@@ -12,6 +12,10 @@ import { RetainedContainer } from '#rendering/RetainedContainer';
 import type { GlyphAtlasPool } from '#rendering/text/GlyphAtlasPool';
 import { resetDefaultGlyphAtlasPool } from '#rendering/text/GlyphAtlasPool';
 
+import { createRenderBackendDouble } from '../support/render-backend-double';
+
+const backends: Array<ReturnType<typeof createRenderBackendDouble>> = [];
+
 // Stub the glyph atlas pool so Text construction never touches a real 2D canvas context.
 const fakeGlyph = {
   x: 0,
@@ -39,34 +43,30 @@ beforeEach(() => {
 });
 afterEach(() => {
   resetDefaultGlyphAtlasPool();
+
+  for (const backend of backends.splice(0)) {
+    backend.renderTarget.destroy();
+  }
 });
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-const makeFakeView = () => ({
-  width: 800,
-  height: 600,
-  getBounds: () => ({ intersectsWith: () => true }),
-});
+const makeBackend = () => {
+  const backend = createRenderBackendDouble();
+  backends.push(backend);
 
-const makeBackend = () => ({
-  stats: {
-    frameTimeMs: 0,
-    drawCalls: 0,
-    culledNodes: 0,
-    submittedNodes: 0,
-    batches: 0,
-    renderPasses: 0,
-    renderTargetChanges: 0,
-    frame: 0,
-  },
-  view: makeFakeView(),
-  setView: vi.fn().mockReturnThis(),
-  draw: vi.fn().mockReturnThis(),
-  flush: vi.fn().mockReturnThis(),
-});
+  return {
+    ...backend,
+    get view() {
+      return backend.renderTarget.view;
+    },
+    setView: vi.fn(backend.setView),
+    draw: vi.fn().mockReturnThis(),
+    flush: vi.fn().mockReturnThis(),
+  };
+};
 
 interface FakeNode {
   visible: boolean;
