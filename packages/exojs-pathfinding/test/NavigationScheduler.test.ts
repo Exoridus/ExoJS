@@ -473,7 +473,7 @@ describe('NavigationScheduler', () => {
     frame();
     frame();
     expect(second.movement.moves).toBe(1);
-    expect(searches).toHaveBeenCalledTimes(2);
+    expect(searches).toHaveBeenCalledTimes(3);
   });
 
   it('does not dereference a discarded route after a query fails during re-registration', async () => {

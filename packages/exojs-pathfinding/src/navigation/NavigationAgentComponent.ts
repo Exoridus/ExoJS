@@ -512,7 +512,18 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     this._pendingSince = -1;
     this._lastPlanTime = this._clock;
 
-    const result = this.pathfinder.findPathBetween(this.space, position.x, position.y, goalX, goalY, this._search);
+    let result: PathResult<Payload>;
+
+    try {
+      result = this.pathfinder.findPathBetween(this.space, position.x, position.y, goalX, goalY, this._search);
+    } catch (error) {
+      if (this._hasGoal && this.active && generation === this._planGeneration) {
+        // The next component phase appends the retry behind agents already waiting.
+        this._replanRequested = true;
+      }
+
+      throw error;
+    }
 
     if (this._hasGoal && this.active && generation === this._planGeneration) {
       if (revision === this.space.revision && result.revision === revision) {
