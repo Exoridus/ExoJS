@@ -318,11 +318,9 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
   }
 
   public flush(): void {
-    try {
-      this._flushQueued();
-    } finally {
-      this._releasePendingRenderData();
-    }
+    this._flushQueued();
+    // Failed draws retain their queue and native geometry leases for retry.
+    this._releasePendingRenderData();
   }
 
   private _flushQueued(): void {

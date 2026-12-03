@@ -716,9 +716,15 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   public flush(): void {
     try {
       this._flushQueued();
-    } finally {
-      this._resetFrame();
+    } catch (error) {
+      // Layout is recomputed on retry, but the queue and its native geometry
+      // leases must survive a failed pass or texture validation.
+      this._resetCustomDrawCounts();
+
+      throw error;
     }
+
+    this._resetFrame();
   }
 
   private _flushQueued(): void {
@@ -2713,7 +2719,10 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     this._drawCallCount = 0;
     // Stale slots would keep last frame's meshes, materials and textures alive.
     this._drawCalls.length = 0;
+    this._resetCustomDrawCounts();
+  }
 
+  private _resetCustomDrawCounts(): void {
     for (const resources of this._customShaders.values()) {
       resources.drawCount = 0;
       resources.totalVertices = 0;
