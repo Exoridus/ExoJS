@@ -1990,7 +1990,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Fill a GraphicsPath and optionally stroke it if lineWidth > 0, the retained counterpart to this class's immediate moveTo/lineTo cursor. Every subpath becomes one mesh, so segments join instead of overlapping as separate quads. Filling closes each subpath implicitly, the way a canvas fill does, so an unclosed subpath is still filled against the straight line back to its start; stroking follows what the subpath actually declares, and only a subpath closed with closePath is stroked all the way round. Subpaths of fewer than three points are stroked but not filled. tolerance is forwarded to GraphicsPath.contours: pass the size of one path unit in device pixels when the node is scaled, so curves stay smooth when magnified and stay cheap when shrunk."
+          "description": "Fill a GraphicsPath and optionally stroke it if lineWidth > 0, the retained counterpart to this class's immediate moveTo/lineTo cursor. Every subpath becomes one mesh, so segments join instead of overlapping as separate quads. Filling closes each subpath implicitly, the way a canvas fill does, so an unclosed subpath is still filled against the straight line back to its start; stroking follows what the subpath actually declares, and only a subpath closed with closePath is stroked all the way round. Subpaths of fewer than three points are stroked but not filled. Without tolerance, native rendering adapts a snapshot of the commands to the projected device-pixel scale. An explicit tolerance is a fixed error in local path units, forwarded to GraphicsPath.contours."
         },
         {
           "name": "drawStar",

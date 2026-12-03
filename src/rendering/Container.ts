@@ -1149,6 +1149,7 @@ export class Container extends RenderNode {
     return this._renderBounds.getRect();
   }
 
+  /** @internal */
   protected _updateRenderBounds(bounds: Bounds): void {
     const local = this.getLocalBounds();
     let hasContent = local.width !== 0 || local.height !== 0;
