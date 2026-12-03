@@ -488,34 +488,43 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
 
   /** Run only from the scheduler's system phase; never issue movement here. @internal */
   public _runScheduledQuery(): number {
+    const generation = this._planGeneration;
     this._queued = false;
 
-    if (this._target !== null) {
-      this._destination.set(this._target.x, this._target.y);
-    }
-
-    const position = this._position ?? this.node;
-    const goalX = this._destination.x;
-    const goalY = this._destination.y;
-    const goalNode = this._nodeAt(goalX, goalY);
-    const startNode = this._nodeAt(position.x, position.y);
-    const generation = this._planGeneration;
-    const revision = this.space.revision;
-    const commanded = this._scheduledCommanded || this._replanRequested;
-    const stalled = this._scheduledStalled && !commanded;
-
-    this._scheduledCommanded = false;
-    this._scheduledStalled = false;
-    this._scheduledGoalNode = goalNode;
-    this._scheduledRevision = revision;
-    this._replanRequested = false;
-    this._pendingSince = -1;
-    this._lastPlanTime = this._clock;
-
-    let result: PathResult<Payload>;
-
     try {
-      result = this.pathfinder.findPathBetween(this.space, position.x, position.y, goalX, goalY, this._search);
+      if (this._target !== null) {
+        this._destination.set(this._target.x, this._target.y);
+      }
+
+      const position = this._position ?? this.node;
+      const goalX = this._destination.x;
+      const goalY = this._destination.y;
+      const goalNode = this._nodeAt(goalX, goalY);
+      const startNode = this._nodeAt(position.x, position.y);
+      const revision = this.space.revision;
+      const commanded = this._scheduledCommanded || this._replanRequested;
+      const stalled = this._scheduledStalled && !commanded;
+
+      this._scheduledCommanded = false;
+      this._scheduledStalled = false;
+      this._scheduledGoalNode = goalNode;
+      this._scheduledRevision = revision;
+      this._replanRequested = false;
+      this._pendingSince = -1;
+      this._lastPlanTime = this._clock;
+
+      const result = this.pathfinder.findPathBetween(this.space, position.x, position.y, goalX, goalY, this._search);
+      const expandedNodes = result.expandedNodes;
+
+      if (this._hasGoal && this.active && generation === this._planGeneration) {
+        if (revision === this.space.revision && result.revision === revision) {
+          this._scheduledResult = { result, generation, revision, startNode, goalX, goalY, goalNode, commanded, stalled };
+        } else {
+          this._replanRequested = true;
+        }
+      }
+
+      return expandedNodes;
     } catch (error) {
       if (this._hasGoal && this.active && generation === this._planGeneration) {
         // The next component phase appends the retry behind agents already waiting.
@@ -524,16 +533,6 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
 
       throw error;
     }
-
-    if (this._hasGoal && this.active && generation === this._planGeneration) {
-      if (revision === this.space.revision && result.revision === revision) {
-        this._scheduledResult = { result, generation, revision, startNode, goalX, goalY, goalNode, commanded, stalled };
-      } else {
-        this._replanRequested = true;
-      }
-    }
-
-    return result.expandedNodes;
   }
 
   /** Forget work from an unavailable scheduler while preserving the navigation command. @internal */

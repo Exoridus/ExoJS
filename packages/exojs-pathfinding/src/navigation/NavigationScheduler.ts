@@ -16,7 +16,7 @@ export interface NavigationScheduleStats {
   readonly completed: number;
   /** Queued requests removed before service by stop, disable, removal or teardown. Coalesced replacements do not count. Cumulative. */
   readonly cancelled: number;
-  /** Complete path-query calls started in the most recent fixed step, including calls that threw. */
+  /** Scheduled query attempts started in the most recent fixed step, including failures in preparation, search or validation. */
   readonly queriesThisStep: number;
   /**
    * Nodes settled by queries that returned in the most recent fixed step,
