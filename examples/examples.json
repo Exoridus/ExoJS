@@ -651,6 +651,78 @@
   ],
   "graphics-text": [
     {
+      "slug": "graphics-quality-lab",
+      "path": "geometry-graphics/graphics-quality-lab.js",
+      "language": "typescript",
+      "title": "Graphics Quality Lab",
+      "description": "Magnify live silhouettes, fine strokes and curves. Compare automatic rendering, explicitly exposed legacy Mesh arrays and cacheAsTexture while reading actual CPU frame, GPU timing, draw, upload and estimated memory counters.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["graphics", "quality", "performance", "zoom"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "circles-curves-strokes",
+      "path": "geometry-graphics/circles-curves-strokes.js",
+      "language": "typescript",
+      "title": "Circles, Curves and Strokes",
+      "description": "Inspect arcs, cubic S-curves and joined quadratic loops at fractional scales. Adjust stroke weight, contour count, zoom and motion; compare native adaptive drawings with the observable legacy array path.",
+      "backend": "core",
+      "tags": ["graphics", "curves", "stroke", "quality"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "vector-zoom-dpi",
+      "path": "geometry-graphics/vector-zoom-dpi.js",
+      "language": "typescript",
+      "title": "Vector Zoom and Target Density",
+      "description": "Keep the displayed size fixed while changing a RenderTexture's actual pixel dimensions. Zoom into live vector drawings and distinguish target pixel density from the browser's display DPR.",
+      "backend": "core",
+      "tags": ["graphics", "zoom", "dpi", "render-texture"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "static-graphics-optimization",
+      "path": "geometry-graphics/static-graphics-optimization.js",
+      "language": "typescript",
+      "title": "Static Graphics Optimization",
+      "description": "Compare a stable field of drawings through automatic rendering, exposed legacy Mesh arrays and cacheAsTexture. Toggle motion to reveal cache invalidation and rebaking in the measured counters.",
+      "backend": "core",
+      "tags": ["graphics", "performance", "cache", "batching"],
+      "level": "advanced"
+    },
+    {
+      "slug": "dynamic-graphics-stress",
+      "path": "geometry-graphics/dynamic-graphics-stress.js",
+      "language": "typescript",
+      "title": "Dynamic Graphics Stress",
+      "description": "Compare moving existing drawings with rebuilding their shape commands each frame. Control count and complexity, observe real upload and draw counters, and separate example edit time from CPU frame and asynchronous GPU timing.",
+      "backend": "core",
+      "tags": ["graphics", "performance", "dynamic", "stress"],
+      "level": "advanced"
+    },
+    {
+      "slug": "large-graphics-reuse",
+      "path": "geometry-graphics/large-graphics-reuse.js",
+      "language": "typescript",
+      "title": "Large Graphics Reuse",
+      "description": "Hundreds of rosettes borrow one live GraphicsPath. Edit the shared source through Complexity and compare borrowed drawings with copied path snapshots, without assuming source sharing equals GPU batching.",
+      "backend": "core",
+      "tags": ["graphics", "path", "reuse", "performance"],
+      "level": "advanced"
+    },
+    {
+      "slug": "antialiasing-backends",
+      "path": "geometry-graphics/antialiasing-backends.js",
+      "language": "typescript",
+      "title": "Antialiasing Across Backends",
+      "description": "Compare identical geometry at identical target dimensions: a single-sample RenderTexture beside native 4x MSAA when supported. Switch WebGL2 and WebGPU by restarting the same lab with its settings preserved; polygon wedges reveal geometric edge coverage.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["graphics", "antialiasing", "webgpu", "webgl2"],
+      "level": "advanced"
+    },
+    {
       "slug": "graphics-gradient",
       "path": "geometry-graphics/graphics-gradient.js",
       "language": "typescript",

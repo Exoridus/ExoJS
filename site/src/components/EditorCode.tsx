@@ -138,6 +138,7 @@ const SHARED_LIB_FILES = [
   // Shared example module, imported by name from examples rather than declared:
   // without it every importer reports ts2307 for `@examples/terrain-noise`.
   { path: 'examples/shared/terrain-noise.ts', virtualPath: 'file:///node_modules/@examples/terrain-noise/index.ts' },
+  { path: 'examples/shared/graphics-lab.ts', virtualPath: 'file:///node_modules/@examples/graphics-lab/index.ts' },
   { path: 'examples/shared/gallery-transitions.ts', virtualPath: 'file:///node_modules/@examples/gallery-transitions/index.ts' },
   // Ambient WebGPU names (`GPUDevice`, `GPUBuffer`, ...) used by the custom
   // renderer examples. Global declarations, so the virtual path only has to be
