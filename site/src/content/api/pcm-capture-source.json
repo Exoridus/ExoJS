@@ -1,0 +1,63 @@
+{
+  "title": "PcmCaptureSource",
+  "description": "Borrowed source in the shared audio graph. Null disconnects the capture tap.",
+  "symbol": "PcmCaptureSource",
+  "kind": "type",
+  "subsystem": "audio",
+  "importPath": "@codexo/exojs/audio-fx",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Borrowed source in the shared audio graph. Null disconnects the capture tap."
+      ],
+      "importLine": "import { PcmCaptureSource } from '@codexo/exojs/audio-fx'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "PcmCaptureSource",
+          "signature": "AudioTapSource",
+          "signatureTokens": [
+            {
+              "text": "AudioTapSource",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-audio-fx/src/PcmCapture.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/src/PcmCapture.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-audio-fx/src/PcmCapture.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/src/PcmCapture.ts"
+}

@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 
 import { codecovRollupPlugin } from '@codecov/rollup-plugin';
-import { createShaderPlugin, createWorkletPlugin } from '@codexo/exojs-build';
+import { createShaderPlugin, createWorkerPlugin, createWorkletPlugin } from '@codexo/exojs-build';
 
 import { createBuildDefinesFromRepo } from '../build-defines/index.js';
 
@@ -76,7 +76,13 @@ function createPreservedTreeOptions(opts) {
     // Shader text ships inside string literals, which no JavaScript minifier
     // descends into, so its comments are payload every consumer downloads:
     // stripped here, as the core's minified bundles strip them.
-    plugins: [...plugins, createShaderPlugin({ minify: true }), createWorkletPlugin(), ...codecovPlugins],
+    plugins: [
+      ...plugins,
+      createShaderPlugin({ minify: true }),
+      createWorkletPlugin(),
+      createWorkerPlugin({ minify: true }),
+      ...codecovPlugins,
+    ],
     output: {
       dir: outDir,
       format: 'es',

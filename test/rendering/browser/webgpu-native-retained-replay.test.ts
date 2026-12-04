@@ -309,7 +309,7 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {
       }
 
       expect(scene.builds).toHaveBeenCalledTimes(128);
-      expect(scene.builds).toHaveBeenLastCalledWith({ colorFormats: ['rgba16float'] });
+      expect(scene.builds).toHaveBeenLastCalledWith({ colorFormats: ['rgba16float'], sampleCount: 1 });
       const context = new RenderingContext(scene.backend);
       context.renderTo(display, { target: scene.target, clear: Color.black });
       scene.backend.flush();

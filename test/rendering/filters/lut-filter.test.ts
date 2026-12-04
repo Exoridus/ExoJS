@@ -307,6 +307,8 @@ const makeWebGpuBackend = (device: GPUDevice): RenderBackend & WebGpuBackend => 
     stats,
     device,
     renderTargetFormat: 'rgba8unorm' as GPUTextureFormat,
+    renderTargetSampleCount: 1,
+    getRenderTargetSampleCount: () => 1,
     get renderTarget() {
       return currentTarget;
     },

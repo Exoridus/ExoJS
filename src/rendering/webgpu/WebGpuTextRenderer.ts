@@ -720,7 +720,7 @@ export class WebGpuTextRenderer
         // Likewise only the default blend mode: text away from `Normal` is rare
         // enough that three more compiles per format per mode would cost more
         // than the first draw it saves.
-        const key = `${shaderType}:${BlendModes.Normal}:${format}:${WebGpuStencilMode.None}`;
+        const key = `${shaderType}:${BlendModes.Normal}:${format}:${WebGpuStencilMode.None}:1`;
 
         if (this._pipelines.has(key)) {
           continue;
@@ -1134,14 +1134,15 @@ export class WebGpuTextRenderer
     format: GPUTextureFormat,
     stencil: WebGpuStencilMode,
   ): GPURenderPipeline {
-    const key = `${shaderType}:${blendMode}:${format}:${stencil}`;
+    const sampleCount = this._backend?.renderTargetSampleCount ?? 1;
+    const key = `${shaderType}:${blendMode}:${format}:${stencil}:${sampleCount}`;
     const existing = this._pipelines.get(key);
 
     if (existing) {
       return existing;
     }
 
-    const pipeline = this._device!.createRenderPipeline(this._buildPipelineDescriptor(shaderType, blendMode, format, stencil));
+    const pipeline = this._device!.createRenderPipeline(this._buildPipelineDescriptor(shaderType, blendMode, format, stencil, sampleCount));
     this._pipelines.set(key, pipeline);
 
     return pipeline;
@@ -1152,6 +1153,7 @@ export class WebGpuTextRenderer
     blendMode: BlendModes,
     format: GPUTextureFormat,
     stencil = WebGpuStencilMode.None,
+    sampleCount = 1,
   ): GPURenderPipelineDescriptor {
     let fragEntry: string;
 
@@ -1165,6 +1167,7 @@ export class WebGpuTextRenderer
 
     const descriptor: GPURenderPipelineDescriptor = {
       label: `WebGpuTextRenderer/${shaderType}/${blendMode}`,
+      multisample: { count: sampleCount },
       layout: this._pipelineLayout!,
       vertex: {
         module: this._shaderModule!,

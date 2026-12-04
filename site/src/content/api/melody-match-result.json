@@ -1,0 +1,200 @@
+{
+  "title": "MelodyMatchResult",
+  "description": "Accumulated evidence for a single authored interval. Durations use seconds.",
+  "symbol": "MelodyMatchResult",
+  "kind": "interface",
+  "subsystem": "audio",
+  "importPath": "@codexo/exojs/audio-fx",
+  "tier": "stable",
+  "memberCount": 6,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 6,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Accumulated evidence for a single authored interval. Durations use seconds."
+      ],
+      "importLine": "import { MelodyMatchResult } from '@codexo/exojs/audio-fx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "correctSeconds",
+          "signature": "correctSeconds: Seconds",
+          "signatureTokens": [
+            {
+              "text": "correctSeconds",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "meanAbsoluteErrorCents",
+          "signature": "meanAbsoluteErrorCents: null | number",
+          "signatureTokens": [
+            {
+              "text": "meanAbsoluteErrorCents",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Duration-weighted, after the configured transposition and octave policy; null without voiced note coverage."
+        },
+        {
+          "name": "observedSeconds",
+          "signature": "observedSeconds: Seconds",
+          "signatureTokens": [
+            {
+              "text": "observedSeconds",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "onsetErrorSeconds",
+          "signature": "onsetErrorSeconds: Seconds | null",
+          "signatureTokens": [
+            {
+              "text": "onsetErrorSeconds",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Closest associated transition minus the authored edge time; null without evidence."
+        },
+        {
+          "name": "releaseErrorSeconds",
+          "signature": "releaseErrorSeconds: Seconds | null",
+          "signatureTokens": [
+            {
+              "text": "releaseErrorSeconds",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "voicedSeconds",
+          "signature": "voicedSeconds: Seconds",
+          "signatureTokens": [
+            {
+              "text": "voicedSeconds",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-audio-fx/src/MelodyMatcher.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/src/MelodyMatcher.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-audio-fx/src/MelodyMatcher.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/src/MelodyMatcher.ts"
+}

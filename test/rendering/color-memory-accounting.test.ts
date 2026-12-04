@@ -479,19 +479,22 @@ describe('WebGpuBackend color storage accounting', () => {
     expect(gpu.stats.gpuMemoryBytes).toBe(baseline);
   });
 
-  test('never books multisample storage: a requested sample count collapses to one', async () => {
+  test('books multisample coverage storage only when rendered and frees it with the resolved image', async () => {
     const gpu = await create();
     const baseline = gpu.stats.gpuMemoryBytes;
     const target = new RenderTexture(64, 48, { format: TextureFormat.Rgba8Srgb });
 
     target.sampleCount = 4;
     gpu.getTextureBinding(target);
+    expect(gpu.stats.gpuMemoryBytes - baseline).toBe(64 * 48 * TEXEL_BYTES.rgba8srgb);
+    gpu.setRenderTarget(target).clear();
     gpu.resolveRenderTarget(target);
 
-    expect(target.sampleCount).toBe(1);
-    expect(gpu.stats.gpuMemoryBytes - baseline).toBe(64 * 48 * TEXEL_BYTES.rgba8srgb);
+    expect(target.sampleCount).toBe(4);
+    expect(gpu.stats.gpuMemoryBytes - baseline).toBe(64 * 48 * TEXEL_BYTES.rgba8srgb * 5);
 
     target.destroy();
+    expect(gpu.stats.gpuMemoryBytes).toBe(baseline);
   });
 
   test('a translucent upload owns its storage plus one resident staging texture that later uploads reuse', async () => {

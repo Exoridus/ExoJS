@@ -89,8 +89,13 @@ const repeatModeIndex = (mode: RepeatMode): number => {
   }
 };
 
-const scalablePipelineVariant = (kind: 'shader' | 'geo', blend: BlendModes, stencil: WebGpuStencilMode, premultiply: boolean): number =>
-  pipelineVariantKey(blend, stencil) * 4 + (kind === 'geo' ? 2 : 0) + (premultiply ? 1 : 0);
+const scalablePipelineVariant = (
+  kind: 'shader' | 'geo',
+  blend: BlendModes,
+  stencil: WebGpuStencilMode,
+  premultiply: boolean,
+  sampleCount = 1,
+): number => pipelineVariantKey(blend, stencil, sampleCount) * 4 + (kind === 'geo' ? 2 : 0) + (premultiply ? 1 : 0);
 
 const repeatModeToAddressMode = (mode: RepeatMode): GPUAddressMode => {
   if (mode === 'repeat') {
@@ -1003,7 +1008,8 @@ export class WebGpuScalableSpriteRenderer
     stencil: WebGpuStencilMode,
     premultiply = false,
   ): GPURenderPipeline {
-    const variant = scalablePipelineVariant(kind, blend, stencil, premultiply);
+    const sampleCount = this._backend?.renderTargetSampleCount ?? 1;
+    const variant = scalablePipelineVariant(kind, blend, stencil, premultiply, sampleCount);
     const existing = this._pipelines.get(format, variant);
 
     if (existing) {
@@ -1014,7 +1020,9 @@ export class WebGpuScalableSpriteRenderer
       throw new Error('WebGpuScalableSpriteRenderer: not connected.');
     }
 
-    const pipeline = this._device.createRenderPipeline(this._buildPipelineDescriptor(kind, blend, format, stencil, premultiply));
+    const pipeline = this._device.createRenderPipeline(
+      this._buildPipelineDescriptor(kind, blend, format, stencil, premultiply, sampleCount),
+    );
     this._pipelines.set(format, variant, pipeline);
 
     return pipeline;
@@ -1026,6 +1034,7 @@ export class WebGpuScalableSpriteRenderer
     format: GPUTextureFormat,
     stencil = WebGpuStencilMode.None,
     premultiply = false,
+    sampleCount = 1,
   ): GPURenderPipelineDescriptor {
     if (!this._shaderModule || !this._pipelineLayout) {
       throw new Error('WebGpuScalableSpriteRenderer: not connected.');
@@ -1062,6 +1071,7 @@ export class WebGpuScalableSpriteRenderer
 
     const desc: GPURenderPipelineDescriptor = {
       label: 'repeating-sprite:render-pipeline',
+      multisample: { count: sampleCount },
       layout: this._pipelineLayout,
       vertex: {
         module: this._shaderModule,

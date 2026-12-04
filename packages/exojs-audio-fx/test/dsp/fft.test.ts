@@ -1,4 +1,4 @@
-import { fft, hannWindow, magnitudeSpectrum } from '../../src/dsp/fft';
+import { fft, hannWindow, magnitudeSpectrum, transformComplex } from '../../src/dsp/fft';
 
 const FFT_SIZE = 64; // small for fast tests
 
@@ -179,6 +179,39 @@ describe('fft against a direct DFT', () => {
 
       expect(real[k]).toBeCloseTo(sumReal, 3);
       expect(imag[k]).toBeCloseTo(sumImag, 3);
+    }
+  });
+});
+
+describe.each([false, true])('raw complex FFT with a sine table: %s', useTable => {
+  it.each([1, 2, 4, 16, 64])('matches a direct complex DFT and inverts by conjugation at size %i', n => {
+    const inputReal = Float32Array.from({ length: n }, (_, i) => 0.3 + Math.sin(i * 0.37));
+    const inputImag = Float32Array.from({ length: n }, (_, i) => 0.2 * Math.cos(i * 1.91) - 0.1);
+    const real = inputReal.slice();
+    const imag = inputImag.slice();
+    const table = useTable ? Float32Array.from({ length: n }, (_, i) => Math.sin((2 * Math.PI * i) / n)) : undefined;
+    transformComplex(real, imag, table);
+
+    for (let k = 0; k < n; k++) {
+      let sumReal = 0;
+      let sumImag = 0;
+
+      for (let t = 0; t < n; t++) {
+        const angle = (-2 * Math.PI * k * t) / n;
+        sumReal += inputReal[t]! * Math.cos(angle) - inputImag[t]! * Math.sin(angle);
+        sumImag += inputReal[t]! * Math.sin(angle) + inputImag[t]! * Math.cos(angle);
+      }
+
+      expect(real[k]).toBeCloseTo(sumReal, 4);
+      expect(imag[k]).toBeCloseTo(sumImag, 4);
+      imag[k] = -imag[k]!;
+    }
+
+    transformComplex(real, imag, table);
+
+    for (let i = 0; i < n; i++) {
+      expect(real[i]! / n).toBeCloseTo(inputReal[i]!, 5);
+      expect(-imag[i]! / n).toBeCloseTo(inputImag[i]!, 5);
     }
   });
 });
