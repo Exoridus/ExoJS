@@ -863,6 +863,18 @@
   ],
   "lighting": [
     {
+      "slug": "lighting-validation-lab",
+      "path": "lighting/lighting-validation-lab.js",
+      "language": "typescript",
+      "title": "Lighting Validation Lab",
+      "description": "Scrub fixed frames or inspect one light at a time across analytical geometry, four-light composition, moving casters, directional shadows, and native physics, tile, alpha and normal sources.",
+      "backend": "core",
+      "featured": false,
+      "tags": ["lighting", "shadows", "diagnostics"],
+      "capabilities": [],
+      "level": "advanced"
+    },
+    {
       "slug": "many-lights",
       "path": "lighting/many-lights.js",
       "language": "typescript",
