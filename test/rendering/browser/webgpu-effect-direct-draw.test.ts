@@ -297,7 +297,7 @@ describe('effect direct-draw pixel behaviour (WebGPU)', () => {
     }
   });
 
-  test.each(['disable', 'destroy', 'resize'] as const)('a cache replay survives %s before frame flush', async (ctx, change) => {
+  test.for(['disable', 'destroy', 'resize'] as const)('a cache replay survives %s before frame flush', async (change, ctx) => {
     const backend = await createBackend();
     const texture = solidTexture('#ffffff');
     const cached = new Sprite(texture).setPosition(8, 8);
