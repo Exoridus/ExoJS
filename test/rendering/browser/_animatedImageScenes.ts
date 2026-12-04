@@ -16,13 +16,13 @@ const urls = import.meta.glob('../../fixtures/animated/*', { query: '?url', impo
 export const loadFixture = async (name: string): Promise<ArrayBuffer> =>
   (await fetch(urls[`../../fixtures/animated/${name}`]!)).arrayBuffer();
 
-/** One backend under test: a render function, a pixel reader and an upload counter. */
+/** One backend under test: a render function, a pixel reader and cumulative full-image uploads. */
 export interface AnimatedImageHarness {
   readonly name: string;
   create(): Promise<{
     render(ctx: { skip: (reason: string) => void }, root: RenderNode): Promise<boolean>;
     pixel(x: number, y: number): RgbaTuple;
-    uploads(): number;
+    uploads(bytesPerHandle: number): number;
     destroy(): void;
   }>;
 }
@@ -167,20 +167,23 @@ const describeAnimatedImageCells = (harness: AnimatedImageHarness, mode: 'ImageD
           return;
         }
 
-        const before = gpu.uploads();
-        const frames = 4;
+        const bytesPerHandle = texture.width * texture.height * 4;
+        let previousUploads = gpu.uploads(bytesPerHandle);
 
-        for (let frame = 0; frame < frames; frame++) {
+        for (let frame = 0; frame < 4; frame++) {
           await advance(texture);
 
           for (let draw = 0; draw < 3; draw++) {
             if (!(await gpu.render(ctx, root))) {
               return;
             }
+
+            const uploads = gpu.uploads(bytesPerHandle);
+
+            expect(uploads - previousUploads).toBe(draw === 0 ? 2 : 0);
+            previousUploads = uploads;
           }
         }
-
-        expect(gpu.uploads() - before).toBe(frames * 2);
       } finally {
         root.destroy();
         second.destroy();
