@@ -32,7 +32,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: EnvelopeOptions): Envelope",
+          "signature": "new(options?: EnvelopeOptions): Envelope",
           "signatureTokens": [
             {
               "text": "new",
@@ -45,6 +45,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -71,7 +75,7 @@
             {
               "name": "options",
               "type": "EnvelopeOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Envelope",
@@ -253,7 +257,7 @@
         },
         {
           "name": "trigger",
-          "signature": "trigger(gainParam: AudioParam, atTime: number, elapsed: Seconds): void",
+          "signature": "trigger(gainParam: AudioParam, atTime: number, elapsed?: Seconds): void",
           "signatureTokens": [
             {
               "text": "trigger",
@@ -300,6 +304,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -334,7 +342,7 @@
             {
               "name": "elapsed",
               "type": "Seconds",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "void",

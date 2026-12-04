@@ -48,6 +48,23 @@ const sceneColor = new RenderTexture(512, 512, { format: TextureFormat.Rgba8Srgb
 
 The application's own working target, and the intermediate targets the engine allocates for filters and cached nodes, already use the colour format. Only targets you create yourself need the choice.
 
+## Multisampling and vector edges
+
+A target's existing `sampleCount` field requests multisampling without increasing its pixel dimensions. Query the backend's format capabilities before selecting a count:
+
+```ts
+import { RenderTexture, TextureFormat } from '@codexo/exojs';
+
+const sceneColor = new RenderTexture(512, 512, { format: TextureFormat.Rgba8Srgb });
+sceneColor.sampleCount = 4;
+```
+
+WebGPU supports one or four samples for eligible RGBA8, sRGB RGBA8, and RGBA16F color targets. WebGL2 chooses a supported count from the format's capabilities. An unsupported manual WebGPU request throws a `RenderError`; inspect `backend.getColorFormatCapabilities(format).sampleCounts` before assigning the count. The application's antialias request uses that capability list and falls back to one sample when necessary. `MultiRenderTarget`, sampleable-depth targets, and WebGPU RGBA32F targets remain single-sample. The WebGPU canvas is also single-sample; WebGL2 canvas antialiasing is browser-owned and requested through the context attributes.
+
+The multisampled attachment keeps color between interrupted passes. A separate single-sample texture receives the resolve and is the texture sampled by sprites, filters, masks, and readback. Call `backend.resolveRenderTarget(target)` before explicitly sampling a target you render into; WebGPU also resolves at each completed render pass. Resize or sample-count changes recreate compatible color and stencil storage, and pipeline variants match the effective sample count.
+
+Multisampling improves polygon edge coverage. It does not add curve detail, repair an undersized texture cache, or change the sampler used to magnify a texture. Keep offscreen dimensions and the target view matched to the intended display density.
+
 ## Drawing into a RenderTexture
 
 First allocate a target and a source drawable once. This example captures a rotating blue bar in a transparent 256 by 256 image. The scene tracks both resources and keeps the source out of the display tree:

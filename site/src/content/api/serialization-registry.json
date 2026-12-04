@@ -31,7 +31,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(_fallback: SerializationRegistry | null): SerializationRegistry",
+          "signature": "new(_fallback?: SerializationRegistry | null): SerializationRegistry",
           "signatureTokens": [
             {
               "text": "new",
@@ -44,6 +44,10 @@
             {
               "text": "_fallback",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -78,7 +82,7 @@
             {
               "name": "_fallback",
               "type": "SerializationRegistry | null",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "SerializationRegistry",

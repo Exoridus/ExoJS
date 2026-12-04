@@ -352,7 +352,7 @@
         },
         {
           "name": "fromBuffer",
-          "signature": "fromBuffer(buffer: ArrayBuffer, options: ContainerReaderOptions): ContainerReader",
+          "signature": "fromBuffer(buffer: ArrayBuffer, options?: ContainerReaderOptions): ContainerReader",
           "signatureTokens": [
             {
               "text": "fromBuffer",
@@ -381,6 +381,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -412,7 +416,7 @@
             {
               "name": "options",
               "type": "ContainerReaderOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "ContainerReader",
@@ -420,7 +424,7 @@
         },
         {
           "name": "open",
-          "signature": "open(url: string, options: ContainerReaderOptions): Promise<ContainerReader>",
+          "signature": "open(url: string, options?: ContainerReaderOptions): Promise<ContainerReader>",
           "signatureTokens": [
             {
               "text": "open",
@@ -449,6 +453,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -492,7 +500,7 @@
             {
               "name": "options",
               "type": "ContainerReaderOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Promise<ContainerReader>",

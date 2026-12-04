@@ -389,7 +389,7 @@
         },
         {
           "name": "findAttachment",
-          "signature": "findAttachment(slot: number, name: string, skin: string): Attachment | undefined",
+          "signature": "findAttachment(slot: number, name: string, skin?: string): Attachment | undefined",
           "signatureTokens": [
             {
               "text": "findAttachment",
@@ -436,6 +436,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -478,7 +482,7 @@
             {
               "name": "skin",
               "type": "string",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Attachment | undefined",

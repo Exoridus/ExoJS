@@ -30,6 +30,8 @@ export interface WebGpuActiveRenderPass {
   readonly encoder: GPUCommandEncoder;
   readonly pass: GPURenderPassEncoder;
   readonly targetFormat: GPUTextureFormat;
+  /** Color and depth/stencil sample count, also required by native render bundles. */
+  readonly sampleCount: number;
   readonly view: View;
   /**
    * The view's {@link View.updateId} captured when this pass was opened.
@@ -62,6 +64,13 @@ const commandEncoderDescriptor: GPUCommandEncoderDescriptor = { label: 'pass-coo
 interface StencilClipEntry {
   readonly shape: Geometry;
   readonly transform: Matrix;
+  readonly scissor: ScissorRect | null;
+}
+
+interface StencilAttachmentState {
+  readonly width: number;
+  readonly height: number;
+  readonly sampleCount: number;
 }
 
 /**
@@ -87,6 +96,7 @@ export interface WebGpuPassBackend {
   readonly view: View;
   readonly device: GPUDevice;
   readonly renderTargetFormat: GPUTextureFormat;
+  readonly renderTargetSampleCount: number;
   readonly renderTargetFormats: readonly GPUTextureFormat[];
   readonly stats: RenderStats;
   setRenderTarget(target: RenderTarget | null): unknown;
@@ -132,6 +142,7 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
   private readonly _stencil = new WebGpuStencilClipper();
   private readonly _stencilDepths = new Map<RenderTarget, number>();
   private readonly _stencilStacks = new Map<RenderTarget, StencilClipEntry[]>();
+  private readonly _stencilAttachments = new Map<RenderTarget, StencilAttachmentState>();
   private _stencilConnected = false;
   private _stencilWriteInProgress = false;
   private _depthWritesRequested = false;
@@ -144,7 +155,9 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
   private _stencilLoadOp: GPULoadOp = 'load';
   private _stencilRef = 0;
   private _active: WebGpuActiveRenderPass | null = null;
+  private _activeTargetVersion = -1;
   private _passHasDraws = false;
+  private readonly _retiredResources: Array<{ destroy(): void }> = [];
   /** Reused render-pass descriptor and its colour-attachment list - see {@link acquirePass}. */
   private readonly _colorAttachments: Array<GPURenderPassColorAttachment | null> = [null];
   private readonly _passDescriptor: ReusablePassDescriptor = {
@@ -276,12 +289,23 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
    * depth/stencil buffer when requested or required by a geometric clip.
    */
   public acquirePass(): WebGpuActiveRenderPass {
+    const sampleCount = this._backend.renderTargetSampleCount ?? 1;
+
     if (this._active !== null) {
-      return this._active;
+      if (this._active.sampleCount === sampleCount && this._activeTargetVersion === this._backend.renderTarget.version) {
+        return this._active;
+      }
+
+      this.endPass();
     }
 
     const backend = this._backend;
     const stencilEnabled = this.stencilMode !== WebGpuStencilMode.None;
+
+    if (stencilEnabled) {
+      this._restoreStencilAttachment(sampleCount);
+    }
+
     const stencilRef = this.stencilReference;
     const depthWrites = this.depthWritesActive;
     // Descriptor and attachment list are reused: `beginRenderPass` and
@@ -338,12 +362,14 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
       encoder,
       pass,
       targetFormat: backend.renderTargetFormat,
+      sampleCount,
       view: backend.view,
       viewUpdateId: backend.view.updateId,
       stencilEnabled,
       stencilRef,
       depthWrites,
     };
+    this._activeTargetVersion = backend.renderTarget.version;
 
     return this._active;
   }
@@ -365,6 +391,16 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
   public discardPass(): void {
     this._active = null;
     this._passHasDraws = false;
+    this._destroyRetiredResources();
+  }
+
+  /** Release resources after the open pass stops referring to them. @internal */
+  public _retireResource(resource: { destroy(): void }): void {
+    if (this._active === null) {
+      resource.destroy();
+    } else {
+      this._retiredResources.push(resource);
+    }
   }
 
   /** End and submit the active GPU pass, if any. Idempotent. */
@@ -377,8 +413,23 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
 
     this._active = null;
     this._passHasDraws = false;
-    active.pass.end();
-    this._backend.submit(active.encoder.finish());
+
+    try {
+      active.pass.end();
+      this._backend.submit(active.encoder.finish());
+    } finally {
+      this._destroyRetiredResources();
+    }
+  }
+
+  private _destroyRetiredResources(): void {
+    try {
+      for (const resource of this._retiredResources) {
+        resource.destroy();
+      }
+    } finally {
+      this._retiredResources.length = 0;
+    }
   }
 
   private _setStencilAttachmentRequested(requested: boolean): void {
@@ -464,7 +515,7 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
     try {
       const active = this.acquirePass();
 
-      this._stencil.draw(active.pass, this._backend.renderTargetFormats, true, shape, transform, active.view);
+      this._stencil.draw(active.pass, this._backend.renderTargetFormats, true, shape, transform, active.view, active.sampleCount);
       this.markPassDraws();
       this.endPass();
     } catch (error) {
@@ -479,7 +530,12 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
 
     this._stencilDepths.set(target, depth + 1);
     this._stencilRef = depth + 1;
-    this._getStencilStack(target).push({ shape, transform: new Matrix().copy(transform) });
+    const scissor = this._backend.getScissorRect();
+    this._getStencilStack(target).push({
+      shape,
+      transform: new Matrix().copy(transform),
+      scissor: scissor === null ? null : { ...scissor },
+    });
   }
 
   /** Pop the most recent stencil clip on the active target, restoring the outer level. */
@@ -505,7 +561,15 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
     try {
       const active = this.acquirePass();
 
-      this._stencil.draw(active.pass, this._backend.renderTargetFormats, false, entry.shape, entry.transform, active.view);
+      this._stencil.draw(
+        active.pass,
+        this._backend.renderTargetFormats,
+        false,
+        entry.shape,
+        entry.transform,
+        active.view,
+        active.sampleCount,
+      );
       this.markPassDraws();
       this.endPass();
     } catch (error) {
@@ -552,6 +616,7 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
 
     this._stencilDepths.delete(target);
     this._stencilStacks.delete(target);
+    this._stencilAttachments.delete(target);
     this._depthClearPending.delete(target);
   }
 
@@ -566,6 +631,7 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
     this._stencilAttachmentRequested = false;
     this._stencilDepths.clear();
     this._stencilStacks.clear();
+    this._stencilAttachments.clear();
     this._stencilWriteInProgress = false;
     this._stencilRef = 0;
   }
@@ -582,6 +648,7 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
     this._stencilAttachmentRequested = false;
     this._stencilDepths.clear();
     this._stencilStacks.clear();
+    this._stencilAttachments.clear();
     this._stencilWriteInProgress = false;
     this._stencilRef = 0;
   }
@@ -640,6 +707,71 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
     }
 
     return stack;
+  }
+
+  /** Rebuild active clips when their sample-matched attachment must be replaced. */
+  private _restoreStencilAttachment(sampleCount: number): void {
+    const target = this._backend.renderTarget;
+    const { width, height } = this._backend._getAttachmentPixelSize(target);
+    const previous = this._stencilAttachments.get(target);
+
+    if (previous?.width === width && previous.height === height && previous.sampleCount === sampleCount) {
+      return;
+    }
+
+    // Record before replay: its passes re-enter acquirePass with this layout.
+    this._stencilAttachments.set(target, { width, height, sampleCount });
+    const stack = this._stencilStacks.get(target);
+
+    if (stack === undefined || stack.length === 0) {
+      return;
+    }
+
+    const writeInProgress = this._stencilWriteInProgress;
+    const reference = this._stencilRef;
+    const loadOp = this._stencilLoadOp;
+    this._stencilWriteInProgress = true;
+    this._stencilLoadOp = 'clear';
+
+    try {
+      for (let depth = 0; depth < stack.length; depth++) {
+        const entry = stack[depth]!;
+        this._stencilRef = depth;
+        const active = this.acquirePass();
+        const scissor = entry.scissor;
+        const x = scissor === null ? 0 : Math.min(width, scissor.x);
+        const y = scissor === null ? 0 : Math.min(height, scissor.y);
+        const right = scissor === null ? width : Math.min(width, scissor.x + scissor.width);
+        const bottom = scissor === null ? height : Math.min(height, scissor.y + scissor.height);
+
+        // A temporary descendant scissor must not shrink the restored outer
+        // clip; each level keeps the scissor under which it was established.
+        active.pass.setScissorRect(x, y, Math.max(0, right - x), Math.max(0, bottom - y));
+
+        this._stencil.draw(
+          active.pass,
+          this._backend.renderTargetFormats,
+          true,
+          entry.shape,
+          entry.transform,
+          active.view,
+          active.sampleCount,
+        );
+        this.markPassDraws();
+        // The clipper reuses its matrix and vertex buffers. Submit before the
+        // next queue.writeBuffer so each clip reads its own transform/shape.
+        this.endPass();
+      }
+    } catch (error) {
+      this.discardPass();
+      this._stencilAttachments.delete(target);
+
+      throw error;
+    } finally {
+      this._stencilWriteInProgress = writeInProgress;
+      this._stencilRef = reference;
+      this._stencilLoadOp = loadOp;
+    }
   }
 
   private _createDepthStencilAttachment(
@@ -701,7 +833,7 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
   private _connectedStencilAttachmentView(target: RenderTarget, width: number, height: number): GPUTextureView {
     this._connectStencil();
 
-    return this._stencil.getAttachmentView(target, width, height);
+    return this._stencil.getAttachmentView(target, width, height, this._backend.renderTargetSampleCount ?? 1);
   }
 }
 

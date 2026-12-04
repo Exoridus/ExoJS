@@ -32,7 +32,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(bounds: Rectangle, maxItems: number, maxDepth: number, depth: number): Quadtree<T>",
+          "signature": "new(bounds: Rectangle, maxItems?: number, maxDepth?: number, depth?: number): Quadtree<T>",
           "signatureTokens": [
             {
               "text": "new",
@@ -63,6 +63,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -79,6 +83,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -93,6 +101,10 @@
             {
               "text": "depth",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -136,17 +148,17 @@
             {
               "name": "maxItems",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "maxDepth",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "depth",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Quadtree<T>",
@@ -280,7 +292,7 @@
         },
         {
           "name": "queryPoint",
-          "signature": "queryPoint(x: number, y: number, results: QuadtreeItem<T>[]): QuadtreeItem<T>[]",
+          "signature": "queryPoint(x: number, y: number, results?: QuadtreeItem<T>[]): QuadtreeItem<T>[]",
           "signatureTokens": [
             {
               "text": "queryPoint",
@@ -325,6 +337,10 @@
             {
               "text": "results",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -393,7 +409,7 @@
             {
               "name": "results",
               "type": "QuadtreeItem<T>[]",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "QuadtreeItem<T>[]",
@@ -401,7 +417,7 @@
         },
         {
           "name": "queryRect",
-          "signature": "queryRect(rect: Rectangle, results: QuadtreeItem<T>[]): QuadtreeItem<T>[]",
+          "signature": "queryRect(rect: Rectangle, results?: QuadtreeItem<T>[]): QuadtreeItem<T>[]",
           "signatureTokens": [
             {
               "text": "queryRect",
@@ -430,6 +446,10 @@
             {
               "text": "results",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -493,7 +513,7 @@
             {
               "name": "results",
               "type": "QuadtreeItem<T>[]",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "QuadtreeItem<T>[]",

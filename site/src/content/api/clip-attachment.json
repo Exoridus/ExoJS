@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(name: string, vertices: Float64Array, end: number): ClipAttachment",
+          "signature": "new(name: string, vertices: Float64Array, end?: number): ClipAttachment",
           "signatureTokens": [
             {
               "text": "new",
@@ -77,6 +77,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -111,7 +115,7 @@
             {
               "name": "end",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "ClipAttachment",

@@ -35,7 +35,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(appSettings: ApplicationOptions<Registry>): Application<Registry>",
+          "signature": "new(appSettings?: ApplicationOptions<Registry>): Application<Registry>",
           "signatureTokens": [
             {
               "text": "new",
@@ -48,6 +48,10 @@
             {
               "text": "appSettings",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -98,7 +102,7 @@
             {
               "name": "appSettings",
               "type": "ApplicationOptions<Registry>",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Application<Registry>",
@@ -484,7 +488,7 @@
         },
         {
           "name": "start",
-          "signature": "start(target: K, args: ChangeSceneArgs<InferSceneData<Registry[K]>>): Promise<Application<Registry>>",
+          "signature": "start(target: K, ...args: ChangeSceneArgs<InferSceneData<Registry[K]>>): Promise<Application<Registry>>",
           "signatureTokens": [
             {
               "text": "start",
@@ -508,6 +512,10 @@
             },
             {
               "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
@@ -612,7 +620,7 @@
         },
         {
           "name": "start",
-          "signature": "start(target: C, args: ChangeSceneArgs<InferSceneData<C>>): Promise<Application<Registry>>",
+          "signature": "start(target: C, ...args: ChangeSceneArgs<InferSceneData<C>>): Promise<Application<Registry>>",
           "signatureTokens": [
             {
               "text": "start",
@@ -636,6 +644,10 @@
             },
             {
               "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
@@ -757,7 +769,7 @@
         },
         {
           "name": "update",
-          "signature": "update(timestamp: number): this",
+          "signature": "update(timestamp?: number): this",
           "signatureTokens": [
             {
               "text": "update",
@@ -770,6 +782,10 @@
             {
               "text": "timestamp",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -796,7 +812,7 @@
             {
               "name": "timestamp",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1817,7 +1833,7 @@
         },
         {
           "name": "onCanvasFocusChange",
-          "signature": "onCanvasFocusChange: Signal<[focused]>",
+          "signature": "onCanvasFocusChange: Signal<[focused: boolean]>",
           "signatureTokens": [
             {
               "text": "onCanvasFocusChange",
@@ -1841,7 +1857,15 @@
             },
             {
               "text": "focused",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -1858,7 +1882,7 @@
         },
         {
           "name": "onError",
-          "signature": "onError: Signal<[error]>",
+          "signature": "onError: Signal<[error: Error]>",
           "signatureTokens": [
             {
               "text": "onError",
@@ -1882,6 +1906,14 @@
             },
             {
               "text": "error",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Error",
               "kind": "type"
             },
             {
@@ -2050,7 +2082,7 @@
         },
         {
           "name": "onVisibilityChange",
-          "signature": "onVisibilityChange: Signal<[visible]>",
+          "signature": "onVisibilityChange: Signal<[visible: boolean]>",
           "signatureTokens": [
             {
               "text": "onVisibilityChange",
@@ -2074,7 +2106,15 @@
             },
             {
               "text": "visible",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
             },
             {
               "text": "]",

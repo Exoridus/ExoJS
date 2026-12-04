@@ -15,7 +15,12 @@ const fixture = (count = 32) => {
   };
   const device = { createRenderBundleEncoder: vi.fn(() => encoder) } as unknown as GPUDevice;
   const executeBundles = vi.fn();
-  const activePass = { pass: { executeBundles }, stencilEnabled: false, depthWrites: false } as unknown as WebGpuActiveRenderPass;
+  const activePass = {
+    pass: { executeBundles },
+    stencilEnabled: false,
+    depthWrites: false,
+    sampleCount: 1,
+  } as unknown as WebGpuActiveRenderPass;
   const owner = { instanceBuffer: {} as GPUBuffer };
   const payloads = Array.from(
     { length: count },
@@ -92,7 +97,7 @@ describe('WebGpuNativeRetainedReplay', () => {
     const bundles = f.executeBundles.mock.calls[0]![0];
     f.draw();
     expect(f.executeBundles).toHaveBeenLastCalledWith(bundles);
-    expect(f.args.device.createRenderBundleEncoder).toHaveBeenCalledWith({ colorFormats: ['rgba8unorm'] });
+    expect(f.args.device.createRenderBundleEncoder).toHaveBeenCalledWith({ colorFormats: ['rgba8unorm'], sampleCount: 1 });
     expect(f.encoder.setPipeline).toHaveBeenCalledWith(f.args.pipeline);
     expect(f.encoder.setBindGroup).toHaveBeenCalledWith(0, f.args.group0);
     expect(f.encoder.setBindGroup).toHaveBeenCalledWith(1, f.args.group1);
@@ -100,6 +105,18 @@ describe('WebGpuNativeRetainedReplay', () => {
     expect(f.encoder.setVertexBuffer).toHaveBeenCalledWith(0, f.owner.instanceBuffer, 0);
     expect(f.encoder.setIndexBuffer).toHaveBeenCalledWith(f.args.indexBuffer, 'uint16');
     expect(f.encoder.drawIndexed).toHaveBeenCalledWith(6, 2);
+  });
+
+  it('builds a multisample-compatible bundle and invalidates it when the pass sample count changes', () => {
+    const f = fixture();
+
+    f.args.activePass = { ...f.args.activePass, sampleCount: 4 };
+    observe(f);
+    expect(f.replay(31).every(Boolean)).toBe(true);
+    expect(f.args.device.createRenderBundleEncoder).toHaveBeenCalledWith({ colorFormats: ['rgba8unorm'], sampleCount: 4 });
+
+    f.args.activePass = { ...f.args.activePass, sampleCount: 1 };
+    expect(f.replay(32).every(native => !native)).toBe(true);
   });
 
   it('shares a bounded build budget across owners', () => {

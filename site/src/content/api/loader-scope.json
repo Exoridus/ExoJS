@@ -1385,7 +1385,7 @@
         },
         {
           "name": "onLoadError",
-          "signature": "onLoadError: Signal<[key, error]>",
+          "signature": "onLoadError: Signal<[key: string, error: Error]>",
           "signatureTokens": [
             {
               "text": "onLoadError",
@@ -1409,7 +1409,15 @@
             },
             {
               "text": "key",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -1417,6 +1425,14 @@
             },
             {
               "text": "error",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Error",
               "kind": "type"
             },
             {
@@ -1434,7 +1450,7 @@
         },
         {
           "name": "onLoadProgress",
-          "signature": "onLoadProgress: Signal<[loaded, total, key]>",
+          "signature": "onLoadProgress: Signal<[loaded: number, total: number, key: string]>",
           "signatureTokens": [
             {
               "text": "onLoadProgress",
@@ -1458,7 +1474,15 @@
             },
             {
               "text": "loaded",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -1466,7 +1490,15 @@
             },
             {
               "text": "total",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -1474,7 +1506,15 @@
             },
             {
               "text": "key",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -1491,7 +1531,7 @@
         },
         {
           "name": "onLoadStart",
-          "signature": "onLoadStart: Signal<[key, url]>",
+          "signature": "onLoadStart: Signal<[key: string, url: string]>",
           "signatureTokens": [
             {
               "text": "onLoadStart",
@@ -1515,7 +1555,15 @@
             },
             {
               "text": "key",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -1523,7 +1571,15 @@
             },
             {
               "text": "url",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": "]",

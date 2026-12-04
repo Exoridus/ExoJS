@@ -597,7 +597,7 @@
         },
         {
           "name": "star",
-          "signature": "star: (centerX: number, centerY: number, points: number, radius: number, innerRadius: number, rotation: number) => MeshGeometryData",
+          "signature": "star: (centerX: number, centerY: number, points: number, radius: number, innerRadius?: number, rotation?: number) => MeshGeometryData",
           "signatureTokens": [
             {
               "text": "star",
@@ -680,6 +680,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -694,6 +698,10 @@
             {
               "text": "rotation",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",

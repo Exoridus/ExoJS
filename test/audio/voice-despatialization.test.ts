@@ -39,9 +39,15 @@ const createAudioElementStub = (): HTMLAudioElement => {
 };
 
 const makeStream = (): MediaStream => {
-  const tracks = [{ stop: vi.fn() }];
+  const track = Object.assign(new EventTarget(), {
+    kind: 'audio',
+    readyState: 'live',
+    enabled: true,
+    muted: false,
+    stop: vi.fn(),
+  });
 
-  return { getTracks: () => tracks } as unknown as MediaStream;
+  return Object.assign(new EventTarget(), { getTracks: () => [track], getAudioTracks: () => [track] }) as unknown as MediaStream;
 };
 
 const stubGetUserMedia = (stream: MediaStream): void => {

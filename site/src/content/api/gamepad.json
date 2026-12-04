@@ -1510,7 +1510,7 @@
         },
         {
           "name": "onPadReassigned",
-          "signature": "onPadReassigned: Signal<[fromSlot]>",
+          "signature": "onPadReassigned: Signal<[fromSlot: 0 | 1 | 2 | 3]>",
           "signatureTokens": [
             {
               "text": "onPadReassigned",
@@ -1534,7 +1534,39 @@
             },
             {
               "text": "fromSlot",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "0",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "1",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "2",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "3",
+              "kind": "keyword"
             },
             {
               "text": "]",

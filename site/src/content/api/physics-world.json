@@ -32,7 +32,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: PhysicsWorldOptions): PhysicsWorld",
+          "signature": "new(options?: PhysicsWorldOptions): PhysicsWorld",
           "signatureTokens": [
             {
               "text": "new",
@@ -45,6 +45,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -71,7 +75,7 @@
             {
               "name": "options",
               "type": "PhysicsWorldOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "PhysicsWorld",
@@ -250,7 +254,7 @@
         },
         {
           "name": "bind",
-          "signature": "bind(body: PhysicsBody, node: SceneNode): PhysicsBinding",
+          "signature": "bind(body: PhysicsBody, node: SceneNode, options?: PhysicsBindingOptions): PhysicsBinding",
           "signatureTokens": [
             {
               "text": "bind",
@@ -289,6 +293,26 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsBindingOptions",
+              "kind": "type"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -311,10 +335,15 @@
               "name": "node",
               "type": "SceneNode",
               "optional": false
+            },
+            {
+              "name": "options",
+              "type": "PhysicsBindingOptions",
+              "optional": true
             }
           ],
           "returnType": "PhysicsBinding",
-          "description": "Link a body to a scene node; the node tracks the body after each step. Destroying the node is enough to end the link - the next step drops it rather than writing into the node's released transform, so an explicit unbind is only needed to stop tracking a node that stays alive. Translated and rotated parents are supported. See PhysicsBinding for the transform contract."
+          "description": "Link a body to a scene node. The default writes the simulated pose to the node after stepping. With node authority, the world samples a kinematic sensor's node before contact detection instead. Destroying the node is enough to end the link - the next step drops it rather than writing into the node's released transform, so an explicit unbind is only needed to stop tracking a node that stays alive. Translated and rotated parents are supported. See PhysicsBinding for the transform contract."
         },
         {
           "name": "destroy",

@@ -359,7 +359,7 @@
         },
         {
           "name": "info",
-          "signature": "info(layer: string): AnimationStateInfo | null",
+          "signature": "info(layer?: string): AnimationStateInfo | null",
           "signatureTokens": [
             {
               "text": "info",
@@ -372,6 +372,10 @@
             {
               "text": "layer",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -406,7 +410,7 @@
             {
               "name": "layer",
               "type": "string",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "AnimationStateInfo | null",
@@ -472,7 +476,7 @@
         },
         {
           "name": "play",
-          "signature": "play(state: S, options: AnimationPlayOptions): AnimationPlayback",
+          "signature": "play(state: S, options?: AnimationPlayOptions): AnimationPlayback",
           "signatureTokens": [
             {
               "text": "play",
@@ -501,6 +505,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -532,7 +540,7 @@
             {
               "name": "options",
               "type": "AnimationPlayOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "AnimationPlayback",
@@ -540,7 +548,7 @@
         },
         {
           "name": "seek",
-          "signature": "seek(time: number, layer: string): this",
+          "signature": "seek(time: number, layer?: string): this",
           "signatureTokens": [
             {
               "text": "seek",
@@ -569,6 +577,10 @@
             {
               "text": "layer",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -600,7 +612,7 @@
             {
               "name": "layer",
               "type": "string",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -700,7 +712,7 @@
         },
         {
           "name": "setLayerWeight",
-          "signature": "setLayerWeight(layer: string, weight: number, fade: number): this",
+          "signature": "setLayerWeight(layer: string, weight: number, fade?: number): this",
           "signatureTokens": [
             {
               "text": "setLayerWeight",
@@ -747,6 +759,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -781,7 +797,7 @@
             {
               "name": "fade",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -789,7 +805,7 @@
         },
         {
           "name": "state",
-          "signature": "state(layer: string): S | null",
+          "signature": "state(layer?: string): S | null",
           "signatureTokens": [
             {
               "text": "state",
@@ -802,6 +818,10 @@
             {
               "text": "layer",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -836,7 +856,7 @@
             {
               "name": "layer",
               "type": "string",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "S | null",
@@ -844,7 +864,7 @@
         },
         {
           "name": "stop",
-          "signature": "stop(layer: string, fade: number): this",
+          "signature": "stop(layer?: string, fade?: number): this",
           "signatureTokens": [
             {
               "text": "stop",
@@ -857,6 +877,10 @@
             {
               "text": "layer",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -873,6 +897,10 @@
             {
               "text": "fade",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -899,12 +927,12 @@
             {
               "name": "layer",
               "type": "string",
-              "optional": false
+              "optional": true
             },
             {
               "name": "fade",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1414,7 +1442,7 @@
       "members": [
         {
           "name": "onEvent",
-          "signature": "onEvent: Signal<[event, state]>",
+          "signature": "onEvent: Signal<[event: E, state: S]>",
           "signatureTokens": [
             {
               "text": "onEvent",
@@ -1438,6 +1466,14 @@
             },
             {
               "text": "event",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
               "kind": "type"
             },
             {
@@ -1446,6 +1482,14 @@
             },
             {
               "text": "state",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
               "kind": "type"
             },
             {
@@ -1463,7 +1507,7 @@
         },
         {
           "name": "onStateComplete",
-          "signature": "onStateComplete: Signal<[state]>",
+          "signature": "onStateComplete: Signal<[state: S]>",
           "signatureTokens": [
             {
               "text": "onStateComplete",
@@ -1487,6 +1531,14 @@
             },
             {
               "text": "state",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
               "kind": "type"
             },
             {
@@ -1504,7 +1556,7 @@
         },
         {
           "name": "onStateEnter",
-          "signature": "onStateEnter: Signal<[state]>",
+          "signature": "onStateEnter: Signal<[state: S]>",
           "signatureTokens": [
             {
               "text": "onStateEnter",
@@ -1528,6 +1580,14 @@
             },
             {
               "text": "state",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
               "kind": "type"
             },
             {
@@ -1545,7 +1605,7 @@
         },
         {
           "name": "onStateExit",
-          "signature": "onStateExit: Signal<[state]>",
+          "signature": "onStateExit: Signal<[state: S]>",
           "signatureTokens": [
             {
               "text": "onStateExit",
@@ -1569,6 +1629,14 @@
             },
             {
               "text": "state",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
               "kind": "type"
             },
             {

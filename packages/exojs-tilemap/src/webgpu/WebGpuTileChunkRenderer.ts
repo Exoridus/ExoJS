@@ -850,7 +850,8 @@ export class WebGpuTileChunkRenderer extends AbstractWebGpuRenderer<TileChunkNod
   }
 
   private _getPipeline(blendMode: BlendModes, format: GPUTextureFormat, stencil: WebGpuStencilMode): GPURenderPipeline {
-    const key = `${blendMode}:${format}:${stencil}`;
+    const sampleCount = this._backend?.renderTargetSampleCount ?? 1;
+    const key = `${blendMode}:${format}:${stencil}:${sampleCount}`;
     const existing = this._pipelines.get(key);
 
     if (existing) {
@@ -863,6 +864,7 @@ export class WebGpuTileChunkRenderer extends AbstractWebGpuRenderer<TileChunkNod
 
     const descriptor: GPURenderPipelineDescriptor = {
       layout: this._pipelineLayout,
+      multisample: { count: sampleCount },
       vertex: {
         module: this._shaderModule,
         entryPoint: 'vertexMain',

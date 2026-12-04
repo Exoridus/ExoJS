@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(source: AudioBuffer | null | string, options: SoundOptions): Sound",
+          "signature": "new(source?: AudioBuffer | null | string, options?: SoundOptions): Sound",
           "signatureTokens": [
             {
               "text": "new",
@@ -46,6 +46,10 @@
             {
               "text": "source",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -80,6 +84,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -104,12 +112,12 @@
             {
               "name": "source",
               "type": "AudioBuffer | null | string",
-              "optional": false
+              "optional": true
             },
             {
               "name": "options",
               "type": "SoundOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Sound",

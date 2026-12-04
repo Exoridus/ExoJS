@@ -235,7 +235,7 @@
       "members": [
         {
           "name": "onChanged",
-          "signature": "onChanged: Signal<[value, previous]>",
+          "signature": "onChanged: Signal<[value: T, previous: T]>",
           "signatureTokens": [
             {
               "text": "onChanged",
@@ -259,6 +259,14 @@
             },
             {
               "text": "value",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
               "kind": "type"
             },
             {
@@ -267,6 +275,14 @@
             },
             {
               "text": "previous",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
               "kind": "type"
             },
             {

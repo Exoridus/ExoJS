@@ -6,10 +6,10 @@
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 26,
+  "memberCount": 25,
   "counts": {
     "constructors": 1,
-    "methods": 15,
+    "methods": 14,
     "properties": 3,
     "events": 7
   },
@@ -126,7 +126,7 @@
       "members": [
         {
           "name": "change",
-          "signature": "change(target: K, args: ChangeSceneArgs<InferSceneData<Registry[K]>>): Promise<SceneDirector<Registry>>",
+          "signature": "change(target: K, ...args: ChangeSceneArgs<InferSceneData<Registry[K]>>): Promise<SceneDirector<Registry>>",
           "signatureTokens": [
             {
               "text": "change",
@@ -150,6 +150,10 @@
             },
             {
               "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
@@ -254,7 +258,7 @@
         },
         {
           "name": "change",
-          "signature": "change(target: C, args: ChangeSceneArgs<InferSceneData<C>>): Promise<SceneDirector<Registry>>",
+          "signature": "change(target: C, ...args: ChangeSceneArgs<InferSceneData<C>>): Promise<SceneDirector<Registry>>",
           "signatureTokens": [
             {
               "text": "change",
@@ -278,6 +282,10 @@
             },
             {
               "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
@@ -367,73 +375,6 @@
           ],
           "returnType": "Promise<SceneDirector<Registry>>",
           "description": "Switch to a fresh instance of target (a registered key or a constructor), ending the previously active scene permanently - unless options.suspendCurrent is set, in which case the outgoing scene is suspended and retained (keyed by its constructor) for a later SceneDirector.restore call instead. Ordinary switching always creates a fresh instance. The new scene completes load()+init() while the outgoing scene is still fully live and driving frames; the switch itself is then atomic: once the incoming scope has been prepared, nothing past that point can fail or roll back - the outgoing scope is suspended or torn down and the incoming scope activated as one uninterruptible step, and the returned promise additionally waits for the outgoing scope's permanent teardown to fully settle (skipped when suspendCurrent is set, since there is nothing to tear down). The switch never lands inside a running frame. Requested while a frame is being dispatched - from a scene hook, a behaviour, a system, an input signal or a transition session - it commits once that frame has finished: the outgoing scene completes the frame it started, and the incoming scene first takes part in the next one. An optional transition (see ChangeSceneOptions.transition) drives the switch through a SceneTransitionSession: the atomic commit boundary is deferred until the session requests it via environment.commit(), and the returned promise resolves only once the session finishes. With no transition - and no registry-level default for the target - the switch runs the direct fast path. Rejects with ConcurrentSceneNavigationError when another navigation is already in flight (dev and production builds - no queueing); with UnregisteredSceneError (dev builds for a constructor target, every build for an unresolvable registry key) when target is not present in ApplicationOptions.scenes; with RetainedSceneConflictError when target already has a retained instance (restore or unload it first); with SceneNavigationAbortedError when the application stops or is destroyed before the switch commits, or was already being destroyed when this was called."
-        },
-        {
-          "name": "current",
-          "signature": "current(constructor: C): InstanceType<C> | null",
-          "signatureTokens": [
-            {
-              "text": "current",
-              "kind": "name"
-            },
-            {
-              "text": "(",
-              "kind": "punctuation"
-            },
-            {
-              "text": "constructor",
-              "kind": "param"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "C",
-              "kind": "type"
-            },
-            {
-              "text": ")",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "InstanceType",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "C",
-              "kind": "type"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            },
-            {
-              "text": " | ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "null",
-              "kind": "keyword"
-            }
-          ],
-          "params": [
-            {
-              "name": "constructor",
-              "type": "C",
-              "optional": false
-            }
-          ],
-          "returnType": "InstanceType<C> | null",
-          "description": "Return the current scene when it is an instance of constructor, otherwise null. Subclasses match through instanceof; preloaded and retained scenes are not searched. The returned instance is borrowed, with the same lifetime and availability as currentScene."
         },
         {
           "name": "destroy",
@@ -704,7 +645,7 @@
         },
         {
           "name": "preload",
-          "signature": "preload(target: C, args: PreloadArgs<InferSceneData<C>>): Promise<void>",
+          "signature": "preload(target: C, ...args: PreloadArgs<InferSceneData<C>>): Promise<void>",
           "signatureTokens": [
             {
               "text": "preload",
@@ -728,6 +669,10 @@
             },
             {
               "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
@@ -1029,7 +974,7 @@
         },
         {
           "name": "unload",
-          "signature": "unload(target: C, options: UnloadOptions): Promise<boolean>",
+          "signature": "unload(target: C, options?: UnloadOptions): Promise<boolean>",
           "signatureTokens": [
             {
               "text": "unload",
@@ -1058,6 +1003,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1101,7 +1050,7 @@
             {
               "name": "options",
               "type": "UnloadOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Promise<boolean>",

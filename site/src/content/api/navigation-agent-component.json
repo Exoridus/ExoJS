@@ -1,6 +1,6 @@
 {
   "title": "NavigationAgentComponent",
-  "description": "Moves its actor to a destination, or after a moving target, through any NavigationSpace: it plans the route, progresses along its waypoints, slows down onto the destination, notices when the route goes stale and plans again. An agent decides where to go; a NavigationMovement performs the motion. It never touches the actor's transform itself, so the same agent drives a physics-backed movement, one that writes a node position, or one the game provides. Positions, destinations and targets are all read in the navigation space's coordinates. It steers in its fixed update, which a scene runs before its systems, so a movement backed by a physics world registered as a scene system receives each step's command before that world steps. Nothing is searched every step: a route is planned on a new command and replanned only when it went stale - the space's revision changed, a followed target moved to another node, a budget-limited partial route ran out, or the actor made no progress - and automatic replans are at most one per NavigationAgentOptions.repathInterval. With an optional NavigationScheduler, every search is queued and its result is applied in the component phase after the scheduler runs. A route with an unknown revision is stopped while a replacement is pending. Disabling the component stops the movement and keeps the command; enabling it again plans a fresh route to it. Pausing the scene pauses it.",
+  "description": "Moves its actor to a destination, or after a moving target, through any NavigationSpace: it plans the route, progresses along its waypoints, slows down onto the destination, notices when the route goes stale and plans again. An agent decides where to go; a NavigationMovement performs the motion. It never touches the actor's transform itself, so the same agent drives a physics-backed movement, one that writes a node position, or one the game provides. Positions, destinations and targets are all read in the navigation space's coordinates. It steers in its fixed update, which a scene runs before its systems, so a movement backed by a physics world registered as a scene system receives each step's command before that world steps. Nothing is searched every step: a route is planned on a new command and replanned only when it went stale - the space's revision changed, a followed target moved to another node, a budget-limited partial route ran out, or the actor made no progress - and automatic replans are at most one per NavigationAgentOptions.repathInterval. With a scene-local NavigationScheduler, every search is queued and its result is applied in the component phase after the scheduler runs. A route with an unknown revision is stopped while a replacement is pending. Disabling the component stops the movement and keeps the command; enabling it again plans a fresh route to it. Pausing the scene pauses it.",
   "symbol": "NavigationAgentComponent",
   "kind": "class",
   "subsystem": "pathfinding",
@@ -22,7 +22,7 @@
         "Moves its actor to a destination, or after a moving target, through any NavigationSpace: it plans the route, progresses along its waypoints, slows down onto the destination, notices when the route goes stale and plans again.",
         "An agent decides where to go; a NavigationMovement performs the motion. It never touches the actor's transform itself, so the same agent drives a physics-backed movement, one that writes a node position, or one the game provides. Positions, destinations and targets are all read in the navigation space's coordinates.",
         "It steers in its fixed update, which a scene runs before its systems, so a movement backed by a physics world registered as a scene system receives each step's command before that world steps. Nothing is searched every step: a route is planned on a new command and replanned only when it went stale - the space's revision changed, a followed target moved to another node, a budget-limited partial route ran out, or the actor made no progress - and automatic replans are at most one per NavigationAgentOptions.repathInterval.",
-        "With an optional NavigationScheduler, every search is queued and its result is applied in the component phase after the scheduler runs. A route with an unknown revision is stopped while a replacement is pending. Disabling the component stops the movement and keeps the command; enabling it again plans a fresh route to it. Pausing the scene pauses it."
+        "With a scene-local NavigationScheduler, every search is queued and its result is applied in the component phase after the scheduler runs. A route with an unknown revision is stopped while a replacement is pending. Disabling the component stops the movement and keeps the command; enabling it again plans a fresh route to it. Pausing the scene pauses it."
       ],
       "importLine": "import { NavigationAgentComponent } from '@codexo/exojs/pathfinding'",
       "sourceLink": null
@@ -694,35 +694,6 @@
           "description": ""
         },
         {
-          "name": "scheduler",
-          "signature": "scheduler: NavigationScheduler | null",
-          "signatureTokens": [
-            {
-              "text": "scheduler",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "NavigationScheduler",
-              "kind": "type"
-            },
-            {
-              "text": " | ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "null",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": "The explicit scene scheduler, or null for synchronous planning."
-        },
-        {
           "name": "space",
           "signature": "space: NavigationSpace<Payload>",
           "signatureTokens": [
@@ -1025,6 +996,35 @@
           "description": "The scene whose root or UI layer the component's node belongs to, or null while it belongs to none. A retained scene still counts."
         },
         {
+          "name": "scheduler",
+          "signature": "scheduler: NavigationScheduler | null",
+          "signatureTokens": [
+            {
+              "text": "scheduler",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationScheduler",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The selected scheduler, or null if none has been selected for this scene."
+        },
+        {
           "name": "status",
           "signature": "status: NavigationStatus",
           "signatureTokens": [
@@ -1118,7 +1118,7 @@
       "members": [
         {
           "name": "onStatusChange",
-          "signature": "onStatusChange: Signal<[status]>",
+          "signature": "onStatusChange: Signal<[status: NavigationStatus]>",
           "signatureTokens": [
             {
               "text": "onStatusChange",
@@ -1142,6 +1142,14 @@
             },
             {
               "text": "status",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationStatus",
               "kind": "type"
             },
             {

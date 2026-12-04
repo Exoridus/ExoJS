@@ -163,7 +163,7 @@
         },
         {
           "name": "scheduler",
-          "signature": "scheduler?: NavigationScheduler",
+          "signature": "scheduler?: NavigationScheduler | null",
           "signatureTokens": [
             {
               "text": "scheduler",
@@ -180,11 +180,19 @@
             {
               "text": "NavigationScheduler",
               "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Optional scene-wide query allowance. Register it in this agent's scene's systems. Every explicit and automatic search goes through it; results are consumed in the component phase after the scheduler runs. Without one, searches stay synchronous in this component's fixed update."
+          "description": "Defaults to the scheduler registered in this agent's scene. Pass an instance to select it explicitly, or null for synchronous planning. If the scene has several schedulers, select one explicitly."
         },
         {
           "name": "search",

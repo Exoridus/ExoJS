@@ -1,6 +1,6 @@
 {
   "title": "NavigationScheduler",
-  "description": "Shares a fixed-step query allowance between navigation agents in one scene. Register an instance in `scene.systems`, then pass it to the agents' options. Requests keep their FIFO position when their goal or space revision changes; each agent has at most one queued request, always for its latest command. Agents queue in their component phase. This system searches afterwards, and agents consume the results in their next component phase. Query completion never commands movement. Removing or disabling the system cancels pending work and stops its agents until it becomes available in their scene again. The allowance bounds complete path-query calls, not milliseconds or total node expansions. Each agent's search options still apply: `maxExpandedNodes` bounds each search pass, and snapping can require a second pass.",
+  "description": "Shares a fixed-step query allowance between navigation agents in one scene. Register an instance in `scene.systems` for agents to discover automatically. Requests keep their FIFO position when their goal or space revision changes; each agent has at most one queued request, always for its latest command. Agents queue in their component phase. This system searches afterwards, and agents consume the results in their next component phase. Query completion never commands movement. Removing or disabling the system cancels pending work and stops its agents until it becomes available in their scene again. The allowance bounds complete path-query calls, not milliseconds or total node expansions. Each agent's search options still apply: `maxExpandedNodes` bounds each search pass, and snapping can require a second pass.",
   "symbol": "NavigationScheduler",
   "kind": "class",
   "subsystem": "pathfinding",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Shares a fixed-step query allowance between navigation agents in one scene. Register an instance in `scene.systems`, then pass it to the agents' options. Requests keep their FIFO position when their goal or space revision changes; each agent has at most one queued request, always for its latest command.",
+        "Shares a fixed-step query allowance between navigation agents in one scene. Register an instance in `scene.systems` for agents to discover automatically. Requests keep their FIFO position when their goal or space revision changes; each agent has at most one queued request, always for its latest command.",
         "Agents queue in their component phase. This system searches afterwards, and agents consume the results in their next component phase. Query completion never commands movement. Removing or disabling the system cancels pending work and stops its agents until it becomes available in their scene again.",
         "The allowance bounds complete path-query calls, not milliseconds or total node expansions. Each agent's search options still apply: `maxExpandedNodes` bounds each search pass, and snapping can require a second pass."
       ],

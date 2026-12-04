@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "AnimationKey",
-          "signature": "readonly [time, value, interpolation]",
+          "signature": "readonly [time: number, value: V, interpolation?: AnimationInterpolation]",
           "signatureTokens": [
             {
               "text": "readonly",
@@ -46,7 +46,15 @@
             },
             {
               "text": "time",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -54,6 +62,14 @@
             },
             {
               "text": "value",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "V",
               "kind": "type"
             },
             {
@@ -62,6 +78,14 @@
             },
             {
               "text": "interpolation",
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationInterpolation",
               "kind": "type"
             },
             {

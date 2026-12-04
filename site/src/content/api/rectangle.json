@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(x: number, y: number, width: number, height: number, onChange: () => void | null): Rectangle",
+          "signature": "new(x?: number, y?: number, width?: number, height?: number, onChange?: () => void | null): Rectangle",
           "signatureTokens": [
             {
               "text": "new",
@@ -46,6 +46,10 @@
             {
               "text": "x",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -64,6 +68,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -78,6 +86,10 @@
             {
               "text": "width",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -96,6 +108,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -110,6 +126,10 @@
             {
               "text": "onChange",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -152,27 +172,27 @@
             {
               "name": "x",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "width",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "height",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "onChange",
               "type": "() => void | null",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Rectangle",
@@ -464,7 +484,7 @@
         },
         {
           "name": "equals",
-          "signature": "equals(__namedParameters: Partial<Rectangle>): boolean",
+          "signature": "equals(__namedParameters?: Partial<Rectangle>): boolean",
           "signatureTokens": [
             {
               "text": "equals",
@@ -477,6 +497,10 @@
             {
               "text": "__namedParameters",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -515,7 +539,7 @@
             {
               "name": "__namedParameters",
               "type": "Partial<Rectangle>",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "boolean",
@@ -654,7 +678,7 @@
         },
         {
           "name": "project",
-          "signature": "project(axis: Vector, result: Interval): Interval",
+          "signature": "project(axis: Vector, result?: Interval): Interval",
           "signatureTokens": [
             {
               "text": "project",
@@ -683,6 +707,10 @@
             {
               "text": "result",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -714,7 +742,7 @@
             {
               "name": "result",
               "type": "Interval",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Interval",
@@ -997,7 +1025,7 @@
         },
         {
           "name": "transform",
-          "signature": "transform(matrix: Matrix, result: Rectangle): Rectangle",
+          "signature": "transform(matrix: Matrix, result?: Rectangle): Rectangle",
           "signatureTokens": [
             {
               "text": "transform",
@@ -1026,6 +1054,10 @@
             {
               "text": "result",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1057,7 +1089,7 @@
             {
               "name": "result",
               "type": "Rectangle",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Rectangle",

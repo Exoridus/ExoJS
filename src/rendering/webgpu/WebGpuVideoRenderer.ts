@@ -528,7 +528,8 @@ ${spriteDefaultVertexMainWgsl}${spriteFragmentMainWgsl}`,
   }
 
   private _getFallbackPipeline(blendMode: BlendModes, format: GPUTextureFormat, stencil: WebGpuStencilMode): GPURenderPipeline {
-    const key = pipelineVariantKey(blendMode, stencil);
+    const sampleCount = this._backend?.renderTargetSampleCount ?? 1;
+    const key = pipelineVariantKey(blendMode, stencil, sampleCount);
     const existing = this._fallbackPipelines.get(format, key);
 
     if (existing) {
@@ -537,6 +538,7 @@ ${spriteDefaultVertexMainWgsl}${spriteFragmentMainWgsl}`,
 
     const descriptor: GPURenderPipelineDescriptor = {
       label: 'video:render-pipeline:fallback',
+      multisample: { count: sampleCount },
       layout: this._fallbackPipelineLayout!,
       vertex: { module: this._fallbackShaderModule!, entryPoint: 'vertexMain', buffers: [videoInstanceVertexBufferLayout] },
       fragment: {
@@ -583,7 +585,8 @@ ${spriteDefaultVertexMainWgsl}${spriteFragmentMainWgsl}`,
   }
 
   private _getExternalPipeline(blendMode: BlendModes, format: GPUTextureFormat, stencil: WebGpuStencilMode): GPURenderPipeline {
-    const key = pipelineVariantKey(blendMode, stencil);
+    const sampleCount = this._backend?.renderTargetSampleCount ?? 1;
+    const key = pipelineVariantKey(blendMode, stencil, sampleCount);
     const existing = this._externalPipelines.get(format, key);
 
     if (existing) {
@@ -592,6 +595,7 @@ ${spriteDefaultVertexMainWgsl}${spriteFragmentMainWgsl}`,
 
     const descriptor: GPURenderPipelineDescriptor = {
       label: 'video:render-pipeline:external',
+      multisample: { count: sampleCount },
       layout: this._externalPipelineLayout!,
       vertex: { module: this._externalShaderModule!, entryPoint: 'vertexMain', buffers: [videoInstanceVertexBufferLayout] },
       fragment: {
