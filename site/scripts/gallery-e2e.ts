@@ -111,12 +111,14 @@ export const runGalleryChecks = async (
     await gallery.getByRole('button', { name: 'All examples', exact: true }).click();
     await gallery.getByRole('combobox', { name: 'Feature', exact: true }).selectOption('');
     await gallery.getByRole('combobox', { name: 'Category', exact: true }).selectOption(section);
+    await target.mouse.move(0, 0);
     const card = gallery.locator(`[data-gallery-example="${path}"]`);
 
     while ((await card.count()) === 0) {
       const more = gallery.getByRole('button', { name: /Show more examples/ });
       assert.ok(await more.count(), `The current catalog must contain ${path}.`);
-      await more.click();
+      await more.focus();
+      await target.keyboard.press('Enter');
     }
 
     await card.scrollIntoViewIfNeeded();
@@ -268,6 +270,7 @@ export const runGalleryChecks = async (
       await movieCard.locator('img').evaluate(image => (image as HTMLImageElement).currentSrc),
       new URL(movie.poster, baseUrl).toString(),
     );
+    assert.equal(movieRequests.length, 0, 'Revealing a card with the pointer outside must not fetch a movie.');
     await movieCard.hover();
     await page.mouse.move(0, 0);
     await page.waitForTimeout(350);

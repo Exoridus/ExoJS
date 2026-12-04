@@ -5,9 +5,11 @@ import { clamp } from '#math/utils';
 
 import type { AudioBus } from './AudioBus';
 import { getAudioContext, isAudioContextReady } from './audioContext';
+import type { AudioEffect } from './AudioEffect';
 import type { AudioSystem } from './AudioSystem';
 import { NoopVoice } from './NoopVoice';
 import type { Playable, PlayOptions, Voice, VoiceProfile } from './Playable';
+import { installVoiceEffects, snapshotPlayOptions } from './playbackEffects';
 import { SoundVoice, type SoundVoiceWindow } from './SoundVoice';
 import { seedVoiceFromPlayOptions, seedVoiceSends } from './spatialOptions';
 
@@ -51,6 +53,8 @@ export interface AudioSpriteClip {
 
 /** Construction options for {@link Sound}. */
 export interface SoundOptions {
+  /** Reusable insert defaults. Values are captured once for each play request. */
+  effects?: readonly AudioEffect[];
   poolSize?: number;
   poolStrategy?: SoundPoolStrategy;
   priority?: number;
@@ -167,6 +171,8 @@ export class Sound implements Playable {
   public playbackRate: number;
   /** Default muted flag applied to new voices. */
   public muted: boolean;
+  /** Reusable insert definitions, borrowed from the caller. Runtime voices own independent instances. */
+  public effects: readonly AudioEffect[];
 
   private _poolSize: number;
   private _poolStrategy: SoundPoolStrategy;
@@ -306,6 +312,7 @@ export class Sound implements Playable {
     this.loop = loop ?? false;
     this.playbackRate = clamp(playbackRate ?? 1, 0.1, 20);
     this.muted = muted ?? false;
+    this.effects = options.effects ?? [];
 
     this._poolSize = Math.max(1, Math.floor(poolSize ?? 8));
     this._poolStrategy = poolStrategy ?? SoundPoolStrategy.FirstInFirstOut;
@@ -484,6 +491,7 @@ export class Sound implements Playable {
   private _subSound(start: number, end: number, loop: boolean): Sound {
     const sub = new Sound(null, {
       volume: this.volume,
+      effects: [...this.effects],
       loop,
       playbackRate: this.playbackRate,
       muted: this.muted,
@@ -608,6 +616,8 @@ export class Sound implements Playable {
    * repeatedly by this older request.
    */
   public createVoice(system: AudioSystem, options: SoundPlayOptions): Voice {
+    options = snapshotPlayOptions(this, options);
+
     if (this.destroyed) {
       throw new Error('Cannot play a destroyed Sound. Load the asset again to obtain a playable sound.');
     }
@@ -645,6 +655,17 @@ export class Sound implements Playable {
     }
 
     return this._buildVoice(system, options, buffer, offset, { base, end, loopStart: base, loopEnd: end }, startAt);
+  }
+
+  /** @internal Capture playback defaults without allocating a voice. */
+  public _snapshotOptions(options: SoundPlayOptions): SoundPlayOptions {
+    return {
+      ...options,
+      volume: options.muted ? 0 : (options.volume ?? (this.muted ? 0 : this.volume)),
+      muted: false,
+      loop: options.loop ?? this.loop,
+      playbackRate: options.playbackRate ?? this.playbackRate,
+    };
   }
 
   /** Implements {@link Playable._profileVoice}. @internal */
@@ -751,8 +772,11 @@ export class Sound implements Playable {
       offset,
       window,
       startAt: startAt ?? 0,
+      prepare: options._prepare ?? false,
+      skipLate: skipLate && startAt !== undefined,
     });
 
+    installVoiceEffects(voice, options);
     seedVoiceFromPlayOptions(voice, options);
     seedVoiceSends(voice, options);
 

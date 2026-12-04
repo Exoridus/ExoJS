@@ -191,6 +191,8 @@ export interface SoundVoiceInit extends BaseVoiceInit {
   offset: number;
   /** Absolute AudioContext start time (seconds). Omit to start immediately. */
   startAt?: number;
+  /** @internal Recheck the requested deadline when prepared playback actually starts. */
+  skipLate?: boolean;
   window: SoundVoiceWindow;
 }
 
@@ -236,6 +238,8 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
   private _halted = false;
   /** Buffer offset (absolute seconds) the paused playhead sits at. */
   private _pausedAt = 0;
+  private readonly _preparedStartAt: number;
+  private readonly _skipLate: boolean;
 
   public constructor(init: SoundVoiceInit) {
     super(init);
@@ -246,7 +250,35 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
     this._playbackRate = init.playbackRate;
     this._detune = init.detune;
     this._clock = new SoundPlaybackClock(this._audioContext);
-    this._source = this._startSource(init.offset, init.startAt ?? 0);
+    this._preparedStartAt = init.startAt ?? 0;
+    this._skipLate = init.skipLate ?? false;
+
+    if (this._preparing) {
+      this._source = this._audioContext.createBufferSource();
+      this._halted = true;
+      this._pausedAt = init.offset;
+    } else {
+      this._source = this._startSource(init.offset, init.startAt ?? 0);
+    }
+  }
+
+  /** @internal The deadline is absolute even while effects are being prepared. */
+  public override _startPrepared(): void {
+    if (!this._preparing || this._ended) {
+      return;
+    }
+
+    const now = this._audioContext.currentTime;
+
+    if (this._skipLate && this._preparedStartAt < now) {
+      this._finish();
+
+      return;
+    }
+
+    this._remainingDelay = Math.max(0, this._preparedStartAt - now);
+    this._source.disconnect();
+    super._startPrepared();
   }
 
   // -------------------------------------------------------------------------
@@ -350,7 +382,7 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
 
     this._pauseRequested = false;
 
-    if (!this._held) {
+    if (!this._held && !this._preparing) {
       this._unhalt();
     }
   }
@@ -392,7 +424,7 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
   }
 
   protected override _applyHold(): void {
-    if (this._held) {
+    if (this._held || this._preparing) {
       this._halt();
     } else if (!this._pauseRequested) {
       this._unhalt();
@@ -429,7 +461,7 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
   }
 
   private _unhalt(): void {
-    if (this._ended || !this._halted) {
+    if (this._ended || this._preparing || !this._halted) {
       return;
     }
 

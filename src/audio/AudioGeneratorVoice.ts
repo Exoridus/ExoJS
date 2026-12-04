@@ -78,13 +78,18 @@ export class AudioGeneratorVoice extends BaseVoice implements RatePitched, Pausa
     this._envelopeGain.connect(this._output);
     this._envelopeStartedAt = now;
 
-    if (this._envelope) {
+    if (this._envelope && !this._preparing) {
       this._envelope.trigger(this._envelopeGain.gain, now);
     } else {
       this._envelopeGain.gain.value = 1;
     }
 
-    this._oscillator = this._startOscillator();
+    if (this._preparing) {
+      this._oscillator = ctx.createOscillator();
+      this._halted = true;
+    } else {
+      this._oscillator = this._startOscillator();
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -191,7 +196,7 @@ export class AudioGeneratorVoice extends BaseVoice implements RatePitched, Pausa
 
     this._pauseRequested = false;
 
-    if (!this._held) {
+    if (!this._held && !this._preparing) {
       this._unhalt();
     }
   }
@@ -211,7 +216,7 @@ export class AudioGeneratorVoice extends BaseVoice implements RatePitched, Pausa
   }
 
   protected override _applyHold(): void {
-    if (this._held) {
+    if (this._held || this._preparing) {
       this._halt();
     } else if (!this._pauseRequested) {
       this._unhalt();
@@ -252,7 +257,7 @@ export class AudioGeneratorVoice extends BaseVoice implements RatePitched, Pausa
    * time.
    */
   private _unhalt(): void {
-    if (this._ended || !this._halted) {
+    if (this._ended || this._preparing || !this._halted) {
       return;
     }
 

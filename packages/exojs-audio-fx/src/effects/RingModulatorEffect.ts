@@ -1,4 +1,4 @@
-import { AudioEffect } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs';
 
 /** Carrier shapes a ring modulator can use; `'custom'` needs a `PeriodicWave` it never sets. */
 export type RingModulatorWaveform = Exclude<OscillatorType, 'custom'>;
@@ -87,6 +87,20 @@ export class RingModulatorEffect extends AudioEffect {
     this._waveform = options.waveform ?? 'sine';
     this._wet = Math.max(0, Math.min(1, options.wet ?? 1));
     this._deferSetup(context => this._setupNodes(context));
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== RingModulatorEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      frequency: this._frequency,
+      waveform: this._waveform,
+      wet: this._wet,
+    };
+
+    return { instantiate: () => new RingModulatorEffect(options) };
   }
 
   /**

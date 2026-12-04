@@ -1,4 +1,4 @@
-import { AudioEffect } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs';
 
 /** Construction options for {@link DistortionEffect}. */
 export interface DistortionEffectOptions {
@@ -77,6 +77,21 @@ export class DistortionEffect extends AudioEffect {
     this._oversample = options.oversample ?? '2x';
     this._tone = Math.max(0, Math.min(1, options.tone ?? 1));
     this._deferSetup(context => this._setupNodes(context));
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== DistortionEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      drive: this._drive,
+      wet: this._wet,
+      oversample: this._oversample,
+      tone: this._tone,
+    };
+
+    return { instantiate: () => new DistortionEffect(options) };
   }
 
   /**

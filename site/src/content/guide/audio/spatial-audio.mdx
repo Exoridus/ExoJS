@@ -373,6 +373,10 @@ A sound source can be dragged or set to orbit a fixed listener. Select linear, i
 <a id="falloff-curves"></a>
 The same example lets you switch distance models without restarting its voice.
 
+## Node-owned emitters
+
+Attach an `AudioEmitterComponent` to a node when its sounds should end with that component. It follows the node through the existing world-transform update, supports overlapping plays and snapshots source, emitter or per-call effects for each request. Disabling, removing, moving out of the scene or destroying the component cancels its pending and active voices. For a sound that should outlive the node, use scene audio with an explicit position. See [Audio composition and recording](/ExoJS/en/guide/audio/audio-composition/) for the executable emitter example and lifecycle details.
+
 ## Where to go next
 
 Continue with [Audio effects](/ExoJS/en/guide/audio/audio-effects/), which covers the audio filter system — how to shape sound with compressors, EQs, reverb, delay, and worklet-based effects like pitch shifting and ducking.

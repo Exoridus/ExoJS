@@ -1,4 +1,4 @@
-import { AudioEffect } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs';
 
 /** Construction options for {@link LimiterEffect}. */
 export interface LimiterEffectOptions {
@@ -94,6 +94,23 @@ export class LimiterEffect extends AudioEffect {
     this._ratio = Math.max(1, Math.min(20, options.ratio ?? 20));
     this._knee = Math.max(0, Math.min(40, options.knee ?? 0));
     this._deferSetup(context => this._setupNodes(context));
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== LimiterEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      threshold: this._threshold,
+      attack: this._attack,
+      release: this._release,
+      wet: this._wet,
+      ratio: this._ratio,
+      knee: this._knee,
+    };
+
+    return { instantiate: () => new LimiterEffect(options) };
   }
 
   /**

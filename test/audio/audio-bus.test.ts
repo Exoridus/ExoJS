@@ -93,7 +93,6 @@ const spyOnBusCreation = (): BusSpy => {
 class StubFilter extends AudioEffect {
   public readonly inputNode: AudioNode;
   public readonly outputNode: AudioNode;
-  public destroyed = false;
 
   public constructor() {
     super();
@@ -104,7 +103,7 @@ class StubFilter extends AudioEffect {
   }
 
   public override destroy(): void {
-    this.destroyed = true;
+    this._teardown();
   }
 }
 
@@ -116,7 +115,6 @@ class StubFilter extends AudioEffect {
 class WiredFilter extends AudioEffect {
   public readonly inputNode: AudioNode;
   public readonly outputNode: AudioNode;
-  public destroyed = false;
 
   /** Records whether anything cut the edges leaving this effect's input. */
   public readonly inputDisconnect: MockInstance;
@@ -134,7 +132,7 @@ class WiredFilter extends AudioEffect {
   }
 
   public override destroy(): void {
-    this.destroyed = true;
+    this._teardown();
   }
 }
 
@@ -651,7 +649,7 @@ describe('AudioBus', () => {
     bus.addEffect(new StubFilter());
     bus.addEffect(new StubFilter());
 
-    expect((bus as unknown as { _effects: AudioEffect[] })._effects.length).toBe(0);
+    expect(bus.effects.length).toBe(0);
 
     spy.restore();
   });

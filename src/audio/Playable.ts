@@ -4,7 +4,7 @@ import type { Seconds } from '#core/units';
 import type { Vector } from '#math/Vector';
 
 import type { AudioBus } from './AudioBus';
-import type { AudioEffect } from './AudioEffect';
+import type { AudioEffect, AudioEffectDefinition } from './AudioEffect';
 import type { AudioSend } from './AudioSend';
 import type { AudioSystem } from './AudioSystem';
 
@@ -28,6 +28,14 @@ import type { AudioSystem } from './AudioSystem';
  * call was allowed to start.
  */
 export interface Voice extends Spatializable {
+  /** Ordered runtime effect instances; changing a source definition never edits these. */
+  readonly effects: readonly AudioEffect[];
+  /** Current inserts fully initialized and installed on this voice, not only on a definition. */
+  readonly effectsReady: Promise<void>;
+  /** Setup failures leave the failed slot bypassed and reject effectsReady. */
+  readonly onEffectError: Signal<[effect: AudioEffect, error: Error]>;
+  /** Stable post-volume/spatial/occlusion/insert signal, before bus processing. Throws until a deferred voice activates. */
+  readonly processedOutput: AudioNode;
   /**
    * Stop playback and release this voice's resources. A positive `fade` ramps
    * volume to zero before stopping and replaces any pending fade. Omitting it
@@ -76,11 +84,12 @@ export interface Voice extends Spatializable {
    * Attaching does not transfer ownership: the caller keeps the effect and must
    * `destroy()` it. Neither the voice ending nor {@link Voice.removeEffect}
    * destroys it.
-   * A live voice rejects an effect whose nodes are not initialized without
-   * changing its current chain. Await {@link AudioEffect.ready} before attaching.
+   * Pending effects retain their slot and bypass until setup completes.
+   * Await effectsReady for installation, or prepare playback for processed onset.
+   * A runtime can belong to only one voice or bus at a time.
    */
   addEffect(effect: AudioEffect): this;
-  /** Remove a previously added per-voice effect. The caller still owns it and must `destroy()` it. */
+  /** Remove by runtime identity. Voice-owned instances are destroyed; borrowed inserts remain caller-owned. */
   removeEffect(effect: AudioEffect): this;
   /**
    * Open a parallel send from this voice's output into `bus` at `level`
@@ -274,6 +283,12 @@ export interface Spatializable {
  * Per-play overrides passed to {@link AudioSystem.play}.
  */
 export interface PlayOptions {
+  /** Replace the source/emitter insert list. Undefined inherits; [] suppresses inherited inserts, never bus effects. */
+  effects?: readonly AudioEffect[] | undefined;
+  /** @internal Captured once when a playback request is accepted. */
+  _effectDefinitions?: readonly AudioEffectDefinition[];
+  /** @internal Allocate a real graph whose source has not started. */
+  _prepare?: boolean;
   /** @internal A deferred stream starts held until its owner finishes configuration and applies its current policy. */
   _startHeld?: boolean;
   /** Route this play through a specific {@link AudioBus}. */
@@ -338,6 +353,10 @@ export interface PlayOptions {
  * @advanced
  */
 export interface Playable {
+  /** Reusable insert defaults, captured once for each playback request. */
+  effects?: readonly AudioEffect[] | undefined;
+  /** @internal Capture source defaults before scene deferral or asynchronous preparation. */
+  _snapshotOptions?(options: PlayOptions): PlayOptions;
   /**
    * Create and start a new playback instance. Called by
    * {@link AudioSystem.play}; do not call directly.

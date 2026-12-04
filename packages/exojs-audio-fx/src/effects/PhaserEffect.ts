@@ -1,4 +1,4 @@
-import { AudioEffect } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs';
 
 /** Construction options for {@link PhaserEffect}. */
 export interface PhaserEffectOptions {
@@ -98,6 +98,23 @@ export class PhaserEffect extends AudioEffect {
     this._feedback = Math.max(0, Math.min(0.9, options.feedback ?? 0.3));
     this._wet = Math.max(0, Math.min(1, options.wet ?? 0.5));
     this._deferSetup(context => this._setupNodes(context));
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== PhaserEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      stages: this._stages,
+      rateHz: this._rateHz,
+      baseFrequency: this._baseFrequency,
+      depth: this._depth,
+      feedback: this._feedback,
+      wet: this._wet,
+    };
+
+    return { instantiate: () => new PhaserEffect(options) };
   }
 
   /**

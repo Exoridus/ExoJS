@@ -24,6 +24,7 @@ export abstract class WorkletEffect extends AudioEffect {
   protected _dryDelay: DelayNode | null = null;
   protected _workletNode: AudioWorkletNode | null = null;
   protected _wet = 1;
+  private _active = false;
   // Edges into extra worklet inputs (a sidechain, a modulator). The worklet's
   // own disconnect() only cuts its outgoing edges, so these are cut from the
   // source side on destroy, together with any setup callback still waiting.
@@ -107,7 +108,7 @@ export abstract class WorkletEffect extends AudioEffect {
   public set wet(value: number) {
     this._wet = Math.max(0, Math.min(1, value));
 
-    if (this._dryGain && this._wetGain) {
+    if (this._active && this._dryGain && this._wetGain) {
       const ctx = this._wetGain.context;
       this._dryGain.gain.setTargetAtTime(1 - this._wet, ctx.currentTime, 0.01);
       this._wetGain.gain.setTargetAtTime(this._wet * this._wetMakeupGain, ctx.currentTime, 0.01);
@@ -117,6 +118,21 @@ export abstract class WorkletEffect extends AudioEffect {
   /** Disconnects all nodes, cancels any pending worklet load, and releases resources. */
   public override destroy(): void {
     this._teardown();
+    this._releaseWorklet();
+    this._inputGain?.disconnect();
+    this._outputGain?.disconnect();
+    this._dryGain?.disconnect();
+    this._wetGain?.disconnect();
+    this._dryDelay?.disconnect();
+    this._inputGain = null;
+    this._outputGain = null;
+    this._dryGain = null;
+    this._wetGain = null;
+    this._dryDelay = null;
+  }
+
+  private _releaseWorklet(): void {
+    this._active = false;
 
     for (const cancel of this._pendingAuxSetups.splice(0)) {
       cancel();
@@ -124,25 +140,30 @@ export abstract class WorkletEffect extends AudioEffect {
 
     for (const { output, input } of this._auxInputs.splice(0)) {
       if (this._workletNode) {
-        output.disconnect(this._workletNode, 0, input);
+        try {
+          output.disconnect(this._workletNode, 0, input);
+        } catch {
+          // A borrowed bus may already have disconnected its output. Retire
+          // the processor and remaining graph even when this edge is gone.
+        }
       }
     }
 
     // Disconnecting alone leaves the processor rendering every quantum until
     // the AudioContext closes; the message lets it return false and be released.
-    this._workletNode?.port.postMessage({ type: 'destroy' });
-    this._workletNode?.disconnect();
-    this._inputGain?.disconnect();
-    this._outputGain?.disconnect();
-    this._dryGain?.disconnect();
-    this._wetGain?.disconnect();
-    this._dryDelay?.disconnect();
+    if (this._workletNode) {
+      try {
+        this._inputGain?.disconnect(this._workletNode);
+      } catch {
+        // A setup failure can precede this connection, or the caller may have cut it.
+      }
+
+      this._workletNode.onprocessorerror = null;
+      this._workletNode.port.postMessage({ type: 'destroy' });
+      this._workletNode.disconnect();
+    }
+
     this._workletNode = null;
-    this._inputGain = null;
-    this._outputGain = null;
-    this._dryGain = null;
-    this._wetGain = null;
-    this._dryDelay = null;
   }
 
   /**
@@ -292,10 +313,14 @@ export abstract class WorkletEffect extends AudioEffect {
       this._inputGain.connect(node);
       node.connect(this._wetGain);
 
-      // Apply the configured mix now that the wet path carries signal.
-      this.wet = this._wet;
-
       this._onWorkletReady?.(audioContext);
+
+      if (!this.destroyed) {
+        // A subclass can configure wet during construction or its setup hook.
+        // Keep the dry bypass until every part of that setup has succeeded.
+        this._active = true;
+        this.wet = this._wet;
+      }
     });
 
     // A blocked `addModule` (a Content-Security-Policy that forbids `blob:`
@@ -304,11 +329,34 @@ export abstract class WorkletEffect extends AudioEffect {
     // never await `ready` to learn about it. The base class consumes the
     // rejection, so it only surfaces through a `ready` someone asked for.
     return ready.catch((error: unknown) => {
-      logger.warn(`${this.constructor.name}: the audio worklet "${this._workletName}" failed to load; the effect stays a passthrough.`, {
-        source: 'WorkletEffect',
-        once: `workleteffect-load-failed:${this._workletName}`,
-        ...(error instanceof Error && { error }),
-      });
+      if (!this.destroyed) {
+        this._releaseWorklet();
+
+        if (this._dryDelay && this._inputGain && this._dryGain) {
+          this._inputGain.disconnect(this._dryDelay);
+          this._dryDelay.disconnect();
+          this._dryDelay = null;
+          this._inputGain.connect(this._dryGain);
+        }
+
+        this._dryGain?.gain.cancelScheduledValues(audioContext.currentTime);
+        this._wetGain?.gain.cancelScheduledValues(audioContext.currentTime);
+        this._dryGain?.gain.setValueAtTime(1, audioContext.currentTime);
+        this._wetGain?.gain.setValueAtTime(0, audioContext.currentTime);
+
+        try {
+          logger.warn(
+            `${this.constructor.name}: the audio worklet "${this._workletName}" failed to initialize; the effect stays a passthrough.`,
+            {
+              source: 'WorkletEffect',
+              once: `workleteffect-load-failed:${this._workletName}`,
+              ...(error instanceof Error && { error }),
+            },
+          );
+        } catch {
+          // A log sink must not replace the setup failure reported by ready.
+        }
+      }
 
       throw error;
     });

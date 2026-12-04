@@ -12,7 +12,14 @@ const makeStubEffect = (): AudioEffect => {
   const inputNode = { connect: vi.fn(), disconnect: vi.fn() } as unknown as AudioNode;
   const outputNode = { connect: vi.fn(), disconnect: vi.fn() } as unknown as AudioNode;
 
-  return { inputNode, outputNode, destroy: vi.fn(), ready: Promise.resolve(), _isWired: true } as unknown as AudioEffect;
+  return {
+    inputNode,
+    outputNode,
+    destroy: vi.fn(),
+    ready: Promise.resolve(),
+    _isWired: true,
+    _isInitialized: true,
+  } as unknown as AudioEffect;
 };
 
 /** An effect whose own node setup has not finished yet - `inputNode`/`outputNode` throw, as every built-in effect does pre-setup. */
@@ -24,7 +31,7 @@ const makeUnreadyEffect = (): AudioEffect =>
     get outputNode(): AudioNode {
       throw new Error('not yet initialized');
     },
-    ready: Promise.resolve(),
+    ready: new Promise<void>(() => {}),
     destroy: vi.fn(),
   }) as unknown as AudioEffect;
 
@@ -78,7 +85,7 @@ describe('Voice — per-voice effects', () => {
     vi.restoreAllMocks();
   });
 
-  test('an unready effect leaves the existing chain intact and does not poison later additions', () => {
+  test('an unready effect keeps its bypass slot and does not poison later additions', () => {
     const system = new AudioSystem();
     const out = captureVoiceOutput();
     const sound = new Sound(makeBufferStub());
@@ -86,8 +93,9 @@ describe('Voice — per-voice effects', () => {
 
     out.node!.disconnect.mockClear();
 
-    expect(() => voice.addEffect(makeUnreadyEffect())).toThrow(/not yet initialized/);
-    expect(out.node!.disconnect).not.toHaveBeenCalled();
+    const pending = makeUnreadyEffect();
+    expect(() => voice.addEffect(pending)).not.toThrow();
+    expect(voice.effects).toEqual([pending]);
 
     const ready = makeStubEffect();
 
@@ -155,7 +163,7 @@ describe('Voice — per-voice effects', () => {
     sound.destroy();
   });
 
-  test('an effect shared with a bus survives that bus being destroyed', () => {
+  test('a borrowed effect transfers to a bus only after removal and survives bus teardown', () => {
     const system = new AudioSystem();
     const sound = new Sound(makeBufferStub());
     const voice = system.play(sound);
@@ -163,6 +171,8 @@ describe('Voice — per-voice effects', () => {
     const bus = new AudioBus('shared-effect-bus');
 
     voice.addEffect(fx);
+    expect(() => bus.addEffect(fx)).toThrow(/already attached/);
+    voice.removeEffect(fx);
     bus.addEffect(fx);
 
     bus.destroy();
@@ -176,22 +186,13 @@ describe('Voice — per-voice effects', () => {
     fx.destroy();
   });
 
-  // ---- an effect still mid-setup must not make detaching throw ----
-  //
-  // `AudioBus.removeEffect`/`destroy` probe `outputNode` readiness before
-  // touching it (a built-in effect throws when accessed pre-setup); these
-  // exercise the same guard on `BaseVoice.removeEffect`/`_finish`. The effect
-  // is spliced straight into the internal list (rather than via `addEffect`,
-  // which would itself throw synchronously touching the same unready node)
-  // to isolate the detach-path guard under test.
-
   test('removeEffect() tolerates an effect whose nodes are not ready yet', () => {
     const system = new AudioSystem();
     const sound = new Sound(makeBufferStub());
     const voice = system.play(sound);
     const unready = makeUnreadyEffect();
 
-    (voice as unknown as { _effects: AudioEffect[] })._effects.push(unready);
+    voice.addEffect(unready);
 
     expect(() => voice.removeEffect(unready)).not.toThrow();
 
@@ -204,7 +205,7 @@ describe('Voice — per-voice effects', () => {
     const voice = system.play(sound);
     const unready = makeUnreadyEffect();
 
-    (voice as unknown as { _effects: AudioEffect[] })._effects.push(unready);
+    voice.addEffect(unready);
 
     expect(() => voice.stop()).not.toThrow();
     expect(voice.ended).toBe(true);

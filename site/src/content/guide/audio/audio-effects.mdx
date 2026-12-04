@@ -1,6 +1,6 @@
 ---
 title: 'Audio effects'
-description: 'Shape sound with filters and bus-level processing.'
+description: 'Configure independent source and voice inserts, or share processing through a bus.'
 ---
 
 import ExamplePreview from '../../../components/ExamplePreview.astro';
@@ -8,6 +8,8 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 import Callout from '../../../components/Callout.astro';
 
 # Audio effects
+
+Sources, voices and buses can carry ordered effects. Use `sound.effects` for reusable playback defaults, `play(sound, { effects })` for one playback, and `voice.effects` for the effective runtime instances. Each playback gets independent effect state. The [Audio composition and recording](/ExoJS/en/guide/audio/audio-composition/) guide explains selection, emitters, prepared playback and ownership.
 
 Every bus in ExoJS carries a filter chain — an ordered list of [`AudioEffect`](/ExoJS/en/api/audio-effect/) instances that process audio in series. Filters are applied at the bus level, which means adding a filter to `app.audio.music` affects every voice routing through the music bus. You can also create custom buses for isolated effect chains.
 
@@ -45,7 +47,7 @@ application.audio.master.removeEffect(reverb);
 Filters are reusable — move one from bus to bus by removing it from the old bus and adding it to the new one. Destroy a filter with `filter.destroy()` when it's no longer needed anywhere.
 
 <Callout type="warning" title="You own every effect you create">
-Attaching an effect never transfers ownership. `removeEffect`, `bus.destroy()`, `unregisterBus` and `app.audio.destroy()` all only *detach* it — none of them calls `destroy()` on your effect, because the same instance may still be attached to a voice or to another bus. Call `filter.destroy()` yourself once it is no longer used anywhere.
+Direct `voice.addEffect(effect)` and `bus.addEffect(effect)` borrow a runtime exclusively: remove it before moving it to another chain, then destroy it yourself when finished. A runtime cannot be attached to two chains simultaneously. Source, emitter and per-play lists instead snapshot definitions and create voice-owned instances. Removing one of those effective instances, ending its voice or evicting it from a sound pool destroys that instance; your reusable definition remains yours.
 </Callout>
 
 <Callout type="info" title="Effect order is the order you add them">
@@ -138,7 +140,7 @@ const ducker = new DuckingEffect({
 application.audio.music.addEffect(ducker);
 ```
 
-`threshold`, `ratio`, `attackMs`, and `releaseMs` are live get/set. The `filter.ready` promise resolves when the worklet processor is loaded and the chain is fully wired.
+`threshold`, `ratio`, `attackMs`, and `releaseMs` are live get/set. The `filter.ready` promise resolves when the processor and its internal graph are ready. `bus.effectsReady` additionally confirms installation in that bus's chain.
 
 ## Shaping and modulation
 
@@ -305,7 +307,7 @@ Convolution cost scales with IR length. A two-second hall is already expensive o
 The following four effects use `AudioWorkletProcessor` and load asynchronously. They extend `WorkletEffect`, which exposes a `ready` promise — the engine registers the worklet, you construct the filter and add it to a bus, and the chain rewires automatically once the processor is loaded.
 
 <Callout type="hint" title="Await ready before you depend on a worklet effect">
-A `WorkletEffect` loads its processor asynchronously — the bus rewires itself once it's ready, but until then the effect passes audio through untouched. `await effect.ready` before you rely on its output or read state from it. Every effect's `ready` also waits for the audio context to unlock, so before the first user gesture it stays pending rather than resolving early. It rejects if a worklet fails to load (the effect then keeps passing audio through dry) or if the effect is destroyed before it became ready.
+A `WorkletEffect` loads its processor asynchronously — the bus rewires itself once it's ready, but until then the effect passes audio through untouched. `await bus.effectsReady` confirms installation on a bus; `await voice.effectsReady` does so for a voice. For fully processed audio from the first source sample, use `AudioSystem.prepare`, await the returned handle and then start it. Waiting on a definition alone does not prepare a future playback. Every effect's `ready` also waits for the audio context to unlock, so before the first user gesture it stays pending rather than resolving early. It rejects if a worklet fails to load (the effect then keeps passing audio through dry) or if the effect is destroyed before it became ready.
 </Callout>
 
 ```ts

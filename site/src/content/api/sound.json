@@ -6,11 +6,11 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 25,
+  "memberCount": 26,
   "counts": {
     "constructors": 1,
     "methods": 9,
-    "properties": 15,
+    "properties": 16,
     "events": 0
   },
   "sections": [
@@ -641,6 +641,39 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "effects",
+          "signature": "effects: readonly AudioEffect[]",
+          "signatureTokens": [
+            {
+              "text": "effects",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioEffect",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Reusable insert definitions, borrowed from the caller. Runtime voices own independent instances."
+        },
         {
           "name": "loop",
           "signature": "loop: boolean",

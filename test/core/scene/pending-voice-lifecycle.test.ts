@@ -507,11 +507,17 @@ describe('PendingVoice without an eager audio graph', () => {
     const play = vi.spyOn(system, 'play');
     const voice = audio.play(sound);
     const send = voice.addSend(system.music);
-    voice.addEffect(effect(false));
+    const broken = effect();
+    const failure = new Error('effect wiring failed');
+
+    vi.spyOn(broken, 'inputNode', 'get').mockImplementation(() => {
+      throw failure;
+    });
+    voice.addEffect(broken);
     const ended = vi.fn();
     voice.onEnd.add(ended);
 
-    expect(activate).toThrow();
+    expect(activate).toThrow(failure);
     const real = play.mock.results[0]!.value as Voice;
     expect(real.ended).toBe(true);
     expect(send.destroyed).toBe(true);

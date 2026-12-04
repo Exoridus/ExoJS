@@ -6,11 +6,11 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 25,
+  "memberCount": 26,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 25,
+    "properties": 26,
     "events": 0
   },
   "sections": [
@@ -177,6 +177,43 @@
           "params": [],
           "returnType": null,
           "description": "Initial distance-attenuation model. Default 'linear'."
+        },
+        {
+          "name": "effects",
+          "signature": "effects?: readonly AudioEffect[]",
+          "signatureTokens": [
+            {
+              "text": "effects",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioEffect",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Replace the source/emitter insert list. Undefined inherits; [] suppresses inherited inserts, never bus effects."
         },
         {
           "name": "elevation",

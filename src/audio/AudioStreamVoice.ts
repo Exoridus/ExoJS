@@ -70,6 +70,13 @@ export class AudioStreamVoice extends BaseVoice implements Seekable, Pausable, L
     this._sourceNode = init.sourceNode;
     this._canSeek = init.canSeek ?? ((): boolean => true);
     this._endOnEnded = init.endOnEnded ?? ((): boolean => true);
+
+    // A caller may provide an element that is already playing. Establish
+    // silence before connecting the prepared or scene-held source graph.
+    if (this._preparing || init.startHeld) {
+      this._element.pause();
+    }
+
     this._sourceNode.connect(this._output);
 
     this._element.loop = init.loop;
@@ -83,7 +90,7 @@ export class AudioStreamVoice extends BaseVoice implements Seekable, Pausable, L
     this._element.addEventListener('ended', this._onEnded);
     this._held = init.startHeld ?? false;
 
-    if (!this._held) {
+    if (!this._held && !this._preparing) {
       this._startPlayback();
     }
   }
@@ -140,7 +147,7 @@ export class AudioStreamVoice extends BaseVoice implements Seekable, Pausable, L
 
     this._pauseRequested = false;
 
-    if (this._held || this._unlockHandler !== null) {
+    if (this._held || this._preparing || this._unlockHandler !== null) {
       return;
     }
 
@@ -149,7 +156,7 @@ export class AudioStreamVoice extends BaseVoice implements Seekable, Pausable, L
 
   /** Whether the caller still wants this voice to play once media reconnects. @internal */
   public get _canAutoResume(): boolean {
-    return !this._ended && !this._held && !this._pauseRequested;
+    return !this._ended && !this._held && !this._preparing && !this._pauseRequested;
   }
 
   /** While held, the caller's own pause; otherwise whether the element is paused, which includes a start still waiting for the autoplay unlock. */
@@ -158,7 +165,7 @@ export class AudioStreamVoice extends BaseVoice implements Seekable, Pausable, L
   }
 
   protected override _applyHold(): void {
-    if (this._held) {
+    if (this._held || this._preparing) {
       this._clearUnlockHandler();
       this._element.pause();
     } else if (!this._pauseRequested) {

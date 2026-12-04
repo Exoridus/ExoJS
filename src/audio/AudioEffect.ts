@@ -3,6 +3,17 @@ import { logger } from '#core/Logger';
 import { getAudioContext, isAudioContextReady, onAudioContextReady } from './audioContext';
 
 /**
+ * Captured effect settings for one accepted playback request. Each call to
+ * {@link instantiate} creates a fresh effect and graph, owned by that voice.
+ * Implementations retain copied parameter values, never a live configuration
+ * object or previously created runtime. Shared resources keep their own owner.
+ */
+export interface AudioEffectDefinition {
+  /** Create an independent runtime whose {@link AudioEffect.ready} covers its complete setup. */
+  instantiate(): AudioEffect;
+}
+
+/**
  * Abstract base for all insertable audio effects in ExoJS. Each effect exposes
  * stable {@link inputNode} and {@link outputNode} AudioNodes that an
  * {@link AudioBus} or {@link Voice} connects into the Web Audio graph.
@@ -13,6 +24,7 @@ import { getAudioContext, isAudioContextReady, onAudioContextReady } from './aud
  */
 export abstract class AudioEffect {
   private _wired = false;
+  private _destroyed = false;
   private _state: 'pending' | 'ready' | 'failed' | 'destroyed' = 'pending';
   private _failure: Error | null = null;
   private _readyPromise: Promise<void> | null = null;
@@ -70,6 +82,35 @@ export abstract class AudioEffect {
   /** @internal `true` once {@link inputNode} and {@link outputNode} can be read and wired. */
   public get _isWired(): boolean {
     return this._wired;
+  }
+
+  /** @internal Whether setup has completed successfully and this runtime is still alive. */
+  public get _isInitialized(): boolean {
+    return this._state === 'ready' && !this._destroyed;
+  }
+
+  /** Whether this effect has released its runtime resources. Destroyed effects cannot be reused. */
+  public get destroyed(): boolean {
+    return this._destroyed;
+  }
+
+  /**
+   * Capture current parameters without creating nodes. Source defaults and
+   * per-play effects call this when playback is requested, then instantiate
+   * independent, voice-owned runtimes when the graph is built.
+   *
+   * Custom effects must override this method explicitly, copying mutable data
+   * now and returning a factory that creates a fresh instance from those copies.
+   * Returning the current effect or reading its fields later is invalid. The
+   * default implementation throws; caller-managed effects remain usable through
+   * `voice.addEffect()` and `bus.addEffect()` without implementing snapshots.
+   */
+  public snapshot(): AudioEffectDefinition {
+    if (this._destroyed) {
+      throw new Error('Cannot snapshot a destroyed audio effect.');
+    }
+
+    throw new Error(`${this.constructor.name} must implement snapshot() before it can be used as a source or per-play effect.`);
   }
 
   /** Disconnects all audio nodes and releases resources. Must be called when the effect is no longer needed. */
@@ -145,6 +186,7 @@ export abstract class AudioEffect {
    * `AbortError`; a setup still in flight can no longer resolve it.
    */
   protected _teardown(): void {
+    this._destroyed = true;
     this._wired = false;
     this._removePendingSetup();
 

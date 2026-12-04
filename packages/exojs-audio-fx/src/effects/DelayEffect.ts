@@ -1,4 +1,4 @@
-import { AudioEffect } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs';
 
 /** Construction options for {@link DelayEffect}. */
 export interface DelayEffectOptions {
@@ -38,6 +38,20 @@ export class DelayEffect extends AudioEffect {
     this._feedback = Math.max(0, Math.min(0.95, options.feedback ?? 0.4));
     this._wet = Math.max(0, Math.min(1, options.wet ?? 0.5));
     this._deferSetup(context => this._setupNodes(context));
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== DelayEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      delaySeconds: this._delaySeconds,
+      feedback: this._feedback,
+      wet: this._wet,
+    };
+
+    return { instantiate: () => new DelayEffect(options) };
   }
 
   public get inputNode(): AudioNode {
