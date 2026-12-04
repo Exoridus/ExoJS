@@ -259,15 +259,42 @@ export const buildPath = (points: number[], width: number): MeshGeometryData => 
   return { vertices, indices, points: outlinePoints };
 };
 
-/**
- * Build a filled circle as a triangle-list mesh. Vertex count scales with
- * `radius` (approximately `15√(2r)` segments) so small circles use fewer
- * triangles than large ones.
- */
-export const buildCircle = (centerX: number, centerY: number, radius: number): MeshGeometryData => {
+interface CircleFillTemplate {
+  readonly directions: Float64Array;
+  readonly indices: Uint16Array;
+}
+
+const maxCachedCircleSegments = 128;
+const circleFillTemplates: CircleFillTemplate[] = [];
+
+const buildCircleIndices = (length: number): Uint16Array => {
+  const indices = new Uint16Array(length * 3);
+
+  for (let i = 0; i < length; i++) {
+    const base = i * 3;
+
+    indices[base + 1] = i + 1;
+    indices[base + 2] = i + 2 > length ? 1 : i + 2;
+  }
+
+  return indices;
+};
+
+const buildCircleFillTemplate = (length: number): CircleFillTemplate => {
+  const directions = new Float64Array(length * 2);
+  const segment = (Math.PI * 2) / length;
+
+  for (let i = 0; i < length; i++) {
+    directions[i * 2] = Math.sin(segment * i);
+    directions[i * 2 + 1] = Math.cos(segment * i);
+  }
+
+  return { directions, indices: buildCircleIndices(length) };
+};
+
+const buildCircleGeometry = (centerX: number, centerY: number, radius: number, includeOutline: boolean): MeshGeometryData => {
   const estimate = Math.floor(15 * Math.sqrt(radius + radius));
   const length = radius > 0 ? Math.max(3, estimate) : estimate;
-  const segment = (Math.PI * 2) / length;
   const points: number[] = [];
 
   // 1 center vertex + N perimeter vertices.
@@ -276,11 +303,26 @@ export const buildCircle = (centerX: number, centerY: number, radius: number): M
   vertices[0] = centerX;
   vertices[1] = centerY;
 
+  if (!includeOutline && length >= 3 && length <= maxCachedCircleSegments) {
+    const { directions, indices } = (circleFillTemplates[length] ??= buildCircleFillTemplate(length));
+
+    for (let offset = 0; offset < directions.length; offset += 2) {
+      vertices[offset + 2] = centerX + directions[offset]! * radius;
+      vertices[offset + 3] = centerY + directions[offset + 1]! * radius;
+    }
+
+    return { vertices, indices: new Uint16Array(indices), points };
+  }
+
+  const segment = (Math.PI * 2) / length;
+
   for (let i = 0; i < length; i++) {
     const segmentX = centerX + Math.sin(segment * i) * radius;
     const segmentY = centerY + Math.cos(segment * i) * radius;
 
-    points.push(segmentX, segmentY);
+    if (includeOutline) {
+      points.push(segmentX, segmentY);
+    }
 
     const offset = (i + 1) * 2;
 
@@ -288,18 +330,20 @@ export const buildCircle = (centerX: number, centerY: number, radius: number): M
     vertices[offset + 1] = segmentY;
   }
 
-  const indices = new Uint16Array(length * 3);
-
-  for (let i = 0; i < length; i++) {
-    const base = i * 3;
-
-    indices[base] = 0;
-    indices[base + 1] = i + 1;
-    indices[base + 2] = i + 2 > length ? 1 : i + 2;
-  }
-
-  return { vertices, indices, points };
+  return { vertices, indices: buildCircleIndices(length), points };
 };
+
+/**
+ * Build a filled circle as a triangle-list mesh. Vertex count scales with
+ * `radius` (approximately `15√(2r)` segments) so small circles use fewer
+ * triangles than large ones.
+ */
+export const buildCircle = (centerX: number, centerY: number, radius: number): MeshGeometryData =>
+  buildCircleGeometry(centerX, centerY, radius, true);
+
+/** @internal */
+export const buildCircleFill = (centerX: number, centerY: number, radius: number): MeshGeometryData =>
+  buildCircleGeometry(centerX, centerY, radius, false);
 
 /**
  * Build a filled axis-aligned ellipse as a triangle-list mesh. Segment count
