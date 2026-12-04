@@ -317,14 +317,15 @@ export const createPixiAdapter = (config: PixiAdapterConfig = 'default'): Engine
   /** The owning Texture of {@link tileAtlas}, kept so releaseTilemap can destroy the GPU texture itself. */
   let tileAtlasTexture: Texture | null = null;
 
-  /** Paint one chunk from {@link tileIds} into its (empty) tilemap. */
+  // The WebGPU tile pipe shares one projection buffer across draws in a pass.
+  // All chunks need the same transform, so bake their origins into the vertices.
   const paintChunk = (chunk: TileChunk): void => {
     for (let y = 0; y < chunk.height; y += 1) {
       for (let x = 0; x < chunk.width; x += 1) {
         const worldX = chunk.originX + x;
         const worldY = chunk.originY + y;
 
-        chunk.tilemap.tile(tileTextures[tileIds[worldY * tileExtent.width + worldX]!]!, x * TILE_SIZE, y * TILE_SIZE);
+        chunk.tilemap.tile(tileTextures[tileIds[worldY * tileExtent.width + worldX]!]!, worldX * TILE_SIZE, worldY * TILE_SIZE);
       }
     }
   };
@@ -343,7 +344,6 @@ export const createPixiAdapter = (config: PixiAdapterConfig = 'default'): Engine
     const chunk = tileChunks[index]!;
     const replacement = new Tilemap(tileAtlas!);
 
-    replacement.position.set(chunk.originX * TILE_SIZE, chunk.originY * TILE_SIZE);
     replacement.visible = chunk.tilemap.visible;
 
     tileWorld?.addChild(replacement);
@@ -404,8 +404,6 @@ export const createPixiAdapter = (config: PixiAdapterConfig = 'default'): Engine
     for (let originY = 0; originY < extent.height; originY += TILE_CHUNK) {
       for (let originX = 0; originX < extent.width; originX += TILE_CHUNK) {
         const tilemap = new Tilemap(atlas.source);
-
-        tilemap.position.set(originX * TILE_SIZE, originY * TILE_SIZE);
 
         const chunk: TileChunk = {
           tilemap,
