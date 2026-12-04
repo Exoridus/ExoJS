@@ -18,17 +18,22 @@ describeAnimatedImageRendering({
   create: async () => {
     const backend = await createWebGpuTestBackend(canvasSize);
     let read: ReturnType<typeof readWebGpuPixels> | null = null;
+    let uploadedBytes = 0;
 
     return {
       render: async (ctx, root: RenderNode) => {
         const rendered = await renderWebGpuOnce(ctx, backend, root);
+
+        if (rendered) {
+          uploadedBytes += backend.stats.textureUploadBytes;
+        }
 
         read = rendered ? readWebGpuPixels(backend, canvasSize) : null;
 
         return rendered;
       },
       pixel: (x, y) => read!(x, y),
-      uploadedBytes: () => backend.stats.textureUploadBytes,
+      uploads: bytesPerHandle => uploadedBytes / bytesPerHandle,
       destroy: () => backend.destroy(),
     };
   },
