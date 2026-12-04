@@ -31,7 +31,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(min: number, max: number): Interval",
+          "signature": "new(min?: number, max?: number): Interval",
           "signatureTokens": [
             {
               "text": "new",
@@ -44,6 +44,10 @@
             {
               "text": "min",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -60,6 +64,10 @@
             {
               "text": "max",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -86,12 +94,12 @@
             {
               "name": "min",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "max",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Interval",

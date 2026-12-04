@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(stops: readonly GradientStop[], center: readonly [number, number], radius: number): RadialGradient",
+          "signature": "new(stops: readonly GradientStop[], center?: readonly [number, number], radius?: number): RadialGradient",
           "signatureTokens": [
             {
               "text": "new",
@@ -73,6 +73,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -113,6 +117,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -142,12 +150,12 @@
             {
               "name": "center",
               "type": "readonly [number, number]",
-              "optional": false
+              "optional": true
             },
             {
               "name": "radius",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "RadialGradient",

@@ -336,7 +336,7 @@
         },
         {
           "name": "equals",
-          "signature": "equals(__namedParameters: Partial<Color>): boolean",
+          "signature": "equals(__namedParameters?: Partial<Color>): boolean",
           "signatureTokens": [
             {
               "text": "equals",
@@ -349,6 +349,10 @@
             {
               "text": "__namedParameters",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -387,7 +391,7 @@
             {
               "name": "__namedParameters",
               "type": "Partial<Color>",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "boolean",
@@ -395,7 +399,7 @@
         },
         {
           "name": "set",
-          "signature": "set(r: number, g: number, b: number, a: number): this",
+          "signature": "set(r?: number, g?: number, b?: number, a?: number): this",
           "signatureTokens": [
             {
               "text": "set",
@@ -408,6 +412,10 @@
             {
               "text": "r",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -426,6 +434,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -442,6 +454,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -456,6 +472,10 @@
             {
               "text": "a",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -482,22 +502,22 @@
             {
               "name": "r",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "g",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "b",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "a",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -585,7 +605,7 @@
         },
         {
           "name": "toArray",
-          "signature": "toArray(normalized: boolean): Float32Array",
+          "signature": "toArray(normalized?: boolean): Float32Array",
           "signatureTokens": [
             {
               "text": "toArray",
@@ -598,6 +618,10 @@
             {
               "text": "normalized",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -624,7 +648,7 @@
             {
               "name": "normalized",
               "type": "boolean",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Float32Array",
@@ -632,7 +656,7 @@
         },
         {
           "name": "toHex",
-          "signature": "toHex(alpha: boolean, prefixed: boolean): string",
+          "signature": "toHex(alpha?: boolean, prefixed?: boolean): string",
           "signatureTokens": [
             {
               "text": "toHex",
@@ -645,6 +669,10 @@
             {
               "text": "alpha",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -661,6 +689,10 @@
             {
               "text": "prefixed",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -687,12 +719,12 @@
             {
               "name": "alpha",
               "type": "boolean",
-              "optional": false
+              "optional": true
             },
             {
               "name": "prefixed",
               "type": "boolean",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "string",
@@ -787,7 +819,7 @@
         },
         {
           "name": "writeLinear",
-          "signature": "writeLinear(out: Float32Array, offset: number): void",
+          "signature": "writeLinear(out: Float32Array, offset?: number): void",
           "signatureTokens": [
             {
               "text": "writeLinear",
@@ -816,6 +848,10 @@
             {
               "text": "offset",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -847,7 +883,7 @@
             {
               "name": "offset",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "void",

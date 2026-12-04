@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "ChangeSceneArgs",
-          "signature": "[Data] extends [void] ? [options] : [options]",
+          "signature": "[Data] extends [void] ? [options?: ChangeSceneOptions<Data>] : [options: ChangeSceneOptions<Data>]",
           "signatureTokens": [
             {
               "text": "[",
@@ -78,7 +78,27 @@
             },
             {
               "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ChangeSceneOptions",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Data",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": "]",
@@ -94,7 +114,27 @@
             },
             {
               "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ChangeSceneOptions",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Data",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": "]",

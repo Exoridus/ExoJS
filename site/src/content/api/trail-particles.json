@@ -36,7 +36,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: TrailParticlesOptions): TrailParticles",
+          "signature": "new(options?: TrailParticlesOptions): TrailParticles",
           "signatureTokens": [
             {
               "text": "new",
@@ -49,6 +49,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -75,7 +79,7 @@
             {
               "name": "options",
               "type": "TrailParticlesOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "TrailParticles",

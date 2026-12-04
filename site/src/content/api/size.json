@@ -31,7 +31,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(width: number, height: number): Size",
+          "signature": "new(width?: number, height?: number): Size",
           "signatureTokens": [
             {
               "text": "new",
@@ -44,6 +44,10 @@
             {
               "text": "width",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -60,6 +64,10 @@
             {
               "text": "height",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -86,12 +94,12 @@
             {
               "name": "width",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "height",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Size",
@@ -108,7 +116,7 @@
       "members": [
         {
           "name": "add",
-          "signature": "add(width: number, height: number): this",
+          "signature": "add(width: number, height?: number): this",
           "signatureTokens": [
             {
               "text": "add",
@@ -137,6 +145,10 @@
             {
               "text": "height",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -168,7 +180,7 @@
             {
               "name": "height",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -313,7 +325,7 @@
         },
         {
           "name": "divide",
-          "signature": "divide(width: number, height: number): this",
+          "signature": "divide(width: number, height?: number): this",
           "signatureTokens": [
             {
               "text": "divide",
@@ -342,6 +354,10 @@
             {
               "text": "height",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -373,7 +389,7 @@
             {
               "name": "height",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -381,7 +397,7 @@
         },
         {
           "name": "equals",
-          "signature": "equals(__namedParameters: Partial<Size>): boolean",
+          "signature": "equals(__namedParameters?: Partial<Size>): boolean",
           "signatureTokens": [
             {
               "text": "equals",
@@ -394,6 +410,10 @@
             {
               "text": "__namedParameters",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -432,7 +452,7 @@
             {
               "name": "__namedParameters",
               "type": "Partial<Size>",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "boolean",
@@ -440,7 +460,7 @@
         },
         {
           "name": "scale",
-          "signature": "scale(width: number, height: number): this",
+          "signature": "scale(width: number, height?: number): this",
           "signatureTokens": [
             {
               "text": "scale",
@@ -471,6 +491,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -500,7 +524,7 @@
             {
               "name": "height",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -508,7 +532,7 @@
         },
         {
           "name": "set",
-          "signature": "set(width: number, height: number): this",
+          "signature": "set(width: number, height?: number): this",
           "signatureTokens": [
             {
               "text": "set",
@@ -539,6 +563,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -568,7 +596,7 @@
             {
               "name": "height",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -576,7 +604,7 @@
         },
         {
           "name": "subtract",
-          "signature": "subtract(width: number, height: number): this",
+          "signature": "subtract(width: number, height?: number): this",
           "signatureTokens": [
             {
               "text": "subtract",
@@ -607,6 +635,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -636,7 +668,7 @@
             {
               "name": "height",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",

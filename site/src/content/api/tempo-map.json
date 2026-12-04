@@ -145,7 +145,7 @@
         },
         {
           "name": "quantizeBeat",
-          "signature": "quantizeBeat(beat: number, step: number): number",
+          "signature": "quantizeBeat(beat: number, step?: number): number",
           "signatureTokens": [
             {
               "text": "quantizeBeat",
@@ -174,6 +174,10 @@
             {
               "text": "step",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -205,7 +209,7 @@
             {
               "name": "step",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "number",

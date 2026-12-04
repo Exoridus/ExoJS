@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "Latest",
-          "signature": "[RegisterProblem<Versions>] extends [never] ? Versions extends readonly [rest, Last] ? Last : never : VersionRegisterError<RegisterProblem<Versions>>",
+          "signature": "[RegisterProblem<Versions>] extends [never] ? Versions extends readonly [...unknown[], Last] ? Last : never : VersionRegisterError<RegisterProblem<Versions>>",
           "signatureTokens": [
             {
               "text": "[",
@@ -113,8 +113,16 @@
               "kind": "punctuation"
             },
             {
-              "text": "rest",
+              "text": "...",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
               "kind": "keyword"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
             },
             {
               "text": ", ",

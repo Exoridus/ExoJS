@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "ApplicationOf",
-          "signature": "T extends (args: any[]) => Instance ? Instance extends Application<any> ? Instance : never : T extends Application<any> ? T : never",
+          "signature": "T extends (...args: any[]) => Instance ? Instance extends Application<any> ? Instance : never : T extends Application<any> ? T : never",
           "signatureTokens": [
             {
               "text": "T",
@@ -53,6 +53,10 @@
             },
             {
               "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {

@@ -449,7 +449,7 @@
         },
         {
           "name": "addSend",
-          "signature": "addSend(bus: AudioBus, level: number): AudioSend",
+          "signature": "addSend(bus: AudioBus, level?: number): AudioSend",
           "signatureTokens": [
             {
               "text": "addSend",
@@ -478,6 +478,10 @@
             {
               "text": "level",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -509,7 +513,7 @@
             {
               "name": "level",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "AudioSend",
@@ -640,7 +644,7 @@
         },
         {
           "name": "record",
-          "signature": "record(duration: Seconds, options: InputRecordingOptions): Promise<Sound>",
+          "signature": "record(duration: Seconds, options?: InputRecordingOptions): Promise<Sound>",
           "signatureTokens": [
             {
               "text": "record",
@@ -669,6 +673,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -712,7 +720,7 @@
             {
               "name": "options",
               "type": "InputRecordingOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Promise<Sound>",

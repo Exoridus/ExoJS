@@ -31,7 +31,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(centerX: number, centerY: number, radius: number, mode: \"edge\" | \"volume\"): CircleArea",
+          "signature": "new(centerX: number, centerY: number, radius: number, mode?: \"edge\" | \"volume\"): CircleArea",
           "signatureTokens": [
             {
               "text": "new",
@@ -94,6 +94,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -141,7 +145,7 @@
             {
               "name": "mode",
               "type": "\"edge\" | \"volume\"",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "CircleArea",
@@ -158,7 +162,7 @@
       "members": [
         {
           "name": "sample",
-          "signature": "sample(out: Vector): Vector",
+          "signature": "sample(out?: Vector): Vector",
           "signatureTokens": [
             {
               "text": "sample",
@@ -171,6 +175,10 @@
             {
               "text": "out",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -197,7 +205,7 @@
             {
               "name": "out",
               "type": "Vector",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Vector",

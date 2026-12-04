@@ -1387,7 +1387,7 @@
         },
         {
           "name": "onAnyGamepadReassigned",
-          "signature": "onAnyGamepadReassigned: Signal<[Gamepad, fromSlot]>",
+          "signature": "onAnyGamepadReassigned: Signal<[Gamepad, fromSlot: 0 | 1 | 2 | 3]>",
           "signatureTokens": [
             {
               "text": "onAnyGamepadReassigned",
@@ -1419,7 +1419,39 @@
             },
             {
               "text": "fromSlot",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "0",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "1",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "2",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "3",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -1436,7 +1468,7 @@
         },
         {
           "name": "onCanvasFocusChange",
-          "signature": "onCanvasFocusChange: Signal<[focused]>",
+          "signature": "onCanvasFocusChange: Signal<[focused: boolean]>",
           "signatureTokens": [
             {
               "text": "onCanvasFocusChange",
@@ -1460,7 +1492,15 @@
             },
             {
               "text": "focused",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -1682,7 +1722,7 @@
         },
         {
           "name": "onLongPress",
-          "signature": "onLongPress: Signal<[pointer]>",
+          "signature": "onLongPress: Signal<[pointer: Pointer]>",
           "signatureTokens": [
             {
               "text": "onLongPress",
@@ -1706,6 +1746,14 @@
             },
             {
               "text": "pointer",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Pointer",
               "kind": "type"
             },
             {
@@ -1723,7 +1771,7 @@
         },
         {
           "name": "onMouseWheel",
-          "signature": "onMouseWheel: Signal<[deltaX, deltaY]>",
+          "signature": "onMouseWheel: Signal<[deltaX: number, deltaY: number]>",
           "signatureTokens": [
             {
               "text": "onMouseWheel",
@@ -1747,7 +1795,15 @@
             },
             {
               "text": "deltaX",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -1755,7 +1811,15 @@
             },
             {
               "text": "deltaY",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -1772,7 +1836,7 @@
         },
         {
           "name": "onPinch",
-          "signature": "onPinch: Signal<[scale, centerX, centerY]>",
+          "signature": "onPinch: Signal<[scale: number, centerX: number, centerY: number]>",
           "signatureTokens": [
             {
               "text": "onPinch",
@@ -1796,7 +1860,15 @@
             },
             {
               "text": "scale",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -1804,7 +1876,15 @@
             },
             {
               "text": "centerX",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -1812,7 +1892,15 @@
             },
             {
               "text": "centerY",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -1829,7 +1917,7 @@
         },
         {
           "name": "onPointerCancel",
-          "signature": "onPointerCancel: Signal<[pointer, x, y, button, buttons]>",
+          "signature": "onPointerCancel: Signal<[pointer: Pointer, x: number, y: number, button?: number, buttons?: number]>",
           "signatureTokens": [
             {
               "text": "onPointerCancel",
@@ -1853,6 +1941,14 @@
             },
             {
               "text": "pointer",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Pointer",
               "kind": "type"
             },
             {
@@ -1861,7 +1957,15 @@
             },
             {
               "text": "x",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -1869,7 +1973,15 @@
             },
             {
               "text": "y",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -1877,7 +1989,15 @@
             },
             {
               "text": "button",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -1885,7 +2005,15 @@
             },
             {
               "text": "buttons",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -1902,7 +2030,7 @@
         },
         {
           "name": "onPointerDown",
-          "signature": "onPointerDown: Signal<[pointer, x, y, button, buttons]>",
+          "signature": "onPointerDown: Signal<[pointer: Pointer, x: number, y: number, button?: number, buttons?: number]>",
           "signatureTokens": [
             {
               "text": "onPointerDown",
@@ -1926,6 +2054,14 @@
             },
             {
               "text": "pointer",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Pointer",
               "kind": "type"
             },
             {
@@ -1934,7 +2070,15 @@
             },
             {
               "text": "x",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -1942,7 +2086,15 @@
             },
             {
               "text": "y",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -1950,7 +2102,15 @@
             },
             {
               "text": "button",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -1958,7 +2118,15 @@
             },
             {
               "text": "buttons",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -1975,7 +2143,7 @@
         },
         {
           "name": "onPointerEnter",
-          "signature": "onPointerEnter: Signal<[pointer, x, y, button, buttons]>",
+          "signature": "onPointerEnter: Signal<[pointer: Pointer, x: number, y: number, button?: number, buttons?: number]>",
           "signatureTokens": [
             {
               "text": "onPointerEnter",
@@ -1999,6 +2167,14 @@
             },
             {
               "text": "pointer",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Pointer",
               "kind": "type"
             },
             {
@@ -2007,7 +2183,15 @@
             },
             {
               "text": "x",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2015,7 +2199,15 @@
             },
             {
               "text": "y",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2023,7 +2215,15 @@
             },
             {
               "text": "button",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2031,7 +2231,15 @@
             },
             {
               "text": "buttons",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -2048,7 +2256,7 @@
         },
         {
           "name": "onPointerLeave",
-          "signature": "onPointerLeave: Signal<[pointer, x, y, button, buttons]>",
+          "signature": "onPointerLeave: Signal<[pointer: Pointer, x: number, y: number, button?: number, buttons?: number]>",
           "signatureTokens": [
             {
               "text": "onPointerLeave",
@@ -2072,6 +2280,14 @@
             },
             {
               "text": "pointer",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Pointer",
               "kind": "type"
             },
             {
@@ -2080,7 +2296,15 @@
             },
             {
               "text": "x",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2088,7 +2312,15 @@
             },
             {
               "text": "y",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2096,7 +2328,15 @@
             },
             {
               "text": "button",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2104,7 +2344,15 @@
             },
             {
               "text": "buttons",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -2121,7 +2369,7 @@
         },
         {
           "name": "onPointerLockChange",
-          "signature": "onPointerLockChange: Signal<[locked]>",
+          "signature": "onPointerLockChange: Signal<[locked: boolean]>",
           "signatureTokens": [
             {
               "text": "onPointerLockChange",
@@ -2145,7 +2393,15 @@
             },
             {
               "text": "locked",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -2162,7 +2418,7 @@
         },
         {
           "name": "onPointerMove",
-          "signature": "onPointerMove: Signal<[pointer, x, y, button, buttons]>",
+          "signature": "onPointerMove: Signal<[pointer: Pointer, x: number, y: number, button?: number, buttons?: number]>",
           "signatureTokens": [
             {
               "text": "onPointerMove",
@@ -2186,6 +2442,14 @@
             },
             {
               "text": "pointer",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Pointer",
               "kind": "type"
             },
             {
@@ -2194,7 +2458,15 @@
             },
             {
               "text": "x",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2202,7 +2474,15 @@
             },
             {
               "text": "y",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2210,7 +2490,15 @@
             },
             {
               "text": "button",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2218,7 +2506,15 @@
             },
             {
               "text": "buttons",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -2235,7 +2531,7 @@
         },
         {
           "name": "onPointerSwipe",
-          "signature": "onPointerSwipe: Signal<[pointer, x, y, button, buttons]>",
+          "signature": "onPointerSwipe: Signal<[pointer: Pointer, x: number, y: number, button?: number, buttons?: number]>",
           "signatureTokens": [
             {
               "text": "onPointerSwipe",
@@ -2259,6 +2555,14 @@
             },
             {
               "text": "pointer",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Pointer",
               "kind": "type"
             },
             {
@@ -2267,7 +2571,15 @@
             },
             {
               "text": "x",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2275,7 +2587,15 @@
             },
             {
               "text": "y",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2283,7 +2603,15 @@
             },
             {
               "text": "button",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2291,7 +2619,15 @@
             },
             {
               "text": "buttons",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -2308,7 +2644,7 @@
         },
         {
           "name": "onPointerTap",
-          "signature": "onPointerTap: Signal<[pointer, x, y, button, buttons]>",
+          "signature": "onPointerTap: Signal<[pointer: Pointer, x: number, y: number, button?: number, buttons?: number]>",
           "signatureTokens": [
             {
               "text": "onPointerTap",
@@ -2332,6 +2668,14 @@
             },
             {
               "text": "pointer",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Pointer",
               "kind": "type"
             },
             {
@@ -2340,7 +2684,15 @@
             },
             {
               "text": "x",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2348,7 +2700,15 @@
             },
             {
               "text": "y",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2356,7 +2716,15 @@
             },
             {
               "text": "button",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2364,7 +2732,15 @@
             },
             {
               "text": "buttons",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -2381,7 +2757,7 @@
         },
         {
           "name": "onPointerUp",
-          "signature": "onPointerUp: Signal<[pointer, x, y, button, buttons]>",
+          "signature": "onPointerUp: Signal<[pointer: Pointer, x: number, y: number, button?: number, buttons?: number]>",
           "signatureTokens": [
             {
               "text": "onPointerUp",
@@ -2405,6 +2781,14 @@
             },
             {
               "text": "pointer",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Pointer",
               "kind": "type"
             },
             {
@@ -2413,7 +2797,15 @@
             },
             {
               "text": "x",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2421,7 +2813,15 @@
             },
             {
               "text": "y",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2429,7 +2829,15 @@
             },
             {
               "text": "button",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2437,7 +2845,15 @@
             },
             {
               "text": "buttons",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -2454,7 +2870,7 @@
         },
         {
           "name": "onRotate",
-          "signature": "onRotate: Signal<[angleDelta, centerX, centerY]>",
+          "signature": "onRotate: Signal<[angleDelta: number, centerX: number, centerY: number]>",
           "signatureTokens": [
             {
               "text": "onRotate",
@@ -2478,7 +2894,15 @@
             },
             {
               "text": "angleDelta",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2486,7 +2910,15 @@
             },
             {
               "text": "centerX",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2494,7 +2926,15 @@
             },
             {
               "text": "centerY",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",

@@ -135,7 +135,7 @@
         },
         {
           "name": "frames",
-          "signature": "frames(frames: readonly Rectangle[], options: FrameAnimationOptions): AnimationClip",
+          "signature": "frames(frames: readonly Rectangle[], options?: FrameAnimationOptions): AnimationClip",
           "signatureTokens": [
             {
               "text": "frames",
@@ -178,6 +178,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -207,7 +211,7 @@
             {
               "name": "options",
               "type": "FrameAnimationOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "AnimationClip",
@@ -215,7 +219,7 @@
         },
         {
           "name": "fromSpritesheet",
-          "signature": "fromSpritesheet(spritesheet: Spritesheet, animation: string, options: FrameAnimationOptions): AnimationClip",
+          "signature": "fromSpritesheet(spritesheet: Spritesheet, animation: string, options?: FrameAnimationOptions): AnimationClip",
           "signatureTokens": [
             {
               "text": "fromSpritesheet",
@@ -262,6 +266,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -296,7 +304,7 @@
             {
               "name": "options",
               "type": "FrameAnimationOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "AnimationClip",

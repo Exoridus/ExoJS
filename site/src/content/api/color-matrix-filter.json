@@ -36,7 +36,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(matrix: ColorMatrixEntries, options: ColorMatrixFilterOptions): ColorMatrixFilter",
+          "signature": "new(matrix?: ColorMatrixEntries, options?: ColorMatrixFilterOptions): ColorMatrixFilter",
           "signatureTokens": [
             {
               "text": "new",
@@ -49,6 +49,10 @@
             {
               "text": "matrix",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -65,6 +69,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -91,12 +99,12 @@
             {
               "name": "matrix",
               "type": "ColorMatrixEntries",
-              "optional": false
+              "optional": true
             },
             {
               "name": "options",
               "type": "ColorMatrixFilterOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "ColorMatrixFilter",
@@ -113,7 +121,7 @@
       "members": [
         {
           "name": "apply",
-          "signature": "apply(backend: RenderBackend, input: RenderTexture, output: RenderTexture, resolution: number): void",
+          "signature": "apply(backend: RenderBackend, input: RenderTexture, output: RenderTexture, resolution?: number): void",
           "signatureTokens": [
             {
               "text": "apply",
@@ -176,6 +184,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -215,7 +227,7 @@
             {
               "name": "resolution",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "void",

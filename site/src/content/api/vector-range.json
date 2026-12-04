@@ -149,7 +149,7 @@
       "members": [
         {
           "name": "sample",
-          "signature": "sample(out: Vector): Vector",
+          "signature": "sample(out?: Vector): Vector",
           "signatureTokens": [
             {
               "text": "sample",
@@ -162,6 +162,10 @@
             {
               "text": "out",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -188,7 +192,7 @@
             {
               "name": "out",
               "type": "Vector",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Vector",

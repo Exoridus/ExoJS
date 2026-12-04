@@ -467,7 +467,7 @@
         },
         {
           "name": "parse",
-          "signature": "parse(data: SpritesheetData, keepFrames: boolean): void",
+          "signature": "parse(data: SpritesheetData, keepFrames?: boolean): void",
           "signatureTokens": [
             {
               "text": "parse",
@@ -496,6 +496,10 @@
             {
               "text": "keepFrames",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -527,7 +531,7 @@
             {
               "name": "keepFrames",
               "type": "boolean",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "void",

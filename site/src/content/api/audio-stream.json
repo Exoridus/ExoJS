@@ -515,7 +515,7 @@
       "members": [
         {
           "name": "onConnectionChange",
-          "signature": "onConnectionChange: Signal<[connection]>",
+          "signature": "onConnectionChange: Signal<[connection: AudioStreamConnection]>",
           "signatureTokens": [
             {
               "text": "onConnectionChange",
@@ -539,6 +539,14 @@
             },
             {
               "text": "connection",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioStreamConnection",
               "kind": "type"
             },
             {
@@ -556,7 +564,7 @@
         },
         {
           "name": "onError",
-          "signature": "onError: Signal<[error]>",
+          "signature": "onError: Signal<[error: Error]>",
           "signatureTokens": [
             {
               "text": "onError",
@@ -580,6 +588,14 @@
             },
             {
               "text": "error",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Error",
               "kind": "type"
             },
             {

@@ -294,7 +294,7 @@
         },
         {
           "name": "start",
-          "signature": "start(time: number): boolean",
+          "signature": "start(time?: number): boolean",
           "signatureTokens": [
             {
               "text": "start",
@@ -307,6 +307,10 @@
             {
               "text": "time",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -333,7 +337,7 @@
             {
               "name": "time",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "boolean",

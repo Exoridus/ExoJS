@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(stops: readonly GradientStop[], start: readonly [number, number], end: readonly [number, number]): LinearGradient",
+          "signature": "new(stops: readonly GradientStop[], start?: readonly [number, number], end?: readonly [number, number]): LinearGradient",
           "signatureTokens": [
             {
               "text": "new",
@@ -73,6 +73,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -111,6 +115,10 @@
             {
               "text": "end",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -166,12 +174,12 @@
             {
               "name": "start",
               "type": "readonly [number, number]",
-              "optional": false
+              "optional": true
             },
             {
               "name": "end",
               "type": "readonly [number, number]",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "LinearGradient",

@@ -787,7 +787,7 @@
         },
         {
           "name": "query",
-          "signature": "query(filter: ObjectQuery): TileMapObject<TileProperties>[]",
+          "signature": "query(filter?: ObjectQuery): TileMapObject<TileProperties>[]",
           "signatureTokens": [
             {
               "text": "query",
@@ -800,6 +800,10 @@
             {
               "text": "filter",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -842,7 +846,7 @@
             {
               "name": "filter",
               "type": "ObjectQuery",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "TileMapObject<TileProperties>[]",

@@ -35,7 +35,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: RibbonParticlesOptions): RibbonParticles",
+          "signature": "new(options?: RibbonParticlesOptions): RibbonParticles",
           "signatureTokens": [
             {
               "text": "new",
@@ -48,6 +48,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -74,7 +78,7 @@
             {
               "name": "options",
               "type": "RibbonParticlesOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "RibbonParticles",

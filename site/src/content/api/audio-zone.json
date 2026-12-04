@@ -88,7 +88,7 @@
       "members": [
         {
           "name": "weightAt",
-          "signature": "weightAt(x: number, y: number, z: number): number",
+          "signature": "weightAt(x: number, y: number, z?: number): number",
           "signatureTokens": [
             {
               "text": "weightAt",
@@ -135,6 +135,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -169,7 +173,7 @@
             {
               "name": "z",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "number",

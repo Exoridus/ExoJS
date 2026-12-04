@@ -31,7 +31,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(autoStart: boolean, timeSource: TimeSource): Clock",
+          "signature": "new(autoStart?: boolean, timeSource?: TimeSource): Clock",
           "signatureTokens": [
             {
               "text": "new",
@@ -44,6 +44,10 @@
             {
               "text": "autoStart",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -60,6 +64,10 @@
             {
               "text": "timeSource",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -86,12 +94,12 @@
             {
               "name": "autoStart",
               "type": "boolean",
-              "optional": false
+              "optional": true
             },
             {
               "name": "timeSource",
               "type": "TimeSource",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Clock",

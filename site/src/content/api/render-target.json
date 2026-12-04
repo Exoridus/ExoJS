@@ -31,7 +31,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(width: number, height: number, root: boolean): RenderTarget",
+          "signature": "new(width: number, height: number, root?: boolean): RenderTarget",
           "signatureTokens": [
             {
               "text": "new",
@@ -78,6 +78,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -112,7 +116,7 @@
             {
               "name": "root",
               "type": "boolean",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "RenderTarget",
@@ -300,7 +304,7 @@
         },
         {
           "name": "getViewport",
-          "signature": "getViewport(view: View): Rectangle",
+          "signature": "getViewport(view?: View): Rectangle",
           "signatureTokens": [
             {
               "text": "getViewport",
@@ -313,6 +317,10 @@
             {
               "text": "view",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -339,7 +347,7 @@
             {
               "name": "view",
               "type": "View",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Rectangle",
@@ -347,7 +355,7 @@
         },
         {
           "name": "mapCoordsToPixel",
-          "signature": "mapCoordsToPixel(point: Vector, view: View): Vector",
+          "signature": "mapCoordsToPixel(point: Vector, view?: View): Vector",
           "signatureTokens": [
             {
               "text": "mapCoordsToPixel",
@@ -378,6 +386,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -407,7 +419,7 @@
             {
               "name": "view",
               "type": "View",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Vector",
@@ -415,7 +427,7 @@
         },
         {
           "name": "mapPixelToCoords",
-          "signature": "mapPixelToCoords(point: Vector, view: View): Vector",
+          "signature": "mapPixelToCoords(point: Vector, view?: View): Vector",
           "signatureTokens": [
             {
               "text": "mapPixelToCoords",
@@ -446,6 +458,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -475,7 +491,7 @@
             {
               "name": "view",
               "type": "View",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Vector",

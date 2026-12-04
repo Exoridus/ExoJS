@@ -32,7 +32,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(x1: number, y1: number, x2: number, y2: number): Line",
+          "signature": "new(x1?: number, y1?: number, x2?: number, y2?: number): Line",
           "signatureTokens": [
             {
               "text": "new",
@@ -45,6 +45,10 @@
             {
               "text": "x1",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -63,6 +67,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -79,6 +87,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -93,6 +105,10 @@
             {
               "text": "y2",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -119,22 +135,22 @@
             {
               "name": "x1",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "y1",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "x2",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "y2",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Line",
@@ -235,7 +251,7 @@
         },
         {
           "name": "contains",
-          "signature": "contains(x: number, y: number, threshold: number): boolean",
+          "signature": "contains(x: number, y: number, threshold?: number): boolean",
           "signatureTokens": [
             {
               "text": "contains",
@@ -282,6 +298,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -316,7 +336,7 @@
             {
               "name": "threshold",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "boolean",
@@ -400,7 +420,7 @@
         },
         {
           "name": "equals",
-          "signature": "equals(__namedParameters: Partial<Line>): boolean",
+          "signature": "equals(__namedParameters?: Partial<Line>): boolean",
           "signatureTokens": [
             {
               "text": "equals",
@@ -413,6 +433,10 @@
             {
               "text": "__namedParameters",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -451,7 +475,7 @@
             {
               "name": "__namedParameters",
               "type": "Partial<Line>",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "boolean",
@@ -459,7 +483,7 @@
         },
         {
           "name": "getBounds",
-          "signature": "getBounds(out: Rectangle): Rectangle",
+          "signature": "getBounds(out?: Rectangle): Rectangle",
           "signatureTokens": [
             {
               "text": "getBounds",
@@ -472,6 +496,10 @@
             {
               "text": "out",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -498,7 +526,7 @@
             {
               "name": "out",
               "type": "Rectangle",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Rectangle",
@@ -586,7 +614,7 @@
         },
         {
           "name": "project",
-          "signature": "project(_axis: Vector, result: Interval): Interval",
+          "signature": "project(_axis: Vector, result?: Interval): Interval",
           "signatureTokens": [
             {
               "text": "project",
@@ -615,6 +643,10 @@
             {
               "text": "result",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -646,7 +678,7 @@
             {
               "name": "result",
               "type": "Interval",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Interval",

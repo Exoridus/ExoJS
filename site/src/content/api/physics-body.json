@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: BodyOptions): PhysicsBody",
+          "signature": "new(options?: BodyOptions): PhysicsBody",
           "signatureTokens": [
             {
               "text": "new",
@@ -43,6 +43,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -69,7 +73,7 @@
             {
               "name": "options",
               "type": "BodyOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "PhysicsBody",
@@ -374,7 +378,7 @@
         },
         {
           "name": "setTransform",
-          "signature": "setTransform(position: Readonly<PointLike>, angle: number): this",
+          "signature": "setTransform(position: Readonly<PointLike>, angle?: number): this",
           "signatureTokens": [
             {
               "text": "setTransform",
@@ -417,6 +421,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -446,7 +454,7 @@
             {
               "name": "angle",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",

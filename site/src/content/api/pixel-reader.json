@@ -37,7 +37,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(backend: RenderBackend, source: RenderTexture, options: [T] extends [Float32Array<ArrayBufferLike>] ? [options] : [options]): PixelReader<T>",
+          "signature": "new(backend: RenderBackend, source: RenderTexture, ...options: [T] extends [Float32Array<ArrayBufferLike>] ? [options: PixelReaderOptions<\"float32\"> & { dataType: \"float32\" }] : [options?: PixelReaderOptions<T extends Uint8ClampedArray<ArrayBufferLike> ? \"uint8\" : PixelDataType>]): PixelReader<T>",
           "signatureTokens": [
             {
               "text": "new",
@@ -77,6 +77,10 @@
             },
             {
               "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
@@ -145,7 +149,51 @@
             },
             {
               "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PixelReaderOptions",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"float32\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "dataType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"float32\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
             },
             {
               "text": "]",
@@ -161,7 +209,71 @@
             },
             {
               "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PixelReaderOptions",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Uint8ClampedArray",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ArrayBufferLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"uint8\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PixelDataType",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": "]",
@@ -205,7 +317,7 @@
             },
             {
               "name": "options",
-              "type": "[T] extends [Float32Array<ArrayBufferLike>] ? [options] : [options]",
+              "type": "[T] extends [Float32Array<ArrayBufferLike>] ? [options: PixelReaderOptions<\"float32\"> & { dataType: \"float32\" }] : [options?: PixelReaderOptions<T extends Uint8ClampedArray<ArrayBufferLike> ? \"uint8\" : PixelDataType>]",
               "optional": false
             }
           ],
