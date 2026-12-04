@@ -27,13 +27,14 @@ import { TRANSFORM_TEXTURE_GLSL_INCLUDE } from './transformTextureLayout';
  * for floats.
  *
  * Declares the engine-supplied inputs (`a_position`, `a_texcoord`, `a_color`,
- * `a_nodeIndex`) and uniforms, and exposes two helpers:
+ * `a_nodeIndex`) and uniforms, and exposes these helpers:
  *
  * - `vec2 exoInstanceClipPosition(vec2 localPosition, uint nodeIndex)` - maps a
  *   local-space vertex of the current instance to clip space, including pixel
  *   snapping. Returns clip space rather than world space because snapping is
  *   defined in device pixels and needs the projection, group matrix and viewport
  *   together.
+ * - `vec2 exoInstanceOrigin(uint nodeIndex)` - the unsnapped origin before the group transform.
  * - `vec4 exoInstanceTint(uint nodeIndex)` - the instance's tint, to be passed
  *   through to the fragment stage.
  *
@@ -102,6 +103,11 @@ vec2 exoInstanceClipPosition(vec2 localPosition, uint nodeIndex) {
     return clip;
 }
 
+vec2 exoInstanceOrigin(uint nodeIndex) {
+    int row = int(nodeIndex);
+    return texelFetch(u_transforms, exoTransformTexel(row, 1), 0).xy;
+}
+
 vec4 exoInstanceTint(uint nodeIndex) {
     return texelFetch(u_tintTexture, exoTintTexel(int(nodeIndex)), 0);
 }
@@ -111,12 +117,13 @@ vec4 exoInstanceTint(uint nodeIndex) {
  * WGSL form of the instanced-batch contract, for the WebGPU backend. Insert it
  * at the top of a custom material's shader source.
  *
- * Declares the engine-owned `@group(0)` bindings and exposes the same two
+ * Declares the engine-owned `@group(0)` bindings and exposes the same
  * helpers as {@link INSTANCE_TRANSFORM_GLSL}. Because WGSL has no global vertex
- * inputs, both take the node index explicitly - which is also why the GLSL
+ * inputs, the helpers take the node index explicitly - which is also why the GLSL
  * helpers take it as a parameter, so a material's two shader bodies read alike:
  *
  * - `exoInstanceClipPosition(localPosition: vec2<f32>, nodeIndex: u32) -> vec2<f32>`
+ * - `exoInstanceOrigin(nodeIndex: u32) -> vec2<f32>`
  * - `exoInstanceTint(nodeIndex: u32) -> vec4<f32>`
  *
  * The vertex entry point must take `@location(6) nodeIndex: u32` in its input
@@ -162,6 +169,10 @@ fn exoInstanceClipPosition(localPosition: vec2<f32>, nodeIndex: u32) -> vec2<f32
     }
 
     return clip;
+}
+
+fn exoInstanceOrigin(nodeIndex: u32) -> vec2<f32> {
+    return exoTransforms[nodeIndex].m1.xy;
 }
 
 fn exoInstanceTint(nodeIndex: u32) -> vec4<f32> {

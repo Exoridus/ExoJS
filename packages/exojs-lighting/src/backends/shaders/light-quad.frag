@@ -12,6 +12,7 @@ flat in float v_softness;
 // world-space direction a surface normal can be measured against.
 flat in vec4 v_surface;
 flat in float v_half;
+flat in vec2 v_transmissionOrigin;
 
 // One row per shadowed light: where the occluders
 // in it are, as fractions of the light's radius, and which part of the bin each
@@ -24,6 +25,7 @@ uniform sampler2D u_normal;
 // The pattern this batch's lights are shone through, across the light's own
 // bounding square. Opaque white for a batch whose lights carry none.
 uniform sampler2D u_cookie;
+uniform highp sampler2D u_transmission;
 
 out vec4 fragColor;
 
@@ -332,6 +334,32 @@ float surfaceTerm(vec2 toSegment) {
     return max(dot(normal, offset) * inversesqrt(max(dot(offset, offset), 1e-12)), 0.0);
 }
 
+float cross2(vec2 a, vec2 b) {
+    return a.x * b.y - a.y * b.x;
+}
+
+vec3 transmissionTerm() {
+    vec2 axis = v_surface.zw;
+    vec2 ray = vec2(axis.x * v_local.x - axis.y * v_local.y, axis.y * v_local.x + axis.x * v_local.y) * v_surface.x;
+    vec3 transmission = vec3(1.0);
+
+    for (int i = 0; i < uniforms.u_transmissionCount; i++) {
+        vec4 sheet = texelFetch(u_transmission, ivec2(0, i), 0);
+        vec2 edge = sheet.zw - sheet.xy;
+        float denominator = cross2(ray, edge);
+        if (abs(denominator) < 1e-8) continue;
+
+        vec2 offset = sheet.xy - v_transmissionOrigin;
+        float t = cross2(offset, edge) / denominator;
+        float u = cross2(offset, ray) / denominator;
+        if (t > 0.0 && t < 1.0 && u >= 0.0 && u < 1.0) {
+            transmission *= texelFetch(u_transmission, ivec2(1, i), 0).rgb;
+        }
+    }
+
+    return transmission;
+}
+
 void main() {
     // Distance to the segment, not to the centre: folding `x` onto the segment
     // first is what turns the disc into a capsule, and `v_half == 0` leaves the
@@ -395,5 +423,10 @@ void main() {
         shadow = shadowTerm(v_local, v_shadowRow, radial - clearance, pixelSpan / max(length(v_local), 1e-6));
     }
 
-    fragColor = vec4(v_tint.rgb * cookie * (falloff * falloff * coneTerm * v_intensity * shadow * surfaceTerm(toSegment)), 1.0);
+    vec3 incident = v_tint.rgb * cookie;
+    if (uniforms.u_transmissionCount != 0 && v_half == 0.0 && falloff > 0.0 && shadow > 0.0) {
+        incident *= transmissionTerm();
+    }
+
+    fragColor = vec4(incident * (falloff * falloff * coneTerm * v_intensity * shadow * surfaceTerm(toSegment)), 1.0);
 }

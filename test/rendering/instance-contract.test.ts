@@ -23,18 +23,29 @@ describe('instanced-batch shader contract', () => {
     expect(INSTANCE_TRANSFORM_GLSL).not.toContain('uniform vec4 u_tint;');
   });
 
-  test('the GLSL form reads exactly the texels the transform row occupies', () => {
+  test('the GLSL clip-position helper reads exactly the texels the transform row occupies', () => {
     // Rot guard: this is the check that fails if the row layout is widened or
     // narrowed without updating the contract constant. Without it, a layout
     // change would fix mesh.vert (its pixel tests go red) while the exported
     // constant silently kept fetching the old texel count.
     const expectedTexels = TRANSFORM_FLOATS_PER_ROW / floatsPerTexel;
-    const fetched = [...INSTANCE_TRANSFORM_GLSL.matchAll(/texelFetch\(u_transforms, exoTransformTexel\(row, (\d+)\), 0\)/g)].map(match =>
+    const clipPosition = INSTANCE_TRANSFORM_GLSL.split('vec2 exoInstanceOrigin(')[0]!;
+    const fetched = [...clipPosition.matchAll(/texelFetch\(u_transforms, exoTransformTexel\(row, (\d+)\), 0\)/g)].map(match =>
       Number(match[1]),
     );
 
     expect(fetched).toEqual(Array.from({ length: expectedTexels }, (_, i) => i));
     expect(TRANSFORM_TEXELS_PER_ROW).toBe(expectedTexels);
+  });
+
+  test('the origin helpers read the translation slot without applying pixel snapping', () => {
+    const origin = INSTANCE_TRANSFORM_GLSL.split('vec2 exoInstanceOrigin(')[1]!.split('vec4 exoInstanceTint(')[0]!;
+
+    expect([...origin.matchAll(/texelFetch\(u_transforms, exoTransformTexel\(row, (\d+)\), 0\)/g)].map(match => Number(match[1]))).toEqual([
+      1,
+    ]);
+    expect(origin).toContain('exoTransformTexel(row, 1), 0).xy');
+    expect(INSTANCE_TRANSFORM_WGSL).toContain('return exoTransforms[nodeIndex].m1.xy;');
   });
 
   test('the tint row is read from its own single-texel texture', () => {

@@ -37,6 +37,7 @@ import { collectAlphaMasks, destroyAlphaMaskBatches, drawAlphaMasks } from './al
 import { pickDebugTexture, releaseDestroyedBatches } from './backendHelpers';
 import { fieldGrid } from './fieldGrid';
 import type { LightingBackend } from './LightingBackend';
+import { type LightQuadMaterial, LightQuads } from './lightQuads';
 import {
   acquireNormalBatch,
   acquireNormalBatchGroup,
@@ -48,9 +49,6 @@ import {
 import lightCompositeFragment from './shaders/light-composite.frag';
 import lightCompositeVertex from './shaders/light-composite.vert';
 import lightCompositeWgsl from './shaders/light-composite.wgsl';
-import lightQuadFragment from './shaders/light-quad.frag';
-import lightQuadVertex from './shaders/light-quad.vert';
-import lightQuadWgsl from './shaders/light-quad.wgsl';
 import occluderDebugFragment from './shaders/occluder-debug.frag';
 import occluderDebugVertex from './shaders/occluder-debug.vert';
 import occluderDebugWgsl from './shaders/occluder-debug.wgsl';
@@ -83,21 +81,7 @@ export const lightCompositeShader = new Shader({
   wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${lightCompositeWgsl}`,
 });
 
-/**
- * What the light quads read besides their instances and textures.
- *
- * `u_shadowClearance` keeps an occluder's lit face out of its own shadow, in
- * light-target fragments along the ray. The fragment in front of a face on a
- * fragment boundary is half a fragment from it: a quarter keeps that one lit
- * and the occluder's own first fragment dark, where lighting it too draws a lit
- * seam along every face. Where a light texel spans several output pixels the
- * composite filters across it, so the texel behind the face must stay lit as
- * well or the floor in front goes dark; three quarters does that.
- * @internal
- */
-export const lightQuadUniforms = { u_shadowDepthLowScale: UniformType.Float, u_shadowClearance: UniformType.Float } as const;
-
-type LightQuadMaterial = MeshMaterial<typeof lightQuadUniforms>;
+export { lightQuadUniforms } from './lightQuads';
 
 /** Reconstruction of a directional depth when the rows are marched into half floats. @internal */
 export const sunQuadUniforms = { u_shadowDepthLowScale: UniformType.Float } as const;
@@ -329,6 +313,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
    */
   private readonly _ambientClear: Color = Color.black.clone();
   private _shadowMap: DataTexture<TextureFormat.Rgba32F>;
+  private readonly _lightQuads = new LightQuads();
   /**
    * The directional lights' rows, in a texture of their own. A sun's row is
    * linear where a point light's is polar, so the two are numbered per texture
@@ -743,6 +728,8 @@ export abstract class FrameLightingBackend implements LightingBackend {
     const rowBudget = lights.reduce((rows, light) => rows + shadowSamples(lightHalfLength(light)).length, 0);
 
     this._growShadowMap(rowBudget);
+
+    this._lightQuads.update(occluders, this._lightBatches.values());
 
     for (const batch of this._lightBatches.values()) {
       batch.clear();
@@ -1160,6 +1147,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
     this._shadowRows.clear();
     this._sunShadowRows.clear();
     this._shadowGeometry.clear();
+    this._lightQuads.destroy();
     this._shadowMap.destroy();
     this._sunShadowMap.destroy();
     this._maskTarget.destroy();
@@ -1340,19 +1328,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
 
     releaseDestroyedBatches(this._lightBatches);
 
-    const material = new MeshMaterial({
-      shader: new Shader({
-        uniforms: lightQuadUniforms,
-        glsl: { vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${lightQuadVertex}`, fragment: lightQuadFragment },
-        wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${lightQuadWgsl}`,
-      }),
-      // Declaration order is the group(2) binding order on WebGPU: the shadow
-      // rows at bindings 1/2, the normal prepass at 3/4, the cookie at 5/6,
-      // matching `light-quad.wgsl`.
-      textures: { u_shadow: this._boundShadows(), u_normal: this._boundNormals(), u_cookie: cookie },
-      blendMode: BlendModes.Additive,
-    });
-
+    const material = this._lightQuads.createMaterial(this._boundShadows(), this._boundNormals(), cookie);
     this._bindShadows(material);
 
     const batch = new RenderBatch(this._lightGeometry, material, {
