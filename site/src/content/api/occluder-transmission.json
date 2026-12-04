@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "OccluderTransmission",
-          "signature": "readonly [red, green, blue]",
+          "signature": "readonly [red: number, green: number, blue: number]",
           "signatureTokens": [
             {
               "text": "readonly",
@@ -46,7 +46,15 @@
             },
             {
               "text": "red",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -54,7 +62,15 @@
             },
             {
               "text": "green",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -62,7 +78,15 @@
             },
             {
               "text": "blue",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",
