@@ -1808,19 +1808,15 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
    */
   private _flushWouldRewriteGeometry(): boolean {
     for (let i = 0; i < this._drawCallCount; i++) {
-      const batchLength = this._drawCalls[i]!.batchLength;
+      const draw = this._drawCalls[i]!;
+      const batchLength = draw.batchLength;
 
       if (batchLength < 2) {
         continue;
       }
 
-      // Replacing an automatic pack may release buffers referenced by an earlier flush.
-      if (this._drawCalls[i]!.automaticMesh !== null) {
-        return true;
-      }
-
-      // A static batch candidate always carries its geometry.
-      const geometry = this._drawCalls[i]!.mesh._renderGeometry!;
+      // Automatic packs have immutable geometry, and eviction retires their buffers after submit.
+      const geometry = (draw.automaticMesh ?? draw.mesh)._renderGeometry!;
       const cached = this._geometryCache.get(geometry);
 
       if (cached !== undefined && cached.version !== geometry.version) {
