@@ -55,7 +55,6 @@ describe('curated curriculum preservation', () => {
         'examples/audio-fx/melody-matching.ts',
         'examples/audio-fx/rhythm-analysis.ts',
         'examples/audio-fx/audio-calibration.ts',
-||||||| parent of f7a8f8297 (feat(playground): add native Graphics quality and optimization labs)
         'examples/geometry-graphics/graphics-quality-lab.ts',
         'examples/geometry-graphics/circles-curves-strokes.ts',
         'examples/geometry-graphics/vector-zoom-dpi.ts',
