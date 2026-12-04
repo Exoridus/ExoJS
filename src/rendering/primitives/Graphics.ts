@@ -2,6 +2,7 @@ import { Color } from '#core/Color';
 import type { MeshGeometryData } from '#math/geometry';
 import {
   buildCircle,
+  buildCircleFill,
   buildEllipse,
   buildLine,
   buildPath,
@@ -547,7 +548,7 @@ export class Graphics extends Container {
       return this;
     }
 
-    const data = buildCircle(centerX, centerY, radius);
+    const data = this._lineWidth > 0 ? buildCircle(centerX, centerY, radius) : buildCircleFill(centerX, centerY, radius);
     const bounds = { x: centerX - radius, y: centerY - radius, width: radius * 2, height: radius * 2 };
 
     this._appendFill(data, tolerance => buildGraphicsEllipse(centerX, centerY, radius, radius, tolerance), bounds, {
@@ -557,7 +558,9 @@ export class Graphics extends Container {
 
     if (this._lineWidth > 0) {
       const width = this._lineWidth;
-      const stroke = buildAuthoredStroke(data.points, width, true);
+      // Adding the fill child can enable the stroke reentrantly.
+      const points = data.points.length === 0 ? buildCircle(centerX, centerY, radius).points : data.points;
+      const stroke = buildAuthoredStroke(points, width, true);
 
       if (stroke !== null) {
         this.addChild(

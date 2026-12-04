@@ -1,4 +1,5 @@
 import { Color } from '#core/Color';
+import { buildCircle } from '#math/geometry';
 import { LinearGradient } from '#rendering/gradient/LinearGradient';
 import { RadialGradient } from '#rendering/gradient/RadialGradient';
 import { Mesh } from '#rendering/mesh/Mesh';
@@ -590,6 +591,52 @@ describe('Graphics', () => {
       graphics.drawCircle(0, 0, 10);
 
       expect(graphics.children.length).toBeGreaterThanOrEqual(2);
+    });
+
+    test('drawCircle reuses fill directions while giving each redraw its own mutable mesh', () => {
+      const graphics = new Graphics();
+      const authored = buildCircle(10, -5, 10);
+      graphics.fillColor = Color.red;
+      graphics.drawCircle(0, 0, 10);
+      const first = graphics.getChildAt(0);
+      first.vertices.fill(0);
+      first.indices!.fill(0);
+      graphics.clear();
+      graphics.fillColor = Color.red;
+      const sine = vi.spyOn(Math, 'sin');
+
+      try {
+        graphics.drawCircle(10, -5, 10);
+        expect(sine).toHaveBeenCalledTimes(0);
+
+        const second = graphics.getChildAt(0);
+        expect(first.destroyed).toBe(true);
+        expect(second).not.toBe(first);
+        expect(second.vertices).toEqual(authored.vertices);
+        expect(second.indices).toBeInstanceOf(Uint16Array);
+        expect(second.indices).toEqual(authored.indices);
+      } finally {
+        sine.mockRestore();
+        graphics.destroy();
+      }
+    });
+
+    test('drawCircle retains its authored outline when attaching the fill enables a stroke', () => {
+      class StrokeOnAttach extends Graphics {
+        public override addChild(child: RenderNode): this {
+          super.addChild(child);
+          this.lineWidth = 2;
+
+          return this;
+        }
+      }
+
+      const graphics = new StrokeOnAttach();
+      graphics.fillColor = Color.red;
+      graphics.drawCircle(0, 0, 10);
+
+      expect(graphics.children).toHaveLength(2);
+      graphics.destroy();
     });
 
     test('drawEllipse fills only when lineWidth is 0', () => {
