@@ -50,6 +50,7 @@ interface Edge {
 
 // WebGL2 reserves index 65535 for primitive restart.
 const maxVertices = 65535;
+const maxDirectRingEdges = 12;
 const tau = Math.PI * 2;
 const positiveX: Point = { x: 1, y: 0 };
 
@@ -301,6 +302,39 @@ const ringsIntersect = (rings: ReadonlyArray<readonly Point[]>, self: boolean, p
   return false;
 };
 
+// Small rings can check nonadjacent pairs without allocating and sorting sweep edges.
+const smallRingIntersects = (ring: readonly Point[]): boolean => {
+  for (let index = 0; index + 2 < ring.length; index++) {
+    const from = ring[index]!;
+    const to = ring[index + 1]!;
+    const minX = Math.min(from.x, to.x);
+    const maxX = Math.max(from.x, to.x);
+    const minY = Math.min(from.y, to.y);
+    const maxY = Math.max(from.y, to.y);
+    const end = index === 0 ? ring.length - 1 : ring.length;
+
+    for (let otherIndex = index + 2; otherIndex < end; otherIndex++) {
+      const otherFrom = ring[otherIndex]!;
+      const otherTo = ring[(otherIndex + 1) % ring.length]!;
+
+      if (
+        maxX < Math.min(otherFrom.x, otherTo.x) ||
+        Math.max(otherFrom.x, otherTo.x) < minX ||
+        maxY < Math.min(otherFrom.y, otherTo.y) ||
+        Math.max(otherFrom.y, otherTo.y) < minY
+      ) {
+        continue;
+      }
+
+      if (intersects(from, to, otherFrom, otherTo)) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+};
+
 const simpleRing = (ring: readonly Point[]): boolean => {
   if (ring.length < 3 || signedArea(ring) === 0) {
     return false;
@@ -319,7 +353,7 @@ const simpleRing = (ring: readonly Point[]): boolean => {
     }
   }
 
-  return !ringsIntersect([ring], true);
+  return ring.length <= maxDirectRingEdges ? !smallRingIntersects(ring) : !ringsIntersect([ring], true);
 };
 
 // -1 is outside, 0 is boundary, 1 is inside.

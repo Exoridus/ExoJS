@@ -254,6 +254,12 @@ describe('styled Graphics stroke geometry', () => {
     expect(() => stroke(square, 6, { alignment: 'inside' }, true)).toThrow(RangeError);
   });
 
+  test('rejects a closed one-sided contour whose nonadjacent edges touch without crossing', () => {
+    const touching = [0, 0, 8, 0, 8, 8, 4, 0, 0, 8];
+
+    expect(() => stroke(touching, 1, { alignment: 'inside' }, true)).toThrow('requires a closed simple contour');
+  });
+
   test('rejects aligned caps whose extension would cross the original contour', () => {
     expect(() => stroke(square, 2, { alignment: 'inside', dash: [0, 20], cap: 'round' }, true)).toThrow(RangeError);
     expect(() => stroke([0, 0, 10, 0, 10, 4, 4, 4, 4, 10, 0, 10], 2, { alignment: 'outside', dash: [0, 20], cap: 'square' }, true)).toThrow(
