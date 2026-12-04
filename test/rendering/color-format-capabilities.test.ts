@@ -148,7 +148,7 @@ describe('optional capability failures', () => {
 
     for (const format of [TextureFormat.Rgba8, TextureFormat.Rgba8Srgb] as const) {
       expect(noExtensions.getColorFormatCapabilities(format)).toEqual(sdr);
-      expect(noFeatures.getColorFormatCapabilities(format)).toEqual(sdr);
+      expect(noFeatures.getColorFormatCapabilities(format)).toEqual({ ...sdr, sampleCounts: [1, 4] });
       expect(noExtensions.supportsColorFormat(format)).toBe(true);
       expect(noFeatures.supportsColorFormat(format)).toBe(true);
     }

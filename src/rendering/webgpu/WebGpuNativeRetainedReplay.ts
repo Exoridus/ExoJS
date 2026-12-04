@@ -9,6 +9,7 @@ export interface WebGpuNativeRetainedReplayFrame {
 interface NativeEntry {
   readonly device: GPUDevice;
   readonly colorFormat: GPUTextureFormat;
+  readonly sampleCount: number;
   readonly pipeline: GPURenderPipeline;
   readonly group0: GPUBindGroup;
   readonly group1: GPUBindGroup;
@@ -98,6 +99,7 @@ export class WebGpuNativeRetainedReplay {
       entry !== undefined &&
       (entry.device !== device ||
         entry.colorFormat !== colorFormat ||
+        entry.sampleCount !== activePass.sampleCount ||
         entry.pipeline !== pipeline ||
         entry.group0 !== group0 ||
         entry.group1 !== group1 ||
@@ -124,6 +126,7 @@ export class WebGpuNativeRetainedReplay {
       entry = {
         device,
         colorFormat,
+        sampleCount: activePass.sampleCount,
         pipeline,
         group0,
         group1,
@@ -159,7 +162,7 @@ export class WebGpuNativeRetainedReplay {
 
       frame.remainingBuilds--;
 
-      const encoder = device.createRenderBundleEncoder({ colorFormats: [colorFormat] });
+      const encoder = device.createRenderBundleEncoder({ colorFormats: [colorFormat], sampleCount: activePass.sampleCount });
       encoder.setPipeline(pipeline);
       encoder.setBindGroup(0, group0);
       encoder.setBindGroup(1, group1);

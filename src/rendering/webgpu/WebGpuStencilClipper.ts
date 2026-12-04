@@ -22,6 +22,7 @@ interface ManagedStencilTexture {
   view: GPUTextureView;
   width: number;
   height: number;
+  sampleCount: number;
 }
 
 /**
@@ -108,7 +109,7 @@ export class WebGpuStencilClipper {
    * `width`×`height`. Recreated when the size changes so a resized or pooled
    * render texture never reuses a stale, mis-sized stencil buffer.
    */
-  public getAttachmentView(key: object, width: number, height: number): GPUTextureView {
+  public getAttachmentView(key: object, width: number, height: number, sampleCount = 1): GPUTextureView {
     const device = this._device;
 
     if (device === null) {
@@ -119,7 +120,7 @@ export class WebGpuStencilClipper {
     const safeHeight = Math.max(1, height);
     const existing = this._stencilTextures.get(key);
 
-    if (existing?.width === safeWidth && existing.height === safeHeight) {
+    if (existing?.width === safeWidth && existing.height === safeHeight && existing.sampleCount === sampleCount) {
       return existing.view;
     }
 
@@ -129,9 +130,10 @@ export class WebGpuStencilClipper {
       label: 'stencil:texture',
       size: { width: safeWidth, height: safeHeight },
       format: stencilAttachmentFormat,
+      sampleCount,
       usage: GPUTextureUsage.RENDER_ATTACHMENT,
     });
-    const entry: ManagedStencilTexture = { texture, view: texture.createView(), width: safeWidth, height: safeHeight };
+    const entry: ManagedStencilTexture = { texture, view: texture.createView(), width: safeWidth, height: safeHeight, sampleCount };
 
     this._stencilTextures.set(key, entry);
 
@@ -161,6 +163,7 @@ export class WebGpuStencilClipper {
     shape: Geometry,
     transform: Matrix,
     view: View,
+    sampleCount = 1,
   ): void {
     const device = this._device;
 
@@ -187,15 +190,20 @@ export class WebGpuStencilClipper {
       vertexCount * 2 * Float32Array.BYTES_PER_ELEMENT,
     );
 
-    pass.setPipeline(this._getPipeline(formats, increment, shape.topology));
+    pass.setPipeline(this._getPipeline(formats, increment, shape.topology, sampleCount));
     pass.setBindGroup(0, this._bindGroup);
     pass.setVertexBuffer(0, this._vertexBuffer);
     pass.draw(vertexCount);
   }
 
-  private _getPipeline(formats: readonly GPUTextureFormat[], increment: boolean, topology: Geometry['topology']): GPURenderPipeline {
+  private _getPipeline(
+    formats: readonly GPUTextureFormat[],
+    increment: boolean,
+    topology: Geometry['topology'],
+    sampleCount = 1,
+  ): GPURenderPipeline {
     const cache = increment ? this._incrementPipelines : this._decrementPipelines;
-    const key = `${formats.join(',')}:${topology}`;
+    const key = `${formats.join(',')}:${topology}:${sampleCount}`;
     const existing = cache.get(key);
 
     if (existing !== undefined) {
@@ -221,6 +229,7 @@ export class WebGpuStencilClipper {
         targets: formats.map(format => ({ format, writeMask: 0 })),
       },
       primitive: { topology: topology === 'triangle-strip' ? 'triangle-strip' : 'triangle-list' },
+      multisample: { count: sampleCount },
       depthStencil: {
         format: stencilAttachmentFormat,
         depthWriteEnabled: false,
