@@ -863,6 +863,18 @@
   ],
   "lighting": [
     {
+      "slug": "lighting-validation-lab",
+      "path": "lighting/lighting-validation-lab.js",
+      "language": "typescript",
+      "title": "Lighting Validation Lab",
+      "description": "Scrub fixed frames or inspect one light at a time across analytical geometry, four-light composition, moving casters, directional shadows, and native physics, tile, alpha and normal sources.",
+      "backend": "core",
+      "featured": false,
+      "tags": ["lighting", "shadows", "diagnostics"],
+      "capabilities": [],
+      "level": "advanced"
+    },
+    {
       "slug": "many-lights",
       "path": "lighting/many-lights.js",
       "language": "typescript",
@@ -882,6 +894,18 @@
       "description": "Move a Point or Spot light around shapes, adjust shadow softness and inspect occluders. Drag the light. Point / Spot share position; the rotating wall owns its alpha outline.",
       "backend": "core",
       "featured": true,
+      "tags": ["lighting", "shadows", "shader"],
+      "capabilities": [],
+      "level": "advanced"
+    },
+    {
+      "slug": "color-transmission",
+      "path": "lighting/color-transmission.js",
+      "language": "typescript",
+      "title": "Colored Light Transmission",
+      "description": "Scrub a fixed lighting timeline to move a lamp and thin tinted panes. Toggle stacked filters, a solid wall, and an independent light to inspect linear RGB attenuation.",
+      "backend": "core",
+      "featured": false,
       "tags": ["lighting", "shadows", "shader"],
       "capabilities": [],
       "level": "advanced"

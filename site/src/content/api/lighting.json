@@ -42,7 +42,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(backend: (host: LightingHost) => LightingBackend | LightingBackend, host: LightingHost | null, options: LightingOptions): Lighting",
+          "signature": "new(backend: (host: LightingHost) => LightingBackend | LightingBackend, _host: LightingHost | null, options: LightingOptions, field?: OccluderField): Lighting",
           "signatureTokens": [
             {
               "text": "new",
@@ -97,7 +97,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "host",
+              "text": "_host",
               "kind": "param"
             },
             {
@@ -133,6 +133,26 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "field",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "OccluderField",
+              "kind": "type"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -152,7 +172,7 @@
               "optional": false
             },
             {
-              "name": "host",
+              "name": "_host",
               "type": "LightingHost | null",
               "optional": false
             },
@@ -160,6 +180,11 @@
               "name": "options",
               "type": "LightingOptions",
               "optional": false
+            },
+            {
+              "name": "field",
+              "type": "OccluderField",
+              "optional": true
             }
           ],
           "returnType": "Lighting",

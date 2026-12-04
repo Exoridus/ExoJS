@@ -1,7 +1,7 @@
 import type { PointLike, ReadonlyRectangle } from '@codexo/exojs';
 
 import type { OccluderPlacement } from './OccluderPlacement';
-import type { OccluderSink, OccluderSource } from './OccluderSource';
+import type { OccluderSink, OccluderSource, OccluderTransmission } from './OccluderSource';
 import { PolylineOccluder } from './PolylineOccluder';
 
 /** Tuning for {@link PolygonOccluder}. */
@@ -11,6 +11,11 @@ export interface PolygonOccluderOptions {
    * which is what a wall, a fence or a one-sided ledge is. Defaults to `true`.
    */
   readonly closed?: boolean;
+  /**
+   * Experimental per-crossing RGB multiplier for a thin sheet. Requires exactly two points and an open outline.
+   * Applies to hard point and spot visibility in the lightmap. Other lighting paths ignore this sheet.
+   */
+  readonly transmission?: OccluderTransmission;
   /**
    * Node whose world transform places the outline, making the points local to
    * it. Without one the points are world space.
@@ -41,8 +46,19 @@ export interface PolygonOccluderOptions {
  */
 export class PolygonOccluder implements OccluderSource {
   private readonly _polyline: PolylineOccluder;
+  private readonly _transmission: OccluderTransmission | undefined;
 
   public constructor(points: ReadonlyArray<Readonly<PointLike>>, options: PolygonOccluderOptions = {}) {
+    const transmission = options.transmission;
+
+    if (transmission !== undefined) {
+      if (points.length !== 2 || options.closed === true) {
+        throw new RangeError('A transmissive sheet requires two points and an open outline.');
+      }
+
+      this._transmission = [transmission[0], transmission[1], transmission[2]];
+    }
+
     const loop = new Float32Array(points.length * 2);
 
     for (let index = 0; index < points.length; index++) {
@@ -50,10 +66,14 @@ export class PolygonOccluder implements OccluderSource {
       loop[index * 2 + 1] = points[index]!.y;
     }
 
-    this._polyline = new PolylineOccluder(points.length >= 2 ? [loop] : [], options.closed ?? true, options.node ?? null);
+    this._polyline = new PolylineOccluder(
+      points.length >= 2 ? [loop] : [],
+      transmission === undefined && (options.closed ?? true),
+      options.node ?? null,
+    );
   }
 
   public collect(bounds: ReadonlyRectangle, out: OccluderSink): void {
-    this._polyline.collect(bounds, out);
+    this._polyline.collect(bounds, out, this._transmission);
   }
 }
