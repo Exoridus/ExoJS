@@ -91,6 +91,43 @@ describe('SceneNode binding', () => {
     expect(sensorBody.x).toBe(10);
   });
 
+  it('does not publish an invalidated node pose after the origin getter', () => {
+    const world = new PhysicsWorld();
+    let onOriginRead: (() => void) | undefined;
+
+    class SensorNode extends Container {
+      private _originReady = false;
+
+      public override getWorldTransform() {
+        const transform = super.getWorldTransform();
+        this._originReady = onOriginRead !== undefined;
+
+        return transform;
+      }
+
+      public override get origin() {
+        if (this._originReady) {
+          this._originReady = false;
+          const callback = onOriginRead;
+          onOriginRead = undefined;
+          callback?.();
+        }
+
+        return super.origin;
+      }
+    }
+
+    const node = new SensorNode();
+    const replacement = new Container().setPosition(10, 0);
+    const body = world.add(new PhysicsBody({ type: 'kinematic', colliders: [{ shape: new BoxShape(10, 10), isSensor: true }] }));
+    const link = world.bind(body, node, { authority: 'node' });
+    node.setPosition(5, 0);
+    onOriginRead = () => world.bind(body, replacement, { authority: 'node' });
+
+    link.sync();
+    expect(body.x).toBe(10);
+  });
+
   it('writes the body position onto the node on bind and after each step', () => {
     const world = new PhysicsWorld();
     const body = world.add(

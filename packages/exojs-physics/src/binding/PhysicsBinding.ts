@@ -164,8 +164,6 @@ export class PhysicsBinding {
       return;
     }
 
-    this._assertSensorBody();
-
     const { body, node } = this;
     const version = this._poseVersion;
     const world = node.getWorldTransform();
@@ -178,6 +176,12 @@ export class PhysicsBinding {
     const x = world.a * originX + world.b * originY + world.x;
     const y = world.c * originX + world.d * originY + world.y;
     const angle = Math.atan2(world.c, world.a);
+
+    if (version !== this._poseVersion || !this._nodePoseAvailable()) {
+      return;
+    }
+
+    this._assertSensorBody();
 
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(angle) || (world.a === 0 && world.c === 0)) {
       throw new RangeError('PhysicsBinding: node authority requires a finite world pivot and nonzero world X-axis.');
