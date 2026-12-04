@@ -10,7 +10,7 @@
 // runtime surprise inside the real AudioWorkletGlobalScope.
 
 interface AudioWorkletProcessorPort {
-  postMessage(message: unknown): void;
+  postMessage(message: unknown, transfer?: ArrayBuffer[]): void;
   onmessage: ((event: { data: unknown }) => void) | null;
 }
 

@@ -37,7 +37,7 @@
       "path": "application-scenes/scene-less-app.js",
       "language": "typescript",
       "title": "Scene-less App",
-      "description": "Run an Application with no Scene at all — a single app-level system drives update and draw directly, loading and rendering a sprite without ever touching Scene.",
+      "description": "Run an Application with no Scene at all \u2014 a single app-level system drives update and draw directly, loading and rendering a sprite without ever touching Scene.",
       "backend": "core",
       "tags": ["application", "systems"],
       "level": "intro"
@@ -854,7 +854,7 @@
       "path": "custom-renderers/custom-triangle-renderer.js",
       "language": "typescript",
       "title": "Custom Triangle Renderer",
-      "description": "Write raw WGSL and wire a custom WebGPU pipeline alongside the built-in renderer — a minimal custom-renderer skeleton.",
+      "description": "Write raw WGSL and wire a custom WebGPU pipeline alongside the built-in renderer \u2014 a minimal custom-renderer skeleton.",
       "backend": "advanced",
       "tags": ["rendering", "advanced", "custom", "webgpu"],
       "capabilities": ["webgpu"],
@@ -1066,6 +1066,61 @@
       "tags": ["audio", "fx", "reverb", "delay"],
       "capabilities": ["pointer", "audio"],
       "level": "intro"
+    },
+    {
+      "slug": "input-inspector",
+      "path": "audio-fx/input-inspector.js",
+      "language": "typescript",
+      "title": "Audio Input Inspector",
+      "description": "Select a microphone or generate a silent test signal. Inspect negotiated input settings, a PCM waveform, spectrum and block levels without enabling monitoring.",
+      "backend": "core",
+      "tags": ["audio", "microphone", "pcm", "analysis"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "musical-tuner",
+      "path": "audio-fx/musical-tuner.js",
+      "language": "typescript",
+      "title": "Musical Tuner",
+      "description": "Generate a silent tone or explicitly open a microphone. Follow the measured note, cents, periodicity and pitch history, then release the source.",
+      "backend": "core",
+      "tags": ["audio", "pitch", "microphone", "analysis"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "melody-matching",
+      "path": "audio-fx/melody-matching.js",
+      "language": "typescript",
+      "title": "Singing and Melody Matching",
+      "description": "Compare a silent generated performance or an explicitly opened microphone against an original timed melody. Inspect observed and correct durations, pitch error, octave tolerance and a manual timing offset.",
+      "backend": "core",
+      "tags": ["audio", "pitch", "music", "analysis"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "rhythm-analysis",
+      "path": "audio-fx/rhythm-analysis.js",
+      "language": "typescript",
+      "title": "Rhythm Analysis",
+      "description": "Generate an accented pulse pattern and compare its authored TempoMap with detected beats, tempo, pulse score and experimental meter. Toggle monitoring or silence the input to inspect the detector response.",
+      "backend": "core",
+      "tags": ["audio", "rhythm", "analysis"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "audio-calibration",
+      "path": "audio-fx/audio-calibration.js",
+      "language": "typescript",
+      "title": "Audio Calibration Laboratory",
+      "description": "Compare synthetic event pairs, apply a manual or median timing offset, and inspect jitter and drift. Read a separate browser output-clock snapshot to see its source and reported latency.",
+      "backend": "core",
+      "tags": ["audio", "calibration", "timing", "clock"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
     },
     {
       "slug": "pcm-stream",

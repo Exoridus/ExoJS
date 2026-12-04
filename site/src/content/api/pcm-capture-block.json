@@ -1,0 +1,263 @@
+{
+  "title": "PcmCaptureBlock",
+  "description": "One full block of contiguous graph samples. Copy any samples needed after synchronous onData dispatch.",
+  "symbol": "PcmCaptureBlock",
+  "kind": "interface",
+  "subsystem": "audio",
+  "importPath": "@codexo/exojs/audio-fx",
+  "tier": "stable",
+  "memberCount": 9,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 9,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "One full block of contiguous graph samples. Copy any samples needed after synchronous onData dispatch."
+      ],
+      "importLine": "import { PcmCaptureBlock } from '@codexo/exojs/audio-fx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "channels",
+          "signature": "channels: readonly Float32Array<ArrayBufferLike>[]",
+          "signatureTokens": [
+            {
+              "text": "channels",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float32Array",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ArrayBufferLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Borrowed Float32 channel planes, each with exactly frames samples at the graph rate."
+        },
+        {
+          "name": "contextTime",
+          "signature": "contextTime: Seconds",
+          "signatureTokens": [
+            {
+              "text": "contextTime",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "startFrame / sampleRate, in seconds on the graph clock."
+        },
+        {
+          "name": "discontinuity",
+          "signature": "discontinuity: boolean",
+          "signatureTokens": [
+            {
+              "text": "discontinuity",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "True for the first block in an epoch and immediately after an input or transport gap."
+        },
+        {
+          "name": "droppedFrames",
+          "signature": "droppedFrames: number",
+          "signatureTokens": [
+            {
+              "text": "droppedFrames",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Known discarded or missing graph frames since the previous block in this epoch."
+        },
+        {
+          "name": "epoch",
+          "signature": "epoch: number",
+          "signatureTokens": [
+            {
+              "text": "epoch",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Generation of the capture controls."
+        },
+        {
+          "name": "frames",
+          "signature": "frames: number",
+          "signatureTokens": [
+            {
+              "text": "frames",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "sampleRate",
+          "signature": "sampleRate: number",
+          "signatureTokens": [
+            {
+              "text": "sampleRate",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "sequence",
+          "signature": "sequence: number",
+          "signatureTokens": [
+            {
+              "text": "sequence",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Zero-based delivery index within this epoch."
+        },
+        {
+          "name": "startFrame",
+          "signature": "startFrame: number",
+          "signatureTokens": [
+            {
+              "text": "startFrame",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Absolute frame of the block's first sample in the shared AudioContext."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-audio-fx/src/PcmCapture.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/src/PcmCapture.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-audio-fx/src/PcmCapture.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/src/PcmCapture.ts"
+}

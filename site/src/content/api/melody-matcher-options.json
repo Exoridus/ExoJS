@@ -1,0 +1,223 @@
+{
+  "title": "MelodyMatcherOptions",
+  "description": "",
+  "symbol": "MelodyMatcherOptions",
+  "kind": "interface",
+  "subsystem": "audio",
+  "importPath": "@codexo/exojs/audio-fx",
+  "tier": "stable",
+  "memberCount": 7,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 7,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [],
+      "importLine": "import { MelodyMatcherOptions } from '@codexo/exojs/audio-fx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "maxGapSeconds",
+          "signature": "maxGapSeconds?: Seconds",
+          "signatureTokens": [
+            {
+              "text": "maxGapSeconds",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Discard entire intervals longer than this, default 0.1 seconds."
+        },
+        {
+          "name": "octaveTolerant",
+          "signature": "octaveTolerant?: boolean",
+          "signatureTokens": [
+            {
+              "text": "octaveTolerant",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Compare pitches modulo octaves. Defaults to false."
+        },
+        {
+          "name": "offsetSeconds",
+          "signature": "offsetSeconds?: Seconds",
+          "signatureTokens": [
+            {
+              "text": "offsetSeconds",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Observed minus reference time. Subtracted once after removing the chart origin."
+        },
+        {
+          "name": "referenceStartAudioTime",
+          "signature": "referenceStartAudioTime?: number",
+          "signatureTokens": [
+            {
+              "text": "referenceStartAudioTime",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Observation clock time of chart zero, before latency compensation. Defaults to zero."
+        },
+        {
+          "name": "timingWindowSeconds",
+          "signature": "timingWindowSeconds?: Seconds",
+          "signatureTokens": [
+            {
+              "text": "timingWindowSeconds",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Maximum distance to associate an observed pitch transition with a note edge. Defaults to 0.15 seconds."
+        },
+        {
+          "name": "toleranceCents",
+          "signature": "toleranceCents?: number",
+          "signatureTokens": [
+            {
+              "text": "toleranceCents",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Maximum absolute pitch error for a correct voiced interval. Defaults to 50."
+        },
+        {
+          "name": "transposeSemitones",
+          "signature": "transposeSemitones?: number",
+          "signatureTokens": [
+            {
+              "text": "transposeSemitones",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Add this interval to reference pitches before comparing. Defaults to zero."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-audio-fx/src/MelodyMatcher.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/src/MelodyMatcher.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-audio-fx/src/MelodyMatcher.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/src/MelodyMatcher.ts"
+}
