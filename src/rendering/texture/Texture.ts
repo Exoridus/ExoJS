@@ -481,7 +481,7 @@ export class Texture {
   /** Observe upload changes; `pixelsOnly` preserves dimensions, source identity and interpretation. @internal */
   public _addUpdateListener(listener: (texture: Texture, pixelsOnly: boolean) => void): void {
     if (!this._isDestroyed) {
-      (this._updates ??= new Signal<[texture: Texture, pixelsOnly: boolean]>()).add(listener);
+      (this._updates ??= Signal._createIndexed<[texture: Texture, pixelsOnly: boolean]>()).add(listener);
     }
   }
 
