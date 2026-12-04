@@ -36,7 +36,7 @@ const setup = async (previous: 'arrived' | 'unreachable', scheduled = true) => {
 
   const actor = harness.addAgent(undefined, {
     space,
-    scheduler: scheduled ? harness.scheduler : undefined,
+    scheduler: scheduled ? harness.scheduler : null,
     repathInterval: Time.seconds(60),
   });
   actor.agent.moveTo({ x: previous === 'arrived' ? 0.5 : 29.5, y: 0.5 });

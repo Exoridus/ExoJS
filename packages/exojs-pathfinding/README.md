@@ -66,7 +66,7 @@ agent.onStatusChange.add(status => console.log(status));
 
 ## Share a scene-wide query allowance
 
-Register one `NavigationScheduler` in the scene and pass it to the agents that share its query allowance:
+Register a `NavigationScheduler` in the scene so its agents share one query allowance:
 
 ```ts
 import { Container, type Scene, SystemOrder } from '@codexo/exojs';
@@ -91,7 +91,6 @@ const crowdAgent = crowdActor.addComponent(
       },
       stop() {},
     },
-    scheduler: planning,
     search: { maxExpandedNodes: 1400 },
   }),
 );
@@ -101,7 +100,9 @@ crowdAgent.moveTo({ x: 336, y: 208 });
 
 Manual requests and every automatic replan use the same FIFO queue. A newer goal keeps the agent's queue position. Agents queue in their component fixed phase; the scheduler computes at most `maxQueriesPerStep` routes in its system fixed phase; the next component phase consumes results. `agent.planning` reports queued or unconsumed work. Current valid routes may continue while waiting, but an observed revision change stops the old route until a current result arrives.
 
-Disable, removal, stop and teardown cancel pending work. An unavailable scheduler stops its agents and never falls back to synchronous queries. Retention cancels work and restore requests fresh routes; pause preserves the queue. With no scheduler, the existing synchronous behavior remains.
+Agents discover the scene scheduler automatically. Pass a scheduler instance to select it explicitly when several are registered, or `scheduler: null` to keep an agent synchronous. An agent that has never discovered a scheduler also plans synchronously.
+
+Disable, removal, stop and teardown cancel pending work. If the selected scheduler becomes unavailable, its agents stop and wait for it to return. Automatically configured agents can also resume through a replacement in the same scene. Retention cancels work and restore requests fresh routes. Pause preserves the queue.
 
 `planning.stats` exposes a readonly `NavigationSchedulerStats` live view of queue depth, cumulative completions and cancellations, and the most recent step's query and expansion counts. Copy its fields to retain a snapshot. The allowance bounds whole path-query calls, not elapsed time. `search.maxExpandedNodes` applies per search pass; `snapToNearest` can require a second pass, and expansion counters include both. JPS scanning, nearest-node lookup, reconstruction and smoothing are additional work. There is no hard aggregate expansion or millisecond bound. See the [navigation guide](https://exoridus.github.io/ExoJS/en/guide/pathfinding/navigation-agents/) for lifecycle, latency and complete native physics setup.
 

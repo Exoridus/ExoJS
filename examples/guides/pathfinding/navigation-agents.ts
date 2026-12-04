@@ -91,7 +91,7 @@ agent.follow(heroPhysics.body);
 class CrowdScene extends Scene {
   public override init(): void {
     const planningOptions: NavigationSchedulerOptions = { maxQueriesPerStep: 14 };
-    const planning = this.systems.add(new NavigationScheduler(planningOptions), { order: SystemOrder.Physics - 1 });
+    this.systems.add(new NavigationScheduler(planningOptions), { order: SystemOrder.Physics - 1 });
     const world = this.systems.add(new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep, gravity: { x: 0, y: 0 } }), {
       order: SystemOrder.Physics,
     });
@@ -109,7 +109,6 @@ class CrowdScene extends Scene {
           space: grid,
           position: body.body,
           movement,
-          scheduler: planning,
           search: { smooth: true, maxExpandedNodes: 1400 },
           repathInterval: Time.seconds(0.45),
         }),

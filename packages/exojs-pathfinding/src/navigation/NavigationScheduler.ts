@@ -1,4 +1,4 @@
-import type { Seconds, SystemContext } from '@codexo/exojs';
+import type { Scene, Seconds, SystemContext } from '@codexo/exojs';
 
 import type { NavigationAgentComponent } from './NavigationAgentComponent';
 
@@ -28,7 +28,7 @@ export interface NavigationSchedulerStats {
 
 /**
  * Shares a fixed-step query allowance between navigation agents in one scene.
- * Register an instance in `scene.systems`, then pass it to the agents' options.
+ * Register an instance in `scene.systems` for agents to discover automatically.
  * Requests keep their FIFO position when their goal or space revision changes;
  * each agent has at most one queued request, always for its latest command.
  *
@@ -43,8 +43,8 @@ export interface NavigationSchedulerStats {
  *
  * @example
  * ```ts
- * const planning = scene.systems.add(new NavigationScheduler({ maxQueriesPerStep: 14 }));
- * const agent = actor.addComponent(new NavigationAgentComponent({ space, movement, scheduler: planning }));
+ * scene.systems.add(new NavigationScheduler({ maxQueriesPerStep: 14 }));
+ * const agent = actor.addComponent(new NavigationAgentComponent({ space, movement }));
  * agent.moveTo(destination);
  * ```
  */
@@ -175,9 +175,14 @@ export class NavigationScheduler {
     }
   }
 
+  /** Whether this scheduler can serve agents in the given scene. @internal */
+  public _isAvailableIn(scene: Scene | null): boolean {
+    return this.available && this._context?.scene === scene;
+  }
+
   /** Subscribe an active agent only while its scheduler belongs to the same scene. @internal */
   public _register(agent: NavigationAgentComponent): boolean {
-    if (!this.available || !agent.active || agent.destroyed || agent.scene !== this._context!.scene) {
+    if (!agent.active || agent.destroyed || !this._isAvailableIn(agent.scene)) {
       return false;
     }
 

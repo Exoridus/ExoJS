@@ -203,23 +203,23 @@ class FakeTransition extends SceneTransition {
   }
 }
 
-describe('SceneDirector checked current scene', () => {
-  test('matches runtime constructors even when their structural types are identical', async () => {
+describe('SceneDirector current scene', () => {
+  test('exposes the active scene before and during a pause', async () => {
     class First extends Scene {}
     class Second extends Scene {}
     const director = new SceneDirector(createApplicationStub(), { first: First, second: Second });
 
-    expect(director.current(First)).toBeNull();
+    expect('current' in director).toBe(false);
+    expect(director.currentScene).toBeNull();
     await director.change(First);
-    expect(director.current(First)).toBe(director.currentScene);
-    expect(director.current(Second)).toBeNull();
+    expect(director.currentScene).toBeInstanceOf(First);
     director.pause();
-    expect(director.current(First)?.state).toBe(SceneState.Active);
+    expect(director.currentScene?.state).toBe(SceneState.Active);
     await director._dispose();
-    expect(director.current(First)).toBeNull();
+    expect(director.currentScene).toBeNull();
   });
 
-  test('returns a data-bearing scene with its actual fields and accepts its base class', async () => {
+  test('exposes a data-bearing scene as its original instance', async () => {
     class Level extends Scene<{ number: number }> {
       public number = 0;
 
@@ -231,8 +231,10 @@ describe('SceneDirector checked current scene', () => {
     const director = new SceneDirector(createApplicationStub(), { level: Level, bonus: { scene: Bonus } });
 
     await director.change(Bonus, { data: { number: 7 } });
-    expect(director.current(Level)?.number).toBe(7);
-    expect(director.current(Bonus)).toBe(director.current(Level));
+    const scene = director.currentScene;
+
+    expect(scene).toBeInstanceOf(Bonus);
+    expect(scene instanceof Level && scene.number).toBe(7);
     director.destroy();
   });
 
@@ -242,16 +244,14 @@ describe('SceneDirector checked current scene', () => {
     const director = new SceneDirector(createApplicationStub(), { first: First, second: Second });
 
     await director.preload(First);
-    expect(director.current(First)).toBeNull();
+    expect(director.currentScene).toBeNull();
     await director.change(First);
-    const retained = director.current(First);
+    const retained = director.currentScene;
 
     await director.change(Second, { suspendCurrent: true });
-    expect(director.current(First)).toBeNull();
-    expect(director.current(Second)).toBeInstanceOf(Second);
+    expect(director.currentScene).toBeInstanceOf(Second);
     await director.restore(First);
-    expect(director.current(First)).toBe(retained);
-    expect(director.current(Second)).toBeNull();
+    expect(director.currentScene).toBe(retained);
     director.destroy();
   });
 
@@ -262,11 +262,11 @@ describe('SceneDirector checked current scene', () => {
 
     await first.change(Level);
     await second.change(Level);
-    expect(first.current(Level)).toBeInstanceOf(Level);
-    expect(second.current(Level)).toBeInstanceOf(Level);
-    expect(first.current(Level)).not.toBe(second.current(Level));
+    expect(first.currentScene).toBeInstanceOf(Level);
+    expect(second.currentScene).toBeInstanceOf(Level);
+    expect(first.currentScene).not.toBe(second.currentScene);
     first.destroy();
-    expect(second.current(Level)).toBeInstanceOf(Level);
+    expect(second.currentScene).toBeInstanceOf(Level);
     second.destroy();
   });
 
@@ -286,15 +286,13 @@ describe('SceneDirector checked current scene', () => {
     const director = new SceneDirector(createApplicationStub(), { first: First, failing: Failing });
 
     await director.change(First);
-    const first = director.current(First);
+    const first = director.currentScene;
     const navigation = director.change(Failing);
 
-    expect(director.current(First)).toBe(first);
-    expect(director.current(Failing)).toBeNull();
+    expect(director.currentScene).toBe(first);
     finish();
     await expect(navigation).rejects.toThrow('load failed');
-    expect(director.current(First)).toBe(first);
-    expect(director.current(Failing)).toBeNull();
+    expect(director.currentScene).toBe(first);
     director.destroy();
   });
 });

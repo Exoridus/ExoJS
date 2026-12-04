@@ -30,13 +30,14 @@ describe('NavigationScheduler', () => {
     }
   });
 
-  it('runs bounded queries in the system phase and applies results in the next component phase', async () => {
+  it('discovers the scene scheduler and runs bounded queries before applying results in the next component phase', async () => {
     const { scene, scheduler, pathfinder, addAgent, frame } = await setup(2);
     const searches = vi.spyOn(pathfinder, 'findPathBetween');
-    const actors = Array.from({ length: 5 }, (_, index) => addAgent({ x: index + 0.5, y: 0.5 }));
+    const actors = Array.from({ length: 5 }, (_, index) => addAgent({ x: index + 0.5, y: 0.5 }, { scheduler: undefined }));
 
     expect(scene.systems.find(NavigationScheduler)).toBe(scheduler);
     expect(scheduler.available).toBe(true);
+    expect(actors.every(({ agent }) => agent.scheduler === scheduler)).toBe(true);
 
     for (const { agent } of actors) {
       agent.moveTo({ x: 29.5, y: 0.5 });
@@ -348,11 +349,11 @@ describe('NavigationScheduler', () => {
     expect(movement.moves).toBe(1);
   });
 
-  it('cancels and halts on scheduler removal, then replans after re-registration', async () => {
+  it.each([false, true])('halts automatic agents on removal and resumes within budget (replacement: %s)', async replaceScheduler => {
     const { scene, scheduler, pathfinder, addAgent, frame } = await setup();
     const searches = vi.spyOn(pathfinder, 'findPathBetween');
-    const first = addAgent();
-    const second = addAgent();
+    const first = addAgent(undefined, { scheduler: undefined });
+    const second = addAgent(undefined, { scheduler: undefined });
 
     first.agent.moveTo({ x: 29.5, y: 0.5 });
     second.agent.moveTo({ x: 29.5, y: 0.5 });
@@ -369,15 +370,63 @@ describe('NavigationScheduler', () => {
     expect(scheduler.stats.queued).toBe(0);
     expect(first.agent.planning).toBe(false);
     expect(second.agent.planning).toBe(false);
+    first.agent.repath();
+    second.agent.repath();
     frame(3);
     expect(searches).toHaveBeenCalledTimes(count);
     expect(first.movement.moves + second.movement.moves).toBe(moves);
 
-    scene.systems.add(scheduler);
+    if (replaceScheduler) {
+      const other = await setup(1, false);
+      other.scene.systems.add(scheduler);
+    }
+
+    const resumedScheduler = replaceScheduler ? new NavigationScheduler({ maxQueriesPerStep: 1 }) : scheduler;
+    scene.systems.add(resumedScheduler);
     frame();
+    expect(searches).toHaveBeenCalledTimes(count + 1);
+    expect(first.agent.scheduler).toBe(resumedScheduler);
+    expect(second.agent.scheduler).toBe(resumedScheduler);
     expect(first.movement.moves + second.movement.moves).toBe(moves);
     frame(2);
     expect(first.movement.moves + second.movement.moves).toBeGreaterThan(moves);
+  });
+
+  it('keeps unscheduled planning synchronous and discovers a late registration on the next request', async () => {
+    const { scene, scheduler, pathfinder, addAgent, frame } = await setup(1, false);
+    const searches = vi.spyOn(pathfinder, 'findPathBetween');
+    const { agent, movement } = addAgent(undefined, { scheduler: undefined });
+
+    agent.moveTo({ x: 29.5, y: 0.5 });
+    frame();
+    expect(searches).toHaveBeenCalledTimes(1);
+    expect(movement.moves).toBe(1);
+    expect(agent.planning).toBe(false);
+
+    scene.systems.add(scheduler);
+    agent.moveTo({ x: 29.5, y: 1.5 });
+    frame();
+    expect(scheduler.stats.queriesThisStep).toBe(1);
+    expect(agent.planning).toBe(true);
+    frame();
+    expect(agent.planning).toBe(false);
+  });
+
+  it('supports an explicit scheduler and a synchronous opt-out with multiple registered schedulers', async () => {
+    const { scene, scheduler, addAgent, frame } = await setup();
+    const explicit = scene.systems.add(new NavigationScheduler({ maxQueriesPerStep: 1 }));
+    const scheduled = addAgent(undefined, { scheduler: explicit });
+    const synchronous = addAgent(undefined, { scheduler: null });
+
+    scheduled.agent.moveTo({ x: 29.5, y: 0.5 });
+    synchronous.agent.moveTo({ x: 29.5, y: 0.5 });
+    frame();
+
+    expect(scheduler.stats.queriesThisStep).toBe(0);
+    expect(explicit.stats.queriesThisStep).toBe(1);
+    expect(scheduled.agent.planning).toBe(true);
+    expect(synchronous.agent.planning).toBe(false);
+    expect(synchronous.movement.moves).toBe(1);
   });
 
   it('destroys idempotently and unregisters itself without hidden replanning', async () => {
@@ -402,6 +451,23 @@ describe('NavigationScheduler', () => {
     expect(actors.every(({ movement, agent }) => movement.moves === 0 && !agent.planning)).toBe(true);
   });
 
+  it('resolves a new scene independently when an automatic agent moves out of a scheduled scene', async () => {
+    const { director, scheduler, addAgent, frame } = await setup();
+    const { agent, node, movement } = addAgent(undefined, { scheduler: undefined });
+    agent.moveTo({ x: 29.5, y: 0.5 });
+    frame();
+    expect(agent.planning).toBe(true);
+
+    await director.change(OtherNavigationTestScene, { suspendCurrent: true });
+    director.currentScene!.addChild(node);
+    frame();
+
+    expect(scheduler.stats.queued).toBe(0);
+    expect(agent.scheduler).toBeNull();
+    expect(agent.planning).toBe(false);
+    expect(movement.moves).toBe(1);
+  });
+
   it('does not execute agents from another scene', async () => {
     const first = await setup();
     const second = await setup();
@@ -420,7 +486,7 @@ describe('NavigationScheduler', () => {
 
   it('releases pending work during retention and replans after restore', async () => {
     const { director, scheduler, addAgent, frame } = await setup();
-    const actors = [addAgent(), addAgent(), addAgent()];
+    const actors = Array.from({ length: 3 }, () => addAgent(undefined, { scheduler: undefined }));
 
     for (const { agent } of actors) {
       agent.moveTo({ x: 29.5, y: 0.5 });

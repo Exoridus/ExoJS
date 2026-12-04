@@ -1,13 +1,10 @@
 // #region guide:kinematic-sensor-pose
 import { Application, Color, Container, Graphics, Keyboard, Scene, SceneAvailability, SystemOrder, Text } from '@codexo/exojs';
-import { BoxShape, CircleShape, KinematicSensorBinding, PhysicsBody, PhysicsWorld } from '@codexo/exojs/physics';
+import { BoxShape, CircleShape, PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
 import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 
 const rigData = new SkeletonData({
-  bones: [
-    { name: 'arm', length: 100 },
-    { name: 'tip', parent: 'arm', x: 100 },
-  ],
+  bones: [{ name: 'arm', length: 100 }],
   animations: {
     scan: {
       duration: 2,
@@ -40,7 +37,6 @@ class SensorPoseScene extends Scene {
     const sensorNode = new Container();
     const sensorOutline = new Graphics();
     const contactFill = new Graphics();
-    const previousTip = new Graphics();
     const status = new Text('Sensor clear', { fontSize: 20 });
 
     arm.fillColor = new Color(232, 217, 176);
@@ -55,19 +51,15 @@ class SensorPoseScene extends Scene {
     contactFill.fillColor = new Color(245, 85, 75, 0.45);
     contactFill.drawRectangle(-50, -6, 100, 12);
     contactFill.visible = false;
-    previousTip.fillColor = new Color(160, 171, 185);
-    previousTip.drawCircle(0, 0, 4);
     sensorNode.addChild(contactFill, sensorOutline);
 
     const rig = new Skeleton(rigData, { clock: 'fixed' });
-    const hand = rig.attach('arm', arm);
-    const tip = rig.attach('tip');
+    rig.attach('arm', arm);
+    const socket = rig.attach('arm', sensorNode, { x: 50, inheritScale: false });
     actor.addChild(rig, mount);
-    this.root.addChild(target, actor, sensorNode, previousTip);
+    this.root.addChild(target, actor);
     rig.animate({ states: { scan: rigData.animation('scan') } });
 
-    // The world owns these bodies; the scene owns the visible nodes. Keep the
-    // sensor's body-bound node separate from the mirrored skeletal attachment.
     const actorBody = world.add(
       new PhysicsBody({
         type: 'kinematic',
@@ -76,29 +68,18 @@ class SensorPoseScene extends Scene {
       }),
     );
     actorBody.linearVelocityX = 60;
-    const actorPresentation = world.bind(actorBody, actor);
+    world.bind(actorBody, actor);
     world.attach(target, {
       type: 'static',
       position: { x: 440, y: 220 },
       shape: new CircleShape(28),
       filter: { category: 2, mask: 1 },
     });
-    const sensorBody = world.add(
-      new PhysicsBody({
+    socket.addComponent(
+      new PhysicsBodyComponent({
+        authority: 'node',
         type: 'kinematic',
         colliders: [{ shape: new BoxShape(100, 12), isSensor: true, filter: { category: 1, mask: 2 } }],
-      }),
-    );
-    const sensorPresentation = world.bind(sensorBody, sensorNode);
-    const pose = this.track(
-      new KinematicSensorBinding({
-        body: sensorBody,
-        source: {
-          sample(start, end) {
-            start.set(0, 0).transform(hand.getWorldTransform());
-            end.set(0, 0).transform(tip.getWorldTransform());
-          },
-        },
       }),
     );
 
@@ -110,38 +91,11 @@ class SensorPoseScene extends Scene {
           } else if (actorBody.x <= 180) {
             actorBody.linearVelocityX = 60;
           }
-
-          // Fixed-clock animation has already finalized the bones and sockets.
-          // Restore the actor's simulation transform before reading its children.
-          actorPresentation.sync();
-          pose.sync({ advanceHistory: true });
         },
       },
       { before: [world] },
     );
-    this.systems.add(
-      {
-        fixedUpdate(): void {
-          // Physics has moved the actor. Refresh this same step without advancing
-          // the previous endpoints that an explicit sweep query would need.
-          actorPresentation.sync();
-          pose.sync({ advanceHistory: false });
-          sensorPresentation.sync();
-          previousTip.setPosition(pose.previousEnd.x, pose.previousEnd.y);
-        },
-      },
-      { after: [world] },
-    );
 
-    const resync = (): void => {
-      actorPresentation.sync();
-      pose.sync({ advanceHistory: false });
-      pose.resetHistory();
-      sensorPresentation.sync();
-      previousTip.setPosition(pose.previousEnd.x, pose.previousEnd.y);
-    };
-
-    resync();
     world.onSensorEnter.add(() => {
       contactFill.visible = true;
       status.text = 'Sensor touching target';
@@ -154,11 +108,9 @@ class SensorPoseScene extends Scene {
     this.inputs.onStart(Keyboard.M, () => {
       mirrored = !mirrored;
       rig.setScale(mirrored ? -1 : 1, 1);
-      resync();
     });
     this.inputs.onStart(Keyboard.T, () => {
       actorBody.setTransform({ x: 180, y: 240 });
-      resync();
     });
     this.inputs.onStart(
       Keyboard.P,
@@ -172,7 +124,7 @@ class SensorPoseScene extends Scene {
       { when: SceneAvailability.Always },
     );
     this.ui.addChild(status.setPosition(24, 24));
-    this.ui.addChild(new Text('Amber outline: sensor. Red fill: contact. Grey dot: previous tip.', { fontSize: 16 }).setPosition(24, 58));
+    this.ui.addChild(new Text('Amber outline: sensor. Red fill: contact.', { fontSize: 16 }).setPosition(24, 58));
     this.ui.addChild(new Text('Click canvas: M = mirror, T = teleport, P = pause', { fontSize: 16 }).setPosition(24, 400));
   }
 }

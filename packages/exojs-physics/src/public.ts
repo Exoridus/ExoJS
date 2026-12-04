@@ -3,7 +3,7 @@
 // library, constructed directly (`new PhysicsWorld(...)`), not an Application
 // extension. The tree-shakeable debug overlay lives at `@codexo/exojs-physics/debug`.
 
-export { PhysicsBinding } from './binding/PhysicsBinding';
+export { PhysicsBinding, type PhysicsBindingOptions } from './binding/PhysicsBinding';
 export { CharacterMovementComponent, type CharacterMovementOptions } from './CharacterMovementComponent';
 export type { ColliderOptions } from './Collider';
 export { Collider } from './Collider';
@@ -18,10 +18,9 @@ export { RevoluteJoint, type RevoluteJointOptions } from './joints/RevoluteJoint
 export { WeldJoint, type WeldJointOptions } from './joints/WeldJoint';
 export { WheelJoint, type WheelJointOptions } from './joints/WheelJoint';
 export { KinematicMovementComponent, type KinematicMovementOptions } from './KinematicMovementComponent';
-export { KinematicSensorBinding, type KinematicSensorBindingOptions, type SensorSegmentSource } from './KinematicSensorBinding';
 export type { BodyOptions } from './PhysicsBody';
 export { PhysicsBody } from './PhysicsBody';
-export { PhysicsBodyComponent } from './PhysicsBodyComponent';
+export { PhysicsBodyComponent, type PhysicsBodyComponentOptions } from './PhysicsBodyComponent';
 export { type PhysicsBuildInfo, physicsBuildInfo } from './physicsBuildInfo';
 export type { AttachOptions, PhysicsWorldOptions } from './PhysicsWorld';
 export { PhysicsWorld } from './PhysicsWorld';

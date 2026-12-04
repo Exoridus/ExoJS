@@ -1,34 +1,47 @@
 import type { SceneNode } from '@codexo/exojs';
 
 import type { PhysicsBody } from '../PhysicsBody';
-import { PhysicsBinding } from './PhysicsBinding';
+import type { PhysicsWorld } from '../PhysicsWorld';
+import { PhysicsBinding, type PhysicsBindingOptions } from './PhysicsBinding';
 
 /**
- * Owns the body ↔ node links and writes bound node transforms after each step.
- * Backend-agnostic (frontend-level) - it reads only the public body transform.
+ * Owns pose links and sequences sampling and presentation around physics steps.
  */
 export class BindingRegistry {
   private readonly _bindings = new Map<PhysicsBody, PhysicsBinding>();
+  private readonly _nodeInputs = new Set<PhysicsBinding>();
   private readonly _boundNodes = new Map<SceneNode, PhysicsBinding>();
   private _syncStamp = 0;
+  private _nodeReads = 0;
+
+  public constructor(private readonly _world?: PhysicsWorld) {}
 
   /** Link a live node with a supported transform to the body. */
-  public bind(body: PhysicsBody, node: SceneNode): PhysicsBinding {
+  public bind(body: PhysicsBody, node: SceneNode, options?: PhysicsBindingOptions): PhysicsBinding {
+    if (options?.authority === 'node' && this._world !== undefined && !body._isMemberOf(this._world)) {
+      throw new Error('PhysicsWorld.bind: add a node-authoritative body to this world before binding it.');
+    }
+
     this._assertBindable(body, node);
-    const binding = new PhysicsBinding(body, node);
+    const binding = new PhysicsBinding(body, node, options);
     this._assertBindable(body, node);
     const previous = this._bindings.get(body);
 
     if (previous !== undefined) {
       previous._invalidatePose();
       this._boundNodes.delete(previous.node);
+      this._nodeInputs.delete(previous);
     }
 
     // Publish before calling node setters so reentrant unbind or teardown can cancel it.
     this._setBinding(binding);
 
     try {
-      binding.sync();
+      if (binding.authority === 'node') {
+        this._readNodePose(binding, ++this._syncStamp);
+      } else {
+        binding.sync();
+      }
     } catch (error) {
       if (this._bindings.get(body) === binding) {
         this.unbind(body);
@@ -51,6 +64,11 @@ export class BindingRegistry {
   private _setBinding(binding: PhysicsBinding): void {
     this._bindings.set(binding.body, binding);
     this._boundNodes.set(binding.node, binding);
+    binding._activatePose();
+
+    if (binding.authority === 'node') {
+      this._nodeInputs.add(binding);
+    }
   }
 
   private _assertBindable(body: PhysicsBody, node: SceneNode): void {
@@ -72,6 +90,7 @@ export class BindingRegistry {
     if (binding !== undefined) {
       binding._invalidatePose();
       this._bindings.delete(body);
+      this._nodeInputs.delete(binding);
       this._boundNodes.delete(binding.node);
     }
   }
@@ -106,6 +125,40 @@ export class BindingRegistry {
     this._syncAll(alpha);
   }
 
+  /** Sample scene-authored sensor poses before contact detection. */
+  public syncNodeInputs(): void {
+    if (this._nodeInputs.size === 0) {
+      return;
+    }
+
+    const stamp = ++this._syncStamp;
+
+    for (const binding of this._nodeInputs) {
+      if (binding.node.destroyed) {
+        this.unbind(binding.body);
+      } else {
+        this._readNodePose(binding, stamp);
+      }
+    }
+  }
+
+  /** Scene-node callbacks must not advance the world while a pose is being sampled. */
+  public assertNotSamplingNodePose(): void {
+    if (this._nodeReads !== 0) {
+      throw new Error('PhysicsWorld: cannot advance while sampling a node pose.');
+    }
+  }
+
+  private _readNodePose(binding: PhysicsBinding, stamp: number): void {
+    this._nodeReads++;
+
+    try {
+      this._syncBinding(binding, undefined, stamp, true);
+    } finally {
+      this._nodeReads--;
+    }
+  }
+
   private _syncAll(alpha: number | undefined): void {
     const stamp = ++this._syncStamp;
 
@@ -118,18 +171,18 @@ export class BindingRegistry {
     }
   }
 
-  private _syncBinding(binding: PhysicsBinding, alpha: number | undefined, stamp: number): void {
-    if (binding._syncStamp === stamp) {
+  private _syncBinding(binding: PhysicsBinding, alpha: number | undefined, stamp: number, readNode = false): void {
+    if (binding._syncStamp === stamp || (binding.authority === 'node' && !readNode)) {
       return;
     }
 
     binding._syncStamp = stamp;
 
-    // A descendant must invert the ancestor's pose for this presentation pass.
+    // Sample or present descendants against the ancestor's pose for this pass.
     for (let parent = binding.node.parent; parent; parent = parent.parent) {
       const ancestor = this._boundNodes.get(parent);
 
-      if (ancestor !== undefined && !parent.destroyed) {
+      if (ancestor?.authority === 'body' && !parent.destroyed) {
         this._syncBinding(ancestor, alpha, stamp);
 
         // The ancestor's transform setter can unlink or destroy the child.
@@ -167,5 +220,6 @@ export class BindingRegistry {
 
     this._bindings.clear();
     this._boundNodes.clear();
+    this._nodeInputs.clear();
   }
 }

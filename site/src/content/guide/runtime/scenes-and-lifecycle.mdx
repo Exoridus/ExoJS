@@ -121,7 +121,7 @@ A policy applies from the moment a tween, animation, sound or coroutine starts: 
 
 ## Finding the current scene safely
 
-Use `app.scenes.current(SceneClass)` when application-owned code needs a concrete scene type. The director checks the actual instance with `instanceof` and returns that scene or `null`; subclasses also match. It accepts the same registered constructor types as navigation and infers the returned scene, including its activation-data type.
+Use `app.scenes.currentScene` when application-owned code needs the active scene. Narrow the instance with `instanceof` to use fields and methods from a concrete scene class.
 
 ```ts
 import { Application, Scene } from '@codexo/exojs';
@@ -131,14 +131,14 @@ class LevelScene extends Scene<{ level: number }> {
 }
 
 const app = new Application({ scenes: { level: LevelScene } });
-const level = app.scenes.current(LevelScene);
+const level = app.scenes.currentScene;
 
-if (level) {
+if (level instanceof LevelScene) {
   console.log(level.score);
 }
 ```
 
-This is a query on that application's current scene. It does not navigate, load, resume, or search retained/preloaded scenes. Ordinary pause still leaves the paused scene current. During navigation it follows exactly the same identity as `currentScene`. Treat a returned scene as borrowed: a later navigation can end its lifetime, especially across an `await`. The existing `currentScene` getter remains available for code that does not need a concrete subclass. Structurally identical constructors can satisfy the registry's TypeScript constraint, but runtime matching still checks their actual identity.
+The getter returns `null` until a scene becomes current. During an ordinary pause it still returns that scene. Treat the returned instance as borrowed. Later navigation can end its lifetime, especially across an `await`.
 
 ## Ownership and teardown
 

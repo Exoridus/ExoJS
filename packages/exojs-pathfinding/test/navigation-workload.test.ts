@@ -59,6 +59,7 @@ describe('native navigation scheduling workload', () => {
         const actor = addAgent(start, {
           space,
           pathfinder,
+          scheduler: undefined,
           search: { maxExpandedNodes: 4096 },
           repathInterval: Time.seconds(0.45),
         });

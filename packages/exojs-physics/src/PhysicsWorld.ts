@@ -7,7 +7,7 @@ import { NativePhysicsBackend } from './backend/NativePhysicsBackend';
 import type { PhysicsBackend } from './backend/PhysicsBackend';
 import { BindingRegistry } from './binding/BindingRegistry';
 import { createBodyForNode } from './binding/createBodyForNode';
-import type { PhysicsBinding } from './binding/PhysicsBinding';
+import type { PhysicsBinding, PhysicsBindingOptions } from './binding/PhysicsBinding';
 import { SceneWorldMembership } from './binding/SceneWorldMembership';
 import { authoredCollider, type Collider } from './Collider';
 import type { SweepHit } from './collision/sweep';
@@ -417,7 +417,7 @@ export class PhysicsWorld implements BodyOwner {
    * jointed to - which a category/mask pair cannot say.
    */
   private readonly _uncollidableJointPairs = new Map<number, number>();
-  private readonly _bindings = new BindingRegistry();
+  private readonly _bindings = new BindingRegistry(this);
   private readonly _query: QueryEngine;
   private readonly _commands: Array<() => void> = [];
   private readonly _stepControllers: StepController[] = [];
@@ -919,6 +919,7 @@ export class PhysicsWorld implements BodyOwner {
     hasJoints: boolean,
     hasBullets: boolean,
   ): void {
+    this._bindings.syncNodeInputs();
     this._solvedContacts.length = 0;
 
     // Controllers cast against the geometry the previous step left behind and
@@ -1090,7 +1091,9 @@ export class PhysicsWorld implements BodyOwner {
   // ── binding ────────────────────────────────────────────────────────────
 
   /**
-   * Link a body to a scene node; the node tracks the body after each step.
+   * Link a body to a scene node. The default writes the simulated pose to the
+   * node after stepping. With node authority, the world samples a kinematic
+   * sensor's node before contact detection instead.
    * Destroying the node is enough to end the link - the next step drops it
    * rather than writing into the node's released transform, so an explicit
    * {@link unbind} is only needed to stop tracking a node that stays alive.
@@ -1100,8 +1103,8 @@ export class PhysicsWorld implements BodyOwner {
    * @throws If the node is destroyed, has an unsupported transform, or is
    * already bound to another body in this world.
    */
-  public bind(body: PhysicsBody, node: SceneNode): PhysicsBinding {
-    return this._bindings.bind(body, node);
+  public bind(body: PhysicsBody, node: SceneNode, options?: PhysicsBindingOptions): PhysicsBinding {
+    return this._bindings.bind(body, node, options);
   }
 
   /** Remove a body↔node link. */
@@ -1974,6 +1977,8 @@ export class PhysicsWorld implements BodyOwner {
 
   private _assertCanAdvance(): void {
     this._assertAlive();
+
+    this._bindings.assertNotSamplingNodePose();
 
     if (this._dispatching) {
       throw new Error('PhysicsWorld: cannot advance during event dispatch.');

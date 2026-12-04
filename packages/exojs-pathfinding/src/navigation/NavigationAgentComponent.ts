@@ -1,9 +1,9 @@
-import { BehaviorComponent, type PointLike, type Seconds, Signal, Time, Vector } from '@codexo/exojs';
+import { BehaviorComponent, type PointLike, type Scene, type Seconds, Signal, Time, Vector } from '@codexo/exojs';
 
 import { Pathfinder } from '../Pathfinder';
 import type { FindPathOptions, NavigationSpace, PathResult } from '../types';
 import type { NavigationMovement } from './NavigationMovement';
-import type { NavigationScheduler } from './NavigationScheduler';
+import { NavigationScheduler } from './NavigationScheduler';
 
 /**
  * Where a {@link NavigationAgentComponent} stands.
@@ -53,12 +53,11 @@ export interface NavigationAgentOptions<Payload = unknown> {
    */
   readonly pathfinder?: Pathfinder | undefined;
   /**
-   * Optional scene-wide query allowance. Register it in this agent's scene's
-   * `systems`. Every explicit and automatic search goes through it; results
-   * are consumed in the component phase after the scheduler runs. Without
-   * one, searches stay synchronous in this component's fixed update.
+   * Defaults to the scheduler registered in this agent's scene. Pass an
+   * instance to select it explicitly, or `null` for synchronous planning.
+   * If the scene has several schedulers, select one explicitly.
    */
-  readonly scheduler?: NavigationScheduler | undefined;
+  readonly scheduler?: NavigationScheduler | null | undefined;
   /** Search options for every route the component plans. */
   readonly search?: FindPathOptions | undefined;
   /**
@@ -133,7 +132,7 @@ let sharedPathfinder: Pathfinder | null = null;
  * no progress - and automatic replans are at most one per
  * {@link NavigationAgentOptions.repathInterval}.
  *
- * With an optional {@link NavigationScheduler}, every search is queued and
+ * With a scene-local {@link NavigationScheduler}, every search is queued and
  * its result is applied in the component phase after the scheduler runs.
  * A route with an unknown revision is stopped while a replacement is pending.
  * Disabling the component stops the movement and keeps the command; enabling it
@@ -155,8 +154,9 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
   public readonly space: NavigationSpace<Payload>;
   public readonly movement: NavigationMovement;
   public readonly pathfinder: Pathfinder;
-  /** The explicit scene scheduler, or `null` for synchronous planning. */
-  public readonly scheduler: NavigationScheduler | null;
+  private readonly _discoverScheduler: boolean;
+  private _scheduler: NavigationScheduler | null;
+  private _schedulerScene: WeakRef<Scene> | null = null;
 
   private readonly _position: Readonly<PointLike> | null;
   private readonly _search: FindPathOptions;
@@ -211,12 +211,22 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     this.space = options.space;
     this.movement = options.movement;
     this.pathfinder = options.pathfinder ?? (sharedPathfinder ??= new Pathfinder());
-    this.scheduler = options.scheduler ?? null;
+    this._discoverScheduler = options.scheduler === undefined;
+    this._scheduler = options.scheduler ?? null;
     this._position = options.position ?? null;
     this._search = { ...options.search };
     this._arrivalDistance = arrivalDistance;
     this._repathInterval = repathInterval;
     this._phase = (agentSerial++ * phaseStep) % 1;
+  }
+
+  /** The selected scheduler, or `null` if none has been selected for this scene. */
+  public get scheduler(): NavigationScheduler | null {
+    if (this._discoverScheduler && this._schedulerScene?.deref() !== this.scene) {
+      return null;
+    }
+
+    return this._scheduler;
   }
 
   public get status(): NavigationStatus {
@@ -289,7 +299,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     this._replanRequested = false;
     this._pendingSince = -1;
     this._cancelScheduled();
-    this.scheduler?._unregister(this);
+    this._scheduler?._unregister(this);
     this._halt();
 
     if (wasActive || this._status !== 'idle') {
@@ -321,8 +331,10 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
       this._destination.set(this._target.x, this._target.y);
     }
 
-    if (this.scheduler !== null) {
-      if (!this.scheduler._register(this)) {
+    if (this._scheduler !== null) {
+      this._discoverSceneScheduler();
+
+      if (!this._scheduler._register(this)) {
         this._schedulerUnavailable();
 
         return;
@@ -354,7 +366,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
       this._pendingSince = -1;
     }
 
-    if (this.scheduler !== null && this._path?.revision !== this.space.revision) {
+    if (this._scheduler !== null && this._path?.revision !== this.space.revision) {
       // A revision does not say which edges changed. Conservatively stop an
       // unknown route even while the automatic repath interval is pending.
       this._halt();
@@ -368,14 +380,25 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
   }
 
   protected override onEnable(): void {
+    if (this._discoverScheduler) {
+      const scene = this.scene;
+
+      if (this._schedulerScene?.deref() !== scene) {
+        this._scheduler = null;
+        this._schedulerScene = scene === null ? null : new WeakRef(scene);
+      }
+
+      this._discoverSceneScheduler();
+    }
+
     this.repath();
   }
 
   protected override onDisable(): void {
     this._cancelScheduled();
-    this.scheduler?._unregister(this);
+    this._scheduler?._unregister(this);
 
-    if (this.scheduler !== null) {
+    if (this._scheduler !== null) {
       this._path = null;
       this._waypoint = 0;
     }
@@ -385,16 +408,21 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
 
   protected override onDetach(): void {
     this._cancelScheduled();
-    this.scheduler?._unregister(this);
+    this._scheduler?._unregister(this);
   }
 
   protected override onDestroy(): void {
     this._cancelScheduled();
-    this.scheduler?._unregister(this);
+    this._scheduler?._unregister(this);
     this._target = null;
     this._path = null;
     this._waypoint = 0;
     this._hasGoal = false;
+
+    if (this._discoverScheduler) {
+      this._scheduler = null;
+    }
+
     this.onStatusChange.destroy();
   }
 
@@ -464,8 +492,26 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
     return this._nodeAt(this._destination.x, this._destination.y) !== this._plannedGoalNode;
   }
 
+  private _discoverSceneScheduler(): void {
+    if (!this._discoverScheduler) {
+      return;
+    }
+
+    const scene = this.scene;
+
+    if (this._scheduler?._isAvailableIn(scene) !== true) {
+      // Keep requiring a scheduler in this scene after its removal. Falling
+      // back to synchronous searches would service the whole queue at once.
+      this._scheduler = scene?.systems.find(NavigationScheduler) ?? this._scheduler;
+    }
+  }
+
   private _plan(x: number, y: number): void {
-    if (this.scheduler !== null) {
+    if (this._scheduler === null) {
+      this._discoverSceneScheduler();
+    }
+
+    if (this._scheduler !== null) {
       const generation = this._planGeneration;
       const goalNode = this._nodeAt(this._destination.x, this._destination.y);
       const revision = this.space.revision;
@@ -478,8 +524,15 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
       this._scheduledRevision = revision;
       this._scheduledCommanded ||= this._replanRequested;
       this._scheduledStalled = this._stalled && !this._scheduledCommanded;
-      this._queued = this.scheduler._enqueue(this);
-      this._replanRequested = !this._queued;
+      this._queued = this._scheduler._enqueue(this);
+
+      if (!this._queued) {
+        this._schedulerUnavailable();
+
+        return;
+      }
+
+      this._replanRequested = false;
       this._pendingSince = -1;
 
       return;
@@ -569,7 +622,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
   /** Forget work from an unavailable scheduler while preserving the navigation command. @internal */
   public _schedulerUnavailable(): void {
     this._cancelScheduled();
-    this.scheduler?._unregister(this);
+    this._scheduler?._unregister(this);
     this._path = null;
     this._waypoint = 0;
     this._replanRequested = this._hasGoal;
@@ -578,7 +631,7 @@ export class NavigationAgentComponent<Payload = unknown> extends BehaviorCompone
 
   private _cancelScheduled(): void {
     this._planGeneration++;
-    this.scheduler?._cancel(this);
+    this._scheduler?._cancel(this);
     this._queued = false;
     this._scheduledResult = null;
     this._scheduledCommanded = false;

@@ -77,7 +77,7 @@ The agent reads its own position, its target and its destination in navigation c
 
 ## Sharing a query allowance across a scene
 
-Per-agent staggering spreads automatic replans, but does not cap their combined work. Add a [`NavigationScheduler`](/ExoJS/en/api/navigation-scheduler/) to `scene.systems` and pass that same instance to every agent whose searches should share an allowance. Explicit `moveTo`, `follow` and `repath` requests, moving targets, navigation edits, partial routes and stalled movement all use its queue.
+Per-agent staggering spreads automatic replans across fixed steps. A [`NavigationScheduler`](/ExoJS/en/api/navigation-scheduler/) caps the combined number of queries. Register it in `scene.systems` and the scene's agents discover it automatically. Explicit `moveTo`, `follow` and `repath` requests, moving targets, navigation edits, partial routes and stalled movement all use its queue.
 
 <SourceSnippet
   source="examples/guides/pathfinding/navigation-agents.ts"
@@ -92,7 +92,7 @@ Scheduling adds a deliberate phase boundary. Agents queue in their component fix
 
 An existing route can continue while a replacement waits if its navigation revision still matches. When a component observes a changed revision, it stops following that route until a current result arrives. Results from older goals or revisions are discarded. If physics or another system moves the actor into a different navigation node between search and consumption, the agent holds movement and queues a route from its new node. A component disabled, removed or destroyed cancels its pending work; disabling preserves the goal but discards a scheduled route, so re-enabling waits for a fresh result.
 
-The scheduler is owned by the scene registry. Removing it, destroying it, or retaining the scene cancels queued and unconsumed work and stops the subscribed agents. They do not fall back to synchronous searches. Re-registering the same live scheduler in the same scene, or restoring the retained scene, lets enabled agents request fresh routes. A scheduler in another scene is unavailable to the agent. Pausing preserves requests and stops both component and scheduler fixed phases. Scene teardown destroys a registered scheduler automatically.
+The scheduler is owned by the scene registry. Removing it, destroying it, or retaining the scene cancels queued and unconsumed work and stops its agents. Agents resume when their scheduler is available again. Automatically configured agents can also discover a replacement in their scene. A scheduler in another scene is unavailable to the agent. Pausing preserves requests and stops both component and scheduler fixed phases. Scene teardown destroys a registered scheduler automatically.
 
 ### Measure what the allowance bounds
 
@@ -110,7 +110,7 @@ The existing `search.maxExpandedNodes` is a limit **per search pass**. An unreac
 
 This API promises a query-count bound. It does not impose a hard aggregate expansion budget or a millisecond deadline, and a single query can still be expensive. Use the counters and queue latency to choose a budget for your navigation model. For reproducible synthetic load, the pathfinding package includes `navigation-workload.test.ts` with 100, 250, 500 and 1,000 native agents, warmup, three command bursts, moving targets, obstacle edits, cancellation, retention and arrival checks. It measures logical work and movement outcomes, not browser frame rate.
 
-Without `scheduler`, the agent keeps synchronous planning in its own fixed phase and the existing per-agent repath behavior.
+Pass an explicit `scheduler` when the scene has several, or `scheduler: null` to opt out. Agents that opt out or have never discovered a scheduler plan synchronously in their own fixed phase. When a scheduler is registered later, an automatically configured agent discovers it at its next route request.
 
 ## Your own movement, your own space
 
