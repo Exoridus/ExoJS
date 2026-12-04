@@ -20,6 +20,7 @@ import {
   materialKeyForcesFlush,
 } from '#rendering/material/MaterialKey';
 import type { RenderBackend } from '#rendering/RenderBackend';
+import { RenderBackendType } from '#rendering/RenderBackendType';
 import type { RenderNode } from '#rendering/RenderNode';
 import type { RenderTarget } from '#rendering/RenderTarget';
 import { blendModeNeedsBackdrop, BlendModes } from '#rendering/types';
@@ -693,7 +694,20 @@ export class RenderPlanBuilder {
 
       this._pushBarrierEntry(reservedSeq, reservedZ, barrierScope);
 
-      if (childPlan !== null) {
+      if (childPlan === null && this.backend.backendType === RenderBackendType.WebGpu) {
+        const drawable = node._renderPlanGetCacheDrawable();
+
+        if (drawable !== null && effect.clip === ClipKind.None && effect.maskSource === null && !effect.needsBackdropBlend) {
+          // Give the quad its own row so WebGPU can encode it without ending
+          // the pass to recycle a nested draw's transform storage.
+          const replay = this._acquireGroupScope(true);
+
+          this._pushScope(replay);
+          this.emitDraw(drawable);
+          this._popScope();
+          barrierScope.cacheReplay = replay;
+        }
+      } else if (childPlan !== null) {
         this._pushScope(childPlan);
         this._resolutionStack.push(resolution);
         this._opaqueDestinationStack.push(false);
@@ -2356,6 +2370,7 @@ export class RenderPlanBuilder {
       node,
       effect,
       childPlan,
+      cacheReplay: null,
       left,
       top,
       width,
@@ -2369,6 +2384,7 @@ export class RenderPlanBuilder {
     scope.node = node;
     scope.effect = effect;
     scope.childPlan = childPlan;
+    scope.cacheReplay = null;
     scope.left = left;
     scope.top = top;
     scope.width = width;

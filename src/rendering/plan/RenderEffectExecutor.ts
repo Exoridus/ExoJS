@@ -6,6 +6,7 @@ import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
 import { type ColorTextureFormat, TextureFormat } from '#rendering/types';
 
+import { RenderEntryKind } from './renderCommand';
 import { type BarrierScope, ClipKind, type GroupScope } from './RenderScope';
 import { swapScreenProjection } from './screenProjection';
 import { targetTexels } from './targetResolution';
@@ -155,8 +156,22 @@ export class RenderEffectExecutor {
       const cachedTexture = node._renderPlanGetCacheTexture();
 
       if (cachedTexture !== null) {
-        frame.finalTexture = cachedTexture;
-        this._withClip(node, backend, barrier, this._compositeFinalTexture);
+        const replay = barrier.cacheReplay;
+        const entry = replay?.entries[0];
+
+        if (replay && entry?.kind === RenderEntryKind.Draw) {
+          const drawable = node._renderPlanTextureDrawable(cachedTexture, left, top, width, height, effect.blendMode);
+
+          // A reentrant effect can leave the quad configured for another blend.
+          entry.command.material = drawable._getOrComputeMaterialKey(backend);
+          frame.playScope!(replay);
+          // The cache can be resized or destroyed as soon as its draw returns.
+          // Resolve the texture binding now while leaving the GPU pass open.
+          backend.rendererRegistry.resolve(drawable).flush();
+        } else {
+          frame.finalTexture = cachedTexture;
+          this._withClip(node, backend, barrier, this._compositeFinalTexture);
+        }
       }
 
       return;

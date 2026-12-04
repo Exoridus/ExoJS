@@ -1059,6 +1059,11 @@ export abstract class RenderNode extends SceneNode {
   }
 
   /** @internal */
+  public _renderPlanGetCacheDrawable(): Drawable | null {
+    return this._cacheSprite;
+  }
+
+  /** @internal */
   public _renderPlanEnsureCacheTexture(width: number, height: number, format: ColorTextureFormat = TextureFormat.Rgba8): RenderTexture {
     return this._ensureCacheTexture(width, height, format);
   }
@@ -1103,7 +1108,7 @@ export abstract class RenderNode extends SceneNode {
     height: number,
     blendMode: BlendModes,
   ): void {
-    this._drawTexture(backend, texture, x, y, width, height, blendMode);
+    drawDrawableDirect(this._renderPlanTextureDrawable(texture, x, y, width, height, blendMode), backend);
   }
 
   /**
@@ -1205,15 +1210,15 @@ export abstract class RenderNode extends SceneNode {
     }
   }
 
-  private _drawTexture(
-    backend: RenderBackend,
+  /** @internal */
+  public _renderPlanTextureDrawable(
     texture: RenderTexture,
     x: number,
     y: number,
     width: number,
     height: number,
     blendMode: BlendModes,
-  ): void {
+  ): Drawable {
     const sprite = this._getCacheSprite();
 
     sprite.setTexture(texture).setBlendMode(blendMode).setTint(Color.white).setPosition(x, y).setRotation(0).setScale(1, 1);
@@ -1230,7 +1235,8 @@ export abstract class RenderNode extends SceneNode {
 
     sprite.width = width;
     sprite.height = height;
-    drawDrawableDirect(sprite, backend);
+
+    return sprite;
   }
 
   private _ensureCacheTexture(width: number, height: number, format: ColorTextureFormat): RenderTexture {
