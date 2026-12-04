@@ -584,29 +584,47 @@ const addFan = (builder: MeshBuilder, center: Point, points: readonly Point[]): 
 };
 
 const emitStrip = (builder: MeshBuilder, run: StrokeRun, joins: readonly Join[]): void => {
-  const indexed = joins.map(join => ({
-    left: join.left.map(point => addVertex(builder, point)),
-    right: join.right.map(point => addVertex(builder, point)),
-  }));
+  const firstVertex = builder.vertices.length / 2;
 
-  for (let index = 0; index < run.segments.length; index++) {
-    const start = indexed[index]!;
-    const end = indexed[(index + 1) % indexed.length]!;
-    const a = start.left[start.left.length - 1]!;
-    const b = start.right[start.right.length - 1]!;
-    const c = end.right[0]!;
-    const d = end.left[0]!;
-    addTriangle(builder, a, b, c);
-    addTriangle(builder, a, c, d);
+  for (const join of joins) {
+    for (const point of join.left) {
+      addVertex(builder, point);
+    }
+
+    for (const point of join.right) {
+      addVertex(builder, point);
+    }
   }
 
-  for (const join of indexed) {
-    const side = join.left.length > 1 ? join.left : join.right;
-    const anchor = join.left.length > 1 ? join.right[0]! : join.left[0]!;
+  let joinOffset = firstVertex;
 
-    for (let index = 1; index < side.length; index++) {
-      addTriangle(builder, anchor, side[index - 1]!, side[index]!);
+  for (let index = 0; index < run.segments.length; index++) {
+    const start = joins[index]!;
+    const nextIndex = (index + 1) % joins.length;
+    const next = joins[nextIndex]!;
+    const startRight = joinOffset + start.left.length;
+    const nextOffset = startRight + start.right.length;
+    const endLeft = nextIndex === 0 ? firstVertex : nextOffset;
+    const endRight = endLeft + next.left.length;
+    addTriangle(builder, startRight - 1, nextOffset - 1, endRight);
+    addTriangle(builder, startRight - 1, endRight, endLeft);
+    joinOffset = nextOffset;
+  }
+
+  joinOffset = firstVertex;
+
+  for (const join of joins) {
+    const right = joinOffset + join.left.length;
+    const leftFan = join.left.length > 1;
+    const start = leftFan ? joinOffset : right;
+    const anchor = leftFan ? right : joinOffset;
+    const length = leftFan ? join.left.length : join.right.length;
+
+    for (let index = start + 1; index < start + length; index++) {
+      addTriangle(builder, anchor, index - 1, index);
     }
+
+    joinOffset = right + join.right.length;
   }
 };
 

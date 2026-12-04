@@ -136,6 +136,16 @@ describe('styled Graphics stroke geometry', () => {
     expect(meshArea(stroke([0, 0, 10, 0, 10, 10], 2, { join }))).toBeCloseTo(area, join === 'round' ? 2 : 6);
   });
 
+  test('covers both outside fans of an alternating round join strip', () => {
+    const mesh = stroke([0, 0, 10, 0, 10, 10, 20, 10], 2, { join: 'round', cap: 'round' });
+
+    expect(covers(mesh, 10.6, -0.6)).toBe(true);
+    expect(covers(mesh, 9.4, 10.6)).toBe(true);
+    expect(covers(mesh, 10.8, -0.8)).toBe(false);
+    expect(covers(mesh, 9.2, 10.8)).toBe(false);
+    expect(meshArea(mesh)).toBeCloseTo(58 + 1.5 * Math.PI, 1);
+  });
+
   test('falls back to a bevel when the miter exceeds its half-width ratio', () => {
     const points = [0, 0, 10, 0, 10, 10];
 
