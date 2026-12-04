@@ -294,6 +294,10 @@ export class OffscreenPlatform implements PlatformAdapter {
     return once(inert);
   }
 
+  public get timeOrigin(): number {
+    return performance.timeOrigin;
+  }
+
   public now(): number {
     return performance.now();
   }

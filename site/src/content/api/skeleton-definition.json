@@ -31,7 +31,7 @@
       "members": [
         {
           "name": "animations",
-          "signature": "animations?: Readonly<Record<string, AnimationClipDefinition>>",
+          "signature": "animations?: Readonly<Record<string, AnimationClipDefinition<E>>>",
           "signatureTokens": [
             {
               "text": "animations",
@@ -72,6 +72,18 @@
             {
               "text": "AnimationClipDefinition",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ">",

@@ -73,6 +73,20 @@ A constant timestep makes simulation timing consistent; it does not by itself gu
 
 For simulation state of your own, keep its previous and current fixed-step values and blend only the rendered representation by `app.frameAlpha` in `update`.
 
+### Frame timing without a rendering dependency
+
+`app.frameTime` exposes the current frame's native timing values in seconds. Use `rawDelta` when your application has an explicit elapsed-time policy, `delta` for the capped frame duration already supplied to `update`, and `fixedDelta` for the configured fixed duration. This is a readonly view of the existing scheduler, not another clock. Raw elapsed time still needs application-owned catch-up, visibility and pause rules.
+
+| Field | When it is meaningful |
+| --- | --- |
+| `frameIndex` | Increments when an active frame begins; zero before the first frame. A failed begun frame still has an index. |
+| `rawDelta` | Uncapped nonnegative time between host frame timestamps, published before `preFrame`. |
+| `delta` | That duration capped by the engine's existing 100 ms policy, published before `preFrame`. |
+| `fixedDelta` | Configured fixed-step duration; available before the first frame. |
+| `fixedSteps` | Fully completed fixed dispatches so far in this frame. Zero in `preFrame`, excludes the currently executing fixed callback, and becomes the final executed count after the fixed loop. A failed dispatch is not counted. |
+
+The application reuses the same object without allocating a new timing snapshot per frame. Copy its fields if you need a history. An update skipped while hidden or inactive leaves the last begun frame's view intact. Resuming follows the existing scheduler reset policy. `backend.stats.rawFrameDeltaMs` remains available for diagnostics in milliseconds; the native frame view uses seconds. AudioContext deadlines and platform input timestamps belong to their own clock domains.
+
 ## Navigate, pause, or retain?
 
 These are different operations:
@@ -104,6 +118,27 @@ Ordinary pause stops scene updates and scene systems while allowing the scene to
 Use the exported `SceneAvailability` enum in TypeScript. `Active` runs only during play, `Paused` only during ordinary pause, and `Always` in both. None makes a preparing or retained scene active. Audio availability can only hold voices with pause support; unsupported voices keep playing and development builds warn. Register an `AnimatedSprite` with `this.animations.add(sprite, { when: SceneAvailability.Active })` when scene-owned gameplay pause must stop it.
 
 A policy applies from the moment a tween, animation, sound or coroutine starts: an active-only tween started while the scene is paused waits for resume, and a paused-only one started during play waits for the next pause. The scene's availability is kept apart from your own playback calls, so a tween you pause yourself stays paused when the scene resumes, and one you resume yourself during a pause still waits for the scene. Retention suspension is a separate boundary: it suspends scene-bound activity until restoration.
+
+## Finding the current scene safely
+
+Use `app.scenes.currentScene` when application-owned code needs the active scene. Narrow the instance with `instanceof` to use fields and methods from a concrete scene class.
+
+```ts
+import { Application, Scene } from '@codexo/exojs';
+
+class LevelScene extends Scene<{ level: number }> {
+  public score = 0;
+}
+
+const app = new Application({ scenes: { level: LevelScene } });
+const level = app.scenes.currentScene;
+
+if (level instanceof LevelScene) {
+  console.log(level.score);
+}
+```
+
+The getter returns `null` until a scene becomes current. During an ordinary pause it still returns that scene. Treat the returned instance as borrowed. Later navigation can end its lifetime, especially across an `await`.
 
 ## Ownership and teardown
 

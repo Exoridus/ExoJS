@@ -6,10 +6,10 @@
   "subsystem": "skeleton",
   "importPath": "@codexo/exojs/skeleton",
   "tier": "stable",
-  "memberCount": 127,
+  "memberCount": 128,
   "counts": {
     "constructors": 1,
-    "methods": 64,
+    "methods": 65,
     "properties": 47,
     "events": 15
   },
@@ -477,7 +477,7 @@
         },
         {
           "name": "animate",
-          "signature": "animate(options: AnimationControllerOptions<P, S>): AnimationController<P, S>",
+          "signature": "animate(options: AnimationControllerOptions<P, S, E>): AnimationController<P, S, E>",
           "signatureTokens": [
             {
               "text": "animate",
@@ -516,6 +516,14 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             },
@@ -548,6 +556,14 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             }
@@ -555,12 +571,167 @@
           "params": [
             {
               "name": "options",
-              "type": "AnimationControllerOptions<P, S>",
+              "type": "AnimationControllerOptions<P, S, E>",
               "optional": false
             }
           ],
-          "returnType": "AnimationController<P, S>",
-          "description": "Create an AnimationController that animates this skeleton and attach it as a component. Clips address bone and slot channels such as 'arm/rotation' and 'hand/attachment'."
+          "returnType": "AnimationController<P, S, E>",
+          "description": "Create an AnimationController that animates this skeleton and attach it as a component. Clips address bone and slot channels such as 'arm/rotation' and 'hand/attachment'. Its event type comes from the sources; when supplying parameter and state types, also supply the event union. The controller inherits this skeleton's clock unless specified."
+        },
+        {
+          "name": "animate",
+          "signature": "animate(options: AnimationControllerOptions<P, S, AnimationEvent> & AnimationEvent extends NoInfer<E> ? unknown : never): AnimationController<P, S, E>",
+          "signatureTokens": [
+            {
+              "text": "animate",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationControllerOptions",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "P",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationEvent",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationEvent",
+              "kind": "type"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NoInfer",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationController",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "P",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "AnimationControllerOptions<P, S, AnimationEvent> & AnimationEvent extends NoInfer<E> ? unknown : never",
+              "optional": false
+            }
+          ],
+          "returnType": "AnimationController<P, S, E>",
+          "description": "Heterogeneous sources without a shared event schema keep the untyped event contract."
         },
         {
           "name": "animationApplied",

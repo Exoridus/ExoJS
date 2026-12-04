@@ -321,6 +321,10 @@ export class KinematicMovementComponent extends Component {
       throw new Error('KinematicMovementComponent: requires a PhysicsBodyComponent with a live body in the same scene.');
     }
 
+    if (physics.authority === 'node') {
+      throw new Error('KinematicMovementComponent: the node already owns the body pose.');
+    }
+
     const body = physics.body;
 
     this._validateBody(body);

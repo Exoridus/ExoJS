@@ -1,6 +1,14 @@
 import { Random } from '#math/Random';
 
 describe('Random (xoshiro128**)', () => {
+  test('preserves the seeded output sequence', () => {
+    const random = new Random(123456);
+
+    expect(Array.from({ length: 6 }, () => random.next())).toEqual([
+      0.23247281461954117, 0.9106915711890906, 0.5935615177731961, 0.3247648074757308, 0.9707901848014444, 0.5338848796673119,
+    ]);
+  });
+
   test('is deterministic: equal seeds produce identical sequences', () => {
     const a = new Random(123456);
     const b = new Random(123456);

@@ -9,7 +9,7 @@ import TryIt from '../../../components/TryIt.astro';
 
 # Graphics
 
-[`Graphics`](/ExoJS/en/api/graphics/) is a `Container` that builds vector shapes and filled meshes procedurally at runtime. Each call to `drawCircle`, `drawRectangle`, `drawLine`, or any of the path commands appends a new colored [`Mesh`](/ExoJS/en/api/mesh/) child. `Graphics` inherits full filter, blend, tint, and mask support from `Container`, so every shape you draw participates in the scene graph the same way a `Sprite` would.
+[`Graphics`](/ExoJS/en/api/graphics/) is a `Container` that builds vector shapes and filled meshes procedurally at runtime. Each call to `drawCircle`, `drawRectangle`, `drawLine`, or any of the path commands appends a new colored [`Mesh`](/ExoJS/en/api/mesh/) child. The Graphics group inherits transforms, filters and masks from `Container`; its Mesh children carry their own tint and blend mode.
 
 Use `Graphics` when you need shapes that are defined in code rather than loaded from an image — UI frames, debug overlays, particle decals, health bars, level-editor annotations, or any geometry you assemble from primitives.
 

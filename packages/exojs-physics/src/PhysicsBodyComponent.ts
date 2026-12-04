@@ -1,13 +1,17 @@
 import { Component, type Scene, type SceneNode } from '@codexo/exojs';
 
 import { nodeWorldAngle, nodeWorldPosition } from './binding/nodeWorldTransform';
+import type { PhysicsBindingOptions } from './binding/PhysicsBinding';
 import { type BodyOptions, PhysicsBody } from './PhysicsBody';
 import { PhysicsWorld } from './PhysicsWorld';
+
+/** Configures the owned body and which side supplies its pose. */
+export interface PhysicsBodyComponentOptions extends BodyOptions, PhysicsBindingOptions {}
 
 /**
  * Gives a scene node a {@link PhysicsBody} whose world membership follows the
  * component's lifecycle. While the component is active the body is in
- * {@link world} and drives the node. Whenever the component is disabled -
+ * {@link world} and drives the node by default. Whenever the component is disabled -
  * switched off, its node removed from its scene, its scene retained or ended -
  * the body leaves the world with its state kept, and the next activation puts
  * the same body back. Moving the node to another parent of the same scene is
@@ -21,6 +25,9 @@ import { PhysicsWorld } from './PhysicsWorld';
  * given, the first activation places the body at the node's current world
  * pivot or rotation, including its anchor or pixel origin. The body drives
  * the pose through translated and rotated parents; see {@link PhysicsWorld.bind}.
+ * With `authority: 'node'`, each activation and fixed step places a kinematic
+ * sensor at the node's current world pose. Body position and angle options do
+ * not override that pose, and interpolation never moves the node.
  *
  * With only body options, activation requires one live PhysicsWorld registered
  * in the scene. It keeps that world across activations. Removing that system
@@ -43,20 +50,23 @@ export class PhysicsBodyComponent extends Component {
   public readonly body: PhysicsBody;
 
   private readonly _explicitWorld: boolean;
+  /** Whether the node or the simulation supplies the pose. */
+  public readonly authority: NonNullable<PhysicsBodyComponentOptions['authority']>;
   private _world: PhysicsWorld | null;
   private _joined = false;
   private _adoptNodePosition: boolean;
   private _adoptNodeAngle: boolean;
 
-  public constructor(options?: BodyOptions);
-  public constructor(world: PhysicsWorld, options?: BodyOptions);
-  public constructor(worldOrOptions?: PhysicsWorld | BodyOptions, options: BodyOptions = {}) {
+  public constructor(options?: PhysicsBodyComponentOptions);
+  public constructor(world: PhysicsWorld, options?: PhysicsBodyComponentOptions);
+  public constructor(worldOrOptions?: PhysicsWorld | PhysicsBodyComponentOptions, options: PhysicsBodyComponentOptions = {}) {
     super();
     const world = worldOrOptions instanceof PhysicsWorld ? worldOrOptions : null;
 
     options = worldOrOptions instanceof PhysicsWorld ? options : (worldOrOptions ?? options);
     this._explicitWorld = world !== null;
     this._world = world;
+    this.authority = options.authority ?? 'body';
     this.body = new PhysicsBody(options);
     this.body._componentManaged = true;
     this._adoptNodePosition = options.position === undefined;
@@ -97,13 +107,16 @@ export class PhysicsBodyComponent extends Component {
     const world = this._explicitWorld ? this.world : this._resolveWorld(scene);
     const membership = this._explicitWorld ? null : world._sceneMembership;
 
-    this._adoptPose(node);
+    if (this.authority !== 'node') {
+      this._adoptPose(node);
+    }
+
     world.add(body);
 
     let joined = false;
 
     try {
-      world.bind(body, node);
+      world.bind(body, node, { authority: this.authority });
 
       if (this.destroyed || !this.enabled || !this.attached || this.node !== node || this.scene !== scene) {
         return;

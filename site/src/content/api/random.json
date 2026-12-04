@@ -6,10 +6,10 @@
   "subsystem": "math",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 7,
+  "memberCount": 9,
   "counts": {
     "constructors": 1,
-    "methods": 4,
+    "methods": 6,
     "properties": 2,
     "events": 0
   },
@@ -90,6 +90,35 @@
       "id": "methods",
       "title": "Methods",
       "members": [
+        {
+          "name": "captureState",
+          "signature": "captureState(): RandomState",
+          "signatureTokens": [
+            {
+              "text": "captureState",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RandomState",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "RandomState",
+          "description": "Capture an independent stream snapshot, including the seed used by reset and the last ranged value. This allocates only when called; later draws do not change a captured snapshot."
+        },
         {
           "name": "destroy",
           "signature": "destroy(): void",
@@ -223,6 +252,53 @@
           "params": [],
           "returnType": "this",
           "description": "Reinitialise the generator from the current seed without changing it - equivalent to rewinding to the start of the sequence. Returns this for chaining."
+        },
+        {
+          "name": "restoreState",
+          "signature": "restoreState(state: unknown): this",
+          "signatureTokens": [
+            {
+              "text": "restoreState",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "state",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "state",
+              "type": "unknown",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Restore a snapshot or parsed JSON, validating every field before changing this generator. Input data is copied, never retained. The next draw continues the captured stream; reset rewinds to its saved seed."
         },
         {
           "name": "setSeed",

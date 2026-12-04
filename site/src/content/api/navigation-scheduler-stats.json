@@ -1,0 +1,155 @@
+{
+  "title": "NavigationSchedulerStats",
+  "description": "Live counters owned by one NavigationScheduler.",
+  "symbol": "NavigationSchedulerStats",
+  "kind": "interface",
+  "subsystem": "pathfinding",
+  "importPath": "@codexo/exojs/pathfinding",
+  "tier": "stable",
+  "memberCount": 5,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 5,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Live counters owned by one NavigationScheduler."
+      ],
+      "importLine": "import { NavigationSchedulerStats } from '@codexo/exojs/pathfinding'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "cancelled",
+          "signature": "cancelled: number",
+          "signatureTokens": [
+            {
+              "text": "cancelled",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Queued requests removed before service by stop, disable, removal or teardown. Coalesced replacements do not count. Cumulative."
+        },
+        {
+          "name": "completed",
+          "signature": "completed: number",
+          "signatureTokens": [
+            {
+              "text": "completed",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Scheduled attempts that returned, including superseded preparation, unreachable, partial and discarded results. Cumulative."
+        },
+        {
+          "name": "expandedNodesThisStep",
+          "signature": "expandedNodesThisStep: number",
+          "signatureTokens": [
+            {
+              "text": "expandedNodesThisStep",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Nodes settled by queries that returned in the most recent fixed step, including fallback search passes. Excludes work before a thrown query, successor scans, nearest-node lookup, reconstruction and smoothing."
+        },
+        {
+          "name": "queriesThisStep",
+          "signature": "queriesThisStep: number",
+          "signatureTokens": [
+            {
+              "text": "queriesThisStep",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Scheduled query attempts started in the most recent fixed step, including failures in preparation, search or validation."
+        },
+        {
+          "name": "queued",
+          "signature": "queued: number",
+          "signatureTokens": [
+            {
+              "text": "queued",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Agents waiting for a query. Completed results awaiting their component phase are not queued."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-pathfinding/src/navigation/NavigationScheduler.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-pathfinding/src/navigation/NavigationScheduler.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-pathfinding/src/navigation/NavigationScheduler.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-pathfinding/src/navigation/NavigationScheduler.ts"
+}

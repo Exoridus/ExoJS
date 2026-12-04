@@ -6,9 +6,9 @@
   "subsystem": "skeleton",
   "importPath": "@codexo/exojs/skeleton",
   "tier": "stable",
-  "memberCount": 15,
+  "memberCount": 16,
   "counts": {
-    "constructors": 1,
+    "constructors": 2,
     "methods": 7,
     "properties": 7,
     "events": 0
@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(definition: SkeletonDefinition, options?: SkeletonDataOptions): SkeletonData",
+          "signature": "new(definition: SkeletonDefinition<E>, options?: SkeletonDataOptions): SkeletonData<E>",
           "signatureTokens": [
             {
               "text": "new",
@@ -51,6 +51,18 @@
             {
               "text": "SkeletonDefinition",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -83,12 +95,24 @@
             {
               "text": "SkeletonData",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [
             {
               "name": "definition",
-              "type": "SkeletonDefinition",
+              "type": "SkeletonDefinition<E>",
               "optional": false
             },
             {
@@ -97,8 +121,156 @@
               "optional": true
             }
           ],
-          "returnType": "SkeletonData",
+          "returnType": "SkeletonData<E>",
           "description": ""
+        },
+        {
+          "name": "new",
+          "signature": "new(definition: SkeletonDefinition<AnimationEvent> & AnimationEvent extends NoInfer<E> ? unknown : never, options?: SkeletonDataOptions): SkeletonData<E>",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "definition",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SkeletonDefinition",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationEvent",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationEvent",
+              "kind": "type"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NoInfer",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SkeletonDataOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SkeletonData",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "definition",
+              "type": "SkeletonDefinition<AnimationEvent> & AnimationEvent extends NoInfer<E> ? unknown : never",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "SkeletonDataOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "SkeletonData<E>",
+          "description": "Heterogeneous definitions without a shared event schema keep the untyped event contract."
         }
       ],
       "paragraphs": [],
@@ -111,7 +283,7 @@
       "members": [
         {
           "name": "animation",
-          "signature": "animation(name: string): AnimationClip",
+          "signature": "animation(name: string): AnimationClip<E>",
           "signatureTokens": [
             {
               "text": "animation",
@@ -144,6 +316,18 @@
             {
               "text": "AnimationClip",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [
@@ -153,7 +337,7 @@
               "optional": false
             }
           ],
-          "returnType": "AnimationClip",
+          "returnType": "AnimationClip<E>",
           "description": ""
         },
         {
@@ -527,7 +711,7 @@
       "members": [
         {
           "name": "animations",
-          "signature": "animations: ReadonlyMap<string, AnimationClip>",
+          "signature": "animations: ReadonlyMap<string, AnimationClip<E>>",
           "signatureTokens": [
             {
               "text": "animations",
@@ -558,13 +742,25 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": ""
+          "description": "Compiled clips retain the definition's authored event union; format validation does not validate game-specific payloads."
         },
         {
           "name": "bones",

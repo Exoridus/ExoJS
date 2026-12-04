@@ -1,4 +1,4 @@
-import { Container, Drawable, logger, type SceneNode, Vector } from '@codexo/exojs';
+import { Container, Drawable, logger, type SceneNode, Time, Vector } from '@codexo/exojs';
 import { describe, expect, it, vi } from 'vitest';
 
 import { NativePhysicsBackend } from '../src/backend/NativePhysicsBackend';
@@ -36,6 +36,98 @@ const fakeNode = (skewX = 0, skewY = 0): FakeNode => ({
 });
 
 describe('SceneNode binding', () => {
+  it('initializes a node-driven sensor against its simulated ancestor before the first step', () => {
+    const world = new PhysicsWorld({ interpolation: true, frameAlphaSource: () => 0 });
+    const actor = new Container();
+    const sensor = new Container().setPosition(5, 0);
+    actor.addChild(sensor);
+    const parentBody = world.add(new PhysicsBody({ type: 'kinematic' }));
+    world.bind(parentBody, actor);
+    parentBody.linearVelocityX = 120;
+    world.step(1 / 60);
+    expect(actor.x).toBe(0);
+    expect(parentBody.x).toBeCloseTo(2);
+    const sensorBody = world.add(new PhysicsBody({ type: 'kinematic', colliders: [{ shape: new BoxShape(10, 10), isSensor: true }] }));
+
+    world.bind(sensorBody, sensor, { authority: 'node' });
+    expect(sensorBody.x).toBeCloseTo(7);
+  });
+
+  it('refuses to advance the world recursively while reading a node pose', () => {
+    const world = new PhysicsWorld();
+    let onRead: (() => void) | undefined;
+
+    class SensorNode extends Container {
+      public override getWorldTransform() {
+        const callback = onRead;
+        onRead = undefined;
+        callback?.();
+
+        return super.getWorldTransform();
+      }
+    }
+
+    const node = new SensorNode();
+    const body = world.add(new PhysicsBody({ type: 'kinematic', colliders: [{ shape: new BoxShape(10, 10), isSensor: true }] }));
+    world.bind(body, node, { authority: 'node' });
+    onRead = () => world.fixedUpdate(Time.seconds(1 / 60));
+
+    expect(() => world.fixedUpdate(Time.seconds(1 / 60))).toThrow(/node pose/);
+    node.setPosition(10, 10);
+    world.fixedUpdate(Time.seconds(1 / 60));
+    expect(body.x).toBe(10);
+  });
+
+  it('ends a replaced node-authoritative link even when the caller holds its handle', () => {
+    const world = new PhysicsWorld();
+    const source = new Container().setPosition(5, 0);
+    const replacement = new Container().setPosition(10, 0);
+    const sensorBody = world.add(new PhysicsBody({ type: 'kinematic', colliders: [{ shape: new BoxShape(10, 10), isSensor: true }] }));
+    const link = world.bind(sensorBody, source, { authority: 'node' });
+    world.bind(sensorBody, replacement, { authority: 'node' });
+
+    source.setPosition(30, 0);
+    link.sync();
+    expect(sensorBody.x).toBe(10);
+  });
+
+  it('does not publish an invalidated node pose after the origin getter', () => {
+    const world = new PhysicsWorld();
+    let onOriginRead: (() => void) | undefined;
+
+    class SensorNode extends Container {
+      private _originReady = false;
+
+      public override getWorldTransform() {
+        const transform = super.getWorldTransform();
+        this._originReady = onOriginRead !== undefined;
+
+        return transform;
+      }
+
+      public override get origin() {
+        if (this._originReady) {
+          this._originReady = false;
+          const callback = onOriginRead;
+          onOriginRead = undefined;
+          callback?.();
+        }
+
+        return super.origin;
+      }
+    }
+
+    const node = new SensorNode();
+    const replacement = new Container().setPosition(10, 0);
+    const body = world.add(new PhysicsBody({ type: 'kinematic', colliders: [{ shape: new BoxShape(10, 10), isSensor: true }] }));
+    const link = world.bind(body, node, { authority: 'node' });
+    node.setPosition(5, 0);
+    onOriginRead = () => world.bind(body, replacement, { authority: 'node' });
+
+    link.sync();
+    expect(body.x).toBe(10);
+  });
+
   it('writes the body position onto the node on bind and after each step', () => {
     const world = new PhysicsWorld();
     const body = world.add(

@@ -3,6 +3,7 @@ import type { CandidatePair } from '../broadphase/BroadPhase';
 import type { Collider } from '../Collider';
 import { ContactGraph } from '../ContactGraph';
 import type { ContactModifier } from '../ContactModifier';
+import type { ContactSolvedEvent } from '../ContactSolvedEvent';
 import type { SpatialIndex } from '../query/SpatialIndex';
 import { ContactSolver } from '../solver/ContactSolver';
 import type { PhysicsBackend } from './PhysicsBackend';
@@ -50,6 +51,10 @@ export class NativePhysicsBackend implements PhysicsBackend {
     this._solver.applyRestitution();
   }
 
+  public captureSolvedContacts(step: Seconds, output: ContactSolvedEvent[]): void {
+    this._solver.captureSolvedContacts(step, output);
+  }
+
   public removeCollider(collider: Collider): void {
     this.contactGraph.removeCollider(collider);
     this._broadPhase.removeCollider(collider);
@@ -62,3 +67,4 @@ export class NativePhysicsBackend implements PhysicsBackend {
     this._broadPhase.destroy();
   }
 }
+import type { Seconds } from '@codexo/exojs';

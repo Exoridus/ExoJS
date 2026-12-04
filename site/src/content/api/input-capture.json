@@ -1,0 +1,234 @@
+{
+  "title": "InputCapture",
+  "description": "Owned snapshot of one accepted atomic channel batch, emitted by InputSystem.onCapture. Safe to retain across later input and frames; neither the record nor its channel entries alias the engine's journal. This reports raw channel changes, not gameplay press edges. A gamepad button changing from 0.4 to 0.7 remains held; use its `onButtonDown` signal or an action's `tick` view for native press semantics.",
+  "symbol": "InputCapture",
+  "kind": "class",
+  "subsystem": "input",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 7,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 7,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Owned snapshot of one accepted atomic channel batch, emitted by InputSystem.onCapture. Safe to retain across later input and frames; neither the record nor its channel entries alias the engine's journal.",
+        "This reports raw channel changes, not gameplay press edges. A gamepad button changing from 0.4 to 0.7 remains held; use its `onButtonDown` signal or an action's `tick` view for native press semantics."
+      ],
+      "importLine": "import { InputCapture } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "capturedAt",
+          "signature": "capturedAt: number",
+          "signatureTokens": [
+            {
+              "text": "capturedAt",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Capture time in milliseconds on the owning platform's now() timeline."
+        },
+        {
+          "name": "channels",
+          "signature": "channels: readonly CapturedChannelChange[]",
+          "signatureTokens": [
+            {
+              "text": "channels",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CapturedChannelChange",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "All changed channels from this source event or gamepad poll, applied together."
+        },
+        {
+          "name": "device",
+          "signature": "device: \"gamepad\" | \"keyboard\" | \"pointer\"",
+          "signatureTokens": [
+            {
+              "text": "device",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"gamepad\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"keyboard\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"pointer\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Mouse, touch and pen all use the native pointer channel pipeline."
+        },
+        {
+          "name": "receivedAt",
+          "signature": "receivedAt: number",
+          "signatureTokens": [
+            {
+              "text": "receivedAt",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Time JavaScript received the event or polled the device, on the same timeline."
+        },
+        {
+          "name": "sequence",
+          "signature": "sequence: number",
+          "signatureTokens": [
+            {
+              "text": "sequence",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Increasing native batch order within one InputSystem, never reset per frame."
+        },
+        {
+          "name": "synthetic",
+          "signature": "synthetic: boolean",
+          "signatureTokens": [
+            {
+              "text": "synthetic",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Engine-generated keyboard releases on focus loss, rather than a platform keyup."
+        },
+        {
+          "name": "timestampSource",
+          "signature": "timestampSource: \"observed\" | \"platform\"",
+          "signatureTokens": [
+            {
+              "text": "timestampSource",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"observed\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"platform\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "observed means capture time was unavailable and equals receipt time."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/input/InputCapture.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/input/InputCapture.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/input/InputCapture.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/input/InputCapture.ts"
+}

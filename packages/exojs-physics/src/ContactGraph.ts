@@ -26,6 +26,8 @@ export interface ContactRecord {
   readonly ownerB: Collider;
   readonly isSensor: boolean;
   touching: boolean;
+  /** Whether this discrete manifold began touching on the current detection pass. */
+  began: boolean;
   seen: boolean;
   /**
    * Per-step solver participation. Re-derived to `true` for every touching solid
@@ -179,6 +181,7 @@ export class ContactGraph {
 
       if (touching) {
         record.seen = true;
+        record.began = !record.touching;
 
         if (existing === undefined) {
           this._records.set(key, record);
@@ -432,6 +435,7 @@ const createRecord = (a: Collider, b: Collider, ownerA: Collider, ownerB: Collid
   ownerB,
   isSensor,
   touching: false,
+  began: false,
   seen: true,
   enabled: true,
   friction: 0,

@@ -104,6 +104,18 @@ Use sensors for regions that report overlap without physical response. Use colli
 
 A contact modifier changes contact policy, not the existence of the entire gameplay event system. For one-way platforms or conditional material behavior, see [Joints and contact behavior](/ExoJS/en/guide/physics/joints-and-dynamics/).
 
+### Sensors that follow animated nodes
+
+Give a scene node a `PhysicsBodyComponent` with `authority: 'node'` to sample its world pivot and X-axis orientation before each fixed physics step. The component owns its kinematic sensor and follows the node's activation, so disabling or removing it also removes the body from the world.
+
+The example attaches the sensor directly to a fixed-clock rig's BoneSocket on a moving actor. The core animation pass finalizes the sockets before physics samples them. A body-driven ancestor uses its current simulation pose for sampling even when the renderer interpolates that ancestor. The sensor node keeps its independent scene presentation. Mirroring or scaling the rig can change the sensor's placement and angle. Its authored collider dimensions, offsets and handedness remain constant.
+
+<SourceSnippet source="examples/guides/physics-basics/kinematic-sensor-pose.ts" region="kinematic-sensor-pose" language="ts" title="A fixed-clock arm with a scene-owned sensor attachment" />
+
+Click the canvas and use M to mirror, T to teleport, and P to pause. The amber outline marks the sensor. Red fill reports overlap with the blue target at a sampled physics step.
+
+The node-authoritative body needs at least one collider, all sensors, and zero linear and angular velocity. Give it one pose writer. Use a body-authoritative kinematic body and velocity or a movement component for solid motion. If gameplay must detect crossings between samples, retain poses in the game and query using the relevant motion and geometry. `shapeCast` sweeps a translation. Rotating weapons need a game-owned sweep or overlap policy.
+
 ### Collision filters
 
 | Field | Default | Rule |
