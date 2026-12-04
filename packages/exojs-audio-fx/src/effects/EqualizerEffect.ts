@@ -1,4 +1,4 @@
-import { AudioEffect } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs';
 
 /** Construction options for {@link EqualizerEffect}. */
 export interface EqualizerEffectOptions {
@@ -55,6 +55,23 @@ export class EqualizerEffect extends AudioEffect {
     this._midFrequency = requireFrequency('midFrequency', options.midFrequency ?? 1500);
     this._highFrequency = requireFrequency('highFrequency', options.highFrequency ?? 6000);
     this._deferSetup(context => this._setupNodes(context));
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== EqualizerEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      low: this._low,
+      mid: this._mid,
+      high: this._high,
+      lowFrequency: this._lowFrequency,
+      midFrequency: this._midFrequency,
+      highFrequency: this._highFrequency,
+    };
+
+    return { instantiate: () => new EqualizerEffect(options) };
   }
 
   public get inputNode(): AudioNode {

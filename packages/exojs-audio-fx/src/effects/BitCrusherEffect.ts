@@ -1,4 +1,4 @@
-import { WorkletEffect } from '@codexo/exojs';
+import { type AudioEffectDefinition, WorkletEffect } from '@codexo/exojs';
 
 import bitCrusherWorkletSource from '../worklets/bit-crusher.worklet.ts?worklet';
 
@@ -53,6 +53,20 @@ export class BitCrusherEffect extends WorkletEffect {
     this._bits = Math.round(Math.max(1, Math.min(16, options.bits ?? 8)));
     this._frequencyReduction = Math.max(0, Math.min(1, options.frequencyReduction ?? 0.5));
     this.wet = options.wet ?? 1;
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== BitCrusherEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      bits: this._bits,
+      frequencyReduction: this._frequencyReduction,
+      wet: this._wet,
+    };
+
+    return { instantiate: () => new BitCrusherEffect(options) };
   }
 
   protected get _workletName(): string {

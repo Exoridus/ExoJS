@@ -34,8 +34,21 @@ describe('DuckingEffect', () => {
 
   describe('construction', () => {
     it('throws if no sidechain provided', () => {
+      const createGain = vi.spyOn(getAudioContext(), 'createGain');
+
       // @ts-expect-error intentional: testing runtime guard
       expect(() => new DuckingEffect({})).toThrow('DuckingEffect requires a sidechain AudioBus.');
+      expect(createGain).not.toHaveBeenCalled();
+    });
+
+    it.each(['threshold', 'ratio', 'attackMs', 'releaseMs'] as const)('rejects invalid %s before creating the graph', property => {
+      const createGain = vi.spyOn(getAudioContext(), 'createGain');
+
+      for (const value of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+        expect(() => new DuckingEffect({ sidechain, [property]: value })).toThrow(RangeError);
+      }
+
+      expect(createGain).not.toHaveBeenCalled();
     });
 
     it('uses default threshold of -20', () => {

@@ -1,4 +1,4 @@
-import { type AudioBus, WorkletEffect } from '@codexo/exojs';
+import { type AudioBus, type AudioEffectDefinition, WorkletEffect } from '@codexo/exojs';
 
 import duckingWorkletSource from '../worklets/ducking.worklet.ts?worklet';
 
@@ -42,17 +42,50 @@ export class DuckingEffect extends WorkletEffect {
   private _releaseMs: number;
 
   public constructor(options: DuckingEffectOptions) {
-    super();
+    const sidechain = options.sidechain;
 
-    if (!options.sidechain) {
+    if (!sidechain) {
       throw new Error('DuckingEffect requires a sidechain AudioBus.');
     }
 
-    this._sidechain = options.sidechain;
-    this._threshold = Math.max(-100, Math.min(0, requireFinite('threshold', options.threshold ?? -20)));
-    this._ratio = Math.max(1, Math.min(20, requireFinite('ratio', options.ratio ?? 4)));
-    this._attackMs = Math.max(0.001, requireFinite('attackMs', options.attackMs ?? 30));
-    this._releaseMs = Math.max(0.001, requireFinite('releaseMs', options.releaseMs ?? 300));
+    // WorkletEffect schedules native setup in super(), so reject invalid
+    // options before an unreachable, partially constructed graph can exist.
+    const threshold = Math.max(-100, Math.min(0, requireFinite('threshold', options.threshold ?? -20)));
+    const ratio = Math.max(1, Math.min(20, requireFinite('ratio', options.ratio ?? 4)));
+    const attackMs = Math.max(0.001, requireFinite('attackMs', options.attackMs ?? 30));
+    const releaseMs = Math.max(0.001, requireFinite('releaseMs', options.releaseMs ?? 300));
+
+    super();
+    this._sidechain = sidechain;
+    this._threshold = threshold;
+    this._ratio = ratio;
+    this._attackMs = attackMs;
+    this._releaseMs = releaseMs;
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== DuckingEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      sidechain: this._sidechain!,
+      threshold: this._threshold,
+      ratio: this._ratio,
+      attackMs: this._attackMs,
+      releaseMs: this._releaseMs,
+    };
+
+    const wet = this._wet;
+
+    return {
+      instantiate: () => {
+        const effect = new DuckingEffect(options);
+        effect.wet = wet;
+
+        return effect;
+      },
+    };
   }
 
   protected get _workletName(): string {

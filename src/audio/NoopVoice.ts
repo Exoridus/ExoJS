@@ -22,6 +22,14 @@ const emptySends: readonly AudioSend[] = Object.freeze([]);
  */
 export class NoopVoice implements Voice {
   public readonly onEnd = new Signal();
+  public readonly onEffectError = new Signal<[effect: AudioEffect, error: Error]>();
+  public readonly effects: readonly AudioEffect[] = Object.freeze([]);
+  public readonly effectsReady = Promise.resolve();
+
+  public get processedOutput(): AudioNode {
+    return this.output;
+  }
+
   private readonly _bus: AudioBus;
   private _output: AudioNode | null = null;
 

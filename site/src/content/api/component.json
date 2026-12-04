@@ -1,15 +1,15 @@
 {
   "title": "Component",
-  "description": "A unit of state or capability attached to a SceneNode: a tag, a stat block, an event-driven helper. A component is constructed by the caller and attached with SceneNode.addComponent; the node keeps at most one instance per exact component class. A plain component is never called per frame. Behaviour that must run every frame derives from BehaviorComponent instead, or is written as a system over a Scene.query. Lifecycle, as seen from the hooks: - onAttach when the component is attached to a node, and onDetach when it is removed from it. They concern the node alone: `onAttach` can run while the node is not in any scene yet. - onEnable once the component is attached, enabled, and its node belongs to the root or UI layer of an active scene; onDisable when any of that stops being true - the component is disabled, its node leaves the scene, the scene is retained or ends. Pausing the scene is not one of them: a paused scene's components stay enabled. - onDestroy once, after destroy. Every hook must be synchronous, exactly like Scene.update. `N` is the node type this component may be attached to: a component written for sprites declares `Component<Sprite>`, and attaching it to a plain container is a compile error.",
+  "description": "A unit of state or capability attached to a SceneNode: a tag, a stat block, an event-driven helper. A component is constructed by the caller and attached with SceneNode.addComponent; the node keeps at most one instance per exact component class. A plain component is never called per frame. Behaviour that must run every frame derives from BehaviorComponent instead, or is written as a system over a Scene.query. Lifecycle, as seen from the hooks: - onAttach when the component is attached to a node, and onDetach when it is removed from it. They concern the node alone: `onAttach` can run while the node is not in any scene yet. - onEnable once the component is attached, enabled, and its node belongs to the root or UI layer of an active scene; onDisable when any of that stops being true - the component is disabled, its node leaves the scene, the scene is retained or ends. Pausing the scene is not one of them: a paused scene's components stay enabled. - onSceneChange whenever the node enters or leaves a scene, including while dormant. This notification runs immediately after ownership changes, so resources queued before activation can be released when the node leaves. - onDestroy once, after destroy. Every hook must be synchronous, exactly like Scene.update. `N` is the node type this component may be attached to: a component written for sprites declares `Component<Sprite>`, and attaching it to a plain container is a compile error.",
   "symbol": "Component",
   "kind": "class",
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 16,
+  "memberCount": 17,
   "counts": {
     "constructors": 1,
-    "methods": 7,
+    "methods": 8,
     "properties": 8,
     "events": 0
   },
@@ -22,7 +22,7 @@
         "A unit of state or capability attached to a SceneNode: a tag, a stat block, an event-driven helper. A component is constructed by the caller and attached with SceneNode.addComponent; the node keeps at most one instance per exact component class.",
         "A plain component is never called per frame. Behaviour that must run every frame derives from BehaviorComponent instead, or is written as a system over a Scene.query.",
         "Lifecycle, as seen from the hooks:",
-        "- onAttach when the component is attached to a node, and onDetach when it is removed from it. They concern the node alone: `onAttach` can run while the node is not in any scene yet. - onEnable once the component is attached, enabled, and its node belongs to the root or UI layer of an active scene; onDisable when any of that stops being true - the component is disabled, its node leaves the scene, the scene is retained or ends. Pausing the scene is not one of them: a paused scene's components stay enabled. - onDestroy once, after destroy.",
+        "- onAttach when the component is attached to a node, and onDetach when it is removed from it. They concern the node alone: `onAttach` can run while the node is not in any scene yet. - onEnable once the component is attached, enabled, and its node belongs to the root or UI layer of an active scene; onDisable when any of that stops being true - the component is disabled, its node leaves the scene, the scene is retained or ends. Pausing the scene is not one of them: a paused scene's components stay enabled. - onSceneChange whenever the node enters or leaves a scene, including while dormant. This notification runs immediately after ownership changes, so resources queued before activation can be released when the node leaves. - onDestroy once, after destroy.",
         "Every hook must be synchronous, exactly like Scene.update.",
         "`N` is the node type this component may be attached to: a component written for sprites declares `Component<Sprite>`, and attaching it to a plain container is a compile error."
       ],
@@ -285,6 +285,93 @@
           "params": [],
           "returnType": "Synchronous",
           "description": "Called when the component becomes active. Release in onDisable what this acquires."
+        },
+        {
+          "name": "onSceneChange",
+          "signature": "onSceneChange(_previous: Scene<void, Application<object>> | null): Synchronous",
+          "signatureTokens": [
+            {
+              "text": "onSceneChange",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "_previous",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Scene",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Application",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "object",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Synchronous",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "_previous",
+              "type": "Scene<void, Application<object>> | null",
+              "optional": false
+            }
+          ],
+          "returnType": "Synchronous",
+          "description": "Called after scene changes, including while inactive. previous is the scene just left, or null on entry. Runs during the ownership change itself; a hook that moves the node can trigger another notification."
         }
       ],
       "paragraphs": [],

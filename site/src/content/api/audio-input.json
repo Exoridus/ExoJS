@@ -6,11 +6,11 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 12,
+  "memberCount": 13,
   "counts": {
     "constructors": 1,
     "methods": 5,
-    "properties": 5,
+    "properties": 6,
     "events": 1
   },
   "sections": [
@@ -331,6 +331,39 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "effects",
+          "signature": "effects: readonly AudioEffect[]",
+          "signatureTokens": [
+            {
+              "text": "effects",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioEffect",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Reusable defaults; existing voices keep their own instances."
+        },
         {
           "name": "ownsTracks",
           "signature": "ownsTracks: boolean",

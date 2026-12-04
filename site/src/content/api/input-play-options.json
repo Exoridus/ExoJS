@@ -1,0 +1,131 @@
+{
+  "title": "InputPlayOptions",
+  "description": "Live input supports inserts, routing and spatial controls, but no seek, loop or rate transport.",
+  "symbol": "InputPlayOptions",
+  "kind": "type",
+  "subsystem": "audio",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Live input supports inserts, routing and spatial controls, but no seek, loop or rate transport."
+      ],
+      "importLine": "import { InputPlayOptions } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "InputPlayOptions",
+          "signature": "Omit<PlayOptions, \"_effectDefinitions\" | \"_prepare\" | \"_startHeld\" | \"detune\" | \"loop\" | \"playbackRate\" | \"time\">",
+          "signatureTokens": [
+            {
+              "text": "Omit",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PlayOptions",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"_effectDefinitions\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"_prepare\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"_startHeld\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"detune\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"loop\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"playbackRate\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"time\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/audio/InputVoice.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/audio/InputVoice.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/audio/InputVoice.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/audio/InputVoice.ts"
+}

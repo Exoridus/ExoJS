@@ -1,7 +1,8 @@
 export type { AudioBusOptions } from './AudioBus';
 export { AudioBus } from './AudioBus';
 export { decodeAudioData, getAudioContext, getOfflineAudioContext, isAudioContextReady, onAudioContextReady } from './audioContext';
-export { AudioEffect } from './AudioEffect';
+export { AudioEffect, type AudioEffectDefinition } from './AudioEffect';
+export { AudioEmitterComponent, type AudioEmitterOptions } from './AudioEmitterComponent';
 export type { AudioGeneratorOptions, OscillatorType } from './AudioGenerator';
 export { AudioGenerator } from './AudioGenerator';
 export type { AudioInputOptions, AudioInputState, AudioInputStreamOptions } from './AudioInput';
@@ -22,7 +23,7 @@ export type { EnvelopeOptions } from './Envelope';
 export { Envelope } from './Envelope';
 export type { HighpassFilterOptions, LowpassFilterOptions } from './filters';
 export { HighpassFilter, LowpassFilter } from './filters';
-export type { InputRecordingOptions } from './InputVoice';
+export type { InputPlayOptions, InputRecordingOptions } from './InputVoice';
 export { InputVoice } from './InputVoice';
 export { MediaAudio } from './MediaAudio';
 export { Music } from './Music';
@@ -38,6 +39,7 @@ export type {
   SpatialPoint,
   Voice,
 } from './Playable';
+export { type PlaybackPreparationOptions, PreparedPlayback } from './PreparedPlayback';
 export type { AudioSpriteClip, SoundOptions, SoundPlayOptions } from './Sound';
 export { Sound, SoundPoolStrategy } from './Sound';
 export type { SpatialSmoothingSettings } from './spatialSmoothing';

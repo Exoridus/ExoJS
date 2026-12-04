@@ -1,6 +1,7 @@
 import { Signal } from '#core/Signal';
 import type { Destroyable } from '#core/types';
 
+import type { AudioEffect } from './AudioEffect';
 import { AudioUnsupportedError } from './AudioUnsupportedError';
 
 /** Options for {@link AudioInput.open}, forwarded as browser capture constraints. */
@@ -23,6 +24,8 @@ export interface AudioInputOptions {
 
 /** Ownership of an existing stream passed to {@link AudioInput.constructor}. */
 export interface AudioInputStreamOptions {
+  /** Reusable insert defaults for newly opened input voices. */
+  effects?: readonly AudioEffect[];
   /** Transfer responsibility for stopping every stream track. Default false (borrowed). */
   ownsTracks?: boolean;
 }
@@ -50,6 +53,8 @@ export class AudioInput implements Destroyable {
   /** Track mute/end and explicit enabled/disposal changes. External writes to track.enabled have no browser event. */
   public readonly onStateChange = new Signal<[AudioInputState]>();
   public readonly ownsTracks: boolean;
+  /** Reusable defaults; existing voices keep their own instances. */
+  public effects: readonly AudioEffect[];
 
   private readonly _stream: MediaStream;
   private readonly _observedTracks = new Set<MediaStreamTrack>();
@@ -72,6 +77,7 @@ export class AudioInput implements Destroyable {
 
     this._stream = stream;
     this.ownsTracks = options.ownsTracks ?? false;
+    this.effects = options.effects ?? [];
     this._lastState = this.state;
     this._observeTracks();
     stream.addEventListener('addtrack', this._onTracksChanged);

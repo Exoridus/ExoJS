@@ -1,4 +1,4 @@
-import { AudioEffect } from '#audio/AudioEffect';
+import { AudioEffect, type AudioEffectDefinition } from '#audio/AudioEffect';
 
 /** Construction options for {@link HighpassFilter}. */
 export interface HighpassFilterOptions {
@@ -24,6 +24,16 @@ export class HighpassFilter extends AudioEffect {
     this._resonance = Math.max(0.0001, options.resonance ?? 1);
 
     this._deferSetup(context => this._setup(context));
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== HighpassFilter) {
+      return super.snapshot();
+    }
+
+    const options = { frequency: this._frequency, resonance: this._resonance };
+
+    return { instantiate: () => new HighpassFilter(options) };
   }
 
   public get inputNode(): AudioNode {

@@ -42,7 +42,13 @@ const createVoice = () => {
 };
 
 const effect = (): AudioEffect =>
-  ({ inputNode: getAudioContext().createGain(), outputNode: getAudioContext().createGain(), _isWired: true }) as unknown as AudioEffect;
+  ({
+    inputNode: getAudioContext().createGain(),
+    outputNode: getAudioContext().createGain(),
+    _isWired: true,
+    _isInitialized: true,
+    ready: Promise.resolve(),
+  }) as unknown as AudioEffect;
 
 describe('InputVoice recording and explicit monitoring', () => {
   beforeEach(() => {
@@ -86,6 +92,21 @@ describe('InputVoice recording and explicit monitoring', () => {
     expect(sound).toBeInstanceOf(Sound);
     expect(vi.getTimerCount()).toBe(0);
     sound.destroy();
+    input.destroy();
+  });
+
+  test('raw recording rejects an encoded byte overflow and releases its recorder exactly once', async () => {
+    const { voice, input } = createVoice();
+    const result = voice.record(Time.seconds(10), { maxBytes: 4 });
+    const rejected = result.catch((error: unknown) => error);
+    const recorder = Recorder.instances[0]!;
+    const stop = vi.spyOn(recorder, 'stop');
+    recorder.dispatchEvent(Object.assign(new Event('dataavailable'), { data: new Blob(['too large']) }));
+    expect(await rejected).toMatchObject({ message: expect.stringMatching(/byte budget/) });
+    expect(stop).toHaveBeenCalledOnce();
+    expect(recorder.state).toBe('inactive');
+    expect(input.state).toBe('live');
+    voice.stop();
     input.destroy();
   });
 

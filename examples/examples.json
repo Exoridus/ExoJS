@@ -1252,6 +1252,28 @@
       "level": "advanced"
     },
     {
+      "slug": "source-effects-and-emitters",
+      "path": "audio-fx/source-effects-and-emitters.js",
+      "language": "typescript",
+      "title": "Source Effects and Emitters",
+      "description": "Play one loaded sound through two moving emitters, compare source, emitter and per-play inserts, overlap independent voices, adjust one runtime, and prepare or cancel a worklet before starting it.",
+      "backend": "core",
+      "tags": ["audio", "effects", "components", "spatial", "ownership"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "record-and-replay",
+      "path": "audio-fx/record-and-replay.js",
+      "language": "typescript",
+      "title": "Record and Replay",
+      "description": "Record generated tones or an explicitly opened microphone with monitoring off. Compare raw stream and processed PCM recording, then play the returned Sound directly or from a moving emitter.",
+      "backend": "core",
+      "tags": ["audio", "recording", "input", "effects", "spatial"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
       "slug": "compressor",
       "path": "audio-fx/compressor.js",
       "language": "typescript",

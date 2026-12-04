@@ -1,11 +1,13 @@
 import { clamp } from '#math/utils';
 
 import { getAudioContext, isAudioContextReady } from './audioContext';
+import type { AudioEffect } from './AudioEffect';
 import { AudioGeneratorVoice } from './AudioGeneratorVoice';
 import type { AudioSystem } from './AudioSystem';
 import type { Envelope } from './Envelope';
 import { NoopVoice } from './NoopVoice';
 import type { Playable, PlayOptions, Voice, VoiceProfile } from './Playable';
+import { installVoiceEffects, snapshotPlayOptions } from './playbackEffects';
 import { SoundPoolStrategy } from './Sound';
 import { seedVoiceFromPlayOptions, seedVoiceSends } from './spatialOptions';
 
@@ -13,6 +15,8 @@ export type OscillatorType = 'sine' | 'square' | 'sawtooth' | 'triangle';
 
 /** Construction options for {@link AudioGenerator}. */
 export interface AudioGeneratorOptions {
+  /** Reusable insert defaults for each independent generator voice. */
+  effects?: readonly AudioEffect[];
   /** Oscillator frequency in Hz. Default 440 (A4). */
   frequency?: number;
   /** Oscillator waveform. Default `'sine'`. */
@@ -38,6 +42,11 @@ export interface AudioGeneratorOptions {
 }
 
 /** Internal record tracking an active voice for pool management. */
+const generatorSettings = Symbol('generatorSettings');
+interface GeneratorRequest extends PlayOptions {
+  [generatorSettings]?: { frequency: number; type: OscillatorType; envelope: Envelope | null };
+}
+
 interface PooledGeneratorVoice {
   readonly voice: AudioGeneratorVoice;
   readonly startedAt: number;
@@ -77,6 +86,8 @@ export class AudioGenerator implements Playable {
   public volume: number;
   /** Default muted flag (starts a voice at volume 0). */
   public muted: boolean;
+  /** Reusable insert defaults, captured once per request. */
+  public effects: readonly AudioEffect[];
 
   private _poolSize: number;
   private _poolStrategy: SoundPoolStrategy;
@@ -109,6 +120,7 @@ export class AudioGenerator implements Playable {
     this.envelope = options.envelope ?? null;
     this.volume = clamp(options.volume ?? 1, 0, 1);
     this.muted = options.muted ?? false;
+    this.effects = options.effects ?? [];
 
     this._poolSize = Math.max(1, Math.floor(options.poolSize ?? 8));
     this._poolStrategy = options.poolStrategy ?? SoundPoolStrategy.FirstInFirstOut;
@@ -137,6 +149,14 @@ export class AudioGenerator implements Playable {
    * this call then returns an already-ended voice without starting an oscillator.
    */
   public createVoice(system: AudioSystem, options: PlayOptions): Voice {
+    options = snapshotPlayOptions(this, options);
+    const settings = (options as GeneratorRequest)[generatorSettings] ?? {
+      // A custom Playable can delegate after its own effect snapshot. Capture
+      // the native oscillator settings at that delegation boundary as well.
+      frequency: this.frequency,
+      type: this.type,
+      envelope: this.envelope,
+    };
     const bus = options.bus ?? system.sound;
 
     if (!isAudioContextReady()) {
@@ -166,12 +186,14 @@ export class AudioGenerator implements Playable {
       bus,
       system,
       volume,
-      frequency: this.frequency,
-      type: this.type,
+      frequency: settings.frequency,
+      type: settings.type,
       detune,
-      envelope: this.envelope,
+      envelope: settings.envelope,
+      prepare: options._prepare ?? false,
     });
 
+    installVoiceEffects(voice, options);
     seedVoiceFromPlayOptions(voice, options);
     seedVoiceSends(voice, options);
 
@@ -186,6 +208,23 @@ export class AudioGenerator implements Playable {
     this._activeVoices.push(pooled);
 
     return voice;
+  }
+
+  /** @internal Capture oscillator settings and the borrowed envelope before any deferral. */
+  public _snapshotOptions(options: PlayOptions): PlayOptions {
+    const captured: GeneratorRequest = {
+      ...options,
+      volume: options.muted ? 0 : (options.volume ?? (this.muted ? 0 : this.volume)),
+      muted: false,
+      detune: options.detune ?? this.detune,
+      [generatorSettings]: {
+        frequency: this.frequency,
+        type: this.type,
+        envelope: this.envelope,
+      },
+    };
+
+    return captured;
   }
 
   /** Implements {@link Playable._profileVoice}. @internal */

@@ -5,6 +5,8 @@
 export type { AudioAnalyserOptions, AudioAnalyserSource, SpectrumMappingOptions } from './AudioAnalyser';
 export { AudioAnalyser } from './AudioAnalyser';
 export { AudioCalibration, type AudioCalibrationPair } from './AudioCalibration';
+export { AudioRecording, type AudioRecordingOptions, type AudioRecordingSource, type AudioRecordingState } from './AudioRecording';
+export { AudioRecordingError, type AudioRecordingFailure } from './AudioRecordingError';
 export type { BeatAnalysisDiscontinuity } from './BeatAnalysisDiscontinuity';
 export type { BandEnergy, BarInfo, BeatDetectorOptions, BeatDetectorSource, BeatInfo, TempoCandidate, TimeSignature } from './BeatDetector';
 export { BeatDetector } from './BeatDetector';

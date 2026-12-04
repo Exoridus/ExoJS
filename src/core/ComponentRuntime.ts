@@ -50,8 +50,10 @@ const overrides = (component: BehaviorComponent, hook: 'update' | 'fixedUpdate')
  * phase or query row in the same frame never sees them. Outside a frame
  * everything applies immediately.
  *
- * Lifecycle hooks never nest: a hook that triggers another component's hook
- * through this runtime has that hook run after it returns.
+ * Activation hooks never nest: a hook that triggers another component's
+ * enable/disable hook through this runtime has it run after returning. Scene
+ * membership notifications run at the ownership change so dormant resources
+ * cannot outlive a move while waiting in the activation queue.
  * @internal
  */
 export class ComponentRuntime {
@@ -148,12 +150,26 @@ export class ComponentRuntime {
   }
 
   public join(component: Component): void {
-    if (this._disposed || component._runtime === this) {
+    if (
+      this._disposed ||
+      component._runtime === this ||
+      !component.attached ||
+      component.destroyed ||
+      component.node._componentRuntime(false) !== this
+    ) {
       return;
     }
 
     component._runtime?.leave(component);
-    component._runtime = this;
+
+    // A departure hook may have moved or destroyed the node again.
+    if (component._runtime !== null || !component.attached || component.destroyed || component.node._componentRuntime(false) !== this) {
+      return;
+    }
+
+    if (!this._changeRuntime(component, this)) {
+      return;
+    }
 
     if (this._frameActive) {
       this._pendingJoins.add(component);
@@ -174,6 +190,10 @@ export class ComponentRuntime {
       this._deactivate(component);
     }
 
+    if (component._runtime !== this) {
+      return;
+    }
+
     if (component._member) {
       component._member = false;
       this._members.delete(component);
@@ -189,7 +209,17 @@ export class ComponentRuntime {
       }
     }
 
-    component._runtime = null;
+    this._changeRuntime(component, null);
+  }
+
+  private _changeRuntime(component: Component, runtime: ComponentRuntime | null): boolean {
+    try {
+      component._setRuntime(runtime);
+    } catch (error) {
+      this._host.reportError(error);
+    }
+
+    return component._runtime === runtime;
   }
 
   private _publish(component: Component): void {
