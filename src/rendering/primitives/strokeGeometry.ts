@@ -50,6 +50,7 @@ interface Edge {
 
 // WebGL2 reserves index 65535 for primitive restart.
 const maxVertices = 65535;
+const maxDirectRingEdges = 12;
 const tau = Math.PI * 2;
 const positiveX: Point = { x: 1, y: 0 };
 
@@ -301,6 +302,39 @@ const ringsIntersect = (rings: ReadonlyArray<readonly Point[]>, self: boolean, p
   return false;
 };
 
+// Small rings can check nonadjacent pairs without allocating and sorting sweep edges.
+const smallRingIntersects = (ring: readonly Point[]): boolean => {
+  for (let index = 0; index + 2 < ring.length; index++) {
+    const from = ring[index]!;
+    const to = ring[index + 1]!;
+    const minX = Math.min(from.x, to.x);
+    const maxX = Math.max(from.x, to.x);
+    const minY = Math.min(from.y, to.y);
+    const maxY = Math.max(from.y, to.y);
+    const end = index === 0 ? ring.length - 1 : ring.length;
+
+    for (let otherIndex = index + 2; otherIndex < end; otherIndex++) {
+      const otherFrom = ring[otherIndex]!;
+      const otherTo = ring[(otherIndex + 1) % ring.length]!;
+
+      if (
+        maxX < Math.min(otherFrom.x, otherTo.x) ||
+        Math.max(otherFrom.x, otherTo.x) < minX ||
+        maxY < Math.min(otherFrom.y, otherTo.y) ||
+        Math.max(otherFrom.y, otherTo.y) < minY
+      ) {
+        continue;
+      }
+
+      if (intersects(from, to, otherFrom, otherTo)) {
+        return true;
+      }
+    }
+  }
+
+  return false;
+};
+
 const simpleRing = (ring: readonly Point[]): boolean => {
   if (ring.length < 3 || signedArea(ring) === 0) {
     return false;
@@ -319,7 +353,7 @@ const simpleRing = (ring: readonly Point[]): boolean => {
     }
   }
 
-  return !ringsIntersect([ring], true);
+  return ring.length <= maxDirectRingEdges ? !smallRingIntersects(ring) : !ringsIntersect([ring], true);
 };
 
 // -1 is outside, 0 is boundary, 1 is inside.
@@ -584,29 +618,47 @@ const addFan = (builder: MeshBuilder, center: Point, points: readonly Point[]): 
 };
 
 const emitStrip = (builder: MeshBuilder, run: StrokeRun, joins: readonly Join[]): void => {
-  const indexed = joins.map(join => ({
-    left: join.left.map(point => addVertex(builder, point)),
-    right: join.right.map(point => addVertex(builder, point)),
-  }));
+  const firstVertex = builder.vertices.length / 2;
 
-  for (let index = 0; index < run.segments.length; index++) {
-    const start = indexed[index]!;
-    const end = indexed[(index + 1) % indexed.length]!;
-    const a = start.left[start.left.length - 1]!;
-    const b = start.right[start.right.length - 1]!;
-    const c = end.right[0]!;
-    const d = end.left[0]!;
-    addTriangle(builder, a, b, c);
-    addTriangle(builder, a, c, d);
+  for (const join of joins) {
+    for (const point of join.left) {
+      addVertex(builder, point);
+    }
+
+    for (const point of join.right) {
+      addVertex(builder, point);
+    }
   }
 
-  for (const join of indexed) {
-    const side = join.left.length > 1 ? join.left : join.right;
-    const anchor = join.left.length > 1 ? join.right[0]! : join.left[0]!;
+  let joinOffset = firstVertex;
 
-    for (let index = 1; index < side.length; index++) {
-      addTriangle(builder, anchor, side[index - 1]!, side[index]!);
+  for (let index = 0; index < run.segments.length; index++) {
+    const start = joins[index]!;
+    const nextIndex = (index + 1) % joins.length;
+    const next = joins[nextIndex]!;
+    const startRight = joinOffset + start.left.length;
+    const nextOffset = startRight + start.right.length;
+    const endLeft = nextIndex === 0 ? firstVertex : nextOffset;
+    const endRight = endLeft + next.left.length;
+    addTriangle(builder, startRight - 1, nextOffset - 1, endRight);
+    addTriangle(builder, startRight - 1, endRight, endLeft);
+    joinOffset = nextOffset;
+  }
+
+  joinOffset = firstVertex;
+
+  for (const join of joins) {
+    const right = joinOffset + join.left.length;
+    const leftFan = join.left.length > 1;
+    const start = leftFan ? joinOffset : right;
+    const anchor = leftFan ? right : joinOffset;
+    const length = leftFan ? join.left.length : join.right.length;
+
+    for (let index = start + 1; index < start + length; index++) {
+      addTriangle(builder, anchor, index - 1, index);
     }
+
+    joinOffset = right + join.right.length;
   }
 };
 
