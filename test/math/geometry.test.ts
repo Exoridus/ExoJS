@@ -50,12 +50,18 @@ const expectValidIndices = (indices: ArrayLike<number>, vertexCount: number): vo
 // ---------------------------------------------------------------------------
 
 describe('buildLine', () => {
-  test('produces 4 vertices and 2 triangles', () => {
+  test('produces two triangles sharing the quad diagonal', () => {
     const data = buildLine(0, 0, 10, 0, 4);
 
     expect(data.vertices.length).toBe(8);
     expect(data.indices.length).toBe(6);
     expectValidIndices(data.indices, 4);
+    const shared = data.indices.subarray(0, 3).filter(index => data.indices.subarray(3).includes(index));
+    expect(shared.length).toBe(2);
+    const first = shared[0]! * 2;
+    const second = shared[1]! * 2;
+    expect(Math.abs(data.vertices[first]! - data.vertices[second]!)).toBe(10);
+    expect(Math.abs(data.vertices[first + 1]! - data.vertices[second + 1]!)).toBe(4);
   });
 
   test('outline points round-trip the start/end coordinates', () => {

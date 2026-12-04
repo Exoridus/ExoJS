@@ -96,7 +96,7 @@ Use `drawShape(GraphicsPath)` or a single `drawPath` for connected strokes. Imme
 
 Inside/outside alignment supports simple closed contours, including concave contours whose offsets remain valid. Open, self-intersecting, collapsed or crossing offsets are rejected with `RangeError`; they do not silently become centered strokes. Centered self-intersections, very wide folded strokes, and overlapping round or square dash caps can composite more than once. This implementation does not provide a union-coverage path rasterizer. Singular transforms produce no projected stroke and recover when the transform becomes nonsingular.
 
-Solid straight strokes use native analytic edge coverage, including butt, square and round caps. Their shader integrates the ideal stroke's intersection with a square physical pixel, with finite-precision arithmetic and target quantization still applying. Curved, connected and dashed paths use adaptive triangles and the active target's MSAA. Gradient paint uses the existing texture path. Those triangle paths do not provide the same analytic subpixel coverage as eligible straight strokes.
+Ordinary local strokes use triangles and the active target's sampling settings. Eligible solid straight strokes with a screen-width policy, minimum projected width, or explicit contour styling use native analytic edge coverage for butt, square and round caps. The shader integrates the ideal stroke's intersection with a square physical pixel, subject to finite-precision arithmetic and target quantization. Curved, connected and dashed paths use adaptive triangles and the active target's MSAA. Gradient paint uses the existing texture path.
 
 Public Mesh children, authored bounds and mathematical picking stay in local coordinates. Reading a child's mutable `vertices`, `indices`, `uvs` or `colors` selects that authored Mesh representation, including its ordinary local width, as it does for automatic Graphics optimization. A projected style that cannot be constructed in the authored coordinate system retains the ordinary centered local stroke as its editable fallback. This lets arbitrary edits remain authoritative. Reauthor the drawing to restore procedural screen-width rendering. Serialized Graphics likewise stores its authored Mesh geometry, not a procedural stroke program.
 
@@ -286,7 +286,7 @@ Drawings with active `cutShape` cuts retain their authored Boolean geometry acro
 | Appearance | Relevant control or behavior |
 | --- | --- |
 | A curved outline has visible straight facets at high zoom | Automatic curve detail or analytic fill addresses the approximation. |
-| A straight diagonal edge has stair steps | Eligible solid straight strokes use analytic coverage. Multisampling improves other triangle edges; more curve segments cannot fix a straight edge. |
+| A straight diagonal edge has stair steps | Eligible solid straight strokes with a projected width or explicit contour style use analytic coverage. Multisampling improves triangle edges; more curve segments cannot fix a straight edge. |
 | An enlarged cached drawing looks soft or blocky | The cache is a raster image at its capture resolution. Live vectors retain their rendering approximation under zoom. |
 | The entire canvas looks blurry | Check canvas sizing, display pixel ratio, and CSS scaling. |
 | Pixel art has unwanted interpolation | Keep the intended texture sampler and pixel snapping policy. |

@@ -55,6 +55,41 @@ const extent = (vertices: Float32Array, axis: number) => {
 };
 
 describe('Graphics stroke width contracts', () => {
+  test('ordinary local lines retain their authored geometry without view preflight', () => {
+    for (const options of [undefined, { widthSpace: 'local' }] as const) {
+      const graphics = new Graphics();
+      const { collect, target } = collector();
+
+      try {
+        graphics.lineWidth = 2;
+
+        if (options !== undefined) {
+          graphics.strokeOptions = options;
+        }
+
+        graphics.drawLine(0, 0, 100, 0);
+        const mesh = graphics.getChildAt(0);
+        const vertices = collect(mesh);
+        const geometry = mesh._renderGeometry;
+        const version = geometry?.version;
+
+        expect(graphics._viewGeometryNodes).toBe(0);
+        expect(mesh._renderMaterial).toBeNull();
+        expect(extent(vertices, 1)).toBe(2);
+
+        for (const zoom of [0.5, 2, 4]) {
+          target.view.setCenter(380 + zoom, 290 + zoom).setZoom(zoom);
+          expect(collect(mesh)).toBe(vertices);
+          expect(mesh._renderGeometry).toBe(geometry);
+          expect(geometry?.version).toBe(version);
+        }
+      } finally {
+        graphics.destroy();
+        target.destroy();
+      }
+    }
+  });
+
   test('snapshots style and dash arrays per draw, clears only future authoring style', () => {
     const graphics = new Graphics();
     const dash = [8, 4];

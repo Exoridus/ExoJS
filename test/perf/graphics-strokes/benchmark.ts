@@ -72,7 +72,7 @@ const server = await createServer({
         vite.middlewares.use('/stroke-benchmark.html', (_request, response) => {
           response.setHeader('content-type', 'text/html');
           response.end(
-            `<html><head><title>Native stroke benchmark</title></head><body><script>globalThis.__DEV__=false;globalThis.__VERSION__='qualification';globalThis.__REVISION__='qualification';</script><script type="module" src="/@fs/${directory}/benchmarkScene.ts"></script></body></html>`,
+            `<html><head><title>Native stroke benchmark</title><link rel="icon" href="data:,"></head><body><script>globalThis.__DEV__=false;globalThis.__VERSION__='qualification';globalThis.__REVISION__='qualification';</script><script type="module" src="/@fs/${directory}/benchmarkScene.ts"></script></body></html>`,
           );
         });
       },

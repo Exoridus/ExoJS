@@ -814,17 +814,19 @@ export class Graphics extends Container {
       options.dash.length > 0 ||
       options.alignment !== 'center';
     const projected = options.widthSpace !== 'local' || options.minScreenWidth > 0;
+
+    if (!styled && !projected) {
+      if (this._strokeStyle instanceof Color) {
+        return this._createSolidMesh(data, this._strokeStyle, factory, bounds);
+      }
+
+      this._strokeStyleTexture ??= this._rasterizeGradient(this._strokeStyle);
+
+      return this._createGradientMesh(data, this._strokeStyleTexture, factory, bounds);
+    }
+
     const points = [...data.points];
-    const source: GraphicsStrokeSource | undefined =
-      styled || projected || (!closed && points.length === 4)
-        ? {
-            points,
-            closed,
-            width: this._lineWidth,
-            options,
-            flatten,
-          }
-        : undefined;
+    const source: GraphicsStrokeSource = { points, closed, width: this._lineWidth, options, flatten };
 
     if (styled) {
       const styledData = buildStyledGraphicsStroke(points, projected ? 0 : this._lineWidth, closed, options);

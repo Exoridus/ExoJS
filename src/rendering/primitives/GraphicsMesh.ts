@@ -68,8 +68,8 @@ export class GraphicsMesh extends Mesh {
   private _analyticStrokeActive = false;
   private _strokeActive = false;
   private _strokePrepared = false;
-  private readonly _strokePhysical: StrokeProjection = { a: 1, b: 0, c: 0, d: 1 };
-  private readonly _strokeLogical: StrokeProjection = { a: 1, b: 0, c: 0, d: 1 };
+  private readonly _strokePhysical: StrokeProjection | undefined;
+  private readonly _strokeLogical: StrokeProjection | undefined;
 
   public constructor(data: MeshGeometryData, options: GraphicsMeshOptions = {}) {
     super({
@@ -89,6 +89,8 @@ export class GraphicsMesh extends Mesh {
     this._strokeSource = options.stroke;
 
     if (options.stroke !== undefined) {
+      this._strokePhysical = { a: 1, b: 0, c: 0, d: 1 };
+      this._strokeLogical = { a: 1, b: 0, c: 0, d: 1 };
       this._projectedStroke = new ProjectedGraphicsStroke(options.stroke, this._uvs === null ? null : this._uvBounds);
       this._analyticStroke =
         !options.stroke.closed && this.texture === null
@@ -314,8 +316,8 @@ export class GraphicsMesh extends Mesh {
 
   private _updateStroke(builder: RenderPlanBuilder): void {
     const world = this.getWorldTransform();
-    const physical = this._strokePhysical;
-    const logical = this._strokeLogical;
+    const physical = this._strokePhysical!;
+    const logical = this._strokeLogical!;
     const capture = builder._isOffscreenCapture;
     const view = builder.view;
     const target = builder.backend.renderTarget;
