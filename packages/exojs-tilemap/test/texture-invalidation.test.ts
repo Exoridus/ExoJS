@@ -16,6 +16,117 @@ const canvas = (): HTMLCanvasElement => {
 };
 
 describe('tileset texture invalidation', () => {
+  test('an edit within one atlas skips rescanning the chunk and keeps observing the atlas', () => {
+    const source = canvas();
+    source.width = 64;
+    const texture = new Texture(source);
+    const atlas = new TileSet({ name: 'atlas', texture: new TextureRegion(texture), tileWidth: 32, tileHeight: 32, tileCount: 2 });
+    const layer = new TileLayer({ id: 1, name: 'tiles', width: 32, height: 1, tileWidth: 32, tileHeight: 32, tilesets: [atlas] });
+    const tile = { tileset: atlas, localTileId: 0, transform: TILE_TRANSFORM_IDENTITY };
+
+    layer.setTileAt(0, 0, tile);
+    const node = new TileLayerNode(layer);
+    const chunk = node.chunkNodes[0]!;
+    const reads = vi.spyOn(layer.getChunk(0, 0)!, 'getRawAt');
+    const pixels = vi.spyOn(chunk, '_invalidateTexturePixels');
+
+    try {
+      expect(chunk.pages[0]?.quads[0]?.u0).toBe(0);
+      reads.mockClear();
+      const before = chunk._contentRevision;
+
+      layer.setTileAt(0, 0, { ...tile, localTileId: 1 });
+      texture.updateSource();
+
+      expect(reads).not.toHaveBeenCalled();
+      expect(pixels).toHaveBeenCalledTimes(1);
+      expect(chunk._contentRevision).toBeGreaterThan(before);
+      expect(chunk.pages[0]?.quads[0]?.u0).toBe(0.5);
+    } finally {
+      node.destroy();
+      layer.destroy();
+      texture.destroy();
+    }
+  });
+
+  test('a reentrant edit observes a newly used texture before the outer notification continues', () => {
+    const original = new Texture(canvas());
+    const replacement = new Texture(canvas());
+    const tileImages = [original, original, replacement].map(texture => new TextureRegion(texture));
+    const tileset = new TileSet({ name: 'images', tileImages, tileWidth: 32, tileHeight: 32 });
+    const layer = new TileLayer({ id: 1, name: 'tiles', width: 2, height: 1, tileWidth: 32, tileHeight: 32, tilesets: [tileset] });
+    const tile = { tileset, localTileId: 0, transform: TILE_TRANSFORM_IDENTITY };
+
+    layer.setTileAt(0, 0, tile);
+    layer.setTileAt(1, 0, tile);
+    const raw = layer._ensureChunk(0, 0);
+
+    const listener = (): void => {
+      raw._removeDirtyListener(listener);
+      layer.setTileAt(1, 0, { ...tile, localTileId: 1 });
+      replacement.updateSource();
+      expect(pixels).toHaveBeenCalledTimes(1);
+    };
+
+    raw._addDirtyListener(listener);
+    const node = new TileLayerNode(layer);
+    const pixels = vi.spyOn(node.chunkNodes[0]!, '_invalidateTexturePixels');
+
+    try {
+      layer.setTileAt(0, 0, { ...tile, localTileId: 2 });
+      expect(pixels).toHaveBeenCalledTimes(1);
+    } finally {
+      node.destroy();
+      layer.destroy();
+      original.destroy();
+      replacement.destroy();
+    }
+  });
+
+  test('an older notification cannot stamp a newer edit whose notification was interrupted', () => {
+    const original = new Texture(canvas());
+    const replacement = new Texture(canvas());
+    const tileImages = [original, original, replacement].map(texture => new TextureRegion(texture));
+    const tileset = new TileSet({ name: 'images', tileImages, tileWidth: 32, tileHeight: 32 });
+    const layer = new TileLayer({ id: 1, name: 'tiles', width: 3, height: 1, tileWidth: 32, tileHeight: 32, tilesets: [tileset] });
+    const tile = { tileset, localTileId: 0, transform: TILE_TRANSFORM_IDENTITY };
+
+    layer.setTileAt(0, 0, tile);
+    layer.setTileAt(1, 0, tile);
+    layer.setTileAt(2, 0, tile);
+    const raw = layer._ensureChunk(0, 0);
+    const error = new Error('interrupted tile notification');
+    let nested = false;
+    let interrupt = false;
+
+    raw._addDirtyListener(() => {
+      if (interrupt) {
+        throw error;
+      }
+
+      if (!nested) {
+        nested = true;
+        layer.setTileAt(1, 0, { ...tile, localTileId: 1 });
+        interrupt = true;
+        expect(() => layer.setTileAt(2, 0, { ...tile, localTileId: 2 })).toThrow(error);
+        interrupt = false;
+      }
+    });
+    const node = new TileLayerNode(layer);
+    const pixels = vi.spyOn(node.chunkNodes[0]!, '_invalidateTexturePixels');
+
+    try {
+      layer.setTileAt(0, 0, { ...tile, localTileId: 1 });
+      replacement.updateSource();
+      expect(pixels).toHaveBeenCalledTimes(1);
+    } finally {
+      node.destroy();
+      layer.destroy();
+      original.destroy();
+      replacement.destroy();
+    }
+  });
+
   test('shared atlas and collection textures invalidate each chunk once and remain borrowed after node destruction', () => {
     const texture = new Texture(canvas());
     const region = new TextureRegion(texture);

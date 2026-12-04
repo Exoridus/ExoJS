@@ -7,6 +7,7 @@ import type { ReadonlyTileChunk } from './TileChunk';
 import { TileChunk } from './TileChunk';
 import { TileProjection } from './TileProjection';
 import type { TileSet } from './TileSet';
+import type { PackedTile } from './types';
 import { unpackTile } from './types';
 
 /**
@@ -59,8 +60,20 @@ export class TileChunkNode extends Drawable {
    * subtree entirely - observes the mutation and re-collects instead of
    * replaying stale cached geometry.
    */
-  private readonly _onChunkDirty = (): void => {
-    this._syncTextureSubscriptions();
+  private readonly _onChunkDirty = (written: PackedTile | undefined, previous: PackedTile | undefined, revision: number): void => {
+    // A reentrant edit can supersede this notification before it reaches us.
+    if (
+      written !== undefined &&
+      previous !== undefined &&
+      this._observedRevision === revision - 1 &&
+      this._textureForTile(written) === this._textureForTile(previous) &&
+      this._chunk.revision === revision
+    ) {
+      this._observedRevision = revision;
+    } else {
+      this._syncTextureSubscriptions();
+    }
+
     this.invalidateContent();
   };
 
@@ -275,6 +288,12 @@ export class TileChunkNode extends Drawable {
     super.destroy();
   }
 
+  private _textureForTile(packed: PackedTile): Texture | undefined {
+    const tile = unpackTile(packed);
+
+    return tile === null ? undefined : this._tilesets[tile.tilesetIndex]?.getTileTexture(tile.localTileId)?.texture;
+  }
+
   private _syncTextureSubscriptions(): void {
     if (this.destroyed || this._observedRevision === this._chunk.revision) {
       return;
@@ -287,8 +306,7 @@ export class TileChunkNode extends Drawable {
     // subscriptions, and repeated cells/tilesets share one observer per texture.
     for (let y = 0; y < this._chunk.height; y++) {
       for (let x = 0; x < this._chunk.width; x++) {
-        const tile = unpackTile(this._chunk.getRawAt(x, y));
-        const texture = tile === null ? undefined : this._tilesets[tile.tilesetIndex]?.getTileTexture(tile.localTileId)?.texture;
+        const texture = this._textureForTile(this._chunk.getRawAt(x, y));
 
         if (texture !== undefined) {
           textures.add(texture);

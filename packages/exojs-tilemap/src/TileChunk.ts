@@ -1,6 +1,8 @@
 import type { PackedTile } from './types';
 import { validateInteger } from './types';
 
+type TileChunkDirtyListener = (written: PackedTile | undefined, previous: PackedTile | undefined, revision: number) => void;
+
 /**
  * Public readonly view of a tile chunk.
  *
@@ -84,7 +86,7 @@ export class TileChunk implements ReadonlyTileChunk {
    * this push, an in-place tile edit after capture would replay stale cached
    * geometry forever. Package-internal; not part of {@link ReadonlyTileChunk}.
    */
-  private _dirtyListeners: Set<(written?: PackedTile) => void> | null = null;
+  private _dirtyListeners: Set<TileChunkDirtyListener> | null = null;
 
   /**
    * @param cx Signed chunk X coordinate (must be finite safe integer).
@@ -239,7 +241,7 @@ export class TileChunk implements ReadonlyTileChunk {
     this._tiles[i] = packed;
     this._revision++;
     this._empty = null; // invalidate cache
-    this._notifyDirty(packed);
+    this._notifyDirty(packed, prev);
 
     return true;
   }
@@ -284,10 +286,12 @@ export class TileChunk implements ReadonlyTileChunk {
    * Package-internal: called by `TileChunkNode` to push mutations onto the
    * scene-node content-revision chain (see the `_dirtyListeners` field).
    * `written` is the tile word every changed cell now holds when that is known,
-   * or `undefined` when cells may hold arbitrary new words.
+   * or `undefined` when cells may hold arbitrary new words. `previous` is
+   * provided only for a single-cell write. `revision` identifies the write
+   * even when a listener edits the chunk again before a later listener runs.
    * @internal
    */
-  public _addDirtyListener(listener: (written?: PackedTile) => void): void {
+  public _addDirtyListener(listener: TileChunkDirtyListener): void {
     (this._dirtyListeners ??= new Set()).add(listener);
   }
 
@@ -295,17 +299,19 @@ export class TileChunk implements ReadonlyTileChunk {
    * Unregister a listener added via {@link _addDirtyListener} (node destroy).
    * @internal
    */
-  public _removeDirtyListener(listener: (written?: PackedTile) => void): void {
+  public _removeDirtyListener(listener: TileChunkDirtyListener): void {
     this._dirtyListeners?.delete(listener);
   }
 
-  private _notifyDirty(written?: PackedTile): void {
+  private _notifyDirty(written?: PackedTile, previous?: PackedTile): void {
     if (this._dirtyListeners === null) {
       return;
     }
 
+    const revision = this._revision;
+
     for (const listener of this._dirtyListeners) {
-      listener(written);
+      listener(written, previous, revision);
     }
   }
 }
