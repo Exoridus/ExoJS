@@ -36,7 +36,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: LutFilterOptions): LutFilter",
+          "signature": "new(options?: LutFilterOptions): LutFilter",
           "signatureTokens": [
             {
               "text": "new",
@@ -49,6 +49,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -75,7 +79,7 @@
             {
               "name": "options",
               "type": "LutFilterOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "LutFilter",
@@ -92,7 +96,7 @@
       "members": [
         {
           "name": "apply",
-          "signature": "apply(backend: RenderBackend, input: RenderTexture, output: RenderTexture, resolution: number): void",
+          "signature": "apply(backend: RenderBackend, input: RenderTexture, output: RenderTexture, resolution?: number): void",
           "signatureTokens": [
             {
               "text": "apply",
@@ -155,6 +159,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -194,7 +202,7 @@
             {
               "name": "resolution",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "void",
@@ -430,7 +438,7 @@
         },
         {
           "name": "identityLut1D",
-          "signature": "identityLut1D(size: number): DataTexture<Rgba8>",
+          "signature": "identityLut1D(size?: number): DataTexture<Rgba8>",
           "signatureTokens": [
             {
               "text": "identityLut1D",
@@ -445,6 +453,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -481,7 +493,7 @@
             {
               "name": "size",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "DataTexture<Rgba8>",
@@ -489,7 +501,7 @@
         },
         {
           "name": "identityLut3D",
-          "signature": "identityLut3D(size: number): DataTexture<Rgba8>",
+          "signature": "identityLut3D(size?: number): DataTexture<Rgba8>",
           "signatureTokens": [
             {
               "text": "identityLut3D",
@@ -504,6 +516,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -540,7 +556,7 @@
             {
               "name": "size",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "DataTexture<Rgba8>",

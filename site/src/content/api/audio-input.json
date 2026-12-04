@@ -32,7 +32,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(stream: MediaStream, options: AudioInputStreamOptions): AudioInput",
+          "signature": "new(stream: MediaStream, options?: AudioInputStreamOptions): AudioInput",
           "signatureTokens": [
             {
               "text": "new",
@@ -61,6 +61,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -92,7 +96,7 @@
             {
               "name": "options",
               "type": "AudioInputStreamOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "AudioInput",
@@ -257,7 +261,7 @@
         },
         {
           "name": "open",
-          "signature": "open(options: AudioInputOptions): Promise<AudioInput>",
+          "signature": "open(options?: AudioInputOptions): Promise<AudioInput>",
           "signatureTokens": [
             {
               "text": "open",
@@ -270,6 +274,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -308,7 +316,7 @@
             {
               "name": "options",
               "type": "AudioInputOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Promise<AudioInput>",

@@ -34,7 +34,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(name: string, version: number, storeNames: readonly string[], migrations?: Record<number, (db: IDBDatabase, transaction: IDBTransaction) => boolean>): IndexedDbDatabase",
+          "signature": "new(name: string, version?: number, storeNames?: readonly string[], migrations?: Record<number, (db: IDBDatabase, transaction: IDBTransaction) => boolean>): IndexedDbDatabase",
           "signatureTokens": [
             {
               "text": "new",
@@ -65,6 +65,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -79,6 +83,10 @@
             {
               "text": "storeNames",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -198,12 +206,12 @@
             {
               "name": "version",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "storeNames",
               "type": "readonly string[]",
-              "optional": false
+              "optional": true
             },
             {
               "name": "migrations",

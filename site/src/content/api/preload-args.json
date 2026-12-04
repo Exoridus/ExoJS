@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "PreloadArgs",
-          "signature": "[Data] extends [void] ? [options] : [options]",
+          "signature": "[Data] extends [void] ? [options?: PreloadOptions<Data>] : [options: PreloadOptions<Data>]",
           "signatureTokens": [
             {
               "text": "[",
@@ -78,7 +78,27 @@
             },
             {
               "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?: ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PreloadOptions",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Data",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": "]",
@@ -94,7 +114,27 @@
             },
             {
               "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PreloadOptions",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Data",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": "]",

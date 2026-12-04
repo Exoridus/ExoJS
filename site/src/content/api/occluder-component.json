@@ -32,7 +32,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(shape: OccluderShape, options: OccluderComponentOptions): OccluderComponent",
+          "signature": "new(shape?: OccluderShape, options?: OccluderComponentOptions): OccluderComponent",
           "signatureTokens": [
             {
               "text": "new",
@@ -45,6 +45,10 @@
             {
               "text": "shape",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -61,6 +65,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -87,12 +95,12 @@
             {
               "name": "shape",
               "type": "OccluderShape",
-              "optional": false
+              "optional": true
             },
             {
               "name": "options",
               "type": "OccluderComponentOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "OccluderComponent",

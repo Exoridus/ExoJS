@@ -528,7 +528,7 @@
       "members": [
         {
           "name": "onError",
-          "signature": "onError: Signal<[error]>",
+          "signature": "onError: Signal<[error: Error]>",
           "signatureTokens": [
             {
               "text": "onError",
@@ -552,6 +552,14 @@
             },
             {
               "text": "error",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Error",
               "kind": "type"
             },
             {

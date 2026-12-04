@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(id: string): MemoryCacheStore",
+          "signature": "new(id?: string): MemoryCacheStore",
           "signatureTokens": [
             {
               "text": "new",
@@ -46,6 +46,10 @@
             {
               "text": "id",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -72,7 +76,7 @@
             {
               "name": "id",
               "type": "string",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "MemoryCacheStore",

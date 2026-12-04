@@ -981,7 +981,7 @@
       "members": [
         {
           "name": "onEffectError",
-          "signature": "onEffectError: Signal<[effect, error]>",
+          "signature": "onEffectError: Signal<[effect: AudioEffect, error: Error]>",
           "signatureTokens": [
             {
               "text": "onEffectError",
@@ -1005,6 +1005,14 @@
             },
             {
               "text": "effect",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioEffect",
               "kind": "type"
             },
             {
@@ -1013,6 +1021,14 @@
             },
             {
               "text": "error",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Error",
               "kind": "type"
             },
             {

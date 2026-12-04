@@ -34,7 +34,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(source: RenderTexture, filters: Filter | readonly Filter[], options?: FilterPassOptions): FilterPass",
+          "signature": "new(source: RenderTexture, filters?: Filter | readonly Filter[], options?: FilterPassOptions): FilterPass",
           "signatureTokens": [
             {
               "text": "new",
@@ -63,6 +63,10 @@
             {
               "text": "filters",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -134,7 +138,7 @@
             {
               "name": "filters",
               "type": "Filter | readonly Filter[]",
-              "optional": false
+              "optional": true
             },
             {
               "name": "options",

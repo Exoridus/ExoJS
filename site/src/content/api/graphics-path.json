@@ -73,7 +73,7 @@
       "members": [
         {
           "name": "arc",
-          "signature": "arc(centerX: number, centerY: number, radius: number, startAngle: number, endAngle: number, anticlockwise: boolean): this",
+          "signature": "arc(centerX: number, centerY: number, radius: number, startAngle: number, endAngle: number, anticlockwise?: boolean): this",
           "signatureTokens": [
             {
               "text": "arc",
@@ -168,6 +168,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -217,7 +221,7 @@
             {
               "name": "anticlockwise",
               "type": "boolean",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -684,7 +688,7 @@
         },
         {
           "name": "contours",
-          "signature": "contours(tolerance: number): readonly PathContour[]",
+          "signature": "contours(tolerance?: number): readonly PathContour[]",
           "signatureTokens": [
             {
               "text": "contours",
@@ -697,6 +701,10 @@
             {
               "text": "tolerance",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -735,7 +743,7 @@
             {
               "name": "tolerance",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "readonly PathContour[]",

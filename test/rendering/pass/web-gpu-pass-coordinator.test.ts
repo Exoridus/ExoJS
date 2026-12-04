@@ -73,6 +73,7 @@ const createMockBackend = (
     },
     device: { createCommandEncoder } as unknown as GPUDevice,
     renderTargetFormat: 'rgba8unorm' as GPUTextureFormat,
+    renderTargetSampleCount: 1,
     renderTargetFormats: ['rgba8unorm'],
     stats,
     setRenderTarget,
@@ -139,6 +140,54 @@ const installFakeStencil = (coordinator: WebGpuPassCoordinator, fake: FakeStenci
 const geometryStub = {} as unknown as Geometry;
 
 describe('WebGpuPassCoordinator', () => {
+  test('retires bound resources only after submitting their pass', () => {
+    const root = new RenderTarget(64, 64, true);
+    const { backend, submit } = createMockBackend(root);
+    const coordinator = new WebGpuPassCoordinator(backend);
+    const destroy = vi.fn();
+
+    coordinator.acquirePass();
+    coordinator._retireResource({ destroy });
+    expect(destroy).not.toHaveBeenCalled();
+    coordinator.endPass();
+    expect(destroy).toHaveBeenCalledOnce();
+    expect(submit.mock.invocationCallOrder[0]).toBeLessThan(destroy.mock.invocationCallOrder[0]!);
+    coordinator.endPass();
+    expect(destroy).toHaveBeenCalledOnce();
+  });
+
+  test('retires resources immediately without a pass and releases queued resources on discard', () => {
+    const root = new RenderTarget(64, 64, true);
+    const { backend, submit } = createMockBackend(root);
+    const coordinator = new WebGpuPassCoordinator(backend);
+    const immediate = vi.fn();
+    const queued = vi.fn();
+
+    coordinator._retireResource({ destroy: immediate });
+    expect(immediate).toHaveBeenCalledOnce();
+    coordinator.acquirePass();
+    coordinator._retireResource({ destroy: queued });
+    coordinator.discardPass();
+    expect(queued).toHaveBeenCalledOnce();
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  test('releases retired resources when submitting their pass fails', () => {
+    const root = new RenderTarget(64, 64, true);
+    const { backend, submit } = createMockBackend(root);
+    const coordinator = new WebGpuPassCoordinator(backend);
+    const destroy = vi.fn();
+
+    submit.mockImplementation(() => {
+      throw new Error('device submission failed');
+    });
+    coordinator.acquirePass();
+    coordinator._retireResource({ destroy });
+    expect(() => coordinator.endPass()).toThrow('device submission failed');
+    expect(destroy).toHaveBeenCalledOnce();
+    expect(coordinator.hasActivePass).toBe(false);
+  });
+
   test('attachment transitions flush pending draws without ending GPU frame timing', () => {
     const root = new RenderTarget(64, 64, true);
     const { backend, flush, flushPending } = createMockBackend(root);
@@ -586,7 +635,15 @@ describe('WebGpuPassCoordinator', () => {
 
         expect(fakeStencil.connect).toHaveBeenCalledTimes(1);
         expect(fakeStencil.draw).toHaveBeenCalledTimes(1);
-        expect(fakeStencil.draw).toHaveBeenCalledWith(expect.anything(), ['rgba8unorm'], true, geometryStub, transform, expect.anything());
+        expect(fakeStencil.draw).toHaveBeenCalledWith(
+          expect.anything(),
+          ['rgba8unorm'],
+          true,
+          geometryStub,
+          transform,
+          expect.anything(),
+          1,
+        );
         // The clip is now in effect: depth 1 > 0 on the active target.
         expect(coordinator.stencilActive).toBe(true);
         expect(coordinator.unbalancedStencilClips()).toBe(1);

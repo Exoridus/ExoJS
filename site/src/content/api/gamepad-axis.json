@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(index: number, channel: GamepadAxisChannel | GamepadButtonChannel, options: GamepadAxisOptions): GamepadAxis",
+          "signature": "new(index: number, channel: GamepadAxisChannel | GamepadButtonChannel, options?: GamepadAxisOptions): GamepadAxis",
           "signatureTokens": [
             {
               "text": "new",
@@ -88,6 +88,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -122,7 +126,7 @@
             {
               "name": "options",
               "type": "GamepadAxisOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "GamepadAxis",
@@ -139,7 +143,7 @@
       "members": [
         {
           "name": "transformValue",
-          "signature": "transformValue(value: number, pairValue: number): number",
+          "signature": "transformValue(value: number, pairValue?: number): number",
           "signatureTokens": [
             {
               "text": "transformValue",
@@ -168,6 +172,10 @@
             {
               "text": "pairValue",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -199,7 +207,7 @@
             {
               "name": "pairValue",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "number",

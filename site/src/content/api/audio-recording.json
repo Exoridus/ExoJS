@@ -109,7 +109,7 @@
       "members": [
         {
           "name": "cancel",
-          "signature": "cancel(reason: Error): void",
+          "signature": "cancel(reason?: Error): void",
           "signatureTokens": [
             {
               "text": "cancel",
@@ -122,6 +122,10 @@
             {
               "text": "reason",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -148,7 +152,7 @@
             {
               "name": "reason",
               "type": "Error",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "void",

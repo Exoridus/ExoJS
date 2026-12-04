@@ -34,7 +34,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: FlangerEffectOptions): FlangerEffect",
+          "signature": "new(options?: FlangerEffectOptions): FlangerEffect",
           "signatureTokens": [
             {
               "text": "new",
@@ -47,6 +47,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -73,7 +77,7 @@
             {
               "name": "options",
               "type": "FlangerEffectOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "FlangerEffect",

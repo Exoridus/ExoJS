@@ -32,7 +32,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(source: S | null, options: AudioEmitterOptions): AudioEmitterComponent<S>",
+          "signature": "new(source?: S | null, options?: AudioEmitterOptions): AudioEmitterComponent<S>",
           "signatureTokens": [
             {
               "text": "new",
@@ -45,6 +45,10 @@
             {
               "text": "source",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -69,6 +73,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -107,12 +115,12 @@
             {
               "name": "source",
               "type": "S | null",
-              "optional": false
+              "optional": true
             },
             {
               "name": "options",
               "type": "AudioEmitterOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "AudioEmitterComponent<S>",

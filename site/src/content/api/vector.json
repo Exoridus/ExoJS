@@ -32,7 +32,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(x: number, y: number): Vector",
+          "signature": "new(x?: number, y?: number): Vector",
           "signatureTokens": [
             {
               "text": "new",
@@ -45,6 +45,10 @@
             {
               "text": "x",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -61,6 +65,10 @@
             {
               "text": "y",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -87,12 +95,12 @@
             {
               "name": "x",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Vector",
@@ -109,7 +117,7 @@
       "members": [
         {
           "name": "add",
-          "signature": "add(x: number, y: number): this",
+          "signature": "add(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "add",
@@ -138,6 +146,10 @@
             {
               "text": "y",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -169,7 +181,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -499,7 +511,7 @@
         },
         {
           "name": "divide",
-          "signature": "divide(x: number, y: number): this",
+          "signature": "divide(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "divide",
@@ -528,6 +540,10 @@
             {
               "text": "y",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -559,7 +575,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -635,7 +651,7 @@
         },
         {
           "name": "equals",
-          "signature": "equals(__namedParameters: Partial<T>): boolean",
+          "signature": "equals(__namedParameters?: Partial<T>): boolean",
           "signatureTokens": [
             {
               "text": "equals",
@@ -648,6 +664,10 @@
             {
               "text": "__namedParameters",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -686,7 +706,7 @@
             {
               "name": "__namedParameters",
               "type": "Partial<T>",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "boolean",
@@ -694,7 +714,7 @@
         },
         {
           "name": "getBounds",
-          "signature": "getBounds(out: Rectangle): Rectangle",
+          "signature": "getBounds(out?: Rectangle): Rectangle",
           "signatureTokens": [
             {
               "text": "getBounds",
@@ -707,6 +727,10 @@
             {
               "text": "out",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -733,7 +757,7 @@
             {
               "name": "out",
               "type": "Rectangle",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Rectangle",
@@ -908,7 +932,7 @@
         },
         {
           "name": "multiply",
-          "signature": "multiply(x: number, y: number): this",
+          "signature": "multiply(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "multiply",
@@ -937,6 +961,10 @@
             {
               "text": "y",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -968,7 +996,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1034,7 +1062,7 @@
         },
         {
           "name": "project",
-          "signature": "project(_axis: Vector, interval: Interval): Interval",
+          "signature": "project(_axis: Vector, interval?: Interval): Interval",
           "signatureTokens": [
             {
               "text": "project",
@@ -1063,6 +1091,10 @@
             {
               "text": "interval",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1094,7 +1126,7 @@
             {
               "name": "interval",
               "type": "Interval",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Interval",
@@ -1131,7 +1163,7 @@
         },
         {
           "name": "set",
-          "signature": "set(x: number, y: number): this",
+          "signature": "set(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "set",
@@ -1162,6 +1194,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1191,7 +1227,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1199,7 +1235,7 @@
         },
         {
           "name": "subtract",
-          "signature": "subtract(x: number, y: number): this",
+          "signature": "subtract(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "subtract",
@@ -1230,6 +1266,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1259,7 +1299,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",

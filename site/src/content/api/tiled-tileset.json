@@ -31,7 +31,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(data: TiledTilesetData, firstGid: number, resources: TiledTilesetResources): TiledTileset",
+          "signature": "new(data: TiledTilesetData, firstGid: number, resources?: TiledTilesetResources): TiledTileset",
           "signatureTokens": [
             {
               "text": "new",
@@ -78,6 +78,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -112,7 +116,7 @@
             {
               "name": "resources",
               "type": "TiledTilesetResources",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "TiledTileset",

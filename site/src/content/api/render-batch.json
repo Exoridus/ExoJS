@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(geometry: Geometry, material: AnyMeshMaterial | null, options: RenderBatchOptions): RenderBatch",
+          "signature": "new(geometry: Geometry, material?: AnyMeshMaterial | null, options?: RenderBatchOptions): RenderBatch",
           "signatureTokens": [
             {
               "text": "new",
@@ -64,6 +64,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -86,6 +90,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -117,12 +125,12 @@
             {
               "name": "material",
               "type": "AnyMeshMaterial | null",
-              "optional": false
+              "optional": true
             },
             {
               "name": "options",
               "type": "RenderBatchOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "RenderBatch",
@@ -139,7 +147,7 @@
       "members": [
         {
           "name": "add",
-          "signature": "add(transform: Matrix, tint: Color | null, data: Readonly<Record<string, InstanceAttributeValue>> | null): this",
+          "signature": "add(transform: Matrix, tint?: Color | null, data?: Readonly<Record<string, InstanceAttributeValue>> | null): this",
           "signatureTokens": [
             {
               "text": "add",
@@ -170,6 +178,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -192,6 +204,10 @@
             {
               "text": "data",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -263,12 +279,12 @@
             {
               "name": "tint",
               "type": "Color | null",
-              "optional": false
+              "optional": true
             },
             {
               "name": "data",
               "type": "Readonly<Record<string, InstanceAttributeValue>> | null",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",

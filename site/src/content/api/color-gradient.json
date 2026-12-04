@@ -100,7 +100,7 @@
       "members": [
         {
           "name": "evaluate",
-          "signature": "evaluate(t: number, out: Color): Color",
+          "signature": "evaluate(t: number, out?: Color): Color",
           "signatureTokens": [
             {
               "text": "evaluate",
@@ -129,6 +129,10 @@
             {
               "text": "out",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -160,7 +164,7 @@
             {
               "name": "out",
               "type": "Color",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Color",

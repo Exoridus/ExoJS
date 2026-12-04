@@ -35,7 +35,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(source: TextureSource | string, options?: Partial<TextureOptions>): Texture",
+          "signature": "new(source?: TextureSource | string, options?: Partial<TextureOptions>): Texture",
           "signatureTokens": [
             {
               "text": "new",
@@ -48,6 +48,10 @@
             {
               "text": "source",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -114,7 +118,7 @@
             {
               "name": "source",
               "type": "TextureSource | string",
-              "optional": false
+              "optional": true
             },
             {
               "name": "options",
@@ -827,7 +831,7 @@
         },
         {
           "name": "fromColor",
-          "signature": "fromColor(color: Color | string, size: number, options?: Partial<TextureOptions>): Texture",
+          "signature": "fromColor(color: Color | string, size?: number, options?: Partial<TextureOptions>): Texture",
           "signatureTokens": [
             {
               "text": "fromColor",
@@ -864,6 +868,10 @@
             {
               "text": "size",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -927,7 +935,7 @@
             {
               "name": "size",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "options",

@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: CrossFadeSceneTransitionOptions): CrossFadeSceneTransition",
+          "signature": "new(options?: CrossFadeSceneTransitionOptions): CrossFadeSceneTransition",
           "signatureTokens": [
             {
               "text": "new",
@@ -43,6 +43,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -69,7 +73,7 @@
             {
               "name": "options",
               "type": "CrossFadeSceneTransitionOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "CrossFadeSceneTransition",

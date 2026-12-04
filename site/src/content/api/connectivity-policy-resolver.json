@@ -32,7 +32,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: ConnectivityPolicyResolverOptions): ConnectivityPolicyResolver",
+          "signature": "new(options?: ConnectivityPolicyResolverOptions): ConnectivityPolicyResolver",
           "signatureTokens": [
             {
               "text": "new",
@@ -45,6 +45,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -71,7 +75,7 @@
             {
               "name": "options",
               "type": "ConnectivityPolicyResolverOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "ConnectivityPolicyResolver",
