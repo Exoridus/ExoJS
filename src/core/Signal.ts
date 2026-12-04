@@ -126,7 +126,9 @@ export class Signal<Args extends unknown[] = []> {
 
   /** Number of registered listeners, including removals deferred until dispatch finishes. */
   public get count(): number {
-    return this._handlers.length || this._indexedHandlers?.size || 0;
+    const length = this._handlers.length;
+
+    return length > 0 ? length : (this._indexedHandlers?.size ?? 0);
   }
 
   /** `true` when `handler` is currently registered. */
@@ -276,7 +278,11 @@ export class Signal<Args extends unknown[] = []> {
    * now-aborted dispatch(es) is discarded rather than applied.
    */
   public dispatch(...params: Args): this {
-    const length = this._handlers.length || (this._indexedHandlers === null ? 0 : this._rebuildHandlerSnapshot(this._indexedHandlers));
+    let length = this._handlers.length;
+
+    if (length === 0 && this._indexedHandlers !== null) {
+      length = this._rebuildHandlerSnapshot(this._indexedHandlers);
+    }
 
     if (!length) {
       return this;
@@ -340,7 +346,11 @@ export class Signal<Args extends unknown[] = []> {
    * outermost call finishes.
    */
   public dispatchIsolated(onError: (error: unknown) => void, ...params: Args): this {
-    const length = this._handlers.length || (this._indexedHandlers === null ? 0 : this._rebuildHandlerSnapshot(this._indexedHandlers));
+    let length = this._handlers.length;
+
+    if (length === 0 && this._indexedHandlers !== null) {
+      length = this._rebuildHandlerSnapshot(this._indexedHandlers);
+    }
 
     if (!length) {
       return this;
