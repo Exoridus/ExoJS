@@ -4,6 +4,7 @@ import type { ComponentAnchor, ComponentRuntime } from '#core/ComponentRuntime';
 import { invariant } from '#core/dev';
 import type { Stage } from '#core/Stage';
 import { removeArrayItems } from '#core/utils';
+import { Bounds } from '#math/Bounds';
 import { Rectangle } from '#math/Rectangle';
 import { RenderEntryKind } from '#rendering/plan/renderCommand';
 import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
@@ -44,6 +45,8 @@ const matchesFindOptions = <T extends RenderNode>(node: T, options: FindNodeOpti
  * @stable
  */
 export class Container extends RenderNode {
+  private _renderBounds: Bounds | null = null;
+  private _renderBoundsTransformVersion = -1;
   private readonly _childList: RenderNode[] = [];
   private _assetScope: LoaderScope | null = null;
   private _assetScopeRevision = 0;
@@ -888,6 +891,19 @@ export class Container extends RenderNode {
     return !this._isTransformGroupBoundary;
   }
 
+  /** @internal */
+  public override _prepareViewGeometry(builder: RenderPlanBuilder): void {
+    if (this.destroyed || !this.visible || this._viewGeometryNodes === 0) {
+      return;
+    }
+
+    for (const child of this._childList) {
+      if (child._viewGeometryNodes > 0) {
+        builder._prepareNodeViewGeometry(child);
+      }
+    }
+  }
+
   /** Part of the renderer SDK contract for extension renderers. */
   protected override _collectContent(builder: RenderPlanBuilder): void {
     if (this._childList.length === 0) {
@@ -1122,6 +1138,54 @@ export class Container extends RenderNode {
     return this;
   }
 
+  /** @internal */
+  public override _getRenderBounds(): Rectangle {
+    // Viewport/layout containers and external subclasses may intentionally
+    // replace the child aggregate with a clipping box. Keep that contract
+    // unless the subclass also supplies its own rendering aggregate.
+    if (
+      this._updateRenderBounds === Container.prototype._updateRenderBounds &&
+      (this.updateBounds !== Container.prototype.updateBounds || this.getBounds !== Container.prototype.getBounds)
+    ) {
+      return this.getBounds();
+    }
+
+    this.getGlobalTransform();
+
+    if (this._renderBounds === null || this._renderBoundsDirty || this._renderBoundsTransformVersion !== this._globalTransformVersion) {
+      this._renderBounds ??= new Bounds();
+      this._updateRenderBounds(this._renderBounds);
+      this._renderBoundsTransformVersion = this._globalTransformVersion;
+      this._renderBoundsDirty = false;
+    }
+
+    return this._renderBounds.getRect();
+  }
+
+  /** @internal */
+  protected _updateRenderBounds(bounds: Bounds): void {
+    const local = this.getLocalBounds();
+    let hasContent = local.width !== 0 || local.height !== 0;
+    bounds.reset();
+
+    if (hasContent) {
+      bounds.addRect(local, this.getGlobalTransform());
+    }
+
+    for (let index = 0; index < this._childList.length; index++) {
+      const child = this._childList[index]!;
+
+      if (child.visible) {
+        bounds.addRect(child._getRenderBounds());
+        hasContent = true;
+      }
+    }
+
+    if (!hasContent) {
+      bounds.addRect(local, this.getGlobalTransform());
+    }
+  }
+
   /**
    * Destroy this container and every node beneath it.
    *
@@ -1171,6 +1235,8 @@ export class Container extends RenderNode {
     }
 
     this._retainedPlan?.invalidate();
+    this._renderBounds?.destroy();
+    this._renderBounds = null;
 
     try {
       super.destroy();

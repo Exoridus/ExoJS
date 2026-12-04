@@ -15,6 +15,10 @@ import type { GlyphAtlasPool } from '#rendering/text/GlyphAtlasPool';
 import { resetDefaultGlyphAtlasPool } from '#rendering/text/GlyphAtlasPool';
 import type { Text } from '#rendering/text/Text';
 
+import { createRenderBackendDouble } from '../support/render-backend-double';
+
+const backends: Array<ReturnType<typeof createRenderBackendDouble>> = [];
+
 // Stub the glyph atlas pool so Text construction never touches a real 2D canvas context.
 const fakeGlyph = {
   x: 0,
@@ -43,6 +47,10 @@ beforeEach(() => {
 });
 afterEach(() => {
   resetDefaultGlyphAtlasPool();
+
+  for (const backend of backends.splice(0)) {
+    backend.renderTarget.destroy();
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -53,30 +61,22 @@ interface FakeNode {
   children: FakeNode[];
 }
 
-const makeFakeView = () => ({
-  width: 800,
-  height: 600,
-  getBounds: () => ({ intersectsWith: () => true }),
-});
+const makeBackend = ({ gpuTiming = false }: { gpuTiming?: boolean } = {}) => {
+  const backend = createRenderBackendDouble();
+  backends.push(backend);
 
-const makeBackend = ({ gpuTiming = false }: { gpuTiming?: boolean } = {}) => ({
-  setGpuTimingEnabled: vi.fn((enabled: boolean) => enabled && gpuTiming),
-  stats: {
-    frameTimeMs: 0,
-    gpuFrameTimeMs: null as number | null,
-    drawCalls: 7,
-    culledNodes: 0,
-    submittedNodes: 0,
-    batches: 0,
-    renderPasses: 0,
-    renderTargetChanges: 0,
-    frame: 0,
-  },
-  view: makeFakeView(),
-  setView: vi.fn().mockReturnThis(),
-  draw: vi.fn().mockReturnThis(),
-  flush: vi.fn().mockReturnThis(),
-});
+  return {
+    ...backend,
+    setGpuTimingEnabled: vi.fn((enabled: boolean) => enabled && gpuTiming),
+    stats: { ...backend.stats, drawCalls: 7 },
+    get view() {
+      return backend.renderTarget.view;
+    },
+    setView: vi.fn(backend.setView),
+    draw: vi.fn().mockReturnThis(),
+    flush: vi.fn().mockReturnThis(),
+  };
+};
 
 // root -> branch -> [leaf (no `children` key), leaf] => 4 nodes total. One leaf
 // omits `children` entirely (rather than an empty array) to exercise the

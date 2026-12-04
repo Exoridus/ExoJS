@@ -48,6 +48,8 @@ import {
 import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
 import { composeParticleGlSource } from '../../../packages/exojs-particles/src/gpu/particleGlSource';
 import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../../../packages/exojs-tilemap/src/tileWord';
+import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
+import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
 
 // Core shaders plus the extension packages' own - the particle stage ships
 // from `@codexo/exojs-particles`, so a glob over `src/` alone would leave the
@@ -84,6 +86,11 @@ interface ShaderEntry {
   readonly runtimeSource: string;
   readonly stage: ShaderStage;
 }
+
+const analyticProgramPairs = [...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources].map(
+  ({ name }): readonly [string, string] => [`${name}.vert`, `${name}.frag`],
+);
+const analyticStageNames = new Set(analyticProgramPairs.flat());
 
 // Values for the `{{NAME}}` placeholders a source cannot state for itself,
 // keyed by file. Imported from the module that owns each value rather than
@@ -182,6 +189,12 @@ const needsColorHelpers: ReadonlySet<string> = new Set([
 // handing a source to the driver, so a shader that reads the shared transform
 // store only compiles in its resolved form - the same form the renderer submits.
 const composeRuntimeSource = (name: string, source: string): string => {
+  if (analyticStageNames.has(name)) {
+    // The native material already carries its version, color helpers and
+    // instance contract. Only the backend's transform include remains.
+    return resolveTransformTextureGlsl(source);
+  }
+
   if (name === 'particle-simulate.vert') {
     return composeParticleGlSource([], source);
   }
@@ -241,6 +254,20 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
       ),
       stage: 'fragment',
     },
+    ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources].flatMap(({ name, glsl }): ShaderEntry[] => [
+      {
+        name: `${name}.vert`,
+        source: glsl.vertex,
+        runtimeSource: composeRuntimeSource(`${name}.vert`, glsl.vertex),
+        stage: 'vertex',
+      },
+      {
+        name: `${name}.frag`,
+        source: glsl.fragment,
+        runtimeSource: composeRuntimeSource(`${name}.frag`, glsl.fragment),
+        stage: 'fragment',
+      },
+    ]),
   ])
   .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -258,6 +285,7 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   // Persistent-indexed sprite variant: same fragment stage, slot-fetching vertex stage.
   ['sprite-indexed.vert', 'sprite.frag'],
   ['mesh.vert', 'mesh.frag'],
+  ...analyticProgramPairs,
   ['particle.vert', 'particle.frag'],
   ['particle-simulate.vert', 'particle-simulate.frag'],
   ['ribbon.vert', 'ribbon.frag'],
@@ -307,6 +335,11 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   ['alpha-mask.vert', 'alpha-mask.frag'],
   ['sun-quad.vert', 'sun-quad.frag'],
   ['occluder-mask.vert', 'occluder-mask.frag'],
+];
+
+const programLinkCases = [
+  ...programPairs.map(([vertex, fragment]) => [vertex, fragment, 'as authored'] as const),
+  ...analyticProgramPairs.map(([vertex, fragment]) => [vertex, fragment, 'stripped'] as const),
 ];
 
 const referencedShaderFiles = new Set(programPairs.flat());
@@ -422,15 +455,15 @@ ${log ?? ''}`,
     }
   });
 
-  test.each(programPairs)('links %s + %s', (vertName, fragName) => {
+  test.each(programLinkCases)('links %s + %s (%s)', (vertName, fragName, variant) => {
     const vertSource = sourceByName[vertName];
     const fragSource = sourceByName[fragName];
 
     expect(vertSource, `${vertName} is missing`).toBeDefined();
     expect(fragSource, `${fragName} is missing`).toBeDefined();
 
-    const vertex = compileShader(gl, 'vertex', vertSource);
-    const fragment = compileShader(gl, 'fragment', fragSource);
+    const vertex = compileShader(gl, 'vertex', variant === 'stripped' ? stripShaderSource(vertSource) : vertSource);
+    const fragment = compileShader(gl, 'fragment', variant === 'stripped' ? stripShaderSource(fragSource) : fragSource);
     const program = gl.createProgram();
 
     if (program === null) {

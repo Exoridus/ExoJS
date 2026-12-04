@@ -30,6 +30,14 @@ describe('curated curriculum preservation', () => {
     expect(paths.sort()).toEqual(
       [
         ...curation.contracts.map(contract => contract.source),
+        'examples/geometry-graphics/graphics-quality-lab.ts',
+        'examples/geometry-graphics/graphics-stroke-lab.ts',
+        'examples/geometry-graphics/circles-curves-strokes.ts',
+        'examples/geometry-graphics/vector-zoom-dpi.ts',
+        'examples/geometry-graphics/static-graphics-optimization.ts',
+        'examples/geometry-graphics/dynamic-graphics-stress.ts',
+        'examples/geometry-graphics/large-graphics-reuse.ts',
+        'examples/geometry-graphics/antialiasing-backends.ts',
         'examples/application-scenes/pixelfx-transitions.ts',
         'examples/application-scenes/transition-gallery.ts',
         'examples/physics/materials-playground.ts',

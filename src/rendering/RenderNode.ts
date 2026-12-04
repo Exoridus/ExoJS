@@ -23,6 +23,7 @@ import { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { Texture } from '#rendering/texture/Texture';
 
 import { BackendTargetPass } from './BackendTargetPass';
+import type { Container } from './Container';
 import type { Drawable } from './Drawable';
 import type { RenderBackend } from './RenderBackend';
 import type { ColorTextureFormat, TargetResolution } from './types';
@@ -120,6 +121,44 @@ export type HitArea = Rectangle | Circle | Ellipse | Polygon | null;
  */
 export abstract class RenderNode extends SceneNode {
   private static _spriteFactory: (() => RenderNodeSpriteLike) | null = null;
+
+  /** Number of native producers needing projection before culling/capture. @internal */
+  public _viewGeometryNodes = 0;
+  private _viewGeometryEnabled = false;
+
+  /** @internal */
+  public override _setParent(parent: Container | null): void {
+    if (parent === this.parent) {
+      return;
+    }
+
+    this.parent?._adjustViewGeometryNodes(-this._viewGeometryNodes);
+    super._setParent(parent);
+    parent?._adjustViewGeometryNodes(this._viewGeometryNodes);
+  }
+
+  /** @internal */
+  public _adjustViewGeometryNodes(delta: number): void {
+    if (delta === 0) {
+      return;
+    }
+
+    this._viewGeometryNodes += delta;
+    this.parent?._adjustViewGeometryNodes(delta);
+  }
+
+  /** @internal */
+  protected _setViewGeometryEnabled(enabled: boolean): void {
+    if (enabled !== this._viewGeometryEnabled) {
+      this._viewGeometryEnabled = enabled;
+      this._adjustViewGeometryNodes(enabled ? 1 : -1);
+    }
+  }
+
+  /** Prepare view-dependent rendering envelopes before any ancestor is culled. @internal */
+  public _prepareViewGeometry(_builder: RenderPlanBuilder): void {
+    // Ordinary authored nodes have no projection-dependent rendering geometry.
+  }
 
   private _interactive = false;
   public cursor: string | null = null;
@@ -590,6 +629,11 @@ export abstract class RenderNode extends SceneNode {
     return this._inCullRect(view.getBounds());
   }
 
+  /** Rendering envelope in global-transform space, without changing collision or layout bounds. @internal */
+  public _getRenderBounds(): Rectangle {
+    return this.getBounds();
+  }
+
   /**
    * The view test against an explicit rect rather than a view's own bounds.
    *
@@ -644,7 +688,7 @@ export abstract class RenderNode extends SceneNode {
       return rect.intersectsWith(area);
     }
 
-    return intersectionRectRect(rect, bounds ?? this.getBounds());
+    return intersectionRectRect(rect, bounds ?? this._getRenderBounds());
   }
 
   /**

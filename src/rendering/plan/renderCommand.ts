@@ -52,7 +52,7 @@ export const resolveDrawBounds = (command: DrawCommand): void => {
     return;
   }
 
-  const bounds = command.drawable.getBounds();
+  const bounds = command.drawable._getRenderBounds();
 
   command.minX = bounds.left;
   command.minY = bounds.top;

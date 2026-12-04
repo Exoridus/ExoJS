@@ -43,7 +43,66 @@ g.fillColor = new Color(0x4682b4);
 g.drawRectangle(40, -20, 60, 40);
 ```
 
-## Live rectangle sources
+## Stroke widths and contour styling
+
+Set `strokeOptions` for subsequent draws. Assignment copies the options and dash array; changing a caller-owned array later does not change an existing drawing. `clear()` restores the default options as well as the existing pen state.
+
+```ts
+import { Color, Graphics, GraphicsPath } from '@codexo/exojs';
+
+const route = new Graphics();
+route.lineColor = Color.cyan;
+route.lineWidth = 2;
+route.strokeOptions = {
+  widthSpace: 'screen',
+  cap: 'round',
+  join: 'round',
+  dash: [12, 6],
+  dashOffset: 3,
+};
+route.drawShape(new GraphicsPath().moveTo(0, 0).lineTo(120, 0).quadraticCurveTo(180, 0, 180, 60));
+```
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `widthSpace` | `'local'` | `'local'` transforms the authored width with the path. `'screen'` constructs the stroke after the complete parent and camera transform. |
+| `minScreenWidth` | `0` | A floor on the projected perpendicular width in logical screen pixels. With local width, it leaves wider strokes unchanged. It does not enable a zero-width stroke. |
+| `cap` | `'butt'` | `'butt'`, `'round'`, or `'square'` at open ends and dash ends. |
+| `join` | `'miter'` | `'miter'`, `'bevel'`, or `'round'` between connected segments. |
+| `miterLimit` | `14` | Maximum center-to-miter distance divided by half the width; longer miters become bevels. |
+| `dash` | `[]` | Alternating painted and empty lengths. Odd arrays repeat twice; an all-zero array is solid. |
+| `dashOffset` | `0` | Signed distance into the repeating pattern at the start of each subpath. |
+| `alignment` | `'center'` | `'inside'` and `'outside'` require a simple, explicitly closed contour. |
+
+A local width is not an untransformed world width: parent scale, child scale, shear and the camera all participate. A screen width remains constant through those transforms. The minimum policy measures each segment normal after projection; an average scale would give incorrect widths under shear. Local dash lengths remain in local path units even when a minimum width is active. Screen dash lengths are logical screen distances. Each `GraphicsPath` subpath starts its own dash phase; a painted interval spanning a vertex keeps its join, and painted first/last intervals join across a closed seam.
+
+On the canvas, a screen pixel is one logical pixel. The active root resolution converts it to physical device pixels; browser DPR is not read directly. An explicit `RenderTexture` is sized in texels and has no separate logical density, so one screen pixel there is one texel. Enlarging that texture alone does not enlarge a screen-width stroke. Filter, node-mask and cached-layer captures preserve the enclosing screen metric and use their own raster resolution for edge coverage. A cached layer is refreshed when a changed screen metric changes its geometry.
+
+Use a minimum width when a grid or debug line should remain visible while zooming out:
+
+```ts
+import { Color, Graphics } from '@codexo/exojs';
+
+const grid = new Graphics();
+grid.lineColor = new Color(0x77919a);
+grid.lineWidth = 1;
+grid.strokeOptions = { minScreenWidth: 0.75 };
+grid.drawLine(-500, 0, 500, 0);
+```
+
+The default local-width policy has no opacity or width floor. Subpixel lines lose coverage as their projected area shrinks; this is expected. Pixel snapping changes position, not width policy.
+
+Use `drawShape(GraphicsPath)` or a single `drawPath` for connected strokes. Immediate `lineTo` calls still emit separate meshes and restart the dash pattern. `drawPath` retains its existing convention that equal first and last points close the contour; `GraphicsPath` distinguishes explicit `closePath()` from an open contour that returns to its start.
+
+Inside/outside alignment supports simple closed contours, including concave contours whose offsets remain valid. Open, self-intersecting, collapsed or crossing offsets are rejected with `RangeError`; they do not silently become centered strokes. Centered self-intersections, very wide folded strokes, and overlapping round or square dash caps can composite more than once. This implementation does not provide a union-coverage path rasterizer. Singular transforms produce no projected stroke and recover when the transform becomes nonsingular.
+
+Ordinary local strokes use triangles and the active target's sampling settings. Eligible solid straight strokes with a screen-width policy, minimum projected width, or explicit contour styling use native analytic edge coverage for butt, square and round caps. The shader integrates the ideal stroke's intersection with a square physical pixel, subject to finite-precision arithmetic and target quantization. Curved, connected and dashed paths use adaptive triangles and the active target's MSAA. Gradient paint uses the existing texture path.
+
+Public Mesh children, authored bounds and mathematical picking stay in local coordinates. Reading a child's mutable `vertices`, `indices`, `uvs` or `colors` selects that authored Mesh representation, including its ordinary local width, as it does for automatic Graphics optimization. A projected style that cannot be constructed in the authored coordinate system retains the ordinary centered local stroke as its editable fallback. This lets arbitrary edits remain authoritative. Reauthor the drawing to restore procedural screen-width rendering. Serialized Graphics likewise stores its authored Mesh geometry, not a procedural stroke program.
+
+Camera translation reuses stroke geometry. Screen-width geometry depends on the linear projection, while adaptive curve outlines use a bounded cache of scale and width variants. Repeated zoom can therefore rebuild projected geometry; screen width does not imply a camera-independent triangle mesh. For grids, choose application-level adaptive spacing and retain a padded window of lines until its spacing or integer window changes. This bounds density without adding a separate engine grid object.
+
+## Live shape sources
 
 Use `addShape` to retain a borrowed `Rectangle` with a solid fill. The same source can drive different Graphics, each with its own appearance:
 
@@ -66,7 +125,7 @@ Constructor `fill` is a live default for these entries. `setDefaultStyle({ fill 
 
 `clear()` and `destroy()` release subscriptions and generated meshes without destroying the borrowed rectangle. Old handles reject style edits after removal. Keep sources alive while registered. External Mesh children are detached by `clear()`, as before.
 
-This retained-source API currently supports Rectangle and solid fill only. Existing `draw*` methods retain their active-style snapshot behavior; stroke, other live source types and geometry modifiers are separate additions.
+Live sources include `Rectangle`, `Circle`, `Ellipse`, `Polygon`, and `GraphicsPath`, with solid fills. `handle.cutShape(closedSource)` subtracts a borrowed closed shape; multiple cuts remove their union and follow source edits. Existing `draw*` methods keep their active-style snapshot behavior. A later edit to a path passed to `drawShape` does not change that drawing; use `addShape` for live geometry.
 
 ## Writing a color
 
@@ -167,18 +226,20 @@ g.drawShape(shield);
 
 A path is a plain value. It owns no GPU resources, needs no disposal, and one path can be drawn into any number of `Graphics` objects — an icon reused across a HUD costs one path and one `drawShape` per place it appears.
 
-It also stores commands rather than vertices, which is what lets it be drawn at any size. Pass the size of one path unit in device pixels as the second argument to `drawShape` and the curves are flattened to suit:
+It stores commands rather than vertices. Ordinary `drawShape` keeps a snapshot of those commands and automatically chooses rendering detail from the projected size, including ancestor transforms, camera zoom, device pixel ratio, and the active render target:
 
 ```ts
-import { Graphics, GraphicsPath } from '@codexo/exojs';
+import { Color, Graphics, GraphicsPath } from '@codexo/exojs';
 
 const path = new GraphicsPath().circle(0, 0, 50);
 const g = new Graphics();
 
+g.fillColor = Color.blue;
+g.drawShape(path);
 g.scale.set(8, 8);
-// Without this the circle is flattened for its unscaled size and shows facets.
-g.drawShape(path, 1 / 8);
 ```
+
+The optional second argument remains a fixed approximation tolerance in local path units. It is an explicit authoring choice: `g.drawShape(path, 0.1)` uses the supplied tolerance and does not automatically retessellate that drawing. `path.contours(tolerance)` likewise remains a mathematical geometry operation; moving a camera does not modify its output.
 
 Filling closes each subpath implicitly, as a canvas fill does; stroking follows what the path declares, so only a subpath ended with `closePath()` is stroked all the way round.
 
@@ -210,11 +271,47 @@ Because `Graphics` extends `Container`, it inherits position, rotation, scale, a
 
 `Graphics` is a convenience builder on top of [`Mesh`](/ExoJS/en/api/mesh/). If you need direct control over vertex indices, UVs, per-vertex colors, textures, or custom shaders, construct a `Mesh` directly. `Graphics` is the right choice when the geometry is simple enough to describe with shape primitives and you want the immediate-mode API.
 
+## Automatic rendering and quality
+
+Ordinary Graphics chooses its internal rendering representation automatically. Suitable solid circles and ellipses use a four-vertex analytic fill. Rounded rectangles use a 16-vertex grid that shares the same coverage shader across dimensions and corner radii. Curves, outlines, gradients, and other geometry use native triangles, with additional curve detail when projected size requires it. Detail levels are bounded and cached with hysteresis: panning does not rebuild an unchanged curve, and small zoom changes reuse the current level.
+
+This changes the rendering approximation, not the authored shape. Public `Mesh` children, authored vertex/index arrays, local transforms, picking, and public bounds remain available. Rendering uses a separate conservative envelope for culling and effect capture so a smoother outline is not cropped by the authored polygon's bounds. Reading a child's mutable `vertices`, `indices`, `uvs`, or `colors` selects the ordinary mutable Mesh path for that child; subsequent edits keep working, including `recomputeLocalBounds()` after vertex deformation. Reading `vertexCount`, `indexCount`, or the child list does not expose those arrays.
+
+Analytic coverage has guarded fallbacks for tiny, degenerate, or highly eccentric projections. Textured fills and strokes keep their appropriate native geometry paths. Explicit pixel snapping keeps triangle rendering for analytic candidates, and texture sampling policies are unchanged. The optional fixed `drawShape` tolerance also remains available for deliberately authored polygonal detail.
+
+Drawings with active `cutShape` cuts retain their authored Boolean geometry across zoom changes. This keeps the surviving region's culling and filter/cache bounds correct; source and cut edits still update that geometry, and it remains eligible for automatic packing. Removing the final cut restores the source's normal adaptive or analytic rendering. Adaptive Boolean refinement requires a separate result-bounds strategy and is not enabled by this change.
+
+### Recognizing different quality problems
+
+| Appearance | Relevant control or behavior |
+| --- | --- |
+| A curved outline has visible straight facets at high zoom | Automatic curve detail or analytic fill addresses the approximation. |
+| A straight diagonal edge has stair steps | Eligible solid straight strokes with a projected width or explicit contour style use analytic coverage. Multisampling improves triangle edges; more curve segments cannot fix a straight edge. |
+| An enlarged cached drawing looks soft or blocky | The cache is a raster image at its capture resolution. Live vectors retain their rendering approximation under zoom. |
+| The entire canvas looks blurry | Check canvas sizing, display pixel ratio, and CSS scaling. |
+| Pixel art has unwanted interpolation | Keep the intended texture sampler and pixel snapping policy. |
+
+Application multisampling is requested through the existing `rendering.webglAttributes.antialias` setting on supported working targets. Its default remains unchanged. See [Render targets](/ExoJS/en/guide/rendering/render-targets/) for offscreen sample counts and format capabilities. Analytic fill coverage does not require a multisampled target.
+
 ## Performance
 
-Each draw method on `Graphics` creates a new `Mesh` child. A tight loop that calls `drawCircle` 500 times per frame creates 500 meshes per frame. For static shapes this is fine — create once, never clear. For per-frame redrawing of many shapes, consider whether a single `Mesh` with a custom vertex buffer, a `ParticleSystem`, or a pre-built `Graphics` with transform-only animation is a better fit.
+Consecutive compatible Graphics meshes are packed automatically into cached geometry inside the existing mesh renderers. Each original child keeps its own transform and tint in native transform storage, and triangle order is preserved. Changes to group, texture, material state, clipping, or incompatible tint precision keep the appropriate native draw boundaries. A child with a custom material or exposed mutable arrays uses its existing Mesh behavior.
+
+Packing uses bounded renderer caches. Packs used during a frame remain available for that frame; additional runs that exceed the active cache budget use ordinary Mesh draws in the same order. This keeps a large working set from repeatedly replacing its own packed buffers. The entry and vertex limits are internal resource policies, with no additional application setting.
+
+This reduces draw submission and repeated vertex/index uploads for suitable runs; it does not remove public Mesh children or promise a constant draw count for every drawing. A loop that clears and draws 500 shapes still creates 500 Mesh children. Prefer authoring static content once, transform-only animation when the shape is unchanged, and retained shape sources for incremental geometry edits. `clear()` continues to release generated resources and detach external children according to the existing ownership contract.
+
+`cacheAsTexture` is a different tradeoff: it reuses a raster capture and can be useful for expensive stable groups, at the cost of capture memory and finite pixel resolution. A `Mesh` with shared `Geometry` or a `RenderBatch` remains useful when the application already owns a reusable triangle stream. Ordinary Graphics does not require a separate compilation step.
 
 ## Examples
+
+<ExamplePreview chapter="geometry-graphics" slug="graphics-stroke-lab" />
+
+The Graphics Stroke Laboratory contains five deterministic scenes: width and zoom, caps and joins, dash continuity, gradient contours, and an adaptive grid. Use the timeline, width policy, backend and target controls to compare movement, target density and supported MSAA settings. The target-based preview labels its widths in texels; root-canvas DPR behavior is covered separately by the native rendering tests.
+
+<ExamplePreview chapter="geometry-graphics" slug="graphics-quality-lab" />
+
+The Graphics Quality Laboratory compares automatic rendering, mutable authored arrays, and texture caching. The companion labs cover curves and strokes, zoom and target density, static and dynamic workloads, shared sources, and backend antialiasing. Counters come from the running backend; GPU timings are displayed only when available, and GPU memory is an estimate.
 
 <a id="graphics-primitives"></a>
 <ExamplePreview chapter="geometry-graphics" slug="graphics-gradient" />
@@ -227,7 +324,7 @@ Drag gradient handle A or B, or focus it and use the arrow keys. The colour tran
 Animated vertex deformation on a `Mesh` — the lower-level primitive `Graphics` builds on.
 
 <TryIt
-  examples={['geometry-graphics/graphics-gradient', 'geometry-graphics/mesh-deformed-grid']}
+  examples={['geometry-graphics/graphics-stroke-lab', 'geometry-graphics/graphics-quality-lab', 'geometry-graphics/vector-zoom-dpi', 'geometry-graphics/antialiasing-backends']}
   api={['graphics', 'color']}
 />
 

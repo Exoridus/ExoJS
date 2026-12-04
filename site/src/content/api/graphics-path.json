@@ -747,7 +747,7 @@
             }
           ],
           "returnType": "readonly PathContour[]",
-          "description": "Flatten the path into polylines, one per subpath. tolerance is the largest distance, in the path's own units, that a flattened edge may deviate from the true curve. Smaller values produce more vertices: halving it roughly doubles the vertex count of a curve. Pass the path unit size in device pixels to keep curves smooth on a scaled-up path. Subpaths of fewer than two points are dropped, and so is the closing vertex of a closed subpath that merely repeats its first."
+          "description": "Flatten the path into polylines, one per subpath. tolerance is the largest distance, in the path's own units, that a flattened edge may deviate from the true curve. Smaller values produce more vertices. For a known projected scale, divide the desired pixel error by the number of device pixels per path unit. Graphics.drawShape selects this automatically when no tolerance is supplied. Subpaths of fewer than two points are dropped, and so is the closing vertex of a closed subpath that merely repeats its first."
         },
         {
           "name": "ellipse",
@@ -857,7 +857,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Add a closed axis-aligned elliptical subpath. Approximated by four cubic Bézier quadrants, which stays within the flattening tolerance for every radius ratio."
+          "description": "Add a closed axis-aligned elliptical subpath. Native rendering samples the exact ellipse; contours retains its four-cubic approximation."
         },
         {
           "name": "lineTo",

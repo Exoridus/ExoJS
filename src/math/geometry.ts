@@ -43,7 +43,7 @@ export const buildLine = (startX: number, startY: number, endX: number, endY: nu
   perpA.destroy();
   perpB.destroy();
 
-  const indices = new Uint16Array([0, 1, 3, 0, 3, 2]);
+  const indices = new Uint16Array([0, 1, 2, 0, 2, 3]);
 
   return { vertices, indices, points };
 };

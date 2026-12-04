@@ -86,6 +86,7 @@
                         '@codexo/exojs-demo-assets/extended': './vendor/exojs-demo-assets/esm/extended.js?no-cache=' + noCache,
                         '@codexo/exojs-demo-assets/manifest.json': './vendor/exojs-demo-assets/manifest.json?no-cache=' + noCache,
                         '@examples/runtime': './examples/shared/runtime.js?no-cache=' + noCache,
+                        '@examples/graphics-lab': './examples/shared/graphics-lab.js?no-cache=' + noCache,
                         '@examples/terrain-noise': './examples/shared/terrain-noise.js?no-cache=' + noCache,
                         '@examples/gallery-transitions': './examples/shared/gallery-transitions.js?no-cache=' + noCache,
                         './worker-streamed-terrain.worker.ts?worker': './examples/tilemap/worker-streamed-terrain.worker.js?no-cache=' + noCache,
@@ -187,7 +188,7 @@
                         if (!modules || typeof modules !== 'object' || Array.isArray(modules)) throw new Error('Invalid edited helper snapshot.');
 
                         Object.keys(importMap.imports).forEach(function (alias) {
-                            if (alias !== '@examples/runtime' && alias !== '@examples/gallery-transitions') return;
+                            if (alias !== '@examples/runtime' && alias !== '@examples/gallery-transitions' && alias !== '@examples/graphics-lab') return;
                             var path = 'shared/' + alias.slice('@examples/'.length) + '.ts';
                             if (!Object.prototype.hasOwnProperty.call(modules, path)) return;
                             if (typeof modules[path] !== 'string') throw new Error('Invalid edited helper source: ' + path);

@@ -20,16 +20,16 @@
  * covered automatically, without an `import.meta.glob` that would only ever
  * reach the fragments individually.
  *
- * Two `createShaderModule` call sites are intentionally NOT covered:
+ * Arbitrary caller-supplied shader bodies have no fixed source to cover:
  *  - `WebGpuComputePipeline.create` takes an arbitrary caller-supplied `wgsl`
  *    string as an option; it has no fixed source of its own, and currently no
  *    caller inside `src/` (it is exported SDK surface for extension authors).
  *  - `WebGpuSpriteRenderer`'s custom-material path and
  *    `WebGpuMeshRenderer._getOrCreateCustomShaderResources` compile
  *    user-authored `material.shader.wgsl` at runtime - there is no
- *    engine-owned fixed string to assert against. `spriteMaterialPrologueWgsl`,
- *    the fixed prelude those custom-material shaders are prepended with, IS
- *    covered below.
+ *    fixed string to assert against for those caller-supplied bodies. The
+ *    engine-owned analytic Graphics materials and `spriteMaterialPrologueWgsl`,
+ *    the fixed sprite-material prelude, ARE covered below.
  *
  * CI guarantees a real WebGPU adapter (the required Chromium-WebGPU lane runs
  * against SwiftShader); tests only skip when the software adapter drops the
@@ -72,6 +72,8 @@ import lightQuadWgsl from '../../../packages/exojs-lighting/src/backends/shaders
 import { shadowMarchShader, sunShadowMarchShader } from '../../../packages/exojs-lighting/src/backends/shadowMarch';
 import { transportCascadeShader, transportGatherShader } from '../../../packages/exojs-lighting/src/backends/transportShaders';
 import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
+import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
+import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
 
 interface ShaderEntry {
   readonly name: string;
@@ -96,6 +98,7 @@ const shaders: readonly ShaderEntry[] = [
   { name: 'WebGpuMaskCompositor', source: maskCompositorWgsl },
   { name: 'WebGpuMeshRenderer (default)', source: meshShaderSource },
   { name: 'WebGpuMeshRenderer (instanced)', source: instancedMeshShaderSource },
+  ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources].map(({ name, wgsl }) => ({ name, source: wgsl })),
   { name: 'WebGpuOutputPass', source: outputPassShaderSource },
   // Combined exactly as `onConnect` feeds `createShaderModule`: shared struct/
   // binding declarations + both entry-point sets in one module.

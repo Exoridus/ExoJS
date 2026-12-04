@@ -17,6 +17,7 @@ it('snapshots only supported editable helpers without retaining the caller recor
   expect(serializePreviewModules({ 'shared/terrain-noise.ts': 'export const value = 1;' })).toBeNull();
   expect(isEditableSharedFile('shared/runtime.js')).toBe(false);
   expect(isEditableSharedFile(null)).toBe(false);
+  expect(isEditableSharedFile('shared/graphics-lab.ts')).toBe(true);
 });
 
 const loadPreview = (snapshot: string | null) => {
@@ -63,6 +64,7 @@ it('maps edited shared helpers to preview-owned modules and releases their URLs 
       'shared/runtime.ts': 'export const edited = true;',
       'shared/terrain-noise.ts': 'export const noise = 7;',
       'shared/gallery-transitions.ts': 'export const transition = "edited";',
+      'shared/graphics-lab.ts': 'export const lab = "edited";',
       'tilemap/worker-streamed-terrain.worker.ts': 'throw new Error("read only");',
     }),
   );
@@ -70,7 +72,8 @@ it('maps edited shared helpers to preview-owned modules and releases their URLs 
   expect(preview.imports['@examples/runtime']).toMatch(/^blob:/);
   expect(preview.imports['@examples/terrain-noise']).toContain('./examples/shared/terrain-noise.js');
   expect(preview.imports['@examples/gallery-transitions']).toMatch(/^blob:/);
-  expect(preview.blobs.size).toBe(2);
+  expect(preview.imports['@examples/graphics-lab']).toMatch(/^blob:/);
+  expect(preview.blobs.size).toBe(3);
   const runtime = await preview.blobs.get(preview.imports['@examples/runtime']!)!.text();
   expect(runtime).toContain('import.meta.url = "https://example.test/ExoJS/examples/shared/runtime.js?no-cache=1";');
   expect(runtime).toContain('export const edited = true;');

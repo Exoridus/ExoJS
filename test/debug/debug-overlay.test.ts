@@ -17,6 +17,10 @@ import { BrowserPlatform } from '#platform/BrowserPlatform';
 import type { GlyphAtlasPool } from '#rendering/text/GlyphAtlasPool';
 import { resetDefaultGlyphAtlasPool } from '#rendering/text/GlyphAtlasPool';
 
+import { createRenderBackendDouble } from '../support/render-backend-double';
+
+const backends: Array<ReturnType<typeof createRenderBackendDouble>> = [];
+
 // Stub the glyph atlas pool so Text construction never touches a
 // real 2D canvas context (jsdom's canvas does not implement measureText).
 const fakeGlyph = {
@@ -45,29 +49,25 @@ beforeEach(() => {
 });
 afterEach(() => {
   resetDefaultGlyphAtlasPool();
+
+  for (const backend of backends.splice(0)) {
+    backend.renderTarget.destroy();
+  }
 });
 
 // ---------------------------------------------------------------------------
 // Minimal Application mock - enough for DebugOverlay constructor + usage.
 // ---------------------------------------------------------------------------
 
-// A view-like object that satisfies the RenderNode.inView() call path.
-// RenderNode.inView() calls view.getBounds().intersectsWith(...), so the
-// view mock needs getBounds returning a Rectangle-like with intersectsWith.
-const makeFakeView = () => ({
-  width: 800,
-  height: 600,
-  getBounds: () => ({
-    intersectsWith: () => true, // always in-view for tests
-  }),
-});
-
 const makeBackend = () => {
-  const view = makeFakeView();
+  const backend = createRenderBackendDouble();
+  backends.push(backend);
 
   return {
+    ...backend,
     setGpuTimingEnabled: vi.fn(() => false),
     stats: {
+      ...backend.stats,
       frameTimeMs: 0,
       gpuFrameTimeMs: null as number | null,
       drawCalls: 5,
@@ -78,8 +78,10 @@ const makeBackend = () => {
       renderTargetChanges: 0,
       frame: 1,
     },
-    view,
-    setView: vi.fn().mockReturnThis(),
+    get view() {
+      return backend.renderTarget.view;
+    },
+    setView: vi.fn(backend.setView),
     draw: vi.fn().mockReturnThis(),
     flush: vi.fn().mockReturnThis(),
   };
