@@ -274,6 +274,39 @@ describe('Source effect composition', () => {
     expect(prepared.start().bus).toBe(bus);
   });
 
+  test.each(['pending', 'failed'] as const)('prepared playback ignores an abandoned %s bus after rerouting', async originalState => {
+    const { sound, system } = fixture();
+    const originalInsert = new DeferredGain();
+    const currentInsert = new DeferredGain();
+    const original = new AudioBus('original', { effects: [originalInsert] });
+    const current = new AudioBus('current', { effects: [currentInsert] });
+    disposers.push(
+      () => originalInsert.destroy(),
+      () => currentInsert.destroy(),
+      () => original.destroy(),
+      () => current.destroy(),
+    );
+    const prepared = system.prepare(sound, { bus: original });
+    const ready = vi.fn();
+    const failed = vi.fn();
+    void prepared.ready.then(ready, failed);
+    await prepared.voice.effectsReady;
+
+    prepared.voice.bus = current;
+
+    if (originalState === 'failed') {
+      originalInsert.fail(new Error('abandoned route failed'));
+    }
+
+    await Promise.resolve();
+    expect(ready).not.toHaveBeenCalled();
+    expect(() => prepared.start()).toThrow(/ready/);
+    currentInsert.release();
+    await vi.waitFor(() => expect(ready).toHaveBeenCalledOnce(), { timeout: 500 });
+    expect(failed).not.toHaveBeenCalled();
+    expect(prepared.start().bus).toBe(current);
+  });
+
   test('a throwing owned effect teardown still ends and unregisters its voice', () => {
     const { sound, system } = fixture();
     class ThrowingEffect extends BiquadEffect {

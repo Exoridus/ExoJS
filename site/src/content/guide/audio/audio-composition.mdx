@@ -149,7 +149,7 @@ try {
 }
 ```
 
-`prepare` requires the source to be loaded and audio already unlocked; it does not fetch assets or bypass autoplay policy. It allocates a real voice and participates in the source pool immediately, so preparation can evict an older pooled voice. The handle exposes that same `voice` for configuration while silent. Its `ready` waits for voice inserts and the destination bus ancestry. `start()` checks those actual routes again; a newly pending insert requires another readiness wait. Editing or rerouting the graph can invalidate an earlier readiness result.
+`prepare` requires the source to be loaded and audio already unlocked; it does not fetch assets or bypass autoplay policy. It allocates a real voice and participates in the source pool immediately, so preparation can evict an older pooled voice. The handle exposes that same `voice` for configuration while silent. Its `ready` waits for voice inserts and the current destination bus ancestry. Changing the bus during preparation switches the wait to its new route. `start()` checks both chains again. If you edit an already prepared graph, await `effectsReady` on the voice or on the affected buses before starting.
 
 A Sound's `startAt` remains an absolute audio-context deadline. If initialization misses it, `late: 'start-now'` starts at the current time without skipping samples, while `late: 'skip'` ends the prepared voice without starting it. Without a deadline, start occurs when `start()` is called. A still-active scene hold or caller pause remains in force after preparation is released.
 

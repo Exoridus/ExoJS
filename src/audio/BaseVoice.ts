@@ -138,6 +138,9 @@ export abstract class BaseVoice implements Voice {
   private _processedOutput: GainNode | null = null;
   /** Only the serial graph edges owned by this voice; output taps stay connected during edits. */
   private readonly _effectConnections: Array<readonly [AudioNode, AudioNode]> = [];
+  /** @internal Wake pending preparation when this voice changes its route. */
+  public _wakePreparation: (() => void) | null = null;
+
   private _busTail: AudioNode | null = null;
   private _busTarget: AudioNode | null = null;
 
@@ -237,6 +240,7 @@ export abstract class BaseVoice implements Voice {
 
     this._bus = bus;
     this._connectOutput();
+    this._wakePreparation?.();
   }
 
   /** Concrete runtime inserts, in order, including pending and failed slots. */

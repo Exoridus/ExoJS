@@ -20,6 +20,7 @@ export class PreparedPlayback<V extends Voice = Voice> {
   private readonly _signal: AbortSignal | undefined;
   private _state: 'preparing' | 'ready' | 'started' | 'cancelled' = 'preparing';
   private _reject!: (reason: unknown) => void;
+  private _wake: (() => void) | null = null;
   private readonly _onAbort = (): void => {
     this.cancel(this._signal?.reason);
   };
@@ -35,29 +36,17 @@ export class PreparedPlayback<V extends Voice = Voice> {
     this.ready = new Promise<void>((resolve, reject) => {
       this._reject = reject;
       void Promise.resolve()
-        .then(async () => {
-          if (this._state === 'preparing') {
-            await Promise.all([voice.effectsReady, ...this._buses().map(bus => bus.effectsReady)]);
+        .then(() => this._waitForInstallation(resolve))
+        .catch((error: unknown) => {
+          try {
+            this.cancel(error);
+          } catch {
+            // The preparation failure takes precedence over cleanup errors.
           }
-        })
-        .then(
-          () => {
-            if (this._state === 'preparing' && !voice.ended) {
-              this._state = 'ready';
-              resolve();
-            }
-          },
-          (error: unknown) => {
-            try {
-              this.cancel(error);
-            } catch {
-              // ready already exposes the preparation failure; cleanup attempts all
-              // owned releases even when an effect's destroy implementation throws.
-            }
-          },
-        );
+        });
     });
     void this.ready.catch(() => undefined);
+    runtime._wakePreparation = () => this._wake?.();
     voice.onEnd.add(this._onEnd);
     this._signal?.addEventListener('abort', this._onAbort, { once: true });
 
@@ -76,12 +65,7 @@ export class PreparedPlayback<V extends Voice = Voice> {
       return this.voice;
     }
 
-    if (
-      this._state !== 'ready' ||
-      this.voice.ended ||
-      !this._runtime._effectsInstalled ||
-      this._buses().some(bus => !bus._effectsInstalled)
-    ) {
+    if (this._state !== 'ready' || this.voice.ended || !this._installed()) {
       throw new Error('Prepared playback is not ready or has been cancelled.');
     }
 
@@ -122,6 +106,35 @@ export class PreparedPlayback<V extends Voice = Voice> {
     this.cancel();
   }
 
+  private async _waitForInstallation(resolve: () => void): Promise<void> {
+    while (this._state === 'preparing') {
+      const route = this.voice.bus;
+      const changed = new Promise<void>(wake => {
+        this._wake = wake;
+      });
+
+      try {
+        await Promise.race([Promise.all([this.voice.effectsReady, ...this._buses().map(bus => bus.effectsReady)]), changed]);
+      } catch (error) {
+        if (route === this.voice.bus) {
+          throw error;
+        }
+      } finally {
+        this._wake = null;
+      }
+
+      if (this._state === 'preparing' && !this.voice.ended && route === this.voice.bus && this._installed()) {
+        this._state = 'ready';
+        this._runtime._wakePreparation = null;
+        resolve();
+      }
+    }
+  }
+
+  private _installed(): boolean {
+    return this._runtime._effectsInstalled && this._buses().every(bus => bus._effectsInstalled);
+  }
+
   private _buses(): AudioBus[] {
     const buses: AudioBus[] = [];
     let bus: AudioBus | null = this.voice.bus;
@@ -139,6 +152,9 @@ export class PreparedPlayback<V extends Voice = Voice> {
   }
 
   private _detach(): void {
+    this._runtime._wakePreparation = null;
+    this._wake?.();
+    this._wake = null;
     this._signal?.removeEventListener('abort', this._onAbort);
     this.voice.onEnd.remove(this._onEnd);
   }
