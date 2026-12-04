@@ -49,9 +49,10 @@ export class WebGpuPipelineVariantCache<T> {
 }
 
 /**
- * Pack a blend mode and the stencil mode into one variant key. Blend modes are
+ * Pack blend, stencil and sample-count modes into one variant key. Blend modes are
  * a small dense enum, so a shift keeps the key a Smi for any conceivable
  * number of them.
  * @internal
  */
-export const pipelineVariantKey = (blendMode: number, stencil: WebGpuStencilMode): number => (blendMode << 2) | stencil;
+export const pipelineVariantKey = (blendMode: number, stencil: WebGpuStencilMode, sampleCount = 1): number =>
+  (blendMode << 3) | (sampleCount === 4 ? 4 : 0) | stencil;

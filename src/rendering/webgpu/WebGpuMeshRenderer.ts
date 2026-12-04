@@ -37,7 +37,6 @@ import {
   applyUserUniformUpload,
   collectTextureBindings,
   createUserUniformState,
-  destroyUserUniformBuffers,
   planUserUniformUpload,
   resetUserUniformState,
   resolveUserUniformBindGroup,
@@ -174,7 +173,8 @@ const meshPipelineCacheKey = (
   format: GPUTextureFormat,
   stencil: WebGpuStencilMode,
   depth: MeshDepthMode = MeshDepthMode.None,
-): string => `${blendMode}:${format}:${stencil}:${depth}`;
+  sampleCount = 1,
+): string => `${blendMode}:${format}:${stencil}:${depth}:${sampleCount}`;
 
 interface GeometryCacheEntry {
   readonly geometry: Geometry;
@@ -1483,11 +1483,14 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   }
 
   private _getPipeline(key: MeshPipelineKey): GPURenderPipeline {
-    const cacheKey = meshPipelineCacheKey(key.blendMode, key.format, key.stencil, key.depth);
+    const sampleCount = this._backend?.renderTargetSampleCount ?? 1;
+    const cacheKey = meshPipelineCacheKey(key.blendMode, key.format, key.stencil, key.depth, sampleCount);
     let pipeline = this._pipelines.get(cacheKey);
 
     if (!pipeline) {
-      pipeline = this._device!.createRenderPipeline(this._buildPipelineDescriptor(key.blendMode, key.format, key.stencil, key.depth));
+      pipeline = this._device!.createRenderPipeline(
+        this._buildPipelineDescriptor(key.blendMode, key.format, key.stencil, key.depth, sampleCount),
+      );
       this._pipelines.set(cacheKey, pipeline);
     }
 
@@ -1499,9 +1502,11 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     format: GPUTextureFormat,
     stencil = WebGpuStencilMode.None,
     depth: MeshDepthMode = MeshDepthMode.None,
+    sampleCount = 1,
   ): GPURenderPipelineDescriptor {
     const descriptor: GPURenderPipelineDescriptor = {
       label: 'mesh:render-pipeline',
+      multisample: { count: sampleCount },
       layout: this._pipelineLayout!,
       vertex: {
         module: this._shaderModule!,
@@ -1795,7 +1800,8 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     instances: InstanceDataView | null,
     depth: MeshDepthMode = MeshDepthMode.None,
   ): GPURenderPipeline {
-    const cacheKey = `${meshPipelineCacheKey(blendMode, format, stencil, depth)}:${instances?.layoutKey ?? ''}`;
+    const sampleCount = this._backend?.renderTargetSampleCount ?? 1;
+    const cacheKey = `${meshPipelineCacheKey(blendMode, format, stencil, depth, sampleCount)}:${instances?.layoutKey ?? ''}`;
     let pipeline = resources.instancedPipelines.get(cacheKey);
 
     if (pipeline !== undefined) {
@@ -1825,6 +1831,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
 
     const descriptor: GPURenderPipelineDescriptor = {
       label: 'mesh:material-instanced-render-pipeline',
+      multisample: { count: sampleCount },
       layout: resources.instancedPipelineLayout,
       vertex: { module: resources.shaderModule, entryPoint: 'vertexMain', buffers },
       fragment: {
@@ -2221,12 +2228,13 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   }
 
   private _getInstancedPipeline(key: InstancedPipelineKey): GPURenderPipeline {
-    const cacheKey = meshPipelineCacheKey(key.blendMode, key.format, key.stencil, key.depth);
+    const sampleCount = this._backend?.renderTargetSampleCount ?? 1;
+    const cacheKey = meshPipelineCacheKey(key.blendMode, key.format, key.stencil, key.depth, sampleCount);
     let pipeline = this._instancedPipelines.get(cacheKey);
 
     if (!pipeline) {
       pipeline = this._device!.createRenderPipeline(
-        this._buildInstancedPipelineDescriptor(key.blendMode, key.format, key.stencil, key.depth),
+        this._buildInstancedPipelineDescriptor(key.blendMode, key.format, key.stencil, key.depth, sampleCount),
       );
       this._instancedPipelines.set(cacheKey, pipeline);
     }
@@ -2239,9 +2247,11 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     format: GPUTextureFormat,
     stencil = WebGpuStencilMode.None,
     depth: MeshDepthMode = MeshDepthMode.None,
+    sampleCount = 1,
   ): GPURenderPipelineDescriptor {
     const descriptor: GPURenderPipelineDescriptor = {
       label: 'mesh:instanced-render-pipeline',
+      multisample: { count: sampleCount },
       layout: this._instancedPipelineLayout!,
       vertex: {
         module: this._instancedShaderModule!,
@@ -2349,8 +2359,8 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
         return;
       }
 
-      entry.vertexBuffer.destroy();
-      entry.indexBuffer.destroy();
+      this._retireBuffer(entry.vertexBuffer);
+      this._retireBuffer(entry.indexBuffer);
       this._geometryCache.delete(geometry);
     };
 
@@ -2816,12 +2826,14 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     // `attachmentModes` is deliberately absent from the key: these
     // resources are cached per material, and a material's list is fixed for its
     // lifetime, so it cannot vary within one cache.
-    const cacheKey = `${blendMode}:${formats.join(',')}:${stencil}:${depth}`;
+    const sampleCount = this._backend?.renderTargetSampleCount ?? 1;
+    const cacheKey = `${blendMode}:${formats.join(',')}:${stencil}:${depth}:${sampleCount}`;
     let pipeline = resources.pipelines.get(cacheKey);
 
     if (pipeline === undefined) {
       const descriptor: GPURenderPipelineDescriptor = {
         label: 'mesh:material-render-pipeline',
+        multisample: { count: sampleCount },
         layout: resources.pipelineLayout,
         vertex: {
           module: resources.shaderModule,
@@ -2929,10 +2941,14 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   }
 
   private _releaseCustomShaderResources(resources: CustomShaderResources): void {
-    resources.vertexBuffer?.destroy();
-    resources.indexBuffer?.destroy();
-    resources.meshUniformBuffer?.destroy();
-    destroyUserUniformBuffers(resources.userUniform);
+    this._retireBuffer(resources.vertexBuffer);
+    this._retireBuffer(resources.indexBuffer);
+    this._retireBuffer(resources.meshUniformBuffer);
+
+    for (const buffer of resources.userUniform.buffers) {
+      this._retireBuffer(buffer);
+    }
+
     resources.pipelines.clear();
     resources.instancedPipelines.clear();
     resources.meshTextureBindGroups = new WeakMap<
@@ -2947,5 +2963,17 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     resources.indexBufferCapacity = 0;
     resources.meshUniformBufferCapacity = 0;
     resetUserUniformState(resources.userUniform);
+  }
+
+  private _retireBuffer(buffer: GPUBuffer | null): void {
+    if (buffer === null) {
+      return;
+    }
+
+    if (this._backend === null) {
+      buffer.destroy();
+    } else {
+      this._backend.passCoordinator._retireResource(buffer);
+    }
   }
 }

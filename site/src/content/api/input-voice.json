@@ -6,11 +6,11 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 38,
+  "memberCount": 40,
   "counts": {
     "constructors": 1,
-    "methods": 17,
-    "properties": 19,
+    "methods": 18,
+    "properties": 20,
     "events": 1
   },
   "sections": [
@@ -189,6 +189,53 @@
           "params": [],
           "returnType": "void",
           "description": ""
+        },
+        {
+          "name": "_connectTail",
+          "signature": "_connectTail(tail: AudioNode): void",
+          "signatureTokens": [
+            {
+              "text": "_connectTail",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "tail",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioNode",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "tail",
+              "type": "AudioNode",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Effect-chain rebuilds must preserve analysis-only input ownership."
         },
         {
           "name": "_finish",
@@ -597,7 +644,7 @@
         },
         {
           "name": "record",
-          "signature": "record(duration: Seconds): Promise<Sound>",
+          "signature": "record(duration: Seconds, options?: InputRecordingOptions): Promise<Sound>",
           "signatureTokens": [
             {
               "text": "record",
@@ -617,6 +664,26 @@
             },
             {
               "text": "Seconds",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "InputRecordingOptions",
               "kind": "type"
             },
             {
@@ -649,6 +716,11 @@
               "name": "duration",
               "type": "Seconds",
               "optional": false
+            },
+            {
+              "name": "options",
+              "type": "InputRecordingOptions",
+              "optional": true
             }
           ],
           "returnType": "Promise<Sound>",
@@ -750,7 +822,7 @@
         },
         {
           "name": "routeTo",
-          "signature": "routeTo(bus: AudioBus): this",
+          "signature": "routeTo(bus: AudioBus | null): this",
           "signatureTokens": [
             {
               "text": "routeTo",
@@ -773,6 +845,14 @@
               "kind": "type"
             },
             {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -788,7 +868,7 @@
           "params": [
             {
               "name": "bus",
-              "type": "AudioBus",
+              "type": "AudioBus | null",
               "optional": false
             }
           ],
@@ -874,7 +954,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "The AudioBus this voice routes into. Reassign to reroute live."
+          "description": ""
         },
         {
           "name": "coneInnerAngle",
@@ -1043,6 +1123,27 @@
           "params": [],
           "returnType": null,
           "description": "For the 'linear' model: distance at which volume reaches zero. Default 1000."
+        },
+        {
+          "name": "monitoring",
+          "signature": "monitoring: boolean",
+          "signatureTokens": [
+            {
+              "text": "monitoring",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Whether monitoring was explicitly enabled. Passing null to routeTo disables it."
         },
         {
           "name": "occlusion",

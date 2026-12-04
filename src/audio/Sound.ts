@@ -73,6 +73,25 @@ export interface SoundOptions {
 /** Per-call overrides for {@link AudioSystem.play}. */
 export interface SoundPlayOptions extends PlayOptions {
   /**
+   * Absolute AudioContext time (seconds) at which the decoded source starts.
+   * Must be finite and nonnegative. Omit for immediate playback. The source
+   * offset remains {@link PlayOptions.time}; waiting does not advance it.
+   *
+   * A created voice reserves a pool slot while waiting. Pausing or holding it
+   * before onset freezes the remaining delay; resuming shifts the deadline.
+   * Rate, detune and Doppler targets written while waiting begin smoothing
+   * in the render quantum containing onset; the latest target wins.
+   * Locked audio still skips the sound rather than queuing it for unlock.
+   */
+  startAt?: number;
+  /**
+   * Policy when {@link SoundPlayOptions.startAt} is already past when the voice
+   * is created. `'start-now'` (default) starts at the requested source offset;
+   * `'skip'` returns an ended voice without starting a source. Does nothing
+   * when `startAt` is omitted.
+   */
+  late?: 'start-now' | 'skip';
+  /**
    * When `true`, all currently-playing instances of this sound are stopped
    * before the new one starts (singleton-replace mode). Useful for
    * non-overlapping playback such as UI confirmation chimes. If an end
@@ -593,13 +612,14 @@ export class Sound implements Playable {
       throw new Error('Cannot play a destroyed Sound. Load the asset again to obtain a playable sound.');
     }
 
+    const startAt = options.startAt;
+    this._validateStartAt(startAt);
+
     const bus = options.bus ?? system.sound;
 
-    // A suspended context's `currentTime` stands still, so `source.start(0, ...)`
-    // - which `SoundVoice` issues from its own constructor - pins every voice
-    // started before the unlock gesture to the same instant, and the whole
-    // backlog then fires at once. A buffer sound cannot be deferred honestly:
-    // skip it, like `AudioGenerator` does.
+    // A suspended context's `currentTime` stands still. Immediate starts would
+    // pile up at unlock, and a deadline does not authorize an unlock backlog
+    // either: decoded sounds retain their skip policy, like AudioGenerator.
     if (!isAudioContextReady()) {
       system._warnPlaybackWhileLocked('sound');
 
@@ -624,16 +644,14 @@ export class Sound implements Playable {
       return new NoopVoice(bus);
     }
 
-    return this._buildVoice(system, options, buffer, offset, {
-      base,
-      end,
-      loopStart: base,
-      loopEnd: end,
-    });
+    return this._buildVoice(system, options, buffer, offset, { base, end, loopStart: base, loopEnd: end }, startAt);
   }
 
   /** Implements {@link Playable._profileVoice}. @internal */
   public _profileVoice(system: AudioSystem, options: SoundPlayOptions): VoiceProfile {
+    // Dormant scene playback validates now without allocating an audio graph.
+    this._validateStartAt(options.startAt);
+
     return {
       bus: options.bus ?? system.sound,
       pausable: true,
@@ -642,6 +660,12 @@ export class Sound implements Playable {
       playbackRate: clamp(options.playbackRate ?? this.playbackRate, 0.1, 20),
       detune: options.detune ?? 0,
     };
+  }
+
+  private _validateStartAt(startAt: number | undefined): void {
+    if (startAt !== undefined && (!Number.isFinite(startAt) || startAt < 0)) {
+      throw new RangeError('Sound startAt must be finite, nonnegative AudioContext seconds.');
+    }
   }
 
   /**
@@ -689,22 +713,29 @@ export class Sound implements Playable {
     buffer: AudioBuffer,
     offset: number,
     window: SoundVoiceWindow,
+    startAt: number | undefined,
   ): Voice {
     const loop = options.loop ?? this.loop;
     const playbackRate = clamp(options.playbackRate ?? this.playbackRate, 0.1, 20);
     const detune = options.detune ?? 0;
     const volume = clamp(options.muted ? 0 : (options.volume ?? (this.muted ? 0 : this.volume)), 0, 1);
     const bus = options.bus ?? system.sound;
+    const audioContext = getAudioContext();
+    const skipLate = options.late === 'skip';
+
+    // An already missed cue must not evict another voice or apply replace.
+    if (skipLate && startAt !== undefined && startAt < audioContext.currentTime) {
+      return new NoopVoice(bus);
+    }
 
     const admitted = this._preparePool(options.replace === true);
 
     // Stopping a victim dispatches onEnd after createVoice captured the buffer.
     // The callback may have made this sound or its parent terminal.
-    if (!admitted || this.destroyed) {
+    if (!admitted || this.destroyed || (skipLate && startAt !== undefined && startAt < audioContext.currentTime)) {
       return new NoopVoice(bus);
     }
 
-    const audioContext = getAudioContext();
     const output = audioContext.createGain();
 
     const voice = new SoundVoice({
@@ -719,6 +750,7 @@ export class Sound implements Playable {
       detune,
       offset,
       window,
+      startAt: startAt ?? 0,
     });
 
     seedVoiceFromPlayOptions(voice, options);

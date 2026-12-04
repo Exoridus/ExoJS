@@ -1,0 +1,128 @@
+import captureSource from '../../src/worklets/pcm-capture.worklet.ts?worklet';
+
+interface Packet {
+  slot: number;
+  ticket: number;
+  data: Float32Array<ArrayBuffer>;
+  startFrame: number;
+  sequence: number;
+  droppedFrames: number;
+  discontinuity: boolean;
+  epoch: number;
+}
+
+interface Processor {
+  port: { onmessage: ((event: { data: unknown }) => void) | null };
+  process(inputs: Float32Array[][], outputs: Float32Array[][]): boolean;
+}
+
+const sandbox = (channels = 2, blockFrames = 4, poolSize = 2) => {
+  const packets: Packet[] = [];
+  let ProcessorClass!: new (opts: unknown) => Processor;
+  vi.stubGlobal(
+    'AudioWorkletProcessor',
+    class {
+      public port = {
+        onmessage: null,
+        postMessage: (packet: Packet, transfer: ArrayBuffer[]) => packets.push(structuredClone(packet, { transfer })),
+      };
+    },
+  );
+  vi.stubGlobal('registerProcessor', (_name: string, ctor: typeof ProcessorClass) => {
+    ProcessorClass = ctor;
+  });
+  vi.stubGlobal('sampleRate', 48000);
+  eval(captureSource);
+  const processor = new ProcessorClass({ processorOptions: { channels, blockFrames, poolSize } });
+  const send = (data: unknown): void => processor.port.onmessage?.({ data });
+
+  const render = (frame: number, inputs: Float32Array[]): boolean => {
+    vi.stubGlobal('currentFrame', frame);
+
+    return processor.process([inputs], []);
+  };
+
+  const recycle = (packet: Packet): void =>
+    send(
+      structuredClone({ type: 'recycle', slot: packet.slot, ticket: packet.ticket, data: packet.data }, { transfer: [packet.data.buffer] }),
+    );
+
+  return { send, render, packets, recycle };
+};
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('PCM capture processor', () => {
+  it('batches actual input lengths in planar order with discrete channels and graph timestamps', () => {
+    const s = sandbox();
+    s.render(0, [Float32Array.of(99)]);
+    s.send({ type: 'state', epoch: 5, active: true });
+    s.render(13, [Float32Array.of(1, 2), Float32Array.of(8, 9)]);
+    s.render(15, [Float32Array.of(3, 4, 5, 6, 7, 8)]);
+    expect(s.packets.map(p => Array.from(p.data))).toEqual([
+      [1, 2, 3, 4, 8, 9, 0, 0],
+      [5, 6, 7, 8, 0, 0, 0, 0],
+    ]);
+    expect(s.packets[0]).toMatchObject({ startFrame: 13, epoch: 5, sequence: 0, droppedFrames: 0, discontinuity: true });
+    expect(s.packets[1]).toMatchObject({ startFrame: 17, epoch: 5, sequence: 1, droppedFrames: 0, discontinuity: false });
+  });
+
+  it('bounds in-flight packets and counts dropped frames during a sustained consumer stall', () => {
+    const s = sandbox(1, 512, 3);
+    const quantum = [new Float32Array(128)];
+    s.send({ type: 'state', epoch: 1, active: true });
+    const quanta = 225000;
+
+    for (let i = 0; i < quanta; ++i) {
+      s.render(i * 128, quantum);
+    }
+
+    expect(s.packets).toHaveLength(3);
+    s.recycle(s.packets[0]);
+    expect(s.packets[0].data.byteLength).toBe(0);
+    s.render(quanta * 128, [new Float32Array(512)]);
+    expect(s.packets[3]).toMatchObject({ startFrame: quanta * 128, sequence: 3, droppedFrames: quanta * 128 - 1536, discontinuity: true });
+  });
+
+  it('refuses duplicate and stale returns even when the slot is in flight for another epoch', () => {
+    const s = sandbox(1, 4, 1);
+    const input = [new Float32Array(4)];
+    s.send({ type: 'state', epoch: 1, active: true });
+    s.render(0, input);
+    const first = s.packets[0];
+    const duplicate = { type: 'recycle', slot: first.slot, ticket: first.ticket, data: new Float32Array(4) };
+    s.recycle(first);
+    s.send(duplicate);
+    s.send({ type: 'state', epoch: 2, active: true });
+    s.render(4, input);
+    s.send(duplicate);
+    s.render(8, input);
+    expect(s.packets).toHaveLength(2);
+    s.recycle(s.packets[1]);
+    s.render(12, input);
+    expect(s.packets[2]).toMatchObject({ epoch: 2, droppedFrames: 4, startFrame: 12 });
+  });
+
+  it('discards partial blocks across missing input, render gaps and control epochs', () => {
+    const s = sandbox(1);
+    s.send({ type: 'state', epoch: 1, active: true });
+    s.render(10, [Float32Array.of(9, 9)]);
+    s.render(12, []);
+    s.render(20, [Float32Array.of(1, 2, 3, 4)]);
+    expect(s.packets[0]).toMatchObject({ startFrame: 20, droppedFrames: 10, discontinuity: true });
+    s.render(32, [Float32Array.of(5, 6, 7, 8)]);
+    expect(s.packets[1]).toMatchObject({ startFrame: 32, droppedFrames: 8, discontinuity: true });
+    s.send({ type: 'state', epoch: 2, active: false });
+    s.recycle(s.packets[0]);
+    s.render(36, [new Float32Array(16)]);
+    s.send({ type: 'state', epoch: 3, active: true });
+    s.render(52, [Float32Array.of(1, 1)]);
+    s.send({ type: 'state', epoch: 4, active: true });
+    s.render(54, [Float32Array.of(2, 2, 2, 2)]);
+    expect(s.packets).toHaveLength(3);
+    expect(s.packets[2]).toMatchObject({ epoch: 4, sequence: 0, startFrame: 54, droppedFrames: 0, discontinuity: true });
+    expect(Array.from(s.packets[2].data)).toEqual([2, 2, 2, 2]);
+    s.send({ type: 'destroy' });
+    expect(s.render(58, [])).toBe(false);
+  });
+});

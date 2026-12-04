@@ -339,7 +339,7 @@ export class WebGpuBackdropBlendCompositor {
     // the matching pipeline variant - a stencil-free pipeline is incompatible
     // with the pass's depth/stencil attachment.
     const stencil = manager.passCoordinator.stencilMode;
-    const pipeline = this._getOrCreatePipeline(targetFormat, stencil);
+    const pipeline = this._getOrCreatePipeline(targetFormat, stencil, manager.renderTargetSampleCount);
 
     // The blend math is in the shader; composite the blended source over the
     // backdrop already in the target with normal premultiplied source-over.
@@ -360,8 +360,8 @@ export class WebGpuBackdropBlendCompositor {
     manager.passCoordinator.endPass();
   }
 
-  private _getOrCreatePipeline(format: GPUTextureFormat, stencil: WebGpuStencilMode): GPURenderPipeline {
-    const key = `${format}|${stencil}`;
+  private _getOrCreatePipeline(format: GPUTextureFormat, stencil: WebGpuStencilMode, sampleCount = 1): GPURenderPipeline {
+    const key = `${format}|${stencil}|${sampleCount}`;
     const cached = this._pipelines.get(key);
 
     if (cached !== undefined) {
@@ -371,6 +371,7 @@ export class WebGpuBackdropBlendCompositor {
     const device = this._device!;
     const descriptor: GPURenderPipelineDescriptor = {
       label: 'backdrop-blend:render-pipeline',
+      multisample: { count: sampleCount },
       layout: this._pipelineLayout!,
       vertex: {
         module: this._shaderModule!,

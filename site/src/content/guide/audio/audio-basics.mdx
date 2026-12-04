@@ -159,6 +159,27 @@ Because `SoundVoice` is `Pausable`, `scene.audio` freezes buffer sounds along wi
 
 For "one voice at a time" scenarios like voice-over lines, `Sound`'s play options also accept a `replace` flag (`app.audio.play(sound, { replace: true })`) that stops all other pooled voices of that sound before starting this one.
 
+### Scheduling decoded sounds
+
+A ready `Sound` accepts `startAt`, an absolute time in seconds on the native `AudioContext` clock. `time` remains the offset within the sound or sound sprite; `SceneAvailability` remains the scene's availability policy. Scheduling creates the native source immediately and lets Web Audio start it at the deadline, without waiting for an engine frame or a Sequencer callback.
+
+<SourceSnippet
+  source="examples/guides/audio-basics/scheduled-sound.ts"
+  region="scheduled-sound"
+  language="ts"
+  title="examples/guides/audio-basics/scheduled-sound.ts"
+/>
+
+Click the button or press Space to schedule three synthesized cues half a second apart; Escape cancels them. The scene owns the decoded `Sound` and every voice. The 100 ms lead gives the control thread time to submit the starts; it is an application choice, not an engine timing policy. Use `new AudioOutputClock().context.currentTime` to choose a context-relative deadline. Its correlation methods can also relate that deadline to input or presentation timestamps; output latency and display latency still need to be interpreted separately.
+
+`startAt` must be finite and nonnegative. A strictly past deadline starts immediately at the requested source offset by default. Pass `late: 'skip'` to return an ended voice instead. An already missed cue does not evict another voice or apply `replace`. If a pool eviction callback advances the clock past a still-future deadline, the cue is skipped after that callback returns; an already stopped victim stays stopped. The late policy does nothing when no deadline is supplied. Scheduling requires decoded data and unlocked audio, just like an immediate `Sound`: it does not load an asset or create an unlock backlog. `Music`, `AudioStream` and `AudioGenerator` do not acquire this decoded-source scheduling contract.
+
+A future voice holds one pool slot and reports its source offset until onset. Seeking or changing loop mode before onset keeps its deadline. Pausing the voice, or a scene hold, freezes the remaining context delay; resuming starts a fresh source after that remaining delay. The caller's `paused` flag and the scene's hold remain independent. Source replacement follows the rate, detune and Doppler rules above. `stop()` cancels a future start and releases the voice; scene destruction cancels every owned voice. Fades still run on the audio clock from the fade call, so a fade may finish before a scheduled source begins.
+
+Rate, detune and Doppler targets written before onset begin their 10 ms smoothing in the render quantum that contains the start time. Repeated writes while waiting replace the pending target. The source still begins at the exact requested context time, including when that time falls inside a render quantum.
+
+This schedules rendered audio against Web Audio time. It does not promise a particular device output latency, a sample-exact seek estimate, or frame-perfect visual synchronization.
+
 ### Scene-owned deferred playback
 
 `scene.audio.play()` called before activation, including in `init()`, or while the scene is retained returns a pending voice immediately. The same handle controls playback after activation. Its bus and source capabilities are available immediately; buffering its controls, effects and sends creates no live `AudioContext` or audio nodes. `stop()` cancels playback, `pause()` makes it start paused, and `seek(t)` sets the start offset. Volume, fades, bus changes, spatial controls and other capability writes are also applied when the real voice is created.
@@ -166,6 +187,8 @@ For "one voice at a time" scenarios like voice-over lines, `Sound`'s play option
 Sends supplied through the play options already appear in `voice.sends`, and `addSend()` returns an `AudioSend` handle immediately. Pending level changes and removals are preserved; surviving sends keep their identity when attached to the real voice. A saved reference to `voice.sends` remains a live view through that handoff and later changes. Cancellation destroys the voice's sends before `onEnd` fires. Effects keep their insertion order and remain caller-owned: the voice never destroys them. Ensure an effect's `ready` promise has resolved before it is replayed onto the real voice.
 
 Activation while audio is locked still skips a pending `Sound` or `AudioGenerator` and ends its handle. A pending `Music` or `AudioStream` voice keeps waiting for unlock. It then creates the real voice with buffered controls and the scene's current availability policy applied before media playback begins. Suspending the scene before unlock keeps it pending until restoration; cancellation or permanent teardown prevents that deferred start. These scene gates apply to pending scene playback; direct `app.audio.play()` retains the unlock behavior described above.
+
+A pending `Sound` keeps an absolute `startAt` unchanged until activation creates its real voice. If the deadline has passed by then, its `late` policy decides whether to start at the requested source offset or skip. This differs from holding an already-created future voice, which freezes its remaining delay. A caller pause buffered before activation begins freezing that delay when the native voice is created.
 
 <Callout type="warning" title="Breaking change: pending voice output">
 Reading `voice.output` on a pending scene voice now throws until a real voice has been created. This includes an unlocked but still-dormant scene, and a cancelled voice that never created real playback. An early read never creates a context or placeholder node. After successful materialization, the getter returns the real voice's stable output node.

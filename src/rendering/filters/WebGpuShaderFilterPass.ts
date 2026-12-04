@@ -6,6 +6,7 @@ import type { RenderBackend } from '#rendering/RenderBackend';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
 import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
+import { WebGpuPipelineVariantCache } from '#rendering/webgpu/WebGpuPipelineVariantCache';
 
 import type { ShaderFilterBindings, ShaderFilterUniformValue } from './ShaderFilter';
 
@@ -93,7 +94,7 @@ interface WebGpuConnection {
   readonly pipelineLayout: GPUPipelineLayout;
   readonly module: GPUShaderModule;
   /** One pipeline per colour-target format the filter has been applied into. */
-  readonly pipelines: Map<GPUTextureFormat, GPURenderPipeline>;
+  readonly pipelines: WebGpuPipelineVariantCache<GPURenderPipeline>;
   readonly sampler: GPUSampler;
   /** One buffer per uniform binding: one per declared block, else the packed buffer. */
   readonly userUniformBuffers: Array<GPUBuffer | null>;
@@ -284,7 +285,7 @@ export class WebGpuShaderFilterPass {
     // a clear of the output target) and ends + submits it below.
     const pass = gpu.passCoordinator.acquirePass().pass;
 
-    pass.setPipeline(conn.pipelines.get(gpu.getTextureFormat(output))!);
+    pass.setPipeline(conn.pipelines.get(gpu.getTextureFormat(output), gpu.getRenderTargetSampleCount(output))!);
     pass.setVertexBuffer(0, conn.vertexBuffer);
     pass.setBindGroup(0, autoBindGroup);
     pass.setBindGroup(1, userBindGroup);
@@ -301,9 +302,11 @@ export class WebGpuShaderFilterPass {
     module: GPUShaderModule,
     layout: GPUPipelineLayout,
     targetFormat: GPUTextureFormat,
+    sampleCount: number,
   ): GPURenderPipeline {
     return device.createRenderPipeline({
       layout,
+      multisample: { count: sampleCount },
       vertex: {
         module,
         entryPoint: 'vertexMain',
@@ -337,11 +340,13 @@ export class WebGpuShaderFilterPass {
 
     if (this._connection !== null) {
       const format = backend.getTextureFormat(output);
+      const sampleCount = backend.getRenderTargetSampleCount(output);
 
-      if (!this._connection.pipelines.has(format)) {
+      if (!this._connection.pipelines.has(format, sampleCount)) {
         this._connection.pipelines.set(
           format,
-          this._createPipeline(this._connection.device, this._connection.module, this._connection.pipelineLayout, format),
+          sampleCount,
+          this._createPipeline(this._connection.device, this._connection.module, this._connection.pipelineLayout, format, sampleCount),
         );
       }
 
@@ -397,9 +402,10 @@ export class WebGpuShaderFilterPass {
     // `output` will actually have, producing a permanent color-target format
     // mismatch that WebGPU validation silently rejects on every draw.
     const targetFormat = backend.getTextureFormat(output);
-    const pipelines = new Map<GPUTextureFormat, GPURenderPipeline>([
-      [targetFormat, this._createPipeline(device, module, pipelineLayout, targetFormat)],
-    ]);
+    const sampleCount = backend.getRenderTargetSampleCount(output);
+    const pipelines = new WebGpuPipelineVariantCache<GPURenderPipeline>();
+
+    pipelines.set(targetFormat, sampleCount, this._createPipeline(device, module, pipelineLayout, targetFormat, sampleCount));
 
     // ---- Vertex buffer (fullscreen quad, static) ----
     const vertexBuffer = device.createBuffer({
