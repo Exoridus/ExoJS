@@ -129,6 +129,7 @@ export interface BarrierScope {
   readonly node: RenderNode;
   readonly effect: EffectDescriptor;
   childPlan: GroupScope | null;
+  cacheReplay?: GroupScope | null;
   left: number;
   top: number;
   width: number;
