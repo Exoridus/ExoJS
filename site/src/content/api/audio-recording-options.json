@@ -1,0 +1,212 @@
+{
+  "title": "AudioRecordingOptions",
+  "description": "Fixed-window graph recording. The input, its effects and its routing remain caller-owned.",
+  "symbol": "AudioRecordingOptions",
+  "kind": "interface",
+  "subsystem": "audio",
+  "importPath": "@codexo/exojs/audio-fx",
+  "tier": "stable",
+  "memberCount": 6,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 6,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Fixed-window graph recording. The input, its effects and its routing remain caller-owned."
+      ],
+      "importLine": "import { AudioRecordingOptions } from '@codexo/exojs/audio-fx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "channels",
+          "signature": "channels?: 1 | 2",
+          "signatureTokens": [
+            {
+              "text": "channels",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "1",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "2",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Discrete channel planes. Missing channels contain zero. Defaults to mono, matching PcmCapture."
+        },
+        {
+          "name": "duration",
+          "signature": "duration: Seconds",
+          "signatureTokens": [
+            {
+              "text": "duration",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Positive graph seconds to retain, rounded up to a whole sample. No effect-tail drain is added."
+        },
+        {
+          "name": "maxBytes",
+          "signature": "maxBytes?: number",
+          "signatureTokens": [
+            {
+              "text": "maxBytes",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Maximum retained Float32 PCM bytes. Defaults to 32 MiB, plus a fixed capture pool of at most 64 KiB."
+        },
+        {
+          "name": "signal",
+          "signature": "signal?: AbortSignal",
+          "signatureTokens": [
+            {
+              "text": "signal",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AbortSignal",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Cancel this operation without stopping its source, tracks, effects or playback."
+        },
+        {
+          "name": "stage",
+          "signature": "stage?: \"output\" | \"processed\"",
+          "signatureTokens": [
+            {
+              "text": "stage",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"output\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"processed\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Voice tap: after inserts (default), or the existing pre-insert output. A bus always uses its output."
+        },
+        {
+          "name": "timeout",
+          "signature": "timeout?: Seconds",
+          "signatureTokens": [
+            {
+              "text": "timeout",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Wall-clock deadline including initialization. Defaults to duration + 5 seconds."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-audio-fx/src/AudioRecording.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/src/AudioRecording.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-audio-fx/src/AudioRecording.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-audio-fx/src/AudioRecording.ts"
+}

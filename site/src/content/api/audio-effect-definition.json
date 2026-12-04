@@ -1,0 +1,79 @@
+{
+  "title": "AudioEffectDefinition",
+  "description": "Captured effect settings for one accepted playback request. Each call to instantiate creates a fresh effect and graph, owned by that voice. Implementations retain copied parameter values, never a live configuration object or previously created runtime. Shared resources keep their own owner.",
+  "symbol": "AudioEffectDefinition",
+  "kind": "interface",
+  "subsystem": "audio",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 1,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Captured effect settings for one accepted playback request. Each call to instantiate creates a fresh effect and graph, owned by that voice. Implementations retain copied parameter values, never a live configuration object or previously created runtime. Shared resources keep their own owner."
+      ],
+      "importLine": "import { AudioEffectDefinition } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "instantiate",
+          "signature": "instantiate(): AudioEffect",
+          "signatureTokens": [
+            {
+              "text": "instantiate",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioEffect",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "AudioEffect",
+          "description": "Create an independent runtime whose AudioEffect.ready covers its complete setup."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/audio/AudioEffect.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/audio/AudioEffect.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/audio/AudioEffect.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/audio/AudioEffect.ts"
+}

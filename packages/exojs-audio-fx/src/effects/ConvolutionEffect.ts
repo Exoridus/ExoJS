@@ -1,4 +1,4 @@
-import { AudioEffect, logger, Sound } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition, getAudioContext, logger, Sound } from '@codexo/exojs';
 
 /** Construction options for {@link ConvolutionEffect}. */
 export interface ConvolutionEffectOptions {
@@ -68,8 +68,8 @@ interface ConvolutionEffectSetup {
  * Pass the IR as an `AudioBuffer` (typically decoded via
  * `AudioContext.decodeAudioData`) or as a `Sound` (its `audioBuffer` is used).
  * Omitting the IR leaves `convolver.buffer` as `null`, making the wet path
- * silent and the effect act as a passthrough until {@link setImpulse} is
- * called - safe to add to a bus before an IR is available.
+ * silent. The dry path keeps its `1 - wet` gain, so `wet: 1` produces silence
+ * until {@link setImpulse} supplies an IR.
  *
  * Node graph:
  * ```
@@ -91,6 +91,10 @@ export class ConvolutionEffect extends AudioEffect {
   private _normalize: boolean;
   private _gain: number;
   private _pendingImpulse: AudioBuffer | Sound | null;
+  private _impulse: AudioBuffer | null = null;
+  private _processingReady = false;
+  private _resolveImpulseReady: (() => void) | null = null;
+  private _rejectImpulseReady: ((error: unknown) => void) | null = null;
 
   /** Bumped per impulse request so a slow resample cannot overwrite a newer IR. */
   private _impulseGeneration = 0;
@@ -102,6 +106,42 @@ export class ConvolutionEffect extends AudioEffect {
     this._gain = Math.max(0, Math.min(4, options.gain ?? 1));
     this._pendingImpulse = options.impulse ?? null;
     this._deferSetup(context => this._setupNodes(context));
+  }
+
+  /**
+   * Capture parameters and copy impulse samples now. This costs one sample-data
+   * copy per accepted play request; fresh runtimes share only the private buffer
+   * built from that copy, while each owns its convolver and remaining nodes.
+   */
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== ConvolutionEffect) {
+      return super.snapshot();
+    }
+
+    const source = this._setup ? this._impulse : this._resolveBuffer(this._pendingImpulse);
+    this._validateImpulse(source);
+    const options = { wet: this._wet, normalize: this._normalize, gain: this._gain };
+    const sampleRate = source?.sampleRate ?? 44100;
+    const length = source?.length ?? 0;
+    let channels =
+      source === null ? null : Array.from({ length: source.numberOfChannels }, (_, i) => new Float32Array(source.getChannelData(i)));
+    let impulse: AudioBuffer | null = null;
+
+    return {
+      instantiate: () => {
+        if (channels !== null) {
+          impulse = getAudioContext().createBuffer(channels.length, length, sampleRate);
+
+          for (let i = 0; i < channels.length; i++) {
+            impulse.getChannelData(i).set(channels[i]!);
+          }
+
+          channels = null;
+        }
+
+        return new ConvolutionEffect({ ...options, ...(impulse !== null && { impulse }) });
+      },
+    };
   }
 
   /**
@@ -139,7 +179,7 @@ export class ConvolutionEffect extends AudioEffect {
   public set wet(value: number) {
     this._wet = Math.max(0, Math.min(1, value));
 
-    if (this._setup) {
+    if (this._setup && this._processingReady) {
       const ctx = this._setup.wetGain.context;
       this._setup.wetGain.gain.setTargetAtTime(this._wet * this._gain, ctx.currentTime, 0.01);
       this._setup.dryGain.gain.setTargetAtTime(1 - this._wet, ctx.currentTime, 0.01);
@@ -186,7 +226,7 @@ export class ConvolutionEffect extends AudioEffect {
   public set gain(value: number) {
     this._gain = Math.max(0, Math.min(4, value));
 
-    if (this._setup) {
+    if (this._setup && this._processingReady) {
       const ctx = this._setup.wetGain.context;
       this._setup.wetGain.gain.setTargetAtTime(this._wet * this._gain, ctx.currentTime, 0.01);
     }
@@ -205,6 +245,10 @@ export class ConvolutionEffect extends AudioEffect {
    * failures are logged and leave the previous impulse in place.
    */
   public setImpulse(ir: AudioBuffer | Sound | null): void {
+    if (this.destroyed) {
+      return;
+    }
+
     if (!this._setup) {
       // Store for application in _setupNodes once the context is ready.
       this._pendingImpulse = ir;
@@ -212,19 +256,28 @@ export class ConvolutionEffect extends AudioEffect {
       return;
     }
 
-    const resolved = this._resolveBuffer(ir);
+    this._requestImpulse(ir);
+  }
 
-    if (resolved !== null && resolved.numberOfChannels !== 1 && resolved.numberOfChannels !== 2 && resolved.numberOfChannels !== 4) {
+  private _validateImpulse(buffer: AudioBuffer | null): void {
+    if (buffer !== null && buffer.numberOfChannels !== 1 && buffer.numberOfChannels !== 2 && buffer.numberOfChannels !== 4) {
       throw new RangeError('ConvolutionEffect requires a mono, stereo or four-channel impulse response.');
     }
+  }
+
+  /** Return whether applying this request requires an asynchronous conversion. */
+  private _requestImpulse(ir: AudioBuffer | Sound | null): boolean {
+    const resolved = this._resolveBuffer(ir);
+    this._validateImpulse(resolved);
 
     const generation = ++this._impulseGeneration;
-    const rate = this._setup.convolver.context.sampleRate;
+    const rate = this._setup!.convolver.context.sampleRate;
+    this._impulse = resolved;
 
     if (resolved === null || resolved.sampleRate === rate) {
       this._applyImpulse(resolved);
 
-      return;
+      return false;
     }
 
     // A `ConvolverNode` rejects any buffer that is not already at the
@@ -241,6 +294,11 @@ export class ConvolutionEffect extends AudioEffect {
       })
       .catch((error: unknown) => {
         if (this._impulseGeneration === generation && this._setup) {
+          this._impulse = this._setup.convolver.buffer;
+          this._rejectImpulseReady?.(error);
+          this._resolveImpulseReady = null;
+          this._rejectImpulseReady = null;
+
           try {
             logger.error('ConvolutionEffect could not convert the impulse response; the previous impulse remains active.', {
               source: 'ConvolutionEffect',
@@ -251,6 +309,8 @@ export class ConvolutionEffect extends AudioEffect {
           }
         }
       });
+
+    return true;
   }
 
   /** Assign an IR that is known to match the context rate. */
@@ -264,10 +324,29 @@ export class ConvolutionEffect extends AudioEffect {
     // Web Audio requirement: set normalize BEFORE assigning buffer.
     convolver.normalize = this._normalize;
     convolver.buffer = buffer;
+
+    if (!this._processingReady) {
+      this._processingReady = true;
+      const { dryGain, wetGain } = this._setup;
+      const time = convolver.context.currentTime;
+      dryGain.gain.setValueAtTime(1 - this._wet, time);
+      wetGain.gain.setValueAtTime(this._wet * this._gain, time);
+    }
+
+    this._resolveImpulseReady?.();
+    this._resolveImpulseReady = null;
+    this._rejectImpulseReady = null;
   }
 
   public override destroy(): void {
     this._teardown();
+    this._impulseGeneration++;
+    this._rejectImpulseReady?.(new DOMException('The convolution effect was destroyed before its impulse was ready.', 'AbortError'));
+    this._resolveImpulseReady = null;
+    this._rejectImpulseReady = null;
+    this._pendingImpulse = null;
+    this._impulse = null;
+    this._processingReady = false;
 
     if (this._setup) {
       this._setup.inputGain.disconnect();
@@ -291,7 +370,10 @@ export class ConvolutionEffect extends AudioEffect {
     return ir;
   }
 
-  private _setupNodes(ctx: AudioContext): void {
+  private _setupNodes(ctx: AudioContext): void | Promise<void> {
+    const impulse = this._resolveBuffer(this._pendingImpulse);
+    this._validateImpulse(impulse);
+    this._processingReady = impulse === null || impulse.sampleRate === ctx.sampleRate;
     const inputGain = ctx.createGain();
     const outputGain = ctx.createGain();
     const convolver = ctx.createConvolver();
@@ -300,8 +382,8 @@ export class ConvolutionEffect extends AudioEffect {
 
     inputGain.gain.setValueAtTime(1, ctx.currentTime);
     outputGain.gain.setValueAtTime(1, ctx.currentTime);
-    dryGain.gain.setValueAtTime(1 - this._wet, ctx.currentTime);
-    wetGain.gain.setValueAtTime(this._wet * this._gain, ctx.currentTime);
+    dryGain.gain.setValueAtTime(this._processingReady ? 1 - this._wet : 1, ctx.currentTime);
+    wetGain.gain.setValueAtTime(this._processingReady ? this._wet * this._gain : 0, ctx.currentTime);
 
     // Web Audio requirement: set normalize BEFORE assigning buffer.
     convolver.normalize = this._normalize;
@@ -319,10 +401,13 @@ export class ConvolutionEffect extends AudioEffect {
 
     // Now that a context exists, route any IR supplied earlier through the
     // same path as a runtime change - including the resample it may need.
-    if (this._pendingImpulse !== null) {
-      const pending = this._pendingImpulse;
-      this._pendingImpulse = null;
-      this.setImpulse(pending);
+    this._pendingImpulse = null;
+
+    if (impulse !== null && this._requestImpulse(impulse)) {
+      return new Promise<void>((resolve, reject) => {
+        this._resolveImpulseReady = resolve;
+        this._rejectImpulseReady = reject;
+      });
     }
   }
 }

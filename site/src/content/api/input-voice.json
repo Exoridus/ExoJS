@@ -6,12 +6,12 @@
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 40,
+  "memberCount": 45,
   "counts": {
     "constructors": 1,
     "methods": 18,
-    "properties": 20,
-    "events": 1
+    "properties": 24,
+    "events": 2
   },
   "sections": [
     {
@@ -445,7 +445,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Append an effect to this voice's chain. Attaching the same effect twice is a caller error: the rebuilt chain would wire the effect's output back into its own input, producing a feedback loop. The dev build asserts; production ignores the second attach. An effect whose audio nodes are not initialized is rejected without changing the current chain; await its ready promise before attaching it."
+          "description": "Append a caller-owned runtime. Pending effects bypass until ready, retaining their position."
         },
         {
           "name": "addSend",
@@ -771,7 +771,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Remove a previously added per-voice effect. The caller still owns it and must destroy() it."
+          "description": "Remove by runtime identity. Owned instances are destroyed; borrowed inserts remain caller-owned."
         },
         {
           "name": "removeSend",
@@ -936,6 +936,27 @@
       "title": "Properties",
       "members": [
         {
+          "name": "input",
+          "signature": "input: AudioInput",
+          "signatureTokens": [
+            {
+              "text": "input",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioInput",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Borrowed source. Stopping this voice never stops its tracks."
+        },
+        {
           "name": "bus",
           "signature": "bus: AudioBus",
           "signatureTokens": [
@@ -1039,6 +1060,72 @@
           "params": [],
           "returnType": null,
           "description": "Distance-attenuation model. Default 'linear'."
+        },
+        {
+          "name": "effects",
+          "signature": "effects: readonly AudioEffect[]",
+          "signatureTokens": [
+            {
+              "text": "effects",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioEffect",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Concrete runtime inserts, in order, including pending and failed slots."
+        },
+        {
+          "name": "effectsReady",
+          "signature": "effectsReady: Promise<void>",
+          "signatureTokens": [
+            {
+              "text": "effectsReady",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Resolves after the current inserts have initialized and are installed on this voice."
         },
         {
           "name": "elevation",
@@ -1267,6 +1354,27 @@
           "description": "World-plane position of the source, or null when not spatialized. Two-dimensional, because the world plane is: the third axis lives on Spatializable.elevation, which Spatializable.follow cannot fill in and which most 2D games never touch."
         },
         {
+          "name": "processedOutput",
+          "signature": "processedOutput: AudioNode",
+          "signatureTokens": [
+            {
+              "text": "processedOutput",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioNode",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Stable post-volume, post-spatial, post-occlusion and post-insert tap, before the bus."
+        },
+        {
           "name": "refDistance",
           "signature": "refDistance: number",
           "signatureTokens": [
@@ -1400,6 +1508,71 @@
       "id": "events",
       "title": "Events",
       "members": [
+        {
+          "name": "onEffectError",
+          "signature": "onEffectError: Signal<[effect: AudioEffect, error: Error]>",
+          "signatureTokens": [
+            {
+              "text": "onEffectError",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Signal",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "effect",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioEffect",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "error",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Error",
+              "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Setup failures leave the failed slot bypassed and reject effectsReady."
+        },
         {
           "name": "onEnd",
           "signature": "onEnd: Signal<[]>",

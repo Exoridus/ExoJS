@@ -1,4 +1,4 @@
-import { AudioEffect } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs';
 
 /** Construction options for {@link TremoloEffect}. */
 export interface TremoloEffectOptions {
@@ -91,6 +91,21 @@ export class TremoloEffect extends AudioEffect {
     this._autoPan = options.autoPan ?? false;
     this._wet = Math.max(0, Math.min(1, options.wet ?? 1));
     this._deferSetup(context => this._setupNodes(context));
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== TremoloEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      rateHz: this._rateHz,
+      depth: this._depth,
+      autoPan: this._autoPan,
+      wet: this._wet,
+    };
+
+    return { instantiate: () => new TremoloEffect(options) };
   }
 
   /**

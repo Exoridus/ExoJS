@@ -1,6 +1,7 @@
 import { Signal } from '#core/Signal';
 import type { PlaybackOptions } from '#core/types';
 
+import type { AudioEffect } from './AudioEffect';
 import type { AudioStreamVoice } from './AudioStreamVoice';
 import { MediaAudio } from './MediaAudio';
 
@@ -25,6 +26,8 @@ export interface AudioStreamReconnectOptions {
 
 /** Construction options for {@link AudioStream}. */
 export interface AudioStreamOptions extends Partial<PlaybackOptions> {
+  /** Reusable insert defaults for the stream voice. */
+  effects?: readonly AudioEffect[];
   /**
    * Reopens the source after the connection breaks. Only a source streamed from
    * a URL can be reopened; a stream built from local data never reconnects.

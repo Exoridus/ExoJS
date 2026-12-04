@@ -1,4 +1,4 @@
-import { AudioEffect } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs';
 
 /** Construction options for {@link CompressorEffect}. All values are clamped to their valid ranges on assignment. */
 export interface CompressorEffectOptions {
@@ -36,6 +36,22 @@ export class CompressorEffect extends AudioEffect {
     this._attack = Math.max(0, Math.min(1, options.attack ?? 0.003));
     this._release = Math.max(0, Math.min(1, options.release ?? 0.25));
     this._deferSetup(context => this._setup(context));
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== CompressorEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      threshold: this._threshold,
+      knee: this._knee,
+      ratio: this._ratio,
+      attack: this._attack,
+      release: this._release,
+    };
+
+    return { instantiate: () => new CompressorEffect(options) };
   }
 
   public get inputNode(): AudioNode {

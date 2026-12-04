@@ -88,6 +88,9 @@ const rethrowFirst = (errors: readonly unknown[]): void => {
  *   when any of that stops being true - the component is disabled, its node
  *   leaves the scene, the scene is retained or ends. Pausing the scene is not
  *   one of them: a paused scene's components stay enabled.
+ * - {@link onSceneChange} whenever the node enters or leaves a scene, including
+ *   while dormant. This notification runs immediately after ownership changes,
+ *   so resources queued before activation can be released when the node leaves.
  * - {@link onDestroy} once, after {@link destroy}.
  *
  * Every hook must be synchronous, exactly like {@link Scene.update}.
@@ -272,6 +275,15 @@ export abstract class Component<N extends SceneNode = SceneNode> {
     // Override in subclass.
   }
 
+  /**
+   * Called after {@link scene} changes, including while inactive. `previous`
+   * is the scene just left, or `null` on entry. Runs during the ownership
+   * change itself; a hook that moves the node can trigger another notification.
+   */
+  protected onSceneChange(_previous: Scene | null): Synchronous {
+    // Override in subclass.
+  }
+
   /** Called once, at the end of {@link destroy}. */
   protected onDestroy(): Synchronous {
     // Override in subclass.
@@ -314,6 +326,17 @@ export abstract class Component<N extends SceneNode = SceneNode> {
   public _disable(): void {
     this._active = false;
     requireSynchronousComponentHook(this, 'onDisable', this.onDisable());
+  }
+
+  /** Change scene ownership and notify even a dormant component. @internal */
+  public _setRuntime(runtime: ComponentRuntime | null): void {
+    const previous = this.scene;
+
+    this._runtime = runtime;
+
+    if (previous !== this.scene) {
+      requireSynchronousComponentHook(this, 'onSceneChange', this.onSceneChange(previous));
+    }
   }
 }
 

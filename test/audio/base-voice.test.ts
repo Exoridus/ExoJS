@@ -66,7 +66,14 @@ const makeStubEffect = (): AudioEffect => {
   const inputNode = { connect: vi.fn(), disconnect: vi.fn() } as unknown as AudioNode;
   const outputNode = { connect: vi.fn(), disconnect: vi.fn() } as unknown as AudioNode;
 
-  return { inputNode, outputNode, destroy: vi.fn(), ready: Promise.resolve(), _isWired: true } as unknown as AudioEffect;
+  return {
+    inputNode,
+    outputNode,
+    destroy: vi.fn(),
+    ready: Promise.resolve(),
+    _isWired: true,
+    _isInitialized: true,
+  } as unknown as AudioEffect;
 };
 
 interface MockGainNode {

@@ -43,6 +43,36 @@
       "renderer": "webgl2"
     },
     {
+      "examplePath": "audio-fx/record-and-replay.js",
+      "version": "current",
+      "packageVersion": "0.20.0",
+      "sourceSha": "a952f412318ad2c1d19cdc1b58d3673d156bef9f",
+      "runtimeFingerprint": "bb95c5b3c1913aafa57daf7ef70609aee8081269f0cd4fecf5856c5febe874ec",
+      "poster": "playground-media/current/bb95c5b3c191/audio-fx--record-and-replay-bcfe93c65a.png",
+      "video": "playground-media/current/bb95c5b3c191/audio-fx--record-and-replay-bcfe93c65a.webm",
+      "durationMs": 3000,
+      "width": 556,
+      "height": 312,
+      "capturedAt": "2026-12-03T12:35:47.699Z",
+      "elapsedMs": 5240,
+      "renderer": "webgl2"
+    },
+    {
+      "examplePath": "audio-fx/source-effects-and-emitters.js",
+      "version": "current",
+      "packageVersion": "0.20.0",
+      "sourceSha": "a952f412318ad2c1d19cdc1b58d3673d156bef9f",
+      "runtimeFingerprint": "bb95c5b3c1913aafa57daf7ef70609aee8081269f0cd4fecf5856c5febe874ec",
+      "poster": "playground-media/current/bb95c5b3c191/audio-fx--source-effects-and-emitters-53d5548d4c.png",
+      "video": "playground-media/current/bb95c5b3c191/audio-fx--source-effects-and-emitters-53d5548d4c.webm",
+      "durationMs": 3000,
+      "width": 556,
+      "height": 312,
+      "capturedAt": "2026-12-03T12:35:27.517Z",
+      "elapsedMs": 6391,
+      "renderer": "webgl2"
+    },
+    {
       "examplePath": "filters/custom-fragment-shader.js",
       "version": "current",
       "packageVersion": "0.20.0",

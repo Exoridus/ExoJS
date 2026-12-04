@@ -1,4 +1,4 @@
-import { AudioEffect } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs';
 
 /** Construction options for {@link AutoWahEffect}. */
 export interface AutoWahEffectOptions {
@@ -93,6 +93,22 @@ export class AutoWahEffect extends AudioEffect {
     this._responseMs = Math.max(1, Math.min(500, options.responseMs ?? 30));
     this._wet = Math.max(0, Math.min(1, options.wet ?? 0.7));
     this._deferSetup(context => this._setupNodes(context));
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== AutoWahEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      baseFrequency: this._baseFrequency,
+      sensitivity: this._sensitivity,
+      q: this._q,
+      responseMs: this._responseMs,
+      wet: this._wet,
+    };
+
+    return { instantiate: () => new AutoWahEffect(options) };
   }
 
   /**

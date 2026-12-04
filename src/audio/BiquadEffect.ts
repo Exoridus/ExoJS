@@ -1,4 +1,4 @@
-import { AudioEffect } from './AudioEffect';
+import { AudioEffect, type AudioEffectDefinition } from './AudioEffect';
 
 /** Construction options for {@link BiquadEffect}. */
 export interface BiquadEffectOptions {
@@ -45,6 +45,22 @@ export class BiquadEffect extends AudioEffect {
     this._detune = options.detune ?? 0;
 
     this._deferSetup(context => this._setup(context));
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== BiquadEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      type: this._type,
+      frequency: this._frequency,
+      resonance: this._resonance,
+      gain: this._gain,
+      detune: this._detune,
+    };
+
+    return { instantiate: () => new BiquadEffect(options) };
   }
 
   public get inputNode(): AudioNode {

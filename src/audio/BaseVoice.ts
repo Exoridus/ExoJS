@@ -6,8 +6,8 @@ import { clamp, degreesToRadians } from '#math/utils';
 import { Vector } from '#math/Vector';
 
 import type { AudioBus } from './AudioBus';
-import type { AudioEffect } from './AudioEffect';
-import { isEffectReady } from './AudioEffect';
+import type { AudioEffect, AudioEffectDefinition } from './AudioEffect';
+import { AudioEffectChain } from './AudioEffectChain';
 import { AudioSend } from './AudioSend';
 import type { AudioSystem } from './AudioSystem';
 import type { DistanceModel, Spatializable, SpatialPoint, Voice } from './Playable';
@@ -57,6 +57,8 @@ export interface BaseVoiceInit {
    * audible until explicitly routed.
    */
   autoConnect?: boolean;
+  /** @internal Build the transport without starting its source. */
+  prepare?: boolean;
 }
 
 /** A voice the {@link AudioSystem} ticks each frame for spatial updates. */
@@ -89,11 +91,14 @@ export abstract class BaseVoice implements Voice {
   protected _ended = false;
   /** Owner-imposed silence - see {@link BaseVoice._setHeld}. */
   protected _held = false;
+  /** Independent from caller pause and scene hold; only a prepared start releases it. */
+  protected _preparing = false;
   /** The caller's own pause, kept apart from {@link BaseVoice._held}. */
   protected _pauseRequested = false;
   protected _stopTimer: ReturnType<typeof setTimeout> | null = null;
 
   public readonly onEnd = new Signal();
+  public readonly onEffectError = new Signal<[effect: AudioEffect, error: Error]>();
 
   private readonly _spatialConfig: VoiceSpatialConfig;
   protected _panner: PannerNode | null = null;
@@ -126,9 +131,16 @@ export abstract class BaseVoice implements Voice {
   private _pendingBusSetup: (() => void) | null = null;
 
   /** Per-voice effect chain, inserted between the output gain and the bus. */
-  private readonly _effects: AudioEffect[] = [];
+  private readonly _effectChain = new AudioEffectChain(
+    () => this._rebuildEffectChain(),
+    (effect, error) => this.onEffectError.dispatch(effect, error),
+  );
+  private _processedOutput: GainNode | null = null;
   /** Only the serial graph edges owned by this voice; output taps stay connected during edits. */
   private readonly _effectConnections: Array<readonly [AudioNode, AudioNode]> = [];
+  /** @internal Wake pending preparation when this voice changes its route. */
+  public _wakePreparation: (() => void) | null = null;
+
   private _busTail: AudioNode | null = null;
   private _busTarget: AudioNode | null = null;
 
@@ -138,6 +150,7 @@ export abstract class BaseVoice implements Voice {
     this._bus = init.bus;
     this._system = init.system;
     this._volume = clamp(init.volume, 0, 1);
+    this._preparing = init.prepare ?? false;
     this._spatialConfig = { ...defaultSpatialConfig };
 
     // Set, not ramped: a fresh GainNode starts at unity, and the source has not
@@ -227,48 +240,86 @@ export abstract class BaseVoice implements Voice {
 
     this._bus = bus;
     this._connectOutput();
+    this._wakePreparation?.();
   }
 
-  /**
-   * Append an effect to this voice's chain.
-   *
-   * Attaching the same effect twice is a caller error: the rebuilt chain would
-   * wire the effect's output back into its own input, producing a feedback
-   * loop. The dev build asserts; production ignores the second attach.
-   * An effect whose audio nodes are not initialized is rejected without
-   * changing the current chain; await its ready promise before attaching it.
-   */
+  /** Concrete runtime inserts, in order, including pending and failed slots. */
+  public get effects(): readonly AudioEffect[] {
+    return this._effectChain.effects;
+  }
+
+  /** Resolves after the current inserts have initialized and are installed on this voice. */
+  public get effectsReady(): Promise<void> {
+    this._effectChain.refresh();
+
+    return this._effectChain.ready;
+  }
+
+  /** Stable post-volume, post-spatial, post-occlusion and post-insert tap, before the bus. */
+  public get processedOutput(): AudioNode {
+    if (this._ended) {
+      throw new Error('An ended voice has no processed output.');
+    }
+
+    if (this._processedOutput === null) {
+      this._processedOutput = this._audioContext.createGain();
+      this._effectChain.refresh();
+    }
+
+    return this._processedOutput;
+  }
+
+  /** Append a caller-owned runtime. Pending effects bypass until ready, retaining their position. */
   public addEffect(effect: AudioEffect): this {
     if (this._ended) {
       return this;
     }
 
-    if (this._effects.includes(effect)) {
+    if (this.effects.includes(effect)) {
       assert(false, 'Voice.addEffect: this effect is already attached to the voice.');
 
       return this;
     }
 
-    if (!isEffectReady(effect)) {
-      throw new Error('Voice.addEffect: effect is not yet initialized. Await effect.ready before attaching it.');
-    }
-
-    this._effects.push(effect);
-    this._rebuildEffectChain();
+    this._effectChain.add(effect);
 
     return this;
   }
 
+  /** Remove by runtime identity. Owned instances are destroyed; borrowed inserts remain caller-owned. */
   public removeEffect(effect: AudioEffect): this {
-    const index = this._effects.indexOf(effect);
-
-    if (index !== -1) {
-      this._effects.splice(index, 1);
-
-      this._rebuildEffectChain();
-    }
+    this._effectChain.remove(effect);
 
     return this;
+  }
+
+  /** @internal Install only request-snapshotted definitions. */
+  public _installEffects(definitions: readonly AudioEffectDefinition[]): void {
+    this._effectChain.instantiate(definitions);
+  }
+
+  /** @internal End even an enveloped generator immediately during failed setup or cancellation. */
+  public _cancelImmediately(): void {
+    this._finish();
+  }
+
+  /** @internal A prepared start must still be fully installed after runtime edits. */
+  public get _effectsInstalled(): boolean {
+    return this._effectChain.installed;
+  }
+
+  /** @internal Release only the preparation hold, preserving scene and caller pause. */
+  public _startPrepared(): void {
+    if (this._ended || !this._preparing) {
+      return;
+    }
+
+    if (!this._effectChain.installed) {
+      throw new Error('Prepared playback effects are not ready.');
+    }
+
+    this._preparing = false;
+    this._applyHold();
   }
 
   public fade(to: number, duration: Seconds): void {
@@ -858,10 +909,16 @@ export abstract class BaseVoice implements Voice {
 
   /** The last node in the voice chain before the bus - the output gain, the occlusion stage, or the last effect. */
   protected _tail(): AudioNode {
-    const lastEffect = this._effects[this._effects.length - 1];
+    if (this._processedOutput !== null) {
+      return this._processedOutput;
+    }
 
-    if (lastEffect !== undefined) {
-      return lastEffect.outputNode;
+    for (let index = this.effects.length - 1; index >= 0; index--) {
+      const effect = this.effects[index]!;
+
+      if (this._effectChain.isActive(effect)) {
+        return effect.outputNode;
+      }
     }
 
     return this._occlusionGain ?? this._output;
@@ -888,7 +945,7 @@ export abstract class BaseVoice implements Voice {
 
     this._occlusionFilter = filter;
     this._occlusionGain = gain;
-    this._rebuildEffectChain();
+    this._effectChain.refresh();
   }
 
   /** Highest cutoff the context can express - a lowpass above Nyquist is a no-op, not an error. */
@@ -937,6 +994,10 @@ export abstract class BaseVoice implements Voice {
       this._busTail = tail;
       this._busTarget = input;
 
+      return;
+    }
+
+    if (this._bus.destroyed) {
       return;
     }
 
@@ -997,9 +1058,9 @@ export abstract class BaseVoice implements Voice {
   }
 
   /** Rewire `output -> [effects...] -> bus` after the per-voice effect chain changes. */
-  private _rebuildEffectChain(): void {
+  private _rebuildEffectChain(): boolean {
     if (this._ended) {
-      return;
+      return false;
     }
 
     this._disconnectEffectEdges();
@@ -1012,12 +1073,21 @@ export abstract class BaseVoice implements Voice {
       prev = this._occlusionGain;
     }
 
-    for (const effect of this._effects) {
-      this._connectEffectEdge(prev, effect.inputNode);
-      prev = effect.outputNode;
+    for (const effect of this.effects) {
+      if (this._effectChain.isActive(effect)) {
+        this._connectEffectEdge(prev, effect.inputNode);
+        prev = effect.outputNode;
+      }
+    }
+
+    if (this._processedOutput !== null) {
+      this._connectEffectEdge(prev, this._processedOutput);
+      prev = this._processedOutput;
     }
 
     this._connectTail(prev);
+
+    return true;
   }
 
   protected _clearStopTimer(): void {
@@ -1092,68 +1162,55 @@ export abstract class BaseVoice implements Voice {
     }
 
     this._ended = true;
+    let failure: { error: unknown } | null = null;
+
+    const release = (dispose: () => void): void => {
+      try {
+        dispose();
+      } catch (error) {
+        failure ??= { error };
+      }
+    };
+
     this._clearStopTimer();
-
-    // Drop a still-pending deferred bus reconnect so it doesn't linger on the
-    // bus (or fire) after this voice ends pre-unlock (AU3).
-    this._pendingBusSetup?.();
+    release(() => this._pendingBusSetup?.());
     this._pendingBusSetup = null;
+    release(() => this._teardownSource());
+    release(() => this._disconnectBusRoute());
+    release(() => this._disconnectEffectEdges());
+    release(() => this._panner?.disconnect());
 
-    this._teardownSource();
-    this._disconnectBusRoute();
-    this._disconnectEffectEdges();
-    this._panner?.disconnect();
-
-    // Sends read `_output`, so they go before it is disconnected - the shared
-    // bus each one feeds must not be left with a live tap on a dead voice.
     for (const send of this._sends) {
-      send.destroy();
+      release(() => send.destroy());
     }
 
     this._sends.length = 0;
-    this._output.disconnect();
-    this._occlusionFilter?.disconnect();
-    this._occlusionGain?.disconnect();
+    release(() => this._output.disconnect());
+    release(() => this._occlusionFilter?.disconnect());
+    release(() => this._occlusionGain?.disconnect());
     this._occlusionFilter = null;
     this._occlusionGain = null;
-
-    // Detach per-voice effects from the chain (the caller still owns them).
-    // Skipped for an effect whose own nodes have not been created yet - same
-    // probe `AudioBus.destroy` uses, since `outputNode` throws on an effect
-    // still mid-setup.
-    for (const effect of this._effects) {
-      if (isEffectReady(effect)) {
-        effect.outputNode.disconnect();
-      }
-    }
-
-    this._effects.length = 0;
-
-    if (this._position !== null) {
-      this._position.destroy();
-      this._position = null;
-    }
-
-    if (this._velocity !== null) {
-      this._velocity.destroy();
-      this._velocity = null;
-    }
-
+    release(() => this._processedOutput?.disconnect());
+    this._processedOutput = null;
+    release(() => this._effectChain.destroy());
+    this.onEffectError.destroy();
+    release(() => this._position?.destroy());
+    this._position = null;
+    release(() => this._velocity?.destroy());
+    this._velocity = null;
     this._followNode = null;
 
     if (this._spatialRegistered) {
       this._spatialRegistered = false;
-      this._system._unregisterSpatial(this);
+      release(() => this._system._unregisterSpatial(this));
     }
 
-    this._system._unregisterVoice(this);
+    release(() => this._system._unregisterVoice(this));
+    release(() => this.onEnd.dispatch());
+    this.onEnd.destroy();
 
-    try {
-      this.onEnd.dispatch();
-    } finally {
-      // A throwing listener must not leave its (now inert) Signal retaining
-      // every callback after the voice itself has been fully torn down.
-      this.onEnd.destroy();
+    if (failure !== null) {
+      throw (failure as { error: unknown }).error;
     }
   }
 
