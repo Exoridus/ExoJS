@@ -29,7 +29,15 @@ import { Texture } from '#rendering/texture/Texture';
 import { BlendModes } from '#rendering/types';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
-import { drawWebGpuEncoded, makeTestApp, makeTestCanvas, readWebGpuPixels, renderWebGpuEncoded, renderWebGpuOnce } from './_backendSetup';
+import {
+  drawWebGpuEncoded,
+  makeTestApp,
+  makeTestCanvas,
+  readWebGpuFrame,
+  readWebGpuPixels,
+  renderWebGpuEncoded,
+  renderWebGpuOnce,
+} from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';
 import { expectPixelNear } from './_pixels';
 
@@ -180,7 +188,13 @@ describe('effect direct-draw pixel behaviour (WebGPU)', () => {
       last.cacheAsTexture = true;
       root.addChild(first, middle, last);
 
-      if (!(await renderWebGpuOnce(ctx, backend, root)) || !(await renderWebGpuOnce(ctx, backend, root))) {
+      if (!(await renderWebGpuOnce(ctx, backend, root))) {
+        return;
+      }
+
+      const baked = readWebGpuFrame(backend, SIZE);
+
+      if (!(await renderWebGpuOnce(ctx, backend, root))) {
         return;
       }
 
@@ -189,6 +203,7 @@ describe('effect direct-draw pixel behaviour (WebGPU)', () => {
       expectPixelNear(pixel(12, 12), [255, 0, 0, 255]);
       expectPixelNear(pixel(20, 12), [0, 255, 0, 255]);
       expectPixelNear(pixel(28, 12), [0, 0, 255, 255]);
+      expect(readWebGpuFrame(backend, SIZE)).toEqual(baked);
       expect(backend.stats.renderPasses).toBe(1);
     } finally {
       root.destroy();
