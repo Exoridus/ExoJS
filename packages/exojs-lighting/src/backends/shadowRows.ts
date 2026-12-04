@@ -1,4 +1,7 @@
+import type { PointLike, ReadonlyRectangle } from '@codexo/exojs';
+
 import type { Light } from '../lights/Light';
+import { SunLight } from '../lights/SunLight';
 
 export interface ShadowRowState {
   row: number;
@@ -22,6 +25,66 @@ export interface SunShadowRowState {
   geometryRevision: number;
   epoch: number;
 }
+
+export interface SunShadowRange extends Omit<SunShadowRowState, 'row' | 'geometryRevision' | 'epoch'> {
+  acrossX: number;
+  acrossY: number;
+  centerX: number;
+  centerY: number;
+  halfWidth: number;
+  halfHeight: number;
+}
+
+const sunRange: SunShadowRange = {
+  alongX: 1,
+  alongY: 0,
+  acrossX: 0,
+  acrossY: 1,
+  centerX: 0,
+  centerY: 0,
+  halfWidth: 1,
+  halfHeight: 1,
+  spanMin: 0,
+  spanSize: 1,
+  depthMin: 0,
+  depthSpan: 1,
+};
+
+/** Count only rows the directional pass will write. */
+export const activeSunCount = (lights: readonly Light[]): number => {
+  let count = 0;
+
+  for (const light of lights) {
+    if (light instanceof SunLight && light.enabled && light.intensity > 0) {
+      count++;
+    }
+  }
+
+  return count;
+};
+
+/** Project the visible world box onto a sun's travel/across axes. Scratch lasts until the next call. */
+export const sunShadowRange = (view: ReadonlyRectangle, direction: PointLike): SunShadowRange => {
+  sunRange.halfWidth = Math.max(1, view.width) / 2;
+  sunRange.halfHeight = Math.max(1, view.height) / 2;
+  sunRange.centerX = view.left + sunRange.halfWidth;
+  sunRange.centerY = view.top + sunRange.halfHeight;
+  sunRange.alongX = direction.x;
+  sunRange.alongY = direction.y;
+  sunRange.acrossX = -direction.y;
+  sunRange.acrossY = direction.x;
+
+  // An axis-aligned box's extent on an arbitrary axis is the sum of its sides' projections.
+  const acrossReach = Math.abs(sunRange.acrossX) * sunRange.halfWidth + Math.abs(sunRange.acrossY) * sunRange.halfHeight;
+  const alongReach = Math.abs(direction.x) * sunRange.halfWidth + Math.abs(direction.y) * sunRange.halfHeight;
+
+  sunRange.spanMin = sunRange.acrossX * sunRange.centerX + sunRange.acrossY * sunRange.centerY - acrossReach;
+  sunRange.spanSize = 2 * acrossReach;
+  sunRange.depthMin = direction.x * sunRange.centerX + direction.y * sunRange.centerY - alongReach;
+  sunRange.depthSpan = 2 * alongReach;
+
+  return sunRange;
+};
 
 /**
  * Drop every light that was not written in pass `epoch`. A light's samples are
@@ -82,6 +145,51 @@ export const claimShadowRow = (
   state.axisX = axisX;
   state.axisY = axisY;
   state.radius = radius;
+  state.geometryRevision = geometryRevision;
+
+  return true;
+};
+
+/** Record a directional row's view-relative range and answer whether its depth samples changed. */
+export const claimSunShadowRow = (
+  states: Map<Light, SunShadowRowState>,
+  light: Light,
+  row: number,
+  range: SunShadowRange,
+  geometryRevision: number,
+  epoch: number,
+): boolean => {
+  const state = states.get(light);
+  const { alongX, alongY, spanMin, spanSize, depthMin, depthSpan } = range;
+
+  if (state === undefined) {
+    states.set(light, { row, alongX, alongY, spanMin, spanSize, depthMin, depthSpan, geometryRevision, epoch });
+
+    return true;
+  }
+
+  state.epoch = epoch;
+
+  if (
+    state.row === row &&
+    state.alongX === alongX &&
+    state.alongY === alongY &&
+    state.spanMin === spanMin &&
+    state.spanSize === spanSize &&
+    state.depthMin === depthMin &&
+    state.depthSpan === depthSpan &&
+    state.geometryRevision === geometryRevision
+  ) {
+    return false;
+  }
+
+  state.row = row;
+  state.alongX = alongX;
+  state.alongY = alongY;
+  state.spanMin = spanMin;
+  state.spanSize = spanSize;
+  state.depthMin = depthMin;
+  state.depthSpan = depthSpan;
   state.geometryRevision = geometryRevision;
 
   return true;

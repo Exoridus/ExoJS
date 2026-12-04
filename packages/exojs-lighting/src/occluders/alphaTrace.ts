@@ -20,12 +20,13 @@ export interface AlphaOccluderDrawable extends OccluderPlacement {
 
 /** Tuning for {@link AlphaOccluder}. */
 export interface AlphaOccluderOptions {
-  /** Alpha at or above which a pixel blocks light, in `0..1`. Defaults to `0.5`. */
+  /** Source-texture alpha at or above which a pixel blocks light, before tint or material, in `0..1`. Defaults to `0.5`. */
   readonly threshold?: number;
   /**
    * How far, in traced pixels, the simplified outline may drift from the
    * traced one. `0` keeps every step of the pixel staircase, which is rarely
-   * worth its segment count. Defaults to `2`.
+   * worth its segment count. Defaults to `2`. GPU masks sample the texture
+   * directly and do not simplify a traced outline.
    */
   readonly simplify?: number;
   /**
@@ -124,7 +125,7 @@ export const traceAlphaFrame = (
     height,
     options.threshold ?? 0.5,
     options.simplify ?? 2,
-    localPlacement(drawable, width, height),
+    localPlacement(drawable, width, height, texture.flipY),
   );
 };
 
@@ -150,17 +151,17 @@ const tracedRegion = (texture: Texture, drawable: AlphaOccluderDrawable | null):
  * transform already carries it. A bare texture has no box, so a pixel is a
  * unit.
  */
-const localPlacement = (drawable: AlphaOccluderDrawable | null, width: number, height: number): AlphaPlacement => {
+const localPlacement = (drawable: AlphaOccluderDrawable | null, width: number, height: number, flipY: boolean): AlphaPlacement => {
   if (drawable === null) {
-    return identityPlacement;
+    return flipY ? { scaleX: 1, scaleY: -1, offsetX: 0, offsetY: height } : identityPlacement;
   }
 
   const bounds = drawable.getLocalBounds();
 
   return {
     scaleX: bounds.width / width,
-    scaleY: bounds.height / height,
+    scaleY: (flipY ? -bounds.height : bounds.height) / height,
     offsetX: bounds.left,
-    offsetY: bounds.top,
+    offsetY: flipY ? bounds.bottom : bounds.top,
   };
 };

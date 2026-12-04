@@ -6,5 +6,7 @@
  */
 
 import { describeLightmapContact } from './_lightmapContactSuite';
+import { describeLightmapSurfaces } from './_lightmapSurfaceSuite';
 
 describeLightmapContact('webgpu');
+describeLightmapSurfaces('webgpu');

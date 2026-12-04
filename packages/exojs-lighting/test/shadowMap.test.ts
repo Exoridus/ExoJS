@@ -10,6 +10,27 @@ const binOf = (angle: number): number => Math.floor(((angle + Math.PI) / (Math.P
 const segments = (...values: number[]): Float32Array => new Float32Array(values);
 
 describe('buildSunShadowRow', () => {
+  test.each([-10, 0])('keeps a blocker at depth %s that is upstream of the visible receiver range', depth => {
+    const row = new Float32Array(8);
+
+    buildSunShadowRow(segments(depth, 0, depth, 64), 1, 1, 0, 0, 1, 0, 64, 0, 64, row, 8);
+
+    expect([...row]).toEqual(Array(8).fill(depth / 64));
+  });
+
+  test.each([
+    [20, 80, 64],
+    [80, 20, 64],
+    [20, 80, 65],
+    [80, 20, 65],
+  ])('a parallel edge keeps its nearer endpoint from %s to %s in one strip at y=%s', (from, to, y) => {
+    const row = new Float32Array(8);
+
+    buildSunShadowRow(segments(from, y, to, y), 1, 1, 0, 0, 1, 0, 128, 0, 128, row, 8);
+
+    expect([...row]).toEqual([1, 1, 1, 1, 20 / 128, 1, 1, 1]);
+  });
+
   test('maps strips to the nearest normalized depth and handles degenerate spans', () => {
     const row = new Float32Array(8);
     const walls = segments(4, -2, 4, 2, 2, -1, 2, 1);

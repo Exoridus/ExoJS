@@ -45,8 +45,10 @@ import { crtShader } from '#rendering/filters/CrtFilter';
 import { displacementShader } from '#rendering/filters/DisplacementFilter';
 import { dropShadowShader } from '#rendering/filters/DropShadowFilter';
 import { lut3dShaderSource, lutRgb1dShaderSource } from '#rendering/filters/LutFilter';
+import { INSTANCE_TRANSFORM_WGSL } from '#rendering/shader/instanceContract';
+import { Shader } from '#rendering/shader/Shader';
 import { spriteMaterialPrologueWgsl } from '#rendering/sprite/materialSources';
-import { filterUniformGroup } from '#rendering/uniforms/uniformLayout';
+import { filterUniformGroup, materialUniformGroup } from '#rendering/uniforms/uniformLayout';
 import { compositorShaderSource as backdropBlendCompositorWgsl } from '#rendering/webgpu/WebGpuBackdropBlendCompositor';
 import { mipmapWgsl } from '#rendering/webgpu/WebGpuBackend';
 import { compositorShaderSource as maskCompositorWgsl } from '#rendering/webgpu/WebGpuMaskCompositor';
@@ -63,9 +65,13 @@ import { textShaderSource } from '#rendering/webgpu/WebGpuTextRenderer';
 import { textureNormalizeWgsl } from '#rendering/webgpu/WebGpuTextureNormalizer';
 
 import { galleryDissolveShader } from '../../../examples/shared/gallery-transitions';
+import { alphaMaskShader } from '../../../packages/exojs-lighting/src/backends/alphaMask';
+import { lightQuadUniforms, sunQuadShader } from '../../../packages/exojs-lighting/src/backends/FrameLightingBackend';
 import { cascadeUniforms, gatherUniforms } from '../../../packages/exojs-lighting/src/backends/radianceField';
-import { shadowMarchShader } from '../../../packages/exojs-lighting/src/backends/shadowMarch';
+import lightQuadWgsl from '../../../packages/exojs-lighting/src/backends/shaders/light-quad.wgsl';
+import { shadowMarchShader, sunShadowMarchShader } from '../../../packages/exojs-lighting/src/backends/shadowMarch';
 import { transportCascadeShader, transportGatherShader } from '../../../packages/exojs-lighting/src/backends/transportShaders';
+import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
 
@@ -80,6 +86,10 @@ interface ShaderEntry {
 const composedCascade = transportCascadeShader(cascadeUniforms);
 const composedGather = transportGatherShader(gatherUniforms);
 const composedNormalGather = transportGatherShader(gatherUniforms, true);
+// Match FrameLightingBackend's instanced material and WebGpuSpriteRenderer's
+// custom sprite-material composition, including their generated uniform blocks.
+const lightQuadShader = new Shader({ uniforms: lightQuadUniforms, wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${lightQuadWgsl}` });
+const litSpriteWgsl = `${spriteMaterialPrologueWgsl}\n${litSpriteShader._resolveWgsl(materialUniformGroup)!}`;
 
 const shaders: readonly ShaderEntry[] = [
   { name: 'WebGpuBackend mipmap pipeline', source: mipmapWgsl },
@@ -120,9 +130,14 @@ const shaders: readonly ShaderEntry[] = [
   { name: 'DisplacementFilter (generated uniform block)', source: displacementShader._resolveWgsl(filterUniformGroup)! },
   { name: 'LutFilter 3D (generated uniform block)', source: lut3dShaderSource._resolveWgsl(filterUniformGroup)! },
   { name: 'LutFilter 1D (generated uniform block)', source: lutRgb1dShaderSource._resolveWgsl(filterUniformGroup)! },
-  // The lighting package's shadow march is a filter of the same shape, and the
-  // only WGSL in that package this suite can reach as a fixed string.
+  // Lighting programs include their actual material/filter declarations and
+  // the native instanced-mesh or sprite prelude where their stage requires it.
   { name: 'lighting shadow march (generated uniform block)', source: shadowMarchShader._resolveWgsl(filterUniformGroup)! },
+  { name: 'lighting sun shadow march (generated uniform block)', source: sunShadowMarchShader._resolveWgsl(filterUniformGroup)! },
+  { name: 'lighting alpha mask (instanced)', source: alphaMaskShader._resolveWgsl(materialUniformGroup)! },
+  { name: 'lighting light quad (generated uniform block, instanced)', source: lightQuadShader._resolveWgsl(materialUniformGroup)! },
+  { name: 'lighting sun quad (generated uniform block, instanced)', source: sunQuadShader._resolveWgsl(materialUniformGroup)! },
+  { name: 'lighting lit sprite (composed, generated uniform block)', source: litSpriteWgsl },
   { name: 'lighting radiance cascade (composed, generated uniform block)', source: composedCascade._resolveWgsl(filterUniformGroup)! },
   { name: 'lighting radiance gather (composed, generated uniform block)', source: composedGather._resolveWgsl(filterUniformGroup)! },
   {

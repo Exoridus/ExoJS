@@ -1,7 +1,7 @@
 import type { ReadonlyRectangle } from '@codexo/exojs';
 
 import { type OccluderPlacement, placementMap, readPlacement } from './OccluderPlacement';
-import type { OccluderSink, OccluderSource } from './OccluderSource';
+import type { OccluderSink, OccluderSource, OccluderTransmission } from './OccluderSource';
 
 /**
  * Fixed outlines placed by an optional node transform.
@@ -47,7 +47,7 @@ export class PolylineOccluder implements OccluderSource {
     }
   }
 
-  public collect(bounds: ReadonlyRectangle, out: OccluderSink): void {
+  public collect(bounds: ReadonlyRectangle, out: OccluderSink, transmission?: OccluderTransmission): void {
     const map = readPlacement(this._node, this._placement);
     const scratch = this._scratch;
 
@@ -69,6 +69,11 @@ export class PolylineOccluder implements OccluderSource {
         minY = Math.min(minY, worldY);
         maxX = Math.max(maxX, worldX);
         maxY = Math.max(maxY, worldY);
+      }
+
+      if (transmission !== undefined) {
+        out.addTransmissionSegment?.(scratch[0]!, scratch[1]!, scratch[2]!, scratch[3]!, transmission);
+        continue;
       }
 
       if (maxX < bounds.left || minX > bounds.right || maxY < bounds.top || minY > bounds.bottom) {

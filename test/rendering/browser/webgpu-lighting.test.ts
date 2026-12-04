@@ -87,9 +87,9 @@ describe('lighting WebGPU browser', () => {
     // Two 24x24 quads either side of a light at (32, 32): the upright one spans
     // x 4..28, the mirrored one (negative x scale) spans x 36..60.
     upright.material = material;
-    upright.setPosition(4, 20).setScale(24, 24);
+    upright.setPosition(4, 20).setScale(6, 6);
     mirrored.material = material;
-    mirrored.setPosition(60, 20).setScale(-24, 24);
+    mirrored.setPosition(60, 20).setScale(-6, 6);
     root.addChild(upright);
     root.addChild(mirrored);
 
@@ -142,12 +142,84 @@ describe('lighting WebGPU browser', () => {
       expect(far[0]).toBeLessThan(100);
       expect(near[0] - far[0]).toBeGreaterThan(60);
       expect(Math.abs(mirroredNear[0] - near[0])).toBeLessThanOrEqual(2);
+
+      material.receiverElevation = 21;
+      device.pushErrorScope('validation');
+      backend.clear(Color.black);
+      root.render(backend);
+      backend.flush();
+
+      expect(await device.popErrorScope()).toBeNull();
+      await device.queue.onSubmittedWorkDone();
+
+      expect(readWebGpuPixels(backend, canvasSize)(26, 32)[0]).toBeLessThanOrEqual(1);
     } finally {
       cleanup();
     }
   });
 
-  test.each(['point', 'spot'] as const)('normalizes tiny light heights and preserves ambient at a %s apex', async shape => {
+  test.each(['point', 'spot', 'line'] as const)('receiver elevation preserves XY falloff for a %s light', async shape => {
+    const backend = await createBackend();
+    const device = getBackendDevice(backend);
+    const albedo = createAlbedo();
+    const normalMap = createFlatNormalMap();
+    const lighting = new ForwardLighting({ maxLights: 1, ambient: Color.black });
+    const material = new LitMaterial({ lighting, normals: new NormalMap(normalMap), receiverElevation: -8 });
+    const root = new Container();
+    const surface = new Sprite(albedo);
+
+    surface.material = material;
+    surface.width = canvasSize;
+    surface.height = canvasSize;
+    root.addChild(surface);
+
+    const options = { radius: 32, intensity: 1, height: 8 };
+    const light =
+      shape === 'line'
+        ? new LineLight({ ...options, length: 16 }).setPosition(26.5, 26.5).setRotation(90)
+        : (shape === 'spot' ? new SpotLight({ ...options, angle: 15 }) : new PointLight(options)).setPosition(26.5, 32.5);
+
+    lighting.add(light);
+    lighting.update();
+
+    const render = async (): Promise<number> => {
+      device.pushErrorScope('validation');
+      backend.clear(Color.black);
+      root.render(backend);
+      backend.flush();
+
+      expect(await device.popErrorScope()).toBeNull();
+      await device.queue.onSubmittedWorkDone();
+
+      return readWebGpuPixels(backend, canvasSize)(32, 32)[0];
+    };
+
+    try {
+      // Six XY units from the nearest emitter point, with radius 32. Gaps
+      // 16, 8 and 4 predict bytes 157, 134 and 93, including the 8-bit normal.
+      expect(Math.abs((await render()) - 157)).toBeLessThanOrEqual(2);
+
+      for (const [elevation, expected] of [
+        [0, 134],
+        [4, 93],
+        [8, 0],
+        [9, 0],
+      ] as const) {
+        material.receiverElevation = elevation;
+
+        expect(Math.abs((await render()) - expected)).toBeLessThanOrEqual(2);
+      }
+    } finally {
+      root.destroy();
+      material.destroy();
+      lighting.destroy();
+      normalMap.destroy();
+      albedo.destroy();
+      backend.destroy();
+    }
+  });
+
+  test.each(['point', 'spot'] as const)('normalizes tiny elevation gaps and preserves ambient at a %s apex', async shape => {
     const backend = await createBackend();
     const device = getBackendDevice(backend);
     const albedo = createAlbedo();
@@ -159,7 +231,7 @@ describe('lighting WebGPU browser', () => {
 
     surface.material = material;
     // A power-of-two quad exactly covers the viewport: interpolating world
-    // position must not introduce an XY gap larger than the tested light height.
+    // position must not introduce an XY gap larger than the tested elevation.
     surface.width = canvasSize;
     surface.height = canvasSize;
     root.addChild(surface);
@@ -170,12 +242,14 @@ describe('lighting WebGPU browser', () => {
     light.setPosition(32.5, 32.5);
 
     try {
-      for (const [height, expected] of [
-        [1e-7, 255],
-        [0, 13],
-        [-1e-7, 13],
+      for (const [height, elevation, expected] of [
+        [1e-7, 0, 255],
+        [0, -1e-7, 255],
+        [0, 0, 13],
+        [0, 1e-7, 13],
       ] as const) {
         light.height = height;
+        material.receiverElevation = elevation;
         lighting.update();
         device.pushErrorScope('validation');
         backend.clear(Color.black);

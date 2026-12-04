@@ -32,9 +32,14 @@ import { buildUniformSchemaLayout } from '#rendering/uniforms/uniformSchema';
 import { generateGlslUniformDeclarations, withGlslUniformDeclarations } from '#rendering/uniforms/uniformSource';
 
 import { galleryDissolveShader } from '../../../examples/shared/gallery-transitions';
-import { lightCompositeShader, lightQuadUniforms } from '../../../packages/exojs-lighting/src/backends/FrameLightingBackend';
+import { alphaMaskShader } from '../../../packages/exojs-lighting/src/backends/alphaMask';
+import {
+  lightCompositeShader,
+  lightQuadUniforms,
+  sunQuadUniforms,
+} from '../../../packages/exojs-lighting/src/backends/FrameLightingBackend';
 import { cascadeUniforms, gatherUniforms } from '../../../packages/exojs-lighting/src/backends/radianceField';
-import { shadowMarchShader } from '../../../packages/exojs-lighting/src/backends/shadowMarch';
+import { shadowMarchShader, sunShadowMarchShader } from '../../../packages/exojs-lighting/src/backends/shadowMarch';
 import {
   angularAverageShader,
   transportCascadeShader,
@@ -100,6 +105,7 @@ const placeholderValues: Readonly<Record<string, Readonly<Record<string, number>
  * names resolve against is generated, and only the composed form compiles.
  */
 const generatedUniformBlocks: ReadonlyMap<string, string> = new Map([
+  ['alpha-mask.vert', generateGlslUniformDeclarations(alphaMaskShader.uniformSchema!)],
   ['bloom-threshold.frag', generateGlslUniformDeclarations(bloomThresholdShader.uniformSchema!)],
   ['blur.frag', generateGlslUniformDeclarations(blurShader.uniformSchema!)],
   ['color-matrix.frag', generateGlslUniformDeclarations(colorMatrixShader.uniformSchema!)],
@@ -112,8 +118,10 @@ const generatedUniformBlocks: ReadonlyMap<string, string> = new Map([
   ['lit-sprite.frag', generateGlslUniformDeclarations(litSpriteShader.uniformSchema!)],
   ['angular-average.frag', generateGlslUniformDeclarations(angularAverageShader.uniformSchema!)],
   ['shadow-march.frag', generateGlslUniformDeclarations(shadowMarchShader.uniformSchema!)],
+  ['sun-shadow-march.frag', generateGlslUniformDeclarations(sunShadowMarchShader.uniformSchema!)],
   ['light-composite.frag', generateGlslUniformDeclarations(lightCompositeShader.uniformSchema!)],
   ['light-quad.frag', generateGlslUniformDeclarations(buildUniformSchemaLayout(lightQuadUniforms, undefined)!)],
+  ['sun-quad.frag', generateGlslUniformDeclarations(buildUniformSchemaLayout(sunQuadUniforms, undefined)!)],
 ]);
 
 /**
@@ -310,6 +318,7 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   // The lighting package's shadow march runs on the same fullscreen quad: the
   // occluder mask in, one shadow row per light out.
   ['default-vertex.vert', 'shadow-march.frag'],
+  ['default-vertex.vert', 'sun-shadow-march.frag'],
   ['default-vertex.vert', 'angular-average.frag'],
   // The reduction of the occluder mask to one texel per block, on the same quad.
   ['default-vertex.vert', 'mask-blocks.frag'],
@@ -323,6 +332,7 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   ['light-composite.vert', 'light-composite.frag'],
   ['occluder-debug.vert', 'occluder-debug.frag'],
   ['normal-prepass.vert', 'normal-prepass.frag'],
+  ['alpha-mask.vert', 'alpha-mask.frag'],
   ['sun-quad.vert', 'sun-quad.frag'],
   ['occluder-mask.vert', 'occluder-mask.frag'],
 ];
