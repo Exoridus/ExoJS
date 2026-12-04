@@ -110,18 +110,30 @@ const createSubscription = <Args extends unknown[]>(
  */
 export class Signal<Args extends unknown[] = []> {
   private readonly _handlers: Array<SignalHandler<Args>> = [];
+  private _indexedHandlers: Set<SignalHandler<Args>> | null = null;
   private _dispatchDepth = 0;
   private _pendingOps: Map<SignalHandler<Args>, PendingOp> | null = null;
   private _destroyed = false;
 
+  /** Use indexed membership for shared textures with many listeners. @internal */
+  public static _createIndexed<Args extends unknown[]>(): Signal<Args> {
+    const signal = new Signal<Args>();
+
+    signal._indexedHandlers = new Set();
+
+    return signal;
+  }
+
   /** Number of registered listeners, including removals deferred until dispatch finishes. */
   public get count(): number {
-    return this._handlers.length;
+    const length = this._handlers.length;
+
+    return length > 0 ? length : (this._indexedHandlers?.size ?? 0);
   }
 
   /** `true` when `handler` is currently registered. */
   public has(handler: SignalHandler<Args>): boolean {
-    return this._handlers.includes(handler);
+    return this._indexedHandlers?.has(handler) ?? this._handlers.includes(handler);
   }
 
   /**
@@ -144,6 +156,8 @@ export class Signal<Args extends unknown[] = []> {
       // Reconcile the latest intent in `_flushPending` against `_handlers`,
       // whose membership stays unchanged until the outermost dispatch ends.
       (this._pendingOps ??= new Map()).set(handler, 'add');
+    } else if (this._indexedHandlers !== null) {
+      this._updateIndexedHandler(this._indexedHandlers, handler, 'add');
     } else if (!this._handlers.includes(handler)) {
       this._handlers.push(handler);
     }
@@ -220,6 +234,8 @@ export class Signal<Args extends unknown[] = []> {
 
     if (this._dispatchDepth > 0) {
       (this._pendingOps ??= new Map()).set(handler, 'remove');
+    } else if (this._indexedHandlers !== null) {
+      this._updateIndexedHandler(this._indexedHandlers, handler, 'remove');
     } else {
       const index = this._handlers.indexOf(handler);
 
@@ -246,6 +262,7 @@ export class Signal<Args extends unknown[] = []> {
       this._pendingOps = new Map(this._handlers.map(handler => [handler, 'remove'] as const));
     } else {
       this._handlers.length = 0;
+      this._indexedHandlers?.clear();
     }
 
     return this;
@@ -261,7 +278,11 @@ export class Signal<Args extends unknown[] = []> {
    * now-aborted dispatch(es) is discarded rather than applied.
    */
   public dispatch(...params: Args): this {
-    const length = this._handlers.length;
+    let length = this._handlers.length;
+
+    if (length === 0 && this._indexedHandlers !== null) {
+      length = this._rebuildHandlerSnapshot(this._indexedHandlers);
+    }
 
     if (!length) {
       return this;
@@ -325,7 +346,11 @@ export class Signal<Args extends unknown[] = []> {
    * outermost call finishes.
    */
   public dispatchIsolated(onError: (error: unknown) => void, ...params: Args): this {
-    const length = this._handlers.length;
+    let length = this._handlers.length;
+
+    if (length === 0 && this._indexedHandlers !== null) {
+      length = this._rebuildHandlerSnapshot(this._indexedHandlers);
+    }
 
     if (!length) {
       return this;
@@ -361,6 +386,29 @@ export class Signal<Args extends unknown[] = []> {
     return this;
   }
 
+  private _rebuildHandlerSnapshot(index: Set<SignalHandler<Args>>): number {
+    for (const handler of index) {
+      this._handlers.push(handler);
+    }
+
+    return this._handlers.length;
+  }
+
+  private _updateIndexedHandler(index: Set<SignalHandler<Args>>, handler: SignalHandler<Args>, op: PendingOp): void {
+    const count = index.size;
+
+    if (op === 'add') {
+      index.add(handler);
+    } else {
+      index.delete(handler);
+    }
+
+    if (count !== index.size) {
+      // Drop removed listener references even if the signal never dispatches again.
+      this._handlers.length = 0;
+    }
+  }
+
   /**
    * Apply every deferred `add`/`remove`/`clear` once the outermost dispatch
    * has finished - each handler's *last* requested op wins, resolved against
@@ -373,6 +421,12 @@ export class Signal<Args extends unknown[] = []> {
     }
 
     for (const [handler, op] of this._pendingOps) {
+      if (this._indexedHandlers !== null) {
+        this._updateIndexedHandler(this._indexedHandlers, handler, op);
+
+        continue;
+      }
+
       const index = this._handlers.indexOf(handler);
 
       if (op === 'add') {
@@ -402,6 +456,7 @@ export class Signal<Args extends unknown[] = []> {
   public destroy(): void {
     this._destroyed = true;
     this._handlers.length = 0;
+    this._indexedHandlers = null;
     this._pendingOps = null;
   }
 }

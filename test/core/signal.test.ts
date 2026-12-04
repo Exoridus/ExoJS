@@ -30,6 +30,98 @@ describe('Signal type-level assertions', () => {
   });
 });
 
+describe('indexed Signal listeners', () => {
+  it('keeps registration order and defers indexed membership changes through nested dispatch', () => {
+    const signal = Signal._createIndexed<[phase: string]>();
+    const seen: string[] = [];
+    const failure = new Error('listener failure');
+
+    const next = (phase: string): void => {
+      seen.push(`next ${phase}`);
+    };
+
+    const second = (phase: string): void => {
+      seen.push(`second ${phase}`);
+    };
+
+    const last = (phase: string): void => {
+      seen.push(`last ${phase}`);
+
+      if (phase === 'nested') {
+        throw failure;
+      }
+    };
+
+    signal
+      .add(phase => {
+        seen.push(`first ${phase}`);
+
+        if (phase !== 'outer') {
+          return;
+        }
+
+        signal.remove(second).add(second).remove(last).add(next).add(next);
+        expect(signal.count).toBe(3);
+        expect(signal.has(last)).toBe(true);
+        expect(signal.has(next)).toBe(false);
+        signal.dispatchIsolated(error => {
+          expect(error).toBe(failure);
+          seen.push('reported');
+        }, 'nested');
+      })
+      .add(second)
+      .add(last);
+
+    signal.dispatch('outer');
+    signal.dispatch('next');
+    signal.remove(second).add(second).dispatch('readded');
+
+    expect(seen).toEqual([
+      'first outer',
+      'first nested',
+      'second nested',
+      'last nested',
+      'reported',
+      'second outer',
+      'last outer',
+      'first next',
+      'second next',
+      'next next',
+      'first readded',
+      'next readded',
+      'second readded',
+    ]);
+    expect(signal.count).toBe(3);
+    expect(signal.has(last)).toBe(false);
+    signal.clear().dispatch('cleared');
+    expect(signal.count).toBe(0);
+    expect(seen).toHaveLength(13);
+  });
+
+  it('immediately destroys the active indexed snapshot and discards deferred registrations', () => {
+    const signal = Signal._createIndexed<[nested: boolean]>();
+    const second = vi.fn();
+    const pending = vi.fn();
+
+    signal
+      .add(nested => {
+        if (nested) {
+          signal.destroy();
+        } else {
+          signal.clear().add(pending).dispatch(true);
+        }
+      })
+      .add(second)
+      .dispatch(false);
+
+    signal.dispatch(false);
+    expect(second).not.toHaveBeenCalled();
+    expect(pending).not.toHaveBeenCalled();
+    expect(signal.has(pending)).toBe(false);
+    expect(signal.count).toBe(0);
+  });
+});
+
 describe('Signal.subscribe', () => {
   it('uses the same idempotent cleanup through callable and Destroyable contracts', () => {
     const signal = new Signal();
