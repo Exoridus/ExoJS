@@ -123,7 +123,7 @@
         },
         {
           "name": "buildTileCollisionGeometry",
-          "signature": "buildTileCollisionGeometry(layer: TileLayer, options: TileCollisionOptions): TileCollisionGeometry",
+          "signature": "buildTileCollisionGeometry(layer: TileLayer, options?: TileCollisionOptions): TileCollisionGeometry",
           "signatureTokens": [
             {
               "text": "buildTileCollisionGeometry",
@@ -152,6 +152,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -183,7 +187,7 @@
             {
               "name": "options",
               "type": "TileCollisionOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "TileCollisionGeometry",

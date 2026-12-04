@@ -36,7 +36,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(source: AlphaOccluderDrawable | Texture, options: AlphaOccluderOptions): AlphaOccluder",
+          "signature": "new(source: AlphaOccluderDrawable | Texture, options?: AlphaOccluderOptions): AlphaOccluder",
           "signatureTokens": [
             {
               "text": "new",
@@ -75,6 +75,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -104,7 +108,7 @@
             {
               "name": "options",
               "type": "AlphaOccluderOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "AlphaOccluder",

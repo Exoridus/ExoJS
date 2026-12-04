@@ -30,10 +30,14 @@
       "members": [
         {
           "name": "Loadable",
-          "signature": "(args: any[]) => unknown",
+          "signature": "(...args: any[]) => unknown",
           "signatureTokens": [
             {
               "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {

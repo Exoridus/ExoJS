@@ -1068,7 +1068,7 @@
       "members": [
         {
           "name": "onStatusChange",
-          "signature": "onStatusChange: Signal<[status]>",
+          "signature": "onStatusChange: Signal<[status: NavigationStatus]>",
           "signatureTokens": [
             {
               "text": "onStatusChange",
@@ -1092,6 +1092,14 @@
             },
             {
               "text": "status",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NavigationStatus",
               "kind": "type"
             },
             {

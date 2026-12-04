@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "intersects",
-          "signature": "intersects: { circleCircle: (__namedParameters: Circle, __namedParameters: Circle) => boolean; circleEllipse: (circle: Circle, ellipse: Ellipse) => boolean; circlePoly: (__namedParameters: Circle, polygon: Polygon) => boolean; ellipseEllipse: (ellipseA: Ellipse, ellipseB: Ellipse) => boolean; ellipsePoly: (ellipse: Ellipse, polygon: Polygon) => boolean; lineCircle: (line: Line, circle: Circle) => boolean; lineEllipse: (line: Line, ellipse: Ellipse) => boolean; lineLine: (lineA: Line, lineB: Line) => boolean; linePoly: (line: Line, polygon: Polygon) => boolean; lineRect: (line: Line, rectangle: Rectangle) => boolean; pointCircle: (point: PointLike, circle: Circle) => boolean; pointEllipse: (point: PointLike, ellipse: Ellipse) => boolean; pointLine: (point: PointLike, line: Line, threshold: number) => boolean; pointPoint: (pointA: PointLike, pointB: PointLike, threshold: number) => boolean; pointPoly: (point: PointLike, polygon: Polygon) => boolean; pointRect: (point: PointLike, rectangle: Rectangle) => boolean; polyPoly: (polygonA: Polygon, polygonB: Polygon) => boolean; rectCircle: (__namedParameters: Rectangle, __namedParameters: Circle) => boolean; rectEllipse: (rectangle: Rectangle, ellipse: Ellipse) => boolean; rectPoly: (rectangle: Rectangle, polygon: Polygon) => boolean; rectRect: (rectA: Rectangle, rectB: Rectangle) => boolean }",
+          "signature": "intersects: { circleCircle: (__namedParameters: Circle, __namedParameters: Circle) => boolean; circleEllipse: (circle: Circle, ellipse: Ellipse) => boolean; circlePoly: (__namedParameters: Circle, polygon: Polygon) => boolean; ellipseEllipse: (ellipseA: Ellipse, ellipseB: Ellipse) => boolean; ellipsePoly: (ellipse: Ellipse, polygon: Polygon) => boolean; lineCircle: (line: Line, circle: Circle) => boolean; lineEllipse: (line: Line, ellipse: Ellipse) => boolean; lineLine: (lineA: Line, lineB: Line) => boolean; linePoly: (line: Line, polygon: Polygon) => boolean; lineRect: (line: Line, rectangle: Rectangle) => boolean; pointCircle: (point: PointLike, circle: Circle) => boolean; pointEllipse: (point: PointLike, ellipse: Ellipse) => boolean; pointLine: (point: PointLike, line: Line, threshold?: number) => boolean; pointPoint: (pointA: PointLike, pointB: PointLike, threshold?: number) => boolean; pointPoly: (point: PointLike, polygon: Polygon) => boolean; pointRect: (point: PointLike, rectangle: Rectangle) => boolean; polyPoly: (polygonA: Polygon, polygonB: Polygon) => boolean; rectCircle: (__namedParameters: Rectangle, __namedParameters: Circle) => boolean; rectEllipse: (rectangle: Rectangle, ellipse: Ellipse) => boolean; rectPoly: (rectangle: Rectangle, polygon: Polygon) => boolean; rectRect: (rectA: Rectangle, rectB: Rectangle) => boolean }",
           "signatureTokens": [
             {
               "text": "intersects",
@@ -717,6 +717,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -783,6 +787,10 @@
             {
               "text": "threshold",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1175,7 +1183,7 @@
         },
         {
           "name": "resolve",
-          "signature": "resolve: { circleCircle: (circleA: Circle, circleB: Circle) => CollisionResponse | null; circleRectangle: (circle: Circle, rect: Rectangle, swap: boolean) => CollisionResponse | null; ellipseCircle: (ellipse: Ellipse, circle: Circle, swap: boolean) => CollisionResponse | null; ellipseEllipse: (ellipseA: Ellipse, ellipseB: Ellipse) => CollisionResponse | null; ellipseRectangle: (ellipse: Ellipse, rect: Rectangle, swap: boolean) => CollisionResponse | null; polygonCircle: (polygon: Polygon, circle: Circle, swap: boolean) => CollisionResponse | null; rectangleRectangle: (rectA: Rectangle, rectB: Rectangle) => CollisionResponse | null }",
+          "signature": "resolve: { circleCircle: (circleA: Circle, circleB: Circle) => CollisionResponse | null; circleRectangle: (circle: Circle, rect: Rectangle, swap?: boolean) => CollisionResponse | null; ellipseCircle: (ellipse: Ellipse, circle: Circle, swap?: boolean) => CollisionResponse | null; ellipseEllipse: (ellipseA: Ellipse, ellipseB: Ellipse) => CollisionResponse | null; ellipseRectangle: (ellipse: Ellipse, rect: Rectangle, swap?: boolean) => CollisionResponse | null; polygonCircle: (polygon: Polygon, circle: Circle, swap?: boolean) => CollisionResponse | null; rectangleRectangle: (rectA: Rectangle, rectB: Rectangle) => CollisionResponse | null }",
           "signatureTokens": [
             {
               "text": "resolve",
@@ -1298,6 +1306,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1372,6 +1384,10 @@
             {
               "text": "swap",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1510,6 +1526,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1584,6 +1604,10 @@
             {
               "text": "swap",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",

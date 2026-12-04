@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "SequenceBranchResult",
-          "signature": "B extends SequenceHandle<T> ? T : B extends (args: never[]) => unknown | (args: never[]) => unknown ? B extends Sequence<T> ? T : never : B extends Completion<T> ? T : never",
+          "signature": "B extends SequenceHandle<T> ? T : B extends (...args: never[]) => unknown | (...args: never[]) => unknown ? B extends Sequence<T> ? T : never : B extends Completion<T> ? T : never",
           "signatureTokens": [
             {
               "text": "B",
@@ -97,6 +97,10 @@
               "kind": "punctuation"
             },
             {
+              "text": "...",
+              "kind": "punctuation"
+            },
+            {
               "text": "args",
               "kind": "param"
             },
@@ -126,6 +130,10 @@
             },
             {
               "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {

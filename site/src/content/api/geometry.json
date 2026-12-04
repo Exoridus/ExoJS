@@ -116,7 +116,7 @@
         },
         {
           "name": "getLocalBounds",
-          "signature": "getLocalBounds(out: Rectangle): Rectangle",
+          "signature": "getLocalBounds(out?: Rectangle): Rectangle",
           "signatureTokens": [
             {
               "text": "getLocalBounds",
@@ -129,6 +129,10 @@
             {
               "text": "out",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -155,7 +159,7 @@
             {
               "name": "out",
               "type": "Rectangle",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Rectangle",

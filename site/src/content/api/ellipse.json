@@ -31,7 +31,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(x: number, y: number, halfWidth: number, halfHeight: number): Ellipse",
+          "signature": "new(x?: number, y?: number, halfWidth?: number, halfHeight?: number): Ellipse",
           "signatureTokens": [
             {
               "text": "new",
@@ -44,6 +44,10 @@
             {
               "text": "x",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -62,6 +66,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -78,6 +86,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -92,6 +104,10 @@
             {
               "text": "halfHeight",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -118,22 +134,22 @@
             {
               "name": "x",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "halfWidth",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "halfHeight",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Ellipse",
@@ -378,7 +394,7 @@
         },
         {
           "name": "equals",
-          "signature": "equals(__namedParameters: Partial<Ellipse>): boolean",
+          "signature": "equals(__namedParameters?: Partial<Ellipse>): boolean",
           "signatureTokens": [
             {
               "text": "equals",
@@ -391,6 +407,10 @@
             {
               "text": "__namedParameters",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -429,7 +449,7 @@
             {
               "name": "__namedParameters",
               "type": "Partial<Ellipse>",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "boolean",
@@ -437,7 +457,7 @@
         },
         {
           "name": "getBounds",
-          "signature": "getBounds(out: Rectangle): Rectangle",
+          "signature": "getBounds(out?: Rectangle): Rectangle",
           "signatureTokens": [
             {
               "text": "getBounds",
@@ -450,6 +470,10 @@
             {
               "text": "out",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -476,7 +500,7 @@
             {
               "name": "out",
               "type": "Rectangle",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Rectangle",
@@ -564,7 +588,7 @@
         },
         {
           "name": "project",
-          "signature": "project(axis: Vector, result: Interval): Interval",
+          "signature": "project(axis: Vector, result?: Interval): Interval",
           "signatureTokens": [
             {
               "text": "project",
@@ -593,6 +617,10 @@
             {
               "text": "result",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -624,7 +652,7 @@
             {
               "name": "result",
               "type": "Interval",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Interval",
@@ -810,7 +838,7 @@
         },
         {
           "name": "setRadius",
-          "signature": "setRadius(radiusX: number, radiusY: number): this",
+          "signature": "setRadius(radiusX: number, radiusY?: number): this",
           "signatureTokens": [
             {
               "text": "setRadius",
@@ -839,6 +867,10 @@
             {
               "text": "radiusY",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -870,7 +902,7 @@
             {
               "name": "radiusY",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",

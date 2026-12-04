@@ -98,7 +98,7 @@
         },
         {
           "name": "frequencyToMidi",
-          "signature": "frequencyToMidi(frequencyHz: number, referenceHz: number): number",
+          "signature": "frequencyToMidi(frequencyHz: number, referenceHz?: number): number",
           "signatureTokens": [
             {
               "text": "frequencyToMidi",
@@ -127,6 +127,10 @@
             {
               "text": "referenceHz",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -158,7 +162,7 @@
             {
               "name": "referenceHz",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "number",
@@ -166,7 +170,7 @@
         },
         {
           "name": "midiToFrequency",
-          "signature": "midiToFrequency(midi: number, referenceHz: number): number",
+          "signature": "midiToFrequency(midi: number, referenceHz?: number): number",
           "signatureTokens": [
             {
               "text": "midiToFrequency",
@@ -195,6 +199,10 @@
             {
               "text": "referenceHz",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -226,7 +234,7 @@
             {
               "name": "referenceHz",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "number",

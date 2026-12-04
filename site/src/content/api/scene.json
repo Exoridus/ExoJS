@@ -477,7 +477,7 @@
         },
         {
           "name": "query",
-          "signature": "query(types: T): ComponentQuery<T>",
+          "signature": "query(...types: T): ComponentQuery<T>",
           "signatureTokens": [
             {
               "text": "query",
@@ -485,6 +485,10 @@
             },
             {
               "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {

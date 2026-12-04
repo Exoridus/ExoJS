@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: LoaderOptions): Loader",
+          "signature": "new(options?: LoaderOptions): Loader",
           "signatureTokens": [
             {
               "text": "new",
@@ -46,6 +46,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -72,7 +76,7 @@
             {
               "name": "options",
               "type": "LoaderOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Loader",
@@ -2186,7 +2190,7 @@
         },
         {
           "name": "stats",
-          "signature": "stats(topCount: number): AssetStats",
+          "signature": "stats(topCount?: number): AssetStats",
           "signatureTokens": [
             {
               "text": "stats",
@@ -2199,6 +2203,10 @@
             {
               "text": "topCount",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -2225,7 +2233,7 @@
             {
               "name": "topCount",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "AssetStats",
@@ -2314,7 +2322,7 @@
       "members": [
         {
           "name": "onCacheError",
-          "signature": "onCacheError: Signal<[error]>",
+          "signature": "onCacheError: Signal<[error: AssetCacheError]>",
           "signatureTokens": [
             {
               "text": "onCacheError",
@@ -2338,6 +2346,14 @@
             },
             {
               "text": "error",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetCacheError",
               "kind": "type"
             },
             {
@@ -2355,7 +2371,7 @@
         },
         {
           "name": "onError",
-          "signature": "onError: Signal<[type, alias, error]>",
+          "signature": "onError: Signal<[type: AssetConstructor, alias: string, error: Error]>",
           "signatureTokens": [
             {
               "text": "onError",
@@ -2379,6 +2395,14 @@
             },
             {
               "text": "type",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetConstructor",
               "kind": "type"
             },
             {
@@ -2387,7 +2411,15 @@
             },
             {
               "text": "alias",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2395,6 +2427,14 @@
             },
             {
               "text": "error",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Error",
               "kind": "type"
             },
             {
@@ -2449,7 +2489,7 @@
         },
         {
           "name": "onLoaded",
-          "signature": "onLoaded: Signal<[type, alias, resource]>",
+          "signature": "onLoaded: Signal<[type: AssetConstructor, alias: string, resource: unknown]>",
           "signatureTokens": [
             {
               "text": "onLoaded",
@@ -2473,6 +2513,14 @@
             },
             {
               "text": "type",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetConstructor",
               "kind": "type"
             },
             {
@@ -2481,7 +2529,15 @@
             },
             {
               "text": "alias",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2489,7 +2545,15 @@
             },
             {
               "text": "resource",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -2506,7 +2570,7 @@
         },
         {
           "name": "onLoadError",
-          "signature": "onLoadError: Signal<[key, error]>",
+          "signature": "onLoadError: Signal<[key: string, error: Error]>",
           "signatureTokens": [
             {
               "text": "onLoadError",
@@ -2530,7 +2594,15 @@
             },
             {
               "text": "key",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2538,6 +2610,14 @@
             },
             {
               "text": "error",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Error",
               "kind": "type"
             },
             {
@@ -2555,7 +2635,7 @@
         },
         {
           "name": "onLoadProgress",
-          "signature": "onLoadProgress: Signal<[loaded, total, key]>",
+          "signature": "onLoadProgress: Signal<[loaded: number, total: number, key: string]>",
           "signatureTokens": [
             {
               "text": "onLoadProgress",
@@ -2579,7 +2659,15 @@
             },
             {
               "text": "loaded",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2587,7 +2675,15 @@
             },
             {
               "text": "total",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2595,7 +2691,15 @@
             },
             {
               "text": "key",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -2612,7 +2716,7 @@
         },
         {
           "name": "onLoadStart",
-          "signature": "onLoadStart: Signal<[key, url]>",
+          "signature": "onLoadStart: Signal<[key: string, url: string]>",
           "signatureTokens": [
             {
               "text": "onLoadStart",
@@ -2636,7 +2740,15 @@
             },
             {
               "text": "key",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2644,7 +2756,15 @@
             },
             {
               "text": "url",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -2661,7 +2781,7 @@
         },
         {
           "name": "onProgress",
-          "signature": "onProgress: Signal<[loaded, total]>",
+          "signature": "onProgress: Signal<[loaded: number, total: number]>",
           "signatureTokens": [
             {
               "text": "onProgress",
@@ -2685,7 +2805,15 @@
             },
             {
               "text": "loaded",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2693,7 +2821,15 @@
             },
             {
               "text": "total",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -2710,7 +2846,7 @@
         },
         {
           "name": "onReloaded",
-          "signature": "onReloaded: Signal<[type, source, resource, generation]>",
+          "signature": "onReloaded: Signal<[type: AssetConstructor, source: string, resource: unknown, generation: number]>",
           "signatureTokens": [
             {
               "text": "onReloaded",
@@ -2734,6 +2870,14 @@
             },
             {
               "text": "type",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetConstructor",
               "kind": "type"
             },
             {
@@ -2742,7 +2886,15 @@
             },
             {
               "text": "source",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2750,7 +2902,15 @@
             },
             {
               "text": "resource",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2758,7 +2918,15 @@
             },
             {
               "text": "generation",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",

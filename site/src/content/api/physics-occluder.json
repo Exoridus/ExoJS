@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(world: OccluderPhysicsWorld, options: PhysicsOccluderOptions): PhysicsOccluder",
+          "signature": "new(world: OccluderPhysicsWorld, options?: PhysicsOccluderOptions): PhysicsOccluder",
           "signatureTokens": [
             {
               "text": "new",
@@ -62,6 +62,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -93,7 +97,7 @@
             {
               "name": "options",
               "type": "PhysicsOccluderOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "PhysicsOccluder",

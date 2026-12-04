@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(flags: number[]): Flags<T>",
+          "signature": "new(...flags: number[]): Flags<T>",
           "signatureTokens": [
             {
               "text": "new",
@@ -41,6 +41,10 @@
             },
             {
               "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
@@ -210,7 +214,7 @@
         },
         {
           "name": "has",
-          "signature": "has(flags: V[]): boolean",
+          "signature": "has(...flags: V[]): boolean",
           "signatureTokens": [
             {
               "text": "has",
@@ -218,6 +222,10 @@
             },
             {
               "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
@@ -402,7 +410,7 @@
         },
         {
           "name": "push",
-          "signature": "push(flags: V[]): this",
+          "signature": "push(...flags: V[]): this",
           "signatureTokens": [
             {
               "text": "push",
@@ -410,6 +418,10 @@
             },
             {
               "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
@@ -453,7 +465,7 @@
         },
         {
           "name": "remove",
-          "signature": "remove(flags: V[]): this",
+          "signature": "remove(...flags: V[]): this",
           "signatureTokens": [
             {
               "text": "remove",
@@ -461,6 +473,10 @@
             },
             {
               "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {

@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(radius: number, angle: number): PolarVector",
+          "signature": "new(radius?: number, angle?: number): PolarVector",
           "signatureTokens": [
             {
               "text": "new",
@@ -43,6 +43,10 @@
             {
               "text": "radius",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -59,6 +63,10 @@
             {
               "text": "angle",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -85,12 +93,12 @@
             {
               "name": "radius",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "angle",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "PolarVector",
