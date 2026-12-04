@@ -137,6 +137,8 @@ The [`GamepadButton` API reference](/ExoJS/en/api/gamepad-button/) lists the ful
 Paddles, a second stick, touchpads and rumble are all controller-specific — a detached Joy-Con has no right stick, a basic pad has no paddles or actuators. Gate optional inputs with `pad.hasChannel(channel)` and rumble with `pad.canVibrate` before wiring them, so absent hardware fails gracefully rather than silently.
 </Callout>
 
+For timing diagnostics, [`app.input.onCapture`](/ExoJS/en/guide/input/keyboard-and-actions/#capture-time-and-delivery-time) reports changed gamepad channels together after each poll, with `timestampSource: 'observed'`. Poll time does not recover the physical switch time. A value changing from `0.4` to `0.7` is still held; keep gameplay press scoring on the native `onButtonDown` signal or an action's `tick` view instead of treating every positive capture as another press.
+
 ## Axes
 
 The [`GamepadAxis`](/ExoJS/en/api/gamepad-axis/) namespace provides both split-direction and aggregate signed channels:

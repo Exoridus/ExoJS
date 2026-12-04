@@ -8,6 +8,7 @@ export type {
   PlatformAdapter,
   PlatformEvent,
   PlatformEventData,
+  PlatformInputEvent,
   PlatformKeyboardEvent,
   PlatformListenerOptions,
   PlatformPointerEvent,

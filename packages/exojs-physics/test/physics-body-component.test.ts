@@ -1,10 +1,10 @@
-import { Container, Scene, SceneDirector, SystemOrder } from '@codexo/exojs';
+import { Container, Scene, SceneDirector, SystemOrder, Time } from '@codexo/exojs';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { BoxShape, CircleShape, DistanceJoint, MouseJoint, PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '../src/index';
 import { createAppStub } from './sceneHarness';
 
-const DT = 1 / 60;
+const DT = Time.seconds(1 / 60);
 
 class WorldScene extends Scene {
   public readonly world = new PhysicsWorld();
@@ -54,6 +54,40 @@ describe('PhysicsBodyComponent', () => {
     expect([node.x, node.y]).toEqual([40, 50]);
     expect(node.getComponent(PhysicsBodyComponent)).toBe(physics);
     expect(scene.query(PhysicsBodyComponent).size).toBe(1);
+  });
+
+  it('samples a node-authoritative sensor before detection and leaves its presentation alone', async () => {
+    const { scene } = await worldScene();
+    const world = scene.world;
+    world.interpolation = true;
+    const node = new Container().setPosition(-30, 0);
+    const physics = node.addComponent(
+      new PhysicsBodyComponent({
+        authority: 'node',
+        type: 'kinematic',
+        colliders: [{ shape: new CircleShape(4), isSensor: true }],
+      }),
+    );
+    world.add(new PhysicsBody({ type: 'static', colliders: [{ shape: new CircleShape(4) }] }));
+    const enter = vi.fn();
+    world.onSensorEnter.add(enter);
+    scene.addChild(node);
+    world.step(DT);
+    expect(enter).not.toHaveBeenCalled();
+
+    node.setPosition(0, 0);
+    world.fixedUpdate(DT);
+    expect(enter).toHaveBeenCalledTimes(1);
+    expect(physics.body.x).toBe(0);
+    node.setPosition(30, 0);
+    world.update(DT);
+    expect(node.x).toBe(30);
+    expect(physics.body.x).toBe(0);
+
+    physics.enabled = false;
+    expect(physics.body.attached).toBe(false);
+    physics.enabled = true;
+    expect(physics.body.x).toBe(30);
   });
 
   it('places the body at the node on first activation unless a position is given', async () => {

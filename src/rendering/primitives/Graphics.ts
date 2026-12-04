@@ -71,8 +71,8 @@ const gradientTextureSize = 256;
  * and released on {@link clear} / {@link destroy}.
  *
  * Call {@link clear} to remove all child meshes and reset pen state. Because
- * each shape is a separate Mesh, `Graphics` inherits full filter, blend,
- * tint, and mask support from {@link Container}.
+ * each shape is a separate Mesh, its tint and blend mode remain independent.
+ * The Graphics group inherits transforms, filters and masks from {@link Container}.
  */
 export class Graphics extends Container {
   private readonly _shapes = new Map<GraphicsShapeSource, GraphicsShape>();

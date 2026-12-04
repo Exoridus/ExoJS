@@ -17,6 +17,7 @@ import type { PointLike } from '#math/PointLike';
 import { Vector } from '#math/Vector';
 import type {
   PlatformAdapter,
+  PlatformInputEvent,
   PlatformKeyboardEvent,
   PlatformPointerEvent,
   PlatformPositionalEvent,
@@ -34,6 +35,7 @@ import { builtInGamepadDefinitions, resolveGamepadDefinition } from './gamepadDe
 import { type GestureJournalEvent, GestureRecognizer } from './GestureRecognizer';
 import type { InputBindingOptions, InputChannel } from './InputBinding';
 import { InputBinding } from './InputBinding';
+import { InputCapture } from './InputCapture';
 import { isKeyboardAggregateChannel, keyboardChannelFromCode, keyboardModifierChannelInfo, type KeyChannelEvent } from './keyboardCodes';
 import { computeDesignPoint, Pointer, PointerState, PointerStateFlag } from './Pointer';
 import { ChannelOffset, ChannelSize, Keyboard, maxPointers, pointerSlotSize, resolveGamepadSlotChannel } from './types';
@@ -197,6 +199,10 @@ export class InputSystem {
    * arrived after. See {@link ChannelEventBatch}'s doc comment.
    */
   private _batchSequence = 0;
+  private dispatchingCapture = false;
+  private captureDeferrals = 0;
+  /** Only in-flight captures; cleared when the current native handler and dispatch end. */
+  private pendingCaptures: InputCapture[] | null = null;
   private readonly pointers = new Map<number, Pointer>();
   /**
    * Terminal (Leave/Cancelled) pointers this flush identified, held back from
@@ -296,6 +302,19 @@ export class InputSystem {
   };
 
   public readonly onCanvasFocusChange = new Signal<[focused: boolean]>();
+  /**
+   * Observes accepted atomic channel changes as they arrive, after native
+   * journaling and before frame delivery. Keyboard focus/repeat policy is
+   * unchanged. Mouse, touch and pen use `device: 'pointer'`; gamepad captures
+   * describe observed polls, never the physical switch time.
+   *
+   * Records are stable owned values and contain no platform event. No capture
+   * snapshot is allocated without a listener. This signal neither evaluates
+   * actions nor consumes fixed-step occurrences; action maps and ordinary
+   * input signals still advance at their existing frame stage. It is global,
+   * so consumers apply their own scene availability and gameplay routing.
+   */
+  public readonly onCapture = new Signal<[capture: InputCapture]>();
   /**
    * Fires whenever {@link InputSystem.pointerLocked} changes, including a lock
    * the user ended themselves with Escape - which every host allows and no
@@ -792,13 +811,14 @@ export class InputSystem {
    * simulates.
    *
    * Runs in two stages. First every piece of input state is brought up to
-   * date with no listener running: gamepads are polled, bindings advanced,
+   * date before frame listeners run: gamepads are polled, bindings advanced,
    * action maps and scopes sampled. Only then are the frame's notifications
    * published, by category - gamepad controls, bindings, keys, the wheel,
    * then pointer phases and context-menu requests in arrival order - so every
    * callback, whatever its kind, reads the same generation of state. Slot
    * lifecycle signals (connect, disconnect, reassign) are the exception: they
-   * fire during the poll, as slots are assigned.
+   * fire during the poll, as slots are assigned. Raw {@link onCapture}
+   * observations also run before frame sampling is complete.
    *
    * A listener that throws stops neither the other listeners nor later
    * occurrences, and nothing published is delivered again on a later frame.
@@ -840,7 +860,6 @@ export class InputSystem {
     }
 
     this.updateGamepads();
-    this._recordChannelChanges(ChannelOffset.Gamepads, ChannelSize.Category);
 
     for (const binding of this.bindings) {
       binding._sample(this.channels, this.frameBatches);
@@ -975,6 +994,7 @@ export class InputSystem {
     this._textEditKeyCapture = null;
     this._dispatchTextEditCapture = undefined;
     this.frameBatches.length = 0;
+    this.pendingCaptures = null;
     this.journal.length = 0;
     this.listenerErrors.length = 0;
     this.inputFrameOpen = false;
@@ -1005,6 +1025,7 @@ export class InputSystem {
     this.onRotate.destroy();
     this.onLongPress.destroy();
     this.onCanvasFocusChange.destroy();
+    this.onCapture.destroy();
     this.onPointerLockChange.destroy();
   }
 
@@ -1174,7 +1195,7 @@ export class InputSystem {
    * intermediate values apart from a single net change. No batch is
    * appended at all when nothing in the range changed.
    */
-  private _recordChannelChanges(base: number, length: number): void {
+  private _recordChannelChanges(base: number, length: number): ChannelEventBatch | null {
     const { channels, channelsLast, frameBatches } = this;
     let batch: ChannelEvent[] | null = null;
 
@@ -1188,13 +1209,101 @@ export class InputSystem {
     }
 
     if (batch !== null) {
-      frameBatches.push({ channels: batch, sequence: ++this._batchSequence, timestamp: getPreciseTime() });
+      const recorded = { channels: batch, sequence: ++this._batchSequence, timestamp: getPreciseTime() };
+
+      frameBatches.push(recorded);
+
+      return recorded;
     }
+
+    return null;
   }
 
   /** Fold a pointer's whole 16-channel slot into ONE atomic batch - every field a single real-world pointer event wrote together. */
-  private _recordPointerChanges(pointer: Pointer): void {
-    this._recordChannelChanges(ChannelOffset.Pointers + pointer.slotIndex * pointerSlotSize, pointerSlotSize);
+  private _recordPointerChanges(pointer: Pointer): ChannelEventBatch | null {
+    return this._recordChannelChanges(ChannelOffset.Pointers + pointer.slotIndex * pointerSlotSize, pointerSlotSize);
+  }
+
+  private _captureReceipt(): number | undefined {
+    return this.onCapture.count === 0 ? undefined : this.platform.now();
+  }
+
+  /** Map once at receipt; timestamps never reorder the native arrival sequence. */
+  private _captureTimestamp(event: PlatformInputEvent | undefined, receivedAt: number): number | null {
+    const stamp = event?.timeStamp;
+
+    if (stamp === undefined || !Number.isFinite(stamp) || stamp < 0) {
+      return null;
+    }
+
+    const sourceOrigin = event?.timeOrigin;
+    let capturedAt = stamp;
+
+    if (sourceOrigin !== undefined || stamp > receivedAt) {
+      const targetOrigin = this.platform.timeOrigin;
+
+      if (targetOrigin === undefined || !Number.isFinite(targetOrigin) || targetOrigin < 0) {
+        return null;
+      }
+
+      if (sourceOrigin !== undefined) {
+        if (!Number.isFinite(sourceOrigin) || sourceOrigin < 0) {
+          return null;
+        }
+
+        capturedAt += sourceOrigin - targetOrigin;
+      } else {
+        capturedAt -= targetOrigin;
+      }
+    }
+
+    return Number.isFinite(capturedAt) && capturedAt >= 0 && capturedAt <= receivedAt ? capturedAt : null;
+  }
+
+  /** Channel and phase journals are complete; text commands can defer observer dispatch. */
+  private _publishCapture(
+    batch: ChannelEventBatch | null,
+    device: InputCapture['device'],
+    receivedAt: number | undefined,
+    event?: PlatformInputEvent,
+    synthetic = false,
+  ): void {
+    if (batch === null || receivedAt === undefined || this.onCapture.count === 0) {
+      return;
+    }
+
+    const capturedAt = this._captureTimestamp(event, receivedAt);
+    const capture = InputCapture._create(
+      batch.sequence,
+      batch.channels,
+      device,
+      capturedAt ?? receivedAt,
+      receivedAt,
+      capturedAt === null ? 'observed' : 'platform',
+      synthetic,
+    );
+
+    (this.pendingCaptures ??= []).push(capture);
+    this._flushCaptures();
+  }
+
+  private _flushCaptures(): void {
+    if (this.pendingCaptures === null || this.dispatchingCapture || this.captureDeferrals > 0) {
+      return;
+    }
+
+    this.dispatchingCapture = true;
+
+    try {
+      // Reentrant platform events have already reached the native journal.
+      // Publish their captures after all observers saw the current sequence.
+      for (let i = 0; this.pendingCaptures !== null && i < this.pendingCaptures.length; i++) {
+        this.onCapture.dispatchIsolated(this.reportListenerError, this.pendingCaptures[i]!);
+      }
+    } finally {
+      this.pendingCaptures = null;
+      this.dispatchingCapture = false;
+    }
   }
 
   private _releaseSlot(pointerId: number): void {
@@ -1248,6 +1357,8 @@ export class InputSystem {
    * suppressed while it is held.
    */
   private handleKeyDown(event: PlatformKeyboardEvent): void {
+    const receivedAt = this._captureReceipt();
+
     if (!this._keyboardFocused()) {
       return;
     }
@@ -1279,13 +1390,31 @@ export class InputSystem {
 
     const first = Math.min(channel, modifier?.aggregate ?? channel);
     const last = Math.max(channel, modifier?.aggregate ?? channel);
-    this._recordChannelChanges(first, last - first + 1);
+    const batch = this._recordChannelChanges(first, last - first + 1);
 
     const queued: QueuedKeyEvent = { channel, pressed: true, shiftDown: this.channels[Keyboard.Shift] !== 0 };
 
     this.keyEvents.push(queued);
     this.flags.addMask(InputSystemFlag.KeyChange);
-    this._captureTextEditKey(event, channel, queued);
+
+    // Text editing reads the original key's modifiers and focused transport.
+    // A capture observer must not inject input before that command finishes;
+    // a model callback can itself raise input, whose captures follow this one.
+    const deferCapture = this.onCapture.count > 0;
+
+    if (deferCapture) {
+      this.captureDeferrals++;
+    }
+
+    try {
+      this._publishCapture(batch, 'keyboard', receivedAt, event);
+      this._captureTextEditKey(event, channel, queued);
+    } finally {
+      if (deferCapture) {
+        this.captureDeferrals--;
+        this._flushCaptures();
+      }
+    }
   }
 
   private _captureTextEditKey(event: PlatformKeyboardEvent, channel: number, queued?: QueuedKeyEvent): void {
@@ -1331,6 +1460,8 @@ export class InputSystem {
    * clear {@link Keyboard.Control} - see {@link keyboardModifierChannelInfo}.
    */
   private handleKeyUp(event: PlatformKeyboardEvent): void {
+    const receivedAt = this._captureReceipt();
+
     if (!this._keyboardFocused()) {
       return;
     }
@@ -1353,7 +1484,7 @@ export class InputSystem {
 
     const first = Math.min(channel, modifier?.aggregate ?? channel);
     const last = Math.max(channel, modifier?.aggregate ?? channel);
-    this._recordChannelChanges(first, last - first + 1);
+    const batch = this._recordChannelChanges(first, last - first + 1);
 
     this.keyEvents.push({ channel, pressed: false, shiftDown: this.channels[Keyboard.Shift] !== 0 });
     this.flags.addMask(InputSystemFlag.KeyChange);
@@ -1361,6 +1492,8 @@ export class InputSystem {
     if (capturedByAggregate || this.capturedKeyChannels.has(channel)) {
       stopEvent(event);
     }
+
+    this._publishCapture(batch, 'keyboard', receivedAt, event);
   }
 
   /**
@@ -1378,12 +1511,14 @@ export class InputSystem {
    * ever reaches or destroys it once the map no longer points to it).
    */
   private handlePointerOver(event: PlatformPointerEvent): void {
+    const receivedAt = this._captureReceipt();
     const existing = this.pointers.get(event.pointerId);
 
     if (existing !== undefined) {
       existing.handleEnter(event);
-      this._recordPointerChanges(existing);
+      const batch = this._recordPointerChanges(existing);
       this._pushPointerPhase(existing, PointerStateFlag.Over, existing.x, existing.y, false, 0, event.button ?? -1, event.buttons);
+      this._publishCapture(batch, 'pointer', receivedAt, event);
 
       return;
     }
@@ -1397,11 +1532,13 @@ export class InputSystem {
     const pointer = new Pointer(event, this._app, this.platform, this.channels, slot);
 
     this.pointers.set(event.pointerId, pointer);
-    this._recordPointerChanges(pointer);
+    const batch = this._recordPointerChanges(pointer);
     this._pushPointerPhase(pointer, PointerStateFlag.Over, pointer.x, pointer.y, false, 0, event.button ?? -1, event.buttons);
+    this._publishCapture(batch, 'pointer', receivedAt, event);
   }
 
   private handlePointerLeave(event: PlatformPointerEvent): void {
+    const receivedAt = this._captureReceipt();
     const pointer = this.pointers.get(event.pointerId);
 
     if (!pointer) {
@@ -1409,12 +1546,14 @@ export class InputSystem {
     }
 
     pointer.handleLeave(event);
-    this._recordPointerChanges(pointer);
+    const batch = this._recordPointerChanges(pointer);
     this.gestureRecognizer.onPointerLeave(pointer);
     this._pushPointerPhase(pointer, PointerStateFlag.Leave, pointer.x, pointer.y, false, 0, event.button ?? -1, event.buttons);
+    this._publishCapture(batch, 'pointer', receivedAt, event);
   }
 
   private handlePointerDown(event: PlatformPointerEvent): void {
+    const receivedAt = this._captureReceipt();
     this.platform.focusSurface();
     // A host that refuses the surface focus raises no focus event of its own,
     // so the press is the only place the change can be reported from.
@@ -1427,7 +1566,7 @@ export class InputSystem {
     }
 
     pointer.handlePress(event);
-    this._recordPointerChanges(pointer);
+    const batch = this._recordPointerChanges(pointer);
     // Without a capture a release outside the surface never reaches it, and
     // the press - with every drag built on it - would never end.
     this.platform.capturePointer(event.pointerId);
@@ -1435,9 +1574,11 @@ export class InputSystem {
     this._pushPointerPhase(pointer, PointerStateFlag.Down, pointer.x, pointer.y, false, 0, event.button ?? 0, event.buttons);
 
     stopEvent(event);
+    this._publishCapture(batch, 'pointer', receivedAt, event);
   }
 
   private handlePointerMove(event: PlatformPointerEvent): void {
+    const receivedAt = this._captureReceipt();
     const pointer = this.pointers.get(event.pointerId);
 
     if (!pointer) {
@@ -1445,12 +1586,14 @@ export class InputSystem {
     }
 
     pointer.handleMove(event);
-    this._recordPointerChanges(pointer);
+    const batch = this._recordPointerChanges(pointer);
     this._pushPointerPhase(pointer, PointerStateFlag.Move, pointer.x, pointer.y, false, 0, event.button ?? -1, event.buttons);
     this.gestureRecognizer.onPointerMove(pointer, this.pointerDistanceThreshold);
+    this._publishCapture(batch, 'pointer', receivedAt, event);
   }
 
   private handlePointerUp(event: PlatformPointerEvent): void {
+    const receivedAt = this._captureReceipt();
     const pointer = this.pointers.get(event.pointerId);
 
     if (!pointer) {
@@ -1459,14 +1602,16 @@ export class InputSystem {
 
     const { closedPress, maxDistance } = pointer.handleRelease(event);
 
-    this._recordPointerChanges(pointer);
+    const batch = this._recordPointerChanges(pointer);
     this.gestureRecognizer.onPointerUp(pointer);
     this._pushPointerPhase(pointer, PointerStateFlag.Up, pointer.x, pointer.y, closedPress, maxDistance, event.button ?? 0, event.buttons);
 
     stopEvent(event);
+    this._publishCapture(batch, 'pointer', receivedAt, event);
   }
 
   private handlePointerCancel(event: PlatformPointerEvent): void {
+    const receivedAt = this._captureReceipt();
     const pointer = this.pointers.get(event.pointerId);
 
     if (!pointer) {
@@ -1474,9 +1619,10 @@ export class InputSystem {
     }
 
     pointer.handleCancel(event);
-    this._recordPointerChanges(pointer);
+    const batch = this._recordPointerChanges(pointer);
     this.gestureRecognizer.onPointerCancel(pointer);
     this._pushPointerPhase(pointer, PointerStateFlag.Cancel, pointer.x, pointer.y, false, 0, event.button ?? -1, event.buttons);
+    this._publishCapture(batch, 'pointer', receivedAt, event);
   }
 
   /**
@@ -1610,15 +1756,24 @@ export class InputSystem {
       return;
     }
 
-    this.canvasFocusedValue = focused;
+    // Finish native focus publication before a capture observer can refocus.
+    // Releases still enter the journal before input raised by a focus listener.
+    this.captureDeferrals++;
 
-    if (!focused) {
-      this.releaseAllKeyboardChannels();
+    try {
+      this.canvasFocusedValue = focused;
+
+      if (!focused) {
+        this.releaseAllKeyboardChannels();
+      }
+
+      // Raised from inside a host event handler that still has its event to
+      // record once this returns - a throwing listener must not cost it that.
+      this.onCanvasFocusChange.dispatchIsolated(this.reportListenerError, focused);
+    } finally {
+      this.captureDeferrals--;
+      this._flushCaptures();
     }
-
-    // Raised from inside a host event handler that still has its event to
-    // record once this returns - a throwing listener must not cost it that.
-    this.onCanvasFocusChange.dispatchIsolated(this.reportListenerError, focused);
   }
 
   private handleCanvasFocus(): void {
@@ -1643,6 +1798,8 @@ export class InputSystem {
   }
 
   private releaseAllKeyboardChannels(): void {
+    const receivedAt = this._captureReceipt();
+
     for (let offset = 0; offset < ChannelSize.Category; offset++) {
       const channel = ChannelOffset.Keyboard + offset;
 
@@ -1657,7 +1814,9 @@ export class InputSystem {
       }
     }
 
-    this._recordChannelChanges(ChannelOffset.Keyboard, ChannelSize.Category);
+    const batch = this._recordChannelChanges(ChannelOffset.Keyboard, ChannelSize.Category);
+
+    this._publishCapture(batch, 'keyboard', receivedAt, undefined, true);
   }
 
   /**
@@ -1707,6 +1866,7 @@ export class InputSystem {
 
   private updateGamepads(): this {
     const browserGamepads = this.platform.pollGamepads();
+    const receivedAt = this._captureReceipt();
     const seenBrowserIndices = new Set<number>();
 
     for (const browserGamepad of browserGamepads) {
@@ -1762,6 +1922,10 @@ export class InputSystem {
     for (const pad of this._gamepads) {
       pad._sample();
     }
+
+    const batch = this._recordChannelChanges(ChannelOffset.Gamepads, ChannelSize.Category);
+
+    this._publishCapture(batch, 'gamepad', receivedAt);
 
     return this;
   }

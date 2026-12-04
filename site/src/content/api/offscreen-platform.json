@@ -6,11 +6,11 @@
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 36,
+  "memberCount": 37,
   "counts": {
     "constructors": 1,
     "methods": 21,
-    "properties": 14,
+    "properties": 15,
     "events": 0
   },
   "sections": [
@@ -1686,6 +1686,27 @@
           "params": [],
           "returnType": null,
           "description": "Whether the drawing surface currently holds host focus."
+        },
+        {
+          "name": "timeOrigin",
+          "signature": "timeOrigin: number",
+          "signatureTokens": [
+            {
+              "text": "timeOrigin",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Epoch-millisecond origin of now(), when known. Used only to map epoch or cross-realm input timestamps onto this adapter's monotonic timeline. Omit for a clock with no such mapping; relative input stamps may still share its now() timeline directly."
         }
       ],
       "paragraphs": [],

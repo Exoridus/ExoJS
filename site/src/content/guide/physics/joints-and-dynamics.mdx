@@ -190,6 +190,34 @@ Reading `player.linearVelocityY` *inside* the callback looks equivalent but is n
 
 The modifier never sees sensor overlaps — a sensor produces no contact to solve. Use `onSensorEnter`/`onSensorExit` for those.
 
+## Observe solved contacts
+
+Use `world.onContactSolved` when feedback needs the incoming contact speed or the solver's response. `onCollisionStart` still reports a geometric boundary; reading body velocities in that callback reads bodies that have already been solved and misses rotation at the contact point.
+
+The signal reports each solved discrete manifold once per fixed step, after the existing collision and sensor notifications. The following asset-free scene emits an application-owned feedback signal. Connect that signal to your sound, camera or particle presentation; its threshold, gain and cooldown stay in the scene.
+
+<SourceSnippet source="examples/guides/joints-and-dynamics/impact-feedback.ts" region="impact-feedback" language="ts" title="Drive feedback from incoming contact-point velocity" />
+
+The observation owns its frozen numeric data and points array, so you can retain it. Body and collider references remain live borrowed objects and may later be removed or destroyed. Sampling phases are explicit:
+
+| Field | Meaning |
+|---|---|
+| `normal` | Unit direction from A toward B, detected at the start of the fixed step. |
+| Point `x`, `y`, `penetration` | World position and penetration in pixels at detection, before movement through the step. |
+| `incomingNormalVelocity` | `(velocityBAtPoint - velocityAAtPoint) dot normal`, in px/s, including angular motion, before this step's forces and warm starting. Negative means closing. |
+| `outgoingNormalVelocity` | Relative normal velocity after restitution, with the final rotated solver arms, before CCD or movement follower correction. Positive means separating. |
+| `accumulatedNormalImpulse` | Final nonnegative warm-start accumulator, in the world's mass unit times px/s. This is the last substep's value plus restitution, not a fixed-step total. |
+| `accumulatedTangentImpulse` | Final signed friction accumulator in the same units. The positive tangent is `(-normal.y, normal.x)`, acting on B and oppositely on A. |
+| `step` | Duration of the complete fixed step in seconds. |
+
+Warm starting reapplies the cached impulse for every solver substep. For a resting load, the final normal accumulator is approximately `mass * gravity * (step / world.subStepCount)`. Summing final accumulator values over frames does not measure total momentum transfer or impact energy. Joint and CCD impulses are not included.
+
+`colliderA` and `colliderB` are the authored colliders. Chains can produce several manifolds; `partA` and `partB` contain zero-based chain edge indices, or `null` for an ordinary whole shape. The collider/part tuple identifies one manifold, and each point's `featureId` identifies its geometric feature within that manifold. `began` means this discrete manifold began touching; crossing to another chain edge can begin a manifold without another authored `onCollisionStart`.
+
+Sensors, disabled contacts, sleeping contacts skipped by the solver, and CCD-only impacts emit no solved observation. A CCD impact can form an ordinary discrete contact on the next step; that later event does not retroactively describe the swept impact. The engine creates snapshots only while the signal has observers at the end of the solve. A listener added during collision dispatch cannot cause earlier snapshots to be captured, but it can receive snapshots already captured for another observer. Delivery follows the current membership of the native Signal for each manifold.
+
+Removal commands follow existing event deferral, and destroying the world stops pending notifications. Calling `world.step()` or `world.fixedUpdate()` from any world event callback throws before changing the clock or simulation. Schedule further simulation from the normal application loop; event callbacks can still request the existing deferred body, collider and joint operations.
+
 ## What the solver is built for
 
 ExoJS Physics ships **one** solver configuration, tuned for plausible, stable, cheap game physics. It is not a scientific integrator, and it does not grow a quality switch: the advanced options you already met — `subStepCount`, `contactHertz`, `dampingRatio`, `fixedDelta`, `enableSleeping`, `isBullet` — are the whole tuning surface. A world registered as a system takes its `fixedDelta` from the host, `app.fixedTimeStep`, rather than tuning it on its own.

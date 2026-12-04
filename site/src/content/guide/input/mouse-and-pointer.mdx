@@ -63,6 +63,8 @@ The pointer's `position` is in canvas-local design space — `(0, 0)` is the top
 
 The signal-style API (`app.input.onPointerMove`) is typically more ergonomic for pointer input than the binding API, since pointer data includes position, pressure, and tilt — not just an active/inactive boolean.
 
+When a tool needs source timing, [`app.input.onCapture`](/ExoJS/en/guide/input/keyboard-and-actions/#capture-time-and-delivery-time) observes each accepted atomic pointer-channel change at receipt, before frame delivery. Mouse, touch and pen all report `device: 'pointer'`. Each record keeps its own channel values, source/receipt times and native batch sequence; later movement or pointer retirement does not change it. The regular pointer callbacks retain their frame timing, and capture observations do not perform hit testing or gesture recognition a second time.
+
 ## Multi-touch
 
 Each pointer gets a slot index (0–15). Per-slot channel constants let you track individual fingers for multi-touch:

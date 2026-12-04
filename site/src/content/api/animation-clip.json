@@ -32,7 +32,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(definition: AnimationClipDefinition): AnimationClip",
+          "signature": "new(definition: AnimationClipDefinition<E>): AnimationClip<E>",
           "signatureTokens": [
             {
               "text": "new",
@@ -55,6 +55,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -65,16 +77,28 @@
             {
               "text": "AnimationClip",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [
             {
               "name": "definition",
-              "type": "AnimationClipDefinition",
+              "type": "AnimationClipDefinition<E>",
               "optional": false
             }
           ],
-          "returnType": "AnimationClip",
+          "returnType": "AnimationClip<E>",
           "description": ""
         }
       ],
@@ -135,7 +159,7 @@
         },
         {
           "name": "frames",
-          "signature": "frames(frames: readonly Rectangle[], options?: FrameAnimationOptions): AnimationClip",
+          "signature": "frames(frames: readonly Rectangle[], options?: FrameAnimationOptions<E>): AnimationClip<E>",
           "signatureTokens": [
             {
               "text": "frames",
@@ -190,6 +214,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -200,6 +236,18 @@
             {
               "text": "AnimationClip",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [
@@ -210,16 +258,16 @@
             },
             {
               "name": "options",
-              "type": "FrameAnimationOptions",
+              "type": "FrameAnimationOptions<E>",
               "optional": true
             }
           ],
-          "returnType": "AnimationClip",
+          "returnType": "AnimationClip<E>",
           "description": "A frame-by-frame clip for a sprite: one discrete 'frame' key per rectangle. Frames are copied, so the caller may reuse the originals."
         },
         {
           "name": "fromSpritesheet",
-          "signature": "fromSpritesheet(spritesheet: Spritesheet, animation: string, options?: FrameAnimationOptions): AnimationClip",
+          "signature": "fromSpritesheet(spritesheet: Spritesheet, animation: string, options?: FrameAnimationOptions<E>): AnimationClip<E>",
           "signatureTokens": [
             {
               "text": "fromSpritesheet",
@@ -278,6 +326,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -288,6 +348,18 @@
             {
               "text": "AnimationClip",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [
@@ -303,11 +375,11 @@
             },
             {
               "name": "options",
-              "type": "FrameAnimationOptions",
+              "type": "FrameAnimationOptions<E>",
               "optional": true
             }
           ],
-          "returnType": "AnimationClip",
+          "returnType": "AnimationClip<E>",
           "description": "frames for one of a Spritesheet's named animations."
         }
       ],
@@ -342,7 +414,7 @@
         },
         {
           "name": "events",
-          "signature": "events: readonly AnimationEvent[]",
+          "signature": "events: readonly E[]",
           "signatureTokens": [
             {
               "text": "events",
@@ -361,7 +433,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "AnimationEvent",
+              "text": "E",
               "kind": "type"
             },
             {

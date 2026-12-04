@@ -1,6 +1,24 @@
-import { BehaviorComponent, type Container, type Label, type PointLike, type Seconds, type VectorAction } from '@codexo/exojs';
-import { NavigationAgentComponent, type NavigationMovement, TileNavigationSpace, WaypointGraph } from '@codexo/exojs/pathfinding';
-import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, type PhysicsWorld } from '@codexo/exojs/physics';
+import {
+  BehaviorComponent,
+  Container,
+  type Label,
+  type PointLike,
+  Scene,
+  type Seconds,
+  SystemOrder,
+  Time,
+  type VectorAction,
+} from '@codexo/exojs';
+import {
+  GridSpace,
+  NavigationAgentComponent,
+  type NavigationMovement,
+  NavigationScheduler,
+  type NavigationSchedulerOptions,
+  TileNavigationSpace,
+  WaypointGraph,
+} from '@codexo/exojs/pathfinding';
+import { CircleShape, KinematicMovementComponent, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
 import type { ResolvedTile, TileLayer } from '@codexo/exojs/tilemap';
 
 declare const world: PhysicsWorld;
@@ -69,6 +87,40 @@ agent.onStatusChange.add(status => {
 agent.follow(heroPhysics.body);
 // #endregion guide:navigation-agent
 
+// #region guide:navigation-scheduling
+class CrowdScene extends Scene {
+  public override init(): void {
+    const planningOptions: NavigationSchedulerOptions = { maxQueriesPerStep: 14 };
+    this.systems.add(new NavigationScheduler(planningOptions), { order: SystemOrder.Physics - 1 });
+    const world = this.systems.add(new PhysicsWorld({ fixedDelta: this.app.fixedTimeStep, gravity: { x: 0, y: 0 } }), {
+      order: SystemOrder.Physics,
+    });
+    const grid = new GridSpace(64, 48, { cellSize: 16 });
+
+    for (let index = 0; index < 100; index++) {
+      const actor = new Container();
+
+      actor.setPosition(((index % 10) + 0.5) * 16, (Math.floor(index / 10) + 0.5) * 16);
+
+      const body = actor.addComponent(new PhysicsBodyComponent(world, { type: 'kinematic', colliders: [{ shape: new CircleShape(3) }] }));
+      const movement = actor.addComponent(new KinematicMovementComponent(body, { maxSpeed: 80 }));
+      const agent = actor.addComponent(
+        new NavigationAgentComponent({
+          space: grid,
+          position: body.body,
+          movement,
+          search: { smooth: true, maxExpandedNodes: 1400 },
+          repathInterval: Time.seconds(0.45),
+        }),
+      );
+
+      this.addChild(actor);
+      agent.moveTo({ x: (50.5 + (index % 10)) * 16, y: (28.5 + Math.floor(index / 10)) * 16 });
+    }
+  }
+}
+// #endregion guide:navigation-scheduling
+
 // #region guide:custom-movement
 /** Moves a node directly - no physics, no collision. */
 class NodeMovement implements NavigationMovement {
@@ -98,3 +150,4 @@ courier.addComponent(new NavigationAgentComponent({ space: roads, movement: new 
 // #endregion guide:custom-movement
 
 void closeDoor;
+void CrowdScene;

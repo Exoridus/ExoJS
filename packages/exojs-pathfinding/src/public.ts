@@ -5,6 +5,8 @@
 export type { NavigationAgentOptions, NavigationStatus } from './navigation/NavigationAgentComponent';
 export { NavigationAgentComponent } from './navigation/NavigationAgentComponent';
 export type { NavigationMovement } from './navigation/NavigationMovement';
+export type { NavigationSchedulerOptions, NavigationSchedulerStats } from './navigation/NavigationScheduler';
+export { NavigationScheduler } from './navigation/NavigationScheduler';
 export { Pathfinder } from './Pathfinder';
 export type { DiagonalPolicy, GridSpaceOptions } from './spaces/GridSpace';
 export { GridSpace } from './spaces/GridSpace';

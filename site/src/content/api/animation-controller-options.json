@@ -166,7 +166,7 @@
         },
         {
           "name": "layers",
-          "signature": "layers?: Readonly<Record<string, AnimationLayerOptions<P, S>>>",
+          "signature": "layers?: Readonly<Record<string, AnimationLayerOptions<P, S, E>>>",
           "signatureTokens": [
             {
               "text": "layers",
@@ -222,6 +222,14 @@
             },
             {
               "text": "S",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
               "kind": "type"
             },
             {
@@ -293,7 +301,7 @@
         },
         {
           "name": "states",
-          "signature": "states: Readonly<Partial<Record<S, AnimationSource | AnimationStateOptions<P, S>>>>",
+          "signature": "states: Readonly<Partial<Record<S, AnimationSource<E> | AnimationStateOptions<P, S, E>>>>",
           "signatureTokens": [
             {
               "text": "states",
@@ -340,6 +348,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": " | ",
               "kind": "punctuation"
             },
@@ -361,6 +381,14 @@
             },
             {
               "text": "S",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "E",
               "kind": "type"
             },
             {
