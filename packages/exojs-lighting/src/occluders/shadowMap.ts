@@ -679,7 +679,9 @@ export const buildSunShadowRow = (
     const lastBin = Math.ceil((Math.max(across1, across2) - spanMin) * binsPerUnit);
     const width = across2 - across1;
 
-    for (let bin = Math.max(0, firstBin); bin <= Math.min(bins - 1, lastBin); bin++) {
+    const finalBin = width === 0 ? firstBin : lastBin;
+
+    for (let bin = Math.max(0, firstBin); bin <= Math.min(bins - 1, finalBin); bin++) {
       // Sampled at the strip's centre, the way the polar row samples at a bin's
       // centre, so a silhouette edge is accurate to half a strip.
       const across = spanMin + (bin + 0.5) / binsPerUnit;
@@ -691,9 +693,11 @@ export const buildSunShadowRow = (
         continue;
       }
 
-      const depth = depth1 + (depth2 - depth1) * t;
+      const depth = width === 0 ? Math.min(depth1, depth2) : depth1 + (depth2 - depth1) * t;
 
-      if (depth > 0 && depth < row[bin]!) {
+      // Zero is the visible range's start, not the light's origin. A caster
+      // upstream of it still shadows every receiver further along the ray.
+      if (depth < row[bin]!) {
         row[bin] = depth;
       }
     }

@@ -22,8 +22,9 @@ const int MAX_HALF = 10;
 const float MAX_PENUMBRA = 0.03;
 /**
  * Clearance that keeps an occluder's lit face out of its own shadow, in
- * fragments along the light. See `light-quad.frag`. The rows are `R32F`, so
- * their own rounding stays far below a fragment.
+ * fragments along the light. See `light-quad.frag`. CPU rows use `R32F`;
+ * GPU rows split their depth across two half floats to keep rounding below
+ * a fragment.
  */
 const float SHADOW_CLEARANCE = 0.75;
 /** Kernel half-width, in strips, at zero softness. See `light-quad.frag`. */
@@ -37,7 +38,9 @@ const float MIN_SLOPE = 1e-4;
  * are a line, and the far side of the range is not the near side of it.
  */
 float depthAt(int strip, int bins, int row) {
-    return texelFetch(u_shadow, ivec2(clamp(strip, 0, bins - 1), row), 0).r;
+    vec4 depth = texelFetch(u_shadow, ivec2(clamp(strip, 0, bins - 1), row), 0);
+
+    return depth.r + depth.g * uniforms.u_shadowDepthLowScale;
 }
 
 /**

@@ -18,10 +18,11 @@ const empty: readonly Float32Array[] = [];
  * per rendered frame, and a marching-squares pass only for a silhouette this
  * source has never seen.
  *
- * What this cannot fix is a source whose region stays put while its pixels
+ * What the cached CPU outline cannot follow is a source whose region stays put while its pixels
  * move: a video, or a texture drawn into every frame. There the set of
  * silhouettes is unbounded and nothing distinguishes one from the next, so the
- * outline stays the one traced first.
+ * outline stays the one traced first. GPU masks sample the live texture and
+ * need neither a trace nor this cache.
  * @internal
  */
 export class AnimatedAlphaOccluder implements OccluderSource {
@@ -35,7 +36,7 @@ export class AnimatedAlphaOccluder implements OccluderSource {
    * texture, placed there", which a rasteriser cannot express: it draws the
    * node where the node is.
    */
-  private readonly _node: OccluderDrawable | null;
+  private readonly _node: (OccluderDrawable & AlphaOccluderDrawable) | null;
   private _tracedTexture: Texture | null = null;
   private _tracedKey = '';
   private _warned = false;
@@ -45,7 +46,6 @@ export class AnimatedAlphaOccluder implements OccluderSource {
     this._options = options;
     this._polyline = new PolylineOccluder(empty, true, placement);
     this._node = drawable instanceof RenderNode && placement === drawable ? drawable : null;
-    this._sync();
   }
 
   public collect(bounds: ReadonlyRectangle, out: OccluderSink): void {
@@ -53,7 +53,7 @@ export class AnimatedAlphaOccluder implements OccluderSource {
     // silhouette is the drawable's own alpha every frame, which is correct for
     // a video and a render target as well - the two cases the trace has to
     // refuse or freeze.
-    if (this._node !== null && out.addDrawable(this._node)) {
+    if (this._node !== null && out.addDrawable(this._node, this._options.threshold ?? 0.5)) {
       return;
     }
 
@@ -71,7 +71,7 @@ export class AnimatedAlphaOccluder implements OccluderSource {
   private _sync(): void {
     const texture = this._drawable.texture;
     const frame = this._drawable.textureFrame;
-    const key = `${frame.left},${frame.top},${frame.width},${frame.height}`;
+    const key = `${frame.left},${frame.top},${frame.width},${frame.height},${texture?.flipY === true ? 1 : 0}`;
 
     if (texture === this._tracedTexture && key === this._tracedKey) {
       return;
@@ -84,7 +84,7 @@ export class AnimatedAlphaOccluder implements OccluderSource {
       this._warnOnce(
         texture === null
           ? 'The drawable has no texture, so nothing was traced and it casts no shadow. Build the source once a texture is set.'
-          : 'A RenderTexture has no pixels on this side of the GPU, so nothing was traced and the drawable casts no shadow. ' +
+          : 'A RenderTexture has no pixels on this side of the GPU, so nothing was traced and the drawable casts no CPU shadow. ' +
               'Draw into an HTMLCanvasElement or OffscreenCanvas and wrap that in a Texture when you need both a live surface and its outline.',
       );
       this._polyline.setLoops(empty);

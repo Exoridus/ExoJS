@@ -14,6 +14,7 @@ flat out float v_shadowRow;
 flat out float v_softness;
 flat out vec4 v_surface;
 flat out float v_half;
+flat out vec2 v_transmissionOrigin;
 
 void main() {
     gl_Position = vec4(exoInstanceClipPosition(a_position, a_nodeIndex), 0.0, 1.0);
@@ -29,4 +30,5 @@ void main() {
     v_shadowRow = a_shadow.x;
     v_softness = a_shadow.y;
     v_surface = a_surface;
+    v_transmissionOrigin = exoInstanceOrigin(a_nodeIndex);
 }

@@ -22,6 +22,7 @@ export class OccluderField implements OccluderSink {
   private _count = 0;
   private readonly _bounds = new Rectangle();
   private readonly _drawables: OccluderDrawable[] = [];
+  private readonly _drawableThresholds: Array<number | undefined> = [];
   private _drawableCount = 0;
   private _rasterises = false;
 
@@ -43,6 +44,11 @@ export class OccluderField implements OccluderSink {
   /** Drawables handed over whole; only the first {@link drawableCount} entries are valid. */
   public get drawables(): readonly OccluderDrawable[] {
     return this._drawables;
+  }
+
+  /** Per-caster alpha thresholds; `undefined` keeps a generic drawable's rendered silhouette. */
+  public get drawableThresholds(): ReadonlyArray<number | undefined> {
+    return this._drawableThresholds;
   }
 
   /** Drawables taken by the last {@link collect}. */
@@ -121,12 +127,13 @@ export class OccluderField implements OccluderSink {
     }
   }
 
-  public addDrawable(drawable: OccluderDrawable): boolean {
+  public addDrawable(drawable: OccluderDrawable, alphaThreshold?: number): boolean {
     if (!this._rasterises) {
       return false;
     }
 
     this._drawables[this._drawableCount] = drawable;
+    this._drawableThresholds[this._drawableCount] = alphaThreshold;
     this._drawableCount++;
 
     return true;
@@ -144,6 +151,7 @@ export class OccluderField implements OccluderSink {
    */
   private _releaseDrawables(): void {
     this._drawables.length = 0;
+    this._drawableThresholds.length = 0;
     this._drawableCount = 0;
   }
 

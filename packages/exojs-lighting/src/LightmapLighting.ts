@@ -2,6 +2,7 @@ import { LightmapBackend } from './backends/LightmapBackend';
 import { frameBackendOptions, type FrameLightingOptions } from './frameLighting';
 import { Lighting } from './Lighting';
 import { isLightingHost, type LightingHost } from './LightingHost';
+import { TransmissionOccluderField } from './occluders/TransmissionOccluderField';
 
 /** Construction options for {@link LightmapLighting}. */
 export type LightmapLightingOptions = FrameLightingOptions;
@@ -41,6 +42,6 @@ export class LightmapLighting extends Lighting {
     const settings = frameBackendOptions(options, 0.5);
     const create = (target: LightingHost): LightmapBackend => new LightmapBackend(settings(target));
 
-    super(host === null ? create : create(host), host, options);
+    super(host === null ? create : create(host), host, options, new TransmissionOccluderField());
   }
 }

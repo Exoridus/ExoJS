@@ -6,6 +6,7 @@ import pointGlsl from '../src/backends/shaders/light-quad.frag';
 import pointWgsl from '../src/backends/shaders/light-quad.wgsl';
 import sunGlsl from '../src/backends/shaders/sun-quad.frag';
 import sunWgsl from '../src/backends/shaders/sun-quad.wgsl';
+import { ShadowMarchFiller } from '../src/backends/shadowMarch';
 import type { LightingHost } from '../src/LightingHost';
 import { LightmapLighting } from '../src/LightmapLighting';
 import { PointLight } from '../src/lights/PointLight';
@@ -16,7 +17,7 @@ interface LightBatches {
     {
       readonly material: {
         readonly uniforms: {
-          readonly u_shadowPrecision: { readonly value: number };
+          readonly u_shadowDepthLowScale: { readonly value: number };
           readonly u_shadowClearance: { readonly value: number };
         };
       };
@@ -49,6 +50,23 @@ const fakeApp = (frameSize = 64): LightingHost => {
 };
 
 describe('lightmap shadow clearance', () => {
+  test('the GPU atlas allocates one texel per angular bin', () => {
+    const mask = new RenderTexture(64, 64);
+    const filler = new ShadowMarchFiller(mask, 64);
+
+    try {
+      filler.begin(4);
+      expect(filler.texture.width).toBe(64);
+      expect(filler.texture.height).toBe(4);
+
+      filler.begin(2);
+      expect(filler.texture.height).toBe(4);
+    } finally {
+      filler.destroy();
+      mask.destroy();
+    }
+  });
+
   test.each([
     ['light-quad.frag', pointGlsl],
     ['light-quad.wgsl', pointWgsl],
@@ -95,37 +113,26 @@ describe('lightmap shadow clearance', () => {
     expect(clearance(0.5)).toEqual([0.75]);
   });
 
-  test('only the polar rows, which may be half floats, widen by their stored precision', () => {
-    for (const source of [pointGlsl, pointWgsl]) {
-      expect(source).toContain('rounding = 1.0 + uniforms.u_shadowPrecision;');
-      expect(source).toContain('(radial - clearance) / rounding');
-      expect(source).toContain('(rayLength / reach - rowClearance) / rounding');
-    }
-
-    expect(sunGlsl).not.toContain('u_shadowPrecision');
-    expect(sunWgsl).not.toContain('u_shadowPrecision');
-  });
-
   test('the light materials follow the format of the rows they read', () => {
     const lighting = new LightmapLighting(fakeApp(), { ambient: Color.black });
     const backend = lighting.backend as FrameLightingBackend;
-    const precision = (): number[] =>
-      [...(backend as unknown as LightBatches)._lightBatches.values()].map(batch => batch.material.uniforms.u_shadowPrecision.value);
+    const lowScale = (): number[] =>
+      [...(backend as unknown as LightBatches)._lightBatches.values()].map(batch => batch.material.uniforms.u_shadowDepthLowScale.value);
 
     lighting.add(new PointLight({ radius: 48 })).setPosition(32, 32);
     lighting.update();
 
-    // The walked rows are `R32F`; the marched ones are `Rgba16F`, which rounds
-    // a distance by up to half a unit in the last of ten mantissa bits.
-    expect(precision()).toEqual([0]);
+    // The walked rows reserve the low channel for partial blockers. The
+    // marched half-float rows use it to reconstruct the depth.
+    expect(lowScale()).toEqual([0]);
 
     backend.shadowFiller = 'gpu';
 
-    expect(precision()).toEqual([2 ** -11]);
+    expect(lowScale()).toEqual([1 / 2048]);
 
     backend.shadowFiller = 'cpu';
 
-    expect(precision()).toEqual([0]);
+    expect(lowScale()).toEqual([0]);
 
     lighting.destroy();
   });

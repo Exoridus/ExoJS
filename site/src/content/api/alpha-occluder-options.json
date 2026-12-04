@@ -76,7 +76,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "How far, in traced pixels, the simplified outline may drift from the traced one. 0 keeps every step of the pixel staircase, which is rarely worth its segment count. Defaults to 2."
+          "description": "How far, in traced pixels, the simplified outline may drift from the traced one. 0 keeps every step of the pixel staircase, which is rarely worth its segment count. Defaults to 2. GPU masks sample the texture directly and do not simplify a traced outline."
         },
         {
           "name": "threshold",
@@ -101,7 +101,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Alpha at or above which a pixel blocks light, in 0..1. Defaults to 0.5."
+          "description": "Source-texture alpha at or above which a pixel blocks light, before tint or material, in 0..1. Defaults to 0.5."
         }
       ],
       "paragraphs": [],

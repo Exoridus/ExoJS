@@ -13,17 +13,14 @@
 
 import { type Light, LightmapLighting, LineLight, PointLight, PolygonOccluder, SpotLight } from '@codexo/exojs/lighting';
 import { describe, expect, test, vi } from 'vitest';
-import { page, server } from 'vitest/browser';
 
 import { Color } from '#core/Color';
+import { Container } from '#rendering/Container';
 import { TextureFormat } from '#rendering/types';
 import { View } from '#rendering/View';
 
 import type { LightmapBackend } from '../../../packages/exojs-lighting/src/backends/LightmapBackend';
-import { type ContactBackend, contactCanvasSize, type ContactHost, createContactHost } from './_lightmapContact';
-
-/** Set by `EXOJS_CAPTURE_LIGHTMAP_REFERENCES=1`: also capture the finite-line framebuffer readbacks for visual review. */
-declare const __EXOJS_CAPTURE_LIGHTMAP_REFERENCES__: boolean;
+import { captureLightmapReadback, type ContactBackend, contactCanvasSize, type ContactHost, createContactHost } from './_lightmapContact';
 
 type Polygon = ReadonlyArray<readonly [number, number]>;
 
@@ -312,38 +309,6 @@ const quantile = (values: number[], q: number): number => {
 
 const mean = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0) / Math.max(1, values.length);
 
-/** Capture the exact readback used by the reference, not the live GPU canvas. */
-const captureLineSource = async (
-  backend: ContactBackend,
-  rotation: number | string,
-  filler: ShadowFiller,
-  open: Uint8Array | Uint8ClampedArray,
-  walled: Uint8Array | Uint8ClampedArray,
-): Promise<void> => {
-  const canvas = document.createElement('canvas');
-
-  canvas.width = contactCanvasSize;
-  canvas.height = contactCanvasSize;
-  document.body.appendChild(canvas);
-
-  try {
-    const context = canvas.getContext('2d')!;
-
-    for (const [kind, pixels] of [
-      [`open-${filler}`, open],
-      [filler, walled],
-    ] as const) {
-      context.putImageData(new ImageData(new Uint8ClampedArray(pixels), contactCanvasSize), 0, 0);
-      await page.screenshot({
-        element: canvas,
-        path: `../../../.workspace/visual-review/current/line-source-${kind}-${rotation}-${backend}-${server.browser}.png`,
-      });
-    }
-  } finally {
-    canvas.remove();
-  }
-};
-
 /** `null` when the device was dropped. */
 const lineShadowError = async (backend: ContactBackend, scene: LineScene, filler: ShadowFiller): Promise<LineShadowResult | null> => {
   const host = await createContactHost(backend);
@@ -374,8 +339,9 @@ const lineShadowError = async (backend: ContactBackend, scene: LineScene, filler
     }
 
     // Never label a CPU fallback as a GPU capture.
-    if (__EXOJS_CAPTURE_LIGHTMAP_REFERENCES__ && frameBackend.shadowFiller === filler) {
-      await captureLineSource(backend, scene.rotation, filler, open, walled);
+    if (frameBackend.shadowFiller === filler) {
+      await captureLightmapReadback(`line-source-open-${filler}-${scene.rotation}`, backend, open);
+      await captureLightmapReadback(`line-source-${filler}-${scene.rotation}`, backend, walled);
     }
 
     const axis = { x: 0, y: 0 };
@@ -446,6 +412,195 @@ const lineShadowError = async (backend: ContactBackend, scene: LineScene, filler
 };
 
 export const describeLightmapReference = (backend: ContactBackend): void => {
+  describe('analytical multi-light composition', () => {
+    test.each([
+      ['hdr', 'cpu'],
+      ['sdr', 'cpu'],
+      ['hdr', 'gpu'],
+    ] as const)('adds independent red, green, blue and white visibility in %s (%s filler)', async (mode, filler) => {
+      const size = contactCanvasSize;
+      const host = await createContactHost(backend);
+      host.context.view = new View(size / 2, size / 2, size, size);
+
+      if (mode === 'sdr') {
+        const supports = host.context.supportsColorFormat.bind(host.context);
+        vi.spyOn(host.context, 'supportsColorFormat').mockImplementation(format => format !== TextureFormat.Rgba16F && supports(format));
+      }
+
+      const lighting = new LightmapLighting(host.app, { ambient: Color.black, lightResolution: 1, shadowResolution: 1024 });
+      const radius = 220;
+      const intensity = 1.15;
+      const polygons = [square(123, 61, 130, 148), square(157, 121, 227, 128)];
+      const fixtures = [
+        { x: 54, y: 76, color: 0xff0000, rgb: [1, 0, 0] },
+        { x: 61, y: 185, color: 0x00ff00, rgb: [0, 1, 0] },
+        { x: 189, y: 66, color: 0x0000ff, rgb: [0, 0, 1] },
+        { x: 199, y: 191, color: 0xffffff, rgb: [1, 1, 1] },
+      ];
+      const lights = fixtures.map(({ x, y, color }) =>
+        lighting.add(new PointLight({ color: new Color(color), radius, intensity, softness: 0 }).setPosition(x, y)),
+      );
+      const frame = lighting.backend as LightmapBackend;
+      frame.shadowFiller = filler;
+      const movableBlocker = new Container();
+
+      for (const [index, polygon] of polygons.entries()) {
+        const points = polygon.map(([x, y]) => ({ x, y }));
+        lighting.occludeFrom(new PolygonOccluder(points, index === 0 ? { node: movableBlocker } : undefined));
+      }
+
+      const edgeReach = filler === 'gpu' ? 6 : 3;
+      const shadowNeighborhood = [
+        [-edgeReach, -edgeReach],
+        [-edgeReach, edgeReach],
+        [edgeReach, -edgeReach],
+        [edgeReach, edgeReach],
+      ] as const;
+
+      const inspect = async (label: string, active: readonly number[]) => {
+        for (const [index, light] of lights.entries()) {
+          light.enabled = active.includes(index);
+        }
+
+        const scene = await host.render(lighting);
+        expect(scene, 'native frame readback').not.toBeNull();
+        expect(frame.shadowFiller).toBe(filler);
+        const texture = frame.lightTexture;
+        expect(texture.format).toBe(mode === 'hdr' ? TextureFormat.Rgba16F : TextureFormat.Rgba8);
+        const { data } = await host.context.readPixels(texture, { dataType: mode === 'hdr' ? 'float32' : 'uint8' });
+        const scale = mode === 'hdr' ? 1 : 255;
+        const expectedImage = new Uint8ClampedArray(size * size * 4);
+        const actualImage = new Uint8ClampedArray(expectedImage.length);
+        const differenceImage = new Uint8ClampedArray(expectedImage.length);
+        let stable = 0;
+        let peak = 0;
+        let worst = 0;
+        let worstPixel = '';
+        const bounds = host.context.view.getBounds();
+        const samples: Array<{ x: number; y: number; expected: number[]; actual: number[] }> = [];
+        expect(data.length).toBe(size * size * 4);
+
+        for (let y = 0; y < size; y++) {
+          for (let x = 0; x < size; x++) {
+            const expected = [0, 0, 0];
+            const px = bounds.left + x + 0.5;
+            const py = bounds.top + y + 0.5;
+            let awayFromEdge = true;
+
+            for (const index of active) {
+              const source = fixtures[index]!;
+              const shadowed = blocked(polygons, source.x, source.y, px, py);
+
+              if (!shadowed) {
+                const energy = intensity * Math.max(0, 1 - Math.hypot(px - source.x, py - source.y) / radius) ** 2;
+
+                for (let channel = 0; channel < 3; channel++) {
+                  expected[channel]! += source.rgb[channel]! * energy;
+                }
+              }
+
+              if (shadowNeighborhood.some(([dx, dy]) => blocked(polygons, source.x, source.y, px + dx, py + dy) !== shadowed)) {
+                awayFromEdge = false;
+              }
+            }
+
+            const offset = (y * size + x) * 4;
+            const checkPixel = awayFromEdge && !nearOutline(polygons, px, py, edgeReach);
+
+            if (checkPixel) {
+              stable++;
+            }
+
+            for (let channel = 0; channel < 3; channel++) {
+              const value = mode === 'hdr' ? expected[channel]! : Math.min(1, expected[channel]!);
+              const observed = data[offset + channel]! / scale;
+
+              if (!Number.isFinite(observed)) {
+                throw new Error(`Non-finite light readback at ${x},${y} channel ${channel}`);
+              }
+
+              const difference = Math.abs(observed - value);
+              peak = Math.max(peak, value);
+
+              if (checkPixel && difference > worst) {
+                worst = difference;
+                worstPixel = `${x},${y} channel ${channel}: ${observed} vs ${value}`;
+              }
+
+              expectedImage[offset + channel] = Math.min(1, value) * 255;
+              actualImage[offset + channel] = Math.min(1, observed) * 255;
+              differenceImage[offset + channel] = Math.min(1, difference * 4) * 255;
+            }
+
+            if (label === 'composite' && checkPixel && (x === 85 || x === 192) && (y === 95 || y === 180)) {
+              samples.push({
+                x,
+                y,
+                expected: expected.map(value => (mode === 'hdr' ? value : Math.min(1, value))),
+                actual: [data[offset]! / scale, data[offset + 1]! / scale, data[offset + 2]! / scale],
+              });
+            }
+
+            expectedImage[offset + 3] = actualImage[offset + 3] = differenceImage[offset + 3] = 255;
+          }
+        }
+
+        expect(stable).toBeGreaterThan(size * size * (filler === 'gpu' ? 0.6 : 0.75));
+
+        // 0.025 covers 8-bit accumulation and half-precision rounding for four lights.
+        if (worst >= 0.025) {
+          throw new Error(`Light readback exceeded the 0.025 tolerance at ${worstPixel}`);
+        }
+
+        if (label === 'composite') {
+          expect(samples.length).toBeGreaterThanOrEqual(2);
+          console.info('lighting-rgb-samples', JSON.stringify({ backend, filler, mode, stable, worst, samples }));
+        }
+
+        const captureLabel = filler === 'gpu' ? `rgb-gpu-${mode}-${label}` : `rgb-${mode}-${label}`;
+        await captureLightmapReadback(`${captureLabel}-expected`, backend, expectedImage);
+        await captureLightmapReadback(`${captureLabel}-actual`, backend, actualImage);
+        await captureLightmapReadback(`${captureLabel}-error`, backend, differenceImage);
+
+        return peak;
+      };
+
+      try {
+        for (const index of lights.keys()) {
+          await inspect(`light-${index + 1}`, [index]);
+        }
+
+        const peak = await inspect('composite', [0, 1, 2, 3]);
+
+        if (mode === 'hdr') {
+          expect(peak).toBeGreaterThan(1);
+        }
+
+        for (const light of lights) {
+          lighting.remove(light);
+        }
+
+        for (const light of [...lights].reverse()) {
+          lighting.add(light);
+        }
+
+        await inspect('reversed', [0, 1, 2, 3]);
+        movableBlocker.setPosition(12, -9);
+        polygons[0] = square(135, 52, 142, 139);
+        fixtures[0]!.x = 63;
+        fixtures[0]!.y = 81;
+        lights[0]!.setPosition(63, 81);
+        await inspect('moved', [0, 1, 2, 3]);
+        host.context.view.setCenter(size / 2 + 14, size / 2 - 8);
+        await inspect('panned', [0, 1, 2, 3]);
+      } finally {
+        lighting.destroy();
+        movableBlocker.destroy();
+        host.destroy();
+      }
+    });
+  });
+
   describe('lightmap hard shadows against the segment test', () => {
     test.each<[string, ReferenceScene]>([
       ['a cross, square to the axes', { light: 'point', lightX: 60, lightY: 70, polygons: [cross(150, 140, 0)] }],
@@ -489,6 +644,8 @@ export const describeLightmapReference = (backend: ContactBackend): void => {
     ])('%s matches it wherever no edge crosses the pixel', async (_name, scene) => {
       const result = await worstDisagreement(backend, scene);
 
+      expect(result).not.toBeNull();
+
       if (result === null) {
         return;
       }
@@ -505,6 +662,8 @@ export const describeLightmapReference = (backend: ContactBackend): void => {
       '$name ($filler filler)',
       async ({ name, scene, filler }, ctx) => {
         const result = await lineShadowError(backend, scene, filler);
+
+        expect(result).not.toBeNull();
 
         if (result === null) {
           return;
@@ -561,6 +720,9 @@ export const describeLightmapReference = (backend: ContactBackend): void => {
       try {
         const near = await penumbraWidth(host, lighting, 110);
         const far = await penumbraWidth(host, lighting, 230);
+
+        expect(near).not.toBeNull();
+        expect(far).not.toBeNull();
 
         if (near === null || far === null) {
           return;
@@ -632,9 +794,11 @@ export const describeLightmapReference = (backend: ContactBackend): void => {
           const expectedFiller = filler === 'gpu' && !host.context.supportsColorFormat(TextureFormat.Rgba16F) ? 'cpu' : filler;
           expect(frameBackend.shadowFiller).toBe(expectedFiller);
 
-          if (__EXOJS_CAPTURE_LIGHTMAP_REFERENCES__ && expectedFiller === filler) {
-            await captureLineSource(backend, '0-penumbra-hard', filler, open, hard);
-            await captureLineSource(backend, '0-penumbra-soft', filler, open, soft);
+          if (expectedFiller === filler) {
+            await captureLightmapReadback(`line-source-open-${filler}-0-penumbra-hard`, backend, open);
+            await captureLightmapReadback(`line-source-${filler}-0-penumbra-hard`, backend, hard);
+            await captureLightmapReadback(`line-source-open-${filler}-0-penumbra-soft`, backend, open);
+            await captureLightmapReadback(`line-source-${filler}-0-penumbra-soft`, backend, soft);
           }
 
           // Require a genuinely lit and a genuinely shadowed region on both
