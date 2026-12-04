@@ -785,6 +785,9 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     // whole pass.
     let defaultVertices = 0;
     let automaticNodeCount = 0;
+    let instancedUniformCount = 0;
+    let sampleUniform = -1;
+    let premultiplySampleUniform = -1;
     let defaultDrawCalls = 0;
     // Byte cursor, not an element count: two draws in one flush may carry
     // different index widths, so element arithmetic cannot express the layout.
@@ -807,6 +810,14 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       // Instanced draws bind cached geometry and their own uniforms, so they
       // must not reserve space in the CPU-baked streams.
       if (batchLength >= 2) {
+        if (dc.premultiplySample) {
+          if (premultiplySampleUniform === -1) {
+            premultiplySampleUniform = instancedUniformCount++;
+          }
+        } else if (sampleUniform === -1) {
+          sampleUniform = instancedUniformCount++;
+        }
+
         if (dc.automaticMesh !== null) {
           for (let j = 0; j < batchLength; j++) {
             automaticNodeCount += this._drawCalls[i + j]!.vertexCount;
@@ -848,8 +859,8 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     // each custom-shader resource manages its own.
     const customDraws = this._totalCustomDraws();
     const defaultVertexBytes = defaultVertices * vertexStrideBytes;
-    // Upper bounds: not every draw call becomes an instanced batch, and each
-    // instanced batch takes one uniform slot plus one node index per instance.
+    // Upper bound: not every draw call becomes an instanced batch, and each
+    // instanced batch takes one node index per instance or vertex.
     const nodeIndexCount = this._drawCallCount + automaticNodeCount;
     const nodeIndexBytes = nodeIndexCount * Uint32Array.BYTES_PER_ELEMENT;
 
@@ -877,7 +888,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     const targetIndexBytes = this._defaultIndexPassBytes + defaultIndexBytes;
     const targetUniformSlots = this._defaultUniformPassSlots + defaultDrawCalls;
     const targetNodeIndexBytes = this._instancedNodeIndexFrameBytes + nodeIndexBytes;
-    const targetInstancedUniformSlots = this._instancedBatchUniformSlots + this._drawCallCount;
+    const targetInstancedUniformSlots = this._instancedBatchUniformSlots + instancedUniformCount;
 
     if (
       ownDrawsInPass &&
@@ -1075,8 +1086,24 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       let lastFormat: GPUTextureFormat | null = null;
       let lastTexture: Texture | RenderTexture | null = null;
       let defaultDrawCursor = 0;
-      let instancedDrawCursor = 0;
       const customDrawCursors = new Map<AnyMaterial, number>();
+
+      // Projection, group transform and viewport are fixed for the flush.
+      // Its instanced batches only differ in whether the sample needs premultiplication.
+      let sampleOffsets: number[] | undefined;
+      let premultiplySampleOffsets: number[] | undefined;
+
+      if (sampleUniform !== -1) {
+        const slot = instancedUniformSlotBase + sampleUniform;
+        this._writeInstancedUniformSlot(slot, backend, false);
+        sampleOffsets = [slot * this._uniformAlignment];
+      }
+
+      if (premultiplySampleUniform !== -1) {
+        const slot = instancedUniformSlotBase + premultiplySampleUniform;
+        this._writeInstancedUniformSlot(slot, backend, true);
+        premultiplySampleOffsets = [slot * this._uniformAlignment];
+      }
 
       for (let i = 0; i < this._drawCallCount; i++) {
         // i < _drawCallCount, and slots 0.._drawCallCount-1 are always populated.
@@ -1112,12 +1139,11 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
           const nodeIndexByteOffset = this._instancedNodeIndexByteOffset;
           const storage = backend.getTransformStorageBuffer(maxNodeIndex + 1);
 
-          const instancedUniformSlot = instancedUniformSlotBase + instancedDrawCursor;
-
-          this._writeInstancedUniformSlot(instancedUniformSlot, backend, dc.premultiplySample);
-          pass.setBindGroup(0, this._getOrCreateInstancedTransformBindGroup(storage.buffer, storage.tintBuffer), [
-            instancedUniformSlot * this._uniformAlignment,
-          ]);
+          pass.setBindGroup(
+            0,
+            this._getOrCreateInstancedTransformBindGroup(storage.buffer, storage.tintBuffer),
+            dc.premultiplySample ? premultiplySampleOffsets : sampleOffsets,
+          );
 
           if (dc.texture !== lastTexture) {
             lastTexture = dc.texture;
@@ -1172,7 +1198,6 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
             );
           }
 
-          instancedDrawCursor++;
           i += batchLength - 1;
           continue;
         }
@@ -1284,7 +1309,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       // consumed.
       this._instancedBatchPass = active;
       this._ownDrawsPass = active;
-      this._instancedBatchUniformSlots = instancedUniformSlotBase + instancedDrawCursor;
+      this._instancedBatchUniformSlots = instancedUniformSlotBase + instancedUniformCount;
       this._defaultVertexPassBytes = vertexBase + defaultVertexBytes;
       this._defaultIndexPassBytes = indexBase + defaultIndexBytes;
       this._defaultUniformPassSlots = uniformSlotBase + defaultDrawCalls;

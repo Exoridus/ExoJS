@@ -37,6 +37,26 @@ describe('analytic Graphics fill geometry', () => {
     }
   });
 
+  test('reuses eligibility and padding for an unchanged linear projection', () => {
+    const fill = createAnalyticGraphicsFill(ellipse)!;
+    const hypot = vi.spyOn(Math, 'hypot');
+
+    try {
+      expect(fill.update(2, 1, 0, 2)).toBe(true);
+      expect(hypot).toHaveBeenCalled();
+      hypot.mockClear();
+
+      expect(fill.update(2, 1, 0, 2)).toBe(true);
+      expect(hypot).not.toHaveBeenCalled();
+      expect(fill.update(2, 1, 0, 0)).toBe(false);
+      expect(fill.update(4, 1, 0, 2)).toBe(true);
+      expect(hypot).toHaveBeenCalled();
+    } finally {
+      hypot.mockRestore();
+      fill.destroy();
+    }
+  });
+
   test('pads every transformed edge without changing the shape coordinate field', () => {
     const fill = createAnalyticGraphicsFill(ellipse)!;
 

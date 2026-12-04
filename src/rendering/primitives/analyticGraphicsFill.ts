@@ -171,6 +171,10 @@ class AnalyticFill implements AnalyticGraphicsFill {
   private readonly _halfHeight: number;
   private readonly _radius: number;
   private readonly _shared: SharedMaterial;
+  private _linearA = Number.NaN;
+  private _linearB = 0;
+  private _linearC = 0;
+  private _linearD = 0;
   private _paddingX = Number.NaN;
   private _paddingY = Number.NaN;
   private _destroyed = false;
@@ -231,6 +235,11 @@ class AnalyticFill implements AnalyticGraphicsFill {
   public update(a: number, b: number, c: number, d: number): boolean {
     if (this._destroyed) {
       return false;
+    }
+
+    // Camera translation leaves the linear projection and its coverage unchanged.
+    if (a === this._linearA && b === this._linearB && c === this._linearC && d === this._linearD) {
+      return true;
     }
 
     const determinant = a * d - b * c;
@@ -298,6 +307,11 @@ class AnalyticFill implements AnalyticGraphicsFill {
     ) {
       return false;
     }
+
+    this._linearA = a;
+    this._linearB = b;
+    this._linearC = c;
+    this._linearD = d;
 
     if (paddingX === this._paddingX && paddingY === this._paddingY) {
       return true;

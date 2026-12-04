@@ -211,6 +211,7 @@ describe('automatic native mesh consolidation', () => {
       const writes = environment.writeBufferLabels().slice(before);
 
       expect(backend.stats.drawCalls).toBe(341);
+      expect(writes.filter(label => label === 'mesh:instanced-uniform-buffer')).toHaveLength(1);
       expect(writes.filter(label => label === 'mesh:cached-geometry-vertex-buffer')).toHaveLength(0);
       expect(writes.filter(label => label === 'mesh:cached-geometry-index-buffer')).toHaveLength(0);
       expect(environment.createBufferLabels().slice(createdBefore)).not.toContain('mesh:cached-geometry-vertex-buffer');
