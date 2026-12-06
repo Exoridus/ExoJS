@@ -706,6 +706,7 @@ export const compareCompetitiveSessions = (baseline: CompetitiveSession, current
   const newRun = current.runs[0];
   const incompatibleRuntime =
     oldRun?.runtime?.kind !== newRun?.runtime?.kind ||
+    oldRun?.runtime?.workloadSha256 !== newRun?.runtime?.workloadSha256 ||
     (oldRun?.source.commit === newRun?.source.commit && oldRun?.runtime?.fingerprintSha256 !== newRun?.runtime?.fingerprintSha256);
   const issues = unique([
     ...before.issues,

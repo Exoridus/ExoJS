@@ -31,6 +31,8 @@ The coordinated release publishes the lockstep packages at one shared version vi
    pnpm release:prepare --build --skip-zip
    ```
 
+   For hardware qualification, use [`pnpm bench:release`](../../packages/exojs-bench/docs/release-benchmark.md) on the finished local tag after all selected candidates have landed. Keep the raw evidence and promote the reviewed profile separately; including the profile in the measured commit would change its identity. The release and Pages workflows do not run or promote hardware measurements on shared CI hosts.
+
 6. **Push both the commit and the tag:**
 
    ```bash

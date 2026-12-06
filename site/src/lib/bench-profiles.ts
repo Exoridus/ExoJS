@@ -20,8 +20,8 @@
  * one that refuses to build.
  */
 
-/** Schema version this reader understands; anything else is refused. */
-const SUPPORTED_SCHEMA_VERSIONS = new Set([6, 7]);
+import type { ReleaseQualification } from '../../../packages/exojs-bench/src/profile/schema';
+import { RELEASE_PROFILE_SCHEMA_VERSION, SUPPORTED_BENCH_PROFILE_SCHEMA_VERSIONS } from '../../../packages/exojs-bench/src/profile/schema';
 
 /**
  * Arms that stand as a reference ceiling rather than as a peer.
@@ -344,6 +344,7 @@ export interface BenchProfileDocument {
   readonly profile: BenchProfile;
   readonly rendering?: RenderingProfile;
   readonly physics?: PhysicsProfile;
+  readonly qualification?: ReleaseQualification;
   readonly signature: ProfileSignature;
 }
 
@@ -391,13 +392,25 @@ const byRecency = (a: BenchProfileDocument, b: BenchProfileDocument): number =>
 
 const loaded = Object.entries(documents)
   .map(([path, document]) => {
-    if (!SUPPORTED_SCHEMA_VERSIONS.has(document.schemaVersion)) {
+    if (!SUPPORTED_BENCH_PROFILE_SCHEMA_VERSIONS.includes(document.schemaVersion)) {
       throw new Error(`Benchmark profile '${path}' declares unsupported schema version ${String(document.schemaVersion)}.`);
+    }
+
+    if (document.schemaVersion === RELEASE_PROFILE_SCHEMA_VERSION && document.qualification === undefined) {
+      throw new Error(`Benchmark profile '${path}' has no release qualification.`);
     }
 
     return document;
   })
   .sort(byRecency);
+
+export const benchmarkReleaseLabel = (document: Pick<BenchProfileDocument, 'profile' | 'schemaVersion' | 'qualification'>): string => {
+  const qualification = document.qualification;
+
+  return document.schemaVersion === RELEASE_PROFILE_SCHEMA_VERSION && qualification?.tag === `v${document.profile.engineVersion}`
+    ? `Release ${qualification.tag} (${qualification.execution.source.commit.slice(0, 12)})`
+    : `ExoJS ${document.profile.engineVersion} (historical measurement; release build unverified)`;
+};
 
 /** Every published profile, newest engine version first and newest measurement first within a version. */
 export const benchProfiles: readonly BenchProfileDocument[] = loaded;

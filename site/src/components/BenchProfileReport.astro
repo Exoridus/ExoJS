@@ -19,6 +19,7 @@
 import {
   BACKEND_LABELS,
   type BenchDomain,
+  benchmarkReleaseLabel,
   type BenchProfileDocument,
   comparisonTallies,
   formatDay,
@@ -47,7 +48,7 @@ interface Props {
 }
 
 const { document: profileDocument, domain, headingLevel = 2, showTitle = true, primary = false } = Astro.props;
-const { profile, rendering, physics } = profileDocument;
+const { profile, rendering, physics, qualification } = profileDocument;
 const Heading = `h${String(headingLevel)}` as 'h2' | 'h3';
 
 const isRendering = domain === 'rendering';
@@ -204,7 +205,7 @@ const libraries = (isRendering ? (rendering?.libraries ?? []) : (physics?.librar
       <span>
         {profile.gpu} / {profile.os} / {profile.browser}
       </span>
-      <span>ExoJS {profile.engineVersion}</span>
+      <span>{benchmarkReleaseLabel(profileDocument)}</span>
       <span>
         {profile.runs} pooled runs, {formatDay(profile.measuredAt)}
       </span>
@@ -222,6 +223,31 @@ const libraries = (isRendering ? (rendering?.libraries ?? []) : (physics?.librar
             <code>{profile.slug}</code>
           </dd>
         </div>
+        {qualification !== undefined && (
+          <>
+            <div>
+              <dt>Measured revision</dt>
+              <dd>
+                <a href={`https://github.com/Exoridus/ExoJS/commit/${qualification.execution.source.commit}`}>
+                  <code>{qualification.execution.source.commit}</code>
+                </a>
+              </dd>
+            </div>
+            <div>
+              <dt>Production ESM SHA-256</dt>
+              <dd>
+                <code>{qualification.execution.runtime.fingerprintSha256}</code>
+              </dd>
+            </div>
+            <div>
+              <dt>Host load screening</dt>
+              <dd>
+                {qualification.gpu}; {qualification.loadPolicy.stabilityMs / 1000}s preflight; {qualification.contaminatedAttempts}{' '}
+                contaminated attempts excluded. {qualification.driver}; {qualification.power}.
+              </dd>
+            </div>
+          </>
+        )}
         {runTimes.map(entry => (
           <div>
             <dt>{entry.domain} runs</dt>

@@ -21,7 +21,7 @@ import type { ReportData } from './rendering/report';
 import { parseArgs, unclaimedArgs } from './shared/args';
 import { recoverBenchmarkLock, withBenchmarkLock } from './shared/benchmarkLock';
 import { assertProductionBuild, assertReportExecution, git, readExecutionStamp, REPO_ROOT, sha256 } from './shared/execution';
-import { parsePlatformDeclaration } from './shared/provenance';
+import { parsePlatformDeclaration, readLibraryProvenance } from './shared/provenance';
 import { readEngineVersion } from './shared/viteServer';
 
 const HELP = `pnpm bench:release [--out=<fresh-directory>] [--platform=<major>[-beta]]
@@ -240,11 +240,12 @@ const main = async (): Promise<void> => {
       checkReleaseTag(tag, execution.source.commit, execution.source.tree);
     }
 
-    await assertProductionBuild(execution, version);
+    await assertProductionBuild(execution, version, !qualify);
     const host = hostStamp();
     const gpu = qualify ? requireMonitoredGpu() : undefined;
     const competitive = parseCompetitiveOptions([...stages.competitive, `--driver=${host.driver}`, `--power=${host.power}`]);
     const plannedCells = resolveMatrixCells(competitiveMatrixOptions(competitive, 0));
+    const plannedKeys = new Set(plannedCells.map(spec => JSON.stringify(spec)));
     const protocolHash = competitiveProtocolHash(competitive);
     mkdirSync(resolve(out, '..'), { recursive: true });
     mkdirSync(out);
@@ -255,6 +256,9 @@ const main = async (): Promise<void> => {
       execution,
       host,
       gpu,
+      toolchain: readLibraryProvenance(['@codexo/exojs', 'playwright', 'vite', '@pixi/layout', '@pixi/tilemap', 'yoga-layout']).map(
+        ({ name, version: installedVersion }) => ({ name, version: installedVersion }),
+      ),
       qualify,
       smoke,
       stages,
@@ -263,7 +267,7 @@ const main = async (): Promise<void> => {
       startedAt,
     });
 
-    const monitor = gpu === undefined ? undefined : startLoadMonitor(gpu.model);
+    const monitor = gpu === undefined ? undefined : startLoadMonitor(gpu);
     const guard = monitor === undefined ? undefined : { samples: monitor.samples, policy: loadPolicy };
     const controller = new AbortController();
     const interrupt = (): void => controller.abort();
@@ -324,7 +328,8 @@ const main = async (): Promise<void> => {
                     run.outcome === null ||
                     run.protocolHash !== protocolHash ||
                     run.runIndex !== index ||
-                    run.outcome.results.length !== plannedCells.length
+                    run.outcome.results.length !== plannedCells.length ||
+                    run.outcome.results.some(({ spec: { rawSamples: _rawSamples, ...spec } }) => !plannedKeys.has(JSON.stringify(spec)))
                   ) {
                     throw new Error('Competitive acquisition did not complete its declared matrix.');
                   }

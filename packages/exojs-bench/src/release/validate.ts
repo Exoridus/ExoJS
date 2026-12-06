@@ -91,9 +91,14 @@ export const validateRendering = (report: ReportData, version: string, gpu: stri
 
   for (const backend of backends) {
     const stamp: Provenance | undefined = report.provenance.find(entry => entry.backend === backend);
+    const successful = report.results.filter(cell => cell.status === 'ok' && cell.spec.backend === backend);
 
-    if (stamp === undefined || !report.results.some(cell => cell.status === 'ok' && cell.spec.backend === backend)) {
-      throw new Error(`No successful cells with provenance on ${backend}.`);
+    if (
+      stamp === undefined ||
+      !successful.some(cell => cell.spec.engine === 'exojs') ||
+      (!smoke && !successful.some(cell => cell.spec.engine === 'pixi'))
+    ) {
+      throw new Error(`Required rendering arms did not complete successfully on ${backend}.`);
     }
 
     validateBrowser(stamp, version);

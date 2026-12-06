@@ -18,6 +18,7 @@ export interface SourceStamp {
 export interface RuntimeStamp {
   readonly kind: 'vite-source' | 'production-esm';
   readonly fingerprintSha256: string;
+  readonly workloadSha256: string;
 }
 
 /** Runtime identity shared by the two report domains and by release profiles. */
@@ -57,12 +58,8 @@ const filesUnder = (root: string, directory: string): string[] =>
     return entry.isFile() ? [relative(root, path).replaceAll('\\', '/')] : [];
   });
 
-export const fingerprintBenchmarkRuntime = (root: string, kind: RuntimeStamp['kind']): RuntimeStamp => {
-  const files =
-    kind === 'production-esm'
-      ? filesUnder(root, resolve(root, 'dist/esm')).filter(file => !/\.(?:map|d\.[cm]?ts)$/.test(file))
-      : [...coreSourceRoots(root).flatMap(directory => filesUnder(root, directory)), 'packages/exojs-bench/src/shared/viteServer.ts'];
-  const hash = createHash('sha256').update(`exojs-benchmark-runtime/v1\0${kind}\0`);
+const hashFiles = (root: string, domain: string, files: string[]): string => {
+  const hash = createHash('sha256').update(`exojs-benchmark/v1\0${domain}\0`);
 
   for (const file of files.sort()) {
     hash.update(file);
@@ -71,7 +68,20 @@ export const fingerprintBenchmarkRuntime = (root: string, kind: RuntimeStamp['ki
     hash.update('\0');
   }
 
-  return { kind, fingerprintSha256: hash.digest('hex') };
+  return hash.digest('hex');
+};
+
+const fingerprintBenchmarkRuntime = (root: string, kind: RuntimeStamp['kind']): RuntimeStamp => {
+  const files =
+    kind === 'production-esm'
+      ? filesUnder(root, resolve(root, 'dist/esm')).filter(file => !/\.(?:map|d\.[cm]?ts)$/.test(file))
+      : coreSourceRoots(root).flatMap(directory => filesUnder(root, directory));
+
+  return {
+    kind,
+    fingerprintSha256: hashFiles(root, kind, files),
+    workloadSha256: hashFiles(root, 'workload', filesUnder(root, resolve(root, 'packages/exojs-bench/src'))),
+  };
 };
 
 /** Source-mode hashes are input fingerprints; production mode hashes the emitted browser modules. */
@@ -90,6 +100,7 @@ export const executionIdentity = ({ source, runtime }: ExecutionStamp): string =
     source.workspaceLockSha256,
     runtime.kind,
     runtime.fingerprintSha256,
+    runtime.workloadSha256,
   ].join('/');
 
 export const assertSameExecution = (before: ExecutionStamp, after: ExecutionStamp): void => {
@@ -110,7 +121,8 @@ export const assertReportExecution = (left: ExecutionStamp | undefined, right: E
   assertSameExecution(left, right);
 };
 
-export const assertProductionBuild = async (stamp: ExecutionStamp, version: string, root = REPO_ROOT): Promise<void> => {
+export const assertProductionBuild = async (stamp: ExecutionStamp, version: string, allowDirty: boolean): Promise<void> => {
+  const root = REPO_ROOT;
   const dist = resolve(root, 'dist');
   const builtFrom = readDistSourceStamp(dist);
 
@@ -122,11 +134,13 @@ export const assertProductionBuild = async (stamp: ExecutionStamp, version: stri
     buildInfo: { version: string; revision: string; development: boolean };
   };
 
+  const revision = allowDirty ? buildInfo.revision.replace(/-dirty$/, '') : buildInfo.revision;
+
   if (
     buildInfo.development !== false ||
     buildInfo.version !== version ||
-    !stamp.source.commit.startsWith(buildInfo.revision) ||
-    !/^[a-f\d]{7,64}$/.test(buildInfo.revision)
+    !stamp.source.commit.startsWith(revision) ||
+    !/^[a-f\d]{7,64}$/.test(revision)
   ) {
     throw new Error('The emitted Core build version or revision does not match this checkout, or is a development build. Run pnpm build.');
   }

@@ -44,6 +44,7 @@ test('records the Git tree and hashes executable files, rejecting mixed builds a
   git('add', 'pnpm-lock.yaml');
   git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'fixture');
   mkdirSync(join(root, 'dist/esm'), { recursive: true });
+  mkdirSync(join(root, 'packages/exojs-bench/src'), { recursive: true });
   const entry = join(root, 'dist/esm/index.js');
   writeFileSync(entry, 'export const version = 1;');
   const first = readExecutionStamp(root, true);

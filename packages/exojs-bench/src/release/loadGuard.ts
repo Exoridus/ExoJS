@@ -46,7 +46,7 @@ const cpuTimes = (): { idle: number; total: number } =>
   );
 
 /** One persistent query process, no process spawn or browser round trip per sample. */
-export const startLoadMonitor = (gpuModel: string) => {
+export const startLoadMonitor = (device: Omit<GpuReading, 'percent'>) => {
   const child = spawn(
     'nvidia-smi',
     ['--query-gpu=name,driver_version,utilization.gpu', '--format=csv,noheader,nounits', '-lms', String(SAMPLE_MS)],
@@ -57,9 +57,7 @@ export const startLoadMonitor = (gpuModel: string) => {
   lines.on('line', line => {
     const reading = parseNvidiaReading(line);
 
-    if (reading?.model === gpuModel) {
-      gpu = { time: performance.now(), reading };
-    }
+    gpu = reading?.model === device.model && reading.driver === device.driver ? { time: performance.now(), reading } : undefined;
   });
 
   const invalidate = (): void => {
@@ -107,6 +105,32 @@ const check = (sample: LoadSample, limits: LoadLimits): string | null => {
   return null;
 };
 
+export const hasIdleWindow = (
+  samples: readonly LoadSample[],
+  started: number,
+  now: number,
+  stabilityMs: number,
+  limits: LoadLimits,
+): boolean => {
+  let next = now;
+
+  for (let index = samples.length - 1; index >= 0; index--) {
+    const sample = samples[index]!;
+
+    if (sample.time < started || next - sample.time > MAX_SAMPLE_GAP_MS || check(sample, limits) !== null) {
+      return false;
+    }
+
+    next = sample.time;
+
+    if (samples.at(-1)!.time - next >= stabilityMs) {
+      return true;
+    }
+  }
+
+  return false;
+};
+
 /** Require one uninterrupted stable interval, bounded even on a permanently busy host. */
 export const waitForIdle = async (
   samples: readonly LoadSample[],
@@ -119,21 +143,9 @@ export const waitForIdle = async (
 
   while (performance.now() < deadline) {
     await delay(SAMPLE_MS, undefined, { signal });
-    const now = performance.now();
-    let next = now;
 
-    for (let index = samples.length - 1; index >= 0; index--) {
-      const sample = samples[index]!;
-
-      if (sample.time < started || next - sample.time > MAX_SAMPLE_GAP_MS || check(sample, limits) !== null) {
-        break;
-      }
-
-      next = sample.time;
-
-      if (samples.at(-1)!.time - next >= stabilityMs) {
-        return true;
-      }
+    if (hasIdleWindow(samples, started, performance.now(), stabilityMs, limits)) {
+      return true;
     }
   }
 

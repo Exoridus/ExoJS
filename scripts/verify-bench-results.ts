@@ -412,7 +412,12 @@ const checkRelease = (document: Fields, profile: Fields, problems: string[]): vo
     problems.push('qualification execution lacks a clean source identity matching the profile slug');
   }
 
-  if (!isRecord(runtime) || runtime['kind'] !== 'production-esm' || !hex(runtime['fingerprintSha256'], 64)) {
+  if (
+    !isRecord(runtime) ||
+    runtime['kind'] !== 'production-esm' ||
+    !hex(runtime['fingerprintSha256'], 64) ||
+    !hex(runtime['workloadSha256'], 64)
+  ) {
     problems.push('qualification execution lacks a production ESM fingerprint');
   }
 
