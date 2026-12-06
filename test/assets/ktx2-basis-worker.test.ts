@@ -49,7 +49,7 @@ afterEach(() => {
 });
 
 describe('Basis worker lifecycle', () => {
-  test('lazy initialization is shared and equal-source concurrent requests use unique ids', async () => {
+  test('lazy initialization is shared and concurrent requests are processed in bounded order', async () => {
     vi.stubGlobal('Worker', FakeWorker);
     const runtime = new BasisKtx2Runtime();
     expect(FakeWorker.instances).toHaveLength(0);
@@ -57,11 +57,13 @@ describe('Basis worker lifecycle', () => {
       second = run(runtime);
     const worker = await ready();
     expect(worker.messages.filter(message => message.kind === 'init')).toHaveLength(1);
-    const jobs = worker.messages.filter(message => message.kind === 'transcode');
-    expect(jobs).toHaveLength(2);
-    expect(jobs[0]!.id).not.toBe(jobs[1]!.id);
-    worker.reply({ kind: 'result', id: jobs[1]!.id, levels: [new Uint8Array([2])] });
-    worker.reply({ kind: 'result', id: jobs[0]!.id, levels: [new Uint8Array([1])] });
+    expect(worker.messages.filter(message => message.kind === 'transcode')).toHaveLength(1);
+    const firstId = worker.messages.at(-1)!.id;
+    worker.reply({ kind: 'result', id: firstId, levels: [new Uint8Array([1])] });
+    const secondId = worker.messages.at(-1)!.id;
+    expect(firstId).not.toBe(secondId);
+    expect(worker.messages.filter(message => message.kind === 'transcode')).toHaveLength(2);
+    worker.reply({ kind: 'result', id: secondId, levels: [new Uint8Array([2])] });
     expect((await first)[0]).toEqual(new Uint8Array([1]));
     expect((await second)[0]).toEqual(new Uint8Array([2]));
     const third = run(runtime);
@@ -93,6 +95,11 @@ describe('Basis worker lifecycle', () => {
     }
 
     expect(worker.messages.filter(message => message.kind === 'transcode')).toHaveLength(initialized ? 1 : 0);
+
+    if (initialized) {
+      worker.reply({ kind: 'cancelled', id: worker.messages.find(message => message.kind === 'transcode')!.id });
+    }
+
     const next = run(runtime);
     await Promise.resolve();
     worker.reply({ kind: 'result', id: worker.messages.at(-1)!.id, levels: [] });
@@ -117,7 +124,11 @@ describe('Basis worker lifecycle', () => {
       { status: 'rejected', reason: { message: expect.stringMatching(/failed/) } },
     ]);
     expect(worker.terminated).toBe(true);
-    await expect(run(runtime)).rejects.toThrow(/failed/);
+    const recovered = run(runtime);
+    const replacement = FakeWorker.instances[1]!;
+    replacement.reply({ kind: 'ready' });
+    replacement.reply({ kind: 'result', id: replacement.messages.at(-1)!.id, levels: [] });
+    expect(await recovered).toEqual([]);
     runtime.destroy();
   });
 
@@ -145,15 +156,76 @@ describe('Basis worker lifecycle', () => {
     const runtime = new BasisKtx2Runtime();
     const bad = Promise.allSettled([run(runtime)]);
     const good = run(runtime);
-    const worker = await ready(),
-      jobs = worker.messages.filter(message => message.kind === 'transcode');
-    worker.reply({ kind: 'error', id: jobs[0]!.id, message: 'malformed' });
-    worker.reply({ kind: 'result', id: jobs[1]!.id, levels: [] });
+    const worker = await ready();
+    worker.reply({ kind: 'error', id: worker.messages.at(-1)!.id, message: 'malformed' });
+    worker.reply({ kind: 'result', id: worker.messages.at(-1)!.id, levels: [] });
     expect(await bad).toMatchObject([{ status: 'rejected', reason: { message: 'malformed' } }]);
     expect(await good).toEqual([]);
     const pending = Promise.allSettled([run(runtime)]);
     runtime.destroy();
     expect(await pending).toMatchObject([{ status: 'rejected', reason: { message: expect.stringMatching(/destroyed/) } }]);
     await expect(run(runtime)).rejects.toThrow(/destroyed/);
+  });
+
+  test('copies only active input and retains the source-cache buffer', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const runtime = new BasisKtx2Runtime();
+    const source = new Uint8Array([1, 2, 3, 4]).buffer;
+    const copy = vi.spyOn(source, 'slice');
+    const jobs = Promise.all([runtime.transcode(source, descriptor, { id: 13 }), runtime.transcode(source, descriptor, { id: 13 })]);
+    expect(copy).not.toHaveBeenCalled();
+    const worker = await ready();
+    expect(copy).toHaveBeenCalledTimes(1);
+    expect(worker.messages.at(-1)!.buffer).not.toBe(source);
+    expect(new Uint8Array(source)).toEqual(new Uint8Array([1, 2, 3, 4]));
+    worker.reply({ kind: 'result', id: worker.messages.at(-1)!.id, levels: [] });
+    expect(copy).toHaveBeenCalledTimes(2);
+    worker.reply({ kind: 'result', id: worker.messages.at(-1)!.id, levels: [] });
+    await jobs;
+    runtime.destroy();
+  });
+
+  test('active cancellation waits for cleanup acknowledgement before allocating the next input', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const runtime = new BasisKtx2Runtime();
+    const controller = new AbortController();
+    const aborted = Promise.allSettled([run(runtime, controller.signal)]);
+    const next = run(runtime);
+    const worker = await ready();
+    const first = worker.messages.at(-1)!.id;
+    controller.abort();
+    expect(await aborted).toMatchObject([{ status: 'rejected', reason: { name: 'AbortError' } }]);
+    expect(worker.messages.filter(message => message.kind === 'transcode')).toHaveLength(1);
+    worker.reply({ kind: 'cancelled', id: first });
+    expect(worker.messages.filter(message => message.kind === 'transcode')).toHaveLength(2);
+    worker.reply({ kind: 'result', id: worker.messages.at(-1)!.id, levels: [] });
+    expect(await next).toEqual([]);
+    runtime.destroy();
+  });
+
+  test('bounds pending requests before worker initialization and releases every queued request on destroy', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const runtime = new BasisKtx2Runtime();
+    const queued = Promise.allSettled(Array.from({ length: 32 }, () => run(runtime)));
+    await expect(run(runtime)).rejects.toThrow(/32 requests/);
+    runtime.destroy();
+    expect((await queued).every(result => result.status === 'rejected')).toBe(true);
+    expect(FakeWorker.instances[0]!.terminated).toBe(true);
+  });
+
+  test('ignores stale worker events after recovering from a worker crash', async () => {
+    vi.stubGlobal('Worker', FakeWorker);
+    const runtime = new BasisKtx2Runtime();
+    const old = Promise.allSettled([run(runtime)]);
+    const retired = await ready();
+    retired.onmessageerror?.();
+    await old;
+    const next = run(runtime);
+    retired.reply({ kind: 'fatal', message: 'late event' });
+    const replacement = FakeWorker.instances[1]!;
+    replacement.reply({ kind: 'ready' });
+    replacement.reply({ kind: 'result', id: replacement.messages.at(-1)!.id, levels: [] });
+    expect(await next).toEqual([]);
+    runtime.destroy();
   });
 });
