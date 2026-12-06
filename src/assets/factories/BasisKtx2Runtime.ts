@@ -117,7 +117,7 @@ export class BasisKtx2Runtime {
 
     const worker =
       this._createWorker?.() ??
-      new Worker(new URL('basis/ktx2.worker.ts', import.meta.url), {
+      new Worker(new URL('basis/native/ktx2Native.worker.ts', import.meta.url), {
         type: 'module',
         name: 'ExoJS Basis KTX2',
       });

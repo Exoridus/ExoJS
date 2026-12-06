@@ -288,12 +288,9 @@ try {
   const vendor = resolve('site/public/vendor/exojs');
   report.defaultVendor = {
     workers: verifyWorkerClosure(vendor, resolve('dist')),
-    wasm: sha256File(join(vendor, 'basis/basis_transcoder.wasm')),
+    bundledAudit: verifyNativeBasisArtifacts(join(vendor, 'basis')),
+    esmAudit: verifyNativeBasisArtifacts(join(vendor, 'esm/assets/factories/basis')),
   };
-
-  if (sha256File(join(vendor, 'basis/basis_transcoder.wasm')).sha256 !== sha256File(resolve('dist/basis/basis_transcoder.wasm')).sha256) {
-    throw new Error('Default vendor sync changed the reference WASM.');
-  }
 
   process.env.EXOJS_PACKAGE_PATH = assemblyRoot;
   buildSite();

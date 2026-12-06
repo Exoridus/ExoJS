@@ -37,10 +37,9 @@ rmSync(destination, { recursive: true, force: true });
 cpSync('dist', destination, { recursive: true });
 
 for (const path of ['basis', 'esm/assets/factories/basis']) {
-  const directory = resolve(destination, path);
-  cpSync('.workspace/native-basis-dist/ktx2.worker.js', resolve(directory, 'ktx2.worker.js'));
-  rmSync(resolve(directory, 'basis_transcoder.wasm'), { force: true });
-  cpSync('.workspace/native-basis-dist/notices', resolve(directory, 'notices'), { recursive: true });
+  if (!readFileSync(resolve(destination, path, 'ktx2.worker.js')).equals(readFileSync(resolve(standalone, 'ktx2.worker.js')))) {
+    throw new Error(`The production worker differs from the native qualification build: ${path}`);
+  }
 }
 
 const audit = verifyNativeBasisArtifacts(destination, { javaScript: 'basis-workers' });
@@ -65,7 +64,7 @@ writeFileSync(
       publishable: false,
       artifactAuditPassed: true,
       status: 'artifact-audited; rendering qualification pending',
-      method: 'Fresh ordinary engine build, same automatic worker URLs, native worker substituted only in this isolated package.',
+      method: 'Fresh ordinary engine build; both production worker copies verified against the standalone native build.',
       audit,
       sourceStamp: JSON.parse(readFileSync('dist/source-stamp.json', 'utf8')) as unknown,
       provenance: {
@@ -77,7 +76,7 @@ writeFileSync(
         engineBundleSha256: createHash('sha256')
           .update(readFileSync(resolve(destination, 'exo.esm.js')))
           .digest('hex'),
-        referenceWasmSha256: createHash('sha256').update(readFileSync('dist/basis/basis_transcoder.wasm')).digest('hex'),
+        referenceWasmSha256: createHash('sha256').update(readFileSync('src/assets/factories/basis/basis_transcoder.wasm')).digest('hex'),
       },
     },
     null,

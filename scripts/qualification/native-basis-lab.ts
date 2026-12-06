@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -26,6 +26,18 @@ if (!existsSync('dist/exo.esm.js') || !existsSync('dist/basis/ktx2.worker.js')) 
 
 execFileSync(process.execPath, ['--import', 'tsx', 'scripts/build-native-basis-package.ts'], { stdio: 'inherit' });
 const output = resolve('.workspace/native-basis-lab');
+const reference = resolve(output, 'reference');
+await build({
+  entryPoints: ['src/assets/factories/basis/ktx2.worker.ts'],
+  outfile: resolve(reference, 'ktx2.worker.js'),
+  bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  target: 'es2022',
+  external: ['fs'],
+  logOverride: { 'commonjs-variable-in-esm': 'silent' },
+});
+cpSync('src/assets/factories/basis/basis_transcoder.wasm', resolve(reference, 'basis_transcoder.wasm'));
 await build({
   entryPoints: ['test/qualification/native-basis/lab.ts'],
   outfile: resolve(output, 'lab.js'),
@@ -56,7 +68,7 @@ await build({
 if (!values['build-only']) {
   const mounts = [
     ['/candidate/', resolve('.workspace/native-basis-dist')],
-    ['/reference/', resolve('dist/basis')],
+    ['/reference/', reference],
     ['/engine/', resolve('.workspace/native-basis-package/dist')],
     ['/corpus/', resolve(values.corpus)],
   ];

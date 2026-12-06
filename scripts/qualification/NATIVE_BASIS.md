@@ -114,7 +114,7 @@ pnpm build
 node --import tsx scripts/qualification/native-basis-lab.ts --port 34157
 ```
 
-Open `http://127.0.0.1:34157`. The lab builds a private candidate package and uses its ordinary `Application` asset loader for the displayed native texture. Existing application code does not choose a transcoder. Separate development workers produce the matched reference bytes and the RGBA reference. The production package remains unchanged.
+Open `http://127.0.0.1:34157`. The lab builds a private copy of the engine package and uses its ordinary `Application` asset loader for the displayed native texture. Separate development workers produce the matched reference bytes and the RGBA reference. The lab builds and serves the official reference from its development sources.
 
 The native canvas shows original pixels, decoded reference pixels, the reference compressed target and the ordinary-loader native target. Controls select the actual backend, source encoding, compatible GPU format, authored mip, nearest/linear/trilinear filtering, fractional minification and a shared detail window. All four columns use ExoJS rendering. Explicit source-preview mips are generated in a separate worker; they are a diagnostic box-filtered reference, not a claim to reproduce the encoder's authored mip filter. GPU readback, alpha/color metadata, exact block equality, dimensions, output/source bytes, capabilities and end-to-end worker durations are reported separately. An empty render or backend error fails the qualification state.
 
@@ -144,7 +144,7 @@ node --import tsx scripts/verify-native-basis-artifacts.ts --directory .workspac
 node --import tsx scripts/qualification/native-basis-consumers.ts
 ```
 
-The package builder requires a fresh normal engine build and rejects the freshness-bypass environment variable. It creates a private, non-publishable review copy, substitutes both native worker URLs, removes the two copied Basis binaries, retains notices, and writes a success marker only after artifact auditing. It never removes the production reference from the repository or ordinary build. The standalone audit rejects any WebAssembly/evaluation dependency. The full-engine audit applies that strict JavaScript policy to Basis workers (including Vite's hashed filenames), while retaining the engine's unrelated optional WASM asset API. Both scopes reject Basis binaries/glue, recognizable disguised binaries, symlinks and unexamined archives. Unpack npm or ZIP archives and audit the extracted runtime rather than hiding files inside a container.
+The package builder requires a fresh engine build and rejects the freshness-bypass environment variable. It creates a private review copy, checks both shipped worker copies against the standalone native build, retains notices, and writes a success marker after artifact auditing. The standalone audit rejects any WebAssembly/evaluation dependency. The full-engine audit applies that strict JavaScript policy to Basis workers (including Vite's hashed filenames), while retaining the engine's unrelated optional WASM asset API. Both scopes reject Basis binaries/glue, recognizable disguised binaries, symlinks and unexamined archives. Unpack npm or ZIP archives to audit the extracted runtime.
 
 The consumer runner packs the actual private npm package, installs it offline outside the workspace, checks public ESM imports and strict declarations under both Bundler and NodeNext resolution, then performs a real Vite production build using ordinary texture loading. It requires a separately emitted, audited native worker and preserves its bytes/hash. This establishes package and bundler behavior; browser upload/rendering is established by the separate native browser and lab suites.
 
@@ -171,7 +171,7 @@ On hosts where the `tsx` CLI cannot open its IPC socket, `--site-loader node-imp
 | Full ZIP                            | Existing full-release assembly copies vendor ESM, bundles and `basis` directories, plus npm tarballs and site output | Rebuild every accepted constituent, inspect extracted nested packages and site/vendor trees, and retain the full-release checksum manifest |
 | Development reference               | Checked-in official binary/glue and separate lab/reference tools                                                     | Keep exclusively in conformance tooling after final admission; exclude from all production package paths                                   |
 
-A successful isolated package audit is not permission to publish or switch the production default. Final integration needs exact-head CI, independent source review, accepted performance/memory behavior, current native visual evidence, representative device qualification and maintainer acceptance. The production removal step must also update `scripts/build.ts`, reference distribution assertions and release checks together; retaining the current reference during review is deliberate.
+Final integration requires exact-head CI, independent source review, accepted performance/memory behavior, current native visual evidence, representative device qualification and maintainer acceptance.
 
 ## Compare optimized native bundles
 
