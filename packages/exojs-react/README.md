@@ -111,6 +111,12 @@ Options without a live setter (`canvas.pixelRatio`, `seed`, `extensions`, …) a
 
 `canvas.sizing` is captured at creation as well: a sizing policy is an object, so a fresh instance on every render would detach and re-attach the previous one each time. Assign `app.sizing` yourself to switch strategies at runtime.
 
+### Native JSX and reactive node ownership
+
+React TSX and native ExoJS TSX are separate compiler contexts. Keep React's `jsxImportSource` for the host, and place native JSX in a separate file with `/** @jsxImportSource @codexo/exojs */` or a separate TypeScript project. One file cannot choose a runtime by tag name. Native scenes and nodes continue to use this package's existing Application/Scene hosting APIs; there is no second React renderer for engine nodes.
+
+Native reactive bindings belong to their nodes. If a React effect owns a native node or `DestroyScope`, create it inside setup and destroy it in cleanup. A later setup, including React StrictMode's setup/cleanup replay, creates a fresh owner; a destroyed node cannot be reused. Native source changes do not cause React reconciliation automatically. `useSignal` retains its existing `useSyncExternalStore` contract, and model reactions remain independent of native rendering.
+
 ## Learn more
 
 - [React integration guide](https://exoridus.github.io/ExoJS/en/guide/integrations/react/)
