@@ -73,6 +73,32 @@ describe('independent Zstandard format review vectors', () => {
     assertBoth(encoded, expected);
   });
 
+  test('copies overlapping matches across the short and long copy-length boundary', () => {
+    const history = Uint8Array.from({ length: 40 }, (_, index) => 65 + ((index * 7) % 26));
+
+    for (let distance = 1; distance <= 40; distance++) {
+      // Match codes 28..31 encode lengths 31..34 without extra bits.
+      for (let matchCode = 28; matchCode <= 31; matchCode++) {
+        const length = matchCode + 3;
+        const literals = new Uint8Array([90, 91, 92]);
+        const encoded = frame(
+          history.length + literals.length + length,
+          block(history, false, false),
+          block(sequence(literals, distance + 3, matchCode), true, true),
+        );
+        const expected = new Uint8Array(history.length + literals.length + length);
+        expected.set(history);
+        expected.set(literals, history.length);
+
+        for (let index = history.length + literals.length; index < expected.length; index++) {
+          expected[index] = expected[index - distance]!;
+        }
+
+        assertBoth(encoded, expected);
+      }
+    }
+  });
+
   test('expands one legal maximum-size block with a distance-one overlapping match', () => {
     // Match code 52 has baseline 65539 and 16 extra bits, giving a 131071-byte match.
     const encoded = frame(131072, block(sequence(new Uint8Array([0x6d]), 1, 52, 65532, 16), true, true));

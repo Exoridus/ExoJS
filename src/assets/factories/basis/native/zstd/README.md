@@ -8,6 +8,10 @@ Each `decodeNextBlock()` call processes at most one standard block, whose regene
 
 Besides the exact output allocation, each instance owns a 128 KiB literal scratch buffer, small bounded entropy tables and optional checksum state. It uses the output as frame history instead of allocating a second window. Huffman weight decoding is capped at 255 explicit weights, FSE alphabets at their format limits, and sequence execution at the minimum match length implied by the block output bound. Truncated or contradictory input raises the existing `AssetDecodeError` with `assetType: 'ktx2'`.
 
+## Hot paths
+
+Huffman literals decode two symbols per 32-bit load from a packed symbol/length table while at least 32 unconsumed bits remain; the low end of each stream uses the checked, zero-padded reader. Sequence execution keeps FSE states, repeat offsets and the output cursor in locals and checks one combined output bound per sequence. Literal runs of at most 16 bytes and matches of at most 32 bytes use byte loops, which reproduce overlapping forward copies exactly; longer runs use `set` and doubling `copyWithin`. Every consumed bit, literal count, output bound and match distance is still validated before use; only entropy-table indices that table construction keeps in range are read without an undefined check.
+
 ## Source and licenses
 
 The FSE, Huffman and sequence algorithms were adapted from [fzstd](https://github.com/101arrowz/fzstd/blob/4527daeb1fd8e5c3cff89262fc0d779593e5f2fd/src/index.ts), Copyright (c) 2020 Arjun Barrett, MIT. The complete permission notice is in `LICENSE-fzstd.txt`. The adaptation uses readable names, checked reads and writes, full-width offset arithmetic, explicit frame ownership, format-specific alphabets, exact output sizes, block scheduling and checksum verification. The upstream streaming API, browser compatibility shims and unbounded output assembly are not included.

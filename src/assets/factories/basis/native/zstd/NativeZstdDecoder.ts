@@ -501,62 +501,97 @@ export class NativeZstdDecoder {
   ): void {
     const reader = new ZstdReverseBits(data);
     const [literalTable, offsetTable, matchTable] = tables;
+    const output = this.output;
+    const frameStart = this.frameStart;
+    const windowSize = this.frame?.windowSize ?? 0;
+    const contentSize = this.frame?.contentSize;
+    // One combined bound replaces the per-sequence requireOutput call; it is the
+    // same minimum of the output, block and declared frame limits.
+    const outputLimit = Math.min(
+      output.length,
+      blockStart + maxBlockSize,
+      contentSize === undefined ? Number.POSITIVE_INFINITY : frameStart + contentSize,
+    );
+    const literalSymbols = literalTable.symbols;
+    const literalBits = literalTable.bits;
+    const literalNext = literalTable.next;
+    const offsetSymbols = offsetTable.symbols;
+    const offsetBits = offsetTable.bits;
+    const offsetNext = offsetTable.next;
+    const matchSymbols = matchTable.symbols;
+    const matchBits = matchTable.bits;
+    const matchNext = matchTable.next;
+    const literalSize = literals.length;
+    let repeat0 = this.repeats[0]!;
+    let repeat1 = this.repeats[1]!;
+    let repeat2 = this.repeats[2]!;
+    let outputOffset = this.outputOffset;
     let literalState = reader.read(literalTable.accuracy);
     let offsetState = reader.read(offsetTable.accuracy);
     let matchState = reader.read(matchTable.accuracy);
     let literalOffset = 0;
 
+    // FSE states stay below their table size: a validated table's next[state]
+    // plus bits[state] fresh bits is always in [0, size). Table reads therefore
+    // need no undefined checks; all bitstream reads remain checked.
     for (let sequence = 0; sequence < count; sequence++) {
-      const literalCode = readZstdEntry(literalTable.symbols, literalState);
-      const matchCode = readZstdEntry(matchTable.symbols, matchState);
-      const offsetCode = readZstdEntry(offsetTable.symbols, offsetState);
-      const offsetValue = 2 ** offsetCode + reader.read(offsetCode);
-      const matchLength = readZstdEntry(zstdMatchLengthBase, matchCode) + reader.read(readZstdEntry(zstdMatchLengthBits, matchCode));
-      const literalLength =
-        readZstdEntry(zstdLiteralLengthBase, literalCode) + reader.read(readZstdEntry(zstdLiteralLengthBits, literalCode));
+      const literalCode = literalSymbols[literalState]!;
+      const matchCode = matchSymbols[matchState]!;
+      const offsetCode = offsetSymbols[offsetState]!;
+      // Table construction limits every code to its alphabet, so the baseline
+      // tables below are indexed within bounds. Offset codes above 30 exceed
+      // signed 32-bit shifts and keep exact floating-point arithmetic.
+      const offsetValue = (offsetCode <= 30 ? 1 << offsetCode : 2 ** offsetCode) + reader.read(offsetCode);
+      const matchLength = zstdMatchLengthBase[matchCode]! + reader.read(zstdMatchLengthBits[matchCode]!);
+      const literalLength = zstdLiteralLengthBase[literalCode]! + reader.read(zstdLiteralLengthBits[literalCode]!);
 
-      if (literalLength > literals.length - literalOffset) {
+      if (literalLength > literalSize - literalOffset) {
         return failZstd('sequence consumes unavailable literals');
       }
 
-      this.requireOutput(literalLength + matchLength, blockStart, maxBlockSize);
-      this.output.set(literals.subarray(literalOffset, literalOffset + literalLength), this.outputOffset);
-      this.outputOffset += literalLength;
+      if (outputOffset + literalLength + matchLength > outputLimit) {
+        return failZstd('decoded block exceeds its output bound');
+      }
+
+      copyLiterals(output, outputOffset, literals, literalOffset, literalLength);
+      outputOffset += literalLength;
       literalOffset += literalLength;
       let distance: number;
 
       if (offsetValue > 3) {
         distance = offsetValue - 3;
-        this.repeats[2] = readZstdEntry(this.repeats, 1);
-        this.repeats[1] = readZstdEntry(this.repeats, 0);
-        this.repeats[0] = distance;
+        repeat2 = repeat1;
+        repeat1 = repeat0;
+        repeat0 = distance;
       } else {
         const index = offsetValue - (literalLength === 0 ? 0 : 1);
 
         if (index === 0) {
-          distance = readZstdEntry(this.repeats, 0);
+          distance = repeat0;
         } else {
-          distance = index === 3 ? readZstdEntry(this.repeats, 0) - 1 : readZstdEntry(this.repeats, index);
-
-          if (index > 1) {
-            this.repeats[2] = readZstdEntry(this.repeats, 1);
+          if (index === 1) {
+            distance = repeat1;
+          } else {
+            distance = index === 2 ? repeat2 : repeat0 - 1;
+            repeat2 = repeat1;
           }
 
-          this.repeats[1] = readZstdEntry(this.repeats, 0);
-          this.repeats[0] = distance;
+          repeat1 = repeat0;
+          repeat0 = distance;
         }
       }
 
-      if (distance <= 0 || distance > this.outputOffset - this.frameStart || distance > (this.frame?.windowSize ?? 0)) {
+      if (distance <= 0 || distance > outputOffset - frameStart || distance > windowSize) {
         return failZstd('match distance exceeds available frame history');
       }
 
-      this.copyMatch(distance, matchLength);
+      copyMatch(output, outputOffset, distance, matchLength);
+      outputOffset += matchLength;
 
       if (sequence + 1 < count) {
-        literalState = readZstdEntry(literalTable.next, literalState) + reader.read(readZstdEntry(literalTable.bits, literalState));
-        matchState = readZstdEntry(matchTable.next, matchState) + reader.read(readZstdEntry(matchTable.bits, matchState));
-        offsetState = readZstdEntry(offsetTable.next, offsetState) + reader.read(readZstdEntry(offsetTable.bits, offsetState));
+        literalState = literalNext[literalState]! + reader.read(literalBits[literalState]!);
+        matchState = matchNext[matchState]! + reader.read(matchBits[matchState]!);
+        offsetState = offsetNext[offsetState]! + reader.read(offsetBits[offsetState]!);
       }
     }
 
@@ -564,26 +599,50 @@ export class NativeZstdDecoder {
       return failZstd('sequence bitstream has excess bits');
     }
 
-    const remaining = literals.length - literalOffset;
+    this.repeats[0] = repeat0;
+    this.repeats[1] = repeat1;
+    this.repeats[2] = repeat2;
+    this.outputOffset = outputOffset;
+    const remaining = literalSize - literalOffset;
     this.requireOutput(remaining, blockStart, maxBlockSize);
-    this.output.set(literals.subarray(literalOffset), this.outputOffset);
+    output.set(literals.subarray(literalOffset), this.outputOffset);
     this.outputOffset += remaining;
   }
+}
 
-  private copyMatch(distance: number, length: number): void {
-    const start = this.outputOffset;
-    const first = Math.min(distance, length);
-    this.output.copyWithin(start, start - distance, start - distance + first);
-    let copied = first;
+const copyLiterals = (output: Uint8Array, start: number, literals: Uint8Array, offset: number, length: number): void => {
+  if (length <= 16) {
+    for (let index = 0; index < length; index++) {
+      output[start + index] = literals[offset + index]!;
+    }
+  } else {
+    output.set(literals.subarray(offset, offset + length), start);
+  }
+};
 
-    // copyWithin has memmove semantics. Doubling a completed prefix preserves
-    // forward LZ overlap semantics without a JavaScript loop over every byte.
-    while (copied < length) {
-      const count = Math.min(copied, length - copied);
-      this.output.copyWithin(start + copied, start, start + count);
-      copied += count;
+/** Forward LZ copy; overlapping matches repeat the most recent `distance` bytes. */
+const copyMatch = (output: Uint8Array, start: number, distance: number, length: number): void => {
+  const source = start - distance;
+
+  // Short matches dominate texture payloads; a byte loop is cheaper than a
+  // native call there and naturally reproduces overlapping forward copies.
+  if (length <= 32) {
+    for (let index = 0; index < length; index++) {
+      output[start + index] = output[source + index]!;
     }
 
-    this.outputOffset += length;
+    return;
   }
-}
+
+  const first = Math.min(distance, length);
+  output.copyWithin(start, source, source + first);
+  let copied = first;
+
+  // copyWithin has memmove semantics. Doubling a completed prefix preserves
+  // forward LZ overlap semantics without a JavaScript loop over every byte.
+  while (copied < length) {
+    const count = Math.min(copied, length - copied);
+    output.copyWithin(start + copied, start, start + count);
+    copied += count;
+  }
+};

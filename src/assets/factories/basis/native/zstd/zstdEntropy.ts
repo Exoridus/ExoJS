@@ -12,10 +12,10 @@ export interface ZstdFseTable {
   readonly next: Uint16Array;
 }
 
+/** Each entry packs `symbol << 4 | codeLength`; a zero code length marks an invalid state. */
 export interface ZstdHuffmanTable {
   readonly accuracy: number;
-  readonly symbols: Uint8Array;
-  readonly bits: Uint8Array;
+  readonly entries: Uint16Array;
 }
 
 export const readZstdFseTable = (
@@ -233,8 +233,7 @@ export const readZstdHuffmanTable = (data: Uint8Array, offset: number): { offset
   weights[count++] = 32 - Math.clz32(remainder);
   const ranks = new Uint16Array(12);
   const starts = new Uint16Array(12);
-  const symbols = new Uint8Array(size);
-  const bits = new Uint8Array(size);
+  const entries = new Uint16Array(size);
 
   for (let index = 0; index < count; index++) {
     const weight = readZstdEntry(weights, index);
@@ -251,7 +250,6 @@ export const readZstdHuffmanTable = (data: Uint8Array, offset: number): { offset
   for (let length = accuracy; length > 0; length--) {
     const start = readZstdEntry(starts, length);
     const end = start + readZstdEntry(ranks, length) * 2 ** (accuracy - length);
-    bits.fill(length, start, end);
     starts[length - 1] = end;
   }
 
@@ -265,26 +263,62 @@ export const readZstdHuffmanTable = (data: Uint8Array, offset: number): { offset
     if (length !== 0) {
       const start = readZstdEntry(starts, length);
       const end = start + 2 ** (accuracy - length);
-      symbols.fill(symbol, start, end);
+      entries.fill((symbol << 4) | length, start, end);
       starts[length] = end;
     }
   }
 
-  return { offset, table: { accuracy, symbols, bits } };
+  return { offset, table: { accuracy, entries } };
 };
 
 export const decodeZstdHuffman = (data: Uint8Array, output: Uint8Array, table: ZstdHuffmanTable): void => {
   const reader = new ZstdReverseBits(data);
+  const { accuracy, entries } = table;
+  const mask = (1 << accuracy) - 1;
+  const length = output.length;
+  let position = reader.position;
+  let index = 0;
 
-  for (let index = 0; index < output.length; index++) {
-    const state = reader.peekPadded(table.accuracy);
-    const count = readZstdEntry(table.bits, state);
+  // Two symbols per 32-bit load while at least 32 unconsumed bits remain. With
+  // byte = floor((position - 25) / 8), the word holds 25..32 unconsumed bits,
+  // enough for two codes of at most 11 bits, and byte + 3 never exceeds the
+  // final input byte because the end marker lies in that byte. The remaining
+  // low bits use the checked, zero-padded reader below.
+  while (position >= 32 && index + 1 < length) {
+    const byte = (position - 25) >>> 3;
+    const word = data[byte]! | (data[byte + 1]! << 8) | (data[byte + 2]! << 16) | (data[byte + 3]! << 24);
+    let available = position - byte * 8;
+    let entry = entries[(word >>> (available - accuracy)) & mask]!;
+    let count = entry & 15;
 
     if (count === 0) {
       failZstd('invalid Huffman code');
     }
 
-    output[index] = readZstdEntry(table.symbols, state);
+    output[index++] = entry >>> 4;
+    available -= count;
+    entry = entries[(word >>> (available - accuracy)) & mask]!;
+    count = entry & 15;
+
+    if (count === 0) {
+      failZstd('invalid Huffman code');
+    }
+
+    output[index++] = entry >>> 4;
+    position = byte * 8 + available - count;
+  }
+
+  reader.position = position;
+
+  for (; index < length; index++) {
+    const entry = readZstdEntry(entries, reader.peekPadded(accuracy));
+    const count = entry & 15;
+
+    if (count === 0) {
+      failZstd('invalid Huffman code');
+    }
+
+    output[index] = entry >>> 4;
     reader.read(count);
   }
 

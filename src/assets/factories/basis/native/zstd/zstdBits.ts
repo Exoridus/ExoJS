@@ -63,6 +63,20 @@ export class ZstdReverseBits {
   }
 
   public read(count: number): number {
+    const position = this.position;
+
+    // Fast path: one 32-bit load. byte = floor((position - 25) / 8) keeps at
+    // least 25 unconsumed bits in the word, and byte + 3 cannot pass the final
+    // input byte, which holds the end marker.
+    if (position >= 32 && count >= 0 && count <= 25) {
+      const byte = (position - 25) >>> 3;
+      const data = this.data;
+      const word = data[byte]! | (data[byte + 1]! << 8) | (data[byte + 2]! << 16) | (data[byte + 3]! << 24);
+      this.position = position - count;
+
+      return (word >>> (position - byte * 8 - count)) & ((1 << count) - 1);
+    }
+
     if (count < 0 || count > 31 || this.position < count) {
       return failZstd('entropy bitstream underflow');
     }

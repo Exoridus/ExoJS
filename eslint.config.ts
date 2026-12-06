@@ -770,6 +770,20 @@ export default defineConfig([
     },
   },
 
+  // Zstandard hot loops index entropy tables with states that table construction
+  // keeps in range, and read 32-bit words whose position is derived from the
+  // validated end marker. Input lengths and every consumed bit remain checked.
+  {
+    files: [
+      'src/assets/factories/basis/native/zstd/NativeZstdDecoder.ts',
+      'src/assets/factories/basis/native/zstd/zstdBits.ts',
+      'src/assets/factories/basis/native/zstd/zstdEntropy.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+
   // Particle extension descriptor - backend-type comparison is intentional.
   {
     files: ['packages/exojs-particles/src/particlesExtension.ts', 'packages/exojs-particles/src/modules/BurstSpawn.ts'],
