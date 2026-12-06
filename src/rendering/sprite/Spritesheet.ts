@@ -98,7 +98,16 @@ export class Spritesheet<const Frames extends string = string, const Animations 
    * existing resources are changed.
    */
   public parse(data: SpritesheetData, keepFrames: true): void;
-  /** On a sheet typed with names, a replacing parse must declare every frame and animation the type names. */
+  /**
+   * Parse a {@link SpritesheetData} descriptor, populating `frames`,
+   * `sprites`, and `animations`. When `keepFrames` is `false` (default),
+   * all existing frames and sprites are destroyed and every animation
+   * definition is cleared. Animation definitions are validated before
+   * existing resources are changed.
+   *
+   * On a sheet typed with names, a replacing parse must declare every frame
+   * and animation the type names.
+   */
   public parse(data: SpritesheetData<Frames, Animations> & SpritesheetData, keepFrames?: boolean): void;
   public parse(data: SpritesheetData, keepFrames = false): void {
     if (data.animations) {
@@ -279,7 +288,8 @@ export const parseSpritesheetDocument = (raw: unknown, locator: string): Sprites
     return fail('the document is not a JSON object');
   }
 
-  const frames: Record<string, SpritesheetFrame> = {};
+  // Without a prototype, a frame or animation named "__proto__" stays an ordinary entry.
+  const frames = Object.create(null) as Record<string, SpritesheetFrame>;
 
   if (Array.isArray(raw.frames)) {
     for (const [index, entry] of raw.frames.entries()) {
@@ -299,7 +309,7 @@ export const parseSpritesheetDocument = (raw: unknown, locator: string): Sprites
     fail('"frames" is neither an object nor an array');
   }
 
-  const animations: Record<string, string[]> = {};
+  const animations = Object.create(null) as Record<string, string[]>;
 
   if (raw.animations !== undefined) {
     if (!isRecord(raw.animations)) {

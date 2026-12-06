@@ -241,7 +241,13 @@ export const watchAssetTypes = (
 
   // Directories outside the root are watched only for the files the output depends on.
   const watchDependencies = (): void => {
-    const directories = new Set([...dependencies].filter(path => relative(root, path).startsWith('..')).map(path => dirname(path)));
+    const outside = (path: string): boolean => {
+      const fromRoot = relative(root, path);
+
+      return fromRoot.startsWith('..') || isAbsolute(fromRoot);
+    };
+
+    const directories = new Set([...dependencies].filter(outside).map(path => dirname(path)));
 
     for (const [directory, handle] of external) {
       if (!directories.has(directory)) {

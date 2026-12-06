@@ -692,7 +692,7 @@
             }
           ],
           "returnType": "void",
-          "description": "On a sheet typed with names, a replacing parse must declare every frame and animation the type names."
+          "description": "Parse a SpritesheetData descriptor, populating frames, sprites, and animations. When keepFrames is false (default), all existing frames and sprites are destroyed and every animation definition is cleared. Animation definitions are validated before existing resources are changed. On a sheet typed with names, a replacing parse must declare every frame and animation the type names."
         },
         {
           "name": "removeFrame",

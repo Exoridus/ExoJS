@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 
 import { describeAsset, isAssetProblem } from './analyzeAsset.js';
@@ -44,7 +44,7 @@ interface ResolvedConfig {
 }
 
 interface DevServer {
-  readonly config: { readonly logger: { error(message: string): void } };
+  readonly config: { readonly logger: { warn(message: string): void; error(message: string): void } };
   readonly watcher: {
     add(paths: string | readonly string[]): unknown;
     on(event: 'add' | 'change' | 'unlink', listener: (file: string) => void): unknown;
@@ -69,10 +69,13 @@ const SUFFIX = '.exojs-asset.js';
 
 const toPosix = (path: string): string => path.split(sep).join('/');
 
-const insideRoot = (root: string, file: string): string | undefined => {
-  const path = relative(root, file);
+const real = (path: string): string => (existsSync(path) ? realpathSync(path) : path);
 
-  return path === '' || path.startsWith('..') || isAbsolute(path) ? undefined : toPosix(path);
+/** `file` relative to `root` in `/` form, comparing real paths so symbolic links resolve alike, or `undefined` outside it. */
+const insideRoot = (root: string, file: string): string | undefined => {
+  const path = toPosix(relative(real(root), real(file)));
+
+  return path === '' || path === '..' || path.startsWith('../') || isAbsolute(path) ? undefined : path;
 };
 
 /**
@@ -104,30 +107,35 @@ export const assetImportPlugin = ({ formats, root: rootOption, declarations = 'w
   const requireRoot = (context: PluginContext): string =>
     root ?? context.error('exojs asset imports need an asset root: set the "assetRoot" option, or a Vite publicDir.');
 
-  const sync = (context: PluginContext | undefined): void => {
-    if (declarations === false || root === undefined || !existsSync(root)) {
+  /** Brings the declarations up to date (or checks them), and learns which exist and what they depend on. */
+  const sync = (report: (message: string) => void, fail: (message: string) => never): void => {
+    if (root === undefined || !existsSync(root)) {
       return;
     }
 
     const assetRoot = root;
-    const report = syncAssetDeclarations(assetRoot, formats, declarations === 'check');
+    // Leaving declarations alone still needs their list, to keep them out of the output.
+    const result = syncAssetDeclarations(assetRoot, formats, declarations !== 'write');
 
-    generated = report.declarations;
-    dependencies = new Set(report.dependencies.map(path => resolve(assetRoot, path)));
+    generated = result.declarations;
+    dependencies = new Set(result.dependencies.map(path => resolve(assetRoot, path)));
 
-    for (const problem of report.problems) {
-      context?.warn(`${problem.path}: ${problem.reason}`);
+    if (declarations === false) {
+      return;
     }
 
-    if (declarations === 'check' && (report.changed.length > 0 || report.orphaned.length > 0)) {
-      const stale = [...report.changed, ...report.orphaned].join(', ');
-      const message = `Asset declarations are out of date: ${stale}. Run the build without "check", or \`exo assets types --declarations\`.`;
+    for (const problem of result.problems) {
+      report(`${problem.path}: ${problem.reason}`);
+    }
 
-      if (context === undefined) {
-        throw new Error(message);
-      }
+    if (declarations === 'check' && (result.problems.length > 0 || result.changed.length > 0 || result.orphaned.length > 0)) {
+      const stale = [...result.changed, ...result.orphaned];
 
-      context.error(message);
+      fail(
+        stale.length > 0
+          ? `Asset declarations are out of date: ${stale.join(', ')}. Run the build without "check", or \`exo assets types --declarations\`.`
+          : `${result.problems.length} asset file(s) could not be typed.`,
+      );
     }
   };
 
@@ -145,7 +153,10 @@ export const assetImportPlugin = ({ formats, root: rootOption, declarations = 'w
       }
 
       requireRoot(this);
-      sync(this);
+      sync(
+        message => this.warn(message),
+        message => this.error(message),
+      );
     },
     async resolveId(source, importer) {
       if (source.startsWith('\0') || source.includes('?') || table.match(source) === undefined) {
@@ -204,19 +215,27 @@ export const assetImportPlugin = ({ formats, root: rootOption, declarations = 'w
       const assetRoot = root;
       let timer: ReturnType<typeof setTimeout> | undefined;
 
+      const { logger } = server.config;
+
       const onChange = (file: string): void => {
         const absolute = resolve(file);
 
-        if (insideRoot(assetRoot, absolute) === undefined && !dependencies.has(absolute)) {
+        // Only claimed files and what they reference change a declaration.
+        if (!dependencies.has(absolute) && (insideRoot(assetRoot, absolute) === undefined || table.match(absolute) === undefined)) {
           return;
         }
 
         clearTimeout(timer);
         timer = setTimeout(() => {
           try {
-            sync(undefined);
+            sync(
+              message => logger.warn(`[exojs-asset-imports] ${message}`),
+              message => {
+                throw new Error(message);
+              },
+            );
           } catch (error: unknown) {
-            server.config.logger.error(`[exojs-asset-imports] ${error instanceof Error ? error.message : String(error)}`);
+            logger.error(`[exojs-asset-imports] ${error instanceof Error ? error.message : String(error)}`);
           }
         }, 50);
       };

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
 import { type AssetFileSystem, type AssetProblem, describeAsset, isAssetProblem } from './analyzeAsset.js';
@@ -7,17 +7,33 @@ import type { AssetImportFormat } from './contract.js';
 import { createFormatTable } from './formatTable.js';
 import { compareText } from './schemaText.js';
 
-/** Every file under `root`, root-relative with `/` separators, skipping dot-directories and `node_modules`. */
+/**
+ * Every file under `root`, root-relative with `/` separators, skipping
+ * dot-directories and `node_modules`. Symbolic links are followed, each
+ * directory at most once.
+ */
 export const listAssetFiles = (root: string): string[] => {
   const files: string[] = [];
+  const visited = new Set<string>();
 
   const visit = (directory: string, prefix: string): void => {
+    const real = realpathSync(directory);
+
+    if (visited.has(real)) {
+      return;
+    }
+
+    visited.add(real);
+
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
-      if (entry.isDirectory()) {
+      const path = resolve(directory, entry.name);
+      const stats = entry.isSymbolicLink() && existsSync(path) ? statSync(path) : entry;
+
+      if (stats.isDirectory()) {
         if (!entry.name.startsWith('.') && entry.name !== 'node_modules') {
-          visit(resolve(directory, entry.name), `${prefix}${entry.name}/`);
+          visit(path, `${prefix}${entry.name}/`);
         }
-      } else if (entry.isFile()) {
+      } else if (stats.isFile()) {
         files.push(`${prefix}${entry.name}`);
       }
     }

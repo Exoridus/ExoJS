@@ -70,7 +70,9 @@ export const renderAssetDeclaration = (description: AssetDescription): string =>
   const fileName = description.path.split('/').pop() ?? description.path;
 
   return [
-    `${DECLARATION_HEADER} Do not edit; regenerated from ${quote(fileName).slice(1, -1)}.`,
+    `${DECLARATION_HEADER} Do not edit; regenerated from ${quote(fileName)
+      .slice(1, -1)
+      .replaceAll(/[\u{2028}\u{2029}]/gu, ' ')}.`,
     '',
     ...imports.render(),
     '',

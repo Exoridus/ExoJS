@@ -117,13 +117,35 @@ export const renderSchemaType = (type: AssetSchemaType, imports: ImportSet, inde
 const flatten = (types: readonly AssetSchemaType[]): AssetSchemaType[] =>
   types.flatMap(type => ('union' in type ? flatten(type.union) : [type]));
 
+/** The members of a rendered union, split at ` | ` outside single-quoted literals. */
+const unionParts = (body: string): string[] => {
+  const parts: string[] = [];
+  let start = 0;
+  let quoted = false;
+
+  for (let index = 0; index < body.length; index++) {
+    const char = body[index];
+
+    if (quoted && char === '\\') {
+      index++;
+    } else if (char === "'") {
+      quoted = !quoted;
+    } else if (!quoted && body.startsWith(' | ', index)) {
+      parts.push(body.slice(start, index));
+      start = index + 3;
+      index += 2;
+    }
+  }
+
+  return [...parts, body.slice(start)];
+};
+
 /** `head body;`, breaking a long single-line union one member per line, as the formatter would. */
 export const declaration = (head: string, body: string, indent: string): string => {
-  if (!body.includes('\n') && body.includes(' | ') && `${head} ${body};`.length > MAX_LINE) {
-    return `${head}\n${body
-      .split(' | ')
-      .map(member => `${indent}  | ${member}`)
-      .join('\n')};`;
+  const parts = body.includes('\n') ? [body] : unionParts(body);
+
+  if (parts.length > 1 && `${head} ${body};`.length > MAX_LINE) {
+    return `${head}\n${parts.map(member => `${indent}  | ${member}`).join('\n')};`;
   }
 
   return `${head} ${body};`;

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -13,6 +13,7 @@ import { describeAsset, isAssetProblem } from '../src/assetImports/analyzeAsset'
 import { syncAssetDeclarations } from '../src/assetImports/assetDeclarations';
 import { assetPathForDeclaration, declarationPathFor, renderAssetImportModule } from '../src/assetImports/assetImportModule';
 import { assetImportPlugin } from '../src/assetImports/assetImportPlugin';
+import { generateAssetModule } from '../src/assetImports/assetModule';
 import type { AssetImportFormat } from '../src/assetImports/contract';
 import { createFormatTable } from '../src/assetImports/formatTable';
 import { exojs } from '../src/exojs';
@@ -116,6 +117,18 @@ describe('asset descriptions', () => {
     expect(assetPathForDeclaration('act1.quests.d.json.ts')).toBe('act1.quests.json');
   });
 
+  test('declarations follow symbolic links inside the root, once per directory', () => {
+    writeFile('shared/linked.quests.json', { quests: [{ id: 'linked' }] });
+    mkdirSync(join(work, 'public'), { recursive: true });
+    // A junction needs no elevation on Windows and is a directory link elsewhere.
+    symlinkSync(join(work, 'shared'), join(work, 'public', 'shared'), 'junction');
+    symlinkSync(join(work, 'public'), join(work, 'public', 'shared', 'loop'), 'junction');
+
+    const report = syncAssetDeclarations(join(work, 'public'), [quests]);
+
+    expect(report.changed).toEqual(['shared/linked.quests.d.json.ts']);
+  });
+
   test('declarations follow renames and removals, and never touch files they did not write', () => {
     writeFile('public/a.quests.json', { quests: [{ id: 'one' }] });
     writeFile('public/b.quests.json', { quests: [{ id: 'two' }] });
@@ -148,6 +161,44 @@ describe('asset descriptions', () => {
 
     expect(broken.problems).toEqual([{ path: 'a.quests.json', reason: expect.stringContaining('not valid JSON') }]);
     expect(readFileSync(join(root, 'a.quests.d.json.ts'), 'utf8')).toContain("'three'");
+  });
+});
+
+describe('generated text', () => {
+  const generate = (files: Record<string, unknown>): string => {
+    const { code, problems } = generateAssetModule({
+      files: Object.keys(files),
+      formats: [quests],
+      fileSystem: { read: path => JSON.stringify(files[path]), exists: path => files[path] !== undefined },
+      rootLabel: 'assets',
+    });
+
+    expect(problems).toEqual([]);
+
+    return code;
+  };
+
+  test('keeps literals whole when a long line breaks, whatever they contain', () => {
+    const longDirectory = `${'very-long-directory-name/'.repeat(5)}a; b`;
+    const code = generate({
+      [`${longDirectory}/act.quests.json`]: {
+        quests: [{ id: 'x | y' }, ...Array.from({ length: 12 }, (_, index) => ({ id: `quest-number-${index}` }))],
+      },
+    });
+
+    expect(code).toContain(`readonly source: '${longDirectory}/act.quests.json' }`);
+    expect(code).toContain("  | 'x | y'");
+    // Every quote opened on a line closes on it.
+    expect(code.split('\n').filter(line => (line.replaceAll("\\'", '').match(/'/g) ?? []).length % 2 === 1)).toEqual([]);
+
+    const plain = generateAssetModule({
+      files: [`${longDirectory}/castle.lvl`],
+      formats: [levels],
+      fileSystem: { read: () => '', exists: () => true },
+      rootLabel: 'assets',
+    }).code;
+
+    expect(plain).toContain(`\n  readonly source: '${longDirectory}/castle.lvl';\n`);
   });
 });
 

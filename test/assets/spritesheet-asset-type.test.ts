@@ -98,6 +98,15 @@ describe('the sprite sheet asset type', () => {
     expect(document).toEqual({ data: { frames: { a: frame(0) } }, image: 'a.png' });
   });
 
+  test('keeps a frame named __proto__ as an ordinary frame', () => {
+    const document = parseSpritesheetDocument(
+      JSON.parse('{"frames":{"__proto__":{"frame":{"x":0,"y":0,"w":8,"h":8}}},"meta":{"image":"a.png"}}'),
+      'p.json',
+    );
+
+    expect(Object.keys(document.data.frames)).toEqual(['__proto__']);
+  });
+
   test.each([
     [[], 'the document is not a JSON object'],
     [{ frames: 3, meta: { image: 'a.png' } }, '"frames" is neither an object nor an array'],

@@ -7,7 +7,7 @@ import {
   isAssetProblem,
 } from './analyzeAsset.js';
 import type { AssetImportFormat } from './contract.js';
-import { descriptorType, descriptorValue } from './descriptorText.js';
+import { descriptorFields, descriptorType, descriptorValue } from './descriptorText.js';
 import { createFormatTable } from './formatTable.js';
 import { compareText, ImportSet, renderSchemaDeclaration } from './schemaText.js';
 
@@ -106,7 +106,8 @@ const assignNames = (
     const schemaName = `${capitalize(camelCase(parts))}${suffix}`;
     let clash = false;
 
-    for (const name of [constName, schemaName]) {
+    // A script without letter case derives the same text for both; a value and a type may share it.
+    for (const name of new Set([constName, schemaName])) {
       const owner = owners.get(name) ?? (taken.has(name) ? 'a generated import' : undefined);
 
       if (owner === undefined) {
@@ -144,9 +145,9 @@ const renderConstant = (name: string, entry: AssetDescriptorEntry, schemaName: s
   const resource = schemaName === undefined ? undefined : entry.format.resource?.type(schemaName);
 
   if (resource === undefined) {
-    const fields = plain.slice(2, -2).split('; ');
-
-    return `export const ${name}: {\n${fields.map(field => `  ${field};`).join('\n')}\n} = ${value};`;
+    return `export const ${name}: {\n${descriptorFields(entry)
+      .map(field => `  ${field};`)
+      .join('\n')}\n} = ${value};`;
   }
 
   return `export const ${name}: TypedAssetDescriptor<\n  ${plain},\n  ${resource}\n> = ${value};`;

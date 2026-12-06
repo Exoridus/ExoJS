@@ -39,6 +39,12 @@ import { gunzipSync } from 'node:zlib';
 
 import { chromium } from 'playwright';
 
+/** What the consumer page reports back. */
+interface ConsumerWindow {
+  __result?: unknown;
+  __error?: string;
+}
+
 const repo = resolve(import.meta.dirname, '..', '..');
 const keep = process.argv.includes('--keep');
 const staging = mkdtempSync(join(tmpdir(), 'exojs-asset-imports-'));
@@ -524,10 +530,14 @@ try {
 
     page.on('response', response => responses.push({ url: new URL(response.url()).pathname, status: response.status() }));
     await page.goto('http://localhost:4791/game/');
-    await page.waitForFunction(() => window.__result !== undefined || window.__error !== undefined, undefined, { timeout: 30_000 });
+    await page.waitForFunction(
+      () => (window as ConsumerWindow).__result !== undefined || (window as ConsumerWindow).__error !== undefined,
+      undefined,
+      { timeout: 30_000 },
+    );
 
-    const error = await page.evaluate(() => window.__error);
-    const result = await page.evaluate(() => window.__result);
+    const error = await page.evaluate(() => (window as ConsumerWindow).__error);
+    const result = await page.evaluate(() => (window as ConsumerWindow).__result);
 
     await browser.close();
     results.browser = result;
