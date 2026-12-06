@@ -1,7 +1,7 @@
 import type { Container } from '#rendering/Container';
 import type { RenderNode } from '#rendering/RenderNode';
 
-/** Internal range mount contract; actual rows remain native children of the surrounding parent. */
+/** Internal range mount contract; actual rows remain native children of the surrounding parent. @internal */
 export interface NativeRangeMount {
   readonly anchor: RenderNode;
   readonly nodes: readonly RenderNode[];

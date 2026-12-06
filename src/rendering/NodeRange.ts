@@ -5,7 +5,6 @@ import {
   claimRangeNode,
   hasStructuralAncestor,
   moveRangeNode,
-  type NativeRangeMount,
   nodeRangeChildren,
   rangeOwner,
   registerNodeRange,
@@ -23,7 +22,7 @@ import { type AssetScopeValidation, RenderNode } from './RenderNode';
  * Move or remove the range as a unit; individual owned rows cannot be stolen.
  * Detaching preserves rows. The creator of each row controls its lifetime.
  */
-export class NodeRange extends RenderNode implements NativeRangeMount {
+export class NodeRange extends RenderNode {
   private _rangeNodes: readonly RenderNode[] = [];
   private _moving = false;
 
