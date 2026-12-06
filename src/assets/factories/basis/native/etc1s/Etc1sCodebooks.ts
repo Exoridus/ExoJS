@@ -21,6 +21,7 @@ export class Etc1sCodebooks {
   private readonly previousColors = new Uint8Array([16, 16, 16]);
   private readonly previousSelectors = new Uint8Array(4);
   private previousIntensity = 0;
+  private chroma: Int16Array | undefined;
   private endpointPosition = 0;
   private selectorPosition = 0;
 
@@ -60,6 +61,32 @@ export class Etc1sCodebooks {
 
     this.endpoints = new Uint8Array(endpointCount * 4);
     this.selectors = new Uint8Array(selectorCount * 7);
+  }
+
+  /**
+   * Exact BC7 postfilter chroma per endpoint, as integer pairs `r - b` and
+   * `2g - r - b` of the expanded 8-bit color. Built once per texture after
+   * initialization and shared by all of its mip jobs.
+   */
+  public bc7Chroma(): Int16Array {
+    if (this.chroma === undefined) {
+      const chroma = new Int16Array(this.endpointCount * 2);
+
+      for (let index = 0; index < this.endpointCount; index++) {
+        const r = checkedValue(this.endpoints[index * 4]);
+        const g = checkedValue(this.endpoints[index * 4 + 1]);
+        const b = checkedValue(this.endpoints[index * 4 + 2]);
+        const red = (r << 3) | (r >>> 2);
+        const green = (g << 3) | (g >>> 2);
+        const blue = (b << 3) | (b >>> 2);
+        chroma[index * 2] = red - blue;
+        chroma[index * 2 + 1] = 2 * green - red - blue;
+      }
+
+      this.chroma = chroma;
+    }
+
+    return this.chroma;
   }
 
   public initializeBatch(maxEntries: number): boolean {

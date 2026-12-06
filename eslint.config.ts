@@ -784,6 +784,16 @@ export default defineConfig([
     },
   },
 
+  // The ETC1S BC7 writer and chroma postfilter index validated codebook entries,
+  // fixed-size block scratch and immutable lookup tables whose indices are
+  // bounded by construction, like the UASTC block modules above.
+  {
+    files: ['src/assets/factories/basis/native/etc1s/etc1sBc7.ts', 'src/assets/factories/basis/native/etc1s/Etc1sBc7Filter.ts'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+
   // Particle extension descriptor - backend-type comparison is intentional.
   {
     files: ['packages/exojs-particles/src/particlesExtension.ts', 'packages/exojs-particles/src/modules/BurstSpawn.ts'],

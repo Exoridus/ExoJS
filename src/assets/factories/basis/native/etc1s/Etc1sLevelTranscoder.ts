@@ -1,7 +1,7 @@
 import { checkedValue } from './checkedValue';
 import { Etc1sAstcWriter } from './Etc1sAstcWriter';
 import { writeBc1Block, writeBc3Alpha } from './etc1sBc';
-import { writeBc7Alpha, writeBc7Color } from './etc1sBc7';
+import { writeBc7Block } from './etc1sBc7';
 import { Etc1sBc7Filter } from './Etc1sBc7Filter';
 // Adapted from the Apache-2.0 Basis Universal ETC1S reference; see README.md.
 import { writeEtc1Block, writeRgbaBlock } from './etc1sBlock';
@@ -80,8 +80,7 @@ export class Etc1sLevelTranscoder {
         writeBc1Block(this.data, this.position * 16 + 8, rgb, this.books, false);
       } else if (this.target === 6) {
         checkedValue(this.bc7Endpoints)[this.position] = rgb & 0xffff;
-        writeBc7Color(this.data, this.position * 16, rgb, this.books);
-        writeBc7Alpha(this.data, this.position * 16, alpha, this.books);
+        writeBc7Block(this.data, this.position * 16, rgb, alpha, this.books);
       } else {
         checkedValue(this.astc).write(this.data, this.position * 16, rgb, alpha, this.books);
       }
