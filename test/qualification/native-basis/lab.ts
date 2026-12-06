@@ -1,4 +1,4 @@
-import { Application, Color, FixedResolutionCanvasSizing, RenderBackendType, Texture } from '@codexo/exojs';
+import { Application, Color, ManualCanvasSizing, RenderBackendType, Texture } from '@codexo/exojs';
 import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
 import { BasisKtx2Runtime } from '#assets/factories/BasisKtx2Runtime';
@@ -49,7 +49,7 @@ const reference = new BasisKtx2Runtime(() => new Worker('/reference/ktx2.worker.
 const app = new Application({
   scenes: { NativeBasisLabScene },
   backend: { type: fields.backend.value === 'webgpu' ? 'webgpu' : 'webgl2' },
-  canvas: { width: 1120, height: 590, mount: element('viewport'), sizing: new FixedResolutionCanvasSizing(), pixelRatio: 1 },
+  canvas: { width: 1120, height: 590, mount: element('viewport'), sizing: new ManualCanvasSizing(), pixelRatio: 1 },
   clearColor: new Color(0xe4eae3),
   hello: false,
 });
@@ -81,6 +81,8 @@ let result: {
   footprint?: number;
   error?: string;
   target?: string;
+  width?: number;
+  height?: number;
   nativeMs?: number;
   referenceMs?: number;
   visiblePixels?: number;
@@ -202,6 +204,19 @@ const load = async (): Promise<void> => {
 
     const buffer = await (await fetch(`/corpus/${fixture.file}`, { signal })).arrayBuffer();
     const descriptor = parseKtx2Descriptor(buffer, fixture.file);
+    const mode = descriptor.universal === 'etc1s' ? 'etc1s' : descriptor.supercompressionScheme === 2 ? 'uastc-zstd' : 'uastc';
+
+    if (
+      descriptor.universal === undefined ||
+      descriptor.pixelWidth !== fixture.width ||
+      descriptor.pixelHeight !== fixture.height ||
+      mode !== fixture.mode ||
+      (descriptor.dfd.hasAlpha === true) !== fixture.alpha ||
+      (descriptor.dfd.transferFunction === 2) !== fixture.srgb
+    ) {
+      throw new Error('The parsed texture profile and dimensions contradict the corpus manifest.');
+    }
+
     const supported = app.backend.supportedTextureFormats.filter(
       format => selectBasisTarget([format], fixture.alpha, fixture.srgb).format !== undefined,
     );
@@ -382,6 +397,8 @@ const load = async (): Promise<void> => {
       byteExact: exact,
       loaderExact: true,
       target,
+      width: descriptor.pixelWidth,
+      height: descriptor.pixelHeight,
       nativeMs,
       referenceMs,
       visiblePixels: pixels.visiblePixels,

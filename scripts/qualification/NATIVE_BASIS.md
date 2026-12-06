@@ -75,6 +75,21 @@ node --import tsx scripts/qualification/native-basis-worker-performance.ts \
 
 Node v24.22.3 can drain 1000 successive messages from one port before servicing another port; see [`MessagePort::OnMessage` in the matching Node source](https://github.com/nodejs/node/blob/v24.22.3/src/node_messaging.cc). A chain of codec checkpoint messages can therefore delay receipt of a parent-port cancellation despite yielding after each bounded block batch. The diagnostic separates that delivery delay from the interval between worker receipt and actual cleanup. Browser task scheduling requires its own measurements.
 
+## Measure process peak resident memory
+
+Run the memory-only harness separately from latency benchmarks, with other local builds, encoders and tests idle:
+
+```sh
+node --import tsx scripts/qualification/native-basis-memory.ts \
+  --inputs .workspace/basis-performance-native-4096 \
+  --targets 6,13 --repetitions 3 \
+  --output .workspace/native-basis-memory-4096.json
+```
+
+The runner prebundles the unchanged workers/runtime and prepares independent output digests before measurement. Each source/target/implementation repetition then runs in its own plain-Node child and real worker. It records the OS-reported process high-water RSS and explicit current parent/worker memory snapshots through input validation, ready, transfer, result, post-finally cleanup and awaited worker termination. Inputs and every authored output mip must match their retained hashes. The six authentic 4096-square fixtures and two targets produce 72 measured fresh children at three repetitions. `NODE_OPTIONS` must be unset so inherited loaders, profilers or heap flags cannot silently alter those children.
+
+Absolute process high-water RSS includes the Node process, runtime, worker, inputs, outputs, JIT code and other resident pages. It is not exact peak-live temporary allocation or GPU memory, and a baseline subtraction does not make it either. There are no timing claims or forced collections in this run. [The memory report](results/native-basis/memory.md) records measured populations and limitations. `native-basis-memory-smoke.ts` checks small real workers and malformed evidence metadata before a large run.
+
 ## Browser GPU qualification
 
 The native/reference differential suites use ExoJS's existing renderer probes and separate real workers:
@@ -110,9 +125,9 @@ node --import tsx scripts/qualification/native-basis-browser.ts --backend webgl2
 node --import tsx scripts/qualification/native-basis-browser.ts --backend webgpu --output .workspace/visual-review/current/native-basis/webgpu
 ```
 
-The runner visits every compatible target actually supported by the device, checks multiple authored mips and all three filters, includes fractional LOD, and writes matched PNGs plus responsive-layout stills. Every case retains requested selection, generation, actual adapter, candidate source stamp and bundle hashes. `evidence.json` explicitly records passed or failed status, including failed launches/timeouts. Captures are review evidence; human visual acceptance remains separate from numerical agreement.
+The runner visits every compatible target actually supported by the device, checks multiple authored mips and all three filters, includes fractional LOD, and writes matched PNGs plus responsive-layout stills. It checks the actual storage format against each explicit request and requires compressed automatic selection when compatible formats and block-aligned extents permit it. Every case retains requested selection, parsed dimensions, actual target, generation, actual adapter, candidate source stamp and bundle hashes. `evidence.json` explicitly records passed or failed status, including failed launches/timeouts. Captures are review evidence; human visual acceptance remains separate from numerical agreement.
 
-The default browser arguments match the existing software CI profiles. Use `--hardware --headed --chromium <installed-browser>` for a physical-device run and retain the reported adapter identity; requesting hardware does not prove which adapter was used. For a larger served corpus, pass asset IDs such as `--assets detail-4096x4096,atlas-4096x4096`. The `Native Basis rendering` workflow builds the exact PR head and retains both successful and failed backend captures as review artifacts. No local browser launch or physical GPU measurement should be claimed merely because this workflow or runner exists.
+The default browser arguments match the existing software CI profiles. Use `--hardware --headed --chromium <installed-browser>` for a physical-device run and retain the reported adapter identity; requesting hardware does not prove which adapter was used. For a larger served corpus, pass asset IDs such as `--assets detail-4096x4096,atlas-4096x4096`. `--targets all` is the default complete compatible-target sweep; `--targets auto,rgba8` explicitly selects automatic compression and RGBA8 while retaining the same mip/filter checks. The `Native Basis rendering` workflow builds the exact PR head, runs the standard complete matrix, then generates authentic 1024-square atlas/detail textures with the pinned encoder and captures both large-image paths. It retains successful and failed captures, adapter provenance and the generated manifest. No local browser launch or physical GPU measurement should be claimed merely because this workflow or runner exists.
 
 The native worker is served under a self-only CSP with neither `unsafe-eval` nor `wasm-unsafe-eval`; the development reference worker has a separate response policy permitting its known WASM binary. No external decoder or CDN is used. Keep the reference route out of production deployment.
 
@@ -129,6 +144,20 @@ The package builder requires a fresh normal engine build and rejects the freshne
 
 The consumer runner packs the actual private npm package, installs it offline outside the workspace, checks public ESM imports and strict declarations under both Bundler and NodeNext resolution, then performs a real Vite production build using ordinary texture loading. It requires a separately emitted, audited native worker and preserves its bytes/hash. This establishes package and bundler behavior; browser upload/rendering is established by the separate native browser and lab suites.
 
+The [generated-application check](results/native-basis/scaffold.md) additionally packs and installs the actual `create-exo-app` CLI, invokes its shipped binary outside the repository, and builds its generated minimal application with unchanged TypeScript/Vite configuration. Run `pnpm --filter create-exo-app build` followed by `node --import tsx scripts/qualification/native-basis-scaffold.ts`. The private engine tarball is supplied as a local dependency; the only application addition uses the ordinary texture loader and `Sprite`. The check requires cached template tooling for an offline install and records a missing-cache failure explicitly.
+
+Playground vendor synchronization passes its resolved core package directory to project-export packing, so an explicit `EXOJS_PACKAGE_PATH` selects the same core for the displayed preview and downloaded projects. The packing control in the scaffold report verifies actual default and native archives, worker bytes and manifest hashes while retaining the existing adapter package roots. That control does not by itself qualify a complete native Playground or coordinated Full ZIP.
+
+The separate [coordinated distribution qualification](results/native-basis/distribution.md) builds the actual packages and static site, uses the existing Full ZIP assembler and compressor, extracts the archive, and checks runtime copies and nested npm packages. After the ordinary engine and private candidate builds above, run:
+
+```sh
+node --import tsx scripts/qualification/native-basis-distribution.ts
+```
+
+The runner confines its coordinated-version adjustment to a private candidate copy, preserving the existing adapter peer contracts and the production package/dist bytes. It pins the source identity across site, project exports and release manifests. All thirteen packages, six project exports, nested core packages, worker/notice copies, content checksums and a real offline core/adapter installation are checked. The resulting ZIP is explicitly a private qualification artifact, not a publishable release.
+
+On hosts where the `tsx` CLI cannot open its IPC socket, `--site-loader node-import` executes the same declared site stages using `node --import tsx`. It rejects recipe or lifecycle drift and still runs freshness checks, vendor/example synchronization, API generation, Astro, Pagefind and the final site manifest. The report retains the original aggregate-command failure separately from the successful equivalent stage execution. Static package/ZIP qualification does not establish browser execution of the Playground.
+
 | Distribution path                   | Existing mechanism                                                                                                   | Native admission requirement                                                                                                               |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | npm ESM                             | `dist/esm` and its factory-relative worker URL                                                                       | Audit the packed and extracted worker, notices, public declarations and consumer build                                                     |
@@ -143,3 +172,5 @@ A successful isolated package audit is not permission to publish or switch the p
 ## Read measured results
 
 [CPU measurements](results/native-basis/README.md) include all 180 source/target cells, unmodified repetitions, input hashes, detailed source/target scaling, output sizes and measured optimization controls. [Worker measurements](results/native-basis/worker.md) separate real-thread initialization, latency, throughput, copies, transfers, timer gaps, cancellation delivery and cleanup, with explicit Node-only limits. Neither report substitutes sampled allocation observations for a precise peak-live-memory measurement or claims hardware that was unavailable.
+
+[Process memory](results/native-basis/memory.md), [native rendering](results/native-basis/rendering.md), [generated applications and project exports](results/native-basis/scaffold.md), [coordinated Full ZIP and static Playground](results/native-basis/distribution.md), and [independent source review](results/native-basis/review.md) retain their separate methods and evidence checkpoints. Exact-head status and current visual acceptance belong in the Draft PR.

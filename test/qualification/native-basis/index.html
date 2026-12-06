@@ -64,7 +64,8 @@
         <button id="reload" type="button">Measure again</button>
       </form>
       <p id="status" role="status" aria-live="polite">Starting the native renderer…</p>
-      <div id="viewport" aria-label="Four ExoJS-rendered texture comparisons"></div>
+      <p class="comparison-hint">Scroll the comparison panel horizontally to inspect all four views.</p>
+      <div id="viewport" role="region" tabindex="0" aria-label="Four ExoJS-rendered texture comparisons"></div>
       <section class="results" aria-label="Measured comparison results">
         <dl>
           <dt>Selected storage</dt>

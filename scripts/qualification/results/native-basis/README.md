@@ -2,6 +2,8 @@
 
 The native candidate produced byte-identical output in all 180 measured source/target cells, but warm CPU transcoding was slower than the official WASM reference in every cell. Across the tested combinations, median latency ratios ranged from 1.45x to 8.61x. These results support continued qualification and optimization; they do not establish that the candidate is ready to replace the production default.
 
+Related evidence is deliberately separate: [actual worker latency and cancellation](worker.md), [isolated-process peak RSS](memory.md), [native browser rendering](rendering.md), [generated applications and project exports](scaffold.md), and [independent source review](review.md). Each report records its own population, implementation hashes and limits.
+
 ## Evidence and integrity
 
 [Immutable raw measurements](cpu-2026-12-06.raw.json) contain all 1,800 warm latency samples, 100 native phase samples, 180 observations of the first call for each cell, two module-initialization observations, and allocation observations. [The complete cell table](cpu-2026-12-06.cells.csv) exposes all 180 source/target summaries without rounding their values. [Post-run validation](cpu-2026-12-06.validation.json) records the input/manifest/descriptor, sample, output-size and bundle checks performed after the original run; it does not replace or retime any measurement. [CPU evidence checksums](CPU_SHA256SUMS) cover the nine preserved or derived data files.
@@ -157,7 +159,7 @@ The candidate archive is **464,679 bytes smaller (4.43%)**. It also omits develo
 
 The isolated offline install passed public ESM imports and ordinary-loader declaration checks under both TypeScript `bundler` and `nodenext` resolution. A real Vite production build emitted the automatic native worker through the existing worker URL path. Artifact audits passed for the installed package (4,102 files, 35,945,102 bytes) and Vite output (four files, 2,180,460 bytes). The emitted Vite worker is 628,781 bytes, SHA-256 `b9a08d79385092c2a4446662329f070a4925614a78ea589aed7fdef7ecf0d4fd`. The consumer record preserves the engine/worker hashes, source stamp and actual qualification interval, 03:38:00-03:38:21 UTC on 6 December 2026.
 
-This package is explicitly non-publishable: the native worker was substituted only in the isolated candidate, and the standard production default remains WASM. These checks cover installation, declarations, bundling and artifact contents; browser execution is a separate qualification. The native Full ZIP and native Playground distribution paths remain pending.
+This package is explicitly non-publishable: the native worker was substituted only in the isolated candidate, and the standard production default remains WASM. These checks cover installation, declarations, bundling and artifact contents; browser execution is a separate qualification. The later [scaffold and project-export checks](scaffold.md) exercise a real generated application and correct Playground's core package selection. The separate [coordinated Full ZIP report](distribution.md) records an actual native-selected static site, thirteen packed packages, extracted archive integrity and offline adapter installation. That qualification does not claim browser execution of the Playground or final production-release acceptance.
 
 ## Measured UASTC optimization
 

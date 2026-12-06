@@ -67,31 +67,62 @@ jobs:
         shell: bash
         run: |
           mkdir -p .workspace/logs
-          node --import tsx scripts/qualification/native-basis-lab.ts \
-            --host 127.0.0.1 --port 34157 \
-            > .workspace/logs/native-basis-lab.log 2>&1 &
-          lab_pid=$!
-          trap 'kill "$lab_pid" 2>/dev/null || true; wait "$lab_pid" 2>/dev/null || true' EXIT
-
-          deadline=$((SECONDS + 120))
-          until curl --fail --silent --max-time 2 http://127.0.0.1:34157/qualification.json \
-            > .workspace/logs/native-basis-qualification.json; do
-            if ! kill -0 "$lab_pid" 2>/dev/null || (( SECONDS >= deadline )); then
-              cat .workspace/logs/native-basis-lab.log
-              printf '%s\n' '::error::The native texture lab did not become ready.'
-              exit 1
+          lab_pid=''
+          stop_lab() {
+            if [[ -n "$lab_pid" ]]; then
+              kill "$lab_pid" 2>/dev/null || true
+              wait "$lab_pid" 2>/dev/null || true
+              lab_pid=''
             fi
-            sleep 1
-          done
+          }
+          trap stop_lab EXIT
+
+          start_lab() {
+            local corpus="$1" label="$2"
+            node --import tsx scripts/qualification/native-basis-lab.ts \
+              --host 127.0.0.1 --port 34157 --corpus "$corpus" \
+              > ".workspace/logs/native-basis-lab-$label.log" 2>&1 &
+            lab_pid=$!
+            local deadline=$((SECONDS + 120))
+            until curl --fail --silent --max-time 2 http://127.0.0.1:34157/qualification.json \
+              > ".workspace/logs/native-basis-qualification-$label.json"; do
+              if ! kill -0 "$lab_pid" 2>/dev/null || (( SECONDS >= deadline )); then
+                cat ".workspace/logs/native-basis-lab-$label.log"
+                printf '%s\n' '::error::The native texture lab did not become ready.'
+                exit 1
+              fi
+              sleep 1
+            done
+          }
 
           # Keep the existing software browser profiles. These captures record
           # the actual adapter and do not claim qualification on physical GPUs.
           status=0
+          start_lab test/fixtures/basis-native/corpus standard
           for backend in webgl2 webgpu; do
             if ! xvfb-run -a node --import tsx scripts/qualification/native-basis-browser.ts \
               --url http://127.0.0.1:34157 --backend "$backend" --headed \
               --output ".workspace/visual-review/current/native-basis/$backend" \
               2>&1 | tee ".workspace/logs/native-basis-$backend.log"; then
+              status=1
+            fi
+          done
+          stop_lab
+
+          # Larger authored images exercise real uploads and mip sampling.
+          # The full target matrix is covered above; these add automatic
+          # compressed selection and explicit RGBA8 at 1024 square.
+          node --import tsx scripts/generate-native-basis-corpus.ts \
+            --sizes 1024 --patterns detail,atlas \
+            --output .workspace/native-basis-lab-large \
+            > .workspace/logs/native-basis-large-corpus.log 2>&1
+          start_lab .workspace/native-basis-lab-large large
+          for backend in webgl2 webgpu; do
+            if ! xvfb-run -a node --import tsx scripts/qualification/native-basis-browser.ts \
+              --url http://127.0.0.1:34157 --backend "$backend" --headed \
+              --assets atlas-1024x1024,detail-1024x1024 --targets auto,rgba8 \
+              --output ".workspace/visual-review/current/native-basis/$backend-large" \
+              2>&1 | tee ".workspace/logs/native-basis-$backend-large.log"; then
               status=1
             fi
           done
@@ -107,6 +138,7 @@ jobs:
             .workspace/native-basis-package/native-basis-qualification.json
             .workspace/native-basis-package/package.json
             .workspace/native-basis-dist/manifest.json
+            .workspace/native-basis-lab-large/manifest.json
             .workspace/logs/native-basis-*
           include-hidden-files: true
           if-no-files-found: warn
