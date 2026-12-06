@@ -278,7 +278,8 @@ class GpuStroke implements GpuGraphicsStroke {
   }
 
   public update(physical: GraphicsStrokeTransform, logical: GraphicsStrokeTransform, resolution: number): boolean {
-    if (this._destroyed || !(resolution > 0) || !Number.isFinite(resolution)) {
+    // Screen-space extrusion squares this ratio when inverting its basis.
+    if (this._destroyed || !(resolution >= minimumShaderLength && resolution <= 1 / minimumShaderLength)) {
       return false;
     }
 
@@ -412,8 +413,9 @@ export const createGpuGraphicsStroke = (source: GraphicsStrokeSource): GpuGraphi
     source.flatten !== undefined ||
     !(width > 0) ||
     !Number.isFinite(Math.fround(width)) ||
-    Math.fround(width) === 0 ||
-    !Number.isFinite(options.minScreenWidth) ||
+    // Denormal flushing must not erase the width-space sign encoded here.
+    Math.fround(width) < 2 ** -126 ||
+    !Number.isFinite(Math.fround(options.minScreenWidth)) ||
     options.minScreenWidth < 0 ||
     options.dash.length > 0 ||
     options.alignment !== 'center' ||

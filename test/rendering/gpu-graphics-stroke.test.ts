@@ -87,9 +87,11 @@ describe('GPU Graphics stroke representation', () => {
     { width: Number.POSITIVE_INFINITY },
     { width: 1e40 },
     { width: 1e-50 },
+    { width: 1e-40, options: { ...options, minScreenWidth: 4 } },
     { options: { ...options, dash: [4, 2] } },
     { options: { ...options, alignment: 'inside' as const } },
     { options: { ...options, minScreenWidth: Number.NaN } },
+    { options: { ...options, minScreenWidth: 1e40 } },
     { options: { ...options, minScreenWidth: -1 } },
   ])('declines unsupported source %j before exposing a GPU representation', overrides => {
     const result = createGpuGraphicsStroke(source(overrides));
@@ -242,6 +244,39 @@ describe('GPU Graphics stroke representation', () => {
     expect(value.update(tinyScale, tinyScale, 1)).toBe(false);
   });
 
+  test.each([1e-30, 2 ** -61, 2 ** 61, 1e30])('declines extreme screen-basis ratios at %s', resolution => {
+    const value = stroke({ width: 1 / resolution });
+    const logical = { a: 1 / resolution, b: 0, c: 0, d: 1 / resolution };
+    const material = value.material;
+    const version = value.geometry.version;
+    const bytes = geometryBytes(value).slice();
+    expect(value.update(identity, logical, resolution)).toBe(false);
+    expect(value.material).toBe(material);
+    expect(value.geometry.version).toBe(version);
+    expect(geometryBytes(value)).toEqual(bytes);
+    expect(value.boundsVersion).toBe(0);
+  });
+
+  test.each([2 ** -60, 2 ** 60])('admits a finite screen basis at the guarded ratio boundary %s', resolution => {
+    const value = stroke({ width: 1 / resolution });
+    const logical = { a: 1 / resolution, b: 0, c: 0, d: 1 / resolution };
+    expect(value.update(identity, logical, resolution)).toBe(true);
+    expect(value.bounds.width).toBeGreaterThan(20);
+    expect(value.bounds.height).toBeGreaterThan(0);
+  });
+
+  test.each(['local', 'screen'] as const)('preserves the encoded %s width policy when a minimum dominates', widthSpace => {
+    const minimumOptions = { ...options, widthSpace, minScreenWidth: 4 };
+
+    for (const width of [2 ** -127, 2 ** -140]) {
+      expect(createGpuGraphicsStroke(source({ width, options: minimumOptions }))).toBeNull();
+    }
+
+    const value = stroke({ width: 2 ** -126, options: minimumOptions });
+    expect(value.update(identity, identity, 1)).toBe(true);
+    expect(new Float32Array(value.colors.buffer)[0]).toBe(widthSpace === 'screen' ? -(2 ** -126) : 2 ** -126);
+  });
+
   test('declines unsafe metrics and capture overrides without corrupting the last accepted representation', () => {
     const value = stroke();
     expect(value.update(identity, identity, 1)).toBe(true);
@@ -264,6 +299,11 @@ describe('GPU Graphics stroke representation', () => {
 
     for (const resolution of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(value.update(identity, identity, resolution)).toBe(false);
+    }
+
+    for (const resolution of [2 ** -61, 2 ** 61, 1e-40, 1e40]) {
+      const logical = { a: 1 / resolution, b: 0, c: 0, d: 1 / resolution };
+      expect(value.update(identity, logical, resolution)).toBe(false);
     }
 
     expect(value.update(identity, { a: 0.5, b: 0, c: 0, d: 0.5 }, 1)).toBe(false);
