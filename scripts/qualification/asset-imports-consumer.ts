@@ -500,7 +500,7 @@ try {
   );
   check('declarations are stripped from the output', !readdirSync(dist, { recursive: true }).some(file => String(file).includes('.d.')));
   // Strings that occur only inside the asset files, never in the application source.
-  const inlined = ['15,15,15,15,15,15', '0000-4000-8000-0000000000e4', '1.2016', 'escape-tower'].filter(text => code.includes(text));
+  const inlined = ['Shrine', '0000-4000-8000-0000000000e4', '1.2016', 'escape-tower'].filter(text => code.includes(text));
 
   check('asset contents are not inlined into the bundle', inlined.length === 0, inlined);
   check(
