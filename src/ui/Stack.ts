@@ -331,7 +331,7 @@ export class Stack extends Widget {
     const height = this._direction === 'row' ? across : along;
 
     if (!sized) {
-      super.setSize(width, height);
+      this._commitLayoutSize(width, height);
     } else if (!this._explicitSize && this.parent instanceof Stack) {
       this.parent._onChildSizeRequested(this, width, height, false);
     }

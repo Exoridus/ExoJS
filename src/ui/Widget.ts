@@ -113,6 +113,17 @@ export abstract class Widget extends ThemedContainer {
 
   /** Set the widget's layout size; triggers a redraw and re-anchors if anchored. */
   public setSize(width: number, height: number): this {
+    this._setSize(width, height, true);
+
+    return this;
+  }
+
+  /** Commit an already-arranged layout output without scheduling its layout again. @internal */
+  protected _commitLayoutSize(width: number, height: number): void {
+    this._setSize(width, height, false);
+  }
+
+  private _setSize(width: number, height: number, relayout: boolean): void {
     const w = Math.max(0, width);
     const h = Math.max(0, height);
     const changed = this._uiWidth !== w || this._uiHeight !== h;
@@ -121,12 +132,15 @@ export abstract class Widget extends ThemedContainer {
       this._uiWidth = w;
       this._uiHeight = h;
       this.setLocalBounds(0, 0, w, h);
-      this._invalidateLayout();
+
+      if (relayout) {
+        this._invalidateLayout();
+      } else {
+        this._invalidatePaint();
+      }
     }
 
     this._requestParentLayout(w, h, changed);
-
-    return this;
   }
 
   /** Hit-test the layout box without requiring background paint resources. */

@@ -2,6 +2,7 @@ import { bindProperty } from '#core/bindProperty';
 import { Observable } from '#core/Observable';
 import { Label } from '#ui/Label';
 import { Panel } from '#ui/Panel';
+import { ProgressBar } from '#ui/ProgressBar';
 import { Stack } from '#ui/Stack';
 
 import { useMockGlyphAtlas } from '../support/mock-glyph-atlas';
@@ -22,6 +23,96 @@ class RequestingPanel extends Panel {
 }
 
 describe('reactive intrinsic sizes under Stack constraints', () => {
+  test('a leaf resize lays out each unconstrained ancestor once, with no work on another demand', () => {
+    class CountedStack extends Stack {
+      public layouts = 0;
+
+      protected override _relayout(): void {
+        this.layouts++;
+        super._relayout();
+      }
+    }
+
+    class CountedBar extends ProgressBar {
+      public layouts = 0;
+
+      public get measureWidth(): number {
+        return this.uiWidth;
+      }
+
+      public set measureWidth(width: number) {
+        this.setSize(width, 8);
+      }
+
+      protected override _relayout(): void {
+        this.layouts++;
+        super._relayout();
+      }
+    }
+
+    const stacks: CountedStack[] = [];
+
+    for (let depth = 0; depth < 16; depth++) {
+      const stack = new CountedStack({ direction: depth % 2 ? 'row' : 'column', spacing: 1 });
+      stacks.at(-1)?.addChild(stack);
+      stack.addChild(new ProgressBar({ width: 18, height: 8, value: 0.5 }));
+      stacks.push(stack);
+    }
+
+    const root = stacks[0]!;
+    const leaf = new CountedBar({ width: 80, height: 8, value: 0.5 });
+    const source = new Observable(80);
+    bindProperty(leaf, 'measureWidth', source);
+    stacks.at(-1)!.addChild(leaf);
+    expect([root.uiWidth, root.uiHeight]).toEqual([232, 80]);
+
+    for (const width of [160, 80]) {
+      for (const stack of stacks) {
+        stack.layouts = 0;
+      }
+
+      leaf.layouts = 0;
+      source.value = width;
+      expect([root.uiWidth, root.uiHeight]).toEqual([width + 152, 80]);
+      expect(stacks.map(stack => stack.layouts)).toEqual(Array<number>(16).fill(1));
+      expect(leaf.layouts).toBe(1);
+      root.getBounds();
+      expect(stacks.map(stack => stack.layouts)).toEqual(Array<number>(16).fill(1));
+      expect(leaf.layouts).toBe(1);
+    }
+
+    root.destroy();
+  });
+
+  test('committing an intrinsic output retains a later reentrant layout input', () => {
+    class ReentrantStack extends Stack {
+      public nextSpacing: number | null = null;
+      public layouts = 0;
+
+      protected override _relayout(): void {
+        this.layouts++;
+        super._relayout();
+
+        if (this.nextSpacing !== null) {
+          const spacing = this.nextSpacing;
+          this.nextSpacing = null;
+          this.spacing = spacing;
+        }
+      }
+    }
+
+    const stack = new ReentrantStack({ direction: 'row', spacing: 1 });
+    const first = new Panel({ width: 10, height: 10 });
+    stack.addChild(first, new Panel({ width: 10, height: 10 }));
+    expect(stack.uiWidth).toBe(21);
+    stack.layouts = 0;
+    stack.nextSpacing = 5;
+    first.setSize(20, 10);
+    expect(stack.uiWidth).toBe(35);
+    expect(stack.layouts).toBe(2);
+    stack.destroy();
+  });
+
   test.each(['stretch', 'grow'] as const)('restores a label’s updated natural width after %s is removed', constraint => {
     const stack = new Stack({ direction: constraint === 'grow' ? 'row' : 'column', align: constraint === 'stretch' ? 'stretch' : 'start' });
     stack.setSize(200, 80);
