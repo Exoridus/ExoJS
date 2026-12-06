@@ -34,7 +34,13 @@ const minimumScale = 0.01;
 /** Round `value` to a multiple of `step`, leaving it alone when no step is set. */
 const quantize = (value: number, step: number): number => (step > 0 ? Math.max(step, Math.round(value / step) * step) : value);
 
+/** Whether Scene draws its UI automatically after the scene draw hook. */
+export type UIRenderPolicy = 'auto' | 'manual';
+
 export class UIRoot extends ThemedContainer {
+  /** Use manual for explicit renderTo calls; ownership, resize and screen-space input remain attached. */
+  public renderPolicy: UIRenderPolicy = 'auto';
+
   /** Fires with `(width, height)` whenever the screen size changes. */
   public readonly onResize = new Signal<[width: number, height: number]>();
 
@@ -205,15 +211,34 @@ export class UIRoot extends ThemedContainer {
     return Math.max(1, (millimeters * pixelsPerMillimeter) / sizePixels);
   }
 
-  /** @internal - render this UI layer screen-fixed, above the scene content. */
-  public _render(context: RenderingContext): void {
+  /**
+   * Render an explicit screen-space UI pass. Set renderPolicy to manual to
+   * suppress the automatic pass. The screenView preserves the existing input
+   * mapping; a differently transformed additional pass needs its own mapping.
+   */
+  public renderTo(context: RenderingContext): void {
     const view = context.screenView;
 
-    this._viewWidth = view.width;
-    this._viewHeight = view.height;
-    this._updateScreenBox();
+    this._resizeViewport(view.width, view.height);
 
     context.render(this, { view });
+  }
+
+  /** Automatic scene pass; the explicit renderTo entry is independent of this policy. @internal */
+  public _render(context: RenderingContext): void {
+    const view = context.screenView;
+    this._resizeViewport(view.width, view.height);
+
+    if (this.renderPolicy === 'auto') {
+      context.render(this, { view });
+    }
+  }
+
+  /** Synchronize scene-owned viewport dimensions without drawing a pass. @internal */
+  public _resizeViewport(width: number, height: number): void {
+    this._viewWidth = width;
+    this._viewHeight = height;
+    this._updateScreenBox();
   }
 
   /** Re-derive the laid-out box from the view and the scale, announcing a change. */

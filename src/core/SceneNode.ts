@@ -28,6 +28,7 @@ import type { RenderNode } from '#rendering/RenderNode';
 
 import type { Component, ComponentClass, ComponentHostCheck } from './Component';
 import type { ComponentAnchor, ComponentRuntime } from './ComponentRuntime';
+import { releaseNodeDemand, reparentNodeDemand, synchronizeNode } from './nodeDemand';
 import { detachedNodeDirtyIndex, DirtyChannel, type NodeDirtyIndex } from './nodeDirtyIndex';
 import { nextNodeRevision, NodeRevision } from './NodeRevision';
 import { runNodeTeardowns } from './nodeTeardown';
@@ -250,6 +251,8 @@ export class SceneNode implements Collidable {
   public name: string | null = null;
 
   public get position(): ObservableVector {
+    synchronizeNode(this);
+
     return this._position;
   }
 
@@ -258,6 +261,8 @@ export class SceneNode implements Collidable {
   }
 
   public get x(): number {
+    synchronizeNode(this);
+
     return this._position.x;
   }
 
@@ -266,6 +271,8 @@ export class SceneNode implements Collidable {
   }
 
   public get y(): number {
+    synchronizeNode(this);
+
     return this._position.y;
   }
 
@@ -275,6 +282,8 @@ export class SceneNode implements Collidable {
 
   /** Rotation angle in degrees. Wraps via `trimRotation` on assignment. */
   public get rotation(): number {
+    synchronizeNode(this);
+
     return this._rotation;
   }
 
@@ -283,6 +292,8 @@ export class SceneNode implements Collidable {
   }
 
   public get scale(): ObservableVector {
+    synchronizeNode(this);
+
     return this._scale;
   }
 
@@ -291,6 +302,8 @@ export class SceneNode implements Collidable {
   }
 
   public get origin(): ObservableVector {
+    synchronizeNode(this);
+
     return this._origin;
   }
 
@@ -307,7 +320,9 @@ export class SceneNode implements Collidable {
    * @internal
    */
   public _setParent(parent: Container | null): void {
+    const previous = this._parentNode;
     this._parentNode = parent;
+    reparentNodeDemand(this, previous);
   }
 
   /**
@@ -494,6 +509,8 @@ export class SceneNode implements Collidable {
    * through {@link setLocalBounds}, which writes and invalidates in one step.
    */
   public getLocalBounds(): ReadonlyRectangle {
+    synchronizeNode(this);
+
     return this._localBounds;
   }
 
@@ -532,6 +549,7 @@ export class SceneNode implements Collidable {
    * this runs per node per frame for culling and hit-testing.
    */
   public getBounds(out?: Rectangle): Rectangle {
+    synchronizeNode(this);
     this.getGlobalTransform(); // ensures this node's own _globalTransformVersion is current
 
     if (this.flags.hasMask(SceneNodeTransformFlags.BoundsRect) || this._boundsBuiltAtVersion !== this._globalTransformVersion) {
@@ -621,6 +639,7 @@ export class SceneNode implements Collidable {
   }
 
   public getGlobalTransform(): Matrix {
+    synchronizeNode(this);
     const parent = this._parentNode;
     const boundary = parent !== null && parent._isTransformGroupBoundary && !this._escapesTransformGroup();
     const parentTransform = parent !== null && !boundary ? parent.getGlobalTransform() : null;
@@ -906,6 +925,7 @@ export class SceneNode implements Collidable {
     }
 
     this._isDestroyed = true;
+    releaseNodeDemand(this);
 
     // Before the unlink, so a property binding cannot write to the node while it is torn down.
     const teardownErrors = runNodeTeardowns(this);

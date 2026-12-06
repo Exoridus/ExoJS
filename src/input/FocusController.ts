@@ -1,4 +1,5 @@
 import type { Application } from '#core/Application';
+import { Observable } from '#core/Observable';
 import { SceneState } from '#core/scene/SceneState';
 import type { FocusHooks, Stage } from '#core/Stage';
 import { Container } from '#rendering/Container';
@@ -402,6 +403,10 @@ export class FocusController implements FocusHooks {
   }
 
   private _handleKeyDown(channel: number): void {
+    Observable.batch(() => this._handleKeyDownNow(channel));
+  }
+
+  private _handleKeyDownNow(channel: number): void {
     // Mirrors InteractionSystem._dispatchFrame's gate: a scene that is not
     // Active, or one mid-transition, must not receive keys either - without
     // this, Tab/Enter/Escape reach the outgoing scene's widgets even though a
@@ -551,6 +556,10 @@ export class FocusController implements FocusHooks {
   }
 
   private _handleKeyUp(channel: number): void {
+    Observable.batch(() => this._handleKeyUpNow(channel));
+  }
+
+  private _handleKeyUpNow(channel: number): void {
     const focused = this._liveFocused();
 
     if (focused !== null) {

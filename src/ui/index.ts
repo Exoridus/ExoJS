@@ -53,7 +53,7 @@ export type { ToggleOptions } from './Toggle';
 export { Toggle } from './Toggle';
 export type { TooltipOptions } from './Tooltip';
 export { Tooltip } from './Tooltip';
-export { UIRoot } from './UIRoot';
+export { type UIRenderPolicy, UIRoot } from './UIRoot';
 export type { WidgetAnchor } from './Widget';
 export { Widget } from './Widget';
 export type { UIBackgroundNode } from './WidgetBackground';

@@ -226,6 +226,9 @@ const wordBoundaryForward = (text: string, from: number): number => {
 export class TextEditingModel {
   public readonly onChange = new Signal<[value: string]>();
 
+  /** @internal - a widget arbitrates edit proposals before the model publishes them. */
+  public _onInput: ((candidate: string, commit: (accepted: string) => void) => void) | null = null;
+
   private _value = '';
   private _anchor = 0;
   private _focus = 0;
@@ -378,18 +381,16 @@ export class TextEditingModel {
     const canStartRun = source !== 'paste' && start === end && !hasWhitespace(text);
     const extendsRun = canStartRun && this._undoOpen && this._lastInsertEnd === start;
 
-    if (!extendsRun) {
-      this._pushUndo({ value: this._value, anchor: this._anchor, focus: this._focus });
-    }
+    return this._edit(candidate, accepted => {
+      if (!extendsRun) {
+        this._pushUndo({ value: this._value, anchor: this._anchor, focus: this._focus });
+      }
 
-    this._undoOpen = canStartRun;
-
-    this._value = candidate;
-    this._anchor = this._focus = start + text.length;
-    this._lastInsertEnd = this._focus;
-    this.onChange.dispatch(this._value);
-
-    return true;
+      this._undoOpen = canStartRun && accepted === candidate;
+      this._value = accepted;
+      this._anchor = this._focus = Math.min(start + text.length, accepted.length);
+      this._lastInsertEnd = this._focus;
+    });
   }
 
   /**
@@ -424,15 +425,15 @@ export class TextEditingModel {
       return false;
     }
 
-    this._pushUndo({ value: this._value, anchor: this._anchor, focus: this._focus });
-    this._undoOpen = false;
+    const candidate = this._value.slice(0, from) + this._value.slice(to);
 
-    this._value = this._value.slice(0, from) + this._value.slice(to);
-    this._anchor = this._focus = from;
-    this._lastInsertEnd = -1;
-    this.onChange.dispatch(this._value);
-
-    return true;
+    return this._edit(candidate, accepted => {
+      this._pushUndo({ value: this._value, anchor: this._anchor, focus: this._focus });
+      this._undoOpen = false;
+      this._value = accepted;
+      this._anchor = this._focus = Math.min(from, accepted.length);
+      this._lastInsertEnd = -1;
+    });
   }
 
   /**
@@ -514,6 +515,21 @@ export class TextEditingModel {
     return true;
   }
 
+  /** @internal - source synchronization preserves selection and never creates an extra user undo entry. */
+  public _syncValue(text: string): boolean {
+    if (this._composition !== null || text === this._value) {
+      return false;
+    }
+
+    this._value = text;
+    this._anchor = Math.min(this._anchor, text.length);
+    this._focus = Math.min(this._focus, text.length);
+    this._undoOpen = false;
+    this._lastInsertEnd = -1;
+
+    return true;
+  }
+
   /** Set the selection; the ends are taken in either order. */
   public setSelection(anchor: number, focus: number): void {
     this._anchor = Math.max(0, Math.min(anchor, this._value.length));
@@ -524,50 +540,50 @@ export class TextEditingModel {
 
   /** Restore the newest undo entry. Returns whether there was one. */
   public undo(): boolean {
-    const entry = this._undoStack.pop();
+    const entry = this._undoStack.at(-1);
 
     if (entry === undefined) {
       return false;
     }
 
-    this._redoStack.push({ value: this._value, anchor: this._anchor, focus: this._focus });
+    return this._edit(entry.value, accepted => {
+      this._undoStack.pop();
+      this._redoStack.push({ value: this._value, anchor: this._anchor, focus: this._focus });
 
-    if (this._redoStack.length > UNDO_RING_CAPACITY) {
-      this._redoStack.shift();
-    }
+      if (this._redoStack.length > UNDO_RING_CAPACITY) {
+        this._redoStack.shift();
+      }
 
-    this._value = entry.value;
-    this._anchor = entry.anchor;
-    this._focus = entry.focus;
-    this._undoOpen = false;
-    this._lastInsertEnd = -1;
-    this.onChange.dispatch(this._value);
-
-    return true;
+      this._value = accepted;
+      this._anchor = Math.min(entry.anchor, accepted.length);
+      this._focus = Math.min(entry.focus, accepted.length);
+      this._undoOpen = false;
+      this._lastInsertEnd = -1;
+    });
   }
 
   /** Reapply the newest undone entry. Returns whether there was one. */
   public redo(): boolean {
-    const entry = this._redoStack.pop();
+    const entry = this._redoStack.at(-1);
 
     if (entry === undefined) {
       return false;
     }
 
-    this._undoStack.push({ value: this._value, anchor: this._anchor, focus: this._focus });
+    return this._edit(entry.value, accepted => {
+      this._redoStack.pop();
+      this._undoStack.push({ value: this._value, anchor: this._anchor, focus: this._focus });
 
-    if (this._undoStack.length > UNDO_RING_CAPACITY) {
-      this._undoStack.shift();
-    }
+      if (this._undoStack.length > UNDO_RING_CAPACITY) {
+        this._undoStack.shift();
+      }
 
-    this._value = entry.value;
-    this._anchor = entry.anchor;
-    this._focus = entry.focus;
-    this._undoOpen = false;
-    this._lastInsertEnd = -1;
-    this.onChange.dispatch(this._value);
-
-    return true;
+      this._value = accepted;
+      this._anchor = Math.min(entry.anchor, accepted.length);
+      this._focus = Math.min(entry.focus, accepted.length);
+      this._undoOpen = false;
+      this._lastInsertEnd = -1;
+    });
   }
 
   /**
@@ -618,13 +634,56 @@ export class TextEditingModel {
     const text = this._admit(state.text, start, start) ?? '';
 
     this._composition = null;
-    this._anchor = this._focus = start + text.length;
+    this._anchor = this._focus = start;
     this._lastInsertEnd = -1;
 
     if (text !== '') {
-      this._value = this._value.slice(0, start) + text + this._value.slice(start);
-      this.onChange.dispatch(this._value);
+      const candidate = this._value.slice(0, start) + text + this._value.slice(start);
+
+      this._edit(candidate, accepted => {
+        this._value = accepted;
+        this._anchor = this._focus = Math.min(start + text.length, accepted.length);
+      });
     }
+  }
+
+  /** An owned proposal can be read back several times without multiplying its undo entry. */
+  private _edit(candidate: string, apply: (accepted: string) => void): boolean {
+    if (this._onInput === null) {
+      apply(candidate);
+      this.onChange.dispatch(this._value);
+
+      return true;
+    }
+
+    const previous = this._value;
+    const anchor = this._anchor;
+    const focus = this._focus;
+    const undo = [...this._undoStack];
+    const redo = [...this._redoStack];
+    const undoOpen = this._undoOpen;
+    const lastInsertEnd = this._lastInsertEnd;
+    let committed = false;
+
+    this._onInput(candidate, accepted => {
+      // Handler readback may commit an intermediate source value. Every later
+      // readback belongs to this same edit, including a final rejection.
+      this._value = previous;
+      this._anchor = anchor;
+      this._focus = focus;
+      this._undoStack = [...undo];
+      this._redoStack = [...redo];
+      this._undoOpen = undoOpen;
+      this._lastInsertEnd = lastInsertEnd;
+      committed = accepted !== previous || candidate === previous;
+
+      if (committed) {
+        apply(accepted);
+        this.onChange.dispatch(this._value);
+      }
+    });
+
+    return committed;
   }
 
   /**
