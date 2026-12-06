@@ -12,7 +12,8 @@ export const enum DemandPhase {
 
 interface PendingNode {
   readonly work: [Set<() => Synchronous>, Set<() => Synchronous>, Set<() => Synchronous>];
-  readonly children: Set<SceneNode>;
+  readonly children: Map<SceneNode, number>;
+  readonly childCounts: [number, number, number];
   mask: number;
 }
 
@@ -27,7 +28,7 @@ const stateOf = (node: SceneNode): PendingNode => {
   let state = pending.get(node);
 
   if (state === undefined) {
-    state = { work: [new Set(), new Set(), new Set()], children: new Set(), mask: 0 };
+    state = { work: [new Set(), new Set(), new Set()], children: new Map(), childCounts: [0, 0, 0], mask: 0 };
     pending.set(node, state);
   }
 
@@ -44,18 +45,8 @@ const refresh = (node: SceneNode): void => {
   let mask = 0;
 
   for (let phase = 0; phase < state.work.length; phase++) {
-    if (state.work[phase]!.size > 0) {
+    if (state.work[phase]!.size > 0 || state.childCounts[phase]! > 0) {
       mask |= 1 << phase;
-    }
-  }
-
-  for (const child of state.children) {
-    const childMask = child.parent === node && !child.destroyed ? (pending.get(child)?.mask ?? 0) : 0;
-
-    if (childMask === 0) {
-      state.children.delete(child);
-    } else {
-      mask |= childMask;
     }
   }
 
@@ -67,16 +58,31 @@ const refresh = (node: SceneNode): void => {
   const parent = node.parent;
 
   if (parent !== null) {
-    const parentState = stateOf(parent);
-
-    if (mask === 0) {
-      parentState.children.delete(node);
-    } else {
-      parentState.children.add(node);
-    }
-
-    refresh(parent);
+    updateChildMask(parent, node, mask);
   }
+};
+
+// Count each child's phase once, so changing one branch never rescans its siblings.
+const updateChildMask = (parent: SceneNode, child: SceneNode, mask: number): void => {
+  const state = mask === 0 ? pending.get(parent) : stateOf(parent);
+  const previous = state?.children.get(child) ?? 0;
+
+  if (state === undefined || mask === previous) {
+    return;
+  }
+
+  if (mask === 0) {
+    state.children.delete(child);
+  } else {
+    state.children.set(child, mask);
+  }
+
+  for (let phase = 0; phase < state.childCounts.length; phase++) {
+    const bit = 1 << phase;
+    state.childCounts[phase]! += Number((mask & bit) !== 0) - Number((previous & bit) !== 0);
+  }
+
+  refresh(parent);
 };
 
 /** Queue one stable callback once until demanded; writes never advance visual revisions here. @internal */
@@ -107,15 +113,14 @@ export const registerLayoutRoot = (node: SceneNode): void => {
 
 /** Transfer the pending branch index after a native parent change. @internal */
 export const reparentNodeDemand = (node: SceneNode, previous: SceneNode | null): void => {
-  if (previous !== null && pending.get(previous)?.children.delete(node)) {
-    refresh(previous);
+  if (previous !== null) {
+    updateChildMask(previous, node, 0);
   }
 
   const parent = node.parent;
 
   if (parent !== null && (pending.get(node)?.mask ?? 0) !== 0) {
-    stateOf(parent).children.add(node);
-    refresh(parent);
+    updateChildMask(parent, node, pending.get(node)!.mask);
   }
 };
 
@@ -130,6 +135,7 @@ export const releaseNodeDemand = (node: SceneNode): void => {
     }
 
     state.children.clear();
+    state.childCounts.fill(0);
     refresh(node);
     pending.delete(node);
   }
@@ -149,7 +155,7 @@ const runPhase = (node: SceneNode, phase: DemandPhase, descend = true): number =
 
   try {
     if (descend && phase === DemandPhase.Layout) {
-      for (const child of state.children) {
+      for (const child of state.children.keys()) {
         executed += runPhase(child, phase);
       }
     }
@@ -195,7 +201,7 @@ const runPhase = (node: SceneNode, phase: DemandPhase, descend = true): number =
     }
 
     if (descend && phase !== DemandPhase.Layout) {
-      for (const child of state.children) {
+      for (const child of state.children.keys()) {
         executed += runPhase(child, phase);
       }
     }
