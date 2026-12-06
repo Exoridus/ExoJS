@@ -754,6 +754,22 @@ export default defineConfig([
     },
   },
 
+  // UASTC validates each 16-byte source block before reading fixed-size endpoint,
+  // partition and weight scratch. Like the sampling loops above, subsequent
+  // indexed reads express construction invariants; input bounds remain checked.
+  {
+    files: [
+      'src/assets/factories/basis/native/uastc/UastcBlock.ts',
+      'src/assets/factories/basis/native/uastc/UastcBc1.ts',
+      'src/assets/factories/basis/native/uastc/UastcBc7.ts',
+      'src/assets/factories/basis/native/uastc/UastcEtc.ts',
+      'src/assets/factories/basis/native/uastc/astcPacking.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+
   // Particle extension descriptor - backend-type comparison is intentional.
   {
     files: ['packages/exojs-particles/src/particlesExtension.ts', 'packages/exojs-particles/src/modules/BurstSpawn.ts'],
