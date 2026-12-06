@@ -150,14 +150,19 @@ export class AnimatedSprite<const Clips extends string = string> extends Sprite 
   public readonly onComplete = new Signal<[clip: Clips]>();
   public readonly onFrame = new Signal<[clip: Clips, frame: number]>();
 
-  /** Constructs an animated sprite from JSX: `<AnimatedSprite texture={sheet} clips={clips} />`. */
-  public static override [jsxConstruct]<const Clips extends string = string>(
+  /**
+   * Constructs an animated sprite, or the subclass the element names, from JSX:
+   * `<AnimatedSprite texture={sheet} clips={clips} />`. An element's instance
+   * type comes from its class, so typed clip names in JSX come from a subclass
+   * such as `class Hero extends AnimatedSprite<'idle' | 'run'>`.
+   */
+  public static override [jsxConstruct](
     props: JsxAdapterProps<{
       readonly texture?: Texture | RenderTexture | null;
-      readonly clips?: Readonly<Record<Clips, AnimatedSpriteClipDefinition>>;
+      readonly clips?: Readonly<Record<string, AnimatedSpriteClipDefinition>>;
     }>,
-  ): AnimatedSprite<Clips> {
-    return new AnimatedSprite<Clips>(props.texture ?? null, props.clips);
+  ): AnimatedSprite {
+    return new this(props.texture ?? null, props.clips);
   }
 
   public constructor(texture: Texture | RenderTexture | null, clips?: Readonly<Record<Clips, AnimatedSpriteClipDefinition>>) {
