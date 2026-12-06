@@ -88,7 +88,14 @@ const transcode = async (request: Request): Promise<void> => {
     }
   } catch (error) {
     if (!state.cancelled) {
-      worker.postMessage({ kind: 'error', id: request.id, message: error instanceof Error ? error.message : String(error) });
+      const message = error instanceof Error ? error.message : String(error);
+
+      // Codec-stage messages name only the inner format; callers identify a failed load by the Basis prefix.
+      worker.postMessage({
+        kind: 'error',
+        id: request.id,
+        message: /\bBasis\b/.test(message) ? message : `Basis could not decode the universal payload: ${message}`,
+      });
     }
   } finally {
     active = undefined;
