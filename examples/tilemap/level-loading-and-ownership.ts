@@ -1,7 +1,7 @@
 import { Application, Color, FixedResolutionCanvasSizing, type RenderingContext, Scene, Text } from '@codexo/exojs';
 import { MapLevelSide, MapWorld, MapWorldRuntime } from '@codexo/exojs/tilemap';
 import { demoAssets as assets } from '@codexo/exojs-demo-assets';
-import { TiledTileMap, TileMapNode } from '@codexo/exojs-tiled';
+import { TiledTileMapAssetType, TileMapNode } from '@codexo/exojs-tiled';
 import { demoPanel, startExample } from '@examples/runtime';
 
 const ROOM_SIZE = { x: 0, y: 0, width: 1280, height: 768 };
@@ -71,7 +71,7 @@ class LevelOwnershipScene extends Scene {
       load: async ({ level, scope, signal }) => {
         await waitForTransition(signal);
 
-        return scope.load(new TiledTileMap(roomPath[level.id]!));
+        return scope.load({ type: TiledTileMapAssetType, source: roomPath[level.id]! });
       },
     });
     this.panel = demoPanel({

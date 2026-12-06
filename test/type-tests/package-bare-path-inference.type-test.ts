@@ -16,7 +16,7 @@ import { type AssetRef, Assets, type KindByPath, type Loader, type LoadingQueue,
 import type { TileMap } from '@codexo/exojs/tilemap';
 import { AsepriteSheet } from '@codexo/exojs-aseprite';
 import { LdtkMap, LdtkProject } from '@codexo/exojs-ldtk';
-import { TiledMap, TiledTileMap } from '@codexo/exojs-tiled';
+import { TiledMap, TiledTileMapAssetType } from '@codexo/exojs-tiled';
 
 import type { CatalogValueLeaf } from './helpers/catalog-leaf';
 
@@ -40,7 +40,7 @@ const dynamicQueue = loader.load(dynamicPath);
 type _DynamicIsUnknown = Expect<Equal<typeof dynamicQueue, LoadingQueue<unknown>>>;
 
 // ── Class-named loads infer the resource without any suffix map ──────────────
-const tiledQueue = loader.load(new TiledTileMap('world.tmj'));
+const tiledQueue = loader.load({ type: TiledTileMapAssetType, source: 'world.tmj' });
 type _TiledTileMapResolves = Expect<Equal<typeof tiledQueue, LoadingQueue<TileMap>>>;
 
 const tiledSourceQueue = loader.load({ type: TiledMap, source: 'world.tmj' });
@@ -55,7 +55,10 @@ type _LdtkProjectResolves = Expect<Equal<typeof ldtkProjectQueue, LoadingQueue<L
 const asepriteQueue = loader.load({ type: AsepriteSheet, source: 'hero.aseprite.json' });
 type _AsepriteResolves = Expect<Equal<typeof asepriteQueue, LoadingQueue<AsepriteSheet>>>;
 
-const groupQueue = loader.load({ world: new TiledTileMap('world.tmj'), hero: { type: AsepriteSheet, source: 'hero.aseprite.json' } });
+const groupQueue = loader.load({
+  world: { type: TiledTileMapAssetType, source: 'world.tmj' },
+  hero: { type: AsepriteSheet, source: 'hero.aseprite.json' },
+});
 type _GroupResolves = Expect<Equal<typeof groupQueue, LoadingQueue<{ world: TileMap; hero: AsepriteSheet }>>>;
 
 // ── get() must agree with the RUNTIME leaf shape ─────────────────────────────

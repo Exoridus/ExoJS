@@ -1,6 +1,6 @@
 import { type LoaderScope } from '@codexo/exojs';
 import { MapWorld, MapWorldRuntime } from '@codexo/exojs/tilemap';
-import { TiledTileMap } from '@codexo/exojs-tiled';
+import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 
 // #region guide:tiled-world
 export const createTiledWorld = (scope: LoaderScope): MapWorldRuntime => {
@@ -22,7 +22,7 @@ export const createTiledWorld = (scope: LoaderScope): MapWorldRuntime => {
   return new MapWorldRuntime({
     world,
     scope,
-    load: context => context.scope.load(new TiledTileMap(`${context.level.id}.tmj`)),
+    load: context => context.scope.load({ type: TiledTileMapAssetType, source: `${context.level.id}.tmj` }),
   });
 };
 // #endregion guide:tiled-world

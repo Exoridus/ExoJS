@@ -27,7 +27,7 @@ import { AudioAnalyser } from '@codexo/exojs/audio-fx';
 import { ObjectKind, type TileMap, TileMapNode } from '@codexo/exojs/tilemap';
 import { demoAssetCategories, type DemoAssetCategory, type DemoAssetKey, demoAssets as assets } from '@codexo/exojs-demo-assets';
 import { ldtkExtension, LdtkMap } from '@codexo/exojs-ldtk';
-import { tiledExtension, TiledTileMap } from '@codexo/exojs-tiled';
+import { tiledExtension, TiledTileMapAssetType } from '@codexo/exojs-tiled';
 import { choice, type DemoControlSpec, domDemoPanel as demoPanel, slider, toggle, unitsPerCssPixel } from '@examples/runtime';
 
 // An asset browser for the standard demo catalog. It is an ordinary scene:
@@ -1303,7 +1303,7 @@ const openMap = async ({ scene, item, scope }: PreviewContext): Promise<Preview>
   // Tileset images resolve relative to the map file, which is why the map
   // loads from the catalog's absolute URL through the format's own type.
   const world = ldtk ? await scope.load({ type: LdtkMap, source }) : null;
-  const levels: readonly TileMap[] = world ? world.levels : [await scope.load(new TiledTileMap(source))];
+  const levels: readonly TileMap[] = world ? world.levels : [await scope.load({ type: TiledTileMapAssetType, source })];
   const state = { level: 0, objects: true, zoom: 1, layers: new Map<string, boolean>() };
   const objects = new Graphics();
   let node: TileMapNode | null = null;
@@ -2092,11 +2092,11 @@ const mapSnippet = (item: BrowserItem, state: { level: string; zoom: number; ldt
         [
           "import { Application, Scene } from '@codexo/exojs';",
           "import { TileMapNode } from '@codexo/exojs/tilemap';",
-          "import { TiledTileMap } from '@codexo/exojs-tiled';",
+          "import { TiledTileMapAssetType } from '@codexo/exojs-tiled';",
         ],
         `  override async load(): Promise<void> {
     // Tileset images resolve against the map's URL, so load it from the catalog's absolute source.
-    const map = await this.loader.load(new TiledTileMap(assets.${item.key}.source));
+    const map = await this.loader.load({ type: TiledTileMapAssetType, source: assets.${item.key}.source });
 
     this.addChild(new TileMapNode(map).setScale(${round(state.zoom)}));
   }`,

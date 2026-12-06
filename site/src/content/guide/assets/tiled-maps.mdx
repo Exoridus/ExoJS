@@ -16,7 +16,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 > ```
 
 <Callout type="pitfall" title="TiledMap is data, not something you can draw">
-Loading a map gives you layer grids and tileset textures — it is not a `Drawable`, so adding it to the scene puts nothing on screen. Load with `new TiledTileMap(path)` or call `toTileMap()`, then render the runtime through `TileMapNode`.
+Loading a map gives you layer grids and tileset textures — it is not a `Drawable`, so adding it to the scene puts nothing on screen. Load with `{ type: TiledTileMapAssetType, source: path }` or call `toTileMap()`, then render the runtime through `TileMapNode`.
 </Callout>
 
 ## Put a level on screen
@@ -34,16 +34,16 @@ The scene owns the map claim and the render node. Leaving the scene releases bot
 Load by class. The adapter installs its asset types on the loading `Application` on first use, so no `extensions` entry is needed:
 
 ```ts
-import { TiledMap, TiledTileMap } from '@codexo/exojs-tiled';
+import { TiledMap, TiledTileMapAssetType } from '@codexo/exojs-tiled';
 
 // Runtime TileMap, ready for TileMapNode
-const runtimeMap = await loader.load(new TiledTileMap('levels/forest.tmj'));
+const runtimeMap = await loader.load({ type: TiledTileMapAssetType, source: 'levels/forest.tmj' });
 
 // Parsed Tiled source model
 const map = await loader.load({ type: TiledMap, source: 'levels/forest.tmj' });
 ```
 
-`TiledTileMap` is a path-backed asset reference that resolves to a `TileMap`; `{ type: TiledMap, source }` resolves to the parsed `TiledMap`. The package root (`@codexo/exojs-tiled`) is side-effect-free, and `TileMapNode` brings its own renderer.
+`TiledTileMapAssetType` is the Tiled importer for the format-neutral `TileMap`, so the loaded map is an ordinary `TileMap`; `{ type: TiledMap, source }` resolves to the parsed `TiledMap`. The package root (`@codexo/exojs-tiled`) is side-effect-free, and `TileMapNode` brings its own renderer.
 
 Bare suffix paths (`loader.load('levels/forest.tmj')`) and id-addressed descriptors (`{ type: 'tileMap' }`, `{ type: 'tiledSource' }`) carry no runtime type. They work only on an `Application` created with `extensions: [tiledExtension]`, which is an explicit opt-in.
 
@@ -60,9 +60,9 @@ The handler fetches the JSON (cache-routed), validates it, then loads every tile
 - const app = new Application({ extensions: [tiledExtension] });
 - const map = await loader.load({ type: 'tileMap', source: 'levels/forest.tmj' });
 - const source = await loader.load({ type: 'tiledSource', source: 'levels/forest.tmj' });
-+ import { TiledMap, TiledTileMap } from '@codexo/exojs-tiled';
++ import { TiledMap, TiledTileMapAssetType } from '@codexo/exojs-tiled';
 + const app = new Application();
-+ const map = await loader.load(new TiledTileMap('levels/forest.tmj'));
++ const map = await loader.load({ type: TiledTileMapAssetType, source: 'levels/forest.tmj' });
 + const source = await loader.load({ type: TiledMap, source: 'levels/forest.tmj' });
 ```
 

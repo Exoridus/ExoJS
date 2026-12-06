@@ -1,11 +1,11 @@
 // #region guide:map-scene
 import { Application, Color, Scene } from '@codexo/exojs';
 import { TileMapNode } from '@codexo/exojs/tilemap';
-import { TiledTileMap } from '@codexo/exojs-tiled';
+import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 
 class ForestScene extends Scene {
   public override async load(): Promise<void> {
-    const map = await this.assets.load(new TiledTileMap('levels/forest.tmj'));
+    const map = await this.assets.load({ type: TiledTileMapAssetType, source: 'levels/forest.tmj' });
     this.addChild(new TileMapNode(map));
   }
 }

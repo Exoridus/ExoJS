@@ -1,9 +1,9 @@
-import { AssetRef, Loader } from '@codexo/exojs';
+import { Loader } from '@codexo/exojs';
 import { TileMap } from '@codexo/exojs/tilemap';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { TiledMap, tiledSourceType } from '../src/TiledMap';
-import { TiledTileMap } from '../src/TiledTileMap';
+import { TiledTileMapAssetType } from '../src/tileMapType';
 import { loadFixture } from './type-context';
 
 // Tile-free, so loading needs no texture decoding: only the dispatch is under test.
@@ -27,21 +27,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('TiledTileMap', () => {
-  it('is an idle path-backed ref until a loader claims it', () => {
-    const ref = new TiledTileMap('maps/minimal.tmj');
-
-    expect(ref).toBeInstanceOf(AssetRef);
-    expect(ref.state).toBe('idle');
-  });
-
+describe('loading Tiled maps by asset type class', () => {
   it('loads a runtime TileMap on a loader that installed no Tiled type', async () => {
     const fetchMock = stubFetch();
     const loader = new Loader({ basePath: '/' });
 
     expect(loader.hasAssetType('tileMap')).toBe(false);
 
-    const { world } = await loader.load({ world: new TiledTileMap('maps/minimal.tmj') });
+    const { world } = await loader.load({ world: { type: TiledTileMapAssetType, source: 'maps/minimal.tmj' } });
 
     expectTypeOf(world).toEqualTypeOf<TileMap>();
     expect(world).toBeInstanceOf(TileMap);
@@ -58,7 +51,10 @@ describe('TiledTileMap', () => {
     const fetchMock = stubFetch();
     const loader = new Loader({ basePath: '/' });
 
-    const [map, source] = await loader.load([new TiledTileMap('maps/minimal.tmj'), { type: TiledMap, source: 'maps/minimal.tmj' }]);
+    const [map, source] = await loader.load([
+      { type: TiledTileMapAssetType, source: 'maps/minimal.tmj' },
+      { type: TiledMap, source: 'maps/minimal.tmj' },
+    ]);
 
     expect(map).toBeInstanceOf(TileMap);
     expect(source).toBeInstanceOf(TiledMap);

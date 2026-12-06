@@ -17,7 +17,7 @@ Every form below loads through the same loader, with the same caching, ownership
 | --- | --- | --- |
 | Ordinary path | `load('textures/hero.png')` | The resource type, from the suffix |
 | Path-backed resource | `new Texture('hero.png')`, `new Sound('ui.ogg', { sprites })` | Inline sprite names |
-| Reference by class | `new AssetRef(AsepriteSheet, 'hero.aseprite.json')`, `new TiledTileMap('world.tmj')` | None, unless a schema is supplied |
+| Reference by class | `new AssetRef(AsepriteSheet, 'hero.aseprite.json')`, `new AssetRef(TiledTileMapAssetType, 'world.tmj')` | None, unless a schema is supplied |
 | Descriptor | `{ type: AsepriteSheet, source: 'hero.aseprite.json' }`, `{ type: TiledTileMapAssetType, source: 'world.tmj' }` | None, unless a schema is supplied |
 | Typed import or generated module | `import hero from './hero.aseprite.json'` | Every name in the file |
 

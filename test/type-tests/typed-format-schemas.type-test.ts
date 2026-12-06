@@ -3,12 +3,12 @@
 // Aseprite, LDtk and skeleton lookups, keeps undefined-returning lookups, and
 // leaves the unparameterised classes accepting any string.
 
-import type { AnimatedSprite, AnimationEvent, Loader, LoadingQueue } from '@codexo/exojs';
+import { type AnimatedSprite, type AnimationEvent, AssetRef, type Loader, type LoadingQueue } from '@codexo/exojs';
 import type { Skeleton, SkeletonData, SkeletonSchema } from '@codexo/exojs/skeleton';
 import type { ImageLayer, ObjectLayer, TileLayer, TileMap, TileMapSchema, TileSet } from '@codexo/exojs/tilemap';
 import type { AsepriteSchema, AsepriteSheet } from '@codexo/exojs-aseprite';
 import type { LdtkMap, LdtkProject, LdtkSchema } from '@codexo/exojs-ldtk';
-import { TiledTileMap } from '@codexo/exojs-tiled';
+import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 
 type Equal<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
 type Expect<T extends true> = T;
@@ -59,7 +59,7 @@ const asPlainMap: TileMap = world;
 void asPlainMap;
 
 // A Tiled reference carries its schema into the loaded map.
-const typedWorld = loader.load(new TiledTileMap<WorldSchema>('maps/world.tmj'));
+const typedWorld = loader.load(new AssetRef<TileMap<WorldSchema>>(TiledTileMapAssetType, 'maps/world.tmj'));
 type _TypedWorld = Expect<Equal<typeof typedWorld, LoadingQueue<TileMap<WorldSchema>>>>;
 
 // ── Aseprite ─────────────────────────────────────────────────────────────────

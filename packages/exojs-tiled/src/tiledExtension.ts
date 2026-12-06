@@ -7,7 +7,7 @@ import { tileMapType } from './tileMapType';
 /**
  * Tiled extension descriptor: the opt-in for bare `.tmj` paths.
  *
- * Loading a map by class needs no extension - `new TiledTileMap(path)`, or
+ * Loading a map by class needs no extension - `{ type: TiledTileMapAssetType, source }`, or
  * `{ type: TiledMap, source }` for the source model, installs the types on
  * first use. List this descriptor only when the application should also
  * resolve a bare `'world.tmj'` to a {@link TileMap}; to type such literal paths,
