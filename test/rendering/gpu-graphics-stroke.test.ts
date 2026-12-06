@@ -144,6 +144,24 @@ describe('GPU Graphics stroke representation', () => {
     }
   });
 
+  test.each(['screen', 'local'] as const)('retains the CPU miter decision when %s width cannot resolve its boundary', widthSpace => {
+    const value = stroke({
+      points: [10000, 0, 10200, 0, 10200, 200],
+      width: 0.001,
+      options: { ...options, widthSpace, minScreenWidth: 0.001, miterLimit: Math.SQRT2 + 1e-8 },
+    });
+    const small = { a: 0.001, b: 0, c: 0, d: 0.001 };
+    const data = geometryBytes(value).slice();
+    const version = value.geometry.version;
+
+    expect(value.update(small, small, 1)).toBe(true);
+    expect(value.update(identity, identity, 1)).toBe(false);
+    expect(value.update(identity, identity, 1)).toBe(false);
+    expect(value.update(small, small, 1)).toBe(true);
+    expect(geometryBytes(value)).toEqual(data);
+    expect(value.geometry.version).toBe(version);
+  });
+
   test.each(['butt', 'round', 'square'] as const)('keeps %s stroke buffers immutable through affine projection changes', cap => {
     const value = stroke({ options: { ...options, cap } });
     const vertices = value.vertices;

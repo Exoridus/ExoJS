@@ -522,6 +522,58 @@ export const graphicsStrokeSuite = (fixture: StrokeFixture): void => {
     }
   });
 
+  test('miter-limit boundaries remain distinct when authored limits share one Float32 value', async () => {
+    const backend = await fixture.create(size);
+    const target = new RenderTexture(size, size);
+    const graphics = new Graphics();
+    const path = new GraphicsPath().moveTo(-200, 0).lineTo(0, 0).lineTo(0, 200);
+    const cases = [
+      { label: 'at-limit', miterLimit: Math.SQRT2, expectedAlpha: 1 },
+      { label: 'below-limit', miterLimit: Math.SQRT2 - 1e-9, expectedAlpha: 0 },
+    ] as const;
+    const probes: number[] = [];
+    target.view.resize(size, size).setCenter(0, 0).setZoom(1);
+
+    try {
+      for (const entry of cases) {
+        graphics.clear();
+        graphics.lineColor = Color.white;
+        graphics.lineWidth = 20;
+        graphics.strokeOptions = { widthSpace: 'screen', cap: 'butt', join: 'miter', miterLimit: entry.miterLimit };
+        graphics.drawShape(path);
+        const pixels = await render(backend, graphics, target);
+        const probe = alpha(pixels, 72, 56);
+        probes.push(probe);
+
+        // Record both native results before asserting. Strategy is diagnostic;
+        // an automatic CPU fallback is a valid way to preserve the boundary.
+        const child = graphics.getChildAt(0);
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(pixels), size, size), 0, 0);
+        console.info(
+          `GRAPHICS_MITER_BOUNDARY ${JSON.stringify({
+            backend: backend instanceof WebGpuBackend ? 'webgpu' : 'webgl2',
+            label: entry.label,
+            miterLimit: entry.miterLimit,
+            float32MiterLimit: Math.fround(entry.miterLimit),
+            selectedGpuStroke: '_gpuStrokeActive' in child ? child._gpuStrokeActive === true : null,
+            probe: { x: 72, y: 56, alpha: probe, expectedAlpha: entry.expectedAlpha },
+            pngBase64: canvas.toDataURL('image/png').split(',')[1],
+          })}`,
+        );
+      }
+
+      // The exact outer corner is (10, -10), with ratio hypot(10, 10) / 10
+      // equal to sqrt(2). Pixel center (8.5, -7.5) lies inside that miter but
+      // outside the bevel triangle x - y <= 10; it is away from either edge.
+      expect(probes).toEqual(cases.map(entry => entry.expectedAlpha));
+    } finally {
+      release(backend, graphics, target);
+    }
+  });
+
   test('transparent simple paths retain one layer of alpha across joins and a closed seam', async () => {
     const backend = await fixture.create(size);
     const target = new RenderTexture(size, size);

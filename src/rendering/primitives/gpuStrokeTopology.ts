@@ -10,6 +10,8 @@ export interface GpuStrokeTopology {
   readonly maximumHalfWidth: number;
   /** Conservative local displacement divided by the effective half-width. */
   readonly maximumOffset: number;
+  /** Miter-limit separation, scaled by the turn for CPU intersection precision. */
+  readonly minimumJoinPrecision: number;
   readonly bounds: GraphicsGeometryBounds;
   readonly closed: boolean;
 }
@@ -25,14 +27,17 @@ interface Segment {
   readonly x: number;
   readonly y: number;
   readonly length: number;
-  readonly angle: number;
 }
+
+/** Relative Gram-matrix tolerance shared by topology and view admission. @internal */
+export const gpuStrokeSimilarityTolerance = 1e-10;
 
 // Bound the one-time clearance search, including frequently edited paths.
 const maximumPoints = 256;
-// Near reversals amplify encoded-angle error before a width can be applied.
+// Near reversals amplify encoded-offset error before a width can be applied.
 const maximumMiterRatio = 32;
-const endpointAngleMarker = 8;
+// The admitted Gram matrix bounds condition squared by this factor.
+const miterMetricFactor = 1 / (1 - Math.sqrt(5) * gpuStrokeSimilarityTolerance);
 
 const samePoint = (first: Point, second: Point): boolean => first.x === second.x && first.y === second.y;
 
@@ -80,8 +85,8 @@ const segmentDistanceSquared = (first: Segment, second: Segment): number => {
 /**
  * Select only simple, solid strips whose topology stays valid under a similarity.
  * Four vertices at each point encode incoming-left/right, then outgoing-left/right.
- * UVs are the incoming/outgoing tangent angles. A value above 4 marks an open
- * endpoint: subtract 8 before using that angle, then extend a square cap there.
+ * UVs hold each role's authored offset for a unit half-width. Join decisions
+ * precede Float32 encoding; shaders only apply the effective half-width.
  *
  * Every offset stays within half-width * maximumOffset of its centerline.
  * Keeping that distance below one quarter of both the shortest segment and
@@ -115,29 +120,39 @@ export const createGpuStrokeTopology = (source: GraphicsStrokeSource): GpuStroke
   for (let index = 0; index < source.points.length; index += 2) {
     const x = source.points[index]!;
     const y = source.points[index + 1]!;
-    const point = { x: Math.fround(x), y: Math.fround(y) };
+    const encodedX = Math.fround(x);
+    const encodedY = Math.fround(y);
 
-    if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+    if (!Number.isFinite(encodedX) || !Number.isFinite(encodedY)) {
       return null;
     }
 
-    coordinateError = Math.max(coordinateError, Math.hypot(point.x - x, point.y - y));
+    coordinateError = Math.max(coordinateError, Math.hypot(encodedX - x, encodedY - y));
     const previous = points[points.length - 1];
 
-    if (previous !== undefined && samePoint(previous, point)) {
+    if (previous !== undefined && Math.fround(previous.x) === encodedX && Math.fround(previous.y) === encodedY) {
       // Ignore authored duplicates, but never silently collapse a finite edge.
-      if (x !== source.points[index - 2] || y !== source.points[index - 1]) {
+      if (x !== previous.x || y !== previous.y) {
         return null;
       }
 
       continue;
     }
 
-    points.push(point);
+    points.push({ x, y });
   }
 
   if (source.closed && points.length > 1 && samePoint(points[0]!, points[points.length - 1]!)) {
     points.pop();
+  }
+
+  if (
+    source.closed &&
+    points.length > 1 &&
+    Math.fround(points[0]!.x) === Math.fround(points[points.length - 1]!.x) &&
+    Math.fround(points[0]!.y) === Math.fround(points[points.length - 1]!.y)
+  ) {
+    return null;
   }
 
   if (points.length < 3 || points.length > maximumPoints) {
@@ -159,22 +174,39 @@ export const createGpuStrokeTopology = (source: GraphicsStrokeSource): GpuStroke
       return null;
     }
 
-    segments.push({ from, to, length, x: dx / length, y: dy / length, angle: Math.atan2(dy, dx) });
+    segments.push({ from, to, length, x: dx / length, y: dy / length });
     shortest = Math.min(shortest, length);
   }
 
   let miterRatio = options.cap === 'square' ? Math.SQRT2 : 1;
+  let minimumJoinPrecision = Infinity;
 
   for (let index = source.closed ? 0 : 1; index < points.length - Number(!source.closed); index++) {
     const previous = segments[(index + segments.length - 1) % segments.length]!;
     const next = segments[index]!;
     const ratio = 2 / Math.hypot(previous.x + next.x, previous.y + next.y);
+    const turn = Math.abs(previous.x * next.y - previous.y * next.x);
 
-    if (!Number.isFinite(ratio) || ratio > maximumMiterRatio) {
+    if (!Number.isFinite(ratio) || ratio > maximumMiterRatio || (turn > 0 && turn <= Number.EPSILON * 16)) {
       return null;
     }
 
     miterRatio = Math.max(miterRatio, ratio);
+
+    if (options.join === 'miter' && turn > 0) {
+      // Similarity tolerance and normalized intersection rounding must not
+      // move a fixed join across the authored, double-precision limit.
+      const reserve = Number.EPSILON * 64 * ratio ** 3;
+      const below = ratio / miterMetricFactor - reserve - options.miterLimit;
+      const above = options.miterLimit - ratio * miterMetricFactor - reserve;
+      const separation = Math.max(below, above);
+
+      if (!(separation > 0)) {
+        return null;
+      }
+
+      minimumJoinPrecision = Math.min(minimumJoinPrecision, separation * turn);
+    }
   }
 
   let clearanceSquared = Infinity;
@@ -195,7 +227,7 @@ export const createGpuStrokeTopology = (source: GraphicsStrokeSource): GpuStroke
     }
   }
 
-  // Reserve half the displacement budget for tangent-angle rounding. Including
+  // Reserve half the displacement budget for unit-offset rounding. Including
   // center quantization keeps the original and encoded contours in the same tube.
   const maximumOffset = miterRatio * 2;
   const clearance = Math.min(shortest, Math.sqrt(clearanceSquared)) - coordinateError * 4;
@@ -223,15 +255,24 @@ export const createGpuStrokeTopology = (source: GraphicsStrokeSource): GpuStroke
     const point = points[index]!;
     const first = !source.closed && index === 0;
     const last = !source.closed && index === points.length - 1;
-    const incoming = segments[first ? 0 : (index + segments.length - 1) % segments.length]!.angle;
-    const outgoing = segments[last ? segments.length - 1 : index]!.angle;
+    const incoming = segments[first ? 0 : (index + segments.length - 1) % segments.length]!;
+    const outgoing = segments[last ? segments.length - 1 : index]!;
+    const dot = incoming.x * outgoing.x + incoming.y * outgoing.y;
+    const turn = incoming.x * outgoing.y - incoming.y * outgoing.x;
+    const miterX = (-incoming.y - outgoing.y) / (1 + dot);
+    const miterY = (incoming.x + outgoing.x) / (1 + dot);
+    const miter = options.join === 'miter' && Math.hypot(miterX, miterY) <= options.miterLimit;
+    const extension = options.cap === 'square' ? Number(last) - Number(first) : 0;
 
     for (let role = 0; role < 4; role++) {
       const vertex = index * 8 + role * 2;
+      const side = role % 2 === 0 ? 1 : -1;
+      const segment = role < 2 ? incoming : outgoing;
+      const intersection = !first && !last && turn !== 0 && (side * turn > 0 || miter);
       vertices[vertex] = point.x;
       vertices[vertex + 1] = point.y;
-      uvs[vertex] = incoming + (first ? endpointAngleMarker : 0);
-      uvs[vertex + 1] = outgoing + (last ? endpointAngleMarker : 0);
+      uvs[vertex] = side * (intersection ? miterX : -segment.y) + extension * segment.x;
+      uvs[vertex + 1] = side * (intersection ? miterY : segment.x) + extension * segment.y;
     }
 
     const base = index * 4;
@@ -256,6 +297,7 @@ export const createGpuStrokeTopology = (source: GraphicsStrokeSource): GpuStroke
     indices,
     maximumHalfWidth,
     maximumOffset,
+    minimumJoinPrecision,
     bounds: { x: minX, y: minY, width: maxX - minX, height: maxY - minY },
     closed: source.closed,
   };

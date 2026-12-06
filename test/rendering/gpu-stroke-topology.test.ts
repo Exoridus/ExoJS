@@ -12,41 +12,11 @@ const source = (points: number[], options: GraphicsStrokeOptions = {}, closed = 
 
 // CPU interpretation of the vertex contract, tested against the existing outline
 // tessellator and triangle coverage rather than another topology implementation.
-const expand = (topology: GpuStrokeTopology, stroke: GraphicsStrokeSource, halfWidth: number): Float64Array => {
+const expand = (topology: GpuStrokeTopology, halfWidth: number): Float64Array => {
   const output = new Float64Array(topology.vertices.length);
 
-  for (let vertex = 0; vertex < output.length / 2; vertex++) {
-    const role = vertex % 4;
-    const side = role % 2 === 0 ? 1 : -1;
-    const incoming = topology.uvs[vertex * 2]!;
-    const outgoing = topology.uvs[vertex * 2 + 1]!;
-    const first = incoming > 4;
-    const last = outgoing > 4;
-    const previousAngle = incoming - Number(first) * 8;
-    const nextAngle = outgoing - Number(last) * 8;
-    const previousX = Math.cos(previousAngle);
-    const previousY = Math.sin(previousAngle);
-    const nextX = Math.cos(nextAngle);
-    const nextY = Math.sin(nextAngle);
-    const turn = previousX * nextY - previousY * nextX;
-    const dot = previousX * nextX + previousY * nextY;
-    const ratio = Math.sqrt(2 / (1 + dot));
-    let x = -previousY;
-    let y = previousX;
-
-    if (!first && !last) {
-      if (side * turn > 0 || (stroke.options.join === 'miter' && ratio <= stroke.options.miterLimit)) {
-        x = (-previousY - nextY) / (1 + dot);
-        y = (previousX + nextX) / (1 + dot);
-      } else if (role >= 2) {
-        x = -nextY;
-        y = nextX;
-      }
-    }
-
-    const extension = stroke.options.cap === 'square' ? Number(last) - Number(first) : 0;
-    output[vertex * 2] = topology.vertices[vertex * 2]! + halfWidth * (side * x + extension * previousX);
-    output[vertex * 2 + 1] = topology.vertices[vertex * 2 + 1]! + halfWidth * (side * y + extension * previousY);
+  for (let component = 0; component < output.length; component++) {
+    output[component] = topology.vertices[component]! + halfWidth * topology.uvs[component]!;
   }
 
   return output;
@@ -100,19 +70,16 @@ describe('GPU Graphics connected topology', () => {
     expect(createGpuStrokeTopology({ ...local, width: 3, options: { ...local.options, widthSpace: 'screen' } })).not.toBeNull();
   });
 
-  test('encodes four roles and distinct endpoint markers without expanding the centerline', () => {
+  test('encodes four unit-offset roles without expanding the centerline', () => {
     const topology = createGpuStrokeTopology(source([0, 0, 80, 0, 80, 60], { cap: 'square' }))!;
 
     expect(topology.vertices).toHaveLength(24);
     expect(topology.uvs).toHaveLength(24);
     expect([...topology.indices.slice(0, 12)]).toEqual([0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4]);
     expect([...topology.vertices.slice(8, 16)]).toEqual([80, 0, 80, 0, 80, 0, 80, 0]);
-    expect(topology.uvs[0]).toBe(8);
-    expect(topology.uvs[1]).toBe(0);
-    expect(topology.uvs[8]).toBe(0);
-    expect(topology.uvs[9]).toBeCloseTo(Math.PI / 2, 6);
-    expect(topology.uvs[16]).toBeCloseTo(Math.PI / 2, 6);
-    expect(topology.uvs[17]).toBeCloseTo(8 + Math.PI / 2, 6);
+    expect([...topology.uvs.slice(0, 8)]).toEqual([-1, 1, -1, -1, -1, 1, -1, -1]);
+    expect([...topology.uvs.slice(8, 16)]).toEqual([-1, 1, 1, -1, -1, 1, 1, -1]);
+    expect([...topology.uvs.slice(16)]).toEqual([-1, 1, 1, 1, -1, 1, 1, 1]);
     expect(topology.bounds).toEqual({ x: 0, y: 0, width: 80, height: 60 });
     expect(topology.maximumOffset).toBeGreaterThanOrEqual(Math.SQRT2);
     expect(topology.maximumHalfWidth * topology.maximumOffset).toBeLessThanOrEqual(15);
@@ -124,7 +91,7 @@ describe('GPU Graphics connected topology', () => {
     expect(topology.closed).toBe(true);
     expect(topology.vertices).toHaveLength(32);
     expect(topology.indices).toHaveLength(48);
-    expect(topology.uvs.every(angle => Math.abs(angle) <= Math.fround(Math.PI))).toBe(true);
+    expect([...topology.uvs.slice(0, 8)]).toEqual([1, 1, -1, -1, 1, 1, -1, -1]);
     expect([...topology.indices.slice(-6)]).toEqual([14, 15, 1, 14, 1, 0]);
   });
 
@@ -136,6 +103,41 @@ describe('GPU Graphics connected topology', () => {
 
     expect(topology.vertices).toEqual(encoded);
     expect(topology.vertices).toHaveLength(24);
+  });
+
+  test.each([
+    { miterLimit: 1.4, outer: [0, -1, 1, 0] },
+    { miterLimit: 1.5, outer: [1, -1, 1, -1] },
+  ])('encodes the authored miter-limit decision at $miterLimit', ({ miterLimit, outer }) => {
+    const topology = createGpuStrokeTopology(source([-200, 0, 0, 0, 0, 200], { miterLimit }))!;
+
+    expect([...topology.uvs.slice(8, 10)]).toEqual([-1, 1]);
+    expect([...topology.uvs.slice(12, 14)]).toEqual([-1, 1]);
+    expect([topology.uvs[10], topology.uvs[11], topology.uvs[14], topology.uvs[15]]).toEqual(outer);
+  });
+
+  test('declines miter-limit boundaries that an admitted near-similarity can cross', () => {
+    for (const delta of [-1e-10, 0, 1e-10]) {
+      expect(createGpuStrokeTopology(source([-200, 0, 0, 0, 0, 200], { miterLimit: Math.SQRT2 + delta }))).toBeNull();
+    }
+
+    for (const delta of [-1e-8, 1e-8]) {
+      expect(createGpuStrokeTopology(source([-200, 0, 0, 0, 0, 200], { miterLimit: Math.SQRT2 + delta }))).not.toBeNull();
+    }
+  });
+
+  test('classifies joins from authored directions before Float32 center quantization', () => {
+    const options = { miterLimit: 1 / Math.cos(Math.PI / 8) };
+    const miter = createGpuStrokeTopology(source([-200, 0, 0, 0, 200 + 4e-6, 200], options))!;
+    const bevel = createGpuStrokeTopology(source([-200, 0, 0, 0, 200 - 4e-6, 200], options))!;
+
+    expect(miter.vertices).toEqual(bevel.vertices);
+    expect(Math.hypot(miter.uvs[10]!, miter.uvs[11]!)).toBeGreaterThan(1.08);
+    expect(Math.hypot(bevel.uvs[10]!, bevel.uvs[11]!)).toBe(1);
+  });
+
+  test('declines a finite closing edge that Float32 encoding would collapse', () => {
+    expect(createGpuStrokeTopology(source([1e5, 0, 1e5 + 80, 0, 1e5 + 80, 60, 1e5 + 0.001, 0], {}, true))).toBeNull();
   });
 
   test.each([
@@ -192,7 +194,7 @@ describe('GPU Graphics connected topology', () => {
       const stroke = source([...points], options, closed);
       const topology = createGpuStrokeTopology(stroke)!;
       const halfWidth = Math.min(3, topology.maximumHalfWidth * 0.9);
-      const expanded = expand(topology, stroke, halfWidth);
+      const expanded = expand(topology, halfWidth);
       const reference = buildStyledGraphicsStroke(stroke.points, halfWidth * 2, closed, stroke.options)!;
       const referenceArea = triangleArea(reference.vertices, reference.indices);
 

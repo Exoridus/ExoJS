@@ -29,6 +29,7 @@ Ordinary local-width strokes with the default style already have reusable author
 | Dashes or inside/outside alignment                                                                 | No                                                      | Existing connected dash progression and aligned-outline construction                                   |
 | Connected path under shear or nonuniform scale                                                     | No                                                      | Existing full-metric projected tessellation                                                            |
 | Self-intersection, reversal, nonadjacent touching, insufficient clearance or excessive point count | No                                                      | Existing stroke topology and compositing semantics                                                     |
+| Connected miter limit too close to a projected or numerical join boundary                          | No                                                      | Existing CPU join classification, including double-precision authored limits                           |
 | Partial viewport width or height                                                                   | No                                                      | Existing native raster metric, including its rounding at fractional DPR                                |
 | Root backing-store dimensions differ from the CPU stroke raster extent                             | No                                                      | Existing native metric preserves independently rounded canvas dimensions                               |
 | Engine-owned filter/cache capture or inherited mask projection                                     | No                                                      | Existing enclosing logical-screen metric and capture sampling behavior                                 |
@@ -43,11 +44,11 @@ These are internal decisions, not API settings. A path can move between represen
 
 Each encoded vertex uses the existing 20-byte position/UV/color layout:
 
-| Field                        | Straight stroke                          | Connected contour                                           |
-| ---------------------------- | ---------------------------------------- | ----------------------------------------------------------- |
-| Position: two Float32 values | Repeated center of the authored segment  | Repeated centerline point                                   |
-| UV: two Float32 values       | Half of the authored endpoint difference | Incoming and outgoing tangent angles, with endpoint markers |
-| Color word: four bytes       | Signed Float32 width bits                | Signed Float32 width bits                                   |
+| Field                        | Straight stroke                          | Connected contour                                     |
+| ---------------------------- | ---------------------------------------- | ----------------------------------------------------- |
+| Position: two Float32 values | Repeated center of the authored segment  | Repeated centerline point                             |
+| UV: two Float32 values       | Half of the authored endpoint difference | Outline offset for the vertex role at unit half-width |
+| Color word: four bytes       | Signed Float32 width bits                | Signed Float32 width bits                             |
 
 The color attribute is private representation data. Positive width denotes local units; negative width denotes screen units. The shaders reconstruct the Float32 value from the four normalized bytes. Actual stroke paint and opacity continue through the existing node tint. Reading public Mesh colors, positions, indices or UVs disables this representation before the renderer can confuse the private encoding with caller-authored data.
 
@@ -55,7 +56,7 @@ A straight stroke has four encoded vertices and six indices. Vertex role selects
 
 Straight strokes reuse the native analytic rectangle/capsule fragment coverage. Round and square cap dots have a defined tangent convention when endpoint distance is zero. Butt, round and square cap shader families remain separate where their expansion differs.
 
-A connected contour stores four vertices per point: incoming left/right and outgoing left/right. The tangent angles describe reusable join topology; no expanded positions are uploaded when an admitted projection changes. Segment faces share their inner miter boundary. An outer bevel contributes only its own wedge; a miter uses the declared limit and otherwise follows the bevel rule. Closed contours join the final segment to the first through the same topology.
+A connected contour stores four vertices per point: incoming left/right and outgoing left/right. Each role stores its outline offset at unit half-width, computed from the original double-precision authored points. This preserves the miter-limit decision before either centers or offsets are encoded as Float32. The vertex shader multiplies the offset by the effective half-width and applies the ordinary transform; it performs no trigonometric decoding or miter-limit comparison. No expanded positions are uploaded when an admitted projection changes. Segment faces share their inner miter boundary. An outer bevel contributes only its own wedge; a miter uses the declared limit and otherwise follows the bevel rule. Closed contours join the final segment to the first through the same topology.
 
 Joined contours use native triangle rasterization and the active target's sample count. They do not gain analytic edge coverage merely because their positions are computed on the GPU. Single-sample joined paths can therefore retain visible triangle-edge stair steps, while eligible straight strokes use analytic coverage.
 
@@ -63,7 +64,11 @@ Joined contours use native triangle rasterization and the active target's sample
 
 The topology builder accepts at most 256 retained points. It removes exact repeated authored points and a repeated closing endpoint, but rejects a finite edge that Float32 encoding would silently collapse. It computes the shortest segment, nonadjacent segment clearance and a conservative join-displacement bound. Near reversals and unsupported round cap/join families decline.
 
-The effective local half-width must remain strictly below the precomputed clearance bound. The admitted displacement is less than one quarter of both the shortest segment and remote segment clearance, with a reserve for tangent-angle and centerline encoding error. The runtime also requires a similarity: rotation, uniform scale and reflection preserve that clearance construction; a general affine deformation does not.
+The effective local half-width must remain strictly below the precomputed clearance bound. The admitted displacement is less than one quarter of both the shortest segment and remote segment clearance, with a reserve for offset and centerline encoding error. The runtime also requires a similarity: rotation, uniform scale and reflection preserve that clearance construction; a general affine deformation does not.
+
+Fixed join selection also requires separation from the declared miter limit. With the shared Gram-matrix tolerance `tau = 1e-10`, the admitted squared condition number is bounded by `K = 1 / (1 - sqrt(5) * tau)`. For an authored miter ratio `R`, the interval `[R / K, R * K]` conservatively covers screen-width angular changes and local minimum-width variation. The source check enlarges it by `64 * Number.EPSILON * R^3` for normalized intersection arithmetic and declines a limit inside that interval. Exactly collinear joins need no miter decision; a nonzero turn within the CPU outline's parallel-direction threshold declines.
+
+The CPU outline also adds offsets to finite point coordinates before intersecting them. To preserve its discrete decision when cancellation becomes significant, topology records the minimum positive limit separation multiplied by the absolute turn. Each new view compares that scalar with `64 * Number.EPSILON * (1 + maximumOffset + 2 * coordinate / halfWidth)`. Here `coordinate` is the contour extent for screen strokes, whose CPU outline works relative to the first point, or the authored coordinate magnitude for local strokes. Failure selects CPU tessellation and participates in the existing scalar projection cache. This adds neither a per-view join walk nor new per-frame objects.
 
 These restrictions keep supported segment faces from folding or overlapping remote faces. Adjacent faces share boundaries, so an ordinary transparent connected path does not accumulate opacity at each join. Independently authored strokes still composite independently. Existing fallback cases can retain existing self-intersection or overlapping-cap compositing behavior; the GPU path does not introduce a general analytic union renderer for them.
 

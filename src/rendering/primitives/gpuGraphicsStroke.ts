@@ -8,7 +8,7 @@ import { UniformType } from '#rendering/uniforms/UniformType';
 
 import { type GraphicsGeometryBounds, graphicsPixelScale } from './adaptiveGraphicsGeometry';
 import type { GraphicsStrokeTransform } from './analyticGraphicsStroke';
-import { createGpuStrokeTopology, type GpuStrokeTopology } from './gpuStrokeTopology';
+import { createGpuStrokeTopology, gpuStrokeSimilarityTolerance, type GpuStrokeTopology } from './gpuStrokeTopology';
 import type { GraphicsStrokeOptions } from './GraphicsStrokeOptions';
 import type { GraphicsStrokeSource } from './ProjectedGraphicsStroke';
 import analyticFragment from './shaders/analytic-stroke.frag';
@@ -340,7 +340,7 @@ class GpuStroke implements GpuGraphicsStroke {
       columnX = a * a + c * c;
       columnY = b * b + d * d;
       cross = a * b + c * d;
-      const tolerance = 1e-10 * (columnX + columnY);
+      const tolerance = gpuStrokeSimilarityTolerance * (columnX + columnY);
       const limit = (topology.maximumHalfWidth * scale) / resolution;
       const minimumHalfWidth =
         (options.widthSpace === 'screen' ? Math.max(this._source.width, options.minScreenWidth) : options.minScreenWidth) / 2;
@@ -351,7 +351,7 @@ class GpuStroke implements GpuGraphicsStroke {
       if (
         Math.abs(columnX - columnY) > tolerance ||
         Math.abs(cross) > tolerance ||
-        minimumHalfWidth * minimumHalfWidth > limit * limit * Math.min(columnX, columnY) * (1 + 1e-10)
+        minimumHalfWidth * minimumHalfWidth > limit * limit * Math.min(columnX, columnY) * (1 + gpuStrokeSimilarityTolerance)
       ) {
         return this._rejectProjection(physical, resolution);
       }
@@ -375,8 +375,8 @@ class GpuStroke implements GpuGraphicsStroke {
 
     if (
       topology !== null &&
-      (Math.abs(columnX - columnY) > 1e-10 * maximum * maximum ||
-        Math.abs(cross) > 1e-10 * maximum * maximum ||
+      (Math.abs(columnX - columnY) > gpuStrokeSimilarityTolerance * maximum * maximum ||
+        Math.abs(cross) > gpuStrokeSimilarityTolerance * maximum * maximum ||
         !(halfWidth < topology.maximumHalfWidth))
     ) {
       return this._rejectProjection(physical, resolution);
@@ -385,7 +385,7 @@ class GpuStroke implements GpuGraphicsStroke {
     const offset = halfWidth * (topology?.maximumOffset ?? Math.SQRT2);
     const span = (this._length + offset * 2) * physicalMaximum + 4;
 
-    // Account for f32 field arithmetic, input encoding and tangent angles.
+    // Account for f32 field arithmetic and source/offset encoding.
     // Failure retains the existing conditioned analytic/tessellated path.
     if (
       !Number.isFinite(span) ||
@@ -395,6 +395,17 @@ class GpuStroke implements GpuGraphicsStroke {
       (this._magnitude + offset) * physicalMaximum * floatSpacing * 16 > 0.125
     ) {
       return this._rejectProjection(physical, resolution);
+    }
+
+    if (topology !== null) {
+      // The CPU outline intersects offsets added to point coordinates. Keep
+      // cancellation there from changing its discrete miter-limit decision.
+      const coordinate = options.widthSpace === 'screen' ? this._length : this._magnitude;
+      const precision = Number.EPSILON * 64 * (1 + topology.maximumOffset + (2 * coordinate) / halfWidth);
+
+      if (precision >= topology.minimumJoinPrecision) {
+        return this._rejectProjection(physical, resolution);
+      }
     }
 
     const padding = offset + 4 / physicalMinimum;
