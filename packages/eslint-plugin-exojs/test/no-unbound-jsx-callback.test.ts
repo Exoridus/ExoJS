@@ -9,10 +9,9 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { noUnboundJsxCallback } from '../src/rules/no-unbound-jsx-callback.ts';
 
 const directory = mkdtempSync(join(tmpdir(), 'exojs-typed-callback-'));
-const project = join(directory, 'tsconfig.json');
 
 writeFileSync(
-  project,
+  join(directory, 'tsconfig.json'),
   JSON.stringify({
     compilerOptions: {
       target: 'ES2022',
@@ -38,10 +37,14 @@ afterAll(() => rmSync(directory, { recursive: true, force: true }));
 
 const lint = (name: string, source: string): Linter.LintMessage[] => {
   const filename = join(directory, `${name}.tsx`);
+  const project = join(directory, `${name}.json`);
 
   writeFileSync(filename, source);
+  // CI's single-run parser caches a project's file list. Each generated fixture
+  // owns its project so later cases never depend on that cache discovering files.
+  writeFileSync(project, JSON.stringify({ extends: './tsconfig.json', files: [filename], include: [] }));
 
-  return new Linter({ cwd: directory }).verify(
+  const messages = new Linter({ cwd: directory }).verify(
     source,
     [
       {
@@ -53,6 +56,10 @@ const lint = (name: string, source: string): Linter.LintMessage[] => {
     ],
     filename,
   );
+
+  expect(messages.filter(message => message.fatal)).toEqual([]);
+
+  return messages;
 };
 
 describe('typed native JSX method callbacks', () => {
