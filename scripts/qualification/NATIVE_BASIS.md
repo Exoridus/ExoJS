@@ -2,6 +2,8 @@
 
 These are development tools. Their native encoder executable, Node worker bridge and compiled reference do not belong in production texture-loading distributions. Run measurements with fixture generation, builds, tests and other benchmarks idle.
 
+The [6b727fc execution checkpoint](results/native-basis/checkpoint-6b727fc-2026-12-06.md) records successful main CI and native captures alongside the separate preserved Playground input failure. Subsequent exact-head results belong in the Draft PR; a historical checkpoint does not certify later changes.
+
 ## Reproduce the 4096x4096 corpus
 
 The official 32-bit web encoder at revision `99f52d63aa6799cbdaecfe977111dc5ec3b31d47` rejects ETC1S and UASTC sources larger than 12 * 1024 * 1024 texels before encoding. A 4096x4096 source exceeds that guard. The guard is in [`webgl/transcoder/basis_wrappers.cpp`](https://github.com/BinomialLLC/basis_universal/blob/99f52d63aa6799cbdaecfe977111dc5ec3b31d47/webgl/transcoder/basis_wrappers.cpp); it does not limit the native library.

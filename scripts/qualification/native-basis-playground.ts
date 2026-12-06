@@ -541,6 +541,7 @@ try {
   page = await context.newPage();
   const previewObservation = observe('playground', page);
   const baseUrl = await serve(site, siteManifest.basePath, siteManifest.files, previewObservation);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(baseUrl).origin });
   await page.goto(new URL('en/playground/', baseUrl).href, { waitUntil: 'networkidle', timeout: 60_000 });
   await page.getByRole('button', { name: 'New project', exact: true }).click();
   await page.getByRole('radio', { name: /Blank project/ }).check();
@@ -578,9 +579,30 @@ try {
   }
 
   await explorer.getByTitle('src/main.ts', { exact: true }).click();
-  await page.evaluate(() => (window as MonacoWindow).monaco!.editor.getEditors()[0].focus());
+  await page.evaluate(async source => {
+    await navigator.clipboard.writeText(source);
+    (window as MonacoWindow).monaco!.editor.getEditors()[0].focus();
+  }, authored);
   await page.keyboard.press('ControlOrMeta+A');
-  await page.keyboard.insertText(authored);
+  // Use Monaco's ordinary paste path; typed multiline input applies indentation character by character.
+  await page.keyboard.press('ControlOrMeta+V');
+
+  try {
+    await page.waitForFunction(source => (window as MonacoWindow).monaco!.editor.getEditors()[0].getValue() === source, authored);
+  } finally {
+    // Retain complete source even when the exact-content wait fails and an assertion diff would be truncated.
+    const actual = await page.evaluate(() => (window as MonacoWindow).monaco!.editor.getEditors()[0].getValue());
+    const editedFile = join(directory, 'editor-main.ts');
+    writeFileSync(editedFile, actual);
+    report.editorInput = {
+      method: 'Clipboard writeText and ControlOrMeta+V',
+      clipboardOrigin: new URL(baseUrl).origin,
+      actual: artifact(editedFile),
+      matchesAuthored: actual === authored,
+    };
+    save();
+  }
+
   await page.locator('[data-project-id] > header [data-status="saved"]').waitFor();
   assert.equal(await page.evaluate(() => (window as MonacoWindow).monaco!.editor.getEditors()[0].getValue()), authored);
   await page.getByRole('button', { name: 'Run', exact: true }).click();

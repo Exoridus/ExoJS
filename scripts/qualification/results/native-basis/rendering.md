@@ -2,6 +2,8 @@
 
 This document preserves execution checkpoints, including failed checks. The Draft PR records the current head's verdict; later fixes are not retroactively applied to older evidence.
 
+The subsequent [6b727fc checkpoint](checkpoint-6b727fc-2026-12-06.md) passed all 1,386 numerical records, all 116 saved PNGs, twenty viewport restorations and eight matching narrow pairs. Its main CI also passed. The separate Playground job failed before Run on editor-input equality; that failure and its source-reviewed harness correction are recorded independently.
+
 ## Explicit 3630371 capture failure and viewport restoration
 
 The [next capture run](https://github.com/Exoridus/ExoJS/actions/runs/47613139410) on clean `36303710afe3db0d8eb5923944bfeeb84b1aa755` completed the same **1,386 numerical records and 1,362 distinct selections**, then **failed** each profile's first 390-pixel full-page screenshot check. The new geometry records identify a repeatable change: root client width increased from 375 to 390 pixels, and root scroll height decreased by 15 pixels. The comparison panel, canvas and horizontal scroll position remained unchanged. Waiting for two rendering frames alone did not restore those document metrics.
