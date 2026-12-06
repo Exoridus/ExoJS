@@ -3,7 +3,7 @@ import { synchronizeNode } from '#core/nodeDemand';
 import type { PointLike } from '#math/PointLike';
 import type { UIRoot } from '#ui/UIRoot';
 
-/** Prepare geometry before querying the input spatial index, without painting. @internal */
+/** Prepare reactive structure and geometry before native input, without painting. @internal */
 export const synchronizeInputRoots = (app: Application): UIRoot | null => {
   const scene = app.scenes.currentScene;
   const ui = scene?._peekUI() ?? null;

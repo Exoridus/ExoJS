@@ -17,6 +17,7 @@ import type { ContextMenuRequest } from './ContextMenuRequest';
 import type { FocusDirection, FocusNavigationPolicy } from './FocusController';
 import { FocusController } from './FocusController';
 import { isHittable, isWithinAncestorClips, isWithinClip } from './hitTestPredicates';
+import type { InteractionDragState } from './InteractionDragState';
 import type { InteractionEventType } from './InteractionEvent';
 import { InteractionEvent } from './InteractionEvent';
 import { InteractionRootBindings } from './InteractionRootBindings';
@@ -93,35 +94,6 @@ interface InteractionJournalEntry {
    * target (see `_pressTargets`' own doc comment).
    */
   tap: boolean;
-}
-
-interface DragState {
-  pointerId: number;
-  node: RenderNode;
-  /** Grab offset in the node's PARENT-LOCAL space, so dragging survives a transformed parent. */
-  offsetX: number;
-  offsetY: number;
-  /**
-   * `false` while the press is only a drag candidate - the pointer has not
-   * travelled past the drag threshold yet, so no `dragstart` fired, no pointer
-   * capture is held, and a release still counts as a tap.
-   */
-  active: boolean;
-  /** Set for the one frame the drag was promoted, so `dragstart` fires exactly once. */
-  started: boolean;
-  /**
-   * Design-space position of the Down that registered this candidate -
-   * THIS press cycle's own origin, in the same coordinate space
-   * {@link Pointer.maxDistanceFromPress} is measured in. Excursion is
-   * tracked here rather than read off the live pointer: two press/release
-   * cycles can share one flush, and by the time this candidate's own Move
-   * entries are processed, `pointer.maxDistanceFromPress` may already
-   * reflect a LATER cycle's excursion instead of this one's.
-   */
-  pressX: number;
-  pressY: number;
-  /** Largest distance from `pressX`/`pressY` reached by a Move entry processed for THIS candidate so far - this cycle's own excursion. */
-  maxDistance: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -263,7 +235,7 @@ export class InteractionSystem {
   private readonly _capturedPointers = new Map<number, RenderNode>();
 
   /** Active drag states. Maps pointerId → drag metadata. */
-  private readonly _drags = new Map<number, DragState>();
+  private readonly _drags = new Map<number, InteractionDragState>();
 
   /**
    * The node a pointer's CURRENT press cycle actually went down on. Recorded
@@ -591,12 +563,24 @@ export class InteractionSystem {
    * keep dragging a node with no button held once the gate lifts.
    */
   private _dispatchFrame(): void {
+    const { state, _transitionGateOpen: transitioning, _frameSceneEnded: sceneEnded } = this._app.scenes;
+    const gated = (state !== null && state !== SceneState.Active) || transitioning || sceneEnded;
+
+    if (!gated && this._livePointers.size > 0) {
+      try {
+        // A stationary pointer still needs current visibility, structure and bounds.
+        synchronizeInputRoots(this._app);
+      } catch (error) {
+        this._discardJournal(new Set<Pointer>(), true);
+
+        throw error;
+      }
+    }
+
     if (!this._dirty && !this._hoverDirty) {
       return;
     }
 
-    const { state, _transitionGateOpen: transitioning, _frameSceneEnded: sceneEnded } = this._app.scenes;
-    const gated = (state !== null && state !== SceneState.Active) || transitioning || sceneEnded;
     const hoverDirty = this._hoverDirty;
 
     this._dirty = false;
@@ -1006,7 +990,7 @@ export class InteractionSystem {
    * independent cycles: the second Down starts a fresh candidate only once
    * the first's Up has completed the first (`_drags`/`_capturedPointers` are
    * cleared by then), and a Move's drag-threshold excursion is measured from
-   * ITS OWN candidate's press position (see {@link DragState.pressX}'s doc
+   * ITS OWN candidate's press position (see {@link InteractionDragState.pressX}'s doc
    * comment), never the live pointer's, which could already reflect a later
    * cycle sharing the same flush.
    *
@@ -1103,6 +1087,8 @@ export class InteractionSystem {
 
     for (const entry of journal) {
       Observable.batch(() => {
+        // A prior input handler can invalidate structure without a render in between.
+        synchronizeInputRoots(this._app);
         const { pointer, x: phaseX, y: phaseY } = entry;
         const { id } = pointer;
 
@@ -1327,7 +1313,7 @@ export class InteractionSystem {
   /**
    * Drag state machine, step 1.5: fold one Move entry's design-space
    * position into its candidate's own excursion (see
-   * {@link DragState.pressX}'s doc comment for why this cannot be read off
+   * {@link InteractionDragState.pressX}'s doc comment for why this cannot be read off
    * the live pointer). No-ops once a candidate is already an active drag -
    * the threshold was already crossed, and design-space excursion beyond
    * that point has no further effect on the state machine.
@@ -1390,7 +1376,7 @@ export class InteractionSystem {
    * for that. `layerX`/`layerY` (this Down's resolved hit-test coordinates)
    * seed the parent-local grab offset; `designX`/`designY` (this Down's own
    * raw design-space position) seed this candidate's own excursion origin -
-   * see {@link DragState.pressX}'s doc comment for why that must be
+   * see {@link InteractionDragState.pressX}'s doc comment for why that must be
    * design-space and specific to THIS press cycle.
    */
   private _registerDragCandidate(id: number, hit: RenderNode, layerX: number, layerY: number, designX: number, designY: number): void {
@@ -1619,6 +1605,8 @@ export class InteractionSystem {
    * the next phase as if it were still valid.
    */
   private _currentCapture(id: number): RenderNode | null {
+    // Capture bypasses hit-testing, but still depends on live reactive ownership.
+    synchronizeInputRoots(this._app);
     const node = this._capturedPointers.get(id) ?? null;
 
     if (node !== null && !this._isLive(node)) {

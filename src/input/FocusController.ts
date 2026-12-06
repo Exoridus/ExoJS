@@ -10,6 +10,7 @@ import { GamepadButton } from './GamepadButton';
 import { isDescendantOrSelf } from './interactionTree';
 import { KeyEvent } from './KeyEvent';
 import type { ScopeToken } from './ScopeToken';
+import { synchronizeInputRoots } from './synchronizeInputRoots';
 import { Keyboard } from './types';
 
 /**
@@ -112,9 +113,11 @@ export class FocusController implements FocusHooks {
     this._onKeyUpHandler = this._handleKeyUp.bind(this);
 
     this._onGamepadButtonDownHandler = (_pad, button): void => {
-      if (!this._isGated()) {
-        this._handleDirectionalChannel(button.channel);
-      }
+      Observable.batch(() => {
+        if (!this._isGated()) {
+          this._handleDirectionalChannel(button.channel);
+        }
+      });
     };
 
     app.input.onKeyDown.add(this._onKeyDownHandler);
@@ -147,6 +150,8 @@ export class FocusController implements FocusHooks {
    * on the previously focused node, then `onFocus` on `node`.
    */
   public focus(node: RenderNode): void {
+    synchronizeInputRoots(this._app);
+
     if (node === this._focused || !this._isFocusEligible(node) || !this._isOwned(node)) {
       return;
     }
@@ -478,6 +483,7 @@ export class FocusController implements FocusHooks {
    * order and decides where navigation enters when nothing is focused yet.
    */
   private _collectDirectionalCandidates(): RenderNode[] {
+    synchronizeInputRoots(this._app);
     const out: RenderNode[] = [];
 
     if (this._navigation === 'never') {
@@ -576,6 +582,7 @@ export class FocusController implements FocusHooks {
    * the first place that notices a bare `destroy()`.
    */
   private _liveFocused(): RenderNode | null {
+    synchronizeInputRoots(this._app);
     const focused = this._focused;
 
     if (focused === null) {
@@ -688,6 +695,7 @@ export class FocusController implements FocusHooks {
    * more likely intended stop).
    */
   private _collectFocusables(): RenderNode[] {
+    synchronizeInputRoots(this._app);
     const scope = this._activeScopeRoot();
 
     if (scope !== null) {
