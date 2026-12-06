@@ -18,8 +18,10 @@ const worker = globalThis as unknown as {
 };
 // Codec checkpoints arrive every 256 blocks; a task turn costs far more than
 // that check, so the worker yields (and observes cancellation) only after this
-// much uninterrupted work.
+// much uninterrupted work, or after a checkpoint count that bounds work when
+// the clock is coarsened (for example by fingerprinting protection).
 const yieldIntervalMs = 2;
+const maxCheckpointsPerTurn = 64;
 const turns = new MessageChannel();
 let resumeTurn: (() => void) | undefined;
 let active: { id: number; cancelled: boolean } | undefined;
@@ -41,11 +43,14 @@ const transcode = async (request: Request): Promise<void> => {
   active = state;
 
   let lastYield = performance.now();
+  let skipped = 0;
 
   const checkpoint = async (): Promise<void> => {
-    if (performance.now() - lastYield < yieldIntervalMs) {
+    if (++skipped < maxCheckpointsPerTurn && performance.now() - lastYield < yieldIntervalMs) {
       return;
     }
+
+    skipped = 0;
 
     await new Promise<void>(resolve => {
       resumeTurn = resolve;

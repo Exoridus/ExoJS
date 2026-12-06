@@ -167,6 +167,18 @@ describe('native worker task boundaries', () => {
     expect(worker.replies.at(-1)!.levels).toEqual(await transcodeBasisReference(bytes, 13));
   });
 
+  test('bounds coalesced checkpoints by count when the clock does not advance', async () => {
+    const worker = await controlledWorker(0);
+    worker.send({ kind: 'init' });
+    worker.send(request(repeatedBlockImage(1024), 1));
+    await setImmediate();
+    // 65536 blocks reach 256 checkpoints; a turn is forced after every 64 of them.
+    expect(ControlledChannel.pending).toHaveLength(1);
+    worker.send({ kind: 'cancel', id: 1 });
+    await worker.turn();
+    expect(worker.replies).toEqual([{ kind: 'ready' }, { kind: 'cancelled', id: 1 }]);
+  });
+
   test.each(['width', 'height', 'levelCount', 'hasAlpha', 'mode', 'target'] as const)(
     'rejects a contradictory %s and remains usable',
     async field => {
