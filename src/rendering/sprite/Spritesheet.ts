@@ -1,3 +1,4 @@
+import type { UndeclaredName } from '#core/declaredNames';
 import { invariant } from '#core/dev';
 import { Rectangle } from '#math/Rectangle';
 import type { Texture } from '#rendering/texture/Texture';
@@ -57,9 +58,11 @@ const validateAnimation = (
  *
  * `Frames` and `Animations` name what the sheet was constructed with, so
  * {@link getFrame}, {@link getFrameSprite} and {@link getAnimationFrameNames}
- * reject undeclared names. They describe the construction data only: the
- * maps and the mutating methods stay string-keyed, and the getters still
- * validate at runtime after {@link parse}, {@link removeFrame} or {@link clear}.
+ * reject undeclared names. They describe the construction data: frames and
+ * animations can still be added under any name, but a typed sheet cannot
+ * remove a declared name through {@link removeFrame} or a replacing
+ * {@link parse}. {@link clear} and the public maps can still remove them, so
+ * the getters validate at runtime.
  */
 export class Spritesheet<const Frames extends string = string, const Animations extends string = string> {
   public readonly texture: Texture;
@@ -80,6 +83,9 @@ export class Spritesheet<const Frames extends string = string, const Animations 
    * definition is cleared. Animation definitions are validated before
    * existing resources are changed.
    */
+  public parse(data: SpritesheetData, keepFrames: true): void;
+  /** On a sheet typed with names, a replacing parse must declare every frame and animation the type names. */
+  public parse(data: SpritesheetData<Frames, Animations> & SpritesheetData, keepFrames?: boolean): void;
   public parse(data: SpritesheetData, keepFrames = false): void {
     if (data.animations) {
       const frameNames = new Set(keepFrames ? this.frames.keys() : []);
@@ -94,7 +100,7 @@ export class Spritesheet<const Frames extends string = string, const Animations 
     }
 
     if (!keepFrames) {
-      this.clear();
+      this._clear();
     }
 
     for (const [name, frame] of Object.entries(data.frames)) {
@@ -136,7 +142,7 @@ export class Spritesheet<const Frames extends string = string, const Animations 
    * Throws without changing any state or resources if an animation definition references the name, even when the frame is missing.
    * Remove those definitions from {@link animations} before removing the frame, or use {@link addFrame} to replace it.
    */
-  public removeFrame(name: string): this {
+  public removeFrame<const Name extends string>(name: UndeclaredName<Frames, Name>): this {
     const references: string[] = [];
 
     for (const [animation, frameNames] of this.animations) {
@@ -200,6 +206,10 @@ export class Spritesheet<const Frames extends string = string, const Animations 
 
   /** Destroy all registered frames, sprites, and animations, resetting the spritesheet to an empty state. */
   public clear(): this {
+    return this._clear();
+  }
+
+  private _clear(): this {
     for (const frame of this.frames.values()) {
       frame.destroy();
     }
@@ -217,6 +227,6 @@ export class Spritesheet<const Frames extends string = string, const Animations 
   }
 
   public destroy(): void {
-    this.clear();
+    this._clear();
   }
 }

@@ -1,4 +1,5 @@
 import { _stampMeta } from '#assets/assetMeta';
+import type { UndeclaredName } from '#core/declaredNames';
 import { LoadState, type LoadStateValue } from '#core/LoadState';
 import { logger } from '#core/Logger';
 import { clamp } from '#math/utils';
@@ -142,9 +143,10 @@ interface PooledVoice {
  * Use {@link AudioStream} for long-form streaming audio (single source, decoded
  * lazily) - `Sound` is best for short, frequently-triggered clips.
  *
- * `Sprites` names the sprites the sound was constructed with. It describes the
- * construction-time table only: {@link addSprite}, {@link removeSprite} and
- * {@link setSprites} change the runtime table, which {@link sprite} still
+ * `Sprites` names the sprites the sound was constructed with. Sprites added at
+ * runtime with {@link addSprite} are not among them, and the declared sprites
+ * stay present: {@link removeSprite} rejects a declared name and
+ * {@link setSprites} must define every declared sprite. {@link sprite} still
  * validates when it is called.
  *
  * @example
@@ -383,8 +385,14 @@ export class Sound<const Sprites extends string = string> implements Playable {
    * out by {@link Sound.sprite} stops its voices and is forgotten - the
    * definitions they were derived from are gone, so keeping them would keep
    * stale windows playing. The next lookup returns a fresh sub-Sound.
+   *
+   * On a sound typed with sprite names, the table must define every declared sprite.
    */
-  public setSprites(sprites: Readonly<Record<string, AudioSpriteClip>>): this {
+  public setSprites(sprites: Readonly<Record<Sprites, AudioSpriteClip>> & Readonly<Record<string, AudioSpriteClip>>): this {
+    return this._replaceSprites(sprites);
+  }
+
+  private _replaceSprites(sprites: Readonly<Record<string, AudioSpriteClip>>): this {
     this._sprites.clear();
     this._releaseSpriteSounds();
 
@@ -443,8 +451,10 @@ export class Sound<const Sprites extends string = string> implements Playable {
    * Remove a sprite definition and forget the sub-{@link Sound}
    * {@link Sound.sprite} memoized for it, stopping anything it still had
    * playing.
+   *
+   * On a sound typed with sprite names, a declared sprite cannot be removed; see {@link UndeclaredName}.
    */
-  public removeSprite(name: string): this {
+  public removeSprite<const Name extends string>(name: UndeclaredName<Sprites, Name>): this {
     this._sprites.delete(name);
     this._dropSpriteSound(name);
 
@@ -620,7 +630,7 @@ export class Sound<const Sprites extends string = string> implements Playable {
     }
 
     this._setBuffer(buffer);
-    this.setSprites(Object.fromEntries(donor._sprites));
+    this._replaceSprites(Object.fromEntries(donor._sprites));
   }
 
   /**

@@ -129,3 +129,37 @@ const plain = new AnimatedSprite(texture);
 plain.play('anything');
 const asPlainSprite: AnimatedSprite = hero;
 void asPlainSprite;
+
+// ── Mutation keeps the declared names truthful ───────────────────────────────
+hero.addClip('jump', { frames });
+hero.removeClip('jump');
+// @ts-expect-error - removing a declared clip would leave play('attack') typed but missing.
+hero.removeClip('attack');
+hero.setClips({ idle: { frames }, attack: { frames }, extra: { frames } });
+// @ts-expect-error - a replacement table must keep every declared clip.
+hero.setClips({ idle: { frames } });
+plain.removeClip('anything');
+plain.setClips({});
+
+fromSheet.removeClip('walk');
+// @ts-expect-error - declared by the sheet's animations.
+fromSheet.removeClip('idle');
+
+ui.addSprite('hover', { start: 1.3, end: 1.4 });
+ui.removeSprite('hover');
+// @ts-expect-error - removing a declared sprite would leave sprite('click') typed but missing.
+ui.removeSprite('click');
+ui.setSprites({ click: { start: 0, end: 0.1 }, confirm: { start: 0.2, end: 0.3 }, error: { start: 0.4, end: 0.5 } });
+// @ts-expect-error - a replacement table must keep every declared sprite.
+ui.setSprites({ click: { start: 0, end: 0.1 } });
+dynamicSound.removeSprite('anything');
+
+sheet.addFrame('extra', frame(80));
+sheet.removeFrame('extra');
+// @ts-expect-error - a declared frame cannot be removed.
+sheet.removeFrame('idle_0');
+sheet.parse({ frames: { extra: frame(96) } }, true);
+// @ts-expect-error - a replacing parse must declare the typed frames.
+sheet.parse({ frames: { extra: frame(96) } });
+dynamicSheet.clear();
+dynamicSheet.removeFrame('whatever');

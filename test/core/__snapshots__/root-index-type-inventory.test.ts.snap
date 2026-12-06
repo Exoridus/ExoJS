@@ -930,6 +930,7 @@ exports[`root index type-level export inventory > all exported symbols with kind
   "UIThemeRole: type alias",
   "UIWidgetState: type alias",
   "UnclaimedAssetPath: type alias",
+  "UndeclaredName: type alias",
   "UniformAccessorFor: type alias",
   "UniformArray: class",
   "UniformArrayAccessor: interface",

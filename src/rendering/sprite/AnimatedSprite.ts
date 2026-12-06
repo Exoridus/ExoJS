@@ -1,4 +1,5 @@
 import type { AnimationSystem } from '#animation/AnimationSystem';
+import type { UndeclaredName } from '#core/declaredNames';
 import { Signal } from '#core/Signal';
 import type { Stage } from '#core/Stage';
 import { type Seconds, seconds } from '#core/units';
@@ -116,9 +117,10 @@ const assertValidRepeat = (context: string, repeat: number): void => {
  *
  * `Clips` names the clips the sprite was constructed with, so {@link play},
  * {@link currentClip} and the clip argument of {@link onFrame} and
- * {@link onComplete} carry the declared names. It describes the construction
- * data only: {@link addClip}, {@link removeClip} and {@link setClips} change the
- * runtime table, which {@link play} still validates.
+ * {@link onComplete} carry the declared names. Clips added at runtime with
+ * {@link addClip} are not among them, and the declared clips stay present:
+ * {@link removeClip} rejects a declared name and {@link setClips} must define
+ * every declared clip. {@link play} still validates at runtime.
  *
  * @example
  * ```ts
@@ -210,8 +212,13 @@ export class AnimatedSprite<const Clips extends string = string> extends Sprite 
     this._repeatOverride = repeat;
   }
 
-  /** Replace all registered clips with the provided map. Clears any previously registered clips first. */
-  public setClips(clips: Readonly<Record<string, AnimatedSpriteClipDefinition>>): this {
+  /**
+   * Replace all registered clips with the provided map. Clears any previously registered clips first.
+   * On a sprite typed with clip names, the map must define every declared clip.
+   */
+  public setClips(
+    clips: Readonly<Record<Clips, AnimatedSpriteClipDefinition>> & Readonly<Record<string, AnimatedSpriteClipDefinition>>,
+  ): this {
     this._clips.clear();
 
     for (const [name, clip] of Object.entries(clips)) {
@@ -354,9 +361,14 @@ export class AnimatedSprite<const Clips extends string = string> extends Sprite 
     return out;
   }
 
-  /** Remove a registered clip by name. Stops playback first if the clip is currently active. */
-  public removeClip(name: string): this {
-    if (this._currentClipName === name) {
+  /**
+   * Remove a registered clip by name. Stops playback first if the clip is currently active.
+   * On a sprite typed with clip names, a declared clip cannot be removed; see {@link UndeclaredName}.
+   */
+  public removeClip<const Name extends string>(name: UndeclaredName<Clips, Name>): this {
+    const current: string | null = this._currentClipName;
+
+    if (current === name) {
       this.stop();
     }
 

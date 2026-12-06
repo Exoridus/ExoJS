@@ -19,6 +19,7 @@ export type { ConnectivityState, NetworkMode } from './Connectivity';
 export { Connectivity } from './Connectivity';
 export type { CoroutineBody, CoroutineOptions, CoroutineStatus, CoroutineSystemOptions } from './CoroutineSystem';
 export { Coroutine, CoroutineSystem } from './CoroutineSystem';
+export type { UndeclaredName } from './declaredNames';
 export { DestroyScope } from './DestroyScope';
 export type { FrameBudget } from './FrameBudget';
 export type { FrameTime } from './FrameTime';

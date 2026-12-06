@@ -426,7 +426,8 @@ describe('Sound', () => {
   });
 
   test('removeSprite() / redefinition drop the memoized sub-Sound', () => {
-    const sound = new Sound(createAudioBufferStub(2), { sprites: { click: { start: 0, end: 0.5 } } });
+    // Removed below, so the sprite names are dynamic rather than the construction data.
+    const sound: Sound = new Sound(createAudioBufferStub(2), { sprites: { click: { start: 0, end: 0.5 } } });
     const first = sound.sprite('click');
 
     sound.addSprite('click', { start: 1, end: 1.5 });
