@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createShaderPlugin } from '@codexo/exojs-build';
+import { createDecoratorPlugin, createShaderPlugin } from '@codexo/exojs-build';
 import { createJsdomTestProject, srcConditions, workerTransformPlugin, workletTransformPlugin } from '@codexo/exojs-config/vitest';
 import { playwright } from '@vitest/browser-playwright';
 import { webdriverio } from '@vitest/browser-webdriverio';
@@ -133,7 +133,7 @@ const realShaderPlugin = createShaderPlugin();
 const sharedViteOptions = {
   resolve: { alias: aliasConfig, conditions: srcConditions },
   ssr: { resolve: { conditions: srcConditions } },
-  plugins: [realShaderPlugin, workletTransformPlugin, workerTransformPlugin, fileProgressReporterPlugin()],
+  plugins: [createDecoratorPlugin(), realShaderPlugin, workletTransformPlugin, workerTransformPlugin, fileProgressReporterPlugin()],
   define: {
     __DEV__: JSON.stringify(true),
     __VERSION__: JSON.stringify('0.0.0'),

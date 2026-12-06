@@ -1,3 +1,4 @@
+import { createDecoratorPlugin, type DecoratorPlugin } from './decoratorPlugin.js';
 import type { SourcePlugin } from './pluginTypes.js';
 import { createShaderPlugin } from './shaderPlugin.js';
 import { createWorkerPlugin } from './workerPlugin.js';
@@ -21,8 +22,8 @@ export interface ExojsPluginOptions {
 }
 
 /**
- * The ExoJS build plugins: shader files, typed AudioWorklet modules and typed
- * Web Worker modules, all inlined as strings.
+ * The ExoJS build plugins: standard decorator translation plus shader files,
+ * typed AudioWorklet modules and typed Web Worker modules inlined as strings.
  *
  * Add it to a Vite or Rollup config and
  *
@@ -34,12 +35,13 @@ export interface ExojsPluginOptions {
  * each as a default-exported string. Nothing is emitted as a separate asset
  * and nothing is fetched at runtime.
  *
- * Every plugin is inert for a build that never imports what it claims, so
- * including all three costs nothing. A shader import that carries a query is
- * left to the bundler, so `?raw` and `?url` behave as they would without this
- * preset.
+ * The decorator transform preserves JSX and processes TypeScript modules
+ * containing a possible decorator token. Source-import plugins are inert for imports
+ * they do not claim. A shader import that carries a query is left to the
+ * bundler, so `?raw` and `?url` behave as they would without this preset.
  */
-export const exojs = ({ minify = false }: ExojsPluginOptions = {}): SourcePlugin[] => [
+export const exojs = ({ minify = false }: ExojsPluginOptions = {}): Array<SourcePlugin | DecoratorPlugin> => [
+  createDecoratorPlugin(),
   createShaderPlugin({ minify }),
   createWorkletPlugin({ minify }),
   createWorkerPlugin({ minify }),

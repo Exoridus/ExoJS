@@ -22,6 +22,7 @@ export {
   mergeAssetManifest,
 } from './assetManifest.js';
 export { type AssetReloadPlugin, assetReloadPlugin, type AssetReloadPluginOptions } from './assetReloadPlugin.js';
+export { createDecoratorPlugin, type DecoratorPlugin } from './decoratorPlugin.js';
 export { exojs, type ExojsPluginOptions } from './exojs.js';
 export type { InlineSourcePlugin, PluginLoadContext, SourcePlugin } from './pluginTypes.js';
 export { createShaderPlugin, type ShaderPluginOptions } from './shaderPlugin.js';

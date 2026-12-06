@@ -1,6 +1,6 @@
 # @codexo/exojs-build
 
-Build-time Vite and Rollup plugins that let you author shaders as real `.vert`/`.frag`/`.wgsl` files, and AudioWorklet processors and Web Workers as real TypeScript modules, then consume all of them as plain source strings. An optional Vite integration reloads local assets during development.
+Build-time Vite and Rollup plugins that let you author shaders as real `.vert`/`.frag`/`.wgsl` files, and AudioWorklet processors and Web Workers as real TypeScript modules, then consume all of them as plain source strings. The preset also lowers standard TypeScript decorators for runtimes that cannot execute decorator syntax. An optional Vite integration reloads local assets during development.
 
 No shader in a template literal. No hand-written JavaScript in one either. No separate shader, worklet or worker asset. No extra request at runtime.
 
@@ -9,6 +9,12 @@ npm install --save-dev @codexo/exojs-build
 ```
 
 Keep this package in `devDependencies`. The source transforms produce self-contained strings, and the optional asset reload client belongs inside Vite's `import.meta.hot` guard so production builds remove it. ExoJS itself does not depend on this package.
+
+## Standard decorators
+
+`exojs()` includes a standard-decorator transform. It lowers candidate `.ts`/`.tsx` modules using the existing esbuild dependency, keeps modern decorator contexts and auto-accessor initialization, and preserves JSX for the application's chosen automatic JSX transform. It does not enable legacy `experimentalDecorators` or `emitDecoratorMetadata`. A conservative token scan selects candidates; an `@` annotation in a comment may also cause TypeScript syntax lowering. Modules without a possible decorator token and `?raw`/`?url`/`?worker`/`?worklet` inputs stay with their existing pipeline.
+
+Use `createDecoratorPlugin()` alone if the application needs decorator lowering without shader/worker tooling. A standard TypeScript compilation step is another supported choice. Uncompiled standard decorator syntax is not assumed to run natively in browsers; the checked Vite/OXC version leaves that syntax intact without this step. No ExoJS-specific JSX expression rewriting is performed.
 
 ## Setup
 
@@ -195,13 +201,14 @@ The emitted source is classic-script compatible, so a plain `new Worker(url)` wo
 
 ## API
 
-| Export                  | Purpose                                            |
-| ----------------------- | -------------------------------------------------- |
-| `exojs(options?)`       | All three plugins at once. The normal entry point. |
-| `createShaderPlugin()`  | Only the `.vert`/`.frag`/`.wgsl` loader.           |
-| `createWorkletPlugin()` | Only the `?worklet` transform.                     |
-| `createWorkerPlugin()`  | Only the `?worker` transform.                      |
-| `assetReloadPlugin()`   | Opt-in Vite development asset notifications.       |
+| Export                    | Purpose                                                                  |
+| ------------------------- | ------------------------------------------------------------------------ |
+| `exojs(options?)`         | Decorator lowering and all three source plugins. The normal entry point. |
+| `createDecoratorPlugin()` | Standard decorator lowering; preserves JSX for the normal transform.     |
+| `createShaderPlugin()`    | Only the `.vert`/`.frag`/`.wgsl` loader.                                 |
+| `createWorkletPlugin()`   | Only the `?worklet` transform.                                           |
+| `createWorkerPlugin()`    | Only the `?worker` transform.                                            |
+| `assetReloadPlugin()`     | Opt-in Vite development asset notifications.                             |
 
 The source plugins take `{ minify?: boolean }`, off by default so the inlined source stays readable in dev servers and stack traces. There is no automatic production detection for those transforms: Rollup has no mode of its own, and inferring one would make the same config behave differently in the two supported bundlers. `assetReloadPlugin()` is Vite-only and takes `{ debounceMs?: number }`.
 
