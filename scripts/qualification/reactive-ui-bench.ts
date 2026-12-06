@@ -13,6 +13,7 @@ import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { chromium } from 'playwright';
 
 import type { Container, Observable, ReadonlyObservable, RenderingContext, RenderNode } from '../../src/index.ts';
+import { browserProfile } from '../ci/browser-profiles.ts';
 
 interface CellOptions {
   readonly countsOnly: boolean;
@@ -991,8 +992,9 @@ const report: Record<string, unknown> = {
   },
   method:
     values.runtime === 'browser'
-      ? 'Fresh page per cell; same Chromium process, sequential base/candidate pairs, release bundles, controlled 60 Hz simulation, warmup excluded, GPU drain outside every CPU timing sample.'
+      ? 'Fresh page per cell; one Chromium process per backend, sequential base/candidate pairs, release bundles, controlled 60 Hz simulation, warmup excluded, GPU drain outside every CPU timing sample.'
       : 'One Node process, sequential base/candidate pairs, exact release bundles, fixture constructed and destroyed per cell, synthetic public geometry/paint-resource demand, warmup excluded; no DOM, browser or GPU.',
+  browserProfiles: [],
   cells: [],
   failures: [],
 };
@@ -1049,15 +1051,22 @@ try {
       server.once('error', reject);
       server.listen(Number(values.port), '127.0.0.1', done);
     });
-    browser = await chromium.launch({
-      headless: true,
-      executablePath: values.executable,
-      args: ['--no-sandbox', '--enable-unsafe-webgpu', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-dev-shm-usage'],
-    });
-    report.browser = browser.version();
   }
 
   for (const backend of backends) {
+    if (backend !== 'none') {
+      const profile = browserProfile(backend === 'webgpu' ? 'chromium-webgpu' : 'chromium-webgl2', process.env);
+      const launchOptions = {
+        ...profile.launchOptions,
+        args: [...(profile.launchOptions.args ?? [])],
+        headless: profile.headless,
+        executablePath: values.executable,
+      };
+      browser = await chromium.launch(launchOptions);
+      report.browser = browser.version();
+      (report.browserProfiles as unknown[]).push({ backend, profile: profile.id, browser: browser.version(), launchOptions });
+    }
+
     for (const scenario of scenarios) {
       for (const mode of modes) {
         for (const variant of ['base', 'candidate'] as const) {
@@ -1156,6 +1165,9 @@ try {
         }
       }
     }
+
+    await browser?.close();
+    browser = null;
   }
 } catch (error) {
   (report.failures as unknown[]).push({ phase: 'runner', error: error instanceof Error ? error.stack : String(error) });

@@ -28,11 +28,16 @@ and produce a nonzero exit status.
 
 Each cell gets a fresh page. The default matrix runs WebGL2 and WebGPU separately,
 rejects an unintended backend fallback, and records the actual browser and
-reported graphics adapter. Chromium is launched with ANGLE SwiftShader and
-unsafe-software-backend flags for a reproducible headless configuration. Those
-flags do not prove that a particular backend is available; the recorded adapter
-and backend identify what actually ran. Software-backend timings must not be
-presented as hardware-GPU results.
+reported graphics adapter. Each backend gets a separate Chromium process using
+the repository's `browserProfile` configuration, shared with the browser test
+lanes and capability preflights. The report records its actual profile and launch
+options. WebGL2 uses ANGLE SwiftShader; WebGPU uses the supported unsafe-WebGPU
+and GPU-blocklist flags without merging the WebGL2 flags. Set
+`EXOJS_WEBGPU_CI_HEADED=1` and run under Xvfb on the Linux CI host, as in the
+existing WebGPU lane. `EXOJS_BROWSER_HEADED=1` selects a headed WebGL2 process.
+These flags do not prove that a particular backend is available; the recorded
+adapter and backend identify what actually ran. Software-backend timings must
+not be presented as hardware-GPU results.
 
 The application uses a controlled frame clock advancing by `1000 / 60` ms.
 Warmup steps precede seven samples by default. Each sample covers five writes and
@@ -43,6 +48,28 @@ source writes, native preparation, and command submission. It does not measure
 GPU execution time or the application's achievable frame rate. Run on an idle
 machine, record thermal/power conditions when relevant, and repeat the matrix to
 evaluate variation before drawing timing conclusions.
+
+### Remote qualification
+
+`.github/workflows/reactive-ui-qualification.yml` runs this additional comparison
+on relevant pull requests against `next`, or by manual dispatch with a baseline
+branch, tag, or commit (default `next`). It checks out the exact candidate, resolves
+the baseline once, and builds it in a detached `.worktrees/reactive-base` with its
+own frozen install. Both builds use the same pinned Node/pnpm and installed
+TypeScript version; their revision metadata identifies their respective commits.
+
+One runner executes both backends sequentially, first the 512-object counters
+matrix (one sample, eight steps, four warmups), then the 512-object CPU matrix
+(seven samples, five steps, ten warmups). The existing qualification supervisor
+provides bounded commands and the existing Chromium/Xvfb setup provides the
+browser. No timing threshold or existing CI budget is changed.
+
+The `reactive-ui-qualification-<candidate SHA>` artifact contains raw reports,
+captured release bundles with SHA-256 names, baseline/candidate revisions and
+lockfile hashes, toolchain versions, and supervisor records. A successful upload
+alone is not a successful measurement: inspect each report's `failures`, actual
+backend/adapter, counters, samples, and provenance. The main CI lanes and human
+visual review remain separate requirements.
 
 ## Deterministic counters without a browser
 
