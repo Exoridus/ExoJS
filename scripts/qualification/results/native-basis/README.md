@@ -2,7 +2,7 @@
 
 The native candidate produced byte-identical output in all 180 measured source/target cells, but warm CPU transcoding was slower than the official WASM reference in every cell. Across the tested combinations, median latency ratios ranged from 1.45x to 8.61x. These results support continued qualification and optimization; they do not establish that the candidate is ready to replace the production default.
 
-Related evidence is deliberately separate: [actual worker latency and cancellation](worker.md), [isolated-process peak RSS](memory.md), [native browser rendering](rendering.md), [generated applications and project exports](scaffold.md), and [independent source review](review.md). Each report records its own population, implementation hashes and limits.
+A later [optimization pass](optimization.md) compares this candidate with an optimized native runtime and the reference on a separate host. Related evidence is deliberately separate: [actual worker latency and cancellation](worker.md), [isolated-process peak RSS](memory.md), [native browser rendering](rendering.md), [generated applications and project exports](scaffold.md), and [independent source review](review.md). Each report records its own population, implementation hashes and limits.
 
 ## Evidence and integrity
 

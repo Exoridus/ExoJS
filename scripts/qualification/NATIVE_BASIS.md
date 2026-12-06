@@ -173,6 +173,19 @@ On hosts where the `tsx` CLI cannot open its IPC socket, `--site-loader node-imp
 
 A successful isolated package audit is not permission to publish or switch the production default. Final integration needs exact-head CI, independent source review, accepted performance/memory behavior, current native visual evidence, representative device qualification and maintainer acceptance. The production removal step must also update `scripts/build.ts`, reference distribution assertions and release checks together; retaining the current reference during review is deliberate.
 
+## Compare optimized native bundles
+
+`native-basis-optimization.ts` compares two native qualification bundles with the official WASM reference over manifest-verified inputs. Each cell requires byte-identical output from all three before timing; every repetition times the three in one of six rotating orders inside one process:
+
+```sh
+node --import tsx scripts/qualification/native-basis-optimization.ts \
+  --baseline .workspace/original/transcoder.mjs --candidate .workspace/native-basis-dist/transcoder.mjs \
+  --inputs .workspace/bench/corpus-small,.workspace/bench/corpus-2048 --repetitions 5 --warmups 2 \
+  --output .workspace/native-basis-optimization.json
+```
+
+Build each bundle with `scripts/build-native-basis-candidate.ts --output <directory>` in a checkout of its commit. Several implementations in one process can inflate small cells; confirm an apparent regression with alternating separate processes, one target per process. The [optimization report](results/native-basis/optimization.md) records the current comparison.
+
 ## Read measured results
 
 [CPU measurements](results/native-basis/README.md) include all 180 source/target cells, unmodified repetitions, input hashes, detailed source/target scaling, output sizes and measured optimization controls. [Worker measurements](results/native-basis/worker.md) separate real-thread initialization, latency, throughput, copies, transfers, timer gaps, cancellation delivery and cleanup, with explicit Node-only limits. Neither report substitutes sampled allocation observations for a precise peak-live-memory measurement or claims hardware that was unavailable.
