@@ -6,11 +6,11 @@
   "subsystem": "aseprite",
   "importPath": "@codexo/exojs-aseprite",
   "tier": "stable",
-  "memberCount": 10,
+  "memberCount": 11,
   "counts": {
     "constructors": 0,
     "methods": 4,
-    "properties": 6,
+    "properties": 7,
     "events": 0
   },
   "sections": [
@@ -478,6 +478,27 @@
           "params": [],
           "returnType": null,
           "description": "Frame tags from the Aseprite meta.frameTags metadata, keyed by tag name, with the editor colour and user data that clips do not carry. Empty when the export has no tags."
+        },
+        {
+          "name": "assetType",
+          "signature": "assetType: AsepriteAssetType",
+          "signatureTokens": [
+            {
+              "text": "assetType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AsepriteAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The asset type that loads Aseprite JSON exports with their sheet image. Naming the class in a descriptor is enough to load one; no extension is needed: load({ type: AsepriteSheet, source: 'hero.aseprite.json' })."
         }
       ],
       "paragraphs": [],

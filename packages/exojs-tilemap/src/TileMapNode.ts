@@ -1,5 +1,6 @@
-import type { ReadonlyRectangle } from '@codexo/exojs';
+import type { NodeSerializer, ReadonlyRectangle } from '@codexo/exojs';
 import { Container } from '@codexo/exojs';
+import type { SerializerBinding } from '@codexo/exojs/extensions';
 import { PixelSnapMode } from '@codexo/exojs/renderer-sdk';
 
 import { ImageLayer } from './ImageLayer';
@@ -7,7 +8,7 @@ import { ImageLayerNode } from './ImageLayerNode';
 import { aggregateChildLocalBounds } from './nodeBounds';
 import { assertPixelSnapMode } from './pixelSnap';
 import { TileLayerNode } from './TileLayerNode';
-import type { TileMap } from './TileMap';
+import { TileMap } from './TileMap';
 
 /**
  * Options for a {@link TileMapNode}.
@@ -20,6 +21,74 @@ export interface TileMapNodeOptions {
    */
   readonly cullable?: boolean;
 }
+
+// On-disk format: the mode is persisted as its NAME (readable JSON, robust
+// against enum renumbering), mapped to/from the numeric enum here.
+const pixelSnapModeNames: Record<PixelSnapMode, string> = {
+  [PixelSnapMode.None]: 'none',
+  [PixelSnapMode.Position]: 'position',
+  [PixelSnapMode.Geometry]: 'geometry',
+};
+
+const pixelSnapModeFromName: Record<string, PixelSnapMode> = {
+  none: PixelSnapMode.None,
+  position: PixelSnapMode.Position,
+  geometry: PixelSnapMode.Geometry,
+};
+
+/**
+ * Scene serializer for {@link TileMapNode} - the convenience node that renders a
+ * whole {@link TileMap}.
+ *
+ * Captures the **map reference** (its Loader source key) plus the render-only
+ * `pixelSnapMode`; the per-layer / per-chunk nodes are derived from the map and
+ * rebuilt on construction, so they are never written. The referenced `TileMap`
+ * must be pre-loaded into the target Loader (e.g. `loader.load({ type: 'tileMap', source: 'world.tmj' })`)
+ * before deserialize - procedurally-built maps have no source key and cannot be
+ * referenced.
+ *
+ * Standalone `TileLayerNode` / `TileMapBand` placement (the actor-interleaving
+ * cases) is not yet covered.
+ *
+ * @internal - adopted through {@link TileMapNode.serializerBinding}.
+ */
+export const tileMapNodeSerializer: NodeSerializer<TileMapNode> = {
+  write(node, ctx) {
+    const out: Record<string, unknown> = {};
+    const source = ctx.keyFor(node.map);
+
+    if (source !== null) {
+      out.map = source;
+    }
+
+    if (node.pixelSnapMode !== PixelSnapMode.None) {
+      out.pixelSnapMode = pixelSnapModeNames[node.pixelSnapMode];
+    }
+
+    return out;
+  },
+  read(data, ctx) {
+    const map = ctx.resolveAsset(data.map, TileMap);
+
+    if (map === null) {
+      throw new Error(
+        'TileMapNode deserialize requires its TileMap to be pre-loaded into the Loader (procedural maps have no source key).',
+      );
+    }
+
+    const node = new TileMapNode(map);
+
+    if (typeof data.pixelSnapMode === 'string') {
+      const mode = pixelSnapModeFromName[data.pixelSnapMode];
+
+      if (mode !== undefined) {
+        node.pixelSnapMode = mode;
+      }
+    }
+
+    return node;
+  },
+};
 
 /**
  * A convenience scene node that renders a whole {@link TileMap} as a
@@ -44,6 +113,13 @@ export interface TileMapNodeOptions {
  * @advanced
  */
 export class TileMapNode extends Container {
+  /** Scene serializer for the map reference and pixel-snap mode; the layer nodes are rebuilt from the map. @advanced */
+  public static override readonly serializerBinding: SerializerBinding<TileMapNode> = {
+    typeName: 'TileMapNode',
+    target: TileMapNode,
+    serializer: tileMapNodeSerializer,
+  };
+
   private readonly _map: TileMap;
   private readonly _cullChunks: boolean;
   private readonly _layerNodes: Array<TileLayerNode | ImageLayerNode> = [];

@@ -1,4 +1,5 @@
-import { AnimatedSprite, type AnimatedSpriteClipDefinition, Spritesheet, type Texture, Time } from '@codexo/exojs';
+import type { AssetFactory, AssetSourceCodec } from '@codexo/exojs';
+import { AnimatedSprite, type AnimatedSpriteClipDefinition, AssetType, Spritesheet, type Texture, Time } from '@codexo/exojs';
 
 import {
   type AsepriteData,
@@ -10,6 +11,7 @@ import {
   type AsepriteSliceKey,
   isAsepriteArrayData,
 } from './AsepriteData';
+import { jsonStringCodec, resolveAsepriteUrl, validateAsepriteData } from './asepriteType';
 
 /**
  * Normalises an {@link AsepriteData} document into an ordered array of
@@ -157,6 +159,15 @@ const resolveTaggedFrames = (frameArray: AsepriteFrameData[], indices: number[])
  * ```
  */
 export class AsepriteSheet {
+  /**
+   * The asset type that loads Aseprite JSON exports with their sheet image.
+   * Naming the class in a descriptor is enough to load one; no extension is
+   * needed: `load({ type: AsepriteSheet, source: 'hero.aseprite.json' })`.
+   */
+  public static get assetType(): AsepriteAssetType {
+    return asepriteType;
+  }
+
   /** The underlying {@link Spritesheet} whose frames are keyed by index string. */
   public readonly spritesheet: Spritesheet;
 
@@ -442,3 +453,38 @@ export class AsepriteSheet {
     this.spritesheet.destroy();
   }
 }
+
+/**
+ * Aseprite JSON exports, together with the packed sheet they reference.
+ *
+ * The image URL is read from `meta.image` and resolved against the JSON file's
+ * own location; the texture is claimed by this sheet's dependency scope, so it
+ * lives exactly as long as the sheet does.
+ */
+export class AsepriteAssetType extends AssetType<AsepriteData, AsepriteSheet, undefined, string> {
+  public readonly id = 'asepriteSheet';
+  public override readonly _token = AsepriteSheet;
+  // Stored as the text that arrived, like any JSON: a parsed value round-trips
+  // through key order and number formatting the response never had.
+  public override readonly codec: AssetSourceCodec<AsepriteData, string> = {
+    fromResponse: (response, context) => jsonStringCodec.fromResponse(response, context),
+    fromBytes: (bytes, context) => jsonStringCodec.fromBytes(bytes, context),
+    decode: (stored, context) => Promise.resolve(validateAsepriteData(JSON.parse(stored), context.locator)),
+  };
+
+  public createFactory(): AssetFactory<AsepriteData, AsepriteSheet> {
+    return {
+      async create(source, context) {
+        const texture: Texture = await context.dependencies.load({
+          type: 'texture',
+          source: resolveAsepriteUrl(source.meta.image, context.source),
+        });
+
+        return AsepriteSheet.parse(source, texture);
+      },
+    };
+  }
+}
+
+/** The Aseprite sheet asset type, installed on first use through {@link AsepriteSheet.assetType}. */
+export const asepriteType = new AsepriteAssetType();

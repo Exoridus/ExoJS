@@ -5,7 +5,14 @@ import { tiledSourceType } from './tiledSourceType';
 import { tileMapType } from './tileMapType';
 
 /**
- * Default immutable Tiled extension descriptor.
+ * Tiled extension descriptor: the opt-in for bare `.tmj` paths.
+ *
+ * Loading a map by class needs no extension - `new TiledTileMap(path)`, or
+ * `{ type: TiledMap, source }` for the source model, installs the types on
+ * first use. List this descriptor only when the application should also
+ * resolve a bare `'world.tmj'` to a {@link TileMap}; to type such literal paths,
+ * add `interface ExtensionKindMap { tmj: 'tileMap' }` to a
+ * `declare module '@codexo/exojs'` block in the application.
  *
  * Installs two asset types:
  * - {@link tileMapType} - `loader.load({ type: tileMapType, source: 'world.tmj' })` returns

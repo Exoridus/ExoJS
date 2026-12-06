@@ -1,11 +1,10 @@
-import type { AssetFactory, AssetSourceCodec, Texture } from '@codexo/exojs';
-import { AssetType, jsonSourceCodec } from '@codexo/exojs';
-
-/** The JSON codec, narrowed to the two acquisition halves this type reuses verbatim. */
-const jsonStringCodec = jsonSourceCodec as Required<AssetSourceCodec<unknown, string>>;
+import type { AssetSourceCodec } from '@codexo/exojs';
+import { jsonSourceCodec } from '@codexo/exojs';
 
 import type { AsepriteData } from './AsepriteData';
-import { AsepriteSheet } from './AsepriteSheet';
+
+/** The JSON codec, narrowed to the two acquisition halves this type reuses verbatim. @internal */
+export const jsonStringCodec = jsonSourceCodec as Required<AssetSourceCodec<unknown, string>>;
 
 // ── URL resolution ───────────────────────────────────────────────────────────
 
@@ -27,7 +26,7 @@ const syntheticOrigin = 'https://exojs.invalid/';
  * - Relative bases use a synthetic origin to collapse `./` and `../` segments,
  *   then strips the origin from the result.
  */
-const resolveAsepriteUrl = (ref: string, base: string): string => {
+export const resolveAsepriteUrl = (ref: string, base: string): string => {
   if (absoluteRefPattern.test(ref)) {
     return ref;
   }
@@ -76,7 +75,7 @@ export class AsepriteFormatError extends Error {
  * shape and narrows it to {@link AsepriteData}. Throws {@link AsepriteFormatError}
  * on any mismatch.
  */
-const validateAsepriteData = (raw: unknown, source: string): AsepriteData => {
+export const validateAsepriteData = (raw: unknown, source: string): AsepriteData => {
   if (typeof raw !== 'object' || raw === null) {
     throw new AsepriteFormatError(source, 'root must be an object');
   }
@@ -236,38 +235,3 @@ const validateSlices = (slices: unknown, source: string): void => {
     }
   }
 };
-
-/**
- * Aseprite JSON exports, together with the packed sheet they reference.
- *
- * The image URL is read from `meta.image` and resolved against the JSON file's
- * own location; the texture is claimed by this sheet's dependency scope, so it
- * lives exactly as long as the sheet does.
- */
-export class AsepriteAssetType extends AssetType<AsepriteData, AsepriteSheet, undefined, string> {
-  public readonly id = 'asepriteSheet';
-  public override readonly _token = AsepriteSheet;
-  // Stored as the text that arrived, like any JSON: a parsed value round-trips
-  // through key order and number formatting the response never had.
-  public override readonly codec: AssetSourceCodec<AsepriteData, string> = {
-    fromResponse: (response, context) => jsonStringCodec.fromResponse(response, context),
-    fromBytes: (bytes, context) => jsonStringCodec.fromBytes(bytes, context),
-    decode: (stored, context) => Promise.resolve(validateAsepriteData(JSON.parse(stored), context.locator)),
-  };
-
-  public createFactory(): AssetFactory<AsepriteData, AsepriteSheet> {
-    return {
-      async create(source, context) {
-        const texture: Texture = await context.dependencies.load({
-          type: 'texture',
-          source: resolveAsepriteUrl(source.meta.image, context.source),
-        });
-
-        return AsepriteSheet.parse(source, texture);
-      },
-    };
-  }
-}
-
-/** The Aseprite sheet asset type. Install it through {@link asepriteExtension}. */
-export const asepriteType = new AsepriteAssetType();

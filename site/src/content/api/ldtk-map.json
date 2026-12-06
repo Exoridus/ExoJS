@@ -6,11 +6,11 @@
   "subsystem": "ldtk",
   "importPath": "@codexo/exojs-ldtk",
   "tier": "stable",
-  "memberCount": 8,
+  "memberCount": 9,
   "counts": {
     "constructors": 1,
     "methods": 2,
-    "properties": 5,
+    "properties": 6,
     "events": 0
   },
   "sections": [
@@ -361,6 +361,27 @@
           "params": [],
           "returnType": null,
           "description": "The document's world layout: level placement, bounds and neighbour graph, one MapWorld per LDtk world (exactly one for a single-world project). Built on first access and cached. This is metadata about *where* levels are, independent of the runtime maps in levels. Use it to navigate; use import('./LdtkProject').LdtkProject with import('@codexo/exojs/tilemap').MapWorldRuntime instead when levels should be loaded on demand rather than all at once."
+        },
+        {
+          "name": "assetType",
+          "signature": "assetType: LdtkMapAssetType",
+          "signatureTokens": [
+            {
+              "text": "assetType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "LdtkMapAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The asset type that loads a whole LDtk world eagerly. Naming the class in a descriptor is enough to load one; no extension is needed: load({ type: LdtkMap, source: 'world.ldtk' })."
         }
       ],
       "paragraphs": [],

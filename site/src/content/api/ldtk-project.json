@@ -6,11 +6,11 @@
   "subsystem": "ldtk",
   "importPath": "@codexo/exojs-ldtk",
   "tier": "stable",
-  "memberCount": 7,
+  "memberCount": 8,
   "counts": {
     "constructors": 0,
     "methods": 2,
-    "properties": 5,
+    "properties": 6,
     "events": 0
   },
   "sections": [
@@ -282,6 +282,27 @@
           "params": [],
           "returnType": null,
           "description": "The project's only world. For a multi-world project this is the first in document order; read worlds to reach the others."
+        },
+        {
+          "name": "assetType",
+          "signature": "assetType: LdtkProjectAssetType",
+          "signatureTokens": [
+            {
+              "text": "assetType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "LdtkProjectAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The asset type that loads an LDtk project for streaming. Naming the class in a descriptor is enough to load one; no extension is needed: load({ type: LdtkProject, source: 'world.ldtk' })."
         }
       ],
       "paragraphs": [],

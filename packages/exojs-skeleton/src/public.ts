@@ -9,6 +9,7 @@ export type { SkeletonOptions } from './Skeleton';
 export { Skeleton } from './Skeleton';
 export type { BoneData, ConstraintData, SkeletonDataOptions, SkeletonRegions, SlotData } from './SkeletonData';
 export { SkeletonData, SkeletonFormatError } from './SkeletonData';
+export { SkeletonAssetType, skeletonType } from './SkeletonData';
 export type {
   AttachmentDefinition,
   BoneDefinition,
@@ -27,5 +28,4 @@ export type {
 } from './SkeletonDefinition';
 export { skeletonFormatVersion } from './SkeletonDefinition';
 export { skeletonExtension } from './skeletonExtension';
-export { SkeletonAssetType, skeletonType } from './skeletonType';
 export { Slot } from './Slot';

@@ -1120,7 +1120,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Default immutable tilemap extension descriptor. Registers the WebGL2/WebGPU tile chunk renderers (renderers) and the TileMapNode scene serializer (serializers); it carries no asset bindings - there is no generic on-disk tilemap format in this slice, so format adapters (e.g. @codexo/exojs-tiled) own loading and depend on this descriptor to pull in rendering. Install + register directly for procedural / hand-built maps (extensions: [tilemapExtension] plus a TileMap built via the runtime), or receive it transitively through a format adapter's dependencies. Pass it to the application that should have it via ApplicationOptions.extensions."
+          "description": "Tilemap extension descriptor. Not needed for ordinary use: tile chunks bring their WebGL2/WebGPU renderer and TileMapNode brings its scene serializer, so an application creates both on first use. Listing this descriptor creates the renderer eagerly at construction and registers the serializer up front, which a scene document needs when it is deserialized before any TileMapNode has been serialized in that application."
         }
       ],
       "paragraphs": [],

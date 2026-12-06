@@ -2,6 +2,8 @@ import { LoadState, type LoadStateValue } from '#core/LoadState';
 import { Signal } from '#core/Signal';
 
 import { reportAssetObserverFailure } from './assetDiagnostics';
+import { _stampMeta } from './assetMeta';
+import type { AssetType } from './AssetType';
 import { parseAssetValue } from './parseAssetValue';
 
 /**
@@ -19,8 +21,29 @@ export class AssetRef<T> {
   private _parse: ((raw: unknown) => T) | undefined;
   private _changed?: Signal<[value: T, previous: T | undefined]>;
 
-  public constructor() {
-    this._loadState.begin();
+  /**
+   * Without arguments, a ref a loader creates and fills. With a type and a
+   * source, an idle path-backed ref: loading it through any application loads
+   * `source` as that type, installing the type there on first use if the
+   * application never listed it. The ref binds to the first loader that claims
+   * it.
+   *
+   * @example
+   * ```ts
+   * const world = new AssetRef(tileMapType, 'maps/world.tmj');
+   * const map = await scene.assets.load(world);
+   * ```
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- source, options and stored representation are the type's own business here.
+  public constructor(type?: AssetType<any, T, any, any>, source?: string, options?: object) {
+    if (type === undefined || source === undefined) {
+      this._loadState.begin();
+
+      return;
+    }
+
+    this._loadState.markIdle();
+    _stampMeta(this, options === undefined ? { kind: type.id, src: source, type } : { kind: type.id, src: source, opts: options, type });
   }
 
   /** Load lifecycle of this ref: `'idle' | 'loading' | 'ready' | 'failed'`. */

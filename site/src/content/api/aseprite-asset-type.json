@@ -738,11 +738,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "packages/exojs-aseprite/src/asepriteType.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-aseprite/src/asepriteType.ts"
+        "label": "packages/exojs-aseprite/src/AsepriteSheet.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-aseprite/src/AsepriteSheet.ts"
       }
     }
   ],
-  "sourcePath": "packages/exojs-aseprite/src/asepriteType.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-aseprite/src/asepriteType.ts"
+  "sourcePath": "packages/exojs-aseprite/src/AsepriteSheet.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-aseprite/src/AsepriteSheet.ts"
 }

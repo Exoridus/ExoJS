@@ -809,11 +809,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "packages/exojs-skeleton/src/skeletonType.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-skeleton/src/skeletonType.ts"
+        "label": "packages/exojs-skeleton/src/SkeletonData.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-skeleton/src/SkeletonData.ts"
       }
     }
   ],
-  "sourcePath": "packages/exojs-skeleton/src/skeletonType.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-skeleton/src/skeletonType.ts"
+  "sourcePath": "packages/exojs-skeleton/src/SkeletonData.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-skeleton/src/SkeletonData.ts"
 }

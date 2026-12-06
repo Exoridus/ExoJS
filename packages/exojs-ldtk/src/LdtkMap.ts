@@ -1,8 +1,11 @@
+import type { AssetFactory } from '@codexo/exojs';
+import { AssetType } from '@codexo/exojs';
 import type { MapWorld, TileMap } from '@codexo/exojs/tilemap';
 
 import type { LdtkData } from './LdtkData';
 import { getLdtkLevelEntries } from './ldtkLevelEntries';
 import { ldtkToMapWorld } from './ldtkToMapWorld';
+import { loadLdtkMap } from './loadLdtkMap';
 
 /**
  * A parsed LDtk world document: holds the raw JSON data and the converted
@@ -17,6 +20,15 @@ import { ldtkToMapWorld } from './ldtkToMapWorld';
  * **not** own tileset textures; those remain in the Loader cache.
  */
 export class LdtkMap {
+  /**
+   * The asset type that loads a whole LDtk world eagerly. Naming the class in
+   * a descriptor is enough to load one; no extension is needed:
+   * `load({ type: LdtkMap, source: 'world.ldtk' })`.
+   */
+  public static get assetType(): LdtkMapAssetType {
+    return ldtkMapType;
+  }
+
   /** Resolved URL this map was loaded from. */
   public readonly source: string;
   /** The raw parsed LDtk document. */
@@ -106,3 +118,32 @@ export class LdtkMap {
     }
   }
 }
+
+/**
+ * A fully assembled LDtk world: every referenced tileset image loaded, every
+ * externalized `.ldtkl` level resolved, and one runtime
+ * {@link import('@codexo/exojs-tilemap').TileMap} per level.
+ *
+ * It claims the `.ldtk` suffix, so a bare `.ldtk` path on a loader that has
+ * this type installed resolves here rather than to {@link LdtkProjectAssetType}.
+ */
+export class LdtkMapAssetType extends AssetType<void, LdtkMap> {
+  public readonly id = 'ldtkMap';
+  public override readonly extensions = ['ldtk'];
+  public override readonly _token = LdtkMap;
+
+  /**
+   * The document is acquired as an ordinary JSON asset by the factory, so one
+   * `.ldtk` file is downloaded and cached once however many LDtk types read it.
+   */
+  public override unacquiredSource(): { source: void } {
+    return { source: undefined };
+  }
+
+  public createFactory(): AssetFactory<void, LdtkMap> {
+    return { create: (_source, context) => loadLdtkMap(context) };
+  }
+}
+
+/** The eager LDtk world asset type, installed on first use through {@link LdtkMap.assetType}. */
+export const ldtkMapType = new LdtkMapAssetType();

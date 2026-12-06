@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(): AssetRef<T>",
+          "signature": "new(type?: AssetType<any, T, any, any>, source?: string, options?: object): AssetRef<T>",
           "signatureTokens": [
             {
               "text": "new",
@@ -39,6 +39,98 @@
             {
               "text": "(",
               "kind": "punctuation"
+            },
+            {
+              "text": "type",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetType",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "any",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "any",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "any",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "object",
+              "kind": "keyword"
             },
             {
               "text": ")",
@@ -65,9 +157,25 @@
               "kind": "punctuation"
             }
           ],
-          "params": [],
+          "params": [
+            {
+              "name": "type",
+              "type": "AssetType<any, T, any, any>",
+              "optional": true
+            },
+            {
+              "name": "source",
+              "type": "string",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "object",
+              "optional": true
+            }
+          ],
           "returnType": "AssetRef<T>",
-          "description": ""
+          "description": "Without arguments, a ref a loader creates and fills. With a type and a source, an idle path-backed ref: loading it through any application loads source as that type, installing the type there on first use if the application never listed it. The ref binds to the first loader that claims it."
         }
       ],
       "paragraphs": [],

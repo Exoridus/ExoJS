@@ -1,4 +1,5 @@
-import { AnimationClip, type AnimationEvent, BlendModes, type Rectangle, Texture } from '@codexo/exojs';
+import type { AssetFactory, AssetSourceCodec } from '@codexo/exojs';
+import { AnimationClip, type AnimationEvent, AssetType, BlendModes, type Rectangle, Texture } from '@codexo/exojs';
 
 import {
   type Attachment,
@@ -20,6 +21,7 @@ import type {
   SlotDefinition,
 } from './SkeletonDefinition';
 import { skeletonFormatVersion } from './SkeletonDefinition';
+import { decodeDefinition, jsonStringCodec, resolveImageUrl } from './skeletonType';
 
 const slotBlendModes: Readonly<Record<string, BlendModes>> = {
   normal: BlendModes.Normal,
@@ -243,6 +245,15 @@ const resolveRegion = (regions: SkeletonRegions | undefined, name: string, path:
  *   that address channels the rig does not have.
  */
 export class SkeletonData<const E extends AnimationEvent = AnimationEvent> {
+  /**
+   * The asset type that loads native skeleton files with their images.
+   * Naming the class in a descriptor is enough to load one; no extension is
+   * needed: `load({ type: SkeletonData, source: 'titan.skeleton.json' })`.
+   */
+  public static get assetType(): SkeletonAssetType {
+    return skeletonType;
+  }
+
   public readonly name: string;
   public readonly bones: readonly BoneData[];
   public readonly slots: readonly SlotData[];
@@ -849,3 +860,44 @@ export class SkeletonData<const E extends AnimationEvent = AnimationEvent> {
     }
   }
 }
+
+/**
+ * Engine-native skeleton files (`.skeleton.json`, a {@link SkeletonDefinition}).
+ * Every entry of `images` is loaded as a texture, resolved against the
+ * file's own location. The loader retains these dependencies while a scope
+ * claims the skeleton asset. Keep that claim while using the resulting
+ * {@link SkeletonData} or its instances; independently claimed images can
+ * outlive it.
+ */
+export class SkeletonAssetType extends AssetType<SkeletonDefinition, SkeletonData, undefined, string> {
+  public readonly id = 'skeleton';
+  public override readonly _token = SkeletonData;
+  public override readonly codec: AssetSourceCodec<SkeletonDefinition, string> = {
+    fromResponse: (response, context) => jsonStringCodec.fromResponse(response, context),
+    fromBytes: (bytes, context) => jsonStringCodec.fromBytes(bytes, context),
+    decode: stored => Promise.resolve(decodeDefinition(JSON.parse(stored))),
+  };
+
+  public createFactory(): AssetFactory<SkeletonDefinition, SkeletonData> {
+    return {
+      async create(definition, context) {
+        const entries = Object.entries(definition.images ?? {});
+        const textures = await Promise.all(
+          entries.map(async ([, image]): Promise<Texture> =>
+            context.dependencies.load({ type: 'texture', source: resolveImageUrl(image, context.source) }),
+          ),
+        );
+        const regions: Record<string, Texture> = {};
+
+        for (const [index, [name]] of entries.entries()) {
+          regions[name] = textures[index]!;
+        }
+
+        return new SkeletonData(definition, { regions });
+      },
+    };
+  }
+}
+
+/** The skeleton asset type, installed on first use through {@link SkeletonData.assetType}. */
+export const skeletonType = new SkeletonAssetType();

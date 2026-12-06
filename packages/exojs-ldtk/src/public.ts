@@ -117,11 +117,11 @@ export {
 import type { LdtkMap } from './LdtkMap';
 import type { LdtkProject } from './LdtkProject';
 
+// No `.ldtk` entry in ExtensionKindMap: importing this package installs
+// nothing, so typing a bare `.ldtk` path would claim a decoder the application
+// may not have. Name the class instead - `{ type: LdtkMap, source }` - or opt
+// the suffix in with `ldtkExtension` and declare it in the application.
 declare module '@codexo/exojs' {
-  interface ExtensionKindMap {
-    /** `.ldtk` bare-path loads resolve to the `ldtkMap` type ({@link LdtkMap}). */
-    ldtk: 'ldtkMap';
-  }
   interface AssetDefinitions {
     ldtkProject: {
       resource: LdtkProject;

@@ -7,7 +7,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { AsepriteArrayData } from '../src/AsepriteData';
 import { AsepriteSheet } from '../src/AsepriteSheet';
-import { AsepriteFormatError, asepriteType } from '../src/asepriteType';
+import { asepriteType } from '../src/AsepriteSheet';
+import { AsepriteFormatError } from '../src/asepriteType';
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 

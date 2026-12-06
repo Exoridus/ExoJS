@@ -171,7 +171,7 @@ export class AssetRequestLog {
 
   /** The reference a path-backed resource declares before any scope has claimed it, or null when its type is not installed. */
   public declared(meta: AssetMeta, resource: object): AssetReferenceLookup | null {
-    const token = this._typeRegistry.resolveTypeName(meta.kind);
+    const token = this._typeRegistry._resolveMeta(meta);
 
     if (token === undefined) {
       return null;

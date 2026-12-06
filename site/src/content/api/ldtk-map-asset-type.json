@@ -650,11 +650,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "packages/exojs-ldtk/src/ldtkTypes.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-ldtk/src/ldtkTypes.ts"
+        "label": "packages/exojs-ldtk/src/LdtkMap.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-ldtk/src/LdtkMap.ts"
       }
     }
   ],
-  "sourcePath": "packages/exojs-ldtk/src/ldtkTypes.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-ldtk/src/ldtkTypes.ts"
+  "sourcePath": "packages/exojs-ldtk/src/LdtkMap.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-ldtk/src/LdtkMap.ts"
 }

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { TileChunkNode } from '../src/TileChunkNode';
 import { tilemapExtension } from '../src/tilemapExtension';
+import { TileMapNode } from '../src/TileMapNode';
 import { WebGl2TileChunkRenderer } from '../src/webgl2/WebGl2TileChunkRenderer';
 import { WebGpuTileChunkRenderer } from '../src/webgpu/WebGpuTileChunkRenderer';
 
@@ -39,5 +40,22 @@ describe('@codexo/exojs-tilemap root', () => {
     const create = tilemapExtension.renderers![0]!.create;
 
     expect(() => create(fakeBackend('unsupported' as unknown as RenderBackendType))).toThrow(/Unsupported render backend/);
+  });
+});
+
+describe('class-carried tilemap capabilities', () => {
+  it('TileChunkNode brings its renderer, so no extension is needed to draw a map', () => {
+    const binding = TileChunkNode.rendererBinding;
+
+    expect(Object.hasOwn(TileChunkNode, 'rendererBinding')).toBe(true);
+    expect(binding.targets).toEqual([TileChunkNode]);
+    expect(binding.create(fakeBackend(RenderBackendType.WebGl2))).toBeInstanceOf(WebGl2TileChunkRenderer);
+    expect(binding.create(fakeBackend(RenderBackendType.WebGpu))).toBeInstanceOf(WebGpuTileChunkRenderer);
+  });
+
+  it('TileMapNode brings its serializer, and the extension registers that same binding', () => {
+    expect(TileMapNode.serializerBinding.target).toBe(TileMapNode);
+    expect(TileMapNode.serializerBinding.typeName).toBe('TileMapNode');
+    expect(tilemapExtension.serializers).toEqual([TileMapNode.serializerBinding]);
   });
 });

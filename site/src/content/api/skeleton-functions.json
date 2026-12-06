@@ -229,7 +229,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Immutable skeleton extension descriptor. Installs skeletonType: loader.load({ type: skeletonType, source: 'titan.skeleton.json' }) loads a native skeleton file with its images and returns a SkeletonData. The runtime itself (Skeleton, SkeletonData) needs no extension; install this only to load skeleton files through the loader."
+          "description": "Skeleton extension descriptor, installing skeletonType at construction. Not needed to load a skeleton by class: load({ type: SkeletonData, source }) installs the type on first use. List it when the application addresses the type only by its id - { type: 'skeleton', source }, or a saved document reference - before any load has named the class."
         },
         {
           "name": "skeletonFormatVersion",
@@ -271,7 +271,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "The skeleton asset type. Install it through skeletonExtension."
+          "description": "The skeleton asset type, installed on first use through SkeletonData.assetType."
         }
       ],
       "paragraphs": [],

@@ -1,5 +1,6 @@
 import { Color } from '#core/Color';
 import { SceneNodeVectorChannel } from '#core/SceneNode';
+import type { RendererBinding } from '#extensions/Extension';
 import type { AbstractVector } from '#math/AbstractVector';
 import { ObservableVector } from '#math/ObservableVector';
 import { drawableHasOwnMaterial, type MaterialKey, writeMaterialKeyInto } from '#rendering/material/MaterialKey';
@@ -30,6 +31,20 @@ const anchorChannel: number = SceneNodeVectorChannel.Anchor;
  * and are paired with a matching {@link Renderer} via {@link RendererRegistry}.
  */
 export class Drawable extends RenderNode {
+  /**
+   * The renderer this class brings with it, so an application can draw its
+   * instances without registering anything first.
+   *
+   * Each backend creates the renderer once, the first time it draws an
+   * instance of the class (or of a subclass without a binding of its own), and
+   * owns it from then on: recovery, teardown and per-application isolation are
+   * the same as for a renderer an extension registers. A renderer registered
+   * explicitly for the class before that first draw wins. Declare it as an own
+   * static of the class it renders; inherited values are ignored.
+   * @advanced
+   */
+  declare public static readonly rendererBinding?: RendererBinding;
+
   /**
    * Write this drawable's canonical quad record - {@link SOURCE_QUAD_FLOATS}
    * floats at `offset` - and report whether it could.

@@ -71,3 +71,20 @@ describe('particlesExtension renderer binding — renders through the package', 
     expect(renderer).toBeInstanceOf(WebGl2ParticleRenderer);
   });
 });
+
+describe('ParticleSystem.rendererBinding', () => {
+  it('brings both backend renderers with the class, so no extension is needed', () => {
+    const binding = ParticleSystem.rendererBinding;
+
+    expect(Object.hasOwn(ParticleSystem, 'rendererBinding')).toBe(true);
+    expect(binding.targets).toEqual([ParticleSystem]);
+    expect(binding.create(mockBackend(RenderBackendType.WebGl2))).toBeInstanceOf(WebGl2ParticleRenderer);
+    expect(binding.create(mockBackend(RenderBackendType.WebGpu))).toBeInstanceOf(WebGpuParticleRenderer);
+  });
+
+  it('creates a fresh renderer per call, so every backend owns its own', () => {
+    const binding = ParticleSystem.rendererBinding;
+
+    expect(binding.create(mockBackend(RenderBackendType.WebGpu))).not.toBe(binding.create(mockBackend(RenderBackendType.WebGpu)));
+  });
+});

@@ -6,11 +6,11 @@
   "subsystem": "skeleton",
   "importPath": "@codexo/exojs/skeleton",
   "tier": "stable",
-  "memberCount": 16,
+  "memberCount": 17,
   "counts": {
     "constructors": 2,
     "methods": 7,
-    "properties": 7,
+    "properties": 8,
     "events": 0
   },
   "sections": [
@@ -983,6 +983,27 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "assetType",
+          "signature": "assetType: SkeletonAssetType",
+          "signatureTokens": [
+            {
+              "text": "assetType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SkeletonAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The asset type that loads native skeleton files with their images. Naming the class in a descriptor is enough to load one; no extension is needed: load({ type: SkeletonData, source: 'titan.skeleton.json' })."
         }
       ],
       "paragraphs": [],

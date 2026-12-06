@@ -19,8 +19,8 @@ export type {
 } from './AsepriteData';
 export { isAsepriteArrayData } from './AsepriteData';
 export { asepriteExtension } from './asepriteExtension';
-export { AsepriteSheet } from './AsepriteSheet';
-export { AsepriteAssetType, AsepriteFormatError, asepriteType } from './asepriteType';
+export { AsepriteAssetType, AsepriteSheet, asepriteType } from './AsepriteSheet';
+export { AsepriteFormatError } from './asepriteType';
 
 // ── Module augmentation - typed load calls ────────────────────────────────────
 import type { AsepriteSheet } from './AsepriteSheet';
