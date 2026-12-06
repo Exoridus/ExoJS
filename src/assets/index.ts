@@ -41,7 +41,7 @@ export type {
 export type { CatalogResourceLeaf, CatalogValueLeaf } from './assetMeta';
 export type { AssetNetworkErrorOptions } from './AssetNetworkError';
 export { AssetNetworkError } from './AssetNetworkError';
-export { AssetRef } from './AssetRef';
+export { AssetRef, type AssetRefType } from './AssetRef';
 export type { AssetReference } from './AssetReference';
 export type { AssetReload, AssetReloadOptions, AssetReloadTransaction } from './AssetReload';
 export type { AssetInspection, AssetOwnerInspection, AssetSizeStats, AssetStats, AssetTypeStats } from './AssetResidency';

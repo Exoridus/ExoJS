@@ -3,8 +3,31 @@ import { Signal } from '#core/Signal';
 
 import { reportAssetObserverFailure } from './assetDiagnostics';
 import { _stampMeta } from './assetMeta';
-import type { AnyAssetType } from './AssetType';
+import { type AnyAssetType, AssetType } from './AssetType';
 import { parseAssetValue } from './parseAssetValue';
+
+type TypedAssetType<T> = AnyAssetType & { readonly _resourceSink?: (resource: T) => void };
+
+/**
+ * What a path-backed {@link AssetRef} names: an {@link AssetType} producing
+ * `T` or a supertype of it, or a class declaring such a type as its static
+ * `assetType`.
+ */
+export type AssetRefType<T> =
+  | TypedAssetType<T>
+  | ((abstract new (...args: never[]) => unknown) & { readonly assetType: TypedAssetType<T> });
+
+const ownStaticAssetType = (owner: { readonly assetType: AnyAssetType }): AnyAssetType => {
+  const declared = Object.hasOwn(owner, 'assetType') ? owner.assetType : undefined;
+
+  if (!(declared instanceof AssetType)) {
+    throw new TypeError(
+      `${(owner as { readonly name?: string }).name ?? 'This class'} declares no asset type of its own; name its AssetType instance instead.`,
+    );
+  }
+
+  return declared;
+};
 
 /**
  * Deferred handle for value assets (parsed JSON, text, CSV rows, ...), returned
@@ -28,6 +51,10 @@ export class AssetRef<T> {
    * application never listed it. The ref binds to the first loader that claims
    * it.
    *
+   * The type may also be named by a class that declares it as its static
+   * `assetType`, such as `new AssetRef(AsepriteSheet, 'hero.aseprite.json')`:
+   * the reference form for a resource that has no valid unloaded state.
+   *
    * `T` may narrow the type's resource to a schema-typed subtype, such as
    * `AssetRef<TileMap<WorldSchema>>` for a type producing `TileMap`; the
    * schema describes the authored file and changes nothing at runtime.
@@ -38,11 +65,15 @@ export class AssetRef<T> {
    * const map = await scene.assets.load(world);
    * ```
    */
-  public constructor(type?: AnyAssetType & { readonly _resourceSink?: (resource: T) => void }, source?: string, options?: object) {
+  public constructor(type?: AssetRefType<T>, source?: string, options?: object) {
     if (type === undefined || source === undefined) {
       this._loadState.begin();
 
       return;
+    }
+
+    if (!(type instanceof AssetType)) {
+      type = ownStaticAssetType(type);
     }
 
     this._loadState.markIdle();

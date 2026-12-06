@@ -182,6 +182,16 @@ describe('path-backed AssetRef', () => {
     loader.destroy();
   });
 
+  it('names its type by a class that declares one, and refuses a class that only inherits it', async () => {
+    const loader = createLoader();
+    const ref = new AssetRef(Widget, 'n.widget');
+
+    expect(ref.state).toBe('idle');
+    expect((await loader.load(ref)).name).toBe('n.widget');
+    expect(() => new AssetRef(SubWidget, 'o.widget')).toThrow('SubWidget declares no asset type of its own');
+    loader.destroy();
+  });
+
   it('a loader-created ref keeps its loading state', () => {
     expect(new AssetRef<number>().state).toBe('loading');
   });
