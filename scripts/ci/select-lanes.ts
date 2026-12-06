@@ -382,6 +382,13 @@ const isSitePath = (file: string): boolean => {
  * Narrower than `engine` on purpose: a change to audio, assets or input cannot
  * move a draw-call count, and the gate costs a browser run.
  */
+export const SHARED_BENCH_TOOLING_FILES: ReadonlySet<string> = new Set([
+  'scripts/lib/process-tree.ts',
+  'scripts/lib/run-command.ts',
+  'scripts/lib/stop-process-tree.ps1',
+  'scripts/lib/validation-lock.ts',
+]);
+
 const isBenchStructuralPath = (file: string): boolean => {
   if (isDocPath(file)) {
     return false;
@@ -391,7 +398,7 @@ const isBenchStructuralPath = (file: string): boolean => {
     return true;
   }
 
-  if (file.startsWith('packages/exojs-bench/src/')) {
+  if (file.startsWith('packages/exojs-bench/src/') || SHARED_BENCH_TOOLING_FILES.has(file)) {
     return true;
   }
 
@@ -731,7 +738,7 @@ export const effectiveLanes = (areas: LaneAreas): EffectiveLanes => {
   return {
     typecheck: true,
     lint: true,
-    unit: engine || guides || siteData,
+    unit: engine || guides || siteData || benchStructural,
     coverage: engine,
     browserWebgl2: engine || authoredMapFixture,
     browserWebgpu: engine,

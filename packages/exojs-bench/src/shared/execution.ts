@@ -87,8 +87,17 @@ const fingerprintBenchmarkRuntime = (root: string, kind: RuntimeStamp['kind']): 
 /** Source-mode hashes are input fingerprints; production mode hashes the emitted browser modules. */
 export const readExecutionStamp = (cwd = REPO_ROOT, production = usesReleaseBuild()): ExecutionStamp => {
   const root = git(cwd, 'rev-parse', '--show-toplevel');
+  const stamp = {
+    source: readSourceStamp(root),
+    runtime: fingerprintBenchmarkRuntime(root, production ? 'production-esm' : 'vite-source'),
+  };
+  const expected = process.env['EXOJS_BENCH_EXPECTED_EXECUTION'];
 
-  return { source: readSourceStamp(root), runtime: fingerprintBenchmarkRuntime(root, production ? 'production-esm' : 'vite-source') };
+  if (expected !== undefined && executionIdentity(stamp) !== expected) {
+    throw new Error('The release supervisor and benchmark child see different source, workload or executable identities.');
+  }
+
+  return stamp;
 };
 
 export const executionIdentity = ({ source, runtime }: ExecutionStamp): string =>

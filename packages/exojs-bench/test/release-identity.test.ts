@@ -4,9 +4,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { recoverValidationLock } from '../../../scripts/lib/validation-lock';
+import { acquireValidationLock, recoverValidationLock } from '../../../scripts/lib/validation-lock';
 import { withBenchmarkLock } from '../src/shared/benchmarkLock';
-import { assertReportExecution, readExecutionStamp } from '../src/shared/execution';
+import { assertReportExecution, executionIdentity, readExecutionStamp } from '../src/shared/execution';
 
 let root: string;
 beforeEach(() => {
@@ -37,6 +37,43 @@ test('does not steal an abandoned lock, and allows deliberate recovery after cle
   await expect(withBenchmarkLock(async () => 42, path)).resolves.toBe(42);
 });
 
+test('queues behind a live owner and acquires only after that owner releases', async () => {
+  const path = join(root, 'bench.lock');
+  const owner = acquireValidationLock(path, 'benchmark');
+  const waiting = vi.fn(() => owner.release());
+
+  try {
+    await expect(withBenchmarkLock(async () => 42, path, { signal: new AbortController().signal, onWait: waiting })).resolves.toBe(42);
+    expect(waiting).toHaveBeenCalledOnce();
+  } finally {
+    owner.release();
+  }
+});
+
+test('can cancel lock waiting without releasing a live owner or reclaiming ambiguous evidence', async () => {
+  const path = join(root, 'bench.lock');
+  const owner = acquireValidationLock(path, 'benchmark');
+  const controller = new AbortController();
+
+  try {
+    await expect(
+      withBenchmarkLock(async () => 42, path, {
+        signal: controller.signal,
+        onWait: () => controller.abort(new Error('cancelled')),
+      }),
+    ).rejects.toThrow(/aborted|cancelled/i);
+    expect(() => acquireValidationLock(path, 'benchmark')).toThrow(/already owns/);
+  } finally {
+    owner.release();
+  }
+
+  writeFileSync(path, '{incomplete');
+  await expect(withBenchmarkLock(async () => 42, path, { signal: new AbortController().signal, onWait: vi.fn() })).rejects.toThrow(
+    /already owns/,
+  );
+  expect(() => acquireValidationLock(path, 'benchmark')).toThrow(/already owns/);
+});
+
 test('records the Git tree and hashes executable files, rejecting mixed builds and legacy inputs', () => {
   const git = (...args: string[]): string => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
   git('init', '-q');
@@ -54,4 +91,11 @@ test('records the Git tree and hashes executable files, rejecting mixed builds a
   writeFileSync(entry, 'export const version = 2;');
   expect(() => assertReportExecution(first, readExecutionStamp(root, true))).toThrow(/runtime identity changed/);
   expect(() => assertReportExecution(first, undefined)).toThrow(/unrecorded/);
+  vi.stubEnv('EXOJS_BENCH_EXPECTED_EXECUTION', executionIdentity(first));
+
+  try {
+    expect(() => readExecutionStamp(root, true)).toThrow(/release supervisor and benchmark child see different/);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

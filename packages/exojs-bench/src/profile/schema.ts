@@ -355,7 +355,8 @@ export interface ReleaseQualification {
   readonly loadPolicy: {
     readonly stabilityMs: number;
     readonly idle: { readonly cpu: number; readonly gpu: number };
-    readonly measurement: { readonly cpu: number; readonly gpu: number };
+    readonly idleTimeoutMs: number | null;
+    readonly measurement: 'coverage-only';
     readonly retries: number;
   };
   readonly contaminatedAttempts: number;

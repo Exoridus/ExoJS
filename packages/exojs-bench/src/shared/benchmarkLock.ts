@@ -1,6 +1,11 @@
 import { resolve } from 'node:path';
 
-import { acquireValidationLock, inspectLockOwner, recoverValidationLock } from '../../../../scripts/lib/validation-lock.ts';
+import {
+  acquireValidationLock,
+  inspectLockOwner,
+  recoverValidationLock,
+  waitForValidationLock,
+} from '../../../../scripts/lib/validation-lock.ts';
 
 const LEASE = 'EXOJS_BENCHMARK_LEASE';
 
@@ -10,7 +15,11 @@ export const benchmarkLockPath = (): string =>
 
 export const recoverBenchmarkLock = (): ReturnType<typeof recoverValidationLock> => recoverValidationLock(benchmarkLockPath(), 'benchmark');
 
-export const withBenchmarkLock = async <T>(run: (retain: () => void) => Promise<T>, path = benchmarkLockPath()): Promise<T> => {
+export const withBenchmarkLock = async <T>(
+  run: (retain: () => void) => Promise<T>,
+  path = benchmarkLockPath(),
+  wait?: { signal: AbortSignal; onWait: (owner: string) => void },
+): Promise<T> => {
   const inherited = process.env[LEASE];
 
   if (inherited !== undefined) {
@@ -23,7 +32,10 @@ export const withBenchmarkLock = async <T>(run: (retain: () => void) => Promise<
     return run(() => undefined);
   }
 
-  const lock = acquireValidationLock(path, 'benchmark');
+  const lock =
+    wait === undefined
+      ? acquireValidationLock(path, 'benchmark')
+      : await waitForValidationLock(path, wait.signal, wait.onWait, 'benchmark');
   // A hard exit can leave a browser or worker alive. Release only after the
   // supervised action returns, or leave the record for explicit recovery.
   lock.retain();

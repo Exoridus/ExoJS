@@ -26,7 +26,7 @@ const qualification: ReleaseQualification = {
   gpu: 'NVIDIA GeForce RTX 5070 Ti',
   driver: 'NVIDIA 621.47',
   power: 'Balanced',
-  loadPolicy: { stabilityMs: 15_000, idle: { cpu: 15, gpu: 10 }, measurement: { cpu: 80, gpu: 97 }, retries: 1 },
+  loadPolicy: { stabilityMs: 15_000, idle: { cpu: 15, gpu: 10 }, idleTimeoutMs: null, measurement: 'coverage-only', retries: 1 },
   contaminatedAttempts: 1,
   protocols: { rendering: '1'.repeat(16), physics: '2'.repeat(16), competitive: '3'.repeat(64) },
   evidence: Array.from({ length: 9 }, () => ({ resultSha256: '4'.repeat(64), loadSha256: '5'.repeat(64) })),

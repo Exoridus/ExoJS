@@ -4,10 +4,8 @@ import { resolve } from 'node:path';
 // graph is loaded lazily via a dynamic `import()` inside `runPhysicsDomain`, so
 // a rendering run never pays for it.
 import type { PhysicsCellResult, PhysicsCellSpec } from './physics';
-import { PHYSICS_ARCHETYPES } from './physics/archetypes';
 import type { ArchetypeId, Backend, CellResult, MatrixSelection, RenderingBrowser } from './rendering';
 import { isHitching, parseRenderingBrowser, profileCell, runMatrix, writeReport } from './rendering';
-import { ARCHETYPES } from './rendering/archetypes';
 import { resolveMatrixCells, SOFTWARE_LAUNCH_FLAGS } from './rendering/driver';
 import { parseArgs, parsePositiveInt } from './shared/args';
 import { withBenchmarkLock } from './shared/benchmarkLock';
@@ -18,8 +16,8 @@ import { parsePlatformDeclaration, PLATFORM_DECLARATION_SYNTAX, readPlatformVers
 import { assertPlanCompatibleWithExisting } from './shared/report';
 import { printTextTable } from './shared/table';
 import { PHYSICS_LIBRARY_ARMS } from './shared/viteServer';
+import { resolveDomainPlan } from './suite/domainPlan';
 import type { RunPlan } from './suite/plan';
-import { parseSuite, resolveSuitePlan } from './suite/plan';
 
 /** Domains this CLI can drive. Each has its own archetypes + arms; the shared layer (timing, provenance, checkpoint, report skeleton) is reused across both. */
 const DOMAINS = ['rendering', 'physics'] as const;
@@ -158,29 +156,6 @@ const outDirFor = (args: Map<string, string>, domain: Domain, selector: DomainSe
 
   return resolve(requested ?? DEFAULT_ALL_OUT_DIR, domain);
 };
-
-/** Resolve the suite plan for one domain from the shared `--suite` / `--extreme` flags. */
-const resolvePlanFor = (args: Map<string, string>, domain: Domain, exploratory: boolean): RunPlan =>
-  resolveSuitePlan({
-    suite: parseSuite(args.get('suite')),
-    domain,
-    extreme: args.has('extreme'),
-    exploratory,
-    ladders: laddersFor(domain),
-  });
-
-/**
- * Every archetype a domain implements, mapped to its own load ladder.
- *
- * This is what a catalog scenario is checked against, and what `full` falls back
- * to for the ExoJS-internal probes the published catalog deliberately omits.
- */
-const laddersFor = (domain: Domain): ReadonlyMap<string, readonly number[]> =>
-  new Map(
-    domain === 'rendering'
-      ? ARCHETYPES.map(archetype => [archetype.id as string, archetype.nodeCounts])
-      : PHYSICS_ARCHETYPES.map(archetype => [archetype.id as string, archetype.bodyCounts]),
-  );
 
 /**
  * Print the resolved plan without measuring anything.
@@ -373,7 +348,7 @@ const runRenderingDomain = async (args: Map<string, string>, selector: DomainSel
   // both.
   const isSubset =
     backendArg !== undefined || hasSelection || timedFramesOverride !== undefined || args.has('capture') || args.has('software');
-  const plan = resolvePlanFor(args, 'rendering', isSubset);
+  const plan = resolveDomainPlan(args, 'rendering', isSubset);
 
   if (args.has('dry-run')) {
     printDryRun(plan, backends);
@@ -545,7 +520,7 @@ const runPhysicsDomain = async (args: Map<string, string>, selector: DomainSelec
   }
 
   const isSubset = archetypeArg !== undefined || bodiesArg !== undefined || engineArg !== undefined || timedStepsOverride !== undefined;
-  const plan = resolvePlanFor(args, 'physics', isSubset);
+  const plan = resolveDomainPlan(args, 'physics', isSubset);
 
   if (args.has('dry-run')) {
     printDryRun(plan, []);

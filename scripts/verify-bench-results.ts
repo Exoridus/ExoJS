@@ -424,7 +424,6 @@ const checkRelease = (document: Fields, profile: Fields, problems: string[]): vo
   problems.push(...missingFields(qualification, ['gpu', 'driver', 'power'], 'qualification'));
   const policy = qualification['loadPolicy'];
   const idle = isRecord(policy) ? policy['idle'] : undefined;
-  const measurement = isRecord(policy) ? policy['measurement'] : undefined;
 
   if (
     !isRecord(policy) ||
@@ -433,9 +432,8 @@ const checkRelease = (document: Fields, profile: Fields, problems: string[]): vo
     !isRecord(idle) ||
     !bounded(idle['cpu'], 0, 30) ||
     !bounded(idle['gpu'], 0, 30) ||
-    !isRecord(measurement) ||
-    !bounded(measurement['cpu'], 0, 99) ||
-    !bounded(measurement['gpu'], 0, 99)
+    (policy['idleTimeoutMs'] !== null && !bounded(policy['idleTimeoutMs'], 1000, 2_147_483_647)) ||
+    policy['measurement'] !== 'coverage-only'
   ) {
     problems.push('qualification has an invalid load policy');
   }

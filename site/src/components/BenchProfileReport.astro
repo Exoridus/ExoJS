@@ -243,7 +243,8 @@ const libraries = (isRendering ? (rendering?.libraries ?? []) : (physics?.librar
               <dt>Host load screening</dt>
               <dd>
                 {qualification.gpu}; {qualification.loadPolicy.stabilityMs / 1000}s preflight; {qualification.contaminatedAttempts}{' '}
-                contaminated attempts excluded. {qualification.driver}; {qualification.power}.
+                contaminated attempts excluded. Total utilization during measurement does not identify background work.{' '}
+                {qualification.driver}; {qualification.power}.
               </dd>
             </div>
           </>

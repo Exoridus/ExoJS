@@ -15,14 +15,22 @@ import { buildProfileDocument, writeProfileDocument } from './profile/document';
 import type { BenchProfileDocument } from './profile/schema';
 import { acquireSegment, type LoadPolicy, writeJson } from './release/acquisition';
 import { parseNvidiaReading, startLoadMonitor } from './release/loadGuard';
-import { readJson, validateReference, validateRendering } from './release/validate';
+import { readJson, validateMatrix, validateReference, validateRendering } from './release/validate';
 import { resolveMatrixCells } from './rendering/driver';
 import type { ReportData } from './rendering/report';
 import { parseArgs, unclaimedArgs } from './shared/args';
 import { recoverBenchmarkLock, withBenchmarkLock } from './shared/benchmarkLock';
-import { assertProductionBuild, assertReportExecution, git, readExecutionStamp, REPO_ROOT, sha256 } from './shared/execution';
+import {
+  assertProductionBuild,
+  assertReportExecution,
+  executionIdentity,
+  git,
+  readExecutionStamp,
+  REPO_ROOT,
+  sha256,
+} from './shared/execution';
 import { parsePlatformDeclaration, readLibraryProvenance } from './shared/provenance';
-import { readEngineVersion } from './shared/viteServer';
+import { LIBRARY_ARMS, readEngineVersion } from './shared/viteServer';
 
 const HELP = `pnpm bench:release [--out=<fresh-directory>] [--platform=<major>[-beta]]
   --dry-run        Print the release stages without opening a browser.
@@ -30,11 +38,13 @@ const HELP = `pnpm bench:release [--out=<fresh-directory>] [--platform=<major>[-
   --diagnostic     Run the full workloads without idle/hardware qualification; no profile.
   --idle-seconds   Continuous preflight interval: 10–120 seconds (default 15).
   --idle-cpu       Maximum idle CPU load: 0–30% (default 15). --idle-gpu: 0–30% (default 10).
-  --run-cpu        Sustained CPU ceiling: 0–99% (default 80). --run-gpu: 0–99% (default 97).
+  --idle-timeout   Maximum wait per preflight, e.g. 30m or 8h (default unlimited).
+  --run-timeout    Deadline per measurement subprocess, e.g. 45m or 2h (default 45m; smoke 2m).
   --retries        Retry each contaminated attempt at most 0–2 times (default 1).
   --promote=<file> Validate a qualified profile against its local release tag and stage it for the website.
   --unlock         Recover a dead owner's lock after confirming all its workers/browsers stopped.
-Default acquisition requires a clean, locally tagged release checkout, pnpm build, Chromium, and one monitored NVIDIA GPU.
+Qualified acquisition waits for a live benchmark lock and idle conditions without a default deadline.
+It requires a clean, locally tagged release checkout, pnpm build, Chromium, and one monitored NVIDIA GPU.
 `;
 
 const RELEASE_RUNS = 3;
@@ -48,13 +58,25 @@ const FLAGS = new Set([
   'idle-seconds',
   'idle-cpu',
   'idle-gpu',
-  'run-cpu',
-  'run-gpu',
+  'idle-timeout',
+  'run-timeout',
   'retries',
   'promote',
   'unlock',
   'help',
 ]);
+
+const durationMs = (flag: string, value: string): number => {
+  const match = /^(\d+)([smh])$/.exec(value);
+  const units: Readonly<Record<string, number>> = { s: 1000, m: 60_000, h: 3_600_000 };
+  const milliseconds = match === null ? 0 : Number(match[1]) * units[match[2]!]!;
+
+  if (milliseconds <= 0 || milliseconds > 2_147_483_647) {
+    throw new Error(`--${flag} requires a positive duration in s, m or h within the timer range (e.g. 30m or 8h).`);
+  }
+
+  return milliseconds;
+};
 
 const parseOptions = (argv: readonly string[]) => {
   const args = parseArgs(argv.filter(arg => arg !== '--'));
@@ -105,12 +127,16 @@ const parseOptions = (argv: readonly string[]) => {
   const loadPolicy: LoadPolicy = {
     stabilityMs: number('idle-seconds', 15, 10, 120) * 1000,
     idle: { cpu: number('idle-cpu', 15, 0, 30), gpu: number('idle-gpu', 10, 0, 30) },
-    measurement: { cpu: number('run-cpu', 80, 0, 99), gpu: number('run-gpu', 97, 0, 99) },
+    idleTimeoutMs: args.has('idle-timeout') ? durationMs('idle-timeout', args.get('idle-timeout')!) : null,
+    measurement: 'coverage-only',
     retries: number('retries', 1, 0, 2),
   };
   parsePlatformDeclaration(args.get('platform'));
 
-  return { args, loadPolicy, smoke: args.has('smoke'), qualify: !args.has('smoke') && !args.has('diagnostic') };
+  const smoke = args.has('smoke');
+  const runTimeoutMs = durationMs('run-timeout', args.get('run-timeout') ?? (smoke ? '2m' : '45m'));
+
+  return { args, loadPolicy, runTimeoutMs, smoke, qualify: !smoke && !args.has('diagnostic') };
 };
 
 const checkReleaseTag = (tag: string, expectedCommit: string, expectedTree: string): void => {
@@ -168,7 +194,7 @@ const requireMonitoredGpu = () => {
 };
 
 const main = async (): Promise<void> => {
-  const { args, loadPolicy, smoke, qualify } = parseOptions(process.argv.slice(2));
+  const { args, loadPolicy, runTimeoutMs, smoke, qualify } = parseOptions(process.argv.slice(2));
 
   if (args.has('help')) {
     console.log(HELP);
@@ -222,30 +248,82 @@ const main = async (): Promise<void> => {
   const repetitions = smoke ? 1 : RELEASE_RUNS;
 
   if (args.has('dry-run')) {
-    console.log(JSON.stringify({ qualify, repetitions, stages, ...(qualify && { loadPolicy }) }, null, 2));
+    console.log(JSON.stringify({ qualify, repetitions, stages, runTimeoutMs, ...(qualify && { loadPolicy }) }, null, 2));
 
     return;
   }
 
-  await withBenchmarkLock(async retain => {
-    const version = readEngineVersion();
-    const tag = `v${version}`;
-    const execution = readExecutionStamp(REPO_ROOT, true);
+  const version = readEngineVersion();
+  const tag = `v${version}`;
+  const execution = readExecutionStamp(REPO_ROOT, true);
+
+  if (qualify && execution.source.dirty) {
+    throw new Error('Release acquisition requires a clean checkout of the final release commit.');
+  }
+
+  const readToolchain = () =>
+    readLibraryProvenance(['@codexo/exojs', ...LIBRARY_ARMS, 'playwright', 'vite', '@pixi/layout', '@pixi/tilemap', 'yoga-layout']).map(
+      ({ name, version: installedVersion }) => ({ name, version: installedVersion }),
+    );
+  const toolchain = readToolchain();
+
+  const verifyBuild = async (): Promise<void> => {
+    assertReportExecution(execution, readExecutionStamp(REPO_ROOT, true));
 
     if (qualify) {
-      if (execution.source.dirty) {
-        throw new Error('Release acquisition requires a clean checkout of the final release commit.');
-      }
-
       checkReleaseTag(tag, execution.source.commit, execution.source.tree);
     }
 
     await assertProductionBuild(execution, version, !qualify);
-    const host = hostStamp();
+
+    if (JSON.stringify(readToolchain()) !== JSON.stringify(toolchain)) {
+      throw new Error('Package versions changed after release benchmark scheduling.');
+    }
+  };
+
+  const controller = new AbortController();
+
+  const interrupt = (): void => {
+    process.exitCode = 130;
+    controller.abort(new Error('Cancelled by Ctrl+C.'));
+  };
+
+  const terminate = (): void => {
+    process.exitCode = 143;
+    controller.abort(new Error('Cancelled by SIGTERM.'));
+  };
+
+  process.on('SIGINT', interrupt);
+  process.on('SIGTERM', terminate);
+
+  const runLocked = async (retain: () => void): Promise<void> => {
+    await verifyBuild();
     const gpu = qualify ? requireMonitoredGpu() : undefined;
-    const competitive = parseCompetitiveOptions([...stages.competitive, `--driver=${host.driver}`, `--power=${host.power}`]);
+    let host: ReturnType<typeof hostStamp> | undefined;
+
+    const verifyEnvironment = async (): Promise<void> => {
+      await verifyBuild();
+
+      if (gpu !== undefined) {
+        const observed = requireMonitoredGpu();
+
+        if (observed.model !== gpu.model || observed.driver !== gpu.driver) {
+          throw new Error('GPU or NVIDIA driver changed between release acquisitions.');
+        }
+      }
+
+      const observedHost = hostStamp();
+
+      if (host === undefined) {
+        host = observedHost;
+        writeJson(join(out, 'environment.json'), host);
+      } else if (JSON.stringify(observedHost) !== JSON.stringify(host)) {
+        throw new Error('Host, driver or power changed between release acquisitions.');
+      }
+    };
+
+    const competitive = parseCompetitiveOptions(stages.competitive);
     const plannedCells = resolveMatrixCells(competitiveMatrixOptions(competitive, 0));
-    const plannedKeys = new Set(plannedCells.map(spec => JSON.stringify(spec)));
     const protocolHash = competitiveProtocolHash(competitive);
     mkdirSync(resolve(out, '..'), { recursive: true });
     mkdirSync(out);
@@ -254,27 +332,19 @@ const main = async (): Promise<void> => {
       version,
       tag,
       execution,
-      host,
       gpu,
-      toolchain: readLibraryProvenance(['@codexo/exojs', 'playwright', 'vite', '@pixi/layout', '@pixi/tilemap', 'yoga-layout']).map(
-        ({ name, version: installedVersion }) => ({ name, version: installedVersion }),
-      ),
+      toolchain,
       qualify,
       smoke,
       stages,
       repetitions,
       loadPolicy,
+      runTimeoutMs,
       startedAt,
     });
 
     const monitor = gpu === undefined ? undefined : startLoadMonitor(gpu);
-    const guard = monitor === undefined ? undefined : { samples: monitor.samples, policy: loadPolicy };
-    const controller = new AbortController();
-    const interrupt = (): void => controller.abort();
-    process.once('SIGINT', interrupt);
-    process.once('SIGTERM', interrupt);
-    const previousBuild = process.env['EXOJS_BENCH_RELEASE_BUILD'];
-    process.env['EXOJS_BENCH_RELEASE_BUILD'] = '1';
+    const guard = monitor === undefined ? undefined : { monitor, policy: loadPolicy };
 
     const rendering: ReportData[] = [];
     const physics: PhysicsReportData[] = [];
@@ -293,6 +363,12 @@ const main = async (): Promise<void> => {
             out,
             {
               name,
+              verifyEnvironment,
+              onAttempt: attempt => {
+                if (attempt.status === 'contaminated') {
+                  contaminatedAttempts++;
+                }
+              },
               run: async directory => {
                 const result = await runCommand({
                   label: name,
@@ -302,11 +378,12 @@ const main = async (): Promise<void> => {
                     resolve(import.meta.dirname, domain === 'competitive' ? 'runCompetitive.ts' : 'run.ts'),
                     ...stages[domain],
                     `--out=${directory}`,
-                    ...(domain === 'competitive' ? [`--worker=${index}`, `--driver=${host.driver}`, `--power=${host.power}`] : []),
+                    ...(domain === 'competitive' ? [`--worker=${index}`, `--driver=${host!.driver}`, `--power=${host!.power}`] : []),
                   ],
                   cwd: resolve(import.meta.dirname, '..'),
+                  env: { EXOJS_BENCH_RELEASE_BUILD: '1', EXOJS_BENCH_EXPECTED_EXECUTION: executionIdentity(execution) },
                   signal: controller.signal,
-                  timeoutMs: smoke ? 120_000 : 45 * 60_000,
+                  timeoutMs: runTimeoutMs,
                   output: 'compact',
                 });
 
@@ -323,17 +400,11 @@ const main = async (): Promise<void> => {
                   const run = readJson<CompetitiveRun>(path);
                   assertReportExecution(execution, run.runtime === undefined ? undefined : { source: run.source, runtime: run.runtime });
 
-                  if (
-                    run.error !== null ||
-                    run.outcome === null ||
-                    run.protocolHash !== protocolHash ||
-                    run.runIndex !== index ||
-                    run.outcome.results.length !== plannedCells.length ||
-                    run.outcome.results.some(({ spec: { rawSamples: _rawSamples, ...spec } }) => !plannedKeys.has(JSON.stringify(spec)))
-                  ) {
+                  if (run.error !== null || run.outcome === null || run.protocolHash !== protocolHash || run.runIndex !== index) {
                     throw new Error('Competitive acquisition did not complete its declared matrix.');
                   }
 
+                  validateMatrix(run.outcome.results, plannedCells);
                   validateRendering(run.outcome, version, gpu?.model, smoke);
                 } else {
                   validateReference(readJson<ReportData | PhysicsReportData>(path), domain, execution, version, gpu?.model, smoke);
@@ -343,7 +414,6 @@ const main = async (): Promise<void> => {
             guard,
             controller.signal,
           );
-          contaminatedAttempts += attempts.filter(attempt => attempt.status === 'contaminated').length;
           const last = attempts.at(-1)!;
 
           if (last.status !== 'accepted' && last.status !== 'unverified') {
@@ -354,7 +424,7 @@ const main = async (): Promise<void> => {
           const path = join(directory, resultName);
 
           if (last.status === 'accepted') {
-            evidence.push({ resultSha256: sha256(readFileSync(path)), loadSha256: sha256(readFileSync(join(directory, 'load.json'))) });
+            evidence.push({ resultSha256: sha256(readFileSync(path)), loadSha256: last.loadSha256! });
           }
 
           switch (domain) {
@@ -371,14 +441,15 @@ const main = async (): Promise<void> => {
         }
       }
 
-      assertReportExecution(execution, readExecutionStamp());
+      await verifyEnvironment();
+      controller.signal.throwIfAborted();
       writeCompetitiveReport(
         {
           schemaVersion: 1,
           kind: 'exojs-competitive',
           createdAt: startedAt,
           protocolHash,
-          options: competitive,
+          options: { ...competitive, driver: host!.driver, power: host!.power },
           plannedCells,
           runs: competitiveRuns,
         },
@@ -401,8 +472,8 @@ const main = async (): Promise<void> => {
           tag,
           execution,
           gpu: gpu.model,
-          driver: `${gpu.model}: NVIDIA ${gpu.driver}; ${host.driver}`,
-          power: host.power,
+          driver: `${gpu.model}: NVIDIA ${gpu.driver}; ${host!.driver}`,
+          power: host!.power,
           loadPolicy,
           contaminatedAttempts,
           evidence,
@@ -422,14 +493,6 @@ const main = async (): Promise<void> => {
       throw error;
     } finally {
       monitor?.close();
-      process.removeListener('SIGINT', interrupt);
-      process.removeListener('SIGTERM', interrupt);
-
-      if (previousBuild === undefined) {
-        delete process.env['EXOJS_BENCH_RELEASE_BUILD'];
-      } else {
-        process.env['EXOJS_BENCH_RELEASE_BUILD'] = previousBuild;
-      }
 
       const completedStatus = qualify ? 'qualified' : 'unverified';
       writeJson(join(out, 'finished.json'), {
@@ -440,10 +503,18 @@ const main = async (): Promise<void> => {
       });
       console.log(`Release benchmark evidence: ${out}`);
     }
+  };
+
+  await withBenchmarkLock(runLocked, undefined, {
+    signal: controller.signal,
+    onWait: owner => console.log(`Waiting for the benchmark lock. ${owner}`),
+  }).finally(() => {
+    process.removeListener('SIGINT', interrupt);
+    process.removeListener('SIGTERM', terminate);
   });
 };
 
 main().catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
+  process.exitCode ??= 1;
 });

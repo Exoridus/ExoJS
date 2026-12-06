@@ -1,15 +1,40 @@
 import { readFileSync } from 'node:fs';
 
+import { PHYSICS_ARMS } from '../physics/arms';
+import { resolvePhysicsMatrix } from '../physics/driver';
 import type { PhysicsReportData } from '../physics/report';
 import { normalizeGpuAdapter } from '../profile/slug';
-import type { Provenance } from '../rendering/driver';
+import { type Provenance, resolveMatrixCells } from '../rendering/driver';
 import type { ReportData } from '../rendering/report';
 import { assertReportExecution, type ExecutionStamp } from '../shared/execution';
 import { isSoftwareRenderer } from '../shared/provenance';
 import type { BaseCellResult } from '../shared/result';
-import { isRunPlanMeta } from '../suite/plan';
+import { resolveDomainPlan } from '../suite/domainPlan';
+import { isRunPlanMeta, isSamePlan } from '../suite/plan';
 
 export const readJson = <T>(path: string): T => JSON.parse(readFileSync(path, 'utf8')) as T;
+
+export const validateMatrix = <Spec extends object>(results: ReadonlyArray<{ spec: Spec }>, expected: readonly Spec[]): void => {
+  const key = (spec: Spec): string =>
+    JSON.stringify(
+      Object.entries(spec)
+        .filter(([name]) => name !== 'rawSamples')
+        .sort(([a], [b]) => a.localeCompare(b)),
+    );
+  const missing = new Set(expected.map(key));
+
+  for (const { spec } of results) {
+    const cell = key(spec);
+
+    if (!missing.delete(cell)) {
+      throw new Error(`Matrix contains an unexpected or duplicate cell: ${cell}`);
+    }
+  }
+
+  if (missing.size > 0) {
+    throw new Error(`Matrix omitted ${missing.size} expected cell(s), including ${missing.values().next().value}.`);
+  }
+};
 
 const identified = (value: string): boolean =>
   typeof value === 'string' && value.trim().length > 0 && !['unknown', 'unreadable', 'not-installed', '0.0.0'].includes(value);
@@ -162,6 +187,20 @@ export const validateReference = (
       },
       result => result.note?.includes('clock ticks a median needs to resolve') === true,
     );
+  }
+
+  if (!smoke) {
+    const plan = resolveDomainPlan(new Map([['suite', 'reference']]), domain, false);
+
+    if (!isSamePlan(plan.meta, report.plan)) {
+      throw new Error(`${domain} reference plan does not match the checked-out workload.`);
+    }
+
+    if (domain === 'rendering') {
+      validateMatrix((report as ReportData).results, resolveMatrixCells({ plan, backends: ['webgl2', 'webgpu'] }));
+    } else {
+      validateMatrix((report as PhysicsReportData).results, resolvePhysicsMatrix(PHYSICS_ARMS, plan));
+    }
   }
 
   if (

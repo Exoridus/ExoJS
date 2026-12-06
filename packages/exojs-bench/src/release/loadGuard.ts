@@ -1,11 +1,11 @@
 import { spawn } from 'node:child_process';
 import { cpus } from 'node:os';
 import { createInterface } from 'node:readline';
-import { setTimeout as delay } from 'node:timers/promises';
 
 export const SAMPLE_MS = 1000;
 const MAX_SAMPLE_GAP_MS = 2500;
-const SUSTAINED_SAMPLES = 3;
+const MAX_CLOCK_DRIFT_MS = 500;
+const MONITOR_FAILURE_MS = 30_000;
 
 export interface LoadLimits {
   readonly cpu: number;
@@ -25,6 +25,27 @@ export interface LoadSample {
   readonly cpu: number | null;
   readonly gpu: GpuReading | null;
 }
+
+export interface LoadMonitor {
+  subscribe: (onSample: (sample: LoadSample) => void) => () => void;
+}
+
+type SampleClock = Pick<LoadSample, 'time' | 'at'>;
+
+export const loadClock = (): SampleClock => ({ time: performance.now(), at: new Date().toISOString() });
+
+const continuous = (previous: SampleClock, next: SampleClock): boolean => {
+  const elapsed = next.time - previous.time;
+  const wallElapsed = Date.parse(next.at) - Date.parse(previous.at);
+
+  return (
+    elapsed >= 0 &&
+    elapsed <= MAX_SAMPLE_GAP_MS &&
+    wallElapsed >= 0 &&
+    wallElapsed <= MAX_SAMPLE_GAP_MS &&
+    Math.abs(elapsed - wallElapsed) <= MAX_CLOCK_DRIFT_MS
+  );
+};
 
 export const parseNvidiaReading = (line: string): GpuReading | null => {
   const [model, driver, utilization, extra] = line.split(',').map(value => value.trim());
@@ -52,12 +73,12 @@ export const startLoadMonitor = (device: Omit<GpuReading, 'percent'>) => {
     ['--query-gpu=name,driver_version,utilization.gpu', '--format=csv,noheader,nounits', '-lms', String(SAMPLE_MS)],
     { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] },
   );
-  let gpu: { time: number; reading: GpuReading } | undefined;
+  let gpu: { clock: SampleClock; reading: GpuReading } | undefined;
   const lines = createInterface({ input: child.stdout });
   lines.on('line', line => {
     const reading = parseNvidiaReading(line);
 
-    gpu = reading?.model === device.model && reading.driver === device.driver ? { time: performance.now(), reading } : undefined;
+    gpu = reading?.model === device.model && reading.driver === device.driver ? { clock: loadClock(), reading } : undefined;
   });
 
   const invalidate = (): void => {
@@ -67,114 +88,163 @@ export const startLoadMonitor = (device: Omit<GpuReading, 'percent'>) => {
   child.on('error', invalidate);
   child.on('exit', invalidate);
 
-  const samples: LoadSample[] = [];
+  const subscribers = new Set<(sample: LoadSample) => void>();
   let previous = cpuTimes();
+  let previousClock = loadClock();
   const timer = setInterval(() => {
-    const time = performance.now();
+    const clock = loadClock();
     const current = cpuTimes();
     const elapsed = current.total - previous.total;
     const idle = current.idle - previous.idle;
-    samples.push({
-      at: new Date().toISOString(),
-      time,
-      cpu: elapsed > 0 && idle >= 0 && idle <= elapsed ? (100 * (elapsed - idle)) / elapsed : null,
-      gpu: gpu !== undefined && time - gpu.time <= MAX_SAMPLE_GAP_MS ? gpu.reading : null,
-    });
+    const cpu = continuous(previousClock, clock) && elapsed > 0 && idle >= 0 && idle <= elapsed ? (100 * (elapsed - idle)) / elapsed : null;
+    const sample: LoadSample = { ...clock, cpu, gpu: gpu !== undefined && continuous(gpu.clock, clock) ? gpu.reading : null };
     previous = current;
+    previousClock = clock;
+
+    for (const onSample of subscribers) {
+      onSample(sample);
+    }
   }, SAMPLE_MS);
 
   return {
-    samples,
+    subscribe: (onSample: (sample: LoadSample) => void): (() => void) => {
+      subscribers.add(onSample);
+
+      return () => {
+        subscribers.delete(onSample);
+      };
+    },
     close: (): void => {
       clearInterval(timer);
+      subscribers.clear();
       lines.close();
       child.kill();
     },
   };
 };
 
-const check = (sample: LoadSample, limits: LoadLimits): string | null => {
-  if (sample.cpu === null || sample.gpu === null) {
-    return 'CPU/GPU utilization unavailable';
-  }
-
-  if (sample.cpu > limits.cpu || sample.gpu.percent > limits.gpu) {
-    return `CPU ${sample.cpu.toFixed(1)}%, GPU ${sample.gpu.percent}% exceeded CPU ${limits.cpu}% / GPU ${limits.gpu}%`;
-  }
-
-  return null;
-};
-
-export const hasIdleWindow = (
-  samples: readonly LoadSample[],
-  started: number,
-  now: number,
-  stabilityMs: number,
-  limits: LoadLimits,
-): boolean => {
-  let next = now;
-
-  for (let index = samples.length - 1; index >= 0; index--) {
-    const sample = samples[index]!;
-
-    if (sample.time < started || next - sample.time > MAX_SAMPLE_GAP_MS || check(sample, limits) !== null) {
-      return false;
-    }
-
-    next = sample.time;
-
-    if (samples.at(-1)!.time - next >= stabilityMs) {
-      return true;
-    }
-  }
-
-  return false;
-};
-
-/** Require one uninterrupted stable interval, bounded even on a permanently busy host. */
+/** Keep only the current stable window. Busy or discontinuous readings never survive into the accepted window. */
 export const waitForIdle = async (
-  samples: readonly LoadSample[],
-  stabilityMs: number,
-  limits: LoadLimits,
-  signal: AbortSignal,
-): Promise<boolean> => {
-  const started = performance.now();
-  const deadline = started + 3 * stabilityMs;
+  monitor: LoadMonitor,
+  options: {
+    stabilityMs: number;
+    idle: LoadLimits;
+    deadline: number | undefined;
+    signal: AbortSignal;
+    onProgress: (sample: LoadSample) => void;
+  },
+): Promise<readonly LoadSample[]> => {
+  const { stabilityMs, idle, deadline, signal, onProgress } = options;
+  const timeout = (): Error => new Error('Idle waiting timed out before a continuous stable interval was observed.');
+  signal.throwIfAborted();
 
-  while (performance.now() < deadline) {
-    await delay(SAMPLE_MS, undefined, { signal });
-
-    if (hasIdleWindow(samples, started, performance.now(), stabilityMs, limits)) {
-      return true;
-    }
+  if (deadline !== undefined && deadline <= Date.now()) {
+    throw timeout();
   }
 
-  return false;
+  return new Promise((resolve, reject) => {
+    const samples: LoadSample[] = [];
+    const capacity = Math.ceil(stabilityMs / SAMPLE_MS) + 3;
+    let previous = loadClock();
+    let unavailableSince: number | undefined;
+    let nextProgress = previous.time;
+    let progressInterval = 5000;
+
+    const finish = (error?: unknown): void => {
+      unsubscribe();
+      clearTimeout(timer);
+      signal.removeEventListener('abort', abort);
+
+      if (error !== undefined) {
+        reject(error);
+      } else {
+        resolve(samples);
+      }
+    };
+
+    const abort = (): void => finish(signal.reason);
+    const unsubscribe = monitor.subscribe(sample => {
+      if (deadline !== undefined && Date.parse(sample.at) >= deadline) {
+        finish(timeout());
+
+        return;
+      }
+
+      if (!continuous(previous, sample)) {
+        samples.length = 0;
+
+        if (Math.abs(Date.parse(sample.at) - Date.parse(previous.at)) >= MONITOR_FAILURE_MS) {
+          unavailableSince = undefined;
+        }
+      }
+
+      previous = sample;
+
+      if (sample.cpu === null || sample.gpu === null) {
+        unavailableSince ??= sample.time;
+
+        if (sample.time - unavailableSince >= MONITOR_FAILURE_MS) {
+          finish(new Error('CPU/GPU monitoring unavailable for 30 seconds; cannot qualify idle conditions.'));
+
+          return;
+        }
+
+        samples.length = 0;
+      } else {
+        unavailableSince = undefined;
+
+        if (sample.cpu > idle.cpu || sample.gpu.percent > idle.gpu) {
+          samples.length = 0;
+        } else {
+          samples.push(sample);
+
+          if (sample.time - samples[0]!.time >= stabilityMs) {
+            finish();
+
+            return;
+          }
+
+          if (samples.length > capacity) {
+            samples.shift();
+          }
+        }
+      }
+
+      if (sample.time >= nextProgress) {
+        try {
+          onProgress(sample);
+        } catch (error) {
+          finish(error);
+        }
+
+        nextProgress = sample.time + progressInterval;
+        progressInterval = Math.min(progressInterval * 3, 300_000);
+      }
+    });
+    const timer = deadline === undefined ? undefined : setTimeout(() => finish(timeout()), Math.max(1, deadline - Date.now()));
+    signal.addEventListener('abort', abort, { once: true });
+  });
 };
 
-/** The whole independent attempt is excluded if load spikes persist or coverage is lost. */
-export const measurementIssue = (samples: readonly LoadSample[], start: number, end: number, limits: LoadLimits): string | null => {
-  let previous = start;
-  let high = 0;
+/** Total utilization includes the benchmark's own work. Reject monitoring gaps, never saturation alone. */
+export class MeasurementCoverage {
+  private previous: SampleClock;
+  private observed = false;
+  private interrupted = false;
 
-  for (const sample of samples) {
-    if (sample.time < start || sample.time > end) {
-      continue;
-    }
-
-    if (sample.time - previous > MAX_SAMPLE_GAP_MS || sample.cpu === null || sample.gpu === null) {
-      return 'CPU/GPU monitoring coverage was lost during the attempt';
-    }
-
-    const issue = check(sample, limits);
-    high = issue === null ? 0 : high + 1;
-
-    if (high === SUSTAINED_SAMPLES) {
-      return `Sustained machine load: ${issue}`;
-    }
-
-    previous = sample.time;
+  public constructor(start: SampleClock) {
+    this.previous = start;
   }
 
-  return previous === start || end - previous > MAX_SAMPLE_GAP_MS ? 'CPU/GPU monitoring coverage was lost during the attempt' : null;
-};
+  public observe(sample: LoadSample): void {
+    this.interrupted ||= !continuous(this.previous, sample) || sample.cpu === null || sample.gpu === null;
+    this.previous = sample;
+    this.observed = true;
+  }
+
+  public issue(end: SampleClock): string | null {
+    return this.interrupted || !this.observed || !continuous(this.previous, end)
+      ? 'CPU/GPU monitoring coverage was lost during the attempt'
+      : null;
+  }
+}
