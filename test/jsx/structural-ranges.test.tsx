@@ -1,6 +1,7 @@
 /** @jsxImportSource @codexo/exojs */
 import { bindProperty, unbindProperty } from '#core/bindProperty';
 import { computed } from '#core/computed';
+import { Effect } from '#core/Effect';
 import { synchronizeNode } from '#core/nodeDemand';
 import { Observable } from '#core/Observable';
 import { Conditional } from '#jsx/Conditional';
@@ -119,6 +120,114 @@ describe('native structural ranges', () => {
     expect(borrowed.destroyed).toBe(false);
     expect(borrowed.text).toBe('Changed');
     borrowed.destroy();
+  });
+
+  test('retired borrowed row readers keep their snapshots without demanding a failed former list', () => {
+    const items = new Observable([{ id: 'a', name: 'Alpha' }]);
+    const broken = new Observable(false);
+    const borrowed = new Label('');
+    const borrowedIndex = new Label('');
+    const range = new ForEach({
+      items: () => {
+        if (broken.value) {
+          throw new Error('Former list failed');
+        }
+
+        return items.value;
+      },
+      keyBy: item => item.id,
+      render: (item, index) => {
+        bindProperty(borrowed, 'text', () => item().name);
+        bindProperty(borrowedIndex, 'text', () => String(index()));
+
+        return [borrowed, borrowedIndex];
+      },
+    });
+
+    items.value = [];
+    expect(range.rangeChildren).toHaveLength(0);
+    expect(borrowed.destroyed).toBe(false);
+    expect(borrowedIndex.destroyed).toBe(false);
+    items.value = [
+      { id: 'b', name: 'Duplicate one' },
+      { id: 'b', name: 'Duplicate two' },
+    ];
+    expect(() => range.rangeChildren).toThrow(/duplicate key/);
+    expect(borrowed.text).toBe('Alpha');
+
+    // This consumer has not read its retired snapshot yet. Its lifetime change
+    // must be checked before the former list's now-throwing computed source.
+    broken.value = true;
+    expect(borrowedIndex.text).toBe('0');
+    expect(borrowed.text).toBe('Alpha');
+    range.destroy();
+    expect([items.subscriberCount, broken.subscriberCount]).toEqual([0, 0]);
+    borrowed.destroy();
+    borrowedIndex.destroy();
+    expect([items.subscriberCount, broken.subscriberCount]).toEqual([0, 0]);
+  });
+
+  test('retirement reaction errors do not prevent later rows from being destroyed', () => {
+    const items = new Observable([1, 2]);
+    const readers: Array<() => number> = [];
+    const rows: Panel[] = [];
+    const range = new ForEach({
+      items,
+      keyBy: item => item,
+      render: item => {
+        readers.push(item);
+
+        return <Panel ref={node => rows.push(node)} />;
+      },
+    });
+    const failure = new Error('Retirement reaction failed');
+    let retiring = false;
+    const effect = new Effect(() => {
+      readers[0]!();
+
+      if (retiring) {
+        throw failure;
+      }
+    });
+
+    retiring = true;
+    expect(() => range.destroy()).toThrow(failure);
+    expect(rows.map(row => row.destroyed)).toEqual([true, true]);
+    expect(items.subscriberCount).toBe(0);
+    expect(readers.map(read => read())).toEqual([1, 2]);
+    effect.destroy();
+    expect(() => range.destroy()).not.toThrow();
+  });
+
+  test('static factory failures retain their original error when row retirement reactions also throw', () => {
+    const factoryFailure = new Error('Primary factory failure');
+    const retirementFailure = new Error('Secondary retirement failure');
+    let retiring = false;
+    let effect: Effect | undefined;
+
+    try {
+      expect(
+        () =>
+          new ForEach({
+            items: [1],
+            keyBy: item => item,
+            render: item => {
+              effect = new Effect(() => {
+                item();
+
+                if (retiring) {
+                  throw retirementFailure;
+                }
+              });
+              retiring = true;
+
+              throw factoryFailure;
+            },
+          }),
+      ).toThrow(factoryFailure);
+    } finally {
+      effect?.destroy();
+    }
   });
 
   test('uses ordinary callback invocation without supplying the range as this', () => {

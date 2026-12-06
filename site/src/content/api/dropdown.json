@@ -2951,7 +2951,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Replace the entries without firing onChange or closing the list. Selection and highlight indices beyond the new list clamp to its last entry; an empty list clears both. Passing items refreshes the existing entries."
+          "description": "Replace the entries without firing onChange or closing the list. Selection and highlight indices beyond the new list clamp to its last entry; an empty list clears both. Passing items refreshes the existing entries. A bound selection is revalidated from its source: an absent entry clears the display, and restoring that entry restores its selection without an event."
         },
         {
           "name": "setLocalBounds",

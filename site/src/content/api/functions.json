@@ -659,7 +659,7 @@
             }
           ],
           "returnType": "() => void",
-          "description": "Bind a native value property to a tracked reader or explicit observable. The initial value is applied synchronously. Later native updates coalesce until a property, geometry, input or render demand. Foreign target objects retain synchronous public-subscription updates and require explicit disposal. An ordinary target assignment stays until the next source change. Editable control value properties instead belong exclusively to their live source; assigning them throws until unbound. Native bindings end on destruction, while detach and reparent preserve them."
+          "description": "Bind a native value property to a tracked reader or explicit observable. The initial value is applied synchronously. Later native updates coalesce until a property, geometry, input or render demand. Foreign target objects retain synchronous public-subscription updates and require explicit disposal. An ordinary target assignment stays until the next source change. Editable control value properties instead belong exclusively to their live source; assigning them throws until unbound. Native bindings end on destruction, while detach and reparent preserve them. Consumers of a previously bound native property keep observing local assignments and replacement bindings. Once tracked, its local read instrumentation lasts until node destruction; unbinding still releases the source subscription immediately. Never-tracked slots restore their original descriptor when unbound."
         },
         {
           "name": "bound",

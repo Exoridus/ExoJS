@@ -25,7 +25,16 @@ interface Row<T> {
   readonly item: Observable<T>;
   readonly index: Observable<number>;
   readonly content: RangeContent;
+  readonly retire: () => void;
 }
+
+const releaseRow = <T>(row: Row<T>): void => {
+  try {
+    row.retire();
+  } finally {
+    row.content.release();
+  }
+};
 
 /**
  * A transparent native range retaining rows by `keyBy`. A new item with an
@@ -34,7 +43,9 @@ interface Row<T> {
  *
  * JSX-created row resources are destroyed on removal. Borrowed detached
  * caller nodes are detached and remain alive. Move or remove the range itself
- * instead of individual rows. Factories run synchronously outside tracking.
+ * instead of individual rows. Active readers demand the current list; retired
+ * readers keep their last values without demanding the range.
+ * Factories run synchronously outside tracking.
  */
 export class ForEach<T, K extends PropertyKey = PropertyKey> extends NodeRange {
   private readonly _keyBy: (item: T) => K;
@@ -48,13 +59,23 @@ export class ForEach<T, K extends PropertyKey = PropertyKey> extends NodeRange {
     this._keyBy = options.keyBy;
     this._factory = options.render;
     addNodeTeardown(this, () => {
-      for (const row of this._entries.values()) {
-        row.content.release();
-        row.item.destroy();
-        row.index.destroy();
-      }
+      Observable.batch(() => {
+        let failure: { readonly error: unknown } | null = null;
 
-      this._entries.clear();
+        for (const row of this._entries.values()) {
+          try {
+            releaseRow(row);
+          } catch (error) {
+            failure ??= { error };
+          }
+        }
+
+        this._entries.clear();
+
+        if (failure !== null) {
+          throw failure.error;
+        }
+      });
     });
 
     try {
@@ -86,7 +107,7 @@ export class ForEach<T, K extends PropertyKey = PropertyKey> extends NodeRange {
     this._reconciling = true;
 
     try {
-      this._publish([...(value as T[])]);
+      Observable.batch(() => this._publish([...(value as T[])]));
     } finally {
       this._reconciling = false;
     }
@@ -95,19 +116,44 @@ export class ForEach<T, K extends PropertyKey = PropertyKey> extends NodeRange {
   private _createRow(item: T, index: number, staged: Set<RenderNode>): Row<T> {
     const itemValue = new Observable<T>(item);
     const indexValue = new Observable(index);
+    const lifetime = new Observable(true);
+    // eslint-disable-next-line unicorn/no-this-assignment, @typescript-eslint/no-this-alias -- Retired reader closures must release their captured owner.
+    let owner: ForEach<T, K> | null = this;
     const factory = this._factory;
+
+    const retire = (): void => {
+      if (owner === null) {
+        return;
+      }
+
+      owner = null;
+
+      try {
+        // This is the first dependency of either reader. Its revision change
+        // must supersede a former list that may now throw during validation.
+        lifetime._setNative(false);
+      } finally {
+        lifetime.destroy();
+        itemValue.destroy();
+        indexValue.destroy();
+      }
+    };
 
     try {
       const content = createRangeContent(
         () =>
           factory(
             () => {
-              syncProperty(this, 'items');
+              if (lifetime.value && owner !== null) {
+                syncProperty(owner, 'items');
+              }
 
               return itemValue.value;
             },
             () => {
-              syncProperty(this, 'items');
+              if (lifetime.value && owner !== null) {
+                syncProperty(owner, 'items');
+              }
 
               return indexValue.value;
             },
@@ -115,10 +161,9 @@ export class ForEach<T, K extends PropertyKey = PropertyKey> extends NodeRange {
         staged,
       );
 
-      return { item: itemValue, index: indexValue, content };
+      return { item: itemValue, index: indexValue, content, retire };
     } catch (error) {
-      itemValue.destroy();
-      indexValue.destroy();
+      retire();
 
       throw error;
     }
@@ -178,9 +223,7 @@ export class ForEach<T, K extends PropertyKey = PropertyKey> extends NodeRange {
 
       if (this.destroyed) {
         for (const row of candidates) {
-          row.content.release();
-          row.item.destroy();
-          row.index.destroy();
+          releaseRow(row);
         }
 
         return;
@@ -189,9 +232,7 @@ export class ForEach<T, K extends PropertyKey = PropertyKey> extends NodeRange {
       this._setRangeChildren(nodes);
     } catch (error) {
       for (const row of candidates) {
-        row.content.release();
-        row.item.destroy();
-        row.index.destroy();
+        releaseRow(row);
       }
 
       throw error;
@@ -224,9 +265,7 @@ export class ForEach<T, K extends PropertyKey = PropertyKey> extends NodeRange {
 
       for (const [key, row] of previous) {
         if (!next.has(key)) {
-          row.content.release();
-          row.item.destroy();
-          row.index.destroy();
+          releaseRow(row);
         }
       }
     });

@@ -50,6 +50,8 @@ The first two values are snapshots. A primitive already evaluated by JavaScript 
 
 Initial constructor values are sampled with their dependencies retained before construction. Binding installation reuses the sample and catches a source change made by the constructor or initial setter. Later writes coalesce until a native read, geometry/layout/input query, or render needs the value. Cached readers do not execute again while their dependencies remain valid.
 
+A reader or computed that reads a bound native property tracks that property's binding slot. Its dependency follows replacement bindings and local assignments after unbinding. A slot that has participated in tracking retains its local property instrumentation until the node is destroyed; unbinding releases the previous source immediately. This does not make ordinary never-bound properties or foreign target objects automatically observable.
+
 <SourceSnippet source="examples/guides/jsx/game-hud.tsx" region="game-hud" language="tsx" title="examples/guides/jsx/game-hud.tsx" />
 
 <SourceSnippet source="examples/guides/jsx/counter.tsx" region="counter" language="tsx" title="examples/guides/jsx/counter.tsx" />
@@ -82,6 +84,8 @@ Unbound controls propose input and then apply their local default. An explicit a
 `Conditional` creates its branch when needed, keeps it for the whole true interval, and releases JSX-created resources when the condition becomes false. Reactivating creates fresh content. It has no implicit keep-alive mode.
 
 `ForEach` uses `keyBy` for stable unique string, finite number, or symbol keys. This is separate from the reserved JSX `key`. Each new key calls the row factory once. Existing keys retain node identity and local state; a new data object updates the row's stable item reader, and reordering updates its stable index reader. Use `item()` inside bindings rather than capturing the first item as a permanent snapshot. Reconciliation of a changed array is local O(n); ordinary `push()` does not notify without an explicit mutable observable protocol.
+
+Reading an active row's item or index also validates pending list changes, including before a parent layout or render. Invalid pending keys or a failed factory therefore surface at that read while the previously published rows remain intact. After removal, retained row readers keep their last values and stop demanding the former list.
 
 Both helpers return native structural ranges. Generated rows have the real surrounding parent and participate directly in Stack spacing, grow, stretch, bounds, and hit testing. An empty range contributes no phantom gap. Move, detach, or remove the range as a unit; direct stealing/removal of its claimed rows is rejected. Detaching preserves the range, its rows, and its bindings; destroying it releases its owned work.
 

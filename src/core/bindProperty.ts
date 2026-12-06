@@ -47,9 +47,13 @@ class PropertySlot implements ReactiveSource {
   private _mutations = 0;
   private _sourceVersion = Number.NaN;
   private _sourceMutation = Number.NaN;
+  private _tracked = false;
   private _ended = false;
 
   public _version(): number {
+    // Disconnected memos still retain this dependency without active observers.
+    // Only reactive tracking/validation reads the slot's version.
+    this._tracked = true;
     const source = this.binding?.source;
 
     if (source !== undefined) {
@@ -118,7 +122,7 @@ class PropertySlot implements ReactiveSource {
   }
 
   public releaseReadSync(): void {
-    if (this._ended || (this.binding === null && this._observers.size === 0)) {
+    if (this._ended || (this.binding === null && !this._tracked)) {
       this.restore?.();
     }
   }
@@ -304,8 +308,10 @@ const installReadSync = (target: SceneNode, key: PropertyKey, slot: PropertySlot
  * control value properties instead belong exclusively to their live source;
  * assigning them throws until unbound. Native bindings end on destruction,
  * while detach and reparent preserve them. Consumers of a previously bound
- * native property keep observing local assignments and replacement bindings;
- * its read instrumentation ends when both binding and consumers are gone.
+ * native property keep observing local assignments and replacement bindings.
+ * Once tracked, its local read instrumentation lasts until node destruction;
+ * unbinding still releases the source subscription immediately. Never-tracked
+ * slots restore their original descriptor when unbound.
  */
 export const bindProperty = <T extends object, K extends WritableKeys<T>>(
   target: T,

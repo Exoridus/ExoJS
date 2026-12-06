@@ -169,7 +169,7 @@ Custom widget `_relayout()` and `_repaint()` preparation hooks are synchronous, 
 
 General one-way targets keep direct assignment until the source changes again. Editable control values have stricter ownership: while bound, public assignments and imperative toggles throw `TypeError`, even for an equal value. Write the model or call `unbindProperty(control, 'checked')` first. Binding commits are silent; use the control's `onInput` request channel for two-way input and observe the source for every model change. See [JSX construction](/ExoJS/en/guide/runtime/jsx-construction/).
 
-Bindings belong to their nodes and end on destruction. Detaching or reparenting a node preserves them. Only bound native property slots receive read synchronization. Arbitrary non-native targets keep their own descriptors and synchronous public-subscription updates, and their caller must dispose the binding; there is no global getter interception.
+Bindings belong to their nodes and end on destruction. Detaching or reparenting a node preserves them. Only native property slots that have been bound receive read synchronization. Once tracked, a slot retains its local instrumentation until node destruction so even an unobserved computed can follow local assignments or a replacement binding after unbinding; the old source subscription ends immediately. Arbitrary non-native targets keep their own descriptors and synchronous public-subscription updates, and their caller must dispose the binding; there is no global getter interception.
 
 <SourceSnippet source="examples/ui/player-stats.ts" region="player-stats" title="examples/ui/player-stats.ts" />
 

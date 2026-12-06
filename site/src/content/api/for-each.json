@@ -1,6 +1,6 @@
 {
   "title": "ForEach",
-  "description": "A transparent native range retaining rows by `keyBy`. A new item with an existing key updates that row's item reader; reordering updates its index reader and moves the existing nodes. Reconciliation is local O(n). JSX-created row resources are destroyed on removal. Borrowed detached caller nodes are detached and remain alive. Move or remove the range itself instead of individual rows. Factories run synchronously outside tracking.",
+  "description": "A transparent native range retaining rows by `keyBy`. A new item with an existing key updates that row's item reader; reordering updates its index reader and moves the existing nodes. Reconciliation is local O(n). JSX-created row resources are destroyed on removal. Borrowed detached caller nodes are detached and remain alive. Move or remove the range itself instead of individual rows. Active readers demand the current list; retired readers keep their last values without demanding the range. Factories run synchronously outside tracking.",
   "symbol": "ForEach",
   "kind": "class",
   "subsystem": "core",
@@ -20,7 +20,7 @@
       "members": [],
       "paragraphs": [
         "A transparent native range retaining rows by `keyBy`. A new item with an existing key updates that row's item reader; reordering updates its index reader and moves the existing nodes. Reconciliation is local O(n).",
-        "JSX-created row resources are destroyed on removal. Borrowed detached caller nodes are detached and remain alive. Move or remove the range itself instead of individual rows. Factories run synchronously outside tracking."
+        "JSX-created row resources are destroyed on removal. Borrowed detached caller nodes are detached and remain alive. Move or remove the range itself instead of individual rows. Active readers demand the current list; retired readers keep their last values without demanding the range. Factories run synchronously outside tracking."
       ],
       "importLine": "import { ForEach } from '@codexo/exojs'",
       "sourceLink": null

@@ -136,9 +136,10 @@ describe('tracked native binding dependencies', () => {
     expect(consumer.amount).toBe(8);
     unbindProperty(upstream, 'amount');
     consumer.destroy();
-    expect(Object.hasOwn(upstream, 'amount')).toBe(false);
+    expect(Object.hasOwn(upstream, 'amount')).toBe(true);
     expect(second.subscriberCount).toBe(0);
     upstream.destroy();
+    expect(Object.hasOwn(upstream, 'amount')).toBe(false);
   });
 
   test('ordinary imperative target assignments survive pending source writes until a later source change', () => {
@@ -192,6 +193,29 @@ describe('tracked native binding dependencies', () => {
     expect(source.subscriberCount).toBe(1);
     upstream.destroy();
     expect(source.subscriberCount).toBe(0);
+  });
+
+  test('unobserved scalar memos retain local writes and replacement bindings after unbind', () => {
+    const first = new Observable(1);
+    const second = new Observable(7);
+    const target = new NumberNode();
+    bindProperty(target, 'amount', first);
+    const value = computed(() => target.amount);
+    expect(value.value).toBe(1);
+
+    unbindProperty(target, 'amount');
+    expect(first.subscriberCount).toBe(0);
+    expect(value.value).toBe(1);
+    target.amount = 7;
+    expect(value.value).toBe(7);
+    bindProperty(target, 'amount', second);
+    expect(value.value).toBe(7);
+    second.value = 8;
+    expect(value.value).toBe(8);
+    unbindProperty(target, 'amount');
+    expect(second.subscriberCount).toBe(0);
+    target.destroy();
+    expect(Object.hasOwn(target, 'amount')).toBe(false);
   });
 
   test('explicit same-identity vector changes propagate through a native property reader', () => {
