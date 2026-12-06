@@ -53,6 +53,8 @@ export class UastcEtc {
   private readonly _colors = new Uint8Array(6);
   private readonly _luminance = new Int32Array(4);
   private readonly _alphaValues = new Uint8Array(8);
+  private readonly _sums = new Uint32Array(6);
+  private readonly _thresholds = new Int32Array(6);
 
   public transcode(block: UastcBlock, pixels: Uint8Array, destination: Uint8Array, offset: number, alpha: boolean): void {
     if (alpha) {
@@ -85,22 +87,21 @@ export class UastcEtc {
     const limit = block.etcDiff ? 31 : 15;
     destination[offset + 3] = block.etcFlip | (block.etcDiff << 1) | (block.etcIntensity0 << 5) | (block.etcIntensity1 << 2);
 
-    for (let subset = 0; subset < 2; subset++) {
-      for (let channel = 0; channel < 3; channel++) {
-        let sum = 0;
+    const sums = this._sums;
+    sums.fill(0);
 
-        for (let pixel = 0; pixel < 16; pixel++) {
-          const part = block.etcFlip ? pixel >>> 3 : (pixel & 3) >>> 1;
+    for (let pixel = 0; pixel < 16; pixel++) {
+      const sum = (block.etcFlip ? pixel >>> 3 : (pixel & 3) >>> 1) * 3;
+      sums[sum] = sums[sum]! + pixels[pixel * 4]!;
+      sums[sum + 1] = sums[sum + 1]! + pixels[pixel * 4 + 1]!;
+      sums[sum + 2] = sums[sum + 2]! + pixels[pixel * 4 + 2]!;
+    }
 
-          if (part === subset) {
-            sum += pixels[pixel * 4 + channel]!;
-          }
-        }
+    const biased = modeEtcBias[block.mode] !== 0;
 
-        const average = Math.floor((sum * limit + 1020) / 2040);
-        this._colors[subset * 3 + channel] =
-          modeEtcBias[block.mode] !== 0 ? applyBias(average, block.etcBias, limit, subset, channel) : average;
-      }
+    for (let index = 0; index < 6; index++) {
+      const average = Math.floor((sums[index]! * limit + 1020) / 2040);
+      this._colors[index] = biased ? applyBias(average, block.etcBias, limit, index >= 3 ? 1 : 0, index % 3) : average;
     }
 
     for (let channel = 0; channel < 3; channel++) {
@@ -117,9 +118,9 @@ export class UastcEtc {
   }
 
   private _selectors(block: UastcBlock, pixels: Uint8Array, destination: Uint8Array, offset: number): void {
-    let lowMask = 0;
-    let highMask = 0;
+    const thresholds = this._thresholds;
 
+    // Three luminance decision thresholds per subblock, between adjacent selector colors.
     for (let subset = 0; subset < 2; subset++) {
       const intensity = (subset === 0 ? block.etcIntensity0 : block.etcIntensity1) * 4;
 
@@ -135,23 +136,26 @@ export class UastcEtc {
         this._luminance[selector] = luminance;
       }
 
-      const first = this._luminance[0]! + this._luminance[1]!;
-      const second = this._luminance[1]! + this._luminance[2]!;
-      const third = this._luminance[2]! + this._luminance[3]!;
+      thresholds[subset * 3] = this._luminance[0]! + this._luminance[1]!;
+      thresholds[subset * 3 + 1] = this._luminance[1]! + this._luminance[2]!;
+      thresholds[subset * 3 + 2] = this._luminance[2]! + this._luminance[3]!;
+    }
 
-      for (let pixel = 0; pixel < 16; pixel++) {
-        const part = block.etcFlip ? pixel >>> 3 : (pixel & 3) >>> 1;
+    let lowMask = 0;
+    let highMask = 0;
 
-        if (part !== subset) {
-          continue;
-        }
-
-        const luminance = pixels[pixel * 4]! * 108 + pixels[pixel * 4 + 1]! * 366 + pixels[pixel * 4 + 2]! * 38;
-        const selector = selectorEncoding[Number(luminance < first) + Number(luminance < second) + Number(luminance < third)]!;
-        const bit = (pixel & 3) * 4 + (pixel >>> 2);
-        lowMask |= (selector & 1) << bit;
-        highMask |= (selector >>> 1) << bit;
-      }
+    for (let pixel = 0; pixel < 16; pixel++) {
+      const threshold = (block.etcFlip ? pixel >>> 3 : (pixel & 3) >>> 1) * 3;
+      const luminance = pixels[pixel * 4]! * 108 + pixels[pixel * 4 + 1]! * 366 + pixels[pixel * 4 + 2]! * 38;
+      const selector =
+        selectorEncoding[
+          Number(luminance < thresholds[threshold]!) +
+            Number(luminance < thresholds[threshold + 1]!) +
+            Number(luminance < thresholds[threshold + 2]!)
+        ]!;
+      const bit = (pixel & 3) * 4 + (pixel >>> 2);
+      lowMask |= (selector & 1) << bit;
+      highMask |= (selector >>> 1) << bit;
     }
 
     destination[offset + 4] = highMask >>> 8;
@@ -191,11 +195,14 @@ export class UastcEtc {
     const center = Math.round(float(minimum + float(float(maximum - minimum) * fraction)));
     destination[offset] = center;
     destination[offset + 1] = block.etc2Hints;
-    destination.fill(0, offset + 2, offset + 8);
 
     for (let selector = 0; selector < 8; selector++) {
       this._alphaValues[selector] = clamp(center + alphaModifiers[table + selector]! * multiplier);
     }
+
+    // Sixteen 3-bit selectors, most significant first: indices 0-7 form the first 24 bits.
+    let first = 0;
+    let second = 0;
 
     for (let index = 0; index < 16; index++) {
       const alpha = pixels[((index & 3) * 4 + (index >>> 2)) * 4 + 3]!;
@@ -211,11 +218,18 @@ export class UastcEtc {
         }
       }
 
-      for (let bit = 0; bit < 3; bit++) {
-        const position = index * 3 + bit;
-        const byte = offset + 2 + (position >>> 3);
-        destination[byte] = destination[byte]! | (((bestSelector >>> (2 - bit)) & 1) << (7 - (position & 7)));
+      if (index < 8) {
+        first |= bestSelector << (21 - index * 3);
+      } else {
+        second |= bestSelector << (45 - index * 3);
       }
     }
+
+    destination[offset + 2] = first >>> 16;
+    destination[offset + 3] = first >>> 8;
+    destination[offset + 4] = first;
+    destination[offset + 5] = second >>> 16;
+    destination[offset + 6] = second >>> 8;
+    destination[offset + 7] = second;
   }
 }
