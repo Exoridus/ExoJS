@@ -1,7 +1,6 @@
 import type { Application } from '#core/Application';
 import { assertPropertyWritable, bindingGeneration, isBindingCommit, syncProperty } from '#core/bindProperty';
 import { synchronizeNode } from '#core/nodeDemand';
-import { SceneState } from '#core/scene/SceneState';
 import { Signal } from '#core/Signal';
 import type { Stage } from '#core/Stage';
 import type { Seconds } from '#core/units';
@@ -13,7 +12,7 @@ import { registerPointerDragTermination } from '#input/pointerDragTermination';
 import { Keyboard } from '#input/types';
 import { Rectangle } from '#math/Rectangle';
 import { Vector } from '#math/Vector';
-import type { PlatformTextInput, PlatformTextInputHints, TextEditIntent } from '#platform/PlatformTextInput';
+import type { CompositionState, PlatformTextInput, PlatformTextInputHints, TextEditIntent } from '#platform/PlatformTextInput';
 import { Graphics } from '#rendering/primitives/Graphics';
 import { caretRectOnLine, glyphAtPointOnLine, lineAtPoint } from '#rendering/text/caret';
 import { Text } from '#rendering/text/Text';
@@ -22,6 +21,7 @@ import type { TextLayoutResult } from '#rendering/text/types';
 
 import { recordControlAssignment, requestControlInput } from './controlInput';
 import { glyphCount, glyphOffsetAtIndex, graphemeOffsets, TextEditingModel } from './TextEditingModel';
+import { canAcceptTextInput, synchronizeTextInput } from './textInputDemand';
 import { sameTextStyleInputs, snapshotTextStyleInputs } from './textStyleInputs';
 import type { UIWidgetState } from './theme';
 import { assertSkinSetTextEffects, resolveUISkin, themeSkinSet, type UITheme } from './theme';
@@ -257,7 +257,11 @@ export abstract class TextEditWidget extends Widget {
   };
 
   protected _handleKeyDown(event: KeyEvent): void {
-    syncProperty(this, 'value');
+    synchronizeTextInput(this);
+
+    if (this.destroyed) {
+      return;
+    }
 
     const channel = event.channel;
 
@@ -819,23 +823,10 @@ export abstract class TextEditWidget extends Widget {
     this._textKeyCapture = null;
   }
 
-  private _canAcceptHostInput(app: Application): boolean {
-    const state = app.scenes.state;
-
-    return (
-      !this.destroyed &&
-      this.focused &&
-      this.focusable &&
-      this.visible &&
-      this.effectiveEnabled &&
-      this._stage?.app === app &&
-      (state === null || state === SceneState.Active) &&
-      !app.scenes._transitionGateOpen
-    );
-  }
-
   private _capturedKeyMode(app: Application, channel: number): 'edit' | 'native' | null {
-    if (!this._canAcceptHostInput(app)) {
+    synchronizeTextInput(this);
+
+    if (!canAcceptTextInput(this, app)) {
       return null;
     }
 
@@ -866,7 +857,13 @@ export abstract class TextEditWidget extends Widget {
   }
 
   private _applyCapturedKey(channel: number, shift: boolean, control: boolean, shortcut: boolean): void {
-    syncProperty(this, 'value');
+    const app = synchronizeTextInput(this);
+
+    if (app === null || !canAcceptTextInput(this, app)) {
+      this._syncSeam();
+
+      return;
+    }
 
     this._hostDeletes = 0;
     this._hostLineBreaks = 0;
@@ -913,15 +910,24 @@ export abstract class TextEditWidget extends Widget {
 
     this._seam = seam;
     this._seam.onEdit.add(intent => this._applyIntent(intent));
-    this._seam.onComposition.add(state => {
-      syncProperty(this, 'value');
-      this.model.setComposition(state);
+    this._seam.onComposition.add(state => this._applyComposition(state));
+  }
 
-      if (!this.destroyed) {
-        this._flushDeferredBinding();
-        this._afterModelChange();
-      }
-    });
+  private _applyComposition(state: CompositionState): void {
+    const app = synchronizeTextInput(this);
+
+    if (app === null || !canAcceptTextInput(this, app)) {
+      this._syncSeam();
+
+      return;
+    }
+
+    this.model.setComposition(this._readOnly ? null : state);
+
+    if (!this.destroyed) {
+      this._flushDeferredBinding();
+      this._afterModelChange();
+    }
   }
 
   /**
@@ -944,15 +950,13 @@ export abstract class TextEditWidget extends Widget {
 
   private _applyIntent(intent: TextEditIntent): void {
     this._goalX = null;
-    const app = this._stage?.app;
+    const app = synchronizeTextInput(this);
 
-    if (this._seam?._synchronousKeyboard === true && (app === undefined || !this._canAcceptHostInput(app))) {
+    if (app === null || !canAcceptTextInput(this, app)) {
       this._syncSeam();
 
       return;
     }
-
-    syncProperty(this, 'value');
 
     const range = intent.kind === 'insert' || intent.kind === 'deleteContent' ? intent.range : undefined;
 

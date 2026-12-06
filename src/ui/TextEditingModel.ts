@@ -591,10 +591,15 @@ export class TextEditingModel {
    * composition begins; an `update` moves the caret with the candidate
    * text without touching the value; an `end` commits the candidate into
    * the value - reporting `onChange`, but never entering undo history.
-   * `null` discards an in-flight composition, as a lost focus must.
+   * `null` discards an in-flight composition and restores its insertion point,
+   * as a lost focus must. Without an active composition it preserves selection.
    */
   public setComposition(state: CompositionState | null): void {
     if (state === null) {
+      if (this._composition !== null) {
+        this._anchor = this._focus = Math.min(this._composition.start, this._value.length);
+      }
+
       this._composition = null;
       this._undoOpen = false;
       this._lastInsertEnd = -1;

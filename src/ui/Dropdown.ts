@@ -1,4 +1,4 @@
-import { assertPropertyWritable, isBindingCommit, syncProperty } from '#core/bindProperty';
+import { assertPropertyWritable, isBindingCommit, reapplyProperty, syncProperty } from '#core/bindProperty';
 import { registerLayoutRoot, synchronizeNode } from '#core/nodeDemand';
 import { Signal } from '#core/Signal';
 import type { InteractionEvent } from '#input/InteractionEvent';
@@ -162,6 +162,7 @@ export class Dropdown<T = string> extends Widget {
   private _appliedText: TextStyleOptions;
   private _rowHeight: number;
   private _selectedIndex: number;
+  private _reapplyingSelection = 0;
   private _highlightIndex = -1;
   private _open = false;
   private _pointerInside = false;
@@ -222,6 +223,8 @@ export class Dropdown<T = string> extends Widget {
    * Replace the entries without firing {@link onChange} or closing the list.
    * Selection and highlight indices beyond the new list clamp to its last entry;
    * an empty list clears both. Passing {@link items} refreshes the existing entries.
+   * A bound selection is revalidated from its source: an absent entry clears the
+   * display, and restoring that entry restores its selection without an event.
    */
   public setItems(items: ReadonlyArray<DropdownItem<T>>): this {
     const replacement = items === this._items ? [...items] : items;
@@ -234,6 +237,16 @@ export class Dropdown<T = string> extends Widget {
     this._syncHighlight();
     this._label.text = this._labelText();
     this._invalidateLayout();
+
+    if (!isBindingCommit(this, 'selectedIndex')) {
+      this._reapplyingSelection++;
+
+      try {
+        reapplyProperty(this, 'selectedIndex');
+      } finally {
+        this._reapplyingSelection--;
+      }
+    }
 
     return this;
   }
@@ -248,7 +261,13 @@ export class Dropdown<T = string> extends Widget {
   public set selectedIndex(index: number) {
     assertPropertyWritable(this, 'selectedIndex');
     recordControlAssignment(this, 'selectedIndex');
-    syncProperty(this, 'items');
+
+    if (this._reapplyingSelection === 0) {
+      // Reapplying a constraint already has its intended items, including a
+      // direct target assignment that overrides a pending one-way source.
+      syncProperty(this, 'items');
+    }
+
     const previous = this._selectedIndex;
     this._select(index);
 

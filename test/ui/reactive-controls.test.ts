@@ -1,6 +1,7 @@
 import '../support/text-field-harness';
 
 import { bindProperty, unbindProperty } from '#core/bindProperty';
+import { createState } from '#core/createState';
 import { Observable } from '#core/Observable';
 import { KeyEvent } from '#input/KeyEvent';
 import { Keyboard } from '#input/types';
@@ -245,6 +246,158 @@ describe('source-owned editable controls', () => {
     source.value = 0;
     expect(dropdown.selectedValue).toBe('a');
     expect(change).toHaveBeenCalledTimes(1);
+    dropdown.destroy();
+  });
+
+  test.each([false, true])(
+    'item constraints preserve the bound selection source without rerunning its reader (bound items: %s)',
+    boundItems => {
+      const items = [
+        { label: 'First', value: 'a' },
+        { label: 'Second', value: 'b' },
+        { label: 'Third', value: 'c' },
+      ];
+      const entries = new Observable(items);
+      const source = new Observable(2);
+      const read = vi.fn(() => source.value);
+      const dropdown = new Dropdown({ items });
+      const change = vi.fn();
+      const input = vi.fn();
+      bindProperty(dropdown, 'selectedIndex', read);
+
+      if (boundItems) {
+        bindProperty(dropdown, 'items', entries);
+      }
+
+      dropdown.onChange.add(change);
+      dropdown.onInput.add(input);
+      expect(dropdown.selectedIndex).toBe(2);
+
+      for (const replacement of [items.slice(0, 1), [], items]) {
+        if (boundItems) {
+          entries.value = replacement;
+        } else {
+          dropdown.setItems(replacement);
+        }
+
+        expect(dropdown.selectedIndex).toBe(replacement.length === 3 ? 2 : -1);
+        expect(dropdown.selectedValue).toBe(replacement.length === 3 ? 'c' : null);
+        expect(source.value).toBe(2);
+        expect(read).toHaveBeenCalledTimes(1);
+        expect(change).not.toHaveBeenCalled();
+        expect(input).not.toHaveBeenCalled();
+      }
+
+      dropdown.destroy();
+    },
+  );
+
+  test.each([false, true])('item synchronization validates a pending selection source regardless of binding order (%s)', itemsFirst => {
+    const items = [
+      { label: 'First', value: 'a' },
+      { label: 'Second', value: 'b' },
+      { label: 'Third', value: 'c' },
+    ];
+    const entries = new Observable(items);
+    const source = new Observable(2);
+    const dropdown = new Dropdown({ items });
+    const change = vi.fn();
+
+    if (itemsFirst) {
+      bindProperty(dropdown, 'items', entries);
+    }
+
+    bindProperty(dropdown, 'selectedIndex', source);
+
+    if (!itemsFirst) {
+      bindProperty(dropdown, 'items', entries);
+    }
+
+    dropdown.onChange.add(change);
+    Observable.batch(() => {
+      entries.value = items.slice(0, 2);
+      source.value = 1;
+      expect(dropdown.items).toEqual(entries.value);
+      expect(dropdown.selectedIndex).toBe(1);
+      entries.value = items;
+      source.value = 0;
+      expect(dropdown.selectedIndex).toBe(0);
+    });
+    expect(change).not.toHaveBeenCalled();
+    dropdown.destroy();
+  });
+
+  test('an input handler can restore valid items and accept an unchanged selection source once', () => {
+    const items = [
+      { label: 'First', value: 'a' },
+      { label: 'Second', value: 'b' },
+      { label: 'Third', value: 'c' },
+    ];
+    const entries = new Observable(items);
+    const [selection, setSelection] = createState(2);
+    const dropdown = new Dropdown({ items });
+    const change = vi.fn();
+    const input = vi.fn(() => {
+      entries.value = items;
+      setSelection(2);
+      expect(dropdown.selectedIndex).toBe(2);
+    });
+    bindProperty(dropdown, 'items', entries);
+    bindProperty(dropdown, 'selectedIndex', selection);
+    dropdown.onInput.add(input);
+    dropdown.onChange.add(change);
+    entries.value = items.slice(0, 1);
+    expect(dropdown.selectedIndex).toBe(-1);
+    dropdown.onKeyDown.dispatch(new KeyEvent('keydown', Keyboard.Down, dropdown));
+    expect(input).toHaveBeenCalledExactlyOnceWith(0, dropdown);
+    expect(dropdown.selectedIndex).toBe(2);
+    expect(selection()).toBe(2);
+    expect(change).toHaveBeenCalledExactlyOnceWith('c', 2, dropdown);
+    dropdown.destroy();
+  });
+
+  test('unbound item replacement keeps its local clamp and silent selection clearing', () => {
+    const items = [
+      { label: 'First', value: 'a' },
+      { label: 'Second', value: 'b' },
+      { label: 'Third', value: 'c' },
+    ];
+    const dropdown = new Dropdown({ items, selectedIndex: 2 });
+    const change = vi.fn();
+    dropdown.onChange.add(change);
+    dropdown.setItems(items.slice(0, 1));
+    expect(dropdown.selectedIndex).toBe(0);
+    dropdown.setItems(items);
+    expect(dropdown.selectedIndex).toBe(0);
+    dropdown.selectedIndex = -1;
+    dropdown.setItems([]);
+    expect(dropdown.selectedIndex).toBe(-1);
+    expect(dropdown.selectedValue).toBeNull();
+    expect(change).not.toHaveBeenCalled();
+    dropdown.setItems(items);
+    dropdown.selectedIndex = 2;
+    expect(change).toHaveBeenCalledExactlyOnceWith('c', 2, dropdown);
+    dropdown.destroy();
+  });
+
+  test('a direct items assignment keeps its one-way override while revalidating a bound selection', () => {
+    const items = [
+      { label: 'First', value: 'a' },
+      { label: 'Second', value: 'b' },
+      { label: 'Third', value: 'c' },
+    ];
+    const entries = new Observable(items);
+    const source = new Observable(2);
+    const dropdown = new Dropdown({ items });
+    bindProperty(dropdown, 'items', entries);
+    bindProperty(dropdown, 'selectedIndex', source);
+    entries.value = items.slice(0, 1);
+    dropdown.items = items;
+    expect(dropdown.items).toEqual(items);
+    expect(dropdown.selectedIndex).toBe(2);
+    entries.value = [];
+    expect(dropdown.items).toEqual([]);
+    expect(dropdown.selectedIndex).toBe(-1);
     dropdown.destroy();
   });
 });
