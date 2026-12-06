@@ -1,5 +1,6 @@
 /// <reference lib="dom" />
 
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
@@ -12,14 +13,18 @@ import { parseArgs } from 'node:util';
 import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { chromium } from 'playwright';
 
+import { parseNvidiaReading, startLoadMonitor, waitForIdle } from '../../packages/exojs-bench/src/release/loadGuard.ts';
+import { benchmarkLockPath } from '../../packages/exojs-bench/src/shared/benchmarkLock.ts';
 import type { Container, Observable, ReadonlyObservable, RenderingContext, RenderNode } from '../../src/index.ts';
 import { browserProfile } from '../ci/browser-profiles.ts';
+import { acquireValidationLock } from '../lib/validation-lock.ts';
 
 interface CellOptions {
   readonly countsOnly: boolean;
   readonly capture: boolean;
   readonly runtime: 'browser' | 'node';
   readonly backend: 'webgl2' | 'webgpu' | 'none';
+  readonly nvidiaDevice?: string;
   readonly scenario: string;
   readonly mode: string;
   readonly objects: number;
@@ -39,6 +44,9 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
   };
 
   host.runReactiveCell = async options => {
+    const now = (): number => (options.countsOnly ? 0 : performance.now());
+    const elapsed = (started: number): number | null => (options.countsOnly ? null : now() - started);
+    const constructionStarted = now();
     const counters = {
       readers: 0,
       computeds: 0,
@@ -66,6 +74,22 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
     const rowKeys = new WeakMap<RenderNode, number>();
     const lifetime = { fixtureNodes: 0, destroyedNodes: 0 };
     const originalClear = exo.Graphics.prototype.clear;
+
+    const warmUp = (
+      update: () => void,
+    ): { constructionMs: number | null; initialPreparationMs: number | null; warmupMs: number | null } => {
+      const constructionMs = elapsed(constructionStarted);
+      const firstStep = now();
+      update();
+      const initialPreparationMs = elapsed(firstStep);
+      const remainingSteps = now();
+
+      for (let index = 1; index < options.warmup; index++) {
+        update();
+      }
+
+      return { constructionMs, initialPreparationMs, warmupMs: elapsed(remainingSteps) };
+    };
 
     exo.Graphics.prototype.clear = function (): ReturnType<typeof originalClear> {
       counters.graphicsClear++;
@@ -606,9 +630,7 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
       };
 
       try {
-        for (let index = 0; index < options.warmup; index++) {
-          update();
-        }
+        const phases = warmUp(update);
 
         const before = snapshot();
         const heapBeforeBytes = options.countsOnly ? null : process.memoryUsage().heapUsed;
@@ -645,6 +667,7 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
           p90Ms: percentile(0.9),
           samples,
           work: difference(snapshot(), before),
+          phases,
           constructionAndWarmup: before,
           heapBeforeBytes,
           heapAfterBytes: options.countsOnly ? null : process.memoryUsage().heapUsed,
@@ -715,6 +738,41 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
         throw new Error(`Requested ${options.backend}, received ${app.backend.backendType}.`);
       }
 
+      const gl = options.backend === 'webgl2' ? canvas.getContext('webgl2')! : null;
+      const debug = gl?.getExtension('WEBGL_debug_renderer_info');
+      const info = options.backend === 'webgpu' ? (app.backend as WebGpuBackend).device.adapterInfo : undefined;
+      const adapter =
+        gl === null
+          ? {
+              vendor: info?.vendor,
+              architecture: info?.architecture,
+              device: info?.device,
+              description: info?.description,
+              fallback: info?.isFallbackAdapter,
+            }
+          : {
+              vendor: gl.getParameter(debug?.UNMASKED_VENDOR_WEBGL ?? gl.VENDOR) as string,
+              renderer: gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER) as string,
+              version: gl.getParameter(gl.VERSION) as string,
+            };
+
+      if (options.nvidiaDevice !== undefined) {
+        const device = Number(options.nvidiaDevice);
+        const matches =
+          info === undefined
+            ? debug != null &&
+              /nvidia/i.test(adapter.vendor ?? '') &&
+              Number(/\((0x[\da-f]+)\)/i.exec(adapter.renderer ?? '')?.[1]) === device
+            : info.isFallbackAdapter === false &&
+              /^nvidia$/i.test(info.vendor) &&
+              /^0x[\da-f]+$/i.test(info.device) &&
+              Number(info.device) === device;
+
+        if (!matches) {
+          throw new Error(`Expected NVIDIA PCI device ${options.nvidiaDevice}, received ${JSON.stringify(adapter)}.`);
+        }
+      }
+
       const update = (): void => {
         mutate();
         platform.advance();
@@ -728,21 +786,22 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
         }
       };
 
-      const drain = async (): Promise<void> => {
+      const drain = async (): Promise<number | null> => {
+        const started = now();
+
         if (options.backend === 'webgpu') {
           await (app.backend as WebGpuBackend).device.queue.onSubmittedWorkDone();
         } else {
-          canvas.getContext('webgl2')!.finish();
+          gl!.finish();
         }
 
+        const gpuDrainMs = elapsed(started);
         await new Promise<void>(done => requestAnimationFrame(() => done()));
+
+        return gpuDrainMs;
       };
 
-      for (let index = 0; index < options.warmup; index++) {
-        update();
-      }
-
-      await drain();
+      const phases = { ...warmUp(update), warmupGpuDrainMs: await drain() };
       const before = snapshot();
       const heap = options.countsOnly
         ? null
@@ -772,13 +831,15 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
         }
 
         const elapsedMs = options.countsOnly ? null : performance.now() - started;
+        const work = difference(snapshot(), counts);
+        const gpuDrainMs = await drain();
         samples.push({
           elapsedMs,
           perStepMs: elapsedMs === null ? null : elapsedMs / options.steps,
-          work: difference(snapshot(), counts),
+          gpuDrainMs,
+          work,
           rendering: totals,
         });
-        await drain();
       }
 
       validate(before);
@@ -789,27 +850,6 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
         .sort((a, b) => a - b);
       const percentile = (fraction: number): number | null =>
         values[Math.min(values.length - 1, Math.floor(fraction * values.length))] ?? null;
-      let adapter: Record<string, unknown>;
-
-      if (options.backend === 'webgpu') {
-        const info = (app.backend as WebGpuBackend).device.adapterInfo;
-        adapter = {
-          vendor: info?.vendor,
-          architecture: info?.architecture,
-          device: info?.device,
-          description: info?.description,
-          fallback: info?.isFallbackAdapter,
-        };
-      } else {
-        const gl = canvas.getContext('webgl2')!;
-        const debug = gl.getExtension('WEBGL_debug_renderer_info');
-        adapter = {
-          vendor: gl.getParameter(debug?.UNMASKED_VENDOR_WEBGL ?? gl.VENDOR),
-          renderer: gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER),
-          version: gl.getParameter(gl.VERSION),
-        };
-      }
-
       const rows = range === null ? manualOrder : [...range.rangeChildren];
       const output = {
         options,
@@ -822,6 +862,7 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
         p90Ms: percentile(0.9),
         samples,
         work: difference(after, before),
+        phases,
         constructionAndWarmup: before,
         heapBeforeBytes: heap,
         heapAfterBytes: options.countsOnly
@@ -839,6 +880,7 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
         },
         limitations: [
           'CPU wall-clock includes writes, native preparation and command submission, not GPU completion.',
+          'GPU drain is the wait after CPU submission and excludes the animation-frame yield; it is not GPU execution time.',
           'Heap is Chromium usedJSHeapSize without forced collection; it is not exact allocation or peak memory.',
           'Node counts cover fixture-created widgets, not all engine allocations.',
           'Retained counters instrument capture and reconcile method calls; GPU buffer upload bytes are reported separately.',
@@ -894,6 +936,7 @@ const { values } = parseArgs({
     candidate: { type: 'string' },
     out: { type: 'string' },
     executable: { type: 'string' },
+    'nvidia-device': { type: 'string' },
     port: { type: 'string', default: '39379' },
     objects: { type: 'string', default: '512' },
     samples: { type: 'string', default: '7' },
@@ -916,6 +959,10 @@ if (!values.base || !values.candidate || !values.out) {
 
 if (values.runtime !== 'browser' && values.runtime !== 'node') {
   throw new Error('--runtime must be browser or node.');
+}
+
+if (values['nvidia-device'] !== undefined && (values.runtime !== 'browser' || !/^0x[\da-f]{4}$/i.test(values['nvidia-device']))) {
+  throw new Error('--nvidia-device requires browser mode and a four-digit hexadecimal PCI device ID, such as 0x2c05.');
 }
 
 if (!['both', 'webgl2', 'webgpu'].includes(values.backend)) {
@@ -1044,8 +1091,35 @@ const backends =
       ? (['webgl2', 'webgpu'] as const)
       : [values.backend as 'webgl2' | 'webgpu'];
 let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
+const hardwareLock = values['nvidia-device'] === undefined ? null : acquireValidationLock(benchmarkLockPath(), 'benchmark');
+hardwareLock?.retain();
 
 try {
+  if (hardwareLock !== null && !values['counts-only']) {
+    const reading = execFileSync('nvidia-smi', ['--query-gpu=name,driver_version,utilization.gpu', '--format=csv,noheader,nounits'], {
+      encoding: 'utf8',
+    }).trim();
+    const device = parseNvidiaReading(reading);
+
+    if (device === null) {
+      throw new Error('Hardware timings require one monitored NVIDIA GPU.');
+    }
+
+    const monitor = startLoadMonitor(device);
+
+    try {
+      report.hardwareIdle = await waitForIdle(monitor, {
+        stabilityMs: 15_000,
+        idle: { cpu: 15, gpu: 10 },
+        deadline: Date.now() + 60_000,
+        signal: AbortSignal.timeout(61_000),
+        onProgress: sample => console.log('Waiting for idle CPU/GPU:', sample.cpu, sample.gpu?.percent),
+      });
+    } finally {
+      monitor.close();
+    }
+  }
+
   if (values.runtime === 'browser') {
     await new Promise<void>((done, reject) => {
       server.once('error', reject);
@@ -1058,7 +1132,12 @@ try {
       const profile = browserProfile(backend === 'webgpu' ? 'chromium-webgpu' : 'chromium-webgl2', process.env);
       const launchOptions = {
         ...profile.launchOptions,
-        args: [...(profile.launchOptions.args ?? [])],
+        args:
+          values['nvidia-device'] === undefined
+            ? [...(profile.launchOptions.args ?? [])]
+            : backend === 'webgpu'
+              ? [...(profile.launchOptions.args ?? []), '--enable-blink-features=WebGPUDeveloperFeatures']
+              : ['--enable-webgl'],
         headless: profile.headless,
         executablePath: values.executable,
       };
@@ -1091,6 +1170,7 @@ try {
             countsOnly: values['counts-only'],
             capture: evidenceDirectory !== null,
             backend,
+            nvidiaDevice: values['nvidia-device'],
             scenario,
             mode,
             objects: Number(values.objects),
@@ -1178,6 +1258,7 @@ try {
     await new Promise<void>((done, reject) => server.close(error => (error ? reject(error) : done())));
   }
 
+  hardwareLock?.release();
   await writeFile(output, `${JSON.stringify(report, null, 2)}\n`);
 }
 

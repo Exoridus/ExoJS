@@ -44,10 +44,36 @@ Warmup steps precede seven samples by default. Each sample covers five writes an
 render-demand steps; GPU completion and a browser animation-frame yield occur
 outside its CPU interval. The report retains individual samples and reports
 median, p10, and p90 per-step CPU wall-clock times. This includes instrumentation,
-source writes, native preparation, and command submission. It does not measure
-GPU execution time or the application's achievable frame rate. Run on an idle
-machine, record thermal/power conditions when relevant, and repeat the matrix to
-evaluate variation before drawing timing conclusions.
+source writes, native preparation, and command submission. The report separates
+construction (including backend startup in Chromium), the first warmup step,
+and the remaining warmup steps. It also records GPU drain waits outside the CPU
+interval and before the animation-frame yield. Drain waits measure time until
+submitted work completes from that point. They do not measure GPU execution
+time or the application's achievable frame rate.
+
+### Physical NVIDIA qualification
+
+On Windows, pass the NVIDIA PCI device ID to select the hardware launch path
+and require that both Chromium backends report that device. For the RTX 5070 Ti
+the ID is `0x2c05`. Use the first four hexadecimal digits of
+`nvidia-smi --query-gpu=pci.device_id --format=csv,noheader` for another NVIDIA
+device. Add a separate output path for each repetition and run them sequentially:
+
+```sh
+node scripts/qualification/reactive-ui-bench.ts \
+  --base ../reactive-base --candidate . --backend both --nvidia-device 0x2c05 \
+  --objects 512 --samples 9 --steps 5 --warmup 20 \
+  --out .workspace/reactive-ui/hardware-run-1.json
+```
+
+The hardware path shares the release benchmark's host lock and requires 15
+continuous seconds at or below 15% CPU and 10% GPU before collecting timings.
+It reports a failed acquisition if conditions do not settle within 60 seconds.
+Keep other sustained CPU and GPU jobs stopped throughout the run. The idle guard
+does not identify load from individual processes once the workload starts.
+Run the full matrix more than once and record host load, thermal and power
+conditions along with the CSV or JSON output. `--counts-only` skips the idle
+wait and timing fields while retaining the adapter check and lock.
 
 ### Remote qualification
 
