@@ -21,6 +21,7 @@ export type {
   AssetDescriptorLeaf,
   AssetDescriptorLeafPolicy,
   AssetDescriptorResource,
+  AssetTypeClass,
   AssetTypeReference,
   KindForResource,
   LocatorAssetDescriptor,

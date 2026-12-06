@@ -15,7 +15,7 @@ import { tileMapType } from './tileMapType';
  * `declare module '@codexo/exojs'` block in the application.
  *
  * Installs two asset types:
- * - {@link tileMapType} - `loader.load({ type: tileMapType, source: 'world.tmj' })` returns
+ * - {@link TiledTileMapAssetType} - `loader.load({ type: TiledTileMapAssetType, source: 'world.tmj' })` returns
  *   a format-independent runtime {@link TileMap} (common case).
  * - {@link tiledSourceType} - `loader.load({ type: tiledSourceType, source: 'world.tmj' })`
  *   returns the raw parsed {@link TiledMap} source model (advanced/diagnostic).

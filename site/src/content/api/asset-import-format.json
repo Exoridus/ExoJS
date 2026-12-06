@@ -261,7 +261,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "The value a descriptor's type holds: an AssetType instance, or a class that declares one."
+          "description": "The value a descriptor's type holds: an AssetType class constructible without arguments, an instance, or a resource class that declares its type."
         }
       ],
       "paragraphs": [],

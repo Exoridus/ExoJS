@@ -263,6 +263,30 @@ export abstract class AssetType<Source, Resource, Options = undefined, Stored = 
 }
 
 /**
+ * Whether `value` is a concrete {@link AssetType} subclass, as opposed to a
+ * resource class or an instance.
+ * @internal
+ */
+export const _isAssetTypeClass = (value: unknown): value is new () => AnyAssetType =>
+  typeof value === 'function' && (value as { readonly prototype?: unknown }).prototype instanceof AssetType;
+
+/**
+ * An instance of an {@link AssetType} class named as a type reference. Only a
+ * class constructible without arguments can stand for its type; a configured
+ * type is named by its instance.
+ * @internal
+ */
+export const _instantiateAssetType = (type: new () => AnyAssetType): AnyAssetType => {
+  if (type.length > 0) {
+    throw new TypeError(
+      `${type.name} takes constructor arguments, so it cannot name an asset type by itself; pass a configured instance instead.`,
+    );
+  }
+
+  return new type();
+};
+
+/**
  * Any {@link AssetType}, whatever its source, resource, option and stored types
  * - the element type of an {@link Extension}'s `assets` list.
  *

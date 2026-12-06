@@ -6,7 +6,7 @@ import { SkeletonData } from '@codexo/exojs/skeleton';
 import type { TileMap, TilePropertyObjectRef, TilePropertyPoint, TilePropertyTileRef } from '@codexo/exojs/tilemap';
 import { AsepriteSheet } from '@codexo/exojs-aseprite';
 import { LdtkMap, LdtkProject } from '@codexo/exojs-ldtk';
-import { tileMapType } from '@codexo/exojs-tiled';
+import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 
 export type AudioUiSoundSprites = 'click' | 'hover';
 
@@ -112,9 +112,9 @@ export interface MapsWorldTileMap {
 }
 
 export const mapsWorld: TypedAssetDescriptor<
-  { readonly type: typeof tileMapType; readonly source: 'maps/world.tmj' },
+  { readonly type: typeof TiledTileMapAssetType; readonly source: 'maps/world.tmj' },
   TileMap<MapsWorldTileMap>
-> = { type: tileMapType, source: 'maps/world.tmj' };
+> = { type: TiledTileMapAssetType, source: 'maps/world.tmj' };
 
 export interface RigsTitanSkeleton {
   readonly bones: 'arm' | 'cannon' | 'root';

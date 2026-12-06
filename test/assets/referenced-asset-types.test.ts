@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { AssetFactory } from '#assets/AssetFactory';
 import { AssetRef } from '#assets/AssetRef';
-import { type AnyAssetType } from '#assets/AssetType';
+import { Assets } from '#assets/Assets';
+import { type AnyAssetType, AssetType } from '#assets/AssetType';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
 import { Loader } from '#assets/Loader';
 import { materializeAssetTypes } from '#extensions/materialize';
@@ -194,5 +196,90 @@ describe('path-backed AssetRef', () => {
 
   it('a loader-created ref keeps its loading state', () => {
     expect(new AssetRef<number>().state).toBe('loading');
+  });
+});
+
+/** A concrete asset type class, named directly instead of through a singleton instance. */
+class GizmoAssetType extends AssetType<string, Widget> {
+  public static created = 0;
+  public readonly id = 'test.gizmo';
+  public override readonly extensions = ['gizmo'];
+
+  public constructor() {
+    super();
+    GizmoAssetType.created++;
+  }
+
+  public override unacquiredSource(): { readonly source: string } {
+    return { source: '' };
+  }
+
+  public createFactory(): AssetFactory<string, Widget> {
+    return { create: (_source, context) => Promise.resolve(new Widget(`gizmo:${context.source}`)) };
+  }
+}
+
+class ConfiguredAssetType extends GizmoAssetType {
+  public constructor(public readonly prefix: string) {
+    super();
+  }
+}
+
+describe('asset type classes as references', () => {
+  it('install one instance per application on first use, without claiming suffixes', async () => {
+    const before = GizmoAssetType.created;
+    const loader = createLoader();
+    const first = await loader.load({ type: GizmoAssetType, source: 'a.gizmo' });
+    const second = await loader.load({ type: GizmoAssetType, source: 'b.gizmo' });
+
+    expect(first.name).toBe('gizmo:a.gizmo');
+    expect(second.name).toBe('gizmo:b.gizmo');
+    expect(GizmoAssetType.created - before).toBe(1);
+    expect(loader.hasAssetType('test.gizmo')).toBe(true);
+    expect(loader.resolveExtensionType('gizmo')).toBeUndefined();
+    loader.destroy();
+  });
+
+  it('share the resource a request naming the type by instance or id loads', async () => {
+    const loader = createLoader();
+    const byClass = await loader.load({ type: GizmoAssetType, source: 'c.gizmo' });
+
+    expect(await loader.load({ type: 'test.gizmo', source: 'c.gizmo' })).toBe(byClass);
+    loader.destroy();
+  });
+
+  it('defer to the type the application installed under the same id', async () => {
+    const installed = new GizmoAssetType();
+    const loader = createLoader(installed);
+    const viaClass = await loader.load({ type: GizmoAssetType, source: 'd.gizmo' });
+
+    expect(viaClass).toBe(await loader.load({ type: installed, source: 'd.gizmo' }));
+    expect(loader.resolveExtensionType('gizmo')).toBe('test.gizmo');
+    loader.destroy();
+  });
+
+  it('reject a class that needs constructor arguments', () => {
+    const loader = createLoader();
+
+    // @ts-expect-error - a class that needs constructor arguments is rejected at compile time too.
+    expect(() => loader.load({ type: ConfiguredAssetType, source: 'e.gizmo' })).toThrow(
+      'ConfiguredAssetType takes constructor arguments, so it cannot name an asset type by itself',
+    );
+    loader.destroy();
+  });
+
+  it('name path-backed references and catalog entries, which install the type in the adopting application', async () => {
+    const loader = createLoader();
+    const ref = new AssetRef(GizmoAssetType, 'f.gizmo');
+    const catalog = Assets.from({ gizmo: { type: GizmoAssetType, source: 'g.gizmo' }, widget: { type: widgetType, source: 'h.widget' } });
+
+    expect((await loader.load(ref)).name).toBe('gizmo:f.gizmo');
+
+    const loaded = await loader.load(catalog);
+
+    expect(loaded.gizmo.name).toBe('gizmo:g.gizmo');
+    expect(loaded.widget.name).toBe('h.widget');
+    expect(loader.get({ type: GizmoAssetType, source: 'f.gizmo' }).value).toBe(ref.value);
+    loader.destroy();
   });
 });

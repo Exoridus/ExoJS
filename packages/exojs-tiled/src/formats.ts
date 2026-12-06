@@ -163,7 +163,7 @@ const instantiate = (
  */
 export const tileMapImport: AssetImportFormat = {
   ...tileMapFormat,
-  runtime: { module: '@codexo/exojs-tiled', name: 'tileMapType' },
+  runtime: { module: '@codexo/exojs-tiled', name: 'TiledTileMapAssetType' },
   resource: { imports: [{ module: TILEMAP, name: 'TileMap' }], type: schema => `TileMap<${schema}>` },
   analyze(context) {
     const data = context.json();

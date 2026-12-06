@@ -3,18 +3,20 @@ import { Signal } from '#core/Signal';
 
 import { reportAssetObserverFailure } from './assetDiagnostics';
 import { _stampMeta } from './assetMeta';
-import { type AnyAssetType, AssetType } from './AssetType';
+import { _instantiateAssetType, _isAssetTypeClass, type AnyAssetType, AssetType } from './AssetType';
 import { parseAssetValue } from './parseAssetValue';
 
 type TypedAssetType<T> = AnyAssetType & { readonly _resourceSink?: (resource: T) => void };
 
 /**
  * What a path-backed {@link AssetRef} names: an {@link AssetType} producing
- * `T` or a supertype of it, or a class declaring such a type as its static
+ * `T` or a supertype of it, such an {@link AssetType} class constructible
+ * without arguments, or a class declaring such a type as its static
  * `assetType`.
  */
 export type AssetRefType<T> =
   | TypedAssetType<T>
+  | (new () => TypedAssetType<T>)
   | ((abstract new (...args: never[]) => unknown) & { readonly assetType: TypedAssetType<T> });
 
 const ownStaticAssetType = (owner: { readonly assetType: AnyAssetType }): AnyAssetType => {
@@ -61,7 +63,7 @@ export class AssetRef<T> {
    *
    * @example
    * ```ts
-   * const world = new AssetRef(tileMapType, 'maps/world.tmj');
+   * const world = new AssetRef(TiledTileMapAssetType, 'maps/world.tmj');
    * const map = await scene.assets.load(world);
    * ```
    */
@@ -72,7 +74,9 @@ export class AssetRef<T> {
       return;
     }
 
-    if (!(type instanceof AssetType)) {
+    if (_isAssetTypeClass(type)) {
+      type = _instantiateAssetType(type);
+    } else if (!(type instanceof AssetType)) {
       type = ownStaticAssetType(type);
     }
 

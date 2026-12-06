@@ -18,10 +18,12 @@ Every form below loads through the same loader, with the same caching, ownership
 | Ordinary path | `load('textures/hero.png')` | The resource type, from the suffix |
 | Path-backed resource | `new Texture('hero.png')`, `new Sound('ui.ogg', { sprites })` | Inline sprite names |
 | Reference by class | `new AssetRef(AsepriteSheet, 'hero.aseprite.json')`, `new TiledTileMap('world.tmj')` | None, unless a schema is supplied |
-| Descriptor | `{ type: AsepriteSheet, source: 'hero.aseprite.json' }` | None, unless a schema is supplied |
+| Descriptor | `{ type: AsepriteSheet, source: 'hero.aseprite.json' }`, `{ type: TiledTileMapAssetType, source: 'world.tmj' }` | None, unless a schema is supplied |
 | Typed import or generated module | `import hero from './hero.aseprite.json'` | Every name in the file |
 
 A path-backed resource exists before it is loaded and fills in place; only textures and sounds have such an empty state. A reference by class is the form for resources that do not: it resolves to the resource once loaded, and like every path-backed handle it belongs to the first application that loads it. A descriptor is a plain object that any number of applications can load, each into its own resource.
+
+A descriptor's `type` names the resource class when that class declares its asset type (`AsepriteSheet`, `SkeletonData`, `Spritesheet`), and the format's asset type class when the resource is format-neutral (`TiledTileMapAssetType` produces a `TileMap`). Either installs the type in the loading application on first use. A registered id such as `'tileMap'` works once an extension installed the type. Asset type instances such as `tileMapType` remain for extension lists and for types that take constructor arguments.
 
 ## Names from inline data
 
@@ -135,7 +137,7 @@ import type { AssetImportFormat } from '@codexo/exojs/formats';
 export const questsImport: AssetImportFormat = {
   id: 'com.example.quests',
   extensions: ['quests.json'],
-  runtime: { module: '#quests', name: 'questsType' },
+  runtime: { module: '#quests', name: 'QuestsAssetType' },
   resource: { imports: [{ module: '#quests', name: 'QuestBook' }], type: schema => `QuestBook<${schema}>` },
   analyze(context) {
     const data = context.json() as { quests?: Array<{ id: string }> };
@@ -164,7 +166,7 @@ For each file the module exports a schema and a descriptor named after the file'
 ```ts no-check -- an excerpt of a generated module
 import type { TypedAssetDescriptor } from '@codexo/exojs';
 import type { TileMap } from '@codexo/exojs/tilemap';
-import { tileMapType } from '@codexo/exojs-tiled';
+import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
 
 export interface MapsWorldTileMap {
   readonly tileLayers: 'Collision' | 'Ground';
@@ -181,12 +183,12 @@ export interface MapsWorldTileMap {
 }
 
 export const mapsWorld: TypedAssetDescriptor<
-  { readonly type: typeof tileMapType; readonly source: 'maps/world.tmj' },
+  { readonly type: typeof TiledTileMapAssetType; readonly source: 'maps/world.tmj' },
   TileMap<MapsWorldTileMap>
-> = { type: tileMapType, source: 'maps/world.tmj' };
+> = { type: TiledTileMapAssetType, source: 'maps/world.tmj' };
 ```
 
-`TypedAssetDescriptor` narrows the loaded resource to a schema-typed form of what the descriptor's type produces, and only to a subtype of it; the same narrowing is available on references, as in `new AssetRef<TileMap<WorldSchema>>(tileMapType, 'world.tmj')`. The module holds only types and plain objects, so importing it loads nothing. `--watch` regenerates after every change, including changes to files referenced from outside the root such as a shared tileset; `--check` fails when the committed module is missing or stale.
+`TypedAssetDescriptor` narrows the loaded resource to a schema-typed form of what the descriptor's type produces, and only to a subtype of it; the same narrowing is available on references, as in `new AssetRef<TileMap<WorldSchema>>(TiledTileMapAssetType, 'world.tmj')`. The module holds only types and plain objects, so importing it loads nothing. `--watch` regenerates after every change, including changes to files referenced from outside the root such as a shared tileset; `--check` fails when the committed module is missing or stale.
 
 ## What the names follow
 

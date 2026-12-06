@@ -5,7 +5,7 @@ import type { AssetTypeName } from './AssetDefinitions';
 import type { AssetFactory } from './AssetFactory';
 import type { AssetMeta } from './assetMeta';
 import type { AnyAssetType, AssetLeaf, AssetRequest } from './AssetType';
-import { AssetType } from './AssetType';
+import { _instantiateAssetType, _isAssetTypeClass, AssetType } from './AssetType';
 import { normalizeExtension } from './extensions';
 import type { SeamlessAdapter } from './seamless';
 
@@ -55,6 +55,8 @@ export class AssetTypeRegistry {
   private readonly _usedTokens = new Set<AssetConstructor>();
   /** Suffixes claimed by an installed type. */
   private readonly _extensionTypes = new Map<string, AssetTypeName>();
+  // An AssetType class named as a reference resolves to the type it installed, once per application.
+  private readonly _byTypeClass = new Map<new () => AnyAssetType, InstalledAssetType>();
   /** Explicit app-local overrides, written only by {@link registerType}. */
   private readonly _extensionOverrides = new Map<string, AssetTypeName>();
 
@@ -340,8 +342,9 @@ export class AssetTypeRegistry {
   /**
    * The installed type a descriptor's `type` names - an id, the class the type
    * produces, or an {@link AssetType} instance (matched by its id) - or
-   * `undefined` when none is installed. An {@link AssetType} instance, or a
-   * class declaring one as its static `assetType`, is installed on first use.
+   * `undefined` when none is installed. An {@link AssetType} instance, an
+   * {@link AssetType} class, or a class declaring a type as its static
+   * `assetType` is installed on first use.
    * @internal
    */
   public _resolveReference(reference: unknown): InstalledAssetType | undefined {
@@ -357,7 +360,32 @@ export class AssetTypeRegistry {
       return undefined;
     }
 
+    if (_isAssetTypeClass(reference)) {
+      return this._resolveTypeClass(reference);
+    }
+
     return this._byToken.get(reference as AssetConstructor) ?? this._installReferenced(ownAssetType(reference as AssetConstructor));
+  }
+
+  /**
+   * The type an {@link AssetType} class stands for on this application: the
+   * type it installed before, else an instance installed now, subject to the
+   * same id and override rules as an instance reference.
+   */
+  private _resolveTypeClass(type: new () => AnyAssetType): InstalledAssetType | undefined {
+    const known = this._byTypeClass.get(type);
+
+    if (known !== undefined) {
+      return known;
+    }
+
+    const installed = this._installReferenced(_instantiateAssetType(type));
+
+    if (installed !== undefined) {
+      this._byTypeClass.set(type, installed);
+    }
+
+    return installed;
   }
 
   /**
@@ -517,6 +545,7 @@ export class AssetTypeRegistry {
     this._usedTokens.clear();
     this._extensionTypes.clear();
     this._extensionOverrides.clear();
+    this._byTypeClass.clear();
 
     for (const factory of factories) {
       try {

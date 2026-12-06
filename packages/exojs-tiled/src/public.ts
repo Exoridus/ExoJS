@@ -12,7 +12,7 @@ export { tiledBuildInfo } from './tiledBuildInfo';
 export { tiledExtension } from './tiledExtension';
 export { TiledSourceAssetType, tiledSourceType } from './tiledSourceType';
 export { TiledTileMap } from './TiledTileMap';
-export { TileMapAssetType, tileMapType } from './tileMapType';
+export { TiledTileMapAssetType, tileMapType } from './tileMapType';
 export type {
   ChunkCoord,
   EllipseObject,
@@ -146,7 +146,7 @@ declare module '@codexo/exojs' {
     tileMap: {
       resource: TileMap;
       config: { source: string; format?: 'tiled' };
-      // `tileMapType` keeps the default leaf, so its catalog handle is an
+      // `TiledTileMapAssetType` keeps the default leaf, so its catalog handle is an
       // `AssetRef<TileMap>` rather than the map itself.
       isValue: true;
     };

@@ -98,7 +98,10 @@ export interface AssetAnalysisContext {
  * ```
  */
 export interface AssetImportFormat extends AssetFormat {
-  /** The value a descriptor's `type` holds: an {@link AssetType} instance, or a class that declares one. */
+  /**
+   * The value a descriptor's `type` holds: an {@link AssetType} class constructible without arguments, an
+   * instance, or a resource class that declares its type.
+   */
   readonly runtime: AssetModuleExport;
   /**
    * The resource type a descriptor narrows to once its content is analyzed,

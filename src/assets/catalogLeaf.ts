@@ -1,6 +1,6 @@
 import { _readMeta, _stampMeta } from './assetMeta';
 import { AssetRef } from './AssetRef';
-import type { AssetLeaf } from './AssetType';
+import type { AnyAssetType, AssetLeaf } from './AssetType';
 
 /**
  * Builds the handle a catalog entry holds before its payload arrives: a
@@ -8,10 +8,18 @@ import type { AssetLeaf } from './AssetType';
  * heals in place.
  *
  * A type that declares no leaf has nothing to hand out, and says so rather than
- * returning a handle that could never settle.
+ * returning a handle that could never settle. `type`, when given, travels with
+ * the leaf so the adopting loader can install it on first use.
  * @internal
  */
-export const createLeaf = (leaf: AssetLeaf<unknown> | undefined, kind: string, src: string, opts?: unknown, live = false): object => {
+export const createLeaf = (
+  leaf: AssetLeaf<unknown> | undefined,
+  kind: string,
+  src: string,
+  opts?: unknown,
+  live = false,
+  type?: AnyAssetType,
+): object => {
   if (leaf === undefined) {
     throw new Error(`No asset type "${kind}" is installed, so "${src}" cannot be materialized.`);
   }
@@ -35,14 +43,14 @@ export const createLeaf = (leaf: AssetLeaf<unknown> | undefined, kind: string, s
 
     const cleanOpts = Object.keys(fetchOpts).length > 0 ? fetchOpts : undefined;
 
-    return _stampMeta(ref, { kind, src, opts: cleanOpts });
+    return _stampMeta(ref, { kind, src, opts: cleanOpts, ...(type !== undefined && { type }) });
   }
 
   const placeholder = leaf.createPlaceholder(opts) as { _loadState: { markIdle(): void } };
 
   placeholder._loadState.markIdle(); // idle until adopted (overrides createPlaceholder's 'loading')
 
-  return _stampMeta(placeholder as object, live ? { kind, src, opts, live: true } : { kind, src, opts });
+  return _stampMeta(placeholder as object, { kind, src, opts, ...(live && { live: true }), ...(type !== undefined && { type }) });
 };
 
 // Leaf -> the owner token of the loader that first claimed it. Keyed weakly by

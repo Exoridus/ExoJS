@@ -1,7 +1,7 @@
 {
-  "title": "TileMapAssetType",
-  "description": "The format-independent runtime TileMap produced from a `.tmj` file - the common case. The `.tmj` itself is acquired once as a `tiledSource` dependency, so loading both the runtime map and the source model for one URL shares a single download and a single parsed document.",
-  "symbol": "TileMapAssetType",
+  "title": "TiledTileMapAssetType",
+  "description": "Loads a Tiled `.tmj` map as the format-independent runtime TileMap - the common case. Name the class in a request to load one; the first request installs the type on that application: `load({ type: TiledTileMapAssetType, source: 'world.tmj' })`. The `.tmj` itself is acquired once as a `tiledSource` dependency, so loading both the runtime map and the source model for one URL shares a single download and a single parsed document.",
+  "symbol": "TiledTileMapAssetType",
   "kind": "class",
   "subsystem": "tiled",
   "importPath": "@codexo/exojs-tiled",
@@ -19,10 +19,10 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "The format-independent runtime TileMap produced from a `.tmj` file - the common case.",
+        "Loads a Tiled `.tmj` map as the format-independent runtime TileMap - the common case. Name the class in a request to load one; the first request installs the type on that application: `load({ type: TiledTileMapAssetType, source: 'world.tmj' })`.",
         "The `.tmj` itself is acquired once as a `tiledSource` dependency, so loading both the runtime map and the source model for one URL shares a single download and a single parsed document."
       ],
-      "importLine": "import { TileMapAssetType } from '@codexo/exojs-tiled'",
+      "importLine": "import { TiledTileMapAssetType } from '@codexo/exojs-tiled'",
       "sourceLink": null
     },
     {
@@ -31,7 +31,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(): TileMapAssetType",
+          "signature": "new(): TiledTileMapAssetType",
           "signatureTokens": [
             {
               "text": "new",
@@ -50,12 +50,12 @@
               "kind": "punctuation"
             },
             {
-              "text": "TileMapAssetType",
+              "text": "TiledTileMapAssetType",
               "kind": "type"
             }
           ],
           "params": [],
-          "returnType": "TileMapAssetType",
+          "returnType": "TiledTileMapAssetType",
           "description": ""
         }
       ],

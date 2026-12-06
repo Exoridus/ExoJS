@@ -1,6 +1,6 @@
 {
   "title": "AssetRefType",
-  "description": "What a path-backed AssetRef names: an AssetType producing `T` or a supertype of it, or a class declaring such a type as its static `assetType`.",
+  "description": "What a path-backed AssetRef names: an AssetType producing `T` or a supertype of it, such an AssetType class constructible without arguments, or a class declaring such a type as its static `assetType`.",
   "symbol": "AssetRefType",
   "kind": "type",
   "subsystem": "assets",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "What a path-backed AssetRef names: an AssetType producing `T` or a supertype of it, or a class declaring such a type as its static `assetType`."
+        "What a path-backed AssetRef names: an AssetType producing `T` or a supertype of it, such an AssetType class constructible without arguments, or a class declaring such a type as its static `assetType`."
       ],
       "importLine": "import { AssetRefType } from '@codexo/exojs'",
       "sourceLink": null
@@ -30,8 +30,36 @@
       "members": [
         {
           "name": "AssetRefType",
-          "signature": "(...args: never[]) => unknown & { assetType: TypedAssetType<T> } | TypedAssetType<T>",
+          "signature": "() => TypedAssetType<T> | (...args: never[]) => unknown & { assetType: TypedAssetType<T> } | TypedAssetType<T>",
           "signatureTokens": [
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TypedAssetType",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
             {
               "text": "(",
               "kind": "punctuation"
