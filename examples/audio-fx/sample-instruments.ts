@@ -96,6 +96,10 @@ class SampleInstrumentsScene extends Scene {
     tracks: [
       {
         name: 'Arpeggio',
+        sustain: [
+          { beat: 2, down: true },
+          { beat: 3.5, down: false },
+        ],
         notes: Array.from({ length: 16 }, (_, index) => ({
           beat: index / 2,
           duration: 0.4,
@@ -112,7 +116,7 @@ class SampleInstrumentsScene extends Scene {
   private midi: MidiInstrumentInput | undefined;
   private midiPort: MIDIInput | undefined;
   private readonly held = new Map<number, number>();
-  private readonly activity = new Text('', { fontSize: 24, fillColor: new Color(178, 230, 233) }).setPosition(600, 240);
+  private readonly activity = new Text('', { fontSize: 24, fillColor: new Color(178, 230, 233) }).setPosition(600, 135);
   private alive = true;
   private label = 'A S D F G H to play. Space to tap the beat.';
 
@@ -155,7 +159,7 @@ class SampleInstrumentsScene extends Scene {
       },
     });
 
-    this.root.addChild(new Text('Musical cues', { fontSize: 45, fillColor: Color.white }).setPosition(600, 165), this.activity);
+    this.root.addChild(new Text('Musical cues', { fontSize: 45, fillColor: Color.white }).setPosition(600, 68), this.activity);
     this.selectProgram();
 
     const install = async (): Promise<void> => {
