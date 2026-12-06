@@ -174,12 +174,16 @@ export const syncProperty = (target: object, key: PropertyKey): void => {
   const slot = slots.get(target)?.get(key);
 
   if (slot !== undefined) {
-    if (slot.writing === 0) {
-      slot.binding?.sync();
-    }
-
-    trackRead(slot);
+    syncSlot(slot);
   }
+};
+
+const syncSlot = (slot: PropertySlot): void => {
+  if (slot.writing === 0) {
+    slot.binding?.sync();
+  }
+
+  trackRead(slot);
 };
 
 /** Reapply the cached source after native target constraints changed, without changing ownership. @internal */
@@ -262,7 +266,7 @@ const installReadSync = (target: SceneNode, key: PropertyKey, slot: PropertySlot
     configurable: true,
     enumerable: descriptor.enumerable ?? false,
     get(): unknown {
-      syncProperty(target, key);
+      syncSlot(slot);
 
       return read();
     },
@@ -424,7 +428,7 @@ export const bindWith = (
             slot.writing++;
 
             try {
-              withNativeMutation(() => untrack(() => write(next.value)));
+              withNativeMutation(() => write(next.value));
             } finally {
               slot.writing--;
             }

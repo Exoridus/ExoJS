@@ -1,6 +1,6 @@
 import { bindProperty, bindWith, unbindProperty } from '#core/bindProperty';
 import { computed } from '#core/computed';
-import { synchronizeNode } from '#core/nodeDemand';
+import { DemandPhase, queueNodeDemand, synchronizeNode, synchronizeNodeStructure } from '#core/nodeDemand';
 import { Observable } from '#core/Observable';
 import { ObservableVector } from '#math/ObservableVector';
 import { Container } from '#rendering/Container';
@@ -46,6 +46,31 @@ const contextOf = (): { context: RenderingContext; backend: RenderBackend } => {
 };
 
 describe('native reactive demand', () => {
+  test('does not walk native ancestry for geometry or structure while only paint is queued', () => {
+    const root = new Container();
+    const node = new Container();
+    const sibling = new Container();
+    root.addChild(node);
+    root.addChild(sibling);
+
+    try {
+      const paint = vi.fn();
+      queueNodeDemand(sibling, DemandPhase.Paint, paint);
+      const parent = vi.spyOn(node, 'parent', 'get');
+
+      synchronizeNode(node);
+      synchronizeNode(node, true);
+      synchronizeNodeStructure(root);
+      expect(parent).not.toHaveBeenCalled();
+      expect(paint).not.toHaveBeenCalled();
+
+      synchronizeNode(root, true);
+      expect(paint).toHaveBeenCalledOnce();
+    } finally {
+      root.destroy();
+    }
+  });
+
   test('coalesces writes, validates stable output, and keeps clean passes quiet', () => {
     const source = new Observable(10);
     const node = new Probe();

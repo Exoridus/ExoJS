@@ -22,7 +22,8 @@ const layoutRoots = new WeakSet<SceneNode>();
 const processing = new Set<SceneNode>();
 const traversing = new Set<SceneNode>();
 const maxPreparationRounds = 100;
-let pendingWork = 0;
+const pendingWork: [number, number, number] = [0, 0, 0];
+const noWork: ReadonlyArray<() => Synchronous> = [];
 
 const stateOf = (node: SceneNode): PendingNode => {
   let state = pending.get(node);
@@ -92,7 +93,7 @@ export const queueNodeDemand = (node: SceneNode, phase: DemandPhase, work: () =>
 
     if (!tasks.has(work)) {
       tasks.add(work);
-      pendingWork++;
+      pendingWork[phase]++;
       refresh(node);
     }
   }
@@ -101,7 +102,7 @@ export const queueNodeDemand = (node: SceneNode, phase: DemandPhase, work: () =>
 /** Remove cancelled or already synchronously consumed work. @internal */
 export const cancelNodeDemand = (node: SceneNode, phase: DemandPhase, work: () => Synchronous): void => {
   if (pending.get(node)?.work[phase].delete(work)) {
-    pendingWork--;
+    pendingWork[phase]--;
     refresh(node);
   }
 };
@@ -129,9 +130,9 @@ export const releaseNodeDemand = (node: SceneNode): void => {
   const state = pending.get(node);
 
   if (state !== undefined) {
-    for (const work of state.work) {
-      pendingWork -= work.size;
-      work.clear();
+    for (let phase = 0; phase < state.work.length; phase++) {
+      pendingWork[phase]! -= state.work[phase]!.size;
+      state.work[phase]!.clear();
     }
 
     state.children.clear();
@@ -164,7 +165,7 @@ const runPhase = (node: SceneNode, phase: DemandPhase, descend = true): number =
     }
 
     const work = state.work[phase];
-    const initial = [...work];
+    const initial = work.size === 0 ? noWork : [...work];
 
     for (const task of initial) {
       if (node.destroyed) {
@@ -175,14 +176,13 @@ const runPhase = (node: SceneNode, phase: DemandPhase, descend = true): number =
         continue;
       }
 
-      pendingWork--;
+      pendingWork[phase]--;
       executed++;
       refresh(node);
       processing.add(node);
 
       try {
-        const invoke = task;
-        const result = phase === DemandPhase.Binding ? untrack(invoke) : withNativePreparation(() => untrack(invoke));
+        const result = phase === DemandPhase.Binding ? untrack(task) : withNativePreparation(task);
 
         if (result !== undefined) {
           requireSynchronousHook(
@@ -194,7 +194,7 @@ const runPhase = (node: SceneNode, phase: DemandPhase, descend = true): number =
       } catch (error) {
         if (!node.destroyed && !work.has(task)) {
           work.add(task);
-          pendingWork++;
+          pendingWork[phase]++;
         }
 
         throw error;
@@ -234,25 +234,19 @@ const settleGeometry = (node: SceneNode): void => {
   }
 };
 
-/**
- * Synchronize a requested native subtree and its layout environment. No scan
- * of registered application bindings is performed. Geometry never paints.
- * @internal
- */
-export const synchronizeNode = (node: SceneNode, paint = false): void => {
-  if (pendingWork === 0 || processing.has(node) || node.destroyed) {
-    return;
-  }
-
+const prepareNode = (node: SceneNode, paint: boolean): void => {
   let geometryRoot = node;
-  const ancestors: SceneNode[] = [];
 
-  for (let ancestor = node.parent; ancestor !== null; ancestor = ancestor.parent) {
-    ancestors.push(ancestor);
-  }
+  if (pendingWork[DemandPhase.Binding] > 0) {
+    const ancestors: SceneNode[] = [];
 
-  for (let index = ancestors.length - 1; index >= 0; index--) {
-    runPhase(ancestors[index]!, DemandPhase.Binding, false);
+    for (let ancestor = node.parent; ancestor !== null; ancestor = ancestor.parent) {
+      ancestors.push(ancestor);
+    }
+
+    for (let index = ancestors.length - 1; index >= 0; index--) {
+      runPhase(ancestors[index]!, DemandPhase.Binding, false);
+    }
   }
 
   for (let ancestor = node.parent; ancestor !== null; ancestor = ancestor.parent) {
@@ -281,9 +275,23 @@ export const synchronizeNode = (node: SceneNode, paint = false): void => {
   }
 };
 
+/**
+ * Synchronize a requested native subtree and its layout environment. No scan
+ * of registered application bindings is performed. Geometry never paints.
+ * @internal
+ */
+export const synchronizeNode = (node: SceneNode, paint = false): void => {
+  const geometryPending = pendingWork[DemandPhase.Binding] > 0 || pendingWork[DemandPhase.Layout] > 0;
+  const paintPending = paint && pendingWork[DemandPhase.Paint] > 0 && ((pending.get(node)?.mask ?? 0) & (1 << DemandPhase.Paint)) !== 0;
+
+  if ((geometryPending || paintPending) && !processing.has(node) && !node.destroyed) {
+    prepareNode(node, paint);
+  }
+};
+
 /** Child-list reads require structural bindings but need not measure or paint. @internal */
 export const synchronizeNodeStructure = (node: SceneNode): void => {
-  if (pendingWork === 0 || processing.has(node) || node.destroyed) {
+  if (pendingWork[DemandPhase.Binding] === 0 || processing.has(node) || node.destroyed) {
     return;
   }
 
