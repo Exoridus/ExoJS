@@ -98,6 +98,22 @@ export class AssetTypeRegistry {
     const installed = this._byId.get(type.id) ?? (type._token === undefined ? undefined : this._byToken.get(type._token));
 
     if (installed !== undefined) {
+      // The reference's static resource type comes from the type it names, so
+      // an override must produce the same resource: a type dispatching on the
+      // same class, or, for a type without one, a subclass of that type.
+      const compatible =
+        installed.type === type ||
+        (type._token === undefined
+          ? installed.type instanceof (type.constructor as abstract new (...args: never[]) => AnyAssetType)
+          : installed.token === type._token);
+
+      if (!compatible) {
+        throw new Error(
+          `Asset type "${type.id}" is installed on this application as ${installed.type.constructor.name}, which neither extends ` +
+            `${type.constructor.name} nor produces the same resource class, so loading a reference to the latter would not yield the resource it is typed as.`,
+        );
+      }
+
       return installed;
     }
 

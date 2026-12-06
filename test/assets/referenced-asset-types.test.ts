@@ -83,6 +83,39 @@ describe('asset types named by a request', () => {
     loader.destroy();
   });
 
+  it('rejects an application type under the same id that produces another resource class', () => {
+    class Gadget {}
+
+    const unrelated = testAssetType<string, Gadget>({
+      id: 'test.widget',
+      token: Gadget,
+      acquires: false,
+      create: async () => new Gadget(),
+    });
+    const loader = createLoader(unrelated);
+
+    expect(() => loader.load({ type: widgetType, source: 'l.widget' })).toThrow(
+      'which neither extends TestAssetType nor produces the same resource class',
+    );
+    loader.destroy();
+  });
+
+  it('loads one frozen descriptor through several applications, each with its own resource', async () => {
+    const descriptor = Object.freeze({ type: widgetType, source: 'm.widget' });
+    const first = createLoader();
+    const second = createLoader();
+    const [a, b] = await Promise.all([first.load(descriptor), second.load(descriptor)]);
+
+    expect(a).toBeInstanceOf(Widget);
+    expect(b).toBeInstanceOf(Widget);
+    expect(a).not.toBe(b);
+    expect(first.peek(descriptor)).toBe(a);
+    expect(second.peek(descriptor)).toBe(b);
+    first.destroy();
+    expect(second.peek(descriptor)).toBe(b);
+    second.destroy();
+  });
+
   it('keeps a type the application installed for the same class under another id', async () => {
     const override = testAssetType<string, Widget>({
       id: 'test.custom-widget',
