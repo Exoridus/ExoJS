@@ -164,11 +164,10 @@ export class NativeBasisTranscoder {
       for (let first = 0; first < count; first += blocksPerBatch) {
         const end = Math.min(count, first + blocksPerBatch);
 
-        for (let block = first; block < end; block++) {
-          if (target === 13) {
-            codec.transcodeBlock(input, block * 16, target, rgba, 0);
-            this._copyRgbaBlock(rgba, output, layout, block);
-          } else {
+        if (target === 13) {
+          this._rgbaBatch(codec, input, output, layout, first, end, rgba);
+        } else {
+          for (let block = first; block < end; block++) {
             codec.transcodeBlock(input, block * 16, target, output, block * blockBytes);
           }
         }
@@ -182,15 +181,36 @@ export class NativeBasisTranscoder {
     return levels;
   }
 
-  private _copyRgbaBlock(block: Uint8Array, output: Uint8Array, layout: LevelLayout, index: number): void {
-    const x = (index % layout.blocksX) * 4;
-    const y = Math.floor(index / layout.blocksX) * 4;
-    const rowBytes = Math.min(4, layout.width - x) * 4;
-    const rows = Math.min(4, layout.height - y);
+  /** Interior blocks decode straight into the image; edge blocks are cropped from block scratch. */
+  private _rgbaBatch(
+    codec: UastcTranscoder,
+    input: Uint8Array,
+    output: Uint8Array,
+    layout: LevelLayout,
+    first: number,
+    end: number,
+    rgba: Uint8Array,
+  ): void {
+    const { width, height, blocksX } = layout;
+    const rowStride = width * 4;
 
-    for (let row = 0; row < rows; row++) {
-      const destination = ((y + row) * layout.width + x) * 4;
-      output.set(block.subarray(row * 16, row * 16 + rowBytes), destination);
+    for (let block = first; block < end; block++) {
+      const blockX = block % blocksX;
+      const x = blockX * 4;
+      const y = ((block - blockX) / blocksX) * 4;
+
+      if (x + 4 <= width && y + 4 <= height) {
+        codec.transcodeBlock(input, block * 16, 13, output, y * rowStride + x * 4, rowStride);
+        continue;
+      }
+
+      codec.transcodeBlock(input, block * 16, 13, rgba, 0);
+      const rowBytes = Math.min(4, width - x) * 4;
+      const rows = Math.min(4, height - y);
+
+      for (let row = 0; row < rows; row++) {
+        output.set(rgba.subarray(row * 16, row * 16 + rowBytes), (y + row) * rowStride + x * 4);
+      }
     }
   }
 }

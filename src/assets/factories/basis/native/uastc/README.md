@@ -2,7 +2,7 @@
 
 This internal implementation covers all 19 UASTC LDR 4x4 modes. It unpacks endpoint bit/trit/quint sequences, all three partition families, anchor weights, luminance-alpha modes and dual-plane component selection. It supports the existing Basis target IDs 0 (ETC2 RGB through ETC1-compatible blocks), 1 (ETC2 RGBA), 2 (BC1), 3 (BC3), 6 (BC7), 10 (ASTC 4x4) and 13 (RGBA8). The KTX2 parser and worker own transfer metadata, alpha contracts, level validation, Zstandard decompression, output allocation, odd-dimension cropping and cancellation.
 
-`UastcTranscoder` owns fixed-size typed-array scratch. `transcodeBlock` reads one 16-byte source block and writes exactly 8, 16 or 64 bytes into caller-owned storage. It does not allocate per block, retain the input buffer after unpacking, fetch resources or evaluate generated code. Read-only format and quantization tables are shared; mutable decoding state belongs to each transcoder instance.
+`UastcTranscoder` owns fixed-size typed-array scratch. `transcodeBlock` reads one 16-byte source block and writes exactly 8, 16 or 64 bytes into caller-owned storage. For RGBA8, an optional row stride writes the four pixel rows straight into a row-major image, so interior blocks of a level need no block scratch or row copies; only edge blocks of non-block-aligned levels are cropped from scratch. BC7 and ASTC blocks are emitted by a sequential bit writer, and ASTC weights are packed from the top of the block a byte at a time through a bit-reversal table. It does not allocate per block, retain the input buffer after unpacking, fetch resources or evaluate generated code. Read-only format and quantization tables are shared; mutable decoding state belongs to each transcoder instance.
 
 ## Conversion contracts
 

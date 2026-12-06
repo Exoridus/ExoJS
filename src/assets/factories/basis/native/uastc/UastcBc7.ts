@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  * Changes: reusable typed-array state, explicit float32 rounding and byte-wise packing.
  */
-import { writeBlockBits } from './astcPacking';
+import { BlockBitWriter } from './astcPacking';
 import {
   bc7AlphaBits,
   bc7Anchor2,
@@ -116,6 +116,7 @@ export class UastcBc7 {
   private _mode = 0;
   private _partition = 0;
   private _rotation = 0;
+  private readonly _writer = new BlockBitWriter();
 
   public transcode(block: UastcBlock, destination: Uint8Array, offset: number): void {
     this._low.fill(0);
@@ -386,42 +387,50 @@ export class UastcBc7 {
     const mode = this._mode;
     const subsets = bc7Subsets[mode]!;
     const weightBits = bc7WeightBits[mode]!;
-    destination.fill(0, offset, offset + 16);
-    let bit = writeBlockBits(destination, offset, 0, 1 << mode, mode + 1);
+    const writer = this._writer;
+    writer.begin(destination, offset);
+    writer.write(1 << mode, mode + 1);
 
     if (mode === 5) {
-      bit = writeBlockBits(destination, offset, bit, this._rotation, 2);
+      writer.write(this._rotation, 2);
     }
 
-    bit = writeBlockBits(destination, offset, bit, this._partition, bc7PartitionBits[mode]!);
+    writer.write(this._partition, bc7PartitionBits[mode]!);
 
     for (let channel = 0; channel < (mode >= 4 ? 4 : 3); channel++) {
+      const precision = channel === 3 ? bc7AlphaBits[mode]! : bc7ColorBits[mode]!;
+
       for (let subset = 0; subset < subsets; subset++) {
-        const precision = channel === 3 ? bc7AlphaBits[mode]! : bc7ColorBits[mode]!;
-        bit = writeBlockBits(destination, offset, bit, this._low[subset * 4 + channel]!, precision);
-        bit = writeBlockBits(destination, offset, bit, this._high[subset * 4 + channel]!, precision);
+        writer.write(this._low[subset * 4 + channel]!, precision);
+        writer.write(this._high[subset * 4 + channel]!, precision);
       }
     }
 
     if (bc7HasPbits[mode] !== 0) {
       for (let subset = 0; subset < subsets; subset++) {
-        bit = writeBlockBits(destination, offset, bit, this._pbits[subset * 2]!, 1);
+        writer.write(this._pbits[subset * 2]!, 1);
 
         if (bc7SharedPbits[mode] === 0) {
-          bit = writeBlockBits(destination, offset, bit, this._pbits[subset * 2 + 1]!, 1);
+          writer.write(this._pbits[subset * 2 + 1]!, 1);
         }
       }
     }
 
+    const anchor0 = this._anchors[0]!;
+    const anchor1 = this._anchors[1]!;
+    const anchor2 = this._anchors[2]!;
+
     for (let pixel = 0; pixel < 16; pixel++) {
-      const anchor = pixel === this._anchors[0] || pixel === this._anchors[1] || pixel === this._anchors[2];
-      bit = writeBlockBits(destination, offset, bit, this._selectors[pixel]!, weightBits - (anchor ? 1 : 0));
+      const anchor = pixel === anchor0 || pixel === anchor1 || pixel === anchor2;
+      writer.write(this._selectors[pixel]!, anchor ? weightBits - 1 : weightBits);
     }
 
     if (mode === 5) {
       for (let pixel = 0; pixel < 16; pixel++) {
-        bit = writeBlockBits(destination, offset, bit, this._alphaSelectors[pixel]!, pixel === 0 ? 1 : 2);
+        writer.write(this._alphaSelectors[pixel]!, pixel === 0 ? 1 : 2);
       }
     }
+
+    writer.finish();
   }
 }

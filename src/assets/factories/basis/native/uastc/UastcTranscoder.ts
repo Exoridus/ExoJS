@@ -5,7 +5,7 @@
  */
 import { AssetDecodeError } from '#assets/AssetDecodeError';
 
-import { packAstcBlock, packAstcSolid } from './astcPacking';
+import { BlockBitWriter, packAstcBlock, packAstcSolid } from './astcPacking';
 import { UastcBc1 } from './UastcBc1';
 import { UastcBc7 } from './UastcBc7';
 import { UastcBlock } from './UastcBlock';
@@ -18,15 +18,26 @@ export class UastcTranscoder {
   private readonly _bc1 = new UastcBc1();
   private readonly _etc = new UastcEtc();
   private readonly _pixels = new Uint8Array(64);
+  private readonly _writer = new BlockBitWriter();
 
+  /**
+   * Converts one source block. For RGBA8 (target 13), `rowStride` is the byte
+   * distance between the block's four pixel rows, so interior blocks can be
+   * written straight into a row-major image.
+   */
   public transcodeBlock(
     source: Uint8Array,
     sourceOffset: number,
     target: number,
     destination: Uint8Array,
     destinationOffset: number,
+    rowStride = 16,
   ): void {
-    let bytes = target === 13 ? 64 : 16;
+    if (!Number.isSafeInteger(rowStride) || rowStride < 16) {
+      throw new AssetDecodeError({ assetType: 'ktx2', message: 'UASTC output buffer is too small.' });
+    }
+
+    let bytes = target === 13 ? rowStride * 3 + 16 : 16;
 
     if (target === 0 || target === 2) {
       bytes = 8;
@@ -56,14 +67,14 @@ export class UastcTranscoder {
         this._bc7.transcode(this._block, destination, destinationOffset);
         break;
       case 13:
-        this._block.decode(destination, destinationOffset);
+        this._block.decode(destination, destinationOffset, false, rowStride);
         break;
       case 10:
         if (this._block.mode === 8) {
           packAstcSolid(destination, destinationOffset, this._block.solid);
         } else {
           this._block.preventBlueContraction();
-          packAstcBlock(destination, destinationOffset, this._block);
+          packAstcBlock(destination, destinationOffset, this._block, this._writer);
         }
 
         break;

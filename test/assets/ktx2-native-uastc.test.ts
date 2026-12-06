@@ -224,3 +224,54 @@ describe('native UASTC block conformance', () => {
     expect(output.subarray(8, 72)).toEqual(expected);
   });
 });
+
+describe('native UASTC strided RGBA8 output', () => {
+  test('writes every mode straight into a row-major image exactly like contiguous block output', () => {
+    const blocks = blockCorpus();
+    const contiguous = new UastcTranscoder();
+    const strided = new UastcTranscoder();
+    const block = new Uint8Array(64);
+    const rowStride = 7 * 4 * 4;
+    const image = new Uint8Array(rowStride * 4);
+    let compared = 0;
+
+    for (let offset = 0; offset < blocks.length; offset += 16) {
+      let expectedError: unknown;
+
+      try {
+        contiguous.transcodeBlock(blocks, offset, 13, block, 0);
+      } catch (error) {
+        expectedError = error;
+      }
+
+      image.fill(0xa5);
+      const destination = 3 * 16;
+
+      if (expectedError !== undefined) {
+        expect(() => strided.transcodeBlock(blocks, offset, 13, image, destination, rowStride)).toThrow(AssetDecodeError);
+        continue;
+      }
+
+      strided.transcodeBlock(blocks, offset, 13, image, destination, rowStride);
+
+      for (let row = 0; row < 4; row++) {
+        expect(image.subarray(row * rowStride + destination, row * rowStride + destination + 16)).toEqual(
+          block.subarray(row * 16, row * 16 + 16),
+        );
+        expect(image.subarray(row * rowStride, row * rowStride + destination).every(value => value === 0xa5)).toBe(true);
+      }
+
+      compared++;
+    }
+
+    expect(compared).toBeGreaterThan(19 * 64);
+  });
+
+  test('rejects row strides narrower than a block and images too small for the last row', () => {
+    const blocks = blockCorpus();
+    const transcoder = new UastcTranscoder();
+    expect(() => transcoder.transcodeBlock(blocks, 0, 13, new Uint8Array(256), 0, 12)).toThrow(AssetDecodeError);
+    expect(() => transcoder.transcodeBlock(blocks, 0, 13, new Uint8Array(32 * 3 + 15), 0, 32)).toThrow(AssetDecodeError);
+    expect(() => transcoder.transcodeBlock(blocks, 0, 13, new Uint8Array(32 * 3 + 16), 0, 32)).not.toThrow();
+  });
+});

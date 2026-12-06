@@ -325,39 +325,57 @@ export class UastcBlock {
     }
   }
 
-  public decode(destination: Uint8Array, offset: number, srgb = false): void {
+  /** Writes 4x4 RGBA8 pixels; `rowStride` is the byte distance between pixel rows. */
+  public decode(destination: Uint8Array, offset: number, srgb = false, rowStride = 16): void {
     if (this.mode === 8) {
+      const solid = this.solid;
+
       for (let pixel = 0; pixel < 16; pixel++) {
-        destination.set(this.solid, offset + pixel * 4);
+        const index = offset + (pixel >>> 2) * rowStride + (pixel & 3) * 4;
+        destination[index] = solid[0]!;
+        destination[index + 1] = solid[1]!;
+        destination[index + 2] = solid[2]!;
+        destination[index + 3] = solid[3]!;
       }
 
       return;
     }
 
     const table = weights[this.weightBits]!;
-    const componentSelector = this.planes === 2 ? this.componentSelector : 4;
-    const components = this.components === 3 ? 3 : 4;
+    const planes = this.planes;
+    const componentSelector = planes === 2 ? this.componentSelector : 4;
+    const opaque = this.components === 3;
     const scale = srgb ? 256 : 257;
-    const bias = srgb ? 8192 : 0;
+    const bias = (srgb ? 8192 : 0) + 32;
+    const endpoints = this.rgbaEndpoints;
+    const pattern = this.pattern;
+    const patternOffset = this.patternOffset;
+    const blockWeights = this.weights;
 
+    // Expanding both endpoints commutes with the integer interpolation:
+    // ((low << 6) + (high - low) * weight) * scale + bias stays below 2^23, so
+    // each channel is exactly the ASTC rule.
     for (let pixel = 0; pixel < 16; pixel++) {
-      const subset = this.pattern[this.patternOffset + pixel]!;
-      const firstWeight = table[this.weights[pixel * this.planes]!]!;
-      const secondWeight = this.planes === 2 ? table[this.weights[pixel * 2 + 1]!]! : firstWeight;
+      const endpoint = pattern[patternOffset + pixel]! * 8;
+      const first = table[blockWeights[pixel * planes]!]!;
+      const second = planes === 2 ? table[blockWeights[pixel * 2 + 1]!]! : first;
+      const index = offset + (pixel >>> 2) * rowStride + (pixel & 3) * 4;
+      let low = endpoints[endpoint]!;
+      destination[index] =
+        (((low << 6) + (endpoints[endpoint + 1]! - low) * (componentSelector === 0 ? second : first)) * scale + bias) >>> 14;
+      low = endpoints[endpoint + 2]!;
+      destination[index + 1] =
+        (((low << 6) + (endpoints[endpoint + 3]! - low) * (componentSelector === 1 ? second : first)) * scale + bias) >>> 14;
+      low = endpoints[endpoint + 4]!;
+      destination[index + 2] =
+        (((low << 6) + (endpoints[endpoint + 5]! - low) * (componentSelector === 2 ? second : first)) * scale + bias) >>> 14;
 
-      for (let channel = 0; channel < components; channel++) {
-        const weight = channel === componentSelector ? secondWeight : firstWeight;
-        const endpoint = subset * 8 + channel * 2;
-        const low = this.rgbaEndpoints[endpoint]!;
-        const high = this.rgbaEndpoints[endpoint + 1]!;
-        // Expanding both endpoints commutes with the integer interpolation.
-        // All intermediates remain below 2^22, so this is exactly the ASTC rule.
-        const interpolated = (low << 6) + (high - low) * weight;
-        destination[offset + pixel * 4 + channel] = (interpolated * scale + bias + 32) >>> 14;
-      }
-
-      if (components === 3) {
-        destination[offset + pixel * 4 + 3] = 255;
+      if (opaque) {
+        destination[index + 3] = 255;
+      } else {
+        low = endpoints[endpoint + 6]!;
+        destination[index + 3] =
+          (((low << 6) + (endpoints[endpoint + 7]! - low) * (componentSelector === 3 ? second : first)) * scale + bias) >>> 14;
       }
     }
   }

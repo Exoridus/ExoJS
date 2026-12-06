@@ -21,6 +21,45 @@ export interface AstcBlockEncoding {
   readonly componentSelector: number;
 }
 
+/**
+ * Sequential little-endian bit writer for one 16-byte block. Fields must be
+ * written in ascending bit order; bits that are never written become zero.
+ */
+export class BlockBitWriter {
+  private _destination: Uint8Array = new Uint8Array(0);
+  private _offset = 0;
+  private _end = 0;
+  private _accumulator = 0;
+  private _bits = 0;
+
+  public begin(destination: Uint8Array, offset: number): void {
+    this._destination = destination;
+    this._offset = offset;
+    this._end = offset + 16;
+    this._accumulator = 0;
+    this._bits = 0;
+  }
+
+  /** Appends the low `count` bits of `value`; `count` is at most 24. */
+  public write(value: number, count: number): void {
+    this._accumulator |= (value & ((1 << count) - 1)) << this._bits;
+    this._bits += count;
+
+    while (this._bits >= 8) {
+      this._destination[this._offset++] = this._accumulator;
+      this._accumulator >>>= 8;
+      this._bits -= 8;
+    }
+  }
+
+  public finish(): void {
+    while (this._offset < this._end) {
+      this._destination[this._offset++] = this._accumulator;
+      this._accumulator = 0;
+    }
+  }
+}
+
 /** Writes at most 24 bits; the caller has validated the complete 16-byte destination. */
 export const writeBlockBits = (destination: Uint8Array, offset: number, bit: number, value: number, count: number): number => {
   const end = bit + count;
@@ -48,15 +87,18 @@ export const packAstcSolid = (destination: Uint8Array, offset: number, rgba: Uin
   }
 };
 
+const reversedBytes = Uint8Array.from({ length: 256 }, (_, value) => {
+  let reversed = 0;
+
+  for (let bit = 0; bit < 8; bit++) {
+    reversed |= ((value >>> bit) & 1) << (7 - bit);
+  }
+
+  return reversed;
+});
+
 /** ASTC bounded integer sequence encoding, including truncated final bundles. */
-export const packAstcEndpoints = (
-  destination: Uint8Array,
-  offset: number,
-  bit: number,
-  endpoints: Uint8Array,
-  count: number,
-  range: number,
-): void => {
+export const packAstcEndpoints = (writer: BlockBitWriter, endpoints: Uint8Array, count: number, range: number): void => {
   const bits = endpointRanges[range * 3]!;
   const trits = endpointRanges[range * 3 + 1]!;
   const quints = endpointRanges[range * 3 + 2]!;
@@ -78,47 +120,65 @@ export const packAstcEndpoints = (
     }
 
     for (let index = 0; index < limit; index++) {
-      bit = writeBlockBits(destination, offset, bit, endpoints[start + index]! & mask, bits);
+      writer.write(endpoints[start + index]! & mask, bits);
 
       if (trits || quints) {
         // ASTC interleaves trits as 2,2,1,2,1 bits and quints as 3,2,2.
         const extraBits = trits ? tritWidths[index]! : quintWidths[index]!;
-        bit = writeBlockBits(destination, offset, bit, packed, extraBits);
+        writer.write(packed, extraBits);
         packed >>>= extraBits;
       }
     }
   }
 };
 
-export const packAstcBlock = (destination: Uint8Array, offset: number, block: AstcBlockEncoding): void => {
-  destination.fill(0, offset, offset + 16);
-  let bit = writeBlockBits(destination, offset, 0, block.modeBits, 11);
-  bit = writeBlockBits(destination, offset, bit, block.subsets - 1, 2);
+/**
+ * Weight i occupies bits [128 - (i + 1) * weightBits, 128 - i * weightBits)
+ * in reversed bit order. Equivalently, block bit 127 - k is bit k of the
+ * weights concatenated least significant first, so whole bytes are written
+ * from the top of the block with a byte-reversal table.
+ */
+const packAstcWeights = (destination: Uint8Array, offset: number, weights: Uint8Array, count: number, weightBits: number): void => {
+  let accumulator = 0;
+  let bits = 0;
+  let byte = offset + 15;
 
-  if (block.subsets === 1) {
-    bit = writeBlockBits(destination, offset, bit, block.cem, 4);
-  } else {
-    bit = writeBlockBits(destination, offset, bit, block.partitionSeed, 10);
-    bit = writeBlockBits(destination, offset, bit, block.cem << 2, 6);
+  for (let index = 0; index < count; index++) {
+    accumulator |= weights[index]! << bits;
+    bits += weightBits;
+
+    while (bits >= 8) {
+      destination[byte] = destination[byte]! | reversedBytes[accumulator & 255]!;
+      byte--;
+      accumulator >>>= 8;
+      bits -= 8;
+    }
   }
 
+  if (bits > 0) {
+    destination[byte] = destination[byte]! | reversedBytes[accumulator & 255]!;
+  }
+};
+
+export const packAstcBlock = (destination: Uint8Array, offset: number, block: AstcBlockEncoding, writer: BlockBitWriter): void => {
+  writer.begin(destination, offset);
+  writer.write(block.modeBits, 11);
+  writer.write(block.subsets - 1, 2);
+
+  if (block.subsets === 1) {
+    writer.write(block.cem, 4);
+  } else {
+    writer.write(block.partitionSeed, 10);
+    writer.write(block.cem << 2, 6);
+  }
+
+  packAstcEndpoints(writer, block.endpoints, (1 + (block.cem >>> 2)) * block.subsets * 2, block.endpointRange);
+  writer.finish();
   const totalWeights = 16 * block.planes;
 
   if (block.planes === 2) {
     writeBlockBits(destination, offset, 128 - totalWeights * block.weightBits - 2, block.componentSelector, 2);
   }
 
-  packAstcEndpoints(destination, offset, bit, block.endpoints, (1 + (block.cem >>> 2)) * block.subsets * 2, block.endpointRange);
-
-  for (let index = 0; index < totalWeights; index++) {
-    let value = block.weights[index]!;
-    let reverse = 0;
-
-    for (let remaining = block.weightBits; remaining > 0; remaining--) {
-      reverse = (reverse << 1) | (value & 1);
-      value >>>= 1;
-    }
-
-    writeBlockBits(destination, offset, 128 - (index + 1) * block.weightBits, reverse, block.weightBits);
-  }
+  packAstcWeights(destination, offset, block.weights, totalWeights, block.weightBits);
 };
