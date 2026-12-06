@@ -1254,18 +1254,24 @@ const run = async (): Promise<void> => {
 };
 
 const runWithCleanup = async (retainLock?: () => void): Promise<void> => {
-  try {
-    await run();
-  } finally {
+  const close = async (cleanup: () => Promise<void>): Promise<void> => {
     try {
-      await browser?.close();
-
-      if (server.listening) {
-        await new Promise<void>((done, reject) => server.close(error => (error ? reject(error) : done())));
-      }
+      await cleanup();
     } catch (error) {
       retainLock?.();
       (report.failures as unknown[]).push({ phase: 'cleanup', error: error instanceof Error ? error.stack : String(error) });
+    }
+  };
+
+  try {
+    await run();
+  } finally {
+    await close(async () => {
+      await browser?.close();
+    });
+
+    if (server.listening) {
+      await close(() => new Promise<void>((done, reject) => server.close(error => (error ? reject(error) : done()))));
     }
   }
 };
