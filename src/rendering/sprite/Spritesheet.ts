@@ -1,3 +1,8 @@
+import type { AssetFactory } from '#assets/AssetFactory';
+import { type AssetSourceCodec, jsonSourceCodec } from '#assets/AssetSourceCodec';
+import { AssetType } from '#assets/AssetType';
+import { spritesheetFormat } from '#assets/formats/spritesheetFormat';
+import { resolveSubAssetPath } from '#assets/utils';
 import type { UndeclaredName } from '#core/declaredNames';
 import { invariant } from '#core/dev';
 import { Rectangle } from '#math/Rectangle';
@@ -65,6 +70,15 @@ const validateAnimation = (
  * the getters validate at runtime.
  */
 export class Spritesheet<const Frames extends string = string, const Animations extends string = string> {
+  /**
+   * The asset type that loads a sprite sheet JSON document and its image.
+   * Naming the class is enough to load one, with no extension:
+   * `load({ type: Spritesheet, source: 'hero.spritesheet.json' })`.
+   */
+  public static get assetType(): SpritesheetAssetType {
+    return spritesheetType;
+  }
+
   public readonly texture: Texture;
   public readonly frames = new Map<string, Rectangle>();
   public readonly sprites = new Map<string, Sprite>();
@@ -230,3 +244,119 @@ export class Spritesheet<const Frames extends string = string, const Animations 
     this._clear();
   }
 }
+
+/** A sprite sheet document as the asset type decodes it: the frame table and the image it slices. */
+export interface SpritesheetDocument {
+  readonly data: SpritesheetData;
+  /** The sheet image, as written in the document's `meta.image`. */
+  readonly image: string;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const readFrame = (value: unknown, what: string, fail: (reason: string) => never): SpritesheetFrame => {
+  const frame = isRecord(value) ? value.frame : undefined;
+
+  if (!isRecord(frame) || !['x', 'y', 'w', 'h'].every(key => typeof frame[key] === 'number' && Number.isFinite(frame[key]))) {
+    return fail(`${what} needs a "frame" with finite x, y, w and h`);
+  }
+
+  return { frame: { x: frame.x as number, y: frame.y as number, w: frame.w as number, h: frame.h as number } };
+};
+
+/**
+ * Reads a TexturePacker-style JSON document: `frames` as a hash keyed by frame
+ * name or as an array of entries with a `filename`, optional `animations`
+ * mapping names to frame-name lists, and `meta.image`.
+ * @internal
+ */
+export const parseSpritesheetDocument = (raw: unknown, locator: string): SpritesheetDocument => {
+  const fail = (reason: string): never => {
+    throw new Error(`Sprite sheet "${locator}": ${reason}.`);
+  };
+
+  if (!isRecord(raw)) {
+    return fail('the document is not a JSON object');
+  }
+
+  const frames: Record<string, SpritesheetFrame> = {};
+
+  if (Array.isArray(raw.frames)) {
+    for (const [index, entry] of raw.frames.entries()) {
+      const name = isRecord(entry) ? entry.filename : undefined;
+
+      if (typeof name !== 'string') {
+        fail(`frames[${index}] has no string "filename"`);
+      }
+
+      frames[name as string] = readFrame(entry, `frames[${index}]`, fail);
+    }
+  } else if (isRecord(raw.frames)) {
+    for (const [name, entry] of Object.entries(raw.frames)) {
+      frames[name] = readFrame(entry, `frame "${name}"`, fail);
+    }
+  } else {
+    fail('"frames" is neither an object nor an array');
+  }
+
+  const animations: Record<string, string[]> = {};
+
+  if (raw.animations !== undefined) {
+    if (!isRecord(raw.animations)) {
+      fail('"animations" is not an object');
+    }
+
+    for (const [name, list] of Object.entries(raw.animations as Record<string, unknown>)) {
+      if (!Array.isArray(list) || !list.every(entry => typeof entry === 'string')) {
+        fail(`animation "${name}" is not a list of frame names`);
+      }
+
+      animations[name] = list as string[];
+    }
+  }
+
+  const image = isRecord(raw.meta) ? raw.meta.image : undefined;
+
+  if (typeof image !== 'string' || image === '') {
+    fail('"meta.image" names no image');
+  }
+
+  return { data: Object.keys(animations).length > 0 ? { frames, animations } : { frames }, image: image as string };
+};
+
+/**
+ * Loads a {@link Spritesheet} from a TexturePacker-style JSON document and the
+ * image its `meta.image` names, resolved against the document's own location.
+ * The image is claimed by the sheet's dependency scope, so it lives as long as
+ * the sheet does.
+ *
+ * Installing it claims the `spritesheet.json` suffix; a request naming
+ * {@link Spritesheet} installs it on first use without claiming it.
+ */
+export class SpritesheetAssetType extends AssetType<SpritesheetDocument, Spritesheet, undefined, string> {
+  public readonly id = spritesheetFormat.id;
+  public override readonly extensions = spritesheetFormat.extensions;
+  public override readonly _token = Spritesheet;
+  // Stored as the text that arrived, like any JSON document.
+  public override readonly codec: AssetSourceCodec<SpritesheetDocument, string> = {
+    fromResponse: (response, context) => (jsonSourceCodec as Required<AssetSourceCodec<unknown, string>>).fromResponse(response, context),
+    fromBytes: (bytes, context) => (jsonSourceCodec as Required<AssetSourceCodec<unknown, string>>).fromBytes(bytes, context),
+    decode: (stored, context) => Promise.resolve(parseSpritesheetDocument(JSON.parse(stored), context.locator)),
+  };
+
+  public createFactory(): AssetFactory<SpritesheetDocument, Spritesheet> {
+    return {
+      async create(source, context) {
+        const texture: Texture = await context.dependencies.load({
+          type: 'texture',
+          source: resolveSubAssetPath(source.image, context.source),
+        });
+
+        return new Spritesheet(texture, source.data);
+      },
+    };
+  }
+}
+
+/** The sprite sheet asset type, installed on first use through {@link Spritesheet.assetType}. */
+export const spritesheetType = new SpritesheetAssetType();

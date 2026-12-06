@@ -19,4 +19,6 @@ export type {
 export { isJsonRecord, jsonNames, jsonRecord, jsonRecords, jsonString } from '#assets/formats/analysis';
 export { soundFormat } from '#assets/formats/soundFormat';
 export { soundSpritesImport } from '#assets/formats/soundSpritesImport';
+export { spritesheetFormat } from '#assets/formats/spritesheetFormat';
+export { spritesheetImport } from '#assets/formats/spritesheetImport';
 export { type TileMapObjectProperties, TileMapObjectTypes, tileMapSchemaType } from '#assets/formats/tileMapSchema';

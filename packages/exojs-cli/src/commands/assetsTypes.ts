@@ -33,6 +33,8 @@ asset formats of the installed ExoJS packages:
                      constraints and animations
   *.sprites.json     Sound sprite sheet beside <name>.ogg (or .mp3, .wav, .m4a,
                      .aac): sprite names
+  *.spritesheet.json Sprite sheet (TexturePacker-style, hash or array): frame
+                     and animation names
 
 Descriptor sources are relative to <asset-root>, which should be the loader's
 base path. Directories starting with "." and node_modules are skipped. Nothing
@@ -65,7 +67,7 @@ const OPTIONS: OptionSpec = new Map([
 
 /** The format entries of the installed ExoJS packages and the import formats each exports. */
 const BUILT_IN_FORMATS: ReadonlyArray<readonly [module: string, exports: readonly string[]]> = [
-  ['@codexo/exojs/formats', ['soundSpritesImport']],
+  ['@codexo/exojs/formats', ['soundSpritesImport', 'spritesheetImport']],
   ['@codexo/exojs/skeleton/formats', ['skeletonImport']],
   ['@codexo/exojs-tiled/formats', ['tileMapImport']],
   ['@codexo/exojs-aseprite/formats', ['asepriteSheetImport']],

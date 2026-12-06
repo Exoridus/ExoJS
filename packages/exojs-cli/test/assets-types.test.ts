@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { soundSpritesImport } from '@codexo/exojs/formats';
+import { soundSpritesImport, spritesheetImport } from '@codexo/exojs/formats';
 import { skeletonImport } from '@codexo/exojs/skeleton/formats';
 import { asepriteSheetImport } from '@codexo/exojs-aseprite/formats';
 import { generateAssetModule, listAssetFiles } from '@codexo/exojs-build';
@@ -15,7 +15,15 @@ import { runCli } from '../src/cli';
 import { CliError } from '../src/CliError';
 import { generateAssetTypesModule, runAssetsTypes as runCommand, watchAssetTypes } from '../src/commands/assetsTypes';
 
-const FORMATS = [soundSpritesImport, skeletonImport, tileMapImport, asepriteSheetImport, ldtkMapImport, ldtkProjectImport];
+const FORMATS = [
+  soundSpritesImport,
+  spritesheetImport,
+  skeletonImport,
+  tileMapImport,
+  asepriteSheetImport,
+  ldtkMapImport,
+  ldtkProjectImport,
+];
 const runAssetsTypes = (argv: readonly string[]) => runCommand(argv, { loadFormats: () => Promise.resolve(FORMATS) });
 
 const FIXTURES = fileURLToPath(new URL('fixtures/asset-types', import.meta.url));

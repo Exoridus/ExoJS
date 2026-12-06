@@ -3,7 +3,7 @@
 // in packages/exojs-cli pins it), and loading its descriptors yields resources
 // whose name lookups accept exactly the authored names.
 
-import type { AnimatedSprite, Loader, LoadingQueue, Sound } from '@codexo/exojs';
+import { AnimatedSprite, type Loader, type LoadingQueue, type Sound, type Spritesheet } from '@codexo/exojs';
 import type { SkeletonData } from '@codexo/exojs/skeleton';
 import type { ObjectLayer, TileMap, TilePropertyObjectRef } from '@codexo/exojs/tilemap';
 import type { AsepriteSheet } from '@codexo/exojs-aseprite';
@@ -21,6 +21,7 @@ import {
   type MapsWorldTileMap,
   rigsTitan,
   type RigsTitanSkeleton,
+  spritesCoins,
   spritesHero,
   type SpritesHeroAsepriteSheet,
 } from './generated/asset-types.generated';
@@ -100,3 +101,13 @@ declare const ui: Sound<AudioUiSoundSprites>;
 ui.sprite('hover');
 // @ts-expect-error - not a sprite of the sidecar.
 ui.sprite('confirm');
+
+// ── Sprite sheets ────────────────────────────────────────────────────────────
+const coinsQueue = loader.load(spritesCoins);
+type _CoinsQueue = Expect<Equal<typeof coinsQueue, LoadingQueue<Spritesheet<'coin_0' | 'coin_1' | 'gem', 'spin'>>>>;
+declare const coins: Spritesheet<'coin_0' | 'coin_1' | 'gem', 'spin'>;
+coins.getFrame('gem');
+// @ts-expect-error - not a frame of the sheet.
+coins.getFrame('ruby');
+const spin = AnimatedSprite.fromSpritesheet(coins);
+spin.play('spin');
