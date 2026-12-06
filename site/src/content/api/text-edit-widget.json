@@ -6,12 +6,12 @@
   "subsystem": "ui",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 143,
+  "memberCount": 144,
   "counts": {
     "constructors": 1,
     "methods": 71,
     "properties": 56,
-    "events": 15
+    "events": 16
   },
   "sections": [
     {
@@ -332,7 +332,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Repaint without re-laying out - for a change that cannot move anything, such as a colour or a state flip. Applied immediately, not batched."
+          "description": "Repaint without re-laying out - for a change that cannot move anything, such as a colour change. Repeated invalidations coalesce until paint demand."
         },
         {
           "name": "_onChildListChanged",
@@ -1456,7 +1456,7 @@
             }
           ],
           "returnType": "boolean",
-          "description": "A container has no geometry of its own, so a point hits it when it hits any child. A RenderNode.hitArea replaces that union with the shape, which is how a bare layout container becomes clickable in its own right."
+          "description": "Hit-test the layout box without requiring background paint resources."
         },
         {
           "name": "destroy",
@@ -5279,7 +5279,72 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Fires whenever the value changed, however it changed."
+          "description": "Fires for imperative assignments and accepted user edits. Binding synchronization is silent."
+        },
+        {
+          "name": "onInput",
+          "signature": "onInput: Signal<[value: string, widget: TextEditWidget]>",
+          "signatureTokens": [
+            {
+              "text": "onInput",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Signal",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "value",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "widget",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TextEditWidget",
+              "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Synchronous committed-text proposal. Composition previews remain local to the editing session."
         },
         {
           "name": "onBlur",

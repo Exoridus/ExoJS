@@ -1,6 +1,6 @@
 {
   "title": "ObservableStructTag",
-  "description": "Type-only marker that tells an ObservableStruct apart from an ordinary object value.",
+  "description": "Type-only marker for a fixed-shape accessor record.",
   "symbol": "ObservableStructTag",
   "kind": "interface",
   "subsystem": "core",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Type-only marker that tells an ObservableStruct apart from an ordinary object value."
+        "Type-only marker for a fixed-shape accessor record."
       ],
       "importLine": "import { ObservableStructTag } from '@codexo/exojs'",
       "sourceLink": null

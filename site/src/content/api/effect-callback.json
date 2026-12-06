@@ -1,0 +1,87 @@
+{
+  "title": "EffectCallback",
+  "description": "Synchronous effect body; a returned cleanup runs before repetition and on destruction.",
+  "symbol": "EffectCallback",
+  "kind": "type",
+  "subsystem": "core",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Synchronous effect body; a returned cleanup runs before repetition and on destruction."
+      ],
+      "importLine": "import { EffectCallback } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "EffectCallback",
+          "signature": "() => () => Synchronous | void",
+          "signatureTokens": [
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Synchronous",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/core/Effect.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/core/Effect.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/core/Effect.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/core/Effect.ts"
+}

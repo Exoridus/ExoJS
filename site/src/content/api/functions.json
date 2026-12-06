@@ -6,10 +6,10 @@
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 95,
+  "memberCount": 103,
   "counts": {
     "constructors": 0,
-    "methods": 57,
+    "methods": 65,
     "properties": 38,
     "events": 0
   },
@@ -19,7 +19,7 @@
       "title": "Overview",
       "members": [],
       "paragraphs": [
-        "Free functions and constants exported from @codexo/exojs. Import any of them directly, for example `import { bezierCurveTo } from '@codexo/exojs'`."
+        "Free functions and constants exported from @codexo/exojs. Import any of them directly, for example `import { batch } from '@codexo/exojs'`."
       ],
       "importLine": null,
       "sourceLink": null
@@ -28,6 +28,266 @@
       "id": "functions",
       "title": "Functions",
       "members": [
+        {
+          "name": "batch",
+          "signature": "batch(method: (this: This, ...args: Args) => Result & Result extends PromiseLike<unknown> ? never : unknown, context: ClassMethodDecoratorContext<This, (this: This, ...args: Args) => Result>): (this: This, ...args: Args) => Result",
+          "signatureTokens": [
+            {
+              "text": "batch",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "method",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "This",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
+              "kind": "punctuation"
+            },
+            {
+              "text": "args",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Args",
+              "kind": "type"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Result",
+              "kind": "type"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Result",
+              "kind": "type"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PromiseLike",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "context",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ClassMethodDecoratorContext",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "This",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "This",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
+              "kind": "punctuation"
+            },
+            {
+              "text": "args",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Args",
+              "kind": "type"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Result",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "This",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
+              "kind": "punctuation"
+            },
+            {
+              "text": "args",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Args",
+              "kind": "type"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Result",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "method",
+              "type": "(this: This, ...args: Args) => Result & Result extends PromiseLike<unknown> ? never : unknown",
+              "optional": false
+            },
+            {
+              "name": "context",
+              "type": "ClassMethodDecoratorContext<This, (this: This, ...args: Args) => Result>",
+              "optional": false
+            }
+          ],
+          "returnType": "(this: This, ...args: Args) => Result",
+          "description": "Batch one synchronous method call, preserving its receiver, arguments, result and exception. The batch ends before an asynchronous continuation; returning a Promise is an error. Combines with @bound in either order."
+        },
         {
           "name": "bezierCurveTo",
           "signature": "bezierCurveTo(fromX: number, fromY: number, cpX1: number, cpY1: number, cpX2: number, cpY2: number, toX: number, toY: number, path?: number[], len?: number): number[]",
@@ -399,7 +659,215 @@
             }
           ],
           "returnType": "() => void",
-          "description": "Writes source.value to target[key] now and after every change of source, through the property's own setter, until the returned function is called. The property keeps its ordinary type and value; nothing about it becomes observable. ts const unbind = bindProperty(label, 'text', liveHealth: ${health});  A value assigned to the property directly stays until the source changes again; the binding does not watch the property. When the property holds a string at bind time, numbers from the source are converted with String; every other value, such as null, is written unchanged. When the initial write itself changes the source, for example through a setter that clamps the value back into it, the property receives the changed value too. A binding on a SceneNode ends when the node is destroyed; a binding on any other object lasts until it is unbound or the source is destroyed. Unbinding more than once is safe."
+          "description": "Bind a native value property to a tracked reader or explicit observable. The initial value is applied synchronously. Later native updates coalesce until a property, geometry, input or render demand. Foreign target objects retain synchronous public-subscription updates and require explicit disposal. An ordinary target assignment stays until the next source change. Editable control value properties instead belong exclusively to their live source; assigning them throws until unbound. Native bindings end on destruction, while detach and reparent preserve them."
+        },
+        {
+          "name": "bound",
+          "signature": "bound(_method: (this: This, ...args: Args) => Result, context: ClassMethodDecoratorContext<This, (this: This, ...args: Args) => Result> & { private: false; static: false }): void",
+          "signatureTokens": [
+            {
+              "text": "bound",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "_method",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "This",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
+              "kind": "punctuation"
+            },
+            {
+              "text": "args",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Args",
+              "kind": "type"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Result",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "context",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ClassMethodDecoratorContext",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "This",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "This",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
+              "kind": "punctuation"
+            },
+            {
+              "text": "args",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Args",
+              "kind": "type"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Result",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "private",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "false",
+              "kind": "keyword"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "static",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "false",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "_method",
+              "type": "(this: This, ...args: Args) => Result",
+              "optional": false
+            },
+            {
+              "name": "context",
+              "type": "ClassMethodDecoratorContext<This, (this: This, ...args: Args) => Result> & { private: false; static: false }",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Bind a public instance method once during instance initialization. Repeated reads return the same function; inherited decorators bind the most-derived override. Private and static methods are rejected. Does not batch calls."
         },
         {
           "name": "browserNetworkHints",
@@ -1065,6 +1533,265 @@
           "description": "Exact byte length one mip level of width x height texels occupies in format. A level is padded out to whole blocks, so a 5x5 BC7 level costs four blocks, not one and a half. Container parsers compare this against the byte length the file declares: a mismatch means the file is truncated or its format was mis-identified, and uploading it would hand the driver a short buffer."
         },
         {
+          "name": "computed",
+          "signature": "computed(getter: (this: This) => T & SynchronousValue<T>, context: ClassGetterDecoratorContext<This, T> & { static: false }): (this: This) => T",
+          "signatureTokens": [
+            {
+              "text": "computed",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "getter",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "This",
+              "kind": "type"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SynchronousValue",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "context",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ClassGetterDecoratorContext",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "This",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "static",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "false",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "This",
+              "kind": "type"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "getter",
+              "type": "(this: This) => T & SynchronousValue<T>",
+              "optional": false
+            },
+            {
+              "name": "context",
+              "type": "ClassGetterDecoratorContext<This, T> & { static: false }",
+              "optional": false
+            }
+          ],
+          "returnType": "(this: This) => T",
+          "description": "Create a lazy, cached, synchronous read-only observable. Reads executed by the callback determine its current dependencies; ordinary getters track too. Reuse the handle to share memoization. Unobserved handles retain no upstream subscriptions. As an instance getter decorator, returns the ordinary value and keeps a separate memo per instance. Standard TypeScript decorators are required."
+        },
+        {
+          "name": "computed",
+          "signature": "computed(read: () => T & SynchronousValue<T>): ReadonlyObservable<T>",
+          "signatureTokens": [
+            {
+              "text": "computed",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "read",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SynchronousValue",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ReadonlyObservable",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "read",
+              "type": "() => T & SynchronousValue<T>",
+              "optional": false
+            }
+          ],
+          "returnType": "ReadonlyObservable<T>",
+          "description": "Create a lazy, cached, synchronous read-only observable. Reads executed by the callback determine its current dependencies; ordinary getters track too. Reuse the handle to share memoization. Unobserved handles retain no upstream subscriptions. As an instance getter decorator, returns the ordinary value and keeps a separate memo per instance. Standard TypeScript decorators are required."
+        },
+        {
           "name": "createArcadeStickGamepadMapping",
           "signature": "createArcadeStickGamepadMapping(): GamepadMapping",
           "signatureTokens": [
@@ -1376,6 +2103,101 @@
           ],
           "returnType": "GamepadMapping",
           "description": "Baseline mapping for dual-analog controllers that follow the standard W3C Gamepad API layout (axes 0-3 for both sticks, axes 4-7 auxiliary). Every standard-layout device is this layout plus a family tag and at most the one device-specific button at index 17."
+        },
+        {
+          "name": "createState",
+          "signature": "createState(initial: T): readonly [StateReader<T>, StateSetter<T>]",
+          "signatureTokens": [
+            {
+              "text": "createState",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "initial",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "StateReader",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "StateSetter",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "initial",
+              "type": "T",
+              "optional": false
+            }
+          ],
+          "returnType": "readonly [StateReader<T>, StateSetter<T>]",
+          "description": "Create one cell, two stable closures and one tuple, independent of lifecycle or invocation order. The initial argument is stored verbatim, including a function. Setter functions run exactly once and untracked; if one throws, this cell is unchanged. Set a function value with setCallback(() => next)."
         },
         {
           "name": "createSteamControllerGamepadMapping",
@@ -2527,7 +3349,7 @@
             }
           ],
           "returnType": "value",
-          "description": "Whether value implements the ReadonlyObservable contract. Functions, promises, structs and plain objects without subscribe and map methods are not observable."
+          "description": "Whether a value implements the explicit observable-handle contract."
         },
         {
           "name": "isPowerOfTwo",
@@ -2926,6 +3748,158 @@
           ],
           "returnType": "MeshIndexFormat",
           "description": "The index width a mesh drawn from indices over vertexCount vertices needs. An authored stream keeps the width it was authored with - narrowing a Uint32Array that happens to fit would make the format depend on the values rather than on the declaration, so the same geometry could change width when its content changes. A non-indexed mesh has its indices synthesized, so its width follows purely from how many vertices there are to address."
+        },
+        {
+          "name": "observable",
+          "signature": "observable(_target: ClassAccessorDecoratorTarget<This, Value>, context: ClassAccessorDecoratorContext<This, Value> & { static: false }): ClassAccessorDecoratorResult<This, Value>",
+          "signatureTokens": [
+            {
+              "text": "observable",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "_target",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ClassAccessorDecoratorTarget",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "This",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Value",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "context",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ClassAccessorDecoratorContext",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "This",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Value",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "static",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "false",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ClassAccessorDecoratorResult",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "This",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Value",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "_target",
+              "type": "ClassAccessorDecoratorTarget<This, Value>",
+              "optional": false
+            },
+            {
+              "name": "context",
+              "type": "ClassAccessorDecoratorContext<This, Value> & { static: false }",
+              "optional": false
+            }
+          ],
+          "returnType": "ClassAccessorDecoratorResult<This, Value>",
+          "description": "Observe an instance auto-accessor using standard decorators: @observable accessor health = 100. The property reads as its ordinary value. Public and private instance accessors are supported; fields, static members, getter-only properties and legacy decorators are rejected. Auto-accessors live on the prototype and are not enumerable own data fields."
         },
         {
           "name": "orderCompressedFormats",
@@ -3808,6 +4782,129 @@
           ],
           "returnType": "number",
           "description": "Normalise a rotation in degrees to the range [0, 360). Negative values are wrapped into the positive range."
+        },
+        {
+          "name": "unbindProperty",
+          "signature": "unbindProperty(target: object, key: PropertyKey): void",
+          "signatureTokens": [
+            {
+              "text": "unbindProperty",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "target",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "object",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "key",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PropertyKey",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "target",
+              "type": "object",
+              "optional": false
+            },
+            {
+              "name": "key",
+              "type": "PropertyKey",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "End a property binding, including one created by native JSX. Repeated calls are safe. The current native value is retained and can be assigned locally."
+        },
+        {
+          "name": "untrack",
+          "signature": "untrack(read: () => T): T",
+          "signatureTokens": [
+            {
+              "text": "untrack",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "read",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "read",
+              "type": "() => T",
+              "optional": false
+            }
+          ],
+          "returnType": "T",
+          "description": "Run a synchronous callback without registering its reads with the surrounding consumer."
         }
       ],
       "paragraphs": [],

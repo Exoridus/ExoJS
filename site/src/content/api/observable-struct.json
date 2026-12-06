@@ -1,6 +1,6 @@
 {
   "title": "ObservableStruct",
-  "description": "A frozen record of observables built by Observable.struct: one observable per member of `T`.",
+  "description": "A shallow fixed-shape record with observable property replacement.",
   "symbol": "ObservableStruct",
   "kind": "type",
   "subsystem": "core",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "A frozen record of observables built by Observable.struct: one observable per member of `T`."
+        "A shallow fixed-shape record with observable property replacement."
       ],
       "importLine": "import { ObservableStruct } from '@codexo/exojs'",
       "sourceLink": null

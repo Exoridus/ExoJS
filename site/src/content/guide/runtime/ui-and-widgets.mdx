@@ -60,13 +60,15 @@ The API reference owns each widget's exact options, defaults, and events. The no
 
 `ProgressBar.value` represents normalized progress. Feed it actual health or loading state. A decorative timer that fills a bar is not evidence that an asset batch succeeded; [Loading and resources](/ExoJS/en/guide/assets/loading-and-resources/) explains settled, ready, and failed loads.
 
-For a live health display, `bindProperty(bar, 'value', health.map(hp => hp / 100))` sets the initial fill and follows later damage. The widget releases its binding when destroyed. Keep the input direction explicit: the button changes health, and the bar displays the result. The [health HUD](/ExoJS/en/guide/runtime/observable-values/#connect-health-to-a-hud) includes both widgets and the scene setup.
+For a live health display, `bindProperty(bar, 'value', health.map(hp => hp / 100))` sets the initial fill and follows later damage. The widget releases its binding when destroyed. Keep the input direction explicit: the button changes health, and the bar displays the result. The [health HUD](/ExoJS/en/guide/runtime/observable-values/#native-bindings-and-demand) includes both widgets and the scene setup.
 
 <ExamplePreview chapter="ui" slug="hud-and-widgets" />
 
 ## Update dropdown entries
 
 Replace a dropdown's entries with `dropdown.items = entries` or the fluent `dropdown.setItems(entries)`. Both preserve selection and highlight by index, clamping an index beyond the new list to its last entry. An empty list clears both indices. Replacement does not emit `onChange` or close an open list. The event reports selection changes, including programmatic `selectedIndex` assignments; manage any value-based selection policy explicitly.
+
+Editable controls also expose `onInput(nextValue, widget)` for synchronous user-change requests. A live-bound value belongs to its model source: handle `onInput` to accept, reject, or normalize the proposal, and write the source rather than assigning the bound control property. Model-to-view binding updates are silent; `onChange` reports explicit imperative changes and accepted user changes. Unbound controls keep their local behavior. See [Editable controls](/ExoJS/en/guide/runtime/jsx-construction/#editable-controls) for the event order, write protection, and text-composition contract.
 
 Native JSX can bind the entries directly to an observable. Add this menu to `scene.ui` or a native layout container:
 

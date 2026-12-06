@@ -314,7 +314,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Repaint without re-laying out - for a change that cannot move anything, such as a colour or a state flip. Applied immediately, not batched."
+          "description": "Repaint without re-laying out - for a change that cannot move anything, such as a colour change. Repeated invalidations coalesce until paint demand."
         },
         {
           "name": "_onChildListChanged",
@@ -528,7 +528,7 @@
         },
         {
           "name": "_repaint",
-          "signature": "_repaint(): void",
+          "signature": "_repaint(): Synchronous",
           "signatureTokens": [
             {
               "text": "_repaint",
@@ -547,12 +547,12 @@
               "kind": "punctuation"
             },
             {
-              "text": "void",
-              "kind": "keyword"
+              "text": "Synchronous",
+              "kind": "type"
             }
           ],
           "params": [],
-          "returnType": "void",
+          "returnType": "Synchronous",
           "description": "Redraw this widget's own painted surfaces for the current size and skin. Override in subclasses that draw a background."
         },
         {
@@ -1362,7 +1362,7 @@
             }
           ],
           "returnType": "boolean",
-          "description": "A container has no geometry of its own, so a point hits it when it hits any child. A RenderNode.hitArea replaces that union with the shape, which is how a bare layout container becomes clickable in its own right."
+          "description": "Hit-test the layout box without requiring background paint resources."
         },
         {
           "name": "destroy",
