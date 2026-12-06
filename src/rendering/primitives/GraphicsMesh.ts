@@ -6,8 +6,12 @@ import type { MeshIndexArray, MeshIndexFormat } from '#rendering/mesh/indices';
 import { Mesh } from '#rendering/mesh/Mesh';
 import { PixelSnapMode } from '#rendering/pixelSnap';
 import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
+import { inheritedScreenProjection } from '#rendering/plan/screenProjection';
+import { RenderBackendType } from '#rendering/RenderBackendType';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { Texture } from '#rendering/texture/Texture';
+import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
+import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
 import {
   graphicsBoundsUvs,
@@ -19,6 +23,7 @@ import {
 } from './adaptiveGraphicsGeometry';
 import { type AnalyticGraphicsFill, type AnalyticGraphicsShape, createAnalyticGraphicsFill } from './analyticGraphicsFill';
 import { type AnalyticGraphicsStroke, createAnalyticGraphicsStroke } from './analyticGraphicsStroke';
+import { createGpuGraphicsStroke, type GpuGraphicsStroke } from './gpuGraphicsStroke';
 import { type GraphicsStrokeSource, ProjectedGraphicsStroke, type StrokeProjection } from './ProjectedGraphicsStroke';
 
 interface GraphicsMeshOptions {
@@ -66,6 +71,8 @@ export class GraphicsMesh extends Mesh {
   private _projectedStroke: ProjectedGraphicsStroke | null = null;
   private _analyticStroke: AnalyticGraphicsStroke | null = null;
   private _analyticStrokeActive = false;
+  private _gpuStroke: GpuGraphicsStroke | null = null;
+  private _gpuStrokeActive = false;
   private _strokeActive = false;
   private _strokePrepared = false;
   private readonly _strokePhysical: StrokeProjection | undefined;
@@ -92,8 +99,9 @@ export class GraphicsMesh extends Mesh {
       this._strokePhysical = { a: 1, b: 0, c: 0, d: 1 };
       this._strokeLogical = { a: 1, b: 0, c: 0, d: 1 };
       this._projectedStroke = new ProjectedGraphicsStroke(options.stroke, this._uvs === null ? null : this._uvBounds);
+      this._gpuStroke = this.texture === null ? createGpuGraphicsStroke(options.stroke) : null;
       this._analyticStroke =
-        !options.stroke.closed && this.texture === null
+        this._gpuStroke === null && !options.stroke.closed && this.texture === null
           ? createAnalyticGraphicsStroke(options.stroke.points, options.stroke.width, options.stroke.options)
           : null;
       this._setViewGeometryEnabled(true);
@@ -135,6 +143,10 @@ export class GraphicsMesh extends Mesh {
   }
 
   public override get _renderVertices(): Float32Array {
+    if (this._gpuStrokeActive) {
+      return this._gpuStroke!.vertices;
+    }
+
     if (this._strokeActive) {
       return this._analyticStrokeActive ? this._analyticStroke!.vertices : this._projectedStroke!.selected!.data.vertices;
     }
@@ -143,6 +155,10 @@ export class GraphicsMesh extends Mesh {
   }
 
   public override get _renderIndices(): MeshIndexArray | null {
+    if (this._gpuStrokeActive) {
+      return this._gpuStroke!.indices;
+    }
+
     if (this._strokeActive) {
       return this._analyticStrokeActive ? this._analyticStroke!.indices : this._projectedStroke!.selected!.data.indices;
     }
@@ -151,6 +167,10 @@ export class GraphicsMesh extends Mesh {
   }
 
   public override get _renderUvs(): Float32Array | null {
+    if (this._gpuStrokeActive) {
+      return this._gpuStroke!.uvs;
+    }
+
     if (this._strokeActive) {
       return this._analyticStrokeActive ? this._analyticStroke!.uvs : this._projectedStroke!.selected!.uvs;
     }
@@ -159,12 +179,16 @@ export class GraphicsMesh extends Mesh {
   }
 
   public override get _renderColors(): Uint32Array | null {
-    return this._colors;
+    return this._gpuStrokeActive ? this._gpuStroke!.colors : this._colors;
   }
 
   public override get _renderGeometry(): Geometry | null {
     if (this._exposed) {
       return null;
+    }
+
+    if (this._gpuStrokeActive) {
+      return this._gpuStroke!.geometry;
     }
 
     if (this._strokeActive) {
@@ -181,6 +205,10 @@ export class GraphicsMesh extends Mesh {
   }
 
   public override get _renderMaterial(): AnyMeshMaterial | null {
+    if (this._gpuStrokeActive) {
+      return this._gpuStroke!.material;
+    }
+
     if (this._strokeActive && this._analyticStrokeActive) {
       return this._analyticStroke!.material;
     }
@@ -322,6 +350,9 @@ export class GraphicsMesh extends Mesh {
     const view = builder.view;
     const target = builder.backend.renderTarget;
     const resolution = capture || target.root ? builder._targetResolution : 1;
+    const nativeBackend =
+      builder.backend.backendType === RenderBackendType.WebGl2 || builder.backend.backendType === RenderBackendType.WebGpu;
+    let matchingRaster = !target.root && Number.isInteger(target.width) && Number.isInteger(target.height);
 
     if (capture) {
       physical.a = world.a * resolution;
@@ -336,6 +367,13 @@ export class GraphicsMesh extends Mesh {
       physical.b = (projection.a * world.b + projection.b * world.d) * width;
       physical.c = (projection.c * world.a + projection.d * world.c) * height;
       physical.d = (projection.c * world.b + projection.d * world.d) * height;
+
+      if (target.root && nativeBackend) {
+        // Backing-store axes can round independently, including fractional DPR.
+        // Read the native canvas without forcing a render-target binding/flush.
+        const canvas = (builder.backend as WebGl2Backend | WebGpuBackend).context?.canvas;
+        matchingRaster = canvas?.width === width * 2 && canvas.height === height * 2;
+      }
     }
 
     const screenProjection = builder._screenProjection;
@@ -359,36 +397,81 @@ export class GraphicsMesh extends Mesh {
     this._flushRenderData();
     const previous = this._strokeActive;
     const previousAnalytic = this._analyticStrokeActive;
-    const previousGeometry = this._analyticStrokeActive ? this._analyticStroke?.geometry : this._projectedStroke?.selected?.geometry;
+    const previousGpu = this._gpuStrokeActive;
+    const previousBoundsVersion = this._gpuStroke?.boundsVersion;
+    const previousMaterial = this._renderMaterial;
+    const previousGeometry = this._activeStrokeGeometry();
     const previousVersion = previousGeometry?.version;
     this._strokeActive = this._material === null;
+    this._gpuStrokeActive =
+      this._strokeActive &&
+      nativeBackend &&
+      matchingRaster &&
+      !capture &&
+      inheritedScreenProjection(builder.backend) === undefined &&
+      // Partial viewports round differently in the native backends. Preserve
+      // the established CPU metric until both report one shared raster extent.
+      view.viewport.width === 1 &&
+      view.viewport.height === 1 &&
+      this.texture === null &&
+      this.pixelSnapMode === PixelSnapMode.None &&
+      (this._gpuStroke?.update(physical, logical, resolution) ?? false);
+
+    if (!this._gpuStrokeActive && this._analyticStroke === null && !this._strokeSource!.closed && this.texture === null) {
+      const source = this._strokeSource!;
+      this._analyticStroke = createAnalyticGraphicsStroke(source.points, source.width, source.options);
+    }
+
     this._analyticStrokeActive =
       this._strokeActive &&
+      !this._gpuStrokeActive &&
       this.texture === null &&
       this.pixelSnapMode === PixelSnapMode.None &&
       (this._analyticStroke?.update(physical, logical) ?? false);
     let changed = false;
 
-    if (this._strokeActive && !this._analyticStrokeActive) {
+    if (this._strokeActive && !this._gpuStrokeActive && !this._analyticStrokeActive) {
       // A capture preserves the enclosing logical width metric; only curve
       // detail follows its own physical raster density.
       changed = this._projectedStroke!.update(physical, logical);
     }
 
-    const geometry = this._analyticStrokeActive ? this._analyticStroke?.geometry : this._projectedStroke?.selected?.geometry;
+    const geometry = this._activeStrokeGeometry();
+    const gpuBoundsChanged = this._gpuStrokeActive && this._gpuStroke!.boundsVersion !== previousBoundsVersion;
 
     if (
       changed ||
       previous !== this._strokeActive ||
       previousAnalytic !== this._analyticStrokeActive ||
+      previousGpu !== this._gpuStrokeActive ||
+      previousMaterial !== this._renderMaterial ||
       previousGeometry !== geometry ||
       previousVersion !== geometry?.version
     ) {
-      const bounds = this._analyticStrokeActive ? this._analyticStroke!.bounds : this._projectedStroke?.selected?.bounds;
+      let bounds = this._projectedStroke?.selected?.bounds;
+
+      if (this._gpuStrokeActive) {
+        bounds = this._gpuStroke!.bounds;
+      } else if (this._analyticStrokeActive) {
+        bounds = this._analyticStroke!.bounds;
+      }
+
       this._setRenderBounds(bounds);
       this.invalidateContent();
       this.invalidateCache();
+    } else if (gpuBoundsChanged) {
+      // Shader extrusion changes visibility/capture bounds, not immutable buffers.
+      this._setRenderBounds(this._gpuStroke!.bounds);
+      this.invalidateCache();
     }
+  }
+
+  private _activeStrokeGeometry(): Geometry | undefined {
+    if (this._gpuStrokeActive) {
+      return this._gpuStroke!.geometry;
+    }
+
+    return this._analyticStrokeActive ? this._analyticStroke?.geometry : this._projectedStroke?.selected?.geometry;
   }
 
   protected override _collectContent(builder: RenderPlanBuilder): void {
@@ -534,8 +617,11 @@ export class GraphicsMesh extends Mesh {
     this._projectedStroke = null;
     this._analyticStroke?.destroy();
     this._analyticStroke = null;
+    this._gpuStroke?.destroy();
+    this._gpuStroke = null;
     this._strokeActive = false;
     this._analyticStrokeActive = false;
+    this._gpuStrokeActive = false;
     this._strokePrepared = false;
 
     for (const variant of this._variants) {

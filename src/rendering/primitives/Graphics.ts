@@ -530,7 +530,7 @@ export class Graphics extends Container {
                   },
               strokeBounds?.get(subpathId),
               contour.closed,
-              snapshot === null
+              snapshot === null || !contour.curved
                 ? undefined
                 : (limit, effectiveWidth = width) => selectStrokeContour(subpathId, limit, effectiveWidth)?.points,
             ),

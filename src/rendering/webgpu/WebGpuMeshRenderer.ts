@@ -356,6 +356,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   private _instancedUniformBuffer: GPUBuffer | null = null;
   private _instancedUniformBufferCapacity = 0;
   private readonly _instancedUniformScratch = new Float32Array(transformUniformByteLength / Float32Array.BYTES_PER_ELEMENT);
+  private readonly _customUniformScratch = new Float32Array(meshUniformAlignment / Float32Array.BYTES_PER_ELEMENT);
   // Per-instance free attributes for the immediate batch path. An arena rather
   // than a single rewritten buffer, because several batches now share one open
   // pass and `queue.writeBuffer` is ordered against the submit, not against the
@@ -846,6 +847,14 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       } else {
         const resources = this._getOrCreateCustomShaderResources(dc.customShader);
         resources.drawCount++;
+
+        if (this._canCacheNativeGeometry(dc)) {
+          dc.vertexByteOffset = 0;
+          dc.indexByteOffset = 0;
+
+          continue;
+        }
+
         resources.totalVertices += dc.vertexCount;
         resources.totalIndexBytes += alignIndexBytes(dc.indexCount, dc.indexFormat);
         const vCursor = customVertexCursors.get(dc.customShader) ?? 0;
@@ -1007,19 +1016,22 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
           continue;
         }
 
-        this._writeMeshVerticesIntoBuffer(dc.mesh, vWritten, resources.vertexFloatView, resources.vertexUintView);
-
-        this._packIndices(dc, dc.indexFormat === 'uint32' ? resources.indexU32 : resources.indexU16);
+        if (!this._canCacheNativeGeometry(dc)) {
+          this._writeMeshVerticesIntoBuffer(dc.mesh, vWritten, resources.vertexFloatView, resources.vertexUintView);
+          this._packIndices(dc, dc.indexFormat === 'uint32' ? resources.indexU32 : resources.indexU16);
+          vWritten += dc.vertexCount;
+        }
 
         // Write mesh-uniform slot (proj/trans/tint) with dynamic offset.
         this._writeCustomMeshUniform(material, resources, drawCursor, dc.mesh, backend);
 
-        vWritten += dc.vertexCount;
         drawCursor++;
       }
 
-      device.queue.writeBuffer(resources.vertexBuffer!, 0, resources.vertexData, 0, resources.totalVertices * vertexStrideBytes);
-      device.queue.writeBuffer(resources.indexBuffer!, 0, resources.indexData, 0, resources.totalIndexBytes);
+      if (resources.totalVertices > 0) {
+        device.queue.writeBuffer(resources.vertexBuffer!, 0, resources.vertexData, 0, resources.totalVertices * vertexStrideBytes);
+        device.queue.writeBuffer(resources.indexBuffer!, 0, resources.indexData, 0, resources.totalIndexBytes);
+      }
 
       // Refresh the user uniform UBO from the material - uploaded only when the
       // uniform values actually changed since the last frame.
@@ -1290,9 +1302,26 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
             pass.setBindGroup(1, this._getOrCreateMeshTextureBindGroup(resources, backend, dc.texture, dc.customShader.sampler));
           }
 
-          pass.setVertexBuffer(0, resources.vertexBuffer, dc.vertexByteOffset);
-          pass.setIndexBuffer(resources.indexBuffer!, dc.indexFormat, dc.indexByteOffset);
+          const nativeGeometry = this._canCacheNativeGeometry(dc);
+
+          if (nativeGeometry) {
+            const geometry = this._getOrCreateGeometryEntry(dc.mesh);
+
+            pass.setVertexBuffer(0, geometry.vertexBuffer);
+            pass.setIndexBuffer(geometry.indexBuffer, geometry.indexFormat);
+          } else {
+            pass.setVertexBuffer(0, resources.vertexBuffer, dc.vertexByteOffset);
+            pass.setIndexBuffer(resources.indexBuffer!, dc.indexFormat, dc.indexByteOffset);
+          }
+
           pass.drawIndexed(dc.indexCount);
+
+          if (nativeGeometry) {
+            // A later draw may throw before flush completion. Keep this native
+            // geometry protected from a retry that repacks its cached buffers.
+            this._ownDrawsPass = active;
+            coordinator.markPassDraws();
+          }
 
           pass.popDebugGroup();
 
@@ -1801,7 +1830,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   }
 
   /**
-   * Whether an instanced batch of this flush will re-pack a cached geometry,
+   * Whether a native scalar draw or instanced batch will re-pack cached geometry,
    * which rewrites (and on growth replaces) the buffers an earlier draw in the
    * open pass may still bind. Walks the same batching decision the draw loop
    * makes.
@@ -1811,7 +1840,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       const draw = this._drawCalls[i]!;
       const batchLength = draw.batchLength;
 
-      if (batchLength < 2) {
+      if (batchLength < 2 && !this._canCacheNativeGeometry(draw)) {
         continue;
       }
 
@@ -1849,6 +1878,17 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     }
 
     return false;
+  }
+
+  private _canCacheNativeGeometry(draw: MeshDrawCall): boolean {
+    // Preserve the scalar float-tint contract while reusing native immutable
+    // geometry even when a run has one member or cannot use RGBA8 tint slots.
+    return (
+      draw.mesh._autoBatchGeometry &&
+      draw.mesh._renderGeometry?.usage === 'static' &&
+      draw.customShader !== null &&
+      this._analyticMaterialLeases.has(draw.customShader)
+    );
   }
 
   private _canBatchAutomatic(draw: MeshDrawCall): boolean {
@@ -3014,8 +3054,9 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     // Original 112-byte transform/tint prefix, followed by the physical viewport.
     // WGSL mat3x3 stores 3 vec3 columns padded to vec4 alignment.
     const slotBytes = meshUniformAlignment;
-    const slotFloats = slotBytes / Float32Array.BYTES_PER_ELEMENT;
-    const data = new Float32Array(slotFloats);
+    // writeBuffer snapshots CPU bytes before returning, so draws can share
+    // this staging slot while their GPU uniform offsets remain independent.
+    const data = this._customUniformScratch;
 
     const proj = backend.view.getTransform();
     const groupTransform = backend.renderGroupTransform;

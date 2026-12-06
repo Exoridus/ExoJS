@@ -13,7 +13,7 @@ import { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
 interface CaptureOptions {
-  scenario: 'styles' | 'dashes' | 'widths' | 'contours' | 'grid';
+  scenario: 'styles' | 'dashes' | 'widths' | 'contours' | 'opacity' | 'grid';
   zoom: number;
   frame: number;
   density: number;
@@ -80,6 +80,46 @@ const reset = (): void => {
 const build = (options: CaptureOptions): string[] => {
   reset();
   const phase = (options.frame / 360) * Math.PI * 2;
+
+  if (options.scenario === 'opacity') {
+    const policy = options.policy ?? 'screen';
+    const transparent = new Color(43, 120, 94, 0.45);
+
+    for (let index = 0; index < 6; index++) {
+      const drawing = drawings[index]!;
+      drawing
+        .setPosition(128 + (index % 3) * 256, index < 3 ? 108 : 324)
+        .setScale(options.zoom)
+        .setRotation(Math.sin(phase) * 18);
+      drawing.lineColor = transparent;
+      drawing.lineWidth = index === 5 ? 7 : 8;
+      drawing.strokeOptions = {
+        widthSpace: policy === 'screen' ? 'screen' : 'local',
+        minScreenWidth: policy === 'minimum' ? 3 : 0,
+        miterLimit: 4,
+      };
+    }
+
+    drawings[0]!.drawShape(new GraphicsPath().moveTo(-68, 34).lineTo(0, -34).lineTo(68, 34));
+    const bevel = drawings[1]!;
+    bevel.strokeOptions = { ...bevel.strokeOptions, join: 'bevel' };
+    bevel.setScale(options.zoom, options.zoom * 0.65);
+    bevel.drawShape(new GraphicsPath().moveTo(-68, 34).lineTo(0, -34).lineTo(68, 34));
+    drawings[2]!.setScale(-options.zoom, options.zoom).drawRectangle(-62, -40, 124, 80);
+    drawings[3]!.drawLine(-68, -42, 68, 42).drawLine(-68, 42, 68, -42);
+    drawings[4]!.drawShape(new GraphicsPath().moveTo(-68, -42).lineTo(68, 42).lineTo(-68, 42).lineTo(68, -42));
+    const short = drawings[5]!;
+    short.strokeOptions = { ...short.strokeOptions, cap: 'round' };
+    short.drawLine(-54, 0, -54, 0).drawLine(-8, 0, -7.8, 0).drawLine(36, 0, 51, 0);
+
+    return [
+      'Alpha 0.45 throughout. Top: one miter path; one bevel path with nonuniform scale; reflected closed rectangle',
+      'Simple-path interiors should retain uniform opacity through joins and the closed seam',
+      'Bottom: two independently authored crossing lines; one self-crossing path; coincident, subpixel and short round segments',
+      'Independent crossings intentionally darken. The self-crossing path retains the existing fallback compositing semantics.',
+      `${policy} width policy; minimum policy uses 3 target texels; geometry zoom ${options.zoom}`,
+    ];
+  }
 
   if (options.scenario === 'contours') {
     const policy = options.policy ?? 'local';
@@ -301,6 +341,18 @@ const render = async (options: CaptureOptions) => {
   const sampleAwareBackend = backend as { getRenderTargetSampleCount?: (target: RenderTexture) => number };
   const effectiveSampleCount = sampleAwareBackend.getRenderTargetSampleCount?.(target) ?? target.sampleCount;
   const extension = backend instanceof WebGl2Backend ? backend.context.getExtension('WEBGL_debug_renderer_info') : null;
+  // Null distinguishes a baseline without this private strategy from a
+  // candidate whose prepared scene selected only fallback representations.
+  let selectedGpuStrokeCount: number | null = null;
+
+  for (const drawing of drawings) {
+    for (const child of drawing.children) {
+      if ('_gpuStrokeActive' in child) {
+        selectedGpuStrokeCount ??= 0;
+        selectedGpuStrokeCount += Number(child._gpuStrokeActive === true);
+      }
+    }
+  }
 
   return {
     backend: kind,
@@ -311,12 +363,21 @@ const render = async (options: CaptureOptions) => {
     height: target.height,
     effectiveSampleCount,
     sampleCounts,
+    selectedGpuStrokeCount,
     drawCalls: backend.stats.drawCalls,
     bufferUploadBytes: backend.stats.bufferUploadBytes,
     renderer:
       backend instanceof WebGl2Backend && extension !== null
         ? String(backend.context.getParameter(extension.UNMASKED_RENDERER_WEBGL))
-        : 'WebGPU adapter',
+        : backend instanceof WebGpuBackend
+          ? {
+              vendor: backend.device.adapterInfo.vendor,
+              architecture: backend.device.adapterInfo.architecture,
+              device: backend.device.adapterInfo.device,
+              description: backend.device.adapterInfo.description,
+              isFallbackAdapter: backend.device.adapterInfo.isFallbackAdapter,
+            }
+          : 'WebGL2 renderer information unavailable',
     png: display.toDataURL('image/png').split(',')[1]!,
   };
 };

@@ -1,0 +1,192 @@
+name: GPU stroke qualification
+
+on:
+  pull_request:
+    branches: [next]
+    paths:
+      - '.github/workflows/gpu-stroke-qualification.yml'
+      - 'src/rendering/primitives/gpuGraphicsStroke.ts'
+      - 'src/rendering/primitives/gpuStrokeTopology.ts'
+      - 'src/rendering/primitives/Graphics.ts'
+      - 'src/rendering/primitives/GraphicsMesh.ts'
+      - 'src/rendering/primitives/GraphicsPath.ts'
+      - 'src/rendering/primitives/nativeGraphicsMaterials.ts'
+      - 'src/rendering/primitives/shaders/gpu-stroke*'
+      - 'src/rendering/webgl2/WebGl2MeshRenderer.ts'
+      - 'src/rendering/webgpu/WebGpuMeshRenderer.ts'
+      - 'test/perf/graphics-strokes/**'
+      - 'test/rendering/gpu-*stroke*.test.ts'
+      - 'test/rendering/gpuGraphicsStrokeShaderSources.ts'
+      - 'test/rendering/native-graphics-static-streams.test.ts'
+      - 'test/rendering/wgsl-naga-validation.test.ts'
+      - 'test/rendering/browser/_graphicsStrokeSuite.ts'
+      - 'test/rendering/browser/*graphics-stroke*'
+      - 'test/rendering/browser/*shader-compile.test.ts'
+      - 'examples/geometry-graphics/graphics-stroke-lab.ts'
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Exact baseline commit; pull requests always use their actual base commit
+        type: string
+        default: f1abc7e9b9d2549825b610cd1f6bcb15015f9c74
+      frames:
+        description: Measured frames per timing, allocation and counter pass
+        type: choice
+        options: ['60', '120']
+        default: '60'
+      repeats:
+        description: Alternating baseline and candidate repetitions
+        type: choice
+        options: ['2', '3']
+        default: '2'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gpu-stroke-qualification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: true
+  CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  BASELINE_SHA: ${{ github.event.pull_request.base.sha || inputs.baseline }}
+  MEASURED_FRAMES: ${{ inputs.frames || '60' }}
+  MATCHED_REPEATS: ${{ inputs.repeats || '2' }}
+  EXOJS_WEBGPU_CI_HEADED: '1'
+
+jobs:
+  evidence:
+    name: Native strokes / ${{ matrix.backend }} / ${{ matrix.lane }} / software renderer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [webgl2, webgpu]
+        lane: [projected, controls, fallbacks, stress]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.CANDIDATE_SHA }}
+          persist-credentials: false
+
+      - name: Validate source revisions
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          if [[ ! "$BASELINE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo '::error::The baseline must be an exact forty-character commit SHA.'
+            exit 1
+          fi
+
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ env.BASELINE_SHA }}
+          path: .workspace/gpu-stroke-baseline
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          browser: chromium
+          apt: ffmpeg xvfb
+
+      - name: Prepare the isolated baseline checkout
+        id: baseline
+        run: pnpm --dir .workspace/gpu-stroke-baseline bootstrap
+
+      - name: Check native stroke correctness
+        if: ${{ matrix.lane == 'projected' }}
+        env:
+          BACKEND: ${{ matrix.backend }}
+        shell: bash
+        run: |
+          if [ "$BACKEND" = 'webgpu' ]; then
+            xvfb-run -a pnpm exec vitest run --project=browser-webgpu test/rendering/browser/webgpu-graphics-stroke.test.ts
+          else
+            pnpm exec vitest run --project=browser-webgl-chromium test/rendering/browser/webgl2-graphics-stroke.test.ts
+          fi
+
+      - name: Capture the same native scenes on both source revisions
+        if: ${{ !cancelled() && matrix.lane == 'projected' && steps.baseline.outcome == 'success' }}
+        env:
+          BACKEND: ${{ matrix.backend }}
+        shell: bash
+        run: |
+          output="$PWD/.workspace/visual-review/current/gpu-stroke-qualification/$BACKEND"
+          xvfb-run -a node --import tsx test/perf/graphics-strokes/capture.ts \
+            --root "$PWD/.workspace/gpu-stroke-baseline" --backend "$BACKEND" --headed \
+            --out "$output/captures/baseline"
+          xvfb-run -a node --import tsx test/perf/graphics-strokes/capture.ts \
+            --root "$PWD" --backend "$BACKEND" --headed --motion \
+            --out "$output/captures/candidate"
+
+      - name: Measure alternating matched software-renderer workloads
+        env:
+          BACKEND: ${{ matrix.backend }}
+          LANE: ${{ matrix.lane }}
+        shell: bash
+        run: |
+          output="$PWD/.workspace/visual-review/current/gpu-stroke-qualification/$BACKEND/benchmarks/$LANE"
+          counts='100,1000'
+          modes='local,screen'
+          pacing=()
+          case "$LANE" in
+            projected)
+              workloads='zoom-lines,affine-lines,closed-polylines,transparent-polylines,zoom-grid'
+              pacing=(--raf)
+              ;;
+            controls) workloads='static-grid,static-lines,debug-lines,moving-polylines,mixed-fill-stroke' ;;
+            fallbacks) workloads='affine-polylines,transparent-overlap,dashed-curves,complex-outlines,curved-outlines,circles,incremental-paths' ;;
+            stress)
+              workloads='zoom-lines,static-grid'
+              counts='4000'
+              modes='screen'
+              ;;
+          esac
+          for repeat in $(seq 1 "$MATCHED_REPEATS"); do
+            arms=(baseline candidate)
+            if (( repeat % 2 == 0 )); then
+              arms=(candidate baseline)
+            fi
+            for arm in "${arms[@]}"; do
+              source="$PWD"
+              if [ "$arm" = 'baseline' ]; then
+                source="$PWD/.workspace/gpu-stroke-baseline"
+              fi
+              xvfb-run -a node --import tsx test/perf/graphics-strokes/benchmark.ts \
+                --root "$source" --backend "$BACKEND" --headed \
+                --workloads "$workloads" --modes "$modes" --counts "$counts" \
+                --warmup 40 --frames "$MEASURED_FRAMES" --repeats 1 --gpu --heap \
+                "${pacing[@]}" \
+                --out "$output/repeat-$repeat/$arm"
+            done
+          done
+
+      - name: Record qualification scope
+        if: ${{ !cancelled() }}
+        env:
+          BACKEND: ${{ matrix.backend }}
+          LANE: ${{ matrix.lane }}
+        shell: bash
+        run: |
+          {
+            printf '## Native Graphics strokes: %s / %s\n\n' "$BACKEND" "$LANE"
+            printf 'Candidate: `%s`\n\nBaseline: `%s`\n\n' "$CANDIDATE_SHA" "$BASELINE_SHA"
+            printf '%s\n' 'Hosted Linux software-renderer evidence. These CPU and completion timings do not qualify physical RTX performance.'
+            printf '%s\n' 'Source and fixture digests, raw samples, adapter details, PNGs and deterministic WebM clips are in the artifact.'
+            printf '%s\n' 'A failed job or an unavailable GPU timer is not a passed hardware qualification.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep raw measurements and native visual evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: gpu-stroke-${{ matrix.backend }}-${{ matrix.lane }}-${{ env.CANDIDATE_SHA }}
+          path: |
+            .workspace/visual-review/current/gpu-stroke-qualification/${{ matrix.backend }}
+            !.workspace/visual-review/current/gpu-stroke-qualification/**/vite-cache/**
+            .workspace/logs
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

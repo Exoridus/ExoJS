@@ -23,6 +23,7 @@ const projectRoot = resolve(flag('root', '.'));
 const output = resolve(flag('out', '.workspace/visual-review/current/graphics-strokes'));
 const backend = flag('backend', 'webgl2');
 const executablePath = flag('chromium', process.env['EXOJS_CHROMIUM_BINARY'] ?? '');
+const headless = !args.includes('--headed');
 const directory = dirname(fileURLToPath(import.meta.url));
 const harnessHash = createHash('sha256');
 
@@ -73,7 +74,7 @@ const server = await createServer({
 });
 await server.listen();
 const browser = await chromium.launch({
-  headless: true,
+  headless,
   ...(executablePath === '' ? {} : { executablePath }),
   args: [...(backend === 'webgpu' ? CHROMIUM_WEBGPU_ARGS : CHROMIUM_WEBGL2_ARGS)],
 });
@@ -118,6 +119,9 @@ try {
         [1, 4].map(samples => ({ scenario: 'contours' as const, policy, density, samples, zoom: 0.75, frame: 45 })),
       ),
     ),
+    ...(['local', 'screen', 'minimum'] as const).flatMap(policy =>
+      [1, 2].flatMap(density => [1, 4].map(samples => ({ scenario: 'opacity' as const, policy, density, samples, zoom: 0.8, frame: 45 }))),
+    ),
     ...[0.0001, 0.1, 10, 10_000].flatMap(zoom =>
       (['widths', 'grid'] as const).map(scenario => ({ scenario, density: 1, samples: 1, zoom, frame: 45 })),
     ),
@@ -132,11 +136,16 @@ try {
   }
 
   if (args.includes('--motion')) {
-    for (const scenario of ['dashes', 'widths', 'grid'] as const) {
+    for (const scenario of ['dashes', 'widths', 'grid', 'opacity'] as const) {
       for (let frame = 0; frame < 48; frame++) {
         const options = {
           scenario,
-          zoom: scenario === 'dashes' ? 1 : 10 ** (-3 + (frame / 47) * 6),
+          zoom:
+            scenario === 'dashes'
+              ? 1
+              : scenario === 'opacity'
+                ? 0.7 + 0.3 * Math.sin((frame / 47) * Math.PI * 2)
+                : 10 ** (-3 + (frame / 47) * 6),
           frame: Math.round((frame / 47) * 360),
           density: 1,
           samples: 4,
@@ -189,6 +198,7 @@ try {
         browser: browser.version(),
         browserExecutable: executablePath || 'Playwright default',
         browserArguments: backend === 'webgpu' ? CHROMIUM_WEBGPU_ARGS : CHROMIUM_WEBGL2_ARGS,
+        headless,
         scope: 'Native offscreen RenderTexture pixels, displayed without resampling in PNG. Does not verify canvas presentation.',
         resolution:
           'Density multiplies target dimensions while its view stays 768 x 432. Explicit RenderTexture screen units are target texels; root DPR is a separate browser-suite contract.',

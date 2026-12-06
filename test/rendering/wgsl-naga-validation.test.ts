@@ -63,6 +63,7 @@ import { shadowMarchShader, sunShadowMarchShader } from '../../packages/exojs-li
 import { litSpriteShader } from '../../packages/exojs-lighting/src/LitMaterial';
 import { analyticGraphicsShaderSources } from './analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from './analyticGraphicsStrokeShaderSources';
+import { gpuGraphicsStrokeShaderSources } from './gpuGraphicsStrokeShaderSources';
 
 // Match FrameLightingBackend's instanced material and WebGpuSpriteRenderer's
 // custom sprite-material composition, including their generated uniform blocks.
@@ -77,10 +78,9 @@ const shaders: ReadonlyArray<readonly [name: string, source: string]> = [
   ['WebGpuMaskCompositor', maskCompositorWgsl],
   ['WebGpuMeshRenderer (default)', meshShaderSource],
   ['WebGpuMeshRenderer (instanced)', instancedMeshShaderSource],
-  ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources].map(({ name, wgsl }): readonly [string, string] => [
-    name,
-    wgsl,
-  ]),
+  ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources, ...gpuGraphicsStrokeShaderSources].map(
+    ({ name, wgsl }): readonly [string, string] => [name, wgsl],
+  ),
   ['WebGpuScalableSpriteRenderer (combined)', scalableSpriteShaderSource],
   ...spriteBatchTextureSlotTiers.map((tier): readonly [string, string] => [
     `WebGpuSpriteRenderer (${tier} texture slots)`,
