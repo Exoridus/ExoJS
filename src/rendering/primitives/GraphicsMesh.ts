@@ -402,6 +402,7 @@ export class GraphicsMesh extends Mesh {
     const previousMaterial = this._renderMaterial;
     const previousGeometry = this._activeStrokeGeometry();
     const previousVersion = previousGeometry?.version;
+    const source = this._strokeSource!;
     this._strokeActive = this._material === null;
     this._gpuStrokeActive =
       this._strokeActive &&
@@ -415,10 +416,14 @@ export class GraphicsMesh extends Mesh {
       view.viewport.height === 1 &&
       this.texture === null &&
       this.pixelSnapMode === PixelSnapMode.None &&
+      // WebGL2 batches its default CPU material at arbitrary alpha, while
+      // native custom materials require lossless RGBA8 transform-slot tint.
+      (builder.backend.backendType !== RenderBackendType.WebGl2 ||
+        (!source.closed && source.points.length === 4) ||
+        Math.round(this.tint.a * 255) / 255 === this.tint.a) &&
       (this._gpuStroke?.update(physical, logical, resolution) ?? false);
 
-    if (!this._gpuStrokeActive && this._analyticStroke === null && !this._strokeSource!.closed && this.texture === null) {
-      const source = this._strokeSource!;
+    if (!this._gpuStrokeActive && this._analyticStroke === null && !source.closed && this.texture === null) {
       this._analyticStroke = createAnalyticGraphicsStroke(source.points, source.width, source.options);
     }
 

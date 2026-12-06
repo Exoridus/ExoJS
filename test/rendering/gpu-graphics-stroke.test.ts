@@ -2,6 +2,7 @@ import { Color } from '#core/Color';
 import { MeshMaterial } from '#rendering/material/MeshMaterial';
 import type { Mesh } from '#rendering/mesh/Mesh';
 import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
+import * as adaptiveGraphicsGeometry from '#rendering/primitives/adaptiveGraphicsGeometry';
 import {
   createGpuGraphicsStroke,
   type GpuGraphicsStroke,
@@ -324,6 +325,63 @@ describe('GPU Graphics stroke representation', () => {
     },
   );
 
+  test('remembers rejected geometric projections without changing accepted state or preventing recovery', () => {
+    const value = stroke({ points: [0, 0, 40, 0, 40, 40], width: 2 });
+    expect(value.update(identity, identity, 1)).toBe(true);
+    const bounds = { ...value.bounds };
+    const boundsVersion = value.boundsVersion;
+    const material = value.material;
+    const bytes = geometryBytes(value).slice();
+    const geometryVersion = value.geometry.version;
+    const scale = vi.spyOn(adaptiveGraphicsGeometry, 'graphicsPixelScale');
+
+    try {
+      const rejected = { a: 2, b: 0, c: 0, d: 1 };
+      expect(value.update(rejected, rejected, 1)).toBe(false);
+      expect(scale).toHaveBeenCalledTimes(1);
+      expect(value.update(rejected, rejected, 1)).toBe(false);
+      expect(scale).toHaveBeenCalledTimes(1);
+      expect(value.bounds).toEqual(bounds);
+      expect(value.boundsVersion).toBe(boundsVersion);
+      expect(value.material).toBe(material);
+      expect(value.geometry.version).toBe(geometryVersion);
+      expect(geometryBytes(value)).toEqual(bytes);
+      expect(value.update(identity, identity, 1)).toBe(true);
+      expect(scale).toHaveBeenCalledTimes(1);
+      const differentRejection = { a: 3, b: 0, c: 0, d: 1 };
+      expect(value.update(differentRejection, differentRejection, 1)).toBe(false);
+      expect(scale).toHaveBeenCalledTimes(2);
+      const zoom = { a: 2, b: 0, c: 0, d: 2 };
+      expect(value.update(zoom, zoom, 1)).toBe(true);
+      expect(scale).toHaveBeenCalledTimes(3);
+      expect(value.geometry.version).toBe(geometryVersion);
+      expect(geometryBytes(value)).toEqual(bytes);
+    } finally {
+      scale.mockRestore();
+    }
+  });
+
+  test('includes resolution in rejected projection keys and rechecks logical metric consistency', () => {
+    const value = stroke({ points: [0, 0, 40, 0, 40, 40], width: 2 });
+    const scale = vi.spyOn(adaptiveGraphicsGeometry, 'graphicsPixelScale');
+    const logical = { a: 1 / 64, b: 0, c: 0, d: 1 / 64 };
+
+    try {
+      expect(value.update(identity, logical, 64)).toBe(false);
+      expect(scale).toHaveBeenCalledTimes(1);
+      expect(value.update(identity, logical, 64)).toBe(false);
+      expect(scale).toHaveBeenCalledTimes(1);
+      expect(value.update(identity, logical, 1)).toBe(false);
+      expect(scale).toHaveBeenCalledTimes(1);
+      expect(value.update(identity, identity, 1)).toBe(true);
+      expect(scale).toHaveBeenCalledTimes(2);
+      expect(value.update(identity, logical, 1)).toBe(false);
+      expect(scale).toHaveBeenCalledTimes(2);
+    } finally {
+      scale.mockRestore();
+    }
+  });
+
   test('encodes width policy per vertex while sharing materials across widths and paths', () => {
     const local = stroke({ width: 2.5, options: { ...options, widthSpace: 'local' } });
     const screen = stroke({ points: [-3, 4, 19, 8], width: 7.25 });
@@ -544,6 +602,58 @@ describe('GPU Graphics stroke representation', () => {
 });
 
 describe.each([RenderBackendType.WebGl2, RenderBackendType.WebGpu])('GPU stroke native selection on %s', backendType => {
+  test.each([false, true])('preserves connected batching across tint changes for closed=%s', closed => {
+    const graphics = new Graphics();
+    const { collect, target } = collector(backendType);
+    graphics.lineWidth = 1;
+    graphics.strokeOptions = { widthSpace: 'screen' };
+    const path = new GraphicsPath().moveTo(0, 0).lineTo(30, 0).lineTo(30, 30);
+
+    if (closed) {
+      path.closePath();
+    }
+
+    graphics.drawShape(path);
+
+    try {
+      const mesh = graphics.getChildAt(0);
+      const geometry = collect(mesh)!;
+      const version = geometry.version;
+      expect(gpuGraphicsStrokeBatchMaterial(mesh._renderMaterial!)).not.toBeNull();
+
+      for (const alpha of [0.5, 128 / 255, 0.5]) {
+        mesh.setTint(new Color(31, 117, 185, alpha));
+        const selected = collect(mesh);
+        const gpu = backendType !== RenderBackendType.WebGl2 || alpha === 128 / 255;
+        expect(gpuGraphicsStrokeBatchMaterial(mesh._renderMaterial!) !== null).toBe(gpu);
+        expect(selected === geometry).toBe(gpu);
+        expect(geometry.version).toBe(version);
+      }
+    } finally {
+      graphics.destroy();
+      target.destroy();
+    }
+  });
+
+  test('retains straight GPU strokes with arbitrary floating-point alpha', () => {
+    const graphics = new Graphics();
+    const { collect, target } = collector(backendType);
+    graphics.lineWidth = 1;
+    graphics.lineColor = new Color(31, 117, 185, 0.5);
+    graphics.strokeOptions = { widthSpace: 'screen' };
+    graphics.drawLine(0, 0, 30, 0);
+
+    try {
+      const mesh = graphics.getChildAt(0);
+      collect(mesh);
+      expect(mesh.tint.a).toBe(0.5);
+      expect(gpuGraphicsStrokeBatchMaterial(mesh._renderMaterial!)).not.toBeNull();
+    } finally {
+      graphics.destroy();
+      target.destroy();
+    }
+  });
+
   test('selects straight GraphicsPath contours and preserves geometry when the view changes', () => {
     const graphics = new Graphics();
     const { collect, target } = collector(backendType);

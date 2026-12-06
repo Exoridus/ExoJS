@@ -20,6 +20,7 @@ Ordinary local-width strokes with the default style already have reusable author
 | Zero-length round or square cap                                                                    | Yes, when its field remains representable               | A cap dot; butt-capped zero-length sources decline                                                     |
 | Connected open line segments                                                                       | Yes, with safe topology and a similarity transform      | Butt/square caps, miter/bevel joins and the miter limit                                                |
 | Simple closed line contour                                                                         | Yes, with the same topology and projection restrictions | Connected closing seam; currently limited to the non-round cap/join option families                    |
+| Connected WebGL2 path with alpha not exactly representable in RGBA8                                | No                                                      | Existing CPU material preserves automatic batching; byte-representable alpha can resume GPU expansion  |
 | Root canvas DPR change                                                                             | Geometry remains reusable when admitted                 | The material's physical/logical pixel ratio changes                                                    |
 | Direct explicit RenderTexture                                                                      | Yes, when admitted                                      | One screen-width unit is one target texel                                                              |
 | Adaptive curves, circles and rounded outlines                                                      | No                                                      | Existing adaptive flattening, cached geometry variants and native rasterization                        |
@@ -88,6 +89,8 @@ The host-side guard normalizes transform values before taking determinants and s
 
 An accepted update changes scalar projection/bounds state. The geometry buffers, indices and Geometry version stay unchanged. A resolution change can select another shared material parameter tuple while preserving that geometry. A rejected update leaves the last accepted representation intact; the owning mesh selects its fallback for the current draw.
 
+Deterministic geometric rejection remembers the four physical linear components and target ratio. Repeated bounds and draw preparation for that metric returns immediately, without repeating singular-value, clearance or precision calculations. Logical-screen consistency is still checked before either accepted or rejected reuse. Material-capacity rejection is not cached: a retiring lease can restore admission at an unchanged projection. Both caches use scalar state and allocate no per-frame objects.
+
 ## Bounds, culling, clipping and picking
 
 Encoded positions describe a centerline, not the expanded rendered silhouette. They must never be treated as the render bounds.
@@ -101,6 +104,8 @@ Ordinary public bounds, authored Mesh arrays and mathematical picking retain the
 [nativeGraphicsMaterials](../../../src/rendering/primitives/nativeGraphicsMaterials.ts) connects the representation to both existing native mesh renderers. Compatible draws use the current automatic geometry packs and transform slots. They retain the same public children, transforms, tint, alpha, command order and lifecycle. The shader's four-vertex role grouping is preserved by the encoded source layout and compatible pack boundaries.
 
 Material sharing is keyed by shader family, minimum width, joined-path miter limit/bevel policy and target ratio. Width itself lives in the vertex word, so different widths and centerlines can share a material and compatible native batch. Per-instance transforms continue through the existing slot mechanism; they are not baked into stroke vertices.
+
+WebGL2 connected paths whose alpha is not exactly representable in an RGBA8 transform slot keep the default CPU material, which can preserve their existing automatic batch. Selecting a native custom GPU material for those paths would require scalar float-tint draws. Byte-representable transparent alpha remains GPU eligible, including after a tint change. Straight strokes retain their scalar GPU route at arbitrary alpha because their preceding analytic material has the same batching restriction. WebGPU already applies the alpha restriction to both default and native custom automatic batches, so it retains connected GPU geometry at arbitrary alpha without increasing draw count through this distinction.
 
 Owners release their Geometry and material leases on destruction. Renderer resources can retain both ordinary and batch materials beyond the authored owners' lifetime, including until backend disconnect. Disposal and release are idempotent. Geometry buffers, shader resources, context/device recovery and WebGPU pass retirement use the existing native infrastructure; the stroke helper introduces no independent GPU device or submission queue.
 

@@ -206,6 +206,11 @@ class GpuStroke implements GpuGraphicsStroke {
   private _b = Number.NaN;
   private _c = Number.NaN;
   private _d = Number.NaN;
+  private _rejectedA = Number.NaN;
+  private _rejectedB = Number.NaN;
+  private _rejectedC = Number.NaN;
+  private _rejectedD = Number.NaN;
+  private _rejectedResolution = Number.NaN;
   private _destroyed = false;
 
   public constructor(
@@ -303,11 +308,22 @@ class GpuStroke implements GpuGraphicsStroke {
       return true;
     }
 
+    // Bounds preparation and rendering can visit the same ineligible metric.
+    if (
+      this._rejectedA === physical.a &&
+      this._rejectedB === physical.b &&
+      this._rejectedC === physical.c &&
+      this._rejectedD === physical.d &&
+      resolution === this._rejectedResolution
+    ) {
+      return false;
+    }
+
     const scale = Math.max(Math.abs(physical.a), Math.abs(physical.b), Math.abs(physical.c), Math.abs(physical.d));
 
     // Keep squared lengths and inverses well inside the shader's f32 range.
     if (!(scale >= 1e-10 && scale <= 1e10)) {
-      return false;
+      return this._rejectProjection(physical, resolution);
     }
 
     const a = physical.a / scale;
@@ -319,7 +335,7 @@ class GpuStroke implements GpuGraphicsStroke {
     const minimum = determinant / maximum;
 
     if (!(minimum > 0) || maximum / minimum > 1024) {
-      return false;
+      return this._rejectProjection(physical, resolution);
     }
 
     const physicalMaximum = maximum * scale;
@@ -341,7 +357,7 @@ class GpuStroke implements GpuGraphicsStroke {
         Math.abs(a * b + c * d) > 1e-10 * maximum * maximum ||
         !(halfWidth < topology.maximumHalfWidth)
       ) {
-        return false;
+        return this._rejectProjection(physical, resolution);
       }
     }
 
@@ -357,7 +373,7 @@ class GpuStroke implements GpuGraphicsStroke {
       span * floatSpacing * 8 > fieldPrecision ||
       (this._magnitude + offset) * physicalMaximum * floatSpacing * 16 > 0.125
     ) {
-      return false;
+      return this._rejectProjection(physical, resolution);
     }
 
     const padding = offset + 4 / physicalMinimum;
@@ -371,6 +387,7 @@ class GpuStroke implements GpuGraphicsStroke {
       const shared = acquireMaterial(this._family, options, resolution);
 
       if (shared === null) {
+        // Capacity can recover without a projection change when leases retire.
         return false;
       }
 
@@ -402,6 +419,16 @@ class GpuStroke implements GpuGraphicsStroke {
       this.geometry.destroy();
       releaseMaterial(this._shared);
     }
+  }
+
+  private _rejectProjection(physical: GraphicsStrokeTransform, resolution: number): false {
+    this._rejectedA = physical.a;
+    this._rejectedB = physical.b;
+    this._rejectedC = physical.c;
+    this._rejectedD = physical.d;
+    this._rejectedResolution = resolution;
+
+    return false;
   }
 }
 
