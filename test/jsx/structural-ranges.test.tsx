@@ -1,4 +1,6 @@
 /** @jsxImportSource @codexo/exojs */
+import { bindProperty, unbindProperty } from '#core/bindProperty';
+import { computed } from '#core/computed';
 import { synchronizeNode } from '#core/nodeDemand';
 import { Observable } from '#core/Observable';
 import { Conditional } from '#jsx/Conditional';
@@ -14,6 +16,111 @@ import { useMockGlyphAtlas } from '../support/mock-glyph-atlas';
 useMockGlyphAtlas();
 
 describe('native structural ranges', () => {
+  test('the first item replacement is visible through a row property without another range demand', () => {
+    const items = new Observable([{ id: 'a', name: 'Alpha' }]);
+    const rows: Label[] = [];
+    let reads = 0;
+    const range = new ForEach({
+      items,
+      keyBy: item => item.id,
+      render: item => (
+        <Label
+          text={() => {
+            reads++;
+
+            return item().name;
+          }}
+          ref={node => rows.push(node)}
+        />
+      ),
+    });
+
+    items.value = [{ id: 'a', name: 'Intermediate' }];
+    items.value = [{ id: 'a', name: 'Latest' }];
+    expect(reads).toBe(1);
+    expect(rows[0]!.text).toBe('Latest');
+    expect(reads).toBe(2);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.text).toBe('Latest');
+    expect(reads).toBe(2);
+    range.destroy();
+    expect(items.subscriberCount).toBe(0);
+  });
+
+  test('direct row reads reconcile same-key objects and reordered indices in the same batch', () => {
+    const items = new Observable([
+      { id: 'a', name: 'Alpha' },
+      { id: 'b', name: 'Beta' },
+    ]);
+    const rows: Label[] = [];
+    const range = new ForEach({
+      items: () => items.value,
+      keyBy: item => item.id,
+      render: (item, index) => <Label text={() => `${index() + 1}. ${item().name}`} ref={node => rows.push(node)} />,
+    });
+    const [alpha, beta] = rows;
+
+    Observable.batch(() => {
+      items.value = [
+        { id: 'b', name: 'New Beta' },
+        { id: 'a', name: 'New Alpha' },
+      ];
+      expect(alpha!.text).toBe('2. New Alpha');
+      expect(beta!.text).toBe('1. New Beta');
+      items.value = [{ id: 'a', name: 'Only Alpha' }];
+      expect(alpha!.text).toBe('1. Only Alpha');
+      expect(beta!.destroyed).toBe(true);
+    });
+
+    expect(range.rangeChildren).toEqual([alpha]);
+    expect(rows).toHaveLength(2);
+    range.destroy();
+  });
+
+  test('equal derived list results preserve cached row readers', () => {
+    const trigger = new Observable(0);
+    const values = [{ id: 'a', name: 'Alpha' }];
+    const rows: Label[] = [];
+    const read = vi.fn((item: () => (typeof values)[number]) => item().name);
+    const list = computed(() => (trigger.value >= 0 ? values : []));
+    const range = new ForEach({
+      items: list,
+      keyBy: item => item.id,
+      render: item => <Label text={() => read(item)} ref={node => rows.push(node)} />,
+    });
+    expect(rows[0]!.text).toBe('Alpha');
+    const before = read.mock.calls.length;
+    trigger.value = 1;
+    expect(rows[0]!.text).toBe('Alpha');
+    expect(read).toHaveBeenCalledTimes(before);
+    range.destroy();
+    expect(trigger.subscriberCount).toBe(0);
+  });
+
+  test('unbinding list ownership stops source updates and destruction preserves borrowed rows', () => {
+    const items = new Observable([{ id: 'a', name: 'Alpha' }]);
+    const borrowed = new Label('');
+    const range = new ForEach({
+      items,
+      keyBy: item => item.id,
+      render: item => {
+        bindProperty(borrowed, 'text', () => item().name);
+
+        return borrowed;
+      },
+    });
+    items.value = [{ id: 'a', name: 'Changed' }];
+    expect(borrowed.text).toBe('Changed');
+    unbindProperty(range, 'items');
+    expect(items.subscriberCount).toBe(0);
+    items.value = [{ id: 'a', name: 'Ignored' }];
+    expect(borrowed.text).toBe('Changed');
+    range.destroy();
+    expect(borrowed.destroyed).toBe(false);
+    expect(borrowed.text).toBe('Changed');
+    borrowed.destroy();
+  });
+
   test('uses ordinary callback invocation without supplying the range as this', () => {
     const receivers: unknown[] = [];
     const range = new ForEach({
@@ -140,13 +247,15 @@ describe('native structural ranges', () => {
       },
     });
     const first = range.rangeChildren[0] as Label;
+    const write = vi.spyOn(first, 'text', 'set');
 
     items.value = [
       { id: 1, title: 'changed too early' },
       { id: 1, title: 'duplicate' },
     ];
     expect(() => range.rangeChildren).toThrow(/duplicate key/);
-    expect(first.text).toBe('original');
+    expect(() => first.text).toThrow(/duplicate key/);
+    expect(write).not.toHaveBeenCalled();
     expect(first.destroyed).toBe(false);
     items.value = [
       { id: 1, title: 'changed too early' },
@@ -154,11 +263,14 @@ describe('native structural ranges', () => {
       { id: 3, title: 'throw' },
     ];
     expect(() => range.rangeChildren).toThrow('row failed');
-    expect(first.text).toBe('original');
+    expect(() => first.text).toThrow('row failed');
+    expect(write).not.toHaveBeenCalled();
     expect(created[1]!.destroyed).toBe(true);
     items.value = [{ id: 1, title: 'recovered' }];
     expect(range.rangeChildren).toEqual([first]);
     expect(first.text).toBe('recovered');
+    expect(write).toHaveBeenCalledTimes(1);
+    write.mockRestore();
     range.destroy();
   });
 

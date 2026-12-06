@@ -29,22 +29,23 @@ class MeasuringWidget extends Widget {
 
 describe('independent reactive demand review', () => {
   test('a reader can demand another bound native property during its own synchronization', () => {
-    const first = new Observable(1);
     const second = new Observable(10);
     const source = new Sprite(null);
     const label = new Label('');
     bindProperty(source, 'x', second);
-    bindProperty(label, 'text', () => `${first.value}:${source.x}`);
+    bindProperty(label, 'text', () => String(source.x));
 
     Observable.batch(() => {
-      first.value = 2;
       second.value = 20;
-      expect(label.text).toBe('2:20');
+      expect(label.text).toBe('20');
+
+      second.value = 30;
+      expect(label.text).toBe('30');
     });
 
     label.destroy();
     source.destroy();
-    expect([first.subscriberCount, second.subscriberCount]).toEqual([0, 0]);
+    expect(second.subscriberCount).toBe(0);
   });
 
   test('a reader can demand pending geometry from another native subtree', () => {

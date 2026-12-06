@@ -1,4 +1,4 @@
-import { bindWith, prepareBindingSource } from '#core/bindProperty';
+import { bindWith, prepareBindingSource, syncProperty } from '#core/bindProperty';
 import { assertDefined } from '#core/dev';
 import { addNodeTeardown } from '#core/nodeTeardown';
 import { isObservable, Observable, type ReadonlyObservable } from '#core/Observable';
@@ -101,8 +101,16 @@ export class ForEach<T, K extends PropertyKey = PropertyKey> extends NodeRange {
       const content = createRangeContent(
         () =>
           factory(
-            () => itemValue.value,
-            () => indexValue.value,
+            () => {
+              syncProperty(this, 'items');
+
+              return itemValue.value;
+            },
+            () => {
+              syncProperty(this, 'items');
+
+              return indexValue.value;
+            },
           ),
         staged,
       );
