@@ -230,7 +230,7 @@ export const assetImportPlugin = ({ formats, root: rootOption, declarations = 'w
     writeBundle(options) {
       // Vite copies its public directory into the output as is; the
       // declarations beside the assets are for the compiler only.
-      if (options.dir === undefined || root === undefined || root !== publicDir) {
+      if (options.dir === undefined || root === undefined || publicDir === undefined || resolve(root) !== resolve(publicDir)) {
         return;
       }
 
