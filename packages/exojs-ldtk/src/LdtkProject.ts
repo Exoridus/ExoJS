@@ -6,6 +6,7 @@ import { MapWorldRuntime } from '@codexo/exojs/tilemap';
 import type { LdtkData, LdtkLevel } from './LdtkData';
 import type { LdtkLevelEntry } from './ldtkLevelEntries';
 import { getLdtkLevelEntries } from './ldtkLevelEntries';
+import type { LdtkSchema } from './LdtkMap';
 import { ldtkToMapWorld } from './ldtkToMapWorld';
 import { ldtkLevelToTileMap } from './ldtkToTileMap';
 import { loadLdtkProject } from './loadLdtkProject';
@@ -85,7 +86,7 @@ export interface LdtkRuntimeOptions {
  * runtime.unloadLevel(forest.id);
  * ```
  */
-export class LdtkProject {
+export class LdtkProject<Schema extends LdtkSchema = LdtkSchema> {
   /**
    * The asset type that loads an LDtk project for streaming. Naming the class
    * in a descriptor is enough to load one; no extension is needed:
@@ -130,7 +131,7 @@ export class LdtkProject {
   }
 
   /** The world with this identifier, or `undefined`. */
-  public getWorld(name: string): MapWorld | undefined {
+  public getWorld(name: Schema['worlds']): MapWorld | undefined {
     return this.worlds.find(world => world.name === name);
   }
 

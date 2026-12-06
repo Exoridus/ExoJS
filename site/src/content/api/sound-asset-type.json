@@ -68,7 +68,7 @@
       "members": [
         {
           "name": "createFactory",
-          "signature": "createFactory(): AssetFactory<ArrayBuffer, Sound, SoundAssetOptions>",
+          "signature": "createFactory(): AssetFactory<ArrayBuffer, Sound<string>, SoundAssetOptions>",
           "signatureTokens": [
             {
               "text": "createFactory",
@@ -107,6 +107,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ", ",
               "kind": "punctuation"
             },
@@ -120,12 +132,12 @@
             }
           ],
           "params": [],
-          "returnType": "AssetFactory<ArrayBuffer, Sound, SoundAssetOptions>",
+          "returnType": "AssetFactory<ArrayBuffer, Sound<string>, SoundAssetOptions>",
           "description": "Creates the factory for one application, at install time. Called once per Loader, never per request and never at module import, so loader-local state a factory needs - a worker, a compiled module, a lookup shared across every resource of this type - can be built here and torn down with the loader."
         },
         {
           "name": "persistedOptions",
-          "signature": "persistedOptions?(resource: Sound | undefined, options: Readonly<Record<string, unknown>> | undefined, donor?: Sound): Readonly<Record<string, unknown>> | undefined",
+          "signature": "persistedOptions?(resource: Sound<string> | undefined, options: Readonly<Record<string, unknown>> | undefined, donor?: Sound<string>): Readonly<Record<string, unknown>> | undefined",
           "signatureTokens": [
             {
               "text": "persistedOptions",
@@ -150,6 +162,18 @@
             {
               "text": "Sound",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": " | ",
@@ -236,6 +260,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -291,7 +327,7 @@
           "params": [
             {
               "name": "resource",
-              "type": "Sound | undefined",
+              "type": "Sound<string> | undefined",
               "optional": false
             },
             {
@@ -301,7 +337,7 @@
             },
             {
               "name": "donor",
-              "type": "Sound",
+              "type": "Sound<string>",
               "optional": true
             }
           ],
@@ -682,7 +718,7 @@
         },
         {
           "name": "leaf",
-          "signature": "leaf: SeamlessAdapter<Sound>",
+          "signature": "leaf: SeamlessAdapter<Sound<string>>",
           "signatureTokens": [
             {
               "text": "leaf",
@@ -703,6 +739,18 @@
             {
               "text": "Sound",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ">",

@@ -1,6 +1,6 @@
 {
   "title": "TiledTileMap",
-  "description": "A Tiled `.tmj` map, named by its path, that loads as a format-independent runtime TileMap. No extension or registration is needed: the first load installs the Tiled asset types on that application only. It is a path-backed AssetRef: loading it resolves to the map, and AssetRef.value holds the map once it is ready. The map's tileset images, external tilesets and templates are loaded as its dependencies and live as long as it is claimed.",
+  "description": "A Tiled `.tmj` map, named by its path, that loads as a format-independent runtime TileMap. No extension or registration is needed: the first load installs the Tiled asset types on that application only. It is a path-backed AssetRef: loading it resolves to the map, and AssetRef.value holds the map once it is ready. The map's tileset images, external tilesets and templates are loaded as its dependencies and live as long as it is claimed. `Schema` types the loaded map's layer, tileset and object names. Generated asset types supply it from the authored file; without it every name is a plain string.",
   "symbol": "TiledTileMap",
   "kind": "class",
   "subsystem": "tiled",
@@ -20,7 +20,8 @@
       "members": [],
       "paragraphs": [
         "A Tiled `.tmj` map, named by its path, that loads as a format-independent runtime TileMap. No extension or registration is needed: the first load installs the Tiled asset types on that application only.",
-        "It is a path-backed AssetRef: loading it resolves to the map, and AssetRef.value holds the map once it is ready. The map's tileset images, external tilesets and templates are loaded as its dependencies and live as long as it is claimed."
+        "It is a path-backed AssetRef: loading it resolves to the map, and AssetRef.value holds the map once it is ready. The map's tileset images, external tilesets and templates are loaded as its dependencies and live as long as it is claimed.",
+        "`Schema` types the loaded map's layer, tileset and object names. Generated asset types supply it from the authored file; without it every name is a plain string."
       ],
       "importLine": "import { TiledTileMap } from '@codexo/exojs-tiled'",
       "sourceLink": null
@@ -31,7 +32,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(source: string, options?: TiledLoadOptions): TiledTileMap",
+          "signature": "new(source: string, options?: TiledLoadOptions): TiledTileMap<Schema>",
           "signatureTokens": [
             {
               "text": "new",
@@ -84,6 +85,18 @@
             {
               "text": "TiledTileMap",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [
@@ -98,7 +111,7 @@
               "optional": true
             }
           ],
-          "returnType": "TiledTileMap",
+          "returnType": "TiledTileMap<Schema>",
           "description": ""
         }
       ],

@@ -113,10 +113,24 @@ const assertValidRepeat = (context: string, repeat: number): void => {
  *
  * Use {@link AnimatedSprite.fromSpritesheet} to create an instance directly
  * from a {@link Spritesheet}'s named animations.
+ *
+ * `Clips` names the clips the sprite was constructed with, so {@link play},
+ * {@link currentClip} and the clip argument of {@link onFrame} and
+ * {@link onComplete} carry the declared names. It describes the construction
+ * data only: {@link addClip}, {@link removeClip} and {@link setClips} change the
+ * runtime table, which {@link play} still validates.
+ *
+ * @example
+ * ```ts
+ * const hero = new AnimatedSprite(texture, { idle: { frames: idleFrames }, attack: { frames: attackFrames, repeat: 1 } });
+ *
+ * hero.play('attack');
+ * hero.onComplete.add(clip => clip === 'attack' && hero.play('idle'));
+ * ```
  */
-export class AnimatedSprite extends Sprite {
+export class AnimatedSprite<const Clips extends string = string> extends Sprite {
   private readonly _clips = new Map<string, NormalizedAnimatedSpriteClip>();
-  private _currentClipName: string | null = null;
+  private _currentClipName: Clips | null = null;
   private _currentFrameIndex = 0;
   private _hasAppliedFrame = false;
   private _playing = false;
@@ -133,20 +147,20 @@ export class AnimatedSprite extends Sprite {
   private _system: AnimationSystem | null = null;
   private _availability: (() => boolean) | null = null;
 
-  public readonly onComplete = new Signal<[clip: string]>();
-  public readonly onFrame = new Signal<[clip: string, frame: number]>();
+  public readonly onComplete = new Signal<[clip: Clips]>();
+  public readonly onFrame = new Signal<[clip: Clips, frame: number]>();
 
   /** Constructs an animated sprite from JSX: `<AnimatedSprite texture={sheet} clips={clips} />`. */
-  public static override [jsxConstruct](
+  public static override [jsxConstruct]<const Clips extends string = string>(
     props: JsxAdapterProps<{
       readonly texture?: Texture | RenderTexture | null;
-      readonly clips?: Readonly<Record<string, AnimatedSpriteClipDefinition>>;
+      readonly clips?: Readonly<Record<Clips, AnimatedSpriteClipDefinition>>;
     }>,
-  ): AnimatedSprite {
-    return new this(props.texture ?? null, props.clips);
+  ): AnimatedSprite<Clips> {
+    return new AnimatedSprite<Clips>(props.texture ?? null, props.clips);
   }
 
-  public constructor(texture: Texture | RenderTexture | null, clips?: Readonly<Record<string, AnimatedSpriteClipDefinition>>) {
+  public constructor(texture: Texture | RenderTexture | null, clips?: Readonly<Record<Clips, AnimatedSpriteClipDefinition>>) {
     super(texture);
 
     if (clips) {
@@ -154,7 +168,7 @@ export class AnimatedSprite extends Sprite {
     }
   }
 
-  public get currentClip(): string | null {
+  public get currentClip(): Clips | null {
     return this._currentClipName;
   }
 
@@ -369,7 +383,7 @@ export class AnimatedSprite extends Sprite {
    * {@link AnimationSystem} to register with yet, and joins one the moment it
    * is attached.
    */
-  public play(name: string, options: AnimatedSpritePlayOptions = {}): this {
+  public play(name: Clips, options: AnimatedSpritePlayOptions = {}): this {
     const clip = this._clips.get(name);
 
     if (!clip) {
@@ -616,16 +630,19 @@ export class AnimatedSprite extends Sprite {
    * clip whose frames are the spritesheet frame rectangles in declaration
    * order.
    */
-  public static fromSpritesheet(spritesheet: Spritesheet): AnimatedSprite {
-    const clips: Record<string, AnimatedSpriteClipDefinition> = {};
+  public static fromSpritesheet<const Animations extends string = string>(
+    spritesheet: Spritesheet<string, Animations>,
+  ): AnimatedSprite<Animations> {
+    // Keyed by the sheet's own animation table, which is what Animations names.
+    const clips: Partial<Record<Animations, AnimatedSpriteClipDefinition>> = {};
 
     for (const [clipName, frameNames] of spritesheet.animations) {
-      clips[clipName] = {
+      clips[clipName as Animations] = {
         frames: frameNames.map(frameName => spritesheet.getFrame(frameName)),
       };
     }
 
-    return new AnimatedSprite(spritesheet.texture, clips);
+    return new AnimatedSprite<Animations>(spritesheet.texture, clips as Record<Animations, AnimatedSpriteClipDefinition>);
   }
 
   /**

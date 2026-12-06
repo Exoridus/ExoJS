@@ -1,6 +1,6 @@
 {
   "title": "SoundOptions",
-  "description": "Construction options for Sound.",
+  "description": "Construction options for Sound. `Sprites` is inferred from an inline `sprites` table, so Sound.sprite rejects names the table does not declare.",
   "symbol": "SoundOptions",
   "kind": "interface",
   "subsystem": "audio",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Construction options for Sound."
+        "Construction options for Sound. `Sprites` is inferred from an inline `sprites` table, so Sound.sprite rejects names the table does not declare."
       ],
       "importLine": "import { SoundOptions } from '@codexo/exojs'",
       "sourceLink": null
@@ -217,7 +217,7 @@
         },
         {
           "name": "sprites",
-          "signature": "sprites?: Readonly<Record<string, AudioSpriteClip>>",
+          "signature": "sprites?: Readonly<Record<Sprites, AudioSpriteClip>>",
           "signatureTokens": [
             {
               "text": "sprites",
@@ -248,8 +248,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
+              "text": "Sprites",
+              "kind": "type"
             },
             {
               "text": ", ",

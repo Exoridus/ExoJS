@@ -69,7 +69,7 @@
       "members": [
         {
           "name": "createFactory",
-          "signature": "createFactory(): AssetFactory<void, TileMap, TiledLoadOptions>",
+          "signature": "createFactory(): AssetFactory<void, TileMap<TileMapSchema>, TiledLoadOptions>",
           "signatureTokens": [
             {
               "text": "createFactory",
@@ -108,6 +108,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TileMapSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ", ",
               "kind": "punctuation"
             },
@@ -121,12 +133,12 @@
             }
           ],
           "params": [],
-          "returnType": "AssetFactory<void, TileMap, TiledLoadOptions>",
+          "returnType": "AssetFactory<void, TileMap<TileMapSchema>, TiledLoadOptions>",
           "description": "Creates the factory for one application, at install time. Called once per Loader, never per request and never at module import, so loader-local state a factory needs - a worker, a compiled module, a lookup shared across every resource of this type - can be built here and torn down with the loader."
         },
         {
           "name": "persistedOptions",
-          "signature": "persistedOptions?(resource: TileMap | undefined, options: Readonly<Record<string, unknown>> | undefined, donor?: TileMap): Readonly<Record<string, unknown>> | undefined",
+          "signature": "persistedOptions?(resource: TileMap<TileMapSchema> | undefined, options: Readonly<Record<string, unknown>> | undefined, donor?: TileMap<TileMapSchema>): Readonly<Record<string, unknown>> | undefined",
           "signatureTokens": [
             {
               "text": "persistedOptions",
@@ -151,6 +163,18 @@
             {
               "text": "TileMap",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TileMapSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": " | ",
@@ -237,6 +261,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TileMapSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -292,7 +328,7 @@
           "params": [
             {
               "name": "resource",
-              "type": "TileMap | undefined",
+              "type": "TileMap<TileMapSchema> | undefined",
               "optional": false
             },
             {
@@ -302,7 +338,7 @@
             },
             {
               "name": "donor",
-              "type": "TileMap",
+              "type": "TileMap<TileMapSchema>",
               "optional": true
             }
           ],
@@ -611,7 +647,7 @@
         },
         {
           "name": "leaf",
-          "signature": "leaf: AssetLeaf<TileMap>",
+          "signature": "leaf: AssetLeaf<TileMap<TileMapSchema>>",
           "signatureTokens": [
             {
               "text": "leaf",
@@ -632,6 +668,18 @@
             {
               "text": "TileMap",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TileMapSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ">",

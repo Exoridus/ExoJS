@@ -6,6 +6,7 @@ export { ldtkExtension } from './ldtkExtension';
 export { LdtkMapAssetType, ldtkMapType, LdtkProjectAssetType, ldtkProjectType } from './ldtkTypes';
 
 // ── Parsed source model ───────────────────────────────────────────────────────
+export type { LdtkSchema } from './LdtkMap';
 export { LdtkMap } from './LdtkMap';
 export type { LdtkRuntimeOptions } from './LdtkProject';
 export { LdtkProject } from './LdtkProject';

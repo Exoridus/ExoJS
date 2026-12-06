@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "AssetDescriptorResource",
-          "signature": "D extends { parse: (raw: never) => R } ? R : D extends { type: T } ? AssetTypeParts<T>[\"resource\"] : D extends { type: K } ? AssetDefinitions[K][\"resource\"] : D extends { type: AssetConstructor<R> } ? R : unknown",
+          "signature": "D extends { parse: (raw: never) => R } ? R : D extends { type: \"sound\" | typeof Sound } ? SoundDescriptorResource<D> : D extends { type: T } ? AssetTypeParts<T>[\"resource\"] : D extends { type: K } ? AssetDefinitions[K][\"resource\"] : D extends { type: AssetConstructor<R> } ? R : unknown",
           "signatureTokens": [
             {
               "text": "D",
@@ -95,6 +95,82 @@
             {
               "text": "R",
               "kind": "type"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "D",
+              "kind": "type"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "type",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"sound\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "typeof",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Sound",
+              "kind": "type"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SoundDescriptorResource",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "D",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": " : ",

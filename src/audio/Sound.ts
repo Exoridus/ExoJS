@@ -51,8 +51,12 @@ export interface AudioSpriteClip {
   loop?: boolean;
 }
 
-/** Construction options for {@link Sound}. */
-export interface SoundOptions {
+/**
+ * Construction options for {@link Sound}. `Sprites` is inferred from an inline
+ * `sprites` table, so {@link Sound.sprite} rejects names the table does not
+ * declare.
+ */
+export interface SoundOptions<Sprites extends string = string> {
   /** Reusable insert defaults. Values are captured once for each play request. */
   effects?: readonly AudioEffect[];
   poolSize?: number;
@@ -63,7 +67,7 @@ export interface SoundOptions {
    * validates these clips when it loads. For a sound constructed without a
    * buffer or path, add clips through {@link Sound.setSprites} once it has a buffer.
    */
-  sprites?: Readonly<Record<string, AudioSpriteClip>>;
+  sprites?: Readonly<Record<Sprites, AudioSpriteClip>>;
   /** Default volume for voices created from this sound. Range [0, 1]. Default: 1. */
   volume?: number;
   /** Default loop setting. Default: false. */
@@ -72,6 +76,16 @@ export interface SoundOptions {
   playbackRate?: number;
   /** Default muted state. Default: false. */
   muted?: boolean;
+}
+
+/**
+ * Construction options for a path-backed {@link Sound}. `sprites` may also be
+ * the path of a sprite-sheet JSON file, loaded and validated together with the
+ * audio. Its names are only known statically when they are supplied, for
+ * example from generated asset types: `new Sound<UiSprites>('ui.ogg', { sprites: 'ui.json' })`.
+ */
+export interface PathSoundOptions<Sprites extends string = string> extends Omit<SoundOptions<Sprites>, 'sprites'> {
+  sprites?: Readonly<Record<Sprites, AudioSpriteClip>> | string;
 }
 
 /** Per-call overrides for {@link AudioSystem.play}. */
@@ -127,8 +141,22 @@ interface PooledVoice {
  *
  * Use {@link AudioStream} for long-form streaming audio (single source, decoded
  * lazily) - `Sound` is best for short, frequently-triggered clips.
+ *
+ * `Sprites` names the sprites the sound was constructed with. It describes the
+ * construction-time table only: {@link addSprite}, {@link removeSprite} and
+ * {@link setSprites} change the runtime table, which {@link sprite} still
+ * validates when it is called.
+ *
+ * @example
+ * ```ts
+ * const ui = new Sound('ui.ogg', { sprites: { click: { start: 0, end: 0.15 }, error: { start: 0.8, end: 1.2 } } });
+ *
+ * await scene.assets.load(ui);
+ * app.audio.play(ui.sprite('click'));
+ * // ui.sprite('unknown'); // compile error
+ * ```
  */
-export class Sound implements Playable {
+export class Sound<const Sprites extends string = string> implements Playable {
   private _audioBuffer: AudioBuffer | null;
   /**
    * The sound this one is a sub-window of ({@link Sound.clip} /
@@ -303,7 +331,9 @@ export class Sound implements Playable {
   }
 
   /** A path creates an idle handle. An owning loader fills it when the sound is needed. */
-  public constructor(source: AudioBuffer | string | null = null, options: SoundOptions = {}) {
+  public constructor(source: string, options?: PathSoundOptions<Sprites>);
+  public constructor(source?: AudioBuffer | null, options?: SoundOptions<Sprites>);
+  public constructor(source: AudioBuffer | string | null = null, options: PathSoundOptions<Sprites> = {}) {
     this._audioBuffer = typeof source === 'string' ? null : source;
 
     const { poolSize, poolStrategy, priority, sprites, volume, loop, playbackRate, muted } = options;
@@ -322,6 +352,8 @@ export class Sound implements Playable {
       this._loadState.markIdle();
       const playbackOptions = { volume, loop, playbackRate, muted };
       _stampMeta(this, { kind: 'sound', src: source, opts: { playbackOptions, poolSize, sprites } });
+    } else if (typeof sprites === 'string') {
+      throw new TypeError('A sprite-sheet path needs a path-backed Sound; pass a sprite table for a Sound built from an AudioBuffer.');
     } else if (sprites) {
       this.setSprites(sprites);
     }
@@ -437,7 +469,7 @@ export class Sound implements Playable {
    * app.audio.play(sound.sprite('impact'));
    * ```
    */
-  public sprite(name: string): Sound {
+  public sprite(name: Sprites): Sound {
     const memoized = this._spriteSounds.get(name);
 
     if (memoized !== undefined) {

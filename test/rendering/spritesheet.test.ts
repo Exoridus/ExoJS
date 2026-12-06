@@ -33,7 +33,8 @@ describe('Spritesheet', () => {
     });
 
     test('allows retained frames in appended animations and replaces frame resources', () => {
-      const spritesheet = new Spritesheet(createTextureStub(), {
+      // Re-parsed below, so the names are dynamic rather than the construction data.
+      const spritesheet: Spritesheet = new Spritesheet(createTextureStub(), {
         frames: {
           a: { frame: { x: 0, y: 0, w: 16, h: 16 } },
           b: { frame: { x: 16, y: 0, w: 16, h: 16 } },

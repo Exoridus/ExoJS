@@ -1,14 +1,14 @@
 {
   "title": "Sound",
-  "description": "Pre-decoded short audio clip backed by an `AudioBuffer`. Sound is a **data descriptor** - it holds the decoded audio buffer, sprite definitions, and default playback parameters but does NOT start playback itself, and holds no per-playback spatial state (that lives on the Voice returned by playing it). Playback is driven by `AudioSystem.play(sound, options)` which returns a Voice handle. Multiple concurrent plays of the same Sound are supported up to `poolSize`. When the pool is full the configured SoundPoolStrategy decides which active voice to evict. Use AudioStream for long-form streaming audio (single source, decoded lazily) - `Sound` is best for short, frequently-triggered clips.",
+  "description": "Pre-decoded short audio clip backed by an `AudioBuffer`. Sound is a **data descriptor** - it holds the decoded audio buffer, sprite definitions, and default playback parameters but does NOT start playback itself, and holds no per-playback spatial state (that lives on the Voice returned by playing it). Playback is driven by `AudioSystem.play(sound, options)` which returns a Voice handle. Multiple concurrent plays of the same Sound are supported up to `poolSize`. When the pool is full the configured SoundPoolStrategy decides which active voice to evict. Use AudioStream for long-form streaming audio (single source, decoded lazily) - `Sound` is best for short, frequently-triggered clips. `Sprites` names the sprites the sound was constructed with. It describes the construction-time table only: addSprite, removeSprite and setSprites change the runtime table, which sprite still validates when it is called.",
   "symbol": "Sound",
   "kind": "class",
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 26,
+  "memberCount": 27,
   "counts": {
-    "constructors": 1,
+    "constructors": 2,
     "methods": 9,
     "properties": 16,
     "events": 0
@@ -22,7 +22,8 @@
         "Pre-decoded short audio clip backed by an `AudioBuffer`.",
         "Sound is a **data descriptor** - it holds the decoded audio buffer, sprite definitions, and default playback parameters but does NOT start playback itself, and holds no per-playback spatial state (that lives on the Voice returned by playing it). Playback is driven by `AudioSystem.play(sound, options)` which returns a Voice handle.",
         "Multiple concurrent plays of the same Sound are supported up to `poolSize`. When the pool is full the configured SoundPoolStrategy decides which active voice to evict.",
-        "Use AudioStream for long-form streaming audio (single source, decoded lazily) - `Sound` is best for short, frequently-triggered clips."
+        "Use AudioStream for long-form streaming audio (single source, decoded lazily) - `Sound` is best for short, frequently-triggered clips.",
+        "`Sprites` names the sprites the sound was constructed with. It describes the construction-time table only: addSprite, removeSprite and setSprites change the runtime table, which sprite still validates when it is called."
       ],
       "importLine": "import { Sound } from '@codexo/exojs'",
       "sourceLink": null
@@ -33,7 +34,103 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(source?: AudioBuffer | null | string, options?: SoundOptions): Sound",
+          "signature": "new(source: string, options?: PathSoundOptions<Sprites>): Sound<Sprites>",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PathSoundOptions",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Sprites",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Sound",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Sprites",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "PathSoundOptions<Sprites>",
+              "optional": true
+            }
+          ],
+          "returnType": "Sound<Sprites>",
+          "description": "A path creates an idle handle. An owning loader fills it when the sound is needed."
+        },
+        {
+          "name": "new",
+          "signature": "new(source?: AudioBuffer | null, options?: SoundOptions<Sprites>): Sound<Sprites>",
           "signatureTokens": [
             {
               "text": "new",
@@ -68,14 +165,6 @@
               "kind": "keyword"
             },
             {
-              "text": " | ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
-              "kind": "keyword"
-            },
-            {
               "text": ", ",
               "kind": "punctuation"
             },
@@ -96,6 +185,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Sprites",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -106,22 +207,34 @@
             {
               "text": "Sound",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Sprites",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [
             {
               "name": "source",
-              "type": "AudioBuffer | null | string",
+              "type": "AudioBuffer | null",
               "optional": true
             },
             {
               "name": "options",
-              "type": "SoundOptions",
+              "type": "SoundOptions<Sprites>",
               "optional": true
             }
           ],
-          "returnType": "Sound",
-          "description": "A path creates an idle handle. An owning loader fills it when the sound is needed."
+          "returnType": "Sound<Sprites>",
+          "description": ""
         }
       ],
       "paragraphs": [],
@@ -587,7 +700,7 @@
         },
         {
           "name": "sprite",
-          "signature": "sprite(name: string): Sound",
+          "signature": "sprite(name: Sprites): Sound",
           "signatureTokens": [
             {
               "text": "sprite",
@@ -606,8 +719,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
+              "text": "Sprites",
+              "kind": "type"
             },
             {
               "text": ")",
@@ -625,7 +738,7 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Sprites",
               "optional": false
             }
           ],

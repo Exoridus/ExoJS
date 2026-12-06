@@ -1,3 +1,5 @@
+import type { Sound } from '#audio/Sound';
+
 import type { AssetConstructor } from './AssetConstructor';
 import type {
   AnyAssetConfig,
@@ -74,16 +76,25 @@ type DescriptorKind<D> = D extends { readonly type: infer K extends keyof AssetD
 /** The source, resource and option types of an {@link AssetType} instance. */
 type AssetTypeParts<T> = T extends AnyAssetType ? NonNullable<T['_typeParameters']> : never;
 
+/** A sound descriptor's resource, with sprite names taken from an inline `sprites` table. */
+type SoundDescriptorResource<D> = D extends { readonly sprites: infer S }
+  ? S extends string
+    ? Sound
+    : Sound<Extract<keyof S, string>>
+  : Sound;
+
 /** The value loading a descriptor resolves to. */
 export type AssetDescriptorResource<D> = D extends { readonly parse: (raw: never) => infer R }
   ? R
-  : D extends { readonly type: infer T extends AnyAssetType }
-    ? AssetTypeParts<T>['resource']
-    : D extends { readonly type: infer K extends keyof AssetDefinitions }
-      ? AssetDefinitions[K]['resource']
-      : D extends { readonly type: AssetConstructor<infer R> }
-        ? R
-        : unknown;
+  : D extends { readonly type: typeof Sound | 'sound' }
+    ? SoundDescriptorResource<D>
+    : D extends { readonly type: infer T extends AnyAssetType }
+      ? AssetTypeParts<T>['resource']
+      : D extends { readonly type: infer K extends keyof AssetDefinitions }
+        ? AssetDefinitions[K]['resource']
+        : D extends { readonly type: AssetConstructor<infer R> }
+          ? R
+          : unknown;
 
 type PolicyOfLeaf<Leaf> = [Leaf] extends ['none'] ? 'none' : [Leaf] extends [SeamlessAdapter<unknown>] ? 'resource' : 'ref';
 

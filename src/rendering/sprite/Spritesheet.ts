@@ -17,10 +17,13 @@ export interface SpritesheetFrame {
 /**
  * JSON-compatible descriptor that drives {@link Spritesheet.parse}.
  * Matches the Aseprite / TexturePacker output format (subset).
+ *
+ * Written inline, `Frames` and `Animations` are inferred from the keys, and an
+ * animation naming a frame the table does not declare is a compile error.
  */
-export interface SpritesheetData {
-  frames: Record<string, SpritesheetFrame>;
-  animations?: Record<string, string[]>;
+export interface SpritesheetData<Frames extends string = string, Animations extends string = string> {
+  frames: Record<Frames, SpritesheetFrame>;
+  animations?: Record<Animations, ReadonlyArray<NoInfer<Frames>>>;
 }
 
 const validateAnimation = (
@@ -51,14 +54,20 @@ const validateAnimation = (
  * pre-configured {@link Sprite} ready for direct rendering. Animations are
  * ordered lists of frame names that {@link AnimatedSprite.fromSpritesheet}
  * consumes to create playback clips.
+ *
+ * `Frames` and `Animations` name what the sheet was constructed with, so
+ * {@link getFrame}, {@link getFrameSprite} and {@link getAnimationFrameNames}
+ * reject undeclared names. They describe the construction data only: the
+ * maps and the mutating methods stay string-keyed, and the getters still
+ * validate at runtime after {@link parse}, {@link removeFrame} or {@link clear}.
  */
-export class Spritesheet {
+export class Spritesheet<const Frames extends string = string, const Animations extends string = string> {
   public readonly texture: Texture;
   public readonly frames = new Map<string, Rectangle>();
   public readonly sprites = new Map<string, Sprite>();
   public readonly animations = new Map<string, readonly string[]>();
 
-  public constructor(texture: Texture, data: SpritesheetData) {
+  public constructor(texture: Texture, data: SpritesheetData<Frames, Animations>) {
     this.texture = texture;
 
     this.parse(data);
@@ -79,7 +88,7 @@ export class Spritesheet {
         frameNames.add(name);
       }
 
-      for (const [name, frames] of Object.entries(data.animations)) {
+      for (const [name, frames] of Object.entries<readonly string[]>(data.animations)) {
         validateAnimation(name, frames, frameNames);
       }
     }
@@ -93,7 +102,7 @@ export class Spritesheet {
     }
 
     if (data.animations) {
-      for (const [animationName, frameNames] of Object.entries(data.animations)) {
+      for (const [animationName, frameNames] of Object.entries<readonly string[]>(data.animations)) {
         this.defineAnimation(animationName, frameNames);
       }
     }
@@ -157,7 +166,7 @@ export class Spritesheet {
   }
 
   /** Return the {@link Rectangle} for the named frame. Throws if the frame does not exist. */
-  public getFrame(name: string): Rectangle {
+  public getFrame(name: Frames): Rectangle {
     const frame = this.frames.get(name);
 
     if (!frame) {
@@ -168,18 +177,18 @@ export class Spritesheet {
   }
 
   /** Return the ordered frame-name list for the named animation. Throws if the animation does not exist. */
-  public getAnimationFrameNames(name: string): readonly string[] {
+  public getAnimationFrameNames(name: Animations): readonly Frames[] {
     const frames = this.animations.get(name);
 
     if (!frames) {
       throw new Error(`Spritesheet animation named ${name} is not available!`);
     }
 
-    return frames;
+    return frames as readonly Frames[];
   }
 
   /** Return the pre-configured {@link Sprite} for the named frame. Throws if the frame does not exist. */
-  public getFrameSprite(name: string): Sprite {
+  public getFrameSprite(name: Frames): Sprite {
     const sprite = this.sprites.get(name);
 
     if (!sprite) {

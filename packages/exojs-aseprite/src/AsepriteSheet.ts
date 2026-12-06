@@ -14,6 +14,17 @@ import {
 import { jsonStringCodec, resolveAsepriteUrl, validateAsepriteData } from './asepriteType';
 
 /**
+ * The statically known names of an {@link AsepriteSheet}: its frame tags (which
+ * are also its animation clips), layers and slices. Generated asset types
+ * supply them from the export; each defaults to any string.
+ */
+export interface AsepriteSchema {
+  readonly tags: string;
+  readonly layers: string;
+  readonly slices: string;
+}
+
+/**
  * Normalises an {@link AsepriteData} document into an ordered array of
  * {@link AsepriteFrameData} entries regardless of whether the JSON was
  * produced in array or hash mode.
@@ -150,15 +161,19 @@ const resolveTaggedFrames = (frameArray: AsepriteFrameData[], indices: number[])
  * Call {@link createAnimatedSprite} to obtain a ready-to-use
  * {@link AnimatedSprite} with all clips pre-registered.
  *
+ * `Schema` types the tag, layer and slice names; generated asset types supply
+ * it from the export, and {@link createAnimatedSprite} carries the tag names
+ * into the sprite's clips.
+ *
  * @example
  * ```ts
- * const sheet = await loader.load({ type: 'asepriteSheet', source: 'hero.aseprite.json' });
+ * const sheet = await loader.load({ type: AsepriteSheet, source: 'hero.aseprite.json' });
  * const sprite = sheet.createAnimatedSprite();
  * sprite.play('run');
  * scene.addChild(sprite);
  * ```
  */
-export class AsepriteSheet {
+export class AsepriteSheet<Schema extends AsepriteSchema = AsepriteSchema> {
   /**
    * The asset type that loads Aseprite JSON exports with their sheet image.
    * Naming the class in a descriptor is enough to load one; no extension is
@@ -176,7 +191,7 @@ export class AsepriteSheet {
    * Each clip's frames are live references into {@link spritesheet.frames};
    * they are cloned automatically when passed to {@link AnimatedSprite.addClip}.
    */
-  public readonly clips: ReadonlyMap<string, AnimatedSpriteClipDefinition>;
+  public readonly clips: ReadonlyMap<Schema['tags'], AnimatedSpriteClipDefinition>;
 
   /**
    * Named slices from the Aseprite `meta.slices` metadata, keyed by slice
@@ -186,7 +201,7 @@ export class AsepriteSheet {
    * per frame at which its bounds change; {@link getSlice} resolves the key
    * in effect on a given frame.
    */
-  public readonly slices: ReadonlyMap<string, AsepriteSlice>;
+  public readonly slices: ReadonlyMap<Schema['slices'], AsepriteSlice>;
 
   /**
    * Layers from the Aseprite `meta.layers` metadata, keyed by layer name and
@@ -199,14 +214,14 @@ export class AsepriteSheet {
    * Empty when the export carries no `meta.layers` block. Layer names are
    * unique within an Aseprite document, so keying by name loses nothing.
    */
-  public readonly layers: ReadonlyMap<string, AsepriteLayer>;
+  public readonly layers: ReadonlyMap<Schema['layers'], AsepriteLayer>;
 
   /**
    * Frame tags from the Aseprite `meta.frameTags` metadata, keyed by tag
    * name, with the editor colour and user data that {@link clips} do not
    * carry. Empty when the export has no tags.
    */
-  public readonly tags: ReadonlyMap<string, AsepriteFrameTag>;
+  public readonly tags: ReadonlyMap<Schema['tags'], AsepriteFrameTag>;
 
   /**
    * For every clip in {@link clips}, the sheet frame index of each of its
@@ -214,7 +229,7 @@ export class AsepriteSheet {
    * `currentFrame` selects. Use it to look up per-frame metadata such as
    * {@link getSlice} for the frame being shown.
    */
-  public readonly clipFrameIndices: ReadonlyMap<string, readonly number[]>;
+  public readonly clipFrameIndices: ReadonlyMap<Schema['tags'], readonly number[]>;
 
   /**
    * @internal - use {@link AsepriteSheet.parse} to create instances.
@@ -254,7 +269,7 @@ export class AsepriteSheet {
    * const hitbox = sheet.getSlice('hitbox', frame);
    * ```
    */
-  public getSlice(name: string, frameIndex: number): AsepriteSliceFrame | null {
+  public getSlice(name: Schema['slices'], frameIndex: number): AsepriteSliceFrame | null {
     const slice = this.slices.get(name);
     let current: AsepriteSliceKey | undefined;
 
@@ -438,8 +453,8 @@ export class AsepriteSheet {
    * clones the frame {@link Rectangle}s so the sprite owns its own copies.
    * Call {@link AnimatedSprite.play} with a tag name to start playback.
    */
-  public createAnimatedSprite(): AnimatedSprite {
-    const sprite = new AnimatedSprite(this.spritesheet.texture);
+  public createAnimatedSprite(): AnimatedSprite<Schema['tags']> {
+    const sprite = new AnimatedSprite<Schema['tags']>(this.spritesheet.texture);
 
     for (const [name, clip] of this.clips) {
       sprite.addClip(name, clip);

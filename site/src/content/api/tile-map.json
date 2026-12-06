@@ -1,15 +1,15 @@
 {
   "title": "TileMap",
-  "description": "A generic, format-independent tile map. Owns a finite grid of TileLayers and a shared set of TileSets. Tile data is stored in compact chunked arrays - no per-tile heap objects. The map does NOT own tileset textures (those are Loader-owned) and does NOT own SceneNode children - see import('./TileMapNode').TileMapNode, which owns those. Multiple tilesets are supported: each cell stores a packed tileset index and local tile ID, so different tilesets may have different tile dimensions.",
+  "description": "A generic, format-independent tile map. Owns a finite grid of TileLayers and a shared set of TileSets. Tile data is stored in compact chunked arrays - no per-tile heap objects. The map does NOT own tileset textures (those are Loader-owned) and does NOT own SceneNode children - see import('./TileMapNode').TileMapNode, which owns those. Multiple tilesets are supported: each cell stores a packed tileset index and local tile ID, so different tilesets may have different tile dimensions. `Schema` names the map's layers, tilesets and object types when they are known statically - typically from generated asset types for an authored map. It narrows the name parameters of the lookup methods; the lookups still return `undefined` for a name the runtime map does not contain, and a name that occurs on several layers still resolves to the first match.",
   "symbol": "TileMap",
   "kind": "class",
   "subsystem": "tilemap",
   "importPath": "@codexo/exojs/tilemap",
   "tier": "advanced",
-  "memberCount": 44,
+  "memberCount": 45,
   "counts": {
     "constructors": 1,
-    "methods": 21,
+    "methods": 22,
     "properties": 22,
     "events": 0
   },
@@ -22,7 +22,8 @@
         "A generic, format-independent tile map.",
         "Owns a finite grid of TileLayers and a shared set of TileSets. Tile data is stored in compact chunked arrays - no per-tile heap objects.",
         "The map does NOT own tileset textures (those are Loader-owned) and does NOT own SceneNode children - see import('./TileMapNode').TileMapNode, which owns those.",
-        "Multiple tilesets are supported: each cell stores a packed tileset index and local tile ID, so different tilesets may have different tile dimensions."
+        "Multiple tilesets are supported: each cell stores a packed tileset index and local tile ID, so different tilesets may have different tile dimensions.",
+        "`Schema` names the map's layers, tilesets and object types when they are known statically - typically from generated asset types for an authored map. It narrows the name parameters of the lookup methods; the lookups still return `undefined` for a name the runtime map does not contain, and a name that occurs on several layers still resolves to the first match."
       ],
       "importLine": "import { TileMap } from '@codexo/exojs/tilemap'",
       "sourceLink": null
@@ -33,7 +34,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: TileMapOptions): TileMap",
+          "signature": "new(options: TileMapOptions): TileMap<Schema>",
           "signatureTokens": [
             {
               "text": "new",
@@ -66,6 +67,18 @@
             {
               "text": "TileMap",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [
@@ -75,7 +88,7 @@
               "optional": false
             }
           ],
-          "returnType": "TileMap",
+          "returnType": "TileMap<Schema>",
           "description": ""
         }
       ],
@@ -446,7 +459,7 @@
         },
         {
           "name": "getImageLayer",
-          "signature": "getImageLayer(name: string): ImageLayer | undefined",
+          "signature": "getImageLayer(name: Schema[\"imageLayers\"]): ImageLayer | undefined",
           "signatureTokens": [
             {
               "text": "getImageLayer",
@@ -465,8 +478,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"imageLayers\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -492,7 +517,7 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Schema[\"imageLayers\"]",
               "optional": false
             }
           ],
@@ -556,7 +581,7 @@
         },
         {
           "name": "getObjectLayer",
-          "signature": "getObjectLayer(name: string): ObjectLayer<S> | undefined",
+          "signature": "getObjectLayer(name: Name): ObjectLayer<Schema[\"objectLayers\"][Name]> | undefined",
           "signatureTokens": [
             {
               "text": "getObjectLayer",
@@ -575,8 +600,131 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Name",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ObjectLayer",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"objectLayers\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Name",
+              "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "name",
+              "type": "Name",
+              "optional": false
+            }
+          ],
+          "returnType": "ObjectLayer<Schema[\"objectLayers\"][Name]> | undefined",
+          "description": "Get an object layer by name (first match in insertion order), or undefined. Supply an ObjectSchema type argument S to obtain a typed view of the layer - getObjectLayer<LevelObjects>('Entities') returns an ObjectLayer<LevelObjects> whose ObjectLayer.byType / ObjectLayer.where accessors narrow properties. The schema is a static developer promise only; no runtime validation is performed and the call remains fully back-compatible when omitted. On a map with a TileMapSchema, the layer name selects the object schema the map declares for that layer."
+        },
+        {
+          "name": "getObjectLayer",
+          "signature": "getObjectLayer(name: Extract<keyof Schema[\"objectLayers\"]>): ObjectLayer<S> | undefined",
+          "signatureTokens": [
+            {
+              "text": "getObjectLayer",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "name",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Extract",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "keyof",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"objectLayers\"",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -614,12 +762,12 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Extract<keyof Schema[\"objectLayers\"]>",
               "optional": false
             }
           ],
           "returnType": "ObjectLayer<S> | undefined",
-          "description": "Get an object layer by name (first match in insertion order), or undefined. Supply an ObjectSchema type argument S to obtain a typed view of the layer - getObjectLayer<LevelObjects>('Entities') returns an ObjectLayer<LevelObjects> whose ObjectLayer.byType / ObjectLayer.where accessors narrow properties. The schema is a static developer promise only; no runtime validation is performed and the call remains fully back-compatible when omitted."
+          "description": "Get an object layer by name (first match in insertion order), or undefined. Supply an ObjectSchema type argument S to obtain a typed view of the layer - getObjectLayer<LevelObjects>('Entities') returns an ObjectLayer<LevelObjects> whose ObjectLayer.byType / ObjectLayer.where accessors narrow properties. The schema is a static developer promise only; no runtime validation is performed and the call remains fully back-compatible when omitted. On a map with a TileMapSchema, the layer name selects the object schema the map declares for that layer."
         },
         {
           "name": "getObjectLayerById",
@@ -787,7 +935,7 @@
         },
         {
           "name": "getTileLayer",
-          "signature": "getTileLayer(name: string): TileLayer | undefined",
+          "signature": "getTileLayer(name: Schema[\"tileLayers\"]): TileLayer | undefined",
           "signatureTokens": [
             {
               "text": "getTileLayer",
@@ -806,8 +954,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"tileLayers\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -833,7 +993,7 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Schema[\"tileLayers\"]",
               "optional": false
             }
           ],
@@ -897,7 +1057,7 @@
         },
         {
           "name": "getTileset",
-          "signature": "getTileset(name: string): TileSet | undefined",
+          "signature": "getTileset(name: Schema[\"tilesets\"]): TileSet | undefined",
           "signatureTokens": [
             {
               "text": "getTileset",
@@ -916,8 +1076,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"tilesets\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -943,7 +1115,7 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Schema[\"tilesets\"]",
               "optional": false
             }
           ],

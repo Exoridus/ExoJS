@@ -7,7 +7,7 @@ export type { ConstraintPose, SkeletonConstraint } from './constraints';
 export { aimBone, ChainConstraint, IkConstraint } from './constraints';
 export type { SkeletonOptions } from './Skeleton';
 export { Skeleton } from './Skeleton';
-export type { BoneData, ConstraintData, SkeletonDataOptions, SkeletonRegions, SlotData } from './SkeletonData';
+export type { BoneData, ConstraintData, SkeletonDataOptions, SkeletonRegions, SkeletonSchema, SlotData } from './SkeletonData';
 export { SkeletonData, SkeletonFormatError } from './SkeletonData';
 export { SkeletonAssetType, skeletonType } from './SkeletonData';
 export type {

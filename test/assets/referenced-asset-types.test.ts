@@ -46,7 +46,8 @@ describe('asset types named by a request', () => {
     expect(widget.name).toBe('a.widget');
     expect(loader.hasAssetType('test.widget')).toBe(true);
     expect(loader.resolveExtensionType('widget')).toBeUndefined();
-    const barePath = 'b.widget';
+    // Built at runtime: a literal unclaimed suffix is already a compile error.
+    const barePath = ['b', 'widget'].join('.');
 
     expect(() => loader.load(barePath)).toThrow('no installed asset type claims any extension');
     loader.destroy();

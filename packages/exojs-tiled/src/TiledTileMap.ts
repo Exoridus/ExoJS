@@ -1,5 +1,5 @@
 import { AssetRef } from '@codexo/exojs';
-import type { TileMap } from '@codexo/exojs/tilemap';
+import type { TileMap, TileMapSchema } from '@codexo/exojs/tilemap';
 
 import type { TiledLoadOptions } from './tiledOptions';
 import { tileMapType } from './tileMapType';
@@ -14,6 +14,10 @@ import { tileMapType } from './tileMapType';
  * images, external tilesets and templates are loaded as its dependencies and
  * live as long as it is claimed.
  *
+ * `Schema` types the loaded map's layer, tileset and object names. Generated
+ * asset types supply it from the authored file; without it every name is a
+ * plain string.
+ *
  * @example
  * ```ts
  * const { world } = await this.assets.load({ world: new TiledTileMap('maps/world.tmj') });
@@ -21,8 +25,10 @@ import { tileMapType } from './tileMapType';
  * this.root.addChild(new TileMapNode(world));
  * ```
  */
-export class TiledTileMap extends AssetRef<TileMap> {
+export class TiledTileMap<Schema extends TileMapSchema = TileMapSchema> extends AssetRef<TileMap<Schema>> {
   public constructor(source: string, options?: TiledLoadOptions) {
-    super(tileMapType, source, options);
+    // The schema is a static description of the file this type loads; the
+    // runtime map is the same object whatever schema the reference names.
+    super(tileMapType as never, source, options);
   }
 }

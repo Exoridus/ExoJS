@@ -84,7 +84,7 @@
         },
         {
           "name": "getWorld",
-          "signature": "getWorld(name: string): MapWorld | undefined",
+          "signature": "getWorld(name: Schema[\"worlds\"]): MapWorld | undefined",
           "signatureTokens": [
             {
               "text": "getWorld",
@@ -103,8 +103,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"worlds\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -130,7 +142,7 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Schema[\"worlds\"]",
               "optional": false
             }
           ],

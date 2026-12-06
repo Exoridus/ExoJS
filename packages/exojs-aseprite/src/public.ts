@@ -19,6 +19,7 @@ export type {
 } from './AsepriteData';
 export { isAsepriteArrayData } from './AsepriteData';
 export { asepriteExtension } from './asepriteExtension';
+export type { AsepriteSchema } from './AsepriteSheet';
 export { AsepriteAssetType, AsepriteSheet, asepriteType } from './AsepriteSheet';
 export { AsepriteFormatError } from './asepriteType';
 

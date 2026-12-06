@@ -9,6 +9,14 @@ import { removeArrayItems } from './utils';
  */
 type SignalHandler<Args extends unknown[]> = (...params: Args) => void;
 
+/**
+ * A handler as the signal stores it. Storage is kept independent of `Args` so a
+ * signal is compared by its public methods alone: `Signal<['idle']>` then stays
+ * assignable to `Signal<[string]>`, which is what lets a class generic over
+ * the names it emits (an `AnimatedSprite<'idle'>`) be used as the plain type.
+ */
+type StoredHandler = (...params: never) => void;
+
 /** Options for a subscription created by {@link Signal.subscribe}. */
 export interface SignalSubscribeOptions {
   /** Remove this subscription before delivering its first notification. Defaults to false. */
@@ -109,10 +117,10 @@ const createSubscription = <Args extends unknown[]>(
  * without invoking any further listener at any nesting level.
  */
 export class Signal<Args extends unknown[] = []> {
-  private readonly _handlers: Array<SignalHandler<Args>> = [];
-  private _indexedHandlers: Set<SignalHandler<Args>> | null = null;
+  private readonly _handlers: StoredHandler[] = [];
+  private _indexedHandlers: Set<StoredHandler> | null = null;
   private _dispatchDepth = 0;
-  private _pendingOps: Map<SignalHandler<Args>, PendingOp> | null = null;
+  private _pendingOps: Map<StoredHandler, PendingOp> | null = null;
   private _destroyed = false;
 
   /** Use indexed membership for shared textures with many listeners. @internal */
@@ -304,7 +312,7 @@ export class Signal<Args extends unknown[] = []> {
           break;
         }
 
-        this._handlers[i]!(...params);
+        (this._handlers[i] as SignalHandler<Args>)(...params);
       }
     } finally {
       // A normal dispatch deliberately propagates listener exceptions, but
@@ -365,7 +373,7 @@ export class Signal<Args extends unknown[] = []> {
         }
 
         try {
-          this._handlers[i]!(...params);
+          (this._handlers[i] as SignalHandler<Args>)(...params);
         } catch (error) {
           try {
             onError(error);
@@ -386,7 +394,7 @@ export class Signal<Args extends unknown[] = []> {
     return this;
   }
 
-  private _rebuildHandlerSnapshot(index: Set<SignalHandler<Args>>): number {
+  private _rebuildHandlerSnapshot(index: Set<StoredHandler>): number {
     for (const handler of index) {
       this._handlers.push(handler);
     }
@@ -394,7 +402,7 @@ export class Signal<Args extends unknown[] = []> {
     return this._handlers.length;
   }
 
-  private _updateIndexedHandler(index: Set<SignalHandler<Args>>, handler: SignalHandler<Args>, op: PendingOp): void {
+  private _updateIndexedHandler(index: Set<StoredHandler>, handler: StoredHandler, op: PendingOp): void {
     const count = index.size;
 
     if (op === 'add') {

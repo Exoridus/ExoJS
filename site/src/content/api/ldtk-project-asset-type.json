@@ -69,7 +69,7 @@
       "members": [
         {
           "name": "createFactory",
-          "signature": "createFactory(): AssetFactory<void, LdtkProject>",
+          "signature": "createFactory(): AssetFactory<void, LdtkProject<LdtkSchema>>",
           "signatureTokens": [
             {
               "text": "createFactory",
@@ -108,17 +108,29 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "LdtkSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             }
           ],
           "params": [],
-          "returnType": "AssetFactory<void, LdtkProject>",
+          "returnType": "AssetFactory<void, LdtkProject<LdtkSchema>>",
           "description": "Creates the factory for one application, at install time. Called once per Loader, never per request and never at module import, so loader-local state a factory needs - a worker, a compiled module, a lookup shared across every resource of this type - can be built here and torn down with the loader."
         },
         {
           "name": "persistedOptions",
-          "signature": "persistedOptions?(resource: LdtkProject | undefined, options: Readonly<Record<string, unknown>> | undefined, donor?: LdtkProject): Readonly<Record<string, unknown>> | undefined",
+          "signature": "persistedOptions?(resource: LdtkProject<LdtkSchema> | undefined, options: Readonly<Record<string, unknown>> | undefined, donor?: LdtkProject<LdtkSchema>): Readonly<Record<string, unknown>> | undefined",
           "signatureTokens": [
             {
               "text": "persistedOptions",
@@ -143,6 +155,18 @@
             {
               "text": "LdtkProject",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "LdtkSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": " | ",
@@ -229,6 +253,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "LdtkSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -284,7 +320,7 @@
           "params": [
             {
               "name": "resource",
-              "type": "LdtkProject | undefined",
+              "type": "LdtkProject<LdtkSchema> | undefined",
               "optional": false
             },
             {
@@ -294,7 +330,7 @@
             },
             {
               "name": "donor",
-              "type": "LdtkProject",
+              "type": "LdtkProject<LdtkSchema>",
               "optional": true
             }
           ],
@@ -615,7 +651,7 @@
         },
         {
           "name": "leaf",
-          "signature": "leaf: AssetLeaf<LdtkProject>",
+          "signature": "leaf: AssetLeaf<LdtkProject<LdtkSchema>>",
           "signatureTokens": [
             {
               "text": "leaf",
@@ -636,6 +672,18 @@
             {
               "text": "LdtkProject",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "LdtkSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ">",
