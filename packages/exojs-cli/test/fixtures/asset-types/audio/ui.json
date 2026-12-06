@@ -1,0 +1,11 @@
+{
+  "click": {
+    "start": 0,
+    "end": 0.15
+  },
+  "hover": {
+    "start": 0.2,
+    "end": 0.4,
+    "loop": false
+  }
+}

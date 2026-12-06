@@ -1,0 +1,153 @@
+---
+title: 'Typed asset contents'
+description: 'Type the names inside assets - sound sprites, animation clips, map layers, object properties, skeleton bones - from inline data or from types generated out of the authored files.'
+---
+
+import Callout from '../../../components/Callout.astro';
+
+# Typed asset contents
+
+Most asset lookups are by name: a sound sprite, an animation tag, a map layer, an object type, a skeleton bone. ExoJS types those names when it can see them, so a misspelled `'atack'` is a compile error instead of an `undefined` at runtime. There are two sources for the names: data written inline in TypeScript, and the authored files themselves, through a generated module.
+
+## Names from inline data
+
+When the names are written in code, nothing extra is needed. Sound sprites, spritesheet frames and animations, and animated-sprite clips infer their names from the literals:
+
+```ts
+import { AnimatedSprite, type Rectangle, Sound, Spritesheet, type Texture } from '@codexo/exojs';
+
+declare const texture: Texture;
+declare const frames: Rectangle[];
+
+const ui = new Sound('audio/ui.ogg', {
+  sprites: { click: { start: 0, end: 0.15 }, hover: { start: 0.2, end: 0.4 } },
+});
+ui.sprite('click'); // ok; ui.sprite('clik') is a compile error
+
+const frame = (x: number) => ({ frame: { x, y: 0, w: 16, h: 16 } });
+const sheet = new Spritesheet(texture, {
+  frames: { idle_0: frame(0), idle_1: frame(16) },
+  animations: { idle: ['idle_0', 'idle_1'] },
+});
+sheet.getAnimationFrameNames('idle');
+
+const hero = new AnimatedSprite(texture, { idle: { frames }, attack: { frames, repeat: 1 } });
+hero.play('attack');
+```
+
+Data whose names are not statically known - a table read at runtime, a `SpritesheetData` from JSON - keeps accepting any string.
+
+## Names from authored files
+
+Names that live in files - a Tiled map's layers, an LDtk project's entities, an Aseprite export's tags, a sound sprite sidecar - are invisible to the compiler. `exo assets types` from `@codexo/exojs-cli` reads them and writes one TypeScript module:
+
+```sh
+npx exo assets types assets --out src/assets.generated.ts
+```
+
+It scans the asset root recursively (skipping directories that start with `.` and `node_modules`) and types:
+
+| File | Generated schema |
+| --- | --- |
+| `*.tmj` (Tiled map) | Tile, image and object layers, tilesets, and each object type's properties |
+| `*.ldtk` (LDtk project) | Worlds, levels, layers, tilesets, and each entity's fields |
+| `*.aseprite.json` (Aseprite JSON export) | Frame tags, layers and slices |
+| `*.skeleton.json` (skeleton definition) | Bones, slots, skins, attachments, constraints and animations |
+| `<name>.json` beside `<name>.ogg`, `.mp3`, `.wav`, `.m4a`, `.webm`, `.opus` or `.flac` | Sound sprite names |
+
+For each file the module exports a schema and a plain descriptor named after the file's path relative to the root: `sprites/hero.aseprite.json` becomes `spritesHero` with the schema `SpritesHeroAseprite`. Two files that would share a name get their format appended (`heroAseprite`, `heroSkeleton`); a name that still collides is an error that asks you to rename a file. An excerpt:
+
+```ts
+import { type AssetConstructor, type AssetType } from '@codexo/exojs';
+import type { TileMap } from '@codexo/exojs/tilemap';
+import { AsepriteSheet } from '@codexo/exojs-aseprite';
+import { type TiledLoadOptions, tileMapType } from '@codexo/exojs-tiled';
+
+export interface SpritesHeroAseprite {
+  readonly tags: 'attack' | 'idle';
+  readonly layers: 'body' | 'sword';
+  readonly slices: 'hitbox';
+}
+
+export const spritesHero: {
+  readonly type: AssetConstructor<AsepriteSheet<SpritesHeroAseprite>>;
+  readonly source: 'sprites/hero.aseprite.json';
+} = { type: AsepriteSheet, source: 'sprites/hero.aseprite.json' };
+
+export interface MapsWorldTileMap {
+  readonly tileLayers: 'Collision' | 'Ground';
+  readonly imageLayers: never;
+  readonly tilesets: 'terrain';
+  readonly objectLayers: {
+    readonly Enemies: {
+      readonly goblin: {
+        readonly hp: number;
+        readonly speed?: number;
+      };
+    };
+  };
+}
+
+export const mapsWorld: {
+  readonly type: AssetType<void, TileMap<MapsWorldTileMap>, TiledLoadOptions>;
+  readonly source: 'maps/world.tmj';
+} = { type: tileMapType as unknown as AssetType<void, TileMap<MapsWorldTileMap>, TiledLoadOptions>, source: 'maps/world.tmj' };
+```
+
+The module contains only type imports, interfaces and plain `{ type, source }` objects. Importing it loads nothing and creates no handles, so one module serves every `Application` on the page.
+
+The names follow what the runtime produces, not the raw file: Tiled group layers flatten into their child layers, an object's type is its class (Tiled 1.9 `class` or `type`), template instances inherit their template's class and properties, and an object property that only some objects of a type carry is optional. LDtk names come from the project definitions, so externalized levels are covered; enum fields become unions of their values and a nullable field is optional. A property type the generator does not know becomes `TilePropertyValue`, never `any`.
+
+## Loading generated descriptors
+
+Pass a descriptor wherever a `{ type, source }` request is accepted. The loaded resource carries the schema, so its lookups take only the authored names:
+
+```ts
+import { Scene } from '@codexo/exojs';
+import { TileMapNode } from '@codexo/exojs/tilemap';
+
+export class LevelScene extends Scene {
+  public override async load(): Promise<void> {
+    const [hero, world] = await this.assets.load([spritesHero, mapsWorld]);
+
+    const sprite = hero.createAnimatedSprite();
+    sprite.play('attack'); // a tag the export does not have is a compile error
+
+    const goblin = world.getObjectLayer('Enemies')?.byType('goblin')[0];
+    goblin?.properties.hp; // number
+
+    this.root.addChild(new TileMapNode(world), sprite);
+  }
+}
+```
+
+Descriptor sources are relative to the asset root, so the loader's base path should point at the same directory. Sound sprite descriptors carry the sidecar as `sprites`, which the loader resolves the same way.
+
+## Keeping the module current
+
+The module describes the files as they were when it was generated. Regenerate it whenever the assets change, or let the command do it:
+
+```sh
+npx exo assets types assets --out src/assets.generated.ts --watch
+```
+
+`--watch` regenerates after every burst of changes under the root, reports a malformed file without stopping, and keeps the previous module until the file is fixed. The module is rewritten only when its content changes, and the output is byte-stable - sorted, LF, no timestamps or absolute paths - so committing it produces clean diffs. In CI, `--check` writes nothing and fails when the committed module is missing or stale:
+
+```sh
+npx exo assets types assets --out src/assets.generated.ts --check
+```
+
+A one-shot run lists every file it could not type as `<path>: <reason>` and exits non-zero without writing.
+
+## Limits
+
+<Callout type="pitfall" title="Generated names describe the authored files">
+The schema is a promise about the files that were scanned, not a runtime check. A map exported after the last generation can hold layers the module does not name, and a lookup by a generated name can still return `undefined` if the file changed since.
+</Callout>
+
+- Dynamic paths stay untyped: a source built at runtime has no file to read, so load it with the plain classes, which accept any name.
+- Only the formats above are scanned. Tiled XML files (`.tmx`, `.tsx`, `.tx`) are reported, as they are at runtime.
+- Mutation APIs stay string-keyed: adding a layer, tag or sprite at runtime is not reflected in the types.
+- Duplicate names collapse into one union member; lookups stay first-match at runtime.
+- An LDtk descriptor loads an eager `LdtkMap`. For streaming, use the exported schema with `LdtkProject` yourself.
+- External files referenced from outside the root (a shared `.tsj` tileset) are read, but `--watch` only notices changes under the root.

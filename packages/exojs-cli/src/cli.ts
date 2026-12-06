@@ -1,6 +1,7 @@
 import { CliError } from './CliError.js';
 import { readCliVersion } from './cliVersion.js';
 import { ASSETS_USAGE, runAssetsPack } from './commands/assetsPack.js';
+import { ASSETS_TYPES_USAGE, runAssetsTypes } from './commands/assetsTypes.js';
 import { CREATE_USAGE, runCreate } from './commands/create.js';
 import { DOCTOR_USAGE, runDoctor } from './commands/doctor.js';
 import { runServe, SERVE_USAGE } from './commands/serve.js';
@@ -15,6 +16,9 @@ Commands:
   assets pack <pack-description>
                          Pack assets into an .exoa container, optionally under a
                          content-addressed name plus an asset manifest
+  assets types <asset-root> --out <file>
+                         Generate typed descriptors for the Tiled, LDtk,
+                         Aseprite, skeleton and sound sprite files under a root
 
 Options:
   -h, --help             Show this help, or a command's help after the command
@@ -24,23 +28,34 @@ const COMMAND_USAGE = new Map<string, string>([
   ['serve', SERVE_USAGE],
   ['create', CREATE_USAGE],
   ['doctor', DOCTOR_USAGE],
-  ['assets', ASSETS_USAGE],
+  ['assets', `${ASSETS_USAGE}\n\n${ASSETS_TYPES_USAGE}`],
+]);
+
+const SUBCOMMAND_USAGE = new Map<string, string>([
+  ['assets pack', ASSETS_USAGE],
+  ['assets types', ASSETS_TYPES_USAGE],
 ]);
 
 const wantsHelp = (argv: readonly string[]): boolean => argv.includes('--help') || argv.includes('-h');
 
-const runAssets = (argv: readonly string[]): number => {
+const ASSETS_HINT = 'Use `exo assets pack <pack-description>` or `exo assets types <asset-root> --out <file>`.';
+
+const runAssets = (argv: readonly string[]): number | Promise<number> => {
   const subcommand = argv[0];
 
   if (subcommand === undefined) {
-    throw new CliError('assets needs a subcommand', { hint: 'The only one is `exo assets pack <pack-description>`.' });
+    throw new CliError('assets needs a subcommand', { hint: ASSETS_HINT });
   }
 
-  if (subcommand !== 'pack') {
-    throw new CliError(`unknown assets subcommand "${subcommand}"`, { hint: 'The only one is `exo assets pack <pack-description>`.' });
+  if (subcommand === 'pack') {
+    return runAssetsPack(argv.slice(1));
   }
 
-  return runAssetsPack(argv.slice(1));
+  if (subcommand === 'types') {
+    return runAssetsTypes(argv.slice(1));
+  }
+
+  throw new CliError(`unknown assets subcommand "${subcommand}"`, { hint: ASSETS_HINT });
 };
 
 /**
@@ -67,7 +82,7 @@ export const runCli = async (argv: readonly string[]): Promise<number> => {
     return 0;
   }
 
-  const usage = COMMAND_USAGE.get(command);
+  const usage = SUBCOMMAND_USAGE.get(`${command} ${rest[0] ?? ''}`) ?? COMMAND_USAGE.get(command);
 
   if (usage !== undefined && wantsHelp(rest)) {
     console.log(usage);
@@ -84,7 +99,7 @@ export const runCli = async (argv: readonly string[]): Promise<number> => {
       case 'doctor':
         return runDoctor(rest);
       case 'assets':
-        return runAssets(rest);
+        return await runAssets(rest);
       default:
         throw new CliError(`unknown command "${command}"`, { hint: 'Run `exo --help` to see the commands this tool accepts.' });
     }
