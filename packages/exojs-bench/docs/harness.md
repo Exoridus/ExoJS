@@ -281,7 +281,7 @@ Rules the generator enforces rather than merely intends:
 
 ### Machine profiles
 
-`bench:compare --profile` additionally writes the comparison as JSON into `results/`, one file per machine, named `<machine>-<os>-<major>[-beta]-<browser>.json` after the provenance — the GPU or, where the browser reports a constant instead of one, the CPU model; the operating system with its major version and pre-release marker; and the browser. The name is derived from the stamps, so re-measuring a machine overwrites its file and a different machine can only arrive as a new one. Each file carries every pooled run's provenance and a signature over its own contents, and `verify:bench-results` (in the `lint` gate group) rejects a file that pools fewer than three runs, or whose signature does not recompute - which is what keeps a typed number and a one-run claim out. See [`results/README.md`](../results/README.md).
+`bench:compare --profile` additionally writes a diagnostic JSON profile next to the Markdown, named `<machine>-<os>-<major>[-beta]-<browser>.json` from the measured provenance. Pass `--profile=<directory>` to choose a different diagnostic directory. Each profile carries the pooled run stamps and a signature over its contents. Only the [release acquisition and promotion workflow](release-benchmark.md) stages new profiles for the website. See [`results/README.md`](../results/README.md).
 
 ## Cross-library numbers
 

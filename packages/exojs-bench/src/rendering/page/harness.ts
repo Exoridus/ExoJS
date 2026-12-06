@@ -546,6 +546,10 @@ export const runCell = async (adapter: EngineAdapter, spec: CellSpec, canvas: HT
       renderer: readCellRenderer(adapter, canvas),
       cpuMsMedian: median(timer.samples),
       cpuMsP95: percentile(timer.samples, 95),
+      ...(spec.rawSamples && {
+        cpuSamplesMs: timer.samples,
+        ...(timer.samples.length >= 100 && { cpuMsP99: percentile(timer.samples, 99) }),
+      }),
       frameMsMedian,
       frameMsP95,
       queueMsMedian,

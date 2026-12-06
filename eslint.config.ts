@@ -754,6 +754,46 @@ export default defineConfig([
     },
   },
 
+  // UASTC validates each 16-byte source block before reading fixed-size endpoint,
+  // partition and weight scratch. Like the sampling loops above, subsequent
+  // indexed reads express construction invariants; input bounds remain checked.
+  {
+    files: [
+      'src/assets/factories/basis/native/uastc/UastcBlock.ts',
+      'src/assets/factories/basis/native/uastc/UastcBc1.ts',
+      'src/assets/factories/basis/native/uastc/UastcBc7.ts',
+      'src/assets/factories/basis/native/uastc/UastcEtc.ts',
+      'src/assets/factories/basis/native/uastc/astcPacking.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+
+  // Zstandard hot loops index entropy tables with states that table construction
+  // keeps in range, and read 32-bit words whose position is derived from the
+  // validated end marker. Input lengths and every consumed bit remain checked.
+  {
+    files: [
+      'src/assets/factories/basis/native/zstd/NativeZstdDecoder.ts',
+      'src/assets/factories/basis/native/zstd/zstdBits.ts',
+      'src/assets/factories/basis/native/zstd/zstdEntropy.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+
+  // The ETC1S BC7 writer and chroma postfilter index validated codebook entries,
+  // fixed-size block scratch and immutable lookup tables whose indices are
+  // bounded by construction, like the UASTC block modules above.
+  {
+    files: ['src/assets/factories/basis/native/etc1s/etc1sBc7.ts', 'src/assets/factories/basis/native/etc1s/Etc1sBc7Filter.ts'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+
   // Particle extension descriptor - backend-type comparison is intentional.
   {
     files: ['packages/exojs-particles/src/particlesExtension.ts', 'packages/exojs-particles/src/modules/BurstSpawn.ts'],

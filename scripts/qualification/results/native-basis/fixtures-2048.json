@@ -1,0 +1,88 @@
+{
+  "revision": "99f52d63aa6799cbdaecfe977111dc5ec3b31d47",
+  "encoderHashes": {
+    "js": "d225ce1e7012609bcfbe338351c8778d95eb1c19d404314d513b2b2df94a6ffb",
+    "wasm": "48d4e39ccaa1e290a17d00c13b353a728227bb439108d5e6c944fe6ab80552db"
+  },
+  "license": "CC0-1.0",
+  "fixtures": [
+    {
+      "file": "detail-2048x2048-etc1s.ktx2",
+      "sourceFile": "detail-2048x2048.rgba",
+      "pattern": "detail",
+      "width": 2048,
+      "height": 2048,
+      "mode": "etc1s",
+      "alpha": false,
+      "srgb": true,
+      "byteLength": 1114294,
+      "sha256": "e5852300a93f5698a77c8ec07964a5041c597dac1d3b715433032bac032c2c0a",
+      "sourceSha256": "b758db4b5aeef502e5cebf478004dcb745a7bd435e6cf37aad865b0ce069de23"
+    },
+    {
+      "file": "detail-2048x2048-uastc.ktx2",
+      "sourceFile": "detail-2048x2048.rgba",
+      "pattern": "detail",
+      "width": 2048,
+      "height": 2048,
+      "mode": "uastc",
+      "alpha": false,
+      "srgb": true,
+      "byteLength": 5592880,
+      "sha256": "0e1a861745be19b0fd44c4fe002db2094bad37864b9ec473507cd819f12d0ba8",
+      "sourceSha256": "b758db4b5aeef502e5cebf478004dcb745a7bd435e6cf37aad865b0ce069de23"
+    },
+    {
+      "file": "detail-2048x2048-uastc-zstd.ktx2",
+      "sourceFile": "detail-2048x2048.rgba",
+      "pattern": "detail",
+      "width": 2048,
+      "height": 2048,
+      "mode": "uastc-zstd",
+      "alpha": false,
+      "srgb": true,
+      "byteLength": 5431962,
+      "sha256": "d27125451d7c352008fff4575a065d7933f33d3a1fbc281a96662f7afd58fae6",
+      "sourceSha256": "b758db4b5aeef502e5cebf478004dcb745a7bd435e6cf37aad865b0ce069de23"
+    },
+    {
+      "file": "atlas-2048x2048-etc1s.ktx2",
+      "sourceFile": "atlas-2048x2048.rgba",
+      "pattern": "atlas",
+      "width": 2048,
+      "height": 2048,
+      "mode": "etc1s",
+      "alpha": true,
+      "srgb": true,
+      "byteLength": 94943,
+      "sha256": "00105981ae4aa21e1cb6e91fca09fb503b1fea5ca320332d75ba393d5ffe7fec",
+      "sourceSha256": "dbbf7af42df3657e0486c19b50337ce5ff23a4da83f5044fdf964e841a027f46"
+    },
+    {
+      "file": "atlas-2048x2048-uastc.ktx2",
+      "sourceFile": "atlas-2048x2048.rgba",
+      "pattern": "atlas",
+      "width": 2048,
+      "height": 2048,
+      "mode": "uastc",
+      "alpha": true,
+      "srgb": true,
+      "byteLength": 5592880,
+      "sha256": "02f55391fa09848371a9e38a6256cdcde9d0772266d10727f3cec9471cb47a30",
+      "sourceSha256": "dbbf7af42df3657e0486c19b50337ce5ff23a4da83f5044fdf964e841a027f46"
+    },
+    {
+      "file": "atlas-2048x2048-uastc-zstd.ktx2",
+      "sourceFile": "atlas-2048x2048.rgba",
+      "pattern": "atlas",
+      "width": 2048,
+      "height": 2048,
+      "mode": "uastc-zstd",
+      "alpha": true,
+      "srgb": true,
+      "byteLength": 302280,
+      "sha256": "644043aa0df6f3782c33220161ac554d34788c7dbef2bb9eada39cff3e8de4d7",
+      "sourceSha256": "dbbf7af42df3657e0486c19b50337ce5ff23a4da83f5044fdf964e841a027f46"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "status": "failed",
+  "startedAt": "2026-12-06T04:10:02.260Z",
+  "scope": "Packed create-exo-app executable, generated minimal application, offline native package and template tooling installation, generated TypeScript/Vite configuration, and emitted texture-worker audit. Browser execution is separate.",
+  "checks": [
+    {
+      "name": "install (offline, 2 tarballs)",
+      "ok": true
+    },
+    {
+      "name": "packed scaffolder executable",
+      "ok": true
+    },
+    {
+      "name": "generated application install (offline; template tooling ranges unchanged)",
+      "ok": false,
+      "detail": "Progress: resolved 1, reused 0, downloaded 0, added 0\n[WARN] The metadata of typescript is missing the \"time\" field; skipping the minimumReleaseAge check for this package.\nPackages: +16\n++++++++++++++++\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: /tmp/.pnpm-store/v11\n  Virtual store is at:             node_modules/.pnpm\n[ERR_PNPM_NO_OFFLINE_TARBALL] A package is missing from the store but cannot download it in offline mode. The missing package may be downloaded from https://registry.npmjs.org/typescript/-/typescript-7.0.2.tgz.\n\nThis error happened while installing a direct dependency of /tmp/exo-consumer-QGJLpS/application\nCommand failed: pnpm install --offline --ignore-scripts --no-frozen-lockfile --reporter=append-only"
+    }
+  ],
+  "qualification": {
+    "productionDefaultChanged": false,
+    "publishable": false,
+    "artifactAuditPassed": true,
+    "status": "artifact-audited; rendering qualification pending",
+    "method": "Fresh ordinary engine build, same automatic worker URLs, native worker substituted only in this isolated package.",
+    "audit": {
+      "files": 4099,
+      "bytes": 35634764
+    },
+    "sourceStamp": {
+      "sourceHash": "bcdabfe6fd637f2a0a00d844dd10359d13d52d3f"
+    },
+    "provenance": {
+      "commit": "ad1c0465f6840df5ff43e862b9d25cc394012570",
+      "dirty": true,
+      "nativeWorkerSha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+      "engineBundleSha256": "e9e278313308c68488920a2a7e70ff109eabf9679578139b073d01c354bd4e09",
+      "referenceWasmSha256": "8ea3599c891965c651eae9495bf90a19be797db908ad739ea7db044f5ce8eb89"
+    }
+  },
+  "tarballs": {
+    "native": {
+      "file": "run-MQodly/codexo-exojs-0.20.0-native-basis.0.tgz",
+      "bytes": 10032318,
+      "sha256": "4af68f91e43df62b3b49c1d00a3b86495ddf99f29e96055494232e5414d2e754"
+    },
+    "scaffolder": {
+      "file": "run-MQodly/create-exo-app-0.20.0.tgz",
+      "bytes": 486929,
+      "sha256": "fc5cfa24677ae158dc9bc412c06d4afa82c90a5d791bf052053343c0bfd3da53"
+    }
+  },
+  "generatedFiles": {
+    "vite.config.ts": "37f7c42ef02c665c69c6cebdb9358fff04bc91bdddeea3799537a43b0b685f00",
+    "tsconfig.json": "b92213e9089510ee58fa3c1f4ca52f1bd8165b79073987587cf5ca7011f6fc11",
+    "index.html": "c14fb03300c9d03f842617852df7fcb2291a6dfc7e6d6466d9e1d632806b268c",
+    "src/main.ts": "f478e5c754ab1f96e0157320e1cfbffdfb68598df03271cb20faac0d0be11aed",
+    "src/scenes/MainScene.ts": "20193e930a29db475a81351240e33041b2295e126f287c67a0dba3fdda60fd7c",
+    "package.json": "bf75e284a56c27bc3dff79736f80682c94bbea226aa3ee81f26ed577bd0c7d0e"
+  },
+  "templateDependencies": {
+    "@codexo/exojs": "0.20.x"
+  },
+  "templateDevDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.3.1"
+  },
+  "fixture": {
+    "file": "test/fixtures/basis-native/corpus/atlas-64x64-uastc-zstd.ktx2",
+    "bytes": 3822,
+    "sha256": "fbc1dffc6f6870509da5a778ca93af2a13e841ecdc15a8bc4da0186df530ff5d"
+  },
+  "error": "generated application install (offline; template tooling ranges unchanged) failed:\nProgress: resolved 1, reused 0, downloaded 0, added 0\n[WARN] The metadata of typescript is missing the \"time\" field; skipping the minimumReleaseAge check for this package.\nPackages: +16\n++++++++++++++++\nPackages are hard linked from the content-addressable store to the virtual store.\n  Content-addressable store is at: /tmp/.pnpm-store/v11\n  Virtual store is at:             node_modules/.pnpm\n[ERR_PNPM_NO_OFFLINE_TARBALL] A package is missing from the store but cannot download it in offline mode. The missing package may be downloaded from https://registry.npmjs.org/typescript/-/typescript-7.0.2.tgz.\n\nThis error happened while installing a direct dependency of /tmp/exo-consumer-QGJLpS/application\nCommand failed: pnpm install --offline --ignore-scripts --no-frozen-lockfile --reporter=append-only",
+  "finishedAt": "2026-12-06T04:10:17.383Z"
+}

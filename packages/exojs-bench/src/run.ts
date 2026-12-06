@@ -4,20 +4,20 @@ import { resolve } from 'node:path';
 // graph is loaded lazily via a dynamic `import()` inside `runPhysicsDomain`, so
 // a rendering run never pays for it.
 import type { PhysicsCellResult, PhysicsCellSpec } from './physics';
-import { PHYSICS_ARCHETYPES } from './physics/archetypes';
 import type { ArchetypeId, Backend, CellResult, MatrixSelection, RenderingBrowser } from './rendering';
 import { isHitching, parseRenderingBrowser, profileCell, runMatrix, writeReport } from './rendering';
-import { ARCHETYPES } from './rendering/archetypes';
-import { resolveMatrixCells } from './rendering/driver';
+import { resolveMatrixCells, SOFTWARE_LAUNCH_FLAGS } from './rendering/driver';
 import { parseArgs, parsePositiveInt } from './shared/args';
+import { withBenchmarkLock } from './shared/benchmarkLock';
 import { createCheckpointWriter } from './shared/checkpoint';
+import { assertSameExecution, readExecutionStamp } from './shared/execution';
 import type { PlatformDeclaration } from './shared/provenance';
 import { parsePlatformDeclaration, PLATFORM_DECLARATION_SYNTAX, readPlatformVersion } from './shared/provenance';
 import { assertPlanCompatibleWithExisting } from './shared/report';
 import { printTextTable } from './shared/table';
 import { PHYSICS_LIBRARY_ARMS } from './shared/viteServer';
+import { resolveDomainPlan } from './suite/domainPlan';
 import type { RunPlan } from './suite/plan';
-import { parseSuite, resolveSuitePlan } from './suite/plan';
 
 /** Domains this CLI can drive. Each has its own archetypes + arms; the shared layer (timing, provenance, checkpoint, report skeleton) is reused across both. */
 const DOMAINS = ['rendering', 'physics'] as const;
@@ -156,29 +156,6 @@ const outDirFor = (args: Map<string, string>, domain: Domain, selector: DomainSe
 
   return resolve(requested ?? DEFAULT_ALL_OUT_DIR, domain);
 };
-
-/** Resolve the suite plan for one domain from the shared `--suite` / `--extreme` flags. */
-const resolvePlanFor = (args: Map<string, string>, domain: Domain, exploratory: boolean): RunPlan =>
-  resolveSuitePlan({
-    suite: parseSuite(args.get('suite')),
-    domain,
-    extreme: args.has('extreme'),
-    exploratory,
-    ladders: laddersFor(domain),
-  });
-
-/**
- * Every archetype a domain implements, mapped to its own load ladder.
- *
- * This is what a catalog scenario is checked against, and what `full` falls back
- * to for the ExoJS-internal probes the published catalog deliberately omits.
- */
-const laddersFor = (domain: Domain): ReadonlyMap<string, readonly number[]> =>
-  new Map(
-    domain === 'rendering'
-      ? ARCHETYPES.map(archetype => [archetype.id as string, archetype.nodeCounts])
-      : PHYSICS_ARCHETYPES.map(archetype => [archetype.id as string, archetype.bodyCounts]),
-  );
 
 /**
  * Print the resolved plan without measuring anything.
@@ -369,8 +346,9 @@ const runRenderingDomain = async (args: Map<string, string>, selector: DomainSel
   // only a free filter makes the run exploratory. `--backend` is a free filter
   // in that sense too: it publishes one backend's block under a plan that names
   // both.
-  const isSubset = backendArg !== undefined || hasSelection || timedFramesOverride !== undefined || args.has('capture');
-  const plan = resolvePlanFor(args, 'rendering', isSubset);
+  const isSubset =
+    backendArg !== undefined || hasSelection || timedFramesOverride !== undefined || args.has('capture') || args.has('software');
+  const plan = resolveDomainPlan(args, 'rendering', isSubset);
 
   if (args.has('dry-run')) {
     printDryRun(plan, backends);
@@ -383,6 +361,7 @@ const runRenderingDomain = async (args: Map<string, string>, selector: DomainSel
   }
 
   requirePlatformVersion(platform, isSubset);
+  const execution = readExecutionStamp();
 
   console.log(
     `Running rendering benchmark: browser=${browser}, backends=[${backends.join(', ')}]${engines ? `, engine=[${engines.join(', ')}]` : ''}${configs ? `, config=[${configs.join(', ')}]` : ''}${archetypes ? `, archetype=[${archetypes.join(', ')}]` : ''}${nodeCounts ? `, nodes=[${nodeCounts.join(', ')}]` : ''}${timedFramesOverride !== undefined ? `, frames=${timedFramesOverride} (OVERRIDE — thin sampling, not reportable)` : ''}`,
@@ -405,6 +384,7 @@ const runRenderingDomain = async (args: Map<string, string>, selector: DomainSel
     backends,
     browser,
     plan,
+    ...(args.has('software') && { launchFlags: SOFTWARE_LAUNCH_FLAGS }),
     ...(captureDir !== undefined && { captureDir: resolve(captureDir) }),
     ...(platform !== undefined && { platform }),
     ...(hasSelection && { selection }),
@@ -441,7 +421,8 @@ const runRenderingDomain = async (args: Map<string, string>, selector: DomainSel
     console.warn('\n!!! SOFTWARE RASTERIZER DETECTED — timings are UNTRUSTED. Fix the launch flags before trusting any number. !!!');
   }
 
-  writeReport({ ...data, plan: plan.meta }, outDir);
+  assertSameExecution(execution, readExecutionStamp());
+  writeReport({ ...data, plan: plan.meta, execution }, outDir);
 
   // Per-cell summary. Grouped by scenario and load so the arms of one row sit
   // under one another: the comparison a reader is after is between arms, and the
@@ -539,7 +520,7 @@ const runPhysicsDomain = async (args: Map<string, string>, selector: DomainSelec
   }
 
   const isSubset = archetypeArg !== undefined || bodiesArg !== undefined || engineArg !== undefined || timedStepsOverride !== undefined;
-  const plan = resolvePlanFor(args, 'physics', isSubset);
+  const plan = resolveDomainPlan(args, 'physics', isSubset);
 
   if (args.has('dry-run')) {
     printDryRun(plan, []);
@@ -554,6 +535,7 @@ const runPhysicsDomain = async (args: Map<string, string>, selector: DomainSelec
   }
 
   requirePlatformVersion(platform, isSubset);
+  const execution = readExecutionStamp();
 
   console.log(
     `Running physics benchmark: browser=${browser}, ${archetypeArg ? `archetype=${archetypeArg}` : 'all archetypes'}${engineArg ? `, engine=${engineArg}` : ''}${bodiesArg ? `, bodies=${bodiesArg}` : ''}${timedStepsOverride !== undefined ? `, frames=${timedStepsOverride} (OVERRIDE — thin sampling, not reportable)` : ''}`,
@@ -593,7 +575,8 @@ const runPhysicsDomain = async (args: Map<string, string>, selector: DomainSelec
     );
   }
 
-  writePhysicsReport({ ...data, plan: plan.meta }, outDir);
+  assertSameExecution(execution, readExecutionStamp());
+  writePhysicsReport({ ...data, plan: plan.meta, execution }, outDir);
 
   console.log('\n=== Results ===');
 
@@ -642,8 +625,7 @@ const runPhysicsDomain = async (args: Map<string, string>, selector: DomainSelec
   console.log(`\nReport written to ${outDir} (results.json, results.csv, results.md)`);
 };
 
-const main = async (): Promise<void> => {
-  const args = parseArgs(process.argv.slice(2));
+const main = async (args: Map<string, string>): Promise<void> => {
   const domain = resolveDomain(args.get('domain'));
 
   // Serial on purpose: the two domains contend for the same CPU (and the
@@ -658,7 +640,9 @@ const main = async (): Promise<void> => {
   }
 };
 
-main().catch((error: unknown) => {
+const args = parseArgs(process.argv.slice(2));
+const run = (): Promise<void> => main(args);
+(args.has('dry-run') && !args.has('profile') ? run() : withBenchmarkLock(run)).catch((error: unknown) => {
   console.error(error);
   process.exitCode = 1;
 });

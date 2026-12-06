@@ -1,0 +1,189 @@
+{
+  "head": "325d7fb9a97b6b49dfa5bf7fd4e84a57a66c2232",
+  "workflows": [
+    {
+      "id": 47610847613,
+      "name": "CI",
+      "headSha": "325d7fb9a97b6b49dfa5bf7fd4e84a57a66c2232",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "failure",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47610847613"
+    },
+    {
+      "id": 47610847606,
+      "name": "Local validation on Windows",
+      "headSha": "325d7fb9a97b6b49dfa5bf7fd4e84a57a66c2232",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47610847606"
+    },
+    {
+      "id": 47610847646,
+      "name": "Workflow Lint",
+      "headSha": "325d7fb9a97b6b49dfa5bf7fd4e84a57a66c2232",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47610847646"
+    },
+    {
+      "id": 47610847603,
+      "name": "Animation qualification",
+      "headSha": "325d7fb9a97b6b49dfa5bf7fd4e84a57a66c2232",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47610847603"
+    }
+  ],
+  "mainJobs": [
+    {
+      "id": 145959965911,
+      "name": "plan",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145960035239,
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145960035264,
+      "name": "gates (sync)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145960035273,
+      "name": "test (firefox)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145960035287,
+      "name": "gates (lint)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145960035306,
+      "name": "gates (typecheck)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145960035317,
+      "name": "test (bench)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145960035322,
+      "name": "test (webgl)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145960035327,
+      "name": "test (webgpu)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145960035346,
+      "name": "test (tilemap)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145960035370,
+      "name": "test (unit)",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 145960035394,
+      "name": "test (audio)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145960919004,
+      "name": "site",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145960919026,
+      "name": "verify (create-exo-app)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145960919168,
+      "name": "verify (package)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145961641035,
+      "name": "smoke (examples)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145961641038,
+      "name": "smoke (playground-rendering)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145961641051,
+      "name": "smoke (playground-shell)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145961641059,
+      "name": "smoke (playground-lifecycle)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145961641088,
+      "name": "smoke (playground-assets)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 145963599515,
+      "name": "skip-budget",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "id": 145964388851,
+      "name": "verdict",
+      "status": "completed",
+      "conclusion": "failure"
+    }
+  ],
+  "firstAttemptPreserved": true,
+  "rerunRequested": false,
+  "unitFailure": {
+    "file": "test/assets/ktx2-native-security.test.ts",
+    "case": "acknowledges active cancellation before dispatching the next transferred input",
+    "message": "Node worker did not send cancelled 1.",
+    "passed": 22698,
+    "failed": 1,
+    "skipped": 15,
+    "junitArtifactId": 15971766814,
+    "junitArtifactSha256": "16498eba1dc0addb1a2aec3c52cfd21d6c75b69ed5d6c4f325f2ba7d0fd5a874"
+  },
+  "browserEvidence": "native-basis-ci-325d7fb-browser-summary.json",
+  "scope": "Actual final workflow conclusions on this head. The separately reviewed test-only scheduling fix requires a new head and fresh CI."
+}

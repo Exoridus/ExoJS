@@ -8,6 +8,7 @@ import { selectCompetitiveAcquisitionDestination } from './competitive/outputDir
 import { competitiveMatrixOptions, competitivePlan, competitiveProtocolHash, parseCompetitiveOptions } from './competitive/plan';
 import { compareCompetitiveSessions, writeCompetitiveReport } from './competitive/report';
 import { resolveMatrixCells } from './rendering/driver';
+import { withBenchmarkLock } from './shared/benchmarkLock';
 
 const HELP = `Competitive rendering benchmark, using the existing ExoJS benchmark driver.
 
@@ -112,28 +113,34 @@ const main = async (): Promise<void> => {
     return;
   }
 
-  if (options.worker !== undefined) {
-    const run = await acquireCompetitiveRun(options, options.worker);
+  await withBenchmarkLock(async retain => {
+    if (options.worker !== undefined) {
+      const run = await acquireCompetitiveRun(options, options.worker);
 
-    if (run.error !== null) {
-      console.error(run.error);
-      process.exitCode = 1;
+      if (run.error !== null) {
+        console.error(run.error);
+        process.exitCode = 1;
+      }
+
+      return;
     }
 
-    return;
-  }
+    const destination = selectCompetitiveAcquisitionDestination(options, argv);
+    const session = await acquireCompetitiveSession(destination.options, destination.workerArgs).catch((error: unknown) => {
+      retain();
 
-  const destination = selectCompetitiveAcquisitionDestination(options, argv);
-  const session = await acquireCompetitiveSession(destination.options, destination.workerArgs);
-  writeCompetitiveReport(session, resolve(destination.options.out));
-  console.log(`Diagnostic results written to ${resolve(destination.options.out)}. No automatic publication or performance gate.`);
+      throw error;
+    });
+    writeCompetitiveReport(session, resolve(destination.options.out));
+    console.log(`Diagnostic results written to ${resolve(destination.options.out)}. No automatic publication or performance gate.`);
 
-  if (
-    session.runs.length !== options.runs ||
-    session.runs.some(run => run.error !== null || run.outcome?.results.some(result => result.status !== 'ok'))
-  ) {
-    process.exitCode = 1;
-  }
+    if (
+      session.runs.length !== options.runs ||
+      session.runs.some(run => run.error !== null || run.outcome?.results.some(result => result.status !== 'ok'))
+    ) {
+      process.exitCode = 1;
+    }
+  });
 };
 
 main().catch((error: unknown) => {

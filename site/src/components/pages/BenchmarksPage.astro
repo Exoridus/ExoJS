@@ -34,6 +34,7 @@ import DocsLayout from '../../layouts/DocsLayout.astro';
 import { PHYSICS_HEADLINE_SCENARIOS, physicsCards, RENDERING_HEADLINE_SCENARIOS, renderingCards, selectCards } from '../../lib/bench-cards';
 import {
   BACKEND_LABELS,
+  benchmarkReleaseLabel,
   browserLabel,
   type BrowserProfiles,
   deviceLabel,
@@ -141,7 +142,7 @@ const leading = browsers[0];
                  */}
                 <b>{deviceLabel(profile)}</b>
                 <span>{platformName(profile)}</span>
-                <span>ExoJS {profile.engineVersion}</span>
+                <span>{benchmarkReleaseLabel(entry.document)}</span>
                 <span>measured {formatDay(profile.measuredAt)}</span>
                 {/* Stated once, here, rather than again inside the opening sentence: it is a fact about the run, not about the result. */}
                 <span>median of {profile.runs} pooled runs</span>

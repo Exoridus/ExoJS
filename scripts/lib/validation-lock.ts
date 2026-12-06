@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { closeSync, openSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 
 class ValidationLockBusyError extends Error {}
 
-type LockScope = 'repository' | 'checkout';
+type LockScope = 'repository' | 'checkout' | 'benchmark';
 
 interface LockRecord {
   pid: number;
@@ -57,7 +57,13 @@ const readRecord = (path: string): LockRecord | undefined => {
   try {
     const record = JSON.parse(readFileSync(path, 'utf8')) as Partial<LockRecord>;
 
-    return Number.isInteger(record.pid) && typeof record.token === 'string' ? (record as LockRecord) : undefined;
+    return typeof record.pid === 'number' &&
+      Number.isSafeInteger(record.pid) &&
+      record.pid > 0 &&
+      typeof record.token === 'string' &&
+      record.token.length > 0
+      ? (record as LockRecord)
+      : undefined;
   } catch {
     return undefined;
   }
@@ -82,6 +88,10 @@ export const inspectLockOwner = (path: string, probe: ProcessProbe = probeProces
 };
 
 const resolveLockPath = (cwd: string, scope: LockScope): string => {
+  if (scope === 'benchmark') {
+    return cwd;
+  }
+
   const git = spawnSync('git', ['rev-parse', scope === 'repository' ? '--git-common-dir' : '--git-dir'], {
     cwd,
     encoding: 'utf8',
@@ -95,7 +105,11 @@ const resolveLockPath = (cwd: string, scope: LockScope): string => {
   return resolve(cwd, git.stdout.trim(), scope === 'repository' ? 'exojs-validation.lock' : 'exojs-checkout-validation.lock');
 };
 
-const describeOwner = (state: LockOwnerState): string => {
+const describeOwner = (state: LockOwnerState, scope: LockScope): string => {
+  if (scope === 'benchmark') {
+    return `Owner state: ${state}. For an abandoned benchmark, confirm its browser and workers have stopped, then run pnpm bench:release --unlock.`;
+  }
+
   const advice = 'Never kill processes by name; run `pnpm validation:unlock` to see whether recovery is provably safe.';
 
   switch (state) {
@@ -114,7 +128,7 @@ const describeOwner = (state: LockOwnerState): string => {
 export const acquireValidationLock = (
   cwd: string,
   scope: LockScope = 'repository',
-): { path: string; release: () => void; retain: () => void } => {
+): { path: string; token: string; release: () => void; retain: () => void } => {
   const path = resolveLockPath(cwd, scope);
   const token = randomUUID();
   let fd: number;
@@ -134,9 +148,12 @@ export const acquireValidationLock = (
       /* Another writer may still be publishing its owner record. */
     }
 
-    throw new ValidationLockBusyError(`Validation already owns ${path}: ${owner}. ${describeOwner(inspectLockOwner(path).state)}`, {
-      cause: error,
-    });
+    throw new ValidationLockBusyError(
+      `${scope === 'benchmark' ? 'A benchmark' : 'Validation'} already owns ${path}: ${owner}. ${describeOwner(inspectLockOwner(path).state, scope)}`,
+      {
+        cause: error,
+      },
+    );
   }
 
   try {
@@ -177,6 +194,7 @@ export const acquireValidationLock = (
 
   return {
     path,
+    token,
     release,
     /** Keep the lock past process exit, for an owner whose cleanup could not be confirmed. */
     retain: () => {
@@ -190,9 +208,10 @@ export const waitForValidationLock = async (
   cwd: string,
   signal: AbortSignal,
   onWait: (owner: string) => void,
-  scope: 'repository' | 'checkout' = 'repository',
+  scope: LockScope = 'repository',
 ): Promise<ReturnType<typeof acquireValidationLock>> => {
   let lastOwner: string | undefined;
+  let retryMs = 500;
 
   for (;;) {
     signal.throwIfAborted();
@@ -204,13 +223,31 @@ export const waitForValidationLock = async (
         throw error;
       }
 
+      if (scope === 'benchmark' && inspectLockOwner(cwd).state !== 'live') {
+        // Allow an exclusive-create writer to publish its record or a closing owner to unlink it.
+        await delay(500, undefined, { signal });
+
+        if (!existsSync(cwd)) {
+          continue;
+        }
+
+        if (inspectLockOwner(cwd).state !== 'live') {
+          throw error;
+        }
+      }
+
       if (error.message !== lastOwner) {
         lastOwner = error.message;
+        retryMs = 500;
         onWait(error.message);
       }
     }
 
-    await delay(500, undefined, { signal });
+    await delay(retryMs, undefined, { signal });
+
+    if (scope === 'benchmark') {
+      retryMs = Math.min(retryMs * 2, 5000);
+    }
   }
 };
 

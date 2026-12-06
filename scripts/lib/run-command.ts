@@ -15,6 +15,7 @@ export interface RunCommandOptions {
   readonly command: string;
   readonly args?: readonly string[];
   readonly cwd?: string;
+  readonly env?: Readonly<NodeJS.ProcessEnv>;
   readonly output: EffectiveOutputMode;
   readonly minimumTailLines?: number;
   readonly timeoutMs?: number;
@@ -174,7 +175,7 @@ export const runCommand = async (options: RunCommandOptions): Promise<RunCommand
     const executable = hasArguments && process.platform === 'win32' && options.command === 'pnpm' ? 'pnpm.cmd' : options.command;
     const common: SpawnOptions = {
       cwd,
-      env: { ...process.env, EXOJS_OUTPUT: options.output },
+      env: { ...process.env, ...options.env, EXOJS_OUTPUT: options.output },
       stdio: ['inherit', 'pipe', 'pipe'],
       detached: process.platform !== 'win32',
     };

@@ -1,0 +1,1749 @@
+{
+  "schema": 1,
+  "status": "passed",
+  "scope": "Independent inspection of actual archived bytes, saved numerical assertions, decoded PNG pixels and responsive geometry; no GPU rerun, visual-quality acceptance or physical-GPU qualification.",
+  "commit": "6b727fc35f78efff03a83954ef46dae3c38f45cd",
+  "artifactId": 15973571802,
+  "workflowRunId": 47615616951,
+  "captureJobId": 145974966430,
+  "startedAt": "2026-12-06T06:16:01.086880+00:00",
+  "profiles": [
+    {
+      "profile": "webgl2",
+      "status": "passed",
+      "evidenceSha256": "d6fd2e4cad0a8032dced445b44e96bc0fcbe273a1b41f1bca226f9a63bfc99bb",
+      "numericalRecords": 621,
+      "distinctSelections": 621,
+      "actualTargets": [
+        "RGBA8",
+        "astc-4x4-srgb",
+        "astc-4x4-unorm",
+        "bc1-rgb-unorm",
+        "bc1-rgb-unorm-srgb",
+        "bc1-rgba-unorm",
+        "bc1-rgba-unorm-srgb",
+        "bc3-rgba-unorm",
+        "bc3-rgba-unorm-srgb",
+        "bc7-rgba-unorm",
+        "bc7-rgba-unorm-srgb",
+        "etc2-rgb8srgb",
+        "etc2-rgb8unorm",
+        "etc2-rgba8srgb",
+        "etc2-rgba8unorm"
+      ],
+      "gpu": {
+        "source": "active WebGL2 context",
+        "vendor": "Google Inc. (Google)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "browser": "153.0.8010.12",
+      "startedAt": "2026-12-06T06:00:29.175Z",
+      "finishedAt": "2026-12-06T06:04:04.828Z",
+      "pngs": [
+        {
+          "file": "webgl2-atlas-64x64-etc1s-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 358492,
+          "sha256": "eede81b0c6948a65e2eaa51ce92ad6a8cc24d9588020d37f339487a54bb5b55f",
+          "decodedPixelSha256": "edf08593905a3f7ec66f22adfbb2f287017f081883873ed1c1187f823f2d954e",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-atlas-64x64-etc1s.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 172849,
+          "sha256": "a44eba47070ff21001003a0bd5b2a2111c81b7cb9a9b9f95639abc7b100393b2",
+          "decodedPixelSha256": "07932fc9145a4e3e7d98c5bc92036b72bd0f9c87228dd7443427790b423eda0f",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-atlas-64x64-uastc-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 359555,
+          "sha256": "ae1c5d22e210c246495794d1ba72edca27997edd2f59afb9ecbec0bf2cd1a8dc",
+          "decodedPixelSha256": "be8ee1083a309740d9d1de211b4f93065b2a57dc1c33945cd87dc9647a8c2139",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-atlas-64x64-uastc-zstd-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 361215,
+          "sha256": "717865ff64286b2e59def81f7f22358b9cc2a14d975146ce59a88026f5ddde08",
+          "decodedPixelSha256": "3235bb5a02a5c13e507a1f1d6ab92969376139c60a58c31afb13780d4bc318f3",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-atlas-64x64-uastc-zstd.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 164112,
+          "sha256": "3f04f7863c07da32e32814f7c8f8e80837b732c686b53e24aa35aeef27070637",
+          "decodedPixelSha256": "07cefc823a31b88b877735d81f840f8824ad087d44c975535e321bc203e21c26",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-atlas-64x64-uastc.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 162952,
+          "sha256": "032a069035f498e40406bdd2ca5d6304a3b2b3e042713f988766484431651786",
+          "decodedPixelSha256": "4af958d9416de4cf1c97d318277bf557665668aad0762ac06bfca14747f3c50d",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-detail-64x64-etc1s-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 179730,
+          "sha256": "bfd996711bf0279b7c4d8894352eddab7733225f48cdc7ceedb11cb3cf4ce5e8",
+          "decodedPixelSha256": "3765482901c94c298f1f4062f19245e9fe2598cbfb465a87249ed49f43c93405",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-detail-64x64-etc1s.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 270541,
+          "sha256": "9657273294354ef5817750afe59d49a6f05bcdf7ac84c136016ad8ab3fd8bb15",
+          "decodedPixelSha256": "255857f59d2edd9e6884bc3c0572577917560199f51ecf70c346f5e6feb7f04e",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-detail-64x64-uastc-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 185473,
+          "sha256": "08c5721482850eb5263edf8f64da775c425c3df117e5daad0b630040cdff1a13",
+          "decodedPixelSha256": "41d475e9818ad5ab1d87b6e4802b21240126decbf6547b4970bdc2fe40a76771",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-detail-64x64-uastc-zstd-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 186740,
+          "sha256": "5fb86b985d0837febca5a40778aa8e02384356585ce79efce018768899fcd36d",
+          "decodedPixelSha256": "883fb458657b365a7e0ecc1d2b645030478ffed706aaddb7af588e35b0bb33d0",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-detail-64x64-uastc-zstd.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 274656,
+          "sha256": "cf7709d6d2ecc0331addaeea40e2f699e4a8b5adb742f0c22e3cfdeb4cca54f1",
+          "decodedPixelSha256": "bc667e1b47980204c11f6083f95d76b9a0fa711d6ab80165ebe3403200edbfde",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-detail-64x64-uastc.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 273661,
+          "sha256": "254bc55d8b5bf39e91b23827acc9385d123dbf34565fd22e96e25394908d4e59",
+          "decodedPixelSha256": "681298ad02e7b74216599c3c30af6775c1f912d3226a6c579ebc5f51611aa3b5",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-gradient-64x64-etc1s-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 244171,
+          "sha256": "e6d29dac54f17e8f5bb3a9aafd1b014d873b4e4d18f668f1a48913d404a880fe",
+          "decodedPixelSha256": "7fe851a02ba5b2bd8595fb67f040f2246d33d49499365272252f64518cf73396",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-gradient-64x64-etc1s.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 151186,
+          "sha256": "e079aa629d39a9e75a5946a5c1c47186073c815a1d5884b6c4ad23b197ed9789",
+          "decodedPixelSha256": "1e56d7a8075eaff22696b961a9aebc2bfbc9ccfb4f409980c131d38c1a566996",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-gradient-64x64-uastc-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 184169,
+          "sha256": "80685b85d0c2ea31f569bc88732dd5047ae09ab83bf63c0fa19e938ea3377b76",
+          "decodedPixelSha256": "f2f28067950c8c9fd5c72d32f028b77df1f96fbc32d49f8ae773b8234c41344e",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-gradient-64x64-uastc-zstd-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 185584,
+          "sha256": "93b9e88e2f895f3f5dec9de7cfd5d21a1592149e177eb7742109c5f5399ef420",
+          "decodedPixelSha256": "7245631387d3400f5db7e9770a292974e51807820fc1b21da9cb5ee46e063cdd",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-gradient-64x64-uastc-zstd.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 143882,
+          "sha256": "a0f7d6420e885828558093e0beb9dd80b13fbb88655091e0b0b612206df5dea1",
+          "decodedPixelSha256": "8d4b04e0d365d2d81ca15ee8708a9c73b1ac673545e8d4c8917f33c48eeb2573",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-gradient-64x64-uastc.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 142247,
+          "sha256": "a36810d33c34ba55a782c2cd5c6f2745f695fc22de61d89964101817f76d5393",
+          "decodedPixelSha256": "2750e5e47f557ca073f516d264ceade7c9b4c4f0cf2ccb427626b3252cf220ef",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-layout-1440.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 186740,
+          "sha256": "5fb86b985d0837febca5a40778aa8e02384356585ce79efce018768899fcd36d",
+          "decodedPixelSha256": "883fb458657b365a7e0ecc1d2b645030478ffed706aaddb7af588e35b0bb33d0",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-layout-390-native.png",
+          "width": 375,
+          "height": 1892,
+          "mode": "RGB",
+          "bytes": 117341,
+          "sha256": "ecfb4caa434c0bcada95357d1463f55093ece39db151dd1df12bca30eb7847f8",
+          "decodedPixelSha256": "575d51df8c08705a2a8edf161292df94ea22a9e32e9cc5672fced37f98fede80",
+          "decodedPixels": 709500
+        },
+        {
+          "file": "webgl2-layout-390.png",
+          "width": 375,
+          "height": 1892,
+          "mode": "RGB",
+          "bytes": 129346,
+          "sha256": "2fe6c3bd3dcf47268e1bac2fe0427271542ae82e548bf9b4d186838a227e4518",
+          "decodedPixelSha256": "29653a1b191c9f784dfc261311f90e484e78ff211e33bcb4fa462c12f9900fee",
+          "decodedPixels": 709500
+        },
+        {
+          "file": "webgl2-layout-768-native.png",
+          "width": 753,
+          "height": 1516,
+          "mode": "RGB",
+          "bytes": 131407,
+          "sha256": "adc66c674c7814fdc62a3d42d03cc1d3ce20ec1795cc2a2b14fd8b4fe5566d83",
+          "decodedPixelSha256": "712af196d07753a2a5e752bc78dff2407f76e6d88c3119d41852910fb0a67806",
+          "decodedPixels": 1141548
+        },
+        {
+          "file": "webgl2-layout-768.png",
+          "width": 753,
+          "height": 1516,
+          "mode": "RGB",
+          "bytes": 154758,
+          "sha256": "0cf6d18b57881eeff699ebb7dac0ed8f78be53fefb442aec6c5e85e2baac540c",
+          "decodedPixelSha256": "2fdad1ff0889689eeec29c4d5b8f1597cf8353da7d67881feac13722620aae44",
+          "decodedPixels": 1141548
+        },
+        {
+          "file": "webgl2-normal-64x64-etc1s-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 191649,
+          "sha256": "6419b6ff51a05748f95139b9585677a3d8dc28a6e392a7678b8f12c6e2d66f5a",
+          "decodedPixelSha256": "c76f63ef7a43658a3970ba5303cf773396fac1c1066c41cd02062cd2e9de0335",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-normal-64x64-etc1s.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 175192,
+          "sha256": "7e46a0819238fe7d62350bda33c5ff2b30b1c4f1fb2f53a197216a926a45e16d",
+          "decodedPixelSha256": "dccb49f647332fcfbd8e21ed6c716a401fac09affa8d3180cc13b6b8b78e767b",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-normal-64x64-uastc-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 125227,
+          "sha256": "116810ae397a02c15901af090292e17b028d115966099937fb0732399eb79467",
+          "decodedPixelSha256": "36db1be067231eac0b4d69b0d95969578acae0a7a6b160ed988c302937ac7eec",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-normal-64x64-uastc-zstd-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 126140,
+          "sha256": "ebe1b4020ca2f5adfbfc453d4e867dff9cd76a8ba37ae0f4e1df3d7eccf6b9b8",
+          "decodedPixelSha256": "551aac142ce35cdab52a18feaa23e8e03c1583ee83a0996d46c38572c3baa425",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-normal-64x64-uastc-zstd.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 163679,
+          "sha256": "b3ac2b0343d15bcfe7800102e61beda052931c25856f818003028922cfb01816",
+          "decodedPixelSha256": "011ae609405b1dd5d0e945751e171bf319a5bdc5d67edf5ac0289f6c5121894c",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-normal-64x64-uastc.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 162552,
+          "sha256": "4c9a413680114f25104158e9f959dbb3f7e4308b248c0899c4b5a72047b1c132",
+          "decodedPixelSha256": "3dba24516a0b9c223874476cf6d941c94164bdcfb4924985cc12cf369915a8d6",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-etc1s-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 370869,
+          "sha256": "37dafd8b620d72c65093a70605e60434c8fb93353082939695f93fa2882b59a2",
+          "decodedPixelSha256": "1b21b1ba8267b8cde478edbf2b27f85137546a1f04f8e37bd6d050bfa3bfccb2",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-etc1s.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 134685,
+          "sha256": "35f7ee5a1ba2de169b85f6497f402bd8e6b8214883ad3010e98ef69bed27a21b",
+          "decodedPixelSha256": "998468b3e12388a1c94350a61a2f37cb5ea3896542eab9e99b977504760771c1",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-uastc-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 383207,
+          "sha256": "d498c035c035d698d6562c66246dc3768be2ad414644c7ec18eb10acfdeee28e",
+          "decodedPixelSha256": "6e8b0e7f7247424542114391baae089e56a947ff01355441c973b90f9809909c",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-uastc-zstd-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 384737,
+          "sha256": "d5cd97c4d64e8366f516481a9d7438b01b7cd3807be5e296908750693957d795",
+          "decodedPixelSha256": "4fa64063dd40d1e7529df866b7b9dcce267261eafbb1d3dd4bf9bca9c44cb859",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-uastc-zstd.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 129790,
+          "sha256": "099e9576815e94daf234f424f592d5a73c4d1215bbf6b94b3429b147a395618f",
+          "decodedPixelSha256": "899c82ec4c0ebd6bd6750eae815b7194e92861cd84d3557abe42b0f82f35c8bf",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-uastc.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 128192,
+          "sha256": "8ba88f2249f2f18fee2559c706084f4b792db662cac07fb346b09d7138af8ca9",
+          "decodedPixelSha256": "4ebb56d0f7dfe8eef343447e16db39bdb127e97bc640e2e8ba563df908e1a088",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-transparent-64x64-etc1s-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 274179,
+          "sha256": "c043c37870be1eda1aa6a8d85573a6efc0cd19806275853d8a851d2477dd194b",
+          "decodedPixelSha256": "670846c1fa777e21efbacf250691f3b97493096506b0341df14284a994543e13",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-transparent-64x64-etc1s.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 173169,
+          "sha256": "0629d70057c7c1b4f1e28db24625291b9cb9b527de95c292d3421af2d0fe5897",
+          "decodedPixelSha256": "836394fe2234b3e41be8fb23e12812e13a833fbacef0bae531a5bdc7ff5fbbc9",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-transparent-64x64-uastc-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 238374,
+          "sha256": "8c8351dee0ef29d62d3ab810ff764f36e741f86a0ab5951d39d8b46e87fbf294",
+          "decodedPixelSha256": "6d627338566bd4f53f119c8060f48698f78e274c7b7fb8ab769e1acabdcfafbc",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-transparent-64x64-uastc-zstd-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 239492,
+          "sha256": "327eb79ecf005991eba4835c5d67f105f03417ba83eaf74083ff720966f539c9",
+          "decodedPixelSha256": "916864f005a08a4d490cf3db6d7f359e629de4cdea064d08982336830e5d6b20",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-transparent-64x64-uastc-zstd.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 163017,
+          "sha256": "af40140570ee7305a58903e0492a2074ed2fe553d0c4f968e3e8f547b4cb3935",
+          "decodedPixelSha256": "dc97cd558b8d7e0b3dd9a12687507e5c6d6e251d95e9906ab1461e593e4b685c",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgl2-transparent-64x64-uastc.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 161947,
+          "sha256": "3dc9e3551d57e142d2cffeb3eb4105982b1ec535d2778c07b5e061ddaf8f03a6",
+          "decodedPixelSha256": "59634ef5c90a9604518fd69686a453a758281d59d10aa11a7369ce655fc174a0",
+          "decodedPixels": 1876725
+        }
+      ],
+      "layoutCaptures": [
+        {
+          "file": "webgl2-layout-390.png",
+          "requestedWidth": 390,
+          "position": "left",
+          "pngWidth": 375,
+          "pngHeight": 1892,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 15
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 0,
+          "canvasWidth": 1120,
+          "canvasHeight": 590
+        },
+        {
+          "file": "webgl2-layout-390-native.png",
+          "requestedWidth": 390,
+          "position": "right",
+          "pngWidth": 375,
+          "pngHeight": 1892,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 15
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 777,
+          "canvasWidth": 1120,
+          "canvasHeight": 590
+        },
+        {
+          "file": "webgl2-layout-768.png",
+          "requestedWidth": 768,
+          "position": "left",
+          "pngWidth": 753,
+          "pngHeight": 1516,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 15
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 0,
+          "canvasWidth": 1120,
+          "canvasHeight": 590
+        },
+        {
+          "file": "webgl2-layout-768-native.png",
+          "requestedWidth": 768,
+          "position": "right",
+          "pngWidth": 753,
+          "pngHeight": 1516,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 15
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 399,
+          "canvasWidth": 1120,
+          "canvasHeight": 590
+        },
+        {
+          "file": "webgl2-layout-1440.png",
+          "requestedWidth": 1440,
+          "position": "left",
+          "pngWidth": 1425,
+          "pngHeight": 1317,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 0
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 0,
+          "canvasWidth": 1320,
+          "canvasHeight": 695.34375
+        }
+      ],
+      "narrowPairs": [
+        {
+          "requestedWidth": 390,
+          "pngWidth": 375,
+          "pngHeight": 1892,
+          "left": "webgl2-layout-390.png",
+          "right": "webgl2-layout-390-native.png",
+          "rightScrollPixels": 777,
+          "geometryAndDimensionsMatch": true,
+          "decodedPixelsDiffer": true
+        },
+        {
+          "requestedWidth": 768,
+          "pngWidth": 753,
+          "pngHeight": 1516,
+          "left": "webgl2-layout-768.png",
+          "right": "webgl2-layout-768-native.png",
+          "rightScrollPixels": 399,
+          "geometryAndDimensionsMatch": true,
+          "decodedPixelsDiffer": true
+        }
+      ]
+    },
+    {
+      "profile": "webgpu",
+      "status": "passed",
+      "evidenceSha256": "386952317a6d1028e8a5f8e21ca80357e0613f8f3daf1434cbd1e79bc9a517db",
+      "numericalRecords": 621,
+      "distinctSelections": 621,
+      "actualTargets": [
+        "RGBA8",
+        "astc-4x4-srgb",
+        "astc-4x4-unorm",
+        "bc1-rgb-unorm",
+        "bc1-rgb-unorm-srgb",
+        "bc1-rgba-unorm",
+        "bc1-rgba-unorm-srgb",
+        "bc3-rgba-unorm",
+        "bc3-rgba-unorm-srgb",
+        "bc7-rgba-unorm",
+        "bc7-rgba-unorm-srgb",
+        "etc2-rgb8srgb",
+        "etc2-rgb8unorm",
+        "etc2-rgba8srgb",
+        "etc2-rgba8unorm"
+      ],
+      "gpu": {
+        "source": "active WebGPU device",
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "browser": "153.0.8010.12",
+      "startedAt": "2026-12-06T06:04:05.612Z",
+      "finishedAt": "2026-12-06T06:07:39.197Z",
+      "pngs": [
+        {
+          "file": "webgpu-atlas-64x64-etc1s-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 344133,
+          "sha256": "a2bc9357ccc6c71bef57163f0b4a4db1c9950e038377cd24dd173100c5429d45",
+          "decodedPixelSha256": "e3aeabe34238de83e02415eff8f7c9ca72a57a43529f519eafffc62811a3ad60",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-atlas-64x64-etc1s.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 171784,
+          "sha256": "2197a546d9e74413fceb2578a1b9de02d91646dd23450ae0461989d3bde7184a",
+          "decodedPixelSha256": "865f37ffab835e62f9e616173a55f561d117b4e34cbbc0465e723481ba076648",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-atlas-64x64-uastc-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 343582,
+          "sha256": "9e725e1895d030620f11c3c51762ae37d936b788859ba1f069444f6f388af880",
+          "decodedPixelSha256": "843de54952d2edf21e259ea35e32ccb61f4b0c514fcced9626d9668beefef21b",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-atlas-64x64-uastc-zstd-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 345319,
+          "sha256": "724aa5a6cb4395550d477a92fba6c903a407c3b7623480d5ae610aca874b215b",
+          "decodedPixelSha256": "a96b0ca0a74ee2af97c8c3cf4e064bfaa52b35003f0ba4597b9c4e0ce0958fdd",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-atlas-64x64-uastc-zstd.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 162622,
+          "sha256": "d8b6970143b419b3060ce6d9cff3bd3ae0d825e2f50068f0fa9ea45b10a81f59",
+          "decodedPixelSha256": "e73a9ae59d2805a48d2ab56e9693d8a992b15757957996e8e216fe7b5d918bc9",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-atlas-64x64-uastc.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 161228,
+          "sha256": "a722215feaf5fc9e9f297d377f0ad42485ffc8dc3d3184d6ba090834915f09d4",
+          "decodedPixelSha256": "1650db28537354da619b5e9c0dac3e4150c3d35530465fc29cd6cf3fe2cc95c8",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-detail-64x64-etc1s-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 175999,
+          "sha256": "2732ec511d628e5d566a9d64c831aa72dd2d4dc2a62a404771afa21b911a63a6",
+          "decodedPixelSha256": "e5b0f0a8beb205c6e508b0c3a96973f1e8ea4e1a2556cd5bef1f8aebb34db264",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-detail-64x64-etc1s.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 268162,
+          "sha256": "7dee4692ec4adb25dc6f651dd3ba36fa84a8d2b45bcdd248b75ff4eff617a948",
+          "decodedPixelSha256": "310f04c5fe2720bbef93967afb2cf7eaa40ba4b4977542c88fb4b98664ea4f79",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-detail-64x64-uastc-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 181749,
+          "sha256": "273fb2910207203e9c2e01fe957e438dad21ac3bfb50404870e1ecb4a0de53dd",
+          "decodedPixelSha256": "567bd883f7acbea2d14b99fcf93eb2c63c605e8af73d3604cac4340c3db3baec",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-detail-64x64-uastc-zstd-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 182838,
+          "sha256": "3ea76e05cf7bb2f02019a50e5375bddefef6f6f1b2deb2c1cea1d59c500285d3",
+          "decodedPixelSha256": "8020219f9d1434e7ca2ac778ac1f4adcdb73b33d52a3bceb45f1852661c15b30",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-detail-64x64-uastc-zstd.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 269053,
+          "sha256": "70dd1f494cb666f72ffb1005a7602b6db0eeac0d901f4e8d348d00bbd8dd1b81",
+          "decodedPixelSha256": "2e9f8d4d8ca650db7734703a88d1308ca8ac640a3b02b3ca121d7b8e06e979ee",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-detail-64x64-uastc.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 267714,
+          "sha256": "e426f0e4a46a7cd7d143bec205ecc302d4a3112ab99d9b6e22e2a9443c7a23ab",
+          "decodedPixelSha256": "56836366eb4d430e3612b47502f8a1fa8416e51b5c7ecd609844e7541aced995",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-gradient-64x64-etc1s-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 231285,
+          "sha256": "730007f01219a93e2cfab036901194a91714a9c87c9e3485b70626f809fc0691",
+          "decodedPixelSha256": "15f403c197a795b8b4448dffabec12bd43bdc419d1b35fa150d149e7f213889f",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-gradient-64x64-etc1s.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 151363,
+          "sha256": "91cf735e3df1f254930de4babb4ecd65033aa4a2c93e05275f65fef8fc9f167f",
+          "decodedPixelSha256": "51c4a0344704cc6e3ab4d8ff003eade0773f59a1c6708b07573dd9329e335286",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-gradient-64x64-uastc-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 177895,
+          "sha256": "2e3986db5c8a1f2b46b7d6e4a026fb011c48ab6bff02995a25e3d653c16a8cd9",
+          "decodedPixelSha256": "d38c58f17bef1dc9324fbff993385db7e280fb9c73a82437f779c596b418017b",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-gradient-64x64-uastc-zstd-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 179183,
+          "sha256": "cfaae026526db02608ae0b85f681cce5182f5c33f7ba3b01f838747415cec87b",
+          "decodedPixelSha256": "b06fb96ddb8fece17476ef9ca45a2c0c7ec765c50eb36bf163f1822edd454bf4",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-gradient-64x64-uastc-zstd.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 144711,
+          "sha256": "635ed87afaac430ef1cfe289eb31ee70f62650594e9861831a1daba8b55bb273",
+          "decodedPixelSha256": "2fc731330a95de963d0ede4155dbf8e1f16d749d3da14e67e809c609b24e593d",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-gradient-64x64-uastc.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 143285,
+          "sha256": "c6718d2a9892a9e53541d17067666a6d5ff273285d93524f3ca4b2e28b02f7d5",
+          "decodedPixelSha256": "335f098bd373b8c4d860ad395ef22cfa49e10c7eea929ac9607eb0f9e2918c56",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-layout-1440.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 182871,
+          "sha256": "4da87deff6bde3959a1efcadf1e3a654021b6b941fb90a695b38349c2c6de432",
+          "decodedPixelSha256": "339f3de3043344046551e0c3a811c42b46d9ac3446ca3c8bad695e9a809a4795",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-layout-390-native.png",
+          "width": 375,
+          "height": 1892,
+          "mode": "RGB",
+          "bytes": 117141,
+          "sha256": "0e3554f741bd3832454a0d8ca107974ab512cab07d6a1284431b37cdc035137d",
+          "decodedPixelSha256": "8c385a5d20fdca4a7c30f8b6f876c8f931b0029bcf9159d15b0d5522254ade12",
+          "decodedPixels": 709500
+        },
+        {
+          "file": "webgpu-layout-390.png",
+          "width": 375,
+          "height": 1892,
+          "mode": "RGB",
+          "bytes": 129400,
+          "sha256": "c14cab9d3e50cde603dd7c9a00b1c5bb9dacb6fcc89a8d0d7c6ef7b43d943575",
+          "decodedPixelSha256": "2173e70d89bfda961afc8d63a4344cb49450364f274f2bb8f0076d7e6b5800b1",
+          "decodedPixels": 709500
+        },
+        {
+          "file": "webgpu-layout-768-native.png",
+          "width": 753,
+          "height": 1516,
+          "mode": "RGB",
+          "bytes": 131241,
+          "sha256": "f48f417219b53e201ac2f06f1db6986028de2af414be7cf4bc37f6caf473056e",
+          "decodedPixelSha256": "a9ed7a19face0012ea7d5ae0e2a127e36b662349172cef1b49395fcf612c5173",
+          "decodedPixels": 1141548
+        },
+        {
+          "file": "webgpu-layout-768.png",
+          "width": 753,
+          "height": 1516,
+          "mode": "RGB",
+          "bytes": 155104,
+          "sha256": "91ff6357b6e4b2a3b464b1720467f7bffe794bfd4df8d26b5a685b758dc7efd1",
+          "decodedPixelSha256": "9095631628e000fa3d9f62ae2b5fac1ee015abeee0c85731077bb6e34d168ae6",
+          "decodedPixels": 1141548
+        },
+        {
+          "file": "webgpu-normal-64x64-etc1s-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 181132,
+          "sha256": "b818165f7aa360edca78d3f4863df7c07d3a7462b6b278d430d5553a5c6d091e",
+          "decodedPixelSha256": "ed8d0902f6623f8300e325f257b8bf581f7508b1a3a9743686b3a7ee46cbfd92",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-normal-64x64-etc1s.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 175236,
+          "sha256": "a4024b7f8177f74a78d77db6ce4960c5bf544d13130ca269019c38249d266cbd",
+          "decodedPixelSha256": "e896eb2f8e74e5ff1b53bdaebe6825d078cf71cea9e6d6432cbbb79974f02213",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-normal-64x64-uastc-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 125734,
+          "sha256": "2da9017e9fffe77641c1faeef430e849cd26b60cf8818c45049c5899eadc96cf",
+          "decodedPixelSha256": "a8ad5891a6ca5d86a16c3715701a98e10250b351097161a5b2fb9b6b84c45172",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-normal-64x64-uastc-zstd-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 126724,
+          "sha256": "ca9f22bd2558133c02dd915edf535476c415af5f2ad42e379e57e06f5a6a5b80",
+          "decodedPixelSha256": "2662a2f58e904934a38c24650bcbb9b5a1bb70725306b51fe89cbf387fffc782",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-normal-64x64-uastc-zstd.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 162465,
+          "sha256": "17637b2ebe3667e895ff1beab1c63ce9f63742902223e42b09116b0f11406aa0",
+          "decodedPixelSha256": "ff4b20123999bf2904d0fadb6896428db9df01888f4670a9b82e68934f09b668",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-normal-64x64-uastc.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 161559,
+          "sha256": "cc2c392e1b827e084d6e4a4dad8123aea92533e63c00ce731a2c9e508f7a03e4",
+          "decodedPixelSha256": "f6df3a9607d6da21fe41ef79506fa9b68e655a9ba6a40fc6fcf13e11ff6b3c0b",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-etc1s-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 355053,
+          "sha256": "da97d374ee1b2ccf8499b7dd711730e1034b369764285001846ded05cffab395",
+          "decodedPixelSha256": "6c228c01ed5bcc16e32fb25f33e17996cf73c193fb2dac0305560facd0448a5e",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-etc1s.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 134749,
+          "sha256": "4568f588c9aa88323705e53767f9834b07c5aed7b60308658d6bcb9637effad8",
+          "decodedPixelSha256": "02351b745b7375ab1bc6911e20a1833e2c5c1b50abecb745f47d45ab9a2a6632",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-uastc-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 360537,
+          "sha256": "967c813899fc2028e9ae1f79588c4c92a773e4e67178d146f0d89336a33c5e3f",
+          "decodedPixelSha256": "857ac4e17507c0bbc51af27f7779a0f2829617d67d52ea9506c18512fabd74c4",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-uastc-zstd-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 361743,
+          "sha256": "edc799b8d637a552a8ab1c4c5a17f1eb32c510511647166db79ef1233c5e015b",
+          "decodedPixelSha256": "1c1891a20403e632d4f071530ce533aea4aa1b4d5b801d60048353f8e08c7a6b",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-uastc-zstd.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 130555,
+          "sha256": "4d4494564a5332eb836d2d54f4800b6c75e23b4382923a2934699b775a161a69",
+          "decodedPixelSha256": "cd59e47f0c77d8e9effa1b9302d52d2d8dac26e1c1b391537855fdbefee96526",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-uastc.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 128677,
+          "sha256": "1a1b1c98f17415892f1905bfc37117c9c6c502705b714222c7289c77c3900380",
+          "decodedPixelSha256": "d195e7b71789b46a88dbf8b92059cfe798e8cdcdb07fe5e2d439b2d93d29b8ad",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-transparent-64x64-etc1s-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 263784,
+          "sha256": "474154443daacff1c10e345cd28bd1c0b017fc0902e6bd672062ce4559c9c92a",
+          "decodedPixelSha256": "1455cc945bfafb706cb599abb81a156dc8e4094d8d695758c3efd41fc0bafeed",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-transparent-64x64-etc1s.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 171619,
+          "sha256": "94b4f2bb1fd913fc88d8a162a5da6a7764c3209ce6f8526812343a126e8ffb6d",
+          "decodedPixelSha256": "b309fc69434f3a4459a56e944f1edfbb3f11e86e3584133bf8188b77ba7ad4bc",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-transparent-64x64-uastc-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 225416,
+          "sha256": "8099e89d36f76bbfb40b0b275ce13d2a995ddbfbfe8ada1a9f3ec5a1f66f7234",
+          "decodedPixelSha256": "9ed8d70fd1b8bda706974775e58ae7133423dfb9ea3ad20cd321a788ef590281",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-transparent-64x64-uastc-zstd-fractional.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 226448,
+          "sha256": "a8f2c9f4e2ab7ccb57575514ad0cd051ae533a5a0f9c3c5007c690575b6849c2",
+          "decodedPixelSha256": "10ffd3943c4a06b118751e4d913043fcece4c890253f36393a45be43bb8bacb2",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-transparent-64x64-uastc-zstd.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 160664,
+          "sha256": "059e9ce6bef55186aff7265f60d7cdd2f5298152db375578c43d77d8639ff947",
+          "decodedPixelSha256": "fc0167f00794de867c41bbc673bceb37bbc69898b8eb29da203eb5d0d04e52e8",
+          "decodedPixels": 1876725
+        },
+        {
+          "file": "webgpu-transparent-64x64-uastc.png",
+          "width": 1425,
+          "height": 1317,
+          "mode": "RGB",
+          "bytes": 159324,
+          "sha256": "820e5efebce3565d8f5cab9cee2076857a19e527e7581ae5c5443a460b6100ad",
+          "decodedPixelSha256": "79006c28413115e6425a286cd07267d19eab15ecb8f7114bc3808e3a329dc36d",
+          "decodedPixels": 1876725
+        }
+      ],
+      "layoutCaptures": [
+        {
+          "file": "webgpu-layout-390.png",
+          "requestedWidth": 390,
+          "position": "left",
+          "pngWidth": 375,
+          "pngHeight": 1892,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 15
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 0,
+          "canvasWidth": 1120,
+          "canvasHeight": 590
+        },
+        {
+          "file": "webgpu-layout-390-native.png",
+          "requestedWidth": 390,
+          "position": "right",
+          "pngWidth": 375,
+          "pngHeight": 1892,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 15
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 777,
+          "canvasWidth": 1120,
+          "canvasHeight": 590
+        },
+        {
+          "file": "webgpu-layout-768.png",
+          "requestedWidth": 768,
+          "position": "left",
+          "pngWidth": 753,
+          "pngHeight": 1516,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 15
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 0,
+          "canvasWidth": 1120,
+          "canvasHeight": 590
+        },
+        {
+          "file": "webgpu-layout-768-native.png",
+          "requestedWidth": 768,
+          "position": "right",
+          "pngWidth": 753,
+          "pngHeight": 1516,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 15
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 399,
+          "canvasWidth": 1120,
+          "canvasHeight": 590
+        },
+        {
+          "file": "webgpu-layout-1440.png",
+          "requestedWidth": 1440,
+          "position": "left",
+          "pngWidth": 1425,
+          "pngHeight": 1317,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 0
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 0,
+          "canvasWidth": 1320,
+          "canvasHeight": 695.34375
+        }
+      ],
+      "narrowPairs": [
+        {
+          "requestedWidth": 390,
+          "pngWidth": 375,
+          "pngHeight": 1892,
+          "left": "webgpu-layout-390.png",
+          "right": "webgpu-layout-390-native.png",
+          "rightScrollPixels": 777,
+          "geometryAndDimensionsMatch": true,
+          "decodedPixelsDiffer": true
+        },
+        {
+          "requestedWidth": 768,
+          "pngWidth": 753,
+          "pngHeight": 1516,
+          "left": "webgpu-layout-768.png",
+          "right": "webgpu-layout-768-native.png",
+          "rightScrollPixels": 399,
+          "geometryAndDimensionsMatch": true,
+          "decodedPixelsDiffer": true
+        }
+      ]
+    },
+    {
+      "profile": "webgl2-large",
+      "status": "passed",
+      "evidenceSha256": "60db916e81b49108ddd0fa8e7abf7c5fc06aaa008cbac9584e67fc4b85a5a486",
+      "numericalRecords": 72,
+      "distinctSelections": 60,
+      "actualTargets": [
+        "RGBA8",
+        "bc7-rgba-unorm-srgb"
+      ],
+      "gpu": {
+        "source": "active WebGL2 context",
+        "vendor": "Google Inc. (Google)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "browser": "153.0.8010.12",
+      "startedAt": "2026-12-06T06:08:06.255Z",
+      "finishedAt": "2026-12-06T06:09:24.177Z",
+      "pngs": [
+        {
+          "file": "webgl2-atlas-1024x1024-etc1s-fractional.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 288858,
+          "sha256": "628bc2520eb1014a38edeb8570997bd08f52dd942e937c5b810f7bfb85acb2f6",
+          "decodedPixelSha256": "0175eb13a28b54f653d3d82baafde52021fe4c8bb92c8d15046af5e5e193da15",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgl2-atlas-1024x1024-etc1s.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 228559,
+          "sha256": "053ce54327939078918bc9314f012b4a4f7957584cf17eb7c861b8787dda15e8",
+          "decodedPixelSha256": "b15eec3774854848a11ebacb61f186d9d4e6fe4f112abdf391649227343f9871",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgl2-atlas-1024x1024-uastc-fractional.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 279047,
+          "sha256": "488f262952fd04d1ddb7bd5f8c0badce32065bff7313bac064bcf856c3ea3a82",
+          "decodedPixelSha256": "4af449097185440bee1ed7e5052f29e9a40bd3c516c503be5279f0a6a8c8083a",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgl2-atlas-1024x1024-uastc-zstd-fractional.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 280968,
+          "sha256": "072d7504a724d8a60f7263b5bc1feec76781e02c2dd5282706bc83011cdefa2b",
+          "decodedPixelSha256": "e1ee816c43f3b1eea843fe5834d7dade06a125a8f77cbc02f1a96404c67c9d5c",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgl2-atlas-1024x1024-uastc-zstd.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 224378,
+          "sha256": "91fc18e456fea2d32e20610921c573398aae3b57efff8081ce15a80cb5a408f4",
+          "decodedPixelSha256": "b31b37eab06b2f47719cc06462041b058df227afa5c422f31149801bdcab999d",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgl2-atlas-1024x1024-uastc.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 222970,
+          "sha256": "c7e5a5d3e7afcd343c78c98c0fd1d032cd8bbf69b9a33fd63c2081a0fca2a173",
+          "decodedPixelSha256": "44294657617a64805910243ef761bf4cb74fc6bfb66c8f50742698b65c86fab9",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgl2-detail-1024x1024-etc1s-fractional.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 798395,
+          "sha256": "47fb6186537438333670c19a4d0391982efd41af52028e5d3dd0f63571fe7565",
+          "decodedPixelSha256": "714aa4b108c4aa656c8b65df7d3885d8e4430ccc4b68669d32a46a3bff2c2417",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgl2-detail-1024x1024-etc1s.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 967517,
+          "sha256": "5f77b147c4b1fac63517465d253b0f413abdb9abc88bec854b2d140f0f9fd1de",
+          "decodedPixelSha256": "13b7dd1f8a522cb44d753f6b14590fd131a66eeb2ca49928bff8fa1962ab4985",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgl2-detail-1024x1024-uastc-fractional.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 768256,
+          "sha256": "71d2d2dbcdaa05ebc2793c6afb79fcc9ca716ee629a0d4ab7df611d83e27c67b",
+          "decodedPixelSha256": "4623f5b6cc1c5a067fe44f7d4ab4390e2111a48d40fadbd4d6095e52804c83ac",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgl2-detail-1024x1024-uastc-zstd-fractional.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 769443,
+          "sha256": "c35b2af37952c81aea44a44985c510aa0e3e2704601cf0f577615b06eeef6772",
+          "decodedPixelSha256": "b664acc682e6231b2f8e68d14c5ba0a632c24361af418d728ef1b3b975f035a9",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgl2-detail-1024x1024-uastc-zstd.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 966888,
+          "sha256": "c5670c311c9d452a6753155e13b93b232a1bc3544adb3f5176287cf1882791d0",
+          "decodedPixelSha256": "5f1df3a238c4b237b6ce388e69f463c5cb02864cb7ad59af1d040071786164c3",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgl2-detail-1024x1024-uastc.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 965701,
+          "sha256": "d0949f75ac518a07f91ecad7499fdb3197a5f981fd2218713308ffa8d78f973c",
+          "decodedPixelSha256": "b6d0c9f0461fd1683cb72042c005e086ec574dcdacec0807f687087a389aabc1",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgl2-layout-1440.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 769443,
+          "sha256": "c35b2af37952c81aea44a44985c510aa0e3e2704601cf0f577615b06eeef6772",
+          "decodedPixelSha256": "b664acc682e6231b2f8e68d14c5ba0a632c24361af418d728ef1b3b975f035a9",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgl2-layout-390-native.png",
+          "width": 375,
+          "height": 1907,
+          "mode": "RGB",
+          "bytes": 291954,
+          "sha256": "000f0e1297f9af4198b7105a892f113e5ba52ef352e99ddaa8eaa404c9799482",
+          "decodedPixelSha256": "67b998ab27d84be811c7630c01066f7e20ae324a8bbd7007ede6c9bb0c35ab29",
+          "decodedPixels": 715125
+        },
+        {
+          "file": "webgl2-layout-390.png",
+          "width": 375,
+          "height": 1907,
+          "mode": "RGB",
+          "bytes": 315860,
+          "sha256": "af787a4a22b9c32ab0084bf2e7120d4d10e5e998aa22da4588c065db7886dbe5",
+          "decodedPixelSha256": "26c2d9cd5ccd22e9793666732bdb4f94d12caa6f109b59407093a23221b6f695",
+          "decodedPixels": 715125
+        },
+        {
+          "file": "webgl2-layout-768-native.png",
+          "width": 753,
+          "height": 1516,
+          "mode": "RGB",
+          "bytes": 372138,
+          "sha256": "cd9c4bd9ac37f86acefa6674c37fc370fff2e9caa75fea389d5d36d03ff532ee",
+          "decodedPixelSha256": "a765ac36db4f2dd3461d11dc0fb664f61d5a74cf4648d5e29d91036270013f61",
+          "decodedPixels": 1141548
+        },
+        {
+          "file": "webgl2-layout-768.png",
+          "width": 753,
+          "height": 1516,
+          "mode": "RGB",
+          "bytes": 551838,
+          "sha256": "7c4ba48677569f00687e6ec78cfedbf54cc7d2c8a4c975c1c557db3fa8f027ad",
+          "decodedPixelSha256": "237f322511ac9b573a52b3cbdb164b19cf2b9b6be5ff79836f1a7c30da732bef",
+          "decodedPixels": 1141548
+        }
+      ],
+      "layoutCaptures": [
+        {
+          "file": "webgl2-layout-390.png",
+          "requestedWidth": 390,
+          "position": "left",
+          "pngWidth": 375,
+          "pngHeight": 1907,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 15
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 0,
+          "canvasWidth": 1120,
+          "canvasHeight": 590
+        },
+        {
+          "file": "webgl2-layout-390-native.png",
+          "requestedWidth": 390,
+          "position": "right",
+          "pngWidth": 375,
+          "pngHeight": 1907,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 15
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 777,
+          "canvasWidth": 1120,
+          "canvasHeight": 590
+        },
+        {
+          "file": "webgl2-layout-768.png",
+          "requestedWidth": 768,
+          "position": "left",
+          "pngWidth": 753,
+          "pngHeight": 1516,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 15
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 0,
+          "canvasWidth": 1120,
+          "canvasHeight": 590
+        },
+        {
+          "file": "webgl2-layout-768-native.png",
+          "requestedWidth": 768,
+          "position": "right",
+          "pngWidth": 753,
+          "pngHeight": 1516,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 15
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 399,
+          "canvasWidth": 1120,
+          "canvasHeight": 590
+        },
+        {
+          "file": "webgl2-layout-1440.png",
+          "requestedWidth": 1440,
+          "position": "left",
+          "pngWidth": 1425,
+          "pngHeight": 1337,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 0
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 0,
+          "canvasWidth": 1320,
+          "canvasHeight": 695.34375
+        }
+      ],
+      "narrowPairs": [
+        {
+          "requestedWidth": 390,
+          "pngWidth": 375,
+          "pngHeight": 1907,
+          "left": "webgl2-layout-390.png",
+          "right": "webgl2-layout-390-native.png",
+          "rightScrollPixels": 777,
+          "geometryAndDimensionsMatch": true,
+          "decodedPixelsDiffer": true
+        },
+        {
+          "requestedWidth": 768,
+          "pngWidth": 753,
+          "pngHeight": 1516,
+          "left": "webgl2-layout-768.png",
+          "right": "webgl2-layout-768-native.png",
+          "rightScrollPixels": 399,
+          "geometryAndDimensionsMatch": true,
+          "decodedPixelsDiffer": true
+        }
+      ]
+    },
+    {
+      "profile": "webgpu-large",
+      "status": "passed",
+      "evidenceSha256": "1996754ae5bd50552d435abfb80fc4ba0c8f4bfd615f6f354dbde75339702249",
+      "numericalRecords": 72,
+      "distinctSelections": 60,
+      "actualTargets": [
+        "RGBA8",
+        "bc7-rgba-unorm-srgb"
+      ],
+      "gpu": {
+        "source": "active WebGPU device",
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "browser": "153.0.8010.12",
+      "startedAt": "2026-12-06T06:09:25.002Z",
+      "finishedAt": "2026-12-06T06:10:51.012Z",
+      "pngs": [
+        {
+          "file": "webgpu-atlas-1024x1024-etc1s-fractional.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 287334,
+          "sha256": "486f54bd865866b6610c2ef4984322ade9ea885d86f74fe7cf170fd96c1bb4c8",
+          "decodedPixelSha256": "639dd82efc1fb683b8179f4710f6bed66b58cdd07351b36416a009f4e96f2864",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgpu-atlas-1024x1024-etc1s.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 228176,
+          "sha256": "870b11018081a177ac2146a47cd5b6c5fe34609b76ab5141655f456f3b77ac4e",
+          "decodedPixelSha256": "cb3b85de60bda69ebbbbd27d9f81aaa3ace54cb6e7c6215bd5ff02c1334ace3d",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgpu-atlas-1024x1024-uastc-fractional.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 276796,
+          "sha256": "de55f49b345d392701a6e00392669401bcc3e785f60127da36874686e34eca7c",
+          "decodedPixelSha256": "9382e4fa4c9e20818af35d8f118e85572ebe06a8d9d07bcbd48e7f36ffdfefff",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgpu-atlas-1024x1024-uastc-zstd-fractional.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 278531,
+          "sha256": "df6fa17e2d0942d1dc6bc596d7ed100f3cd648458724638ca15c6d3523d806fa",
+          "decodedPixelSha256": "531cb2e9f2d3d50eb7fd6fc79ee471f4e3396c8d8a1af3686a9e3b0d57910287",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgpu-atlas-1024x1024-uastc-zstd.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 224914,
+          "sha256": "e1169863bdfd8e1cd13ab90772ca43472aeeecaced7ac0ad035462cbfa3033af",
+          "decodedPixelSha256": "3b7a279e4ac2fe7c6ac62a3be98e20b1e7ace0aea40b5b9d3e867dbd9b478bfc",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgpu-atlas-1024x1024-uastc.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 222814,
+          "sha256": "fff83315d14e9caccc2204f55aec185ac5b95f75a1bb353485d4f5248b7fb22c",
+          "decodedPixelSha256": "c41eaa525141dfd82757ed3c5f0129544457e97a47e17b0e974ebb070014918b",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgpu-detail-1024x1024-etc1s-fractional.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 781782,
+          "sha256": "292c72737dc45665981013a6cfdb5704bdba9acb92f6d1b3aedc63827b972124",
+          "decodedPixelSha256": "63cc545fe478567aeea970cd71a44a19d40156788e92452c0f9a336e3a476c31",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgpu-detail-1024x1024-etc1s.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 964581,
+          "sha256": "da97efb1462a09ebcacd0e9cdca6486e030c553ccfbad0ee71fc92a9b8bf45d8",
+          "decodedPixelSha256": "e323652e9a781e65d7f98447525773514deb2580d83c5c9a9cb4882740ea5e9b",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgpu-detail-1024x1024-uastc-fractional.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 749670,
+          "sha256": "4675b00e604382a46d6b37057fa94dea7af298cea99c3d856f0d0f92ce25cff2",
+          "decodedPixelSha256": "b678c70b5610bb83471e065a6ffd229c3f832a442339670277faa155334d9fec",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgpu-detail-1024x1024-uastc-zstd-fractional.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 751536,
+          "sha256": "4743e1213912313926c300202d5d1bc93233daebccea68b221f4c1b92c655b78",
+          "decodedPixelSha256": "6ab3f69793ab440d77ffc0bb213e787ca1a85a61671e2702b9ff217371f189bc",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgpu-detail-1024x1024-uastc-zstd.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 962683,
+          "sha256": "42981ec8d6ffe9f67a0790e40e3625a7f066a114558a50dbffa1fe3139d3b481",
+          "decodedPixelSha256": "a50f6fc133f183ca8d985ac5d65e97815b7e703e3de100df15c41141fcb0e246",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgpu-detail-1024x1024-uastc.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 960984,
+          "sha256": "4f7cd433b400d7669695afcde4f99e593628ee9e811da444d24cf04dd9cf0a25",
+          "decodedPixelSha256": "2c7141c7d5cb4fe6cb709aa3075d290436cfb8bab445887b208fabbe755c95ca",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgpu-layout-1440.png",
+          "width": 1425,
+          "height": 1337,
+          "mode": "RGB",
+          "bytes": 751536,
+          "sha256": "4743e1213912313926c300202d5d1bc93233daebccea68b221f4c1b92c655b78",
+          "decodedPixelSha256": "6ab3f69793ab440d77ffc0bb213e787ca1a85a61671e2702b9ff217371f189bc",
+          "decodedPixels": 1905225
+        },
+        {
+          "file": "webgpu-layout-390-native.png",
+          "width": 375,
+          "height": 1907,
+          "mode": "RGB",
+          "bytes": 292229,
+          "sha256": "0c842c18824a33f44003671e521dcccd0156fce1816d4edd141f96f87defee25",
+          "decodedPixelSha256": "d415346c4bff691db4f691291d7f6dc0113105433732dcb876fda4689f81fc3e",
+          "decodedPixels": 715125
+        },
+        {
+          "file": "webgpu-layout-390.png",
+          "width": 375,
+          "height": 1907,
+          "mode": "RGB",
+          "bytes": 316273,
+          "sha256": "d5265452fa0b1e32bf43b1b6568da5420f5b78c6fa58a1d22686772e1473c4cc",
+          "decodedPixelSha256": "8fb1af5d387325c01fe5c6230f96ba22d49f771736e6fe5a06fc67a7eddb0e6f",
+          "decodedPixels": 715125
+        },
+        {
+          "file": "webgpu-layout-768-native.png",
+          "width": 753,
+          "height": 1516,
+          "mode": "RGB",
+          "bytes": 372748,
+          "sha256": "9545b97f702470318eac8d14651e9b4a9f1a989e215ed7f029f1c2f84a9c681e",
+          "decodedPixelSha256": "0d3befa74dd71f15f52011ad2e7bd230a220789e7ccac589772ca3c73846df45",
+          "decodedPixels": 1141548
+        },
+        {
+          "file": "webgpu-layout-768.png",
+          "width": 753,
+          "height": 1516,
+          "mode": "RGB",
+          "bytes": 552515,
+          "sha256": "fce7508f2066233dc4e9d335528f4a2317830a6777b6367a0dadebadc96a32b8",
+          "decodedPixelSha256": "e9ac7ff4ea9e806fd854b0ad1bbc999edb4b5d4364af25bd14f9d986b2ccdc7d",
+          "decodedPixels": 1141548
+        }
+      ],
+      "layoutCaptures": [
+        {
+          "file": "webgpu-layout-390.png",
+          "requestedWidth": 390,
+          "position": "left",
+          "pngWidth": 375,
+          "pngHeight": 1907,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 15
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 0,
+          "canvasWidth": 1120,
+          "canvasHeight": 590
+        },
+        {
+          "file": "webgpu-layout-390-native.png",
+          "requestedWidth": 390,
+          "position": "right",
+          "pngWidth": 375,
+          "pngHeight": 1907,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 15
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 777,
+          "canvasWidth": 1120,
+          "canvasHeight": 590
+        },
+        {
+          "file": "webgpu-layout-768.png",
+          "requestedWidth": 768,
+          "position": "left",
+          "pngWidth": 753,
+          "pngHeight": 1516,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 15
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 0,
+          "canvasWidth": 1120,
+          "canvasHeight": 590
+        },
+        {
+          "file": "webgpu-layout-768-native.png",
+          "requestedWidth": 768,
+          "position": "right",
+          "pngWidth": 753,
+          "pngHeight": 1516,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 15
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 399,
+          "canvasWidth": 1120,
+          "canvasHeight": 590
+        },
+        {
+          "file": "webgpu-layout-1440.png",
+          "requestedWidth": 1440,
+          "position": "left",
+          "pngWidth": 1425,
+          "pngHeight": 1337,
+          "observedScrollbarPixels": 15,
+          "immediateDeltas": {
+            "rootClientWidthIncrease": 15,
+            "rootScrollHeightDecrease": 0
+          },
+          "restoredExactly": true,
+          "panelScrollLeft": 0,
+          "canvasWidth": 1320,
+          "canvasHeight": 695.34375
+        }
+      ],
+      "narrowPairs": [
+        {
+          "requestedWidth": 390,
+          "pngWidth": 375,
+          "pngHeight": 1907,
+          "left": "webgpu-layout-390.png",
+          "right": "webgpu-layout-390-native.png",
+          "rightScrollPixels": 777,
+          "geometryAndDimensionsMatch": true,
+          "decodedPixelsDiffer": true
+        },
+        {
+          "requestedWidth": 768,
+          "pngWidth": 753,
+          "pngHeight": 1516,
+          "left": "webgpu-layout-768.png",
+          "right": "webgpu-layout-768-native.png",
+          "rightScrollPixels": 399,
+          "geometryAndDimensionsMatch": true,
+          "decodedPixelsDiffer": true
+        }
+      ]
+    }
+  ],
+  "archive": {
+    "sha256": "f0402d37ff9f64aad78b0e3afe26fb521b297a1260b28d6221f156c424cfbf74",
+    "bytes": 34693546,
+    "files": 136,
+    "expandedBytes": 40386057
+  },
+  "runtimeArtifacts": [
+    {
+      "file": "native-basis-package/dist/exo.esm.js",
+      "bytes": 1767013,
+      "sha256": "ef0b7a6e2720f48e28a4810fd904c3162b1346f7660bd10032bc7368bd35dfea"
+    },
+    {
+      "file": "native-basis-package/dist/basis/ktx2.worker.js",
+      "bytes": 628444,
+      "sha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf"
+    },
+    {
+      "file": "native-basis-package/dist/esm/assets/factories/basis/ktx2.worker.js",
+      "bytes": 628444,
+      "sha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf"
+    }
+  ],
+  "sourceStampRecomputed": "bcdabfe6fd637f2a0a00d844dd10359d13d52d3f",
+  "manifestHashes": {
+    "standard": "5cfa22e4356a93615ea6a2b1ea0d9032a1d26212023df194e76a0ee5fb3e0726",
+    "large": "f6cdf546873fc4ccc28b6b40d1dd446cbbd2f894dfac3b5897dbade18c53ccd6"
+  },
+  "numericalRecords": 1386,
+  "distinctSelections": 1362,
+  "fullyDecodedPngs": 116,
+  "decodedPixels": 203244384,
+  "restorationRecords": 20,
+  "narrowPairs": 8,
+  "preservedEvidence": {
+    ".workspace/native-basis-capture-validate-next.py": "7b3f5041abf7b3c7dd46fe16038246c82414f87b319949fc7bf32da52b29d914",
+    ".workspace/native-basis-ci-6b727fc-capture-validation.json": "660b7a07849f94cd72882ab87edb7de1debc29ac9da685c26acb5ac3191b8646",
+    ".workspace/native-basis-ci-325d7fb-capture-validation.json": "860fdaa20cdbebd33ffd7f5d9bb8629912578349a1603f9724e8a062fdb24cb7",
+    ".workspace/native-basis-ci-3630371-capture-diagnosis.json": "916466f2fa5a4f7e68138012a11060a995925908b58435e6d5dafb99b9163c20"
+  },
+  "reviewScriptSha256": "e49503f71788381cc9ee1fb23ab5a4b5575d1d458bb18741f682a6063a1c82de",
+  "validationAssertionsNotUnitTests": 17034,
+  "finishedAt": "2026-12-06T06:16:06.293155+00:00"
+}

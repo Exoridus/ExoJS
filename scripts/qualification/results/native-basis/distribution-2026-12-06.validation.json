@@ -1,0 +1,88 @@
+{
+  "status": "passed",
+  "checkedAt": "2026-12-06T04:54:07.479981+00:00",
+  "scope": "Post-run byte identity verification of frozen sources, production invariance, archive/manifest identities and private qualification markers. The original command report is copied unchanged.",
+  "originalReportSha256": "091454003038eefa636a347843cb0b64e5883eb83bb21e4d42ba876cd81e64d3",
+  "successfulProcessExitObserved": true,
+  "runnerSha256": "95300844b98b3e3fa2afd5e500eb75ccc6ae5129a4de0d5a22e6c45405c3920e",
+  "currentSourceHashes": {
+    "site/scripts/sync-exo-vendor.ts": "3438d183d90a4dc10236d86ad2d8c2f767684e174d50df5c2214108dd84795b3",
+    "site/scripts/sync-project-packages.ts": "ae4a5193a00fb766050df4d47e8dac2ec39d141beaa65de0c3af70554ee032d0",
+    "scripts/release/full-zip.ts": "2a2d2e9fe8078ad9652186adfdacfa56cdde1dbe3db60097e55c04694dd55078"
+  },
+  "sourceIdentities": {
+    "startedHead": "fcd59b1637876f229c4adc397a57d4164a366170",
+    "finishedHead": "fcd59b1637876f229c4adc397a57d4164a366170",
+    "currentHead": "fcd59b1637876f229c4adc397a57d4164a366170",
+    "recordedSiteSourceSha": "fcd59b1637876f229c4adc397a57d4164a366170",
+    "extractedSiteSourceSha": "fcd59b1637876f229c4adc397a57d4164a366170",
+    "extractedProjectPackagesSourceSha": "fcd59b1637876f229c4adc397a57d4164a366170",
+    "releaseManifestRevision": "fcd59b1637876f229c4adc397a57d4164a366170"
+  },
+  "dirtyAtStart": true,
+  "dirtyAtFinish": true,
+  "currentProduction": {
+    "package": {
+      "bytes": 17737,
+      "sha256": "baa97c42b27234bafa7835d0308790d6473d5c4320e4a83d30b75b123f2a0169"
+    },
+    "dist": {
+      "files": 4083,
+      "bytes": 36463378,
+      "contentHash": "f921b317473a5ce28665ca25bccfbfeba79a9c316cd81391383b97d21be915ba"
+    }
+  },
+  "productionBeforeAfterAndCurrentEqual": true,
+  "archive": {
+    "bytes": 199783814,
+    "sha256": "bb5afd6a637b62f4e24f275d135f96c1b837b82f7b0d5d14bfbbc308feef6fbd"
+  },
+  "assembledAndExtractedContent": {
+    "files": 16457,
+    "bytes": 526053058,
+    "contentHash": "1bd3ac97d5d9b629a37712a56e81e63aee58aad9fad52753dbc3b5539a1d6f5c"
+  },
+  "coreAudits": 6,
+  "coordinatedPackages": 13,
+  "projectPackages": 6,
+  "commandRecords": 40,
+  "commandLogsVerified": 37,
+  "contentChecksumEntries": 16456,
+  "npmChecksumEntries": 13,
+  "nativeWorkerSha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+  "privateCoreTarball": {
+    "bytes": 10032855,
+    "sha256": "48182c16f0a5ef3258778049bc04059a5d65a73caa225f19b3147d4370a797ac"
+  },
+  "privateCoreMarkersAndVersionsMatch": true,
+  "manifests": {
+    "release-manifest.json": {
+      "bytes": 3612,
+      "sha256": "cb3c40eb56bd97cfbbf6758133cb4252e9f787c0aabff8ed8f023eccb3994cd7"
+    },
+    "checksums.sha256": {
+      "bytes": 1322,
+      "sha256": "4f94fe84abdb0d4022120e71b3d856684cc070e1519ffe68ee7df93fa34d0eed"
+    },
+    "content-checksums.sha256": {
+      "bytes": 1934984,
+      "sha256": "fb9e74ea2a351939cc34c7dcd5fae6b4cfbd4044a4489dd365fc0d1b4689ca54"
+    },
+    "native-basis-qualification.json": {
+      "bytes": 1077,
+      "sha256": "f20987cce7078fd02a8c951982ef39ef2c9b5c96816efd07ab35255897aaa038"
+    },
+    "README-PRIVATE-NATIVE-QUALIFICATION.md": {
+      "bytes": 555,
+      "sha256": "0ddefadfb37f36559df073ee34df9364813b8a28266043d6709ad24c48830fb8"
+    },
+    "site/site-build.json": {
+      "bytes": 2079406,
+      "sha256": "87db3a4f883d3378e256a673f9745fc97594ab23860720b38b991dfb042a75db"
+    },
+    "site/vendor/project-packages.json": {
+      "bytes": 1606,
+      "sha256": "b36481b38595474e66de2521e1c7851758b96b1194bb94cbb27dc8559d9e1914"
+    }
+  }
+}
