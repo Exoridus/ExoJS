@@ -322,7 +322,7 @@ export class MusicalSequencePlayer {
     const solo = this._tracks.some(track => track.solo);
 
     if (!loop) {
-      this._queueWindow(start, end, 0, this.sequence.duration, solo, maxNotesPerRefill);
+      this._queueWindow(start, end, 0, 0, this.sequence.duration, solo, maxNotesPerRefill);
 
       return;
     }
@@ -332,26 +332,43 @@ export class MusicalSequencePlayer {
 
     // Jump to the current cycle after a stalled main thread instead of replaying missed loops.
     for (let scanned = 0; scanned < maxNotesPerRefill && remaining > 0; scanned++, cycle++) {
-      const offset = cycle * loop.span;
-      const from = Math.max(cycle === 0 ? 0 : loop.start, start - offset);
-      const through = Math.min(loop.end, end - offset);
+      const cycleEnd = loop.end + cycle * loop.span;
 
-      if (through <= from || (cycle > 0 && !this._hasLoopNote)) {
+      if (cycleEnd <= start) {
+        continue;
+      }
+
+      // Anchor every repeated first attack directly to the previous wrap.
+      // Subtracting a growing cycle offset would round it past loop.start.
+      const anchor = cycle === 0 ? 0 : loop.end + (cycle - 1) * loop.span;
+      const localStart = cycle === 0 ? 0 : loop.start;
+
+      if (anchor >= end || (cycle > 0 && !this._hasLoopNote)) {
         break;
       }
 
-      remaining = this._queueWindow(from, through, offset, loop.end, solo, remaining);
+      remaining = this._queueWindow(Math.max(anchor, start), Math.min(cycleEnd, end), localStart, anchor, loop.end, solo, remaining);
     }
   }
 
-  private _queueWindow(from: number, through: number, offset: number, releaseLimit: number, solo: boolean, remaining: number): number {
+  private _queueWindow(
+    from: number,
+    through: number,
+    localStart: number,
+    anchor: number,
+    releaseLimit: number,
+    solo: boolean,
+    remaining: number,
+  ): number {
     let low = 0;
     let high = this._notes.length;
 
     while (low < high) {
       const middle = Math.floor((low + high) / 2);
 
-      if (this._notes[middle]!.time < from) {
+      const time = this._notes[middle]!.time;
+
+      if (time < localStart || anchor + (time - localStart) < from) {
         low = middle + 1;
       } else {
         high = middle;
@@ -361,12 +378,14 @@ export class MusicalSequencePlayer {
     for (let index = low; index < this._notes.length && remaining > 0; index++) {
       const { track: indexInScore, time, end, note, velocity } = this._notes[index]!;
 
-      if (time >= through) {
+      const attack = anchor + (time - localStart);
+
+      if (attack >= through || time >= releaseLimit) {
         break;
       }
 
-      const startAt = this._origin + offset + time;
-      const releaseAt = this._origin + offset + Math.min(end, releaseLimit);
+      const startAt = this._origin + attack;
+      const releaseAt = this._origin + (anchor + (Math.min(end, releaseLimit) - localStart));
 
       if (releaseAt <= startAt) {
         continue;

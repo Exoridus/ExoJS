@@ -116,6 +116,25 @@ describe('MusicalSequencePlayer', () => {
     player.destroy();
   });
 
+  it('seeks from a fractional loop endpoint to the exact first attack', () => {
+    const { player, mock } = createPlayer(
+      [
+        {
+          notes: [
+            { beat: 0.6, duration: 0.25, note: 60 },
+            { beat: 2.2, duration: 0.25, note: 64 },
+          ],
+        },
+      ],
+      { loop: { start: 0.6, end: 2.2 } },
+    );
+    player.seek(2.2);
+    expect(player.play()).toBe(true);
+    expect(mock.play.mock.calls.map(([, options]) => options.note)).toEqual([60]);
+    expect(mock.play.mock.calls[0]![1].startAt).toBeCloseTo(10.02);
+    player.destroy();
+  });
+
   it('seeks without replaying old attacks and applies track mute, solo and volume to queued voices', () => {
     const { player, mock } = createPlayer([
       {
