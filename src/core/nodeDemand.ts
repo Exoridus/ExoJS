@@ -154,9 +154,12 @@ const runPhase = (node: SceneNode, phase: DemandPhase, descend = true): number =
   traversing.add(node);
 
   try {
-    if (descend && phase === DemandPhase.Layout) {
-      for (const child of state.children.keys()) {
-        executed += runPhase(child, phase);
+    // A requeued descendant belongs to the next round, not this traversal.
+    if (descend && phase === DemandPhase.Layout && state.children.size > 0) {
+      for (const child of [...state.children.keys()]) {
+        if (child.parent === node) {
+          executed += runPhase(child, phase);
+        }
       }
     }
 
@@ -200,9 +203,11 @@ const runPhase = (node: SceneNode, phase: DemandPhase, descend = true): number =
       }
     }
 
-    if (descend && phase !== DemandPhase.Layout) {
-      for (const child of state.children.keys()) {
-        executed += runPhase(child, phase);
+    if (descend && phase !== DemandPhase.Layout && state.children.size > 0) {
+      for (const child of [...state.children.keys()]) {
+        if (child.parent === node) {
+          executed += runPhase(child, phase);
+        }
       }
     }
   } finally {

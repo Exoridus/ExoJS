@@ -104,4 +104,42 @@ describe('native pending subtree index', () => {
     expect(calls).toHaveLength(3);
     root.destroy();
   });
+
+  test('does not prepare a child moved out of the requested root by an earlier callback', () => {
+    const first = new Container();
+    const second = new Container();
+    const mover = new Container();
+    const moved = new Container();
+    first.addChild(mover, moved);
+    let runs = 0;
+    queueNodeDemand(mover, DemandPhase.Binding, () => {
+      second.addChild(moved);
+    });
+    queueNodeDemand(moved, DemandPhase.Binding, () => {
+      runs++;
+    });
+    synchronizeNode(first);
+    expect(runs).toBe(0);
+    synchronizeNode(second);
+    expect(runs).toBe(1);
+    first.destroy();
+    second.destroy();
+  });
+
+  test.each([DemandPhase.Binding, DemandPhase.Layout, DemandPhase.Paint])('diagnoses a requeued descendant in phase %s', phase => {
+    const root = new Container();
+    const child = new Container();
+    root.addChild(child);
+    let runs = 0;
+
+    const repeat = (): void => {
+      runs++;
+      queueNodeDemand(child, phase, repeat);
+    };
+
+    queueNodeDemand(child, phase, repeat);
+    expect(() => synchronizeNode(root, true)).toThrow('did not stabilize after 100 rounds');
+    expect(runs).toBe(100);
+    root.destroy();
+  });
 });
