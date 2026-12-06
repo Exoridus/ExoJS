@@ -89,8 +89,16 @@ export class AssetTypeRegistry {
    * keeps its installed type, which is how an application overrides a format.
    */
   private _installReferenced(type: AnyAssetType | undefined): InstalledAssetType | undefined {
-    if (type === undefined || this._byId.has(type.id)) {
-      return type === undefined ? undefined : this._byId.get(type.id);
+    if (type === undefined) {
+      return undefined;
+    }
+
+    // An application type already installed under the id, or dispatching on
+    // the same class, is the application's own choice for this format.
+    const installed = this._byId.get(type.id) ?? (type._token === undefined ? undefined : this._byToken.get(type._token));
+
+    if (installed !== undefined) {
+      return installed;
     }
 
     this._install([type], undefined, false);

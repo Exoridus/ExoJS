@@ -35,10 +35,10 @@ import {
 } from './gid';
 import { loadTiledMap } from './loadTiledMap';
 import { getTiledObjectAnchorOffset, resolveTiledObjectAlignment } from './objectAlignment';
+import { jsonStringCodec } from './tiledJsonCodec';
 import { createTiledLayer, TiledGroupLayer, TiledImageLayer, type TiledLayer, TiledObjectLayer, TiledTileLayer } from './TiledLayer';
 import type { TiledObject } from './TiledObject';
 import { resolveTiledOptions, type TiledLoadOptions } from './tiledOptions';
-import { jsonStringCodec } from './tiledSourceType';
 import type { TiledTileset } from './TiledTileset';
 import { resolveTiledUrl } from './url';
 import { TiledFormatError, validateTiledMapData } from './validate';

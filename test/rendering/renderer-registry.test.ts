@@ -116,6 +116,8 @@ describe('RendererRegistry', () => {
   test('throws a clear error when no renderer is registered', () => {
     const registry = new RendererRegistry<RenderBackend>();
 
+    registry.connect(createRuntime());
+
     expect(() => {
       registry.resolve(new BaseDrawable());
     }).toThrow(
@@ -201,7 +203,9 @@ describe('RendererRegistry', () => {
       const { SelfRendering, create } = createSelfRendering();
       const registry = new RendererRegistry<RenderBackend>();
 
-      expect(() => registry.resolve(new SelfRendering())).toThrow('No renderer registered for SelfRendering.');
+      expect(() => registry.resolve(new SelfRendering())).toThrow(
+        'No renderer is available for SelfRendering while the registry is not connected',
+      );
       expect(create).not.toHaveBeenCalled();
     });
 

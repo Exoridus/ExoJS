@@ -274,6 +274,15 @@ describe('exo assets types', () => {
     await expect(runAssetsTypes([root, '--out', join(workDir, 'none.ts'), '--check'])).rejects.toThrow(/is missing/);
   });
 
+  test('--check accepts a module a CRLF checkout rewrote', async () => {
+    const { root, out } = copyFixtures();
+
+    await runAssetsTypes([root, '--out', out]);
+    writeFileSync(out, readFileSync(out, 'utf8').replaceAll('\n', '\r\n'));
+
+    await expect(runAssetsTypes([root, '--out', out, '--check'])).resolves.toBe(0);
+  });
+
   test('a rerun leaves an unchanged module untouched and reflects renames and deletions', async () => {
     const { root, out } = copyFixtures();
 

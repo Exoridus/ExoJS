@@ -141,6 +141,10 @@ export class RendererRegistry<Runtime extends RenderBackend> {
     const renderer = this._renderers.resolve(ctor);
 
     if (!renderer) {
+      if (this._backend === null) {
+        throw new Error(`No renderer is available for ${drawable.constructor.name} while the registry is not connected to a backend.`);
+      }
+
       throw new Error(
         `No renderer registered for ${drawable.constructor.name}. ` +
           'Give the class a static rendererBinding, or register a renderer for it through an extension in ApplicationOptions.extensions.',

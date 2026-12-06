@@ -14,6 +14,10 @@ import { tileMapType } from './tileMapType';
  * images, external tilesets and templates are loaded as its dependencies and
  * live as long as it is claimed.
  *
+ * Like every path-backed handle it belongs to the first application loader
+ * that claims it, so create one per application rather than sharing a
+ * module-level instance.
+ *
  * `Schema` types the loaded map's layer, tileset and object names. Generated
  * asset types supply it from the authored file; without it every name is a
  * plain string.

@@ -76,7 +76,9 @@ export const generateAssetTypesModule = (
   });
 };
 
-const readExisting = (out: string): string | undefined => (existsSync(out) ? readFileSync(out, 'utf8') : undefined);
+// A checkout with core.autocrlf turns the committed LF module into CRLF; that is not staleness.
+const readExisting = (out: string): string | undefined =>
+  existsSync(out) ? readFileSync(out, 'utf8').replaceAll('\r\n', '\n') : undefined;
 
 const reportProblems = (problems: readonly AssetTypesProblem[]): void => {
   for (const problem of problems) {

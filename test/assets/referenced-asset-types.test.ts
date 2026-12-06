@@ -83,6 +83,20 @@ describe('asset types named by a request', () => {
     loader.destroy();
   });
 
+  it('keeps a type the application installed for the same class under another id', async () => {
+    const override = testAssetType<string, Widget>({
+      id: 'test.custom-widget',
+      token: Widget,
+      acquires: false,
+      create: async () => new Widget('custom'),
+    });
+    const loader = createLoader(override);
+
+    expect((await loader.load({ type: widgetType, source: 'k.widget' })).name).toBe('custom');
+    expect(loader.hasAssetType('test.widget')).toBe(false);
+    loader.destroy();
+  });
+
   it('installs a dependency type a factory names', async () => {
     const outer = testAssetType<string, Widget>({
       id: 'test.outer',
