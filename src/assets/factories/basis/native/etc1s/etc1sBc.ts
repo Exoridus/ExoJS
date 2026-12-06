@@ -157,33 +157,16 @@ export const writeBc1Block = (output: Uint8Array, offset: number, indices: numbe
   }
 
   writeColors(output, offset, first, second);
-  writeMappedSelectors(output, offset, selectors, selector, mapping, invert);
-};
-
-/** Translates each ETC1S selector through one BC1 selector mapping, four pixels per output byte. */
-const writeMappedSelectors = (
-  output: Uint8Array,
-  offset: number,
-  selectors: Uint8Array,
-  selector: number,
-  mapping: number,
-  invert: number,
-): void => {
-  const map = mapping * 4;
-  // Four 2-bit output selectors packed by input selector; a shift avoids data-dependent branches.
-  const packed =
-    (checkedValue(rawBc1Selectors[checkedValue(selectorMappings[map])]) ^ invert) |
-    ((checkedValue(rawBc1Selectors[checkedValue(selectorMappings[map + 1])]) ^ invert) << 2) |
-    ((checkedValue(rawBc1Selectors[checkedValue(selectorMappings[map + 2])]) ^ invert) << 4) |
-    ((checkedValue(rawBc1Selectors[checkedValue(selectorMappings[map + 3])]) ^ invert) << 6);
 
   for (let row = 0; row < 4; row++) {
-    const values = checkedValue(selectors[selector + row]);
-    output[offset + 4 + row] =
-      ((packed >>> ((values & 3) * 2)) & 3) |
-      (((packed >>> (((values >>> 2) & 3) * 2)) & 3) << 2) |
-      (((packed >>> (((values >>> 4) & 3) * 2)) & 3) << 4) |
-      (((packed >>> ((values >>> 6) * 2)) & 3) << 6);
+    let bits = 0;
+
+    for (let column = 0; column < 4; column++) {
+      const value = (checkedValue(selectors[selector + row]) >>> (column * 2)) & 3;
+      bits |= (checkedValue(rawBc1Selectors[checkedValue(selectorMappings[mapping * 4 + value])]) ^ invert) << (column * 2);
+    }
+
+    output[offset + 4 + row] = bits;
   }
 };
 
