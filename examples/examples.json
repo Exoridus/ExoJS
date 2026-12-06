@@ -1197,6 +1197,17 @@
       "level": "intermediate"
     },
     {
+      "slug": "sample-instruments",
+      "path": "audio-fx/sample-instruments.js",
+      "language": "typescript",
+      "title": "Sample Instruments and Musical Cues",
+      "description": "Play a sample bank, trigger chords, import a generated SFZ mapping and time game cues against a looping sequence.",
+      "backend": "core",
+      "tags": ["audio", "music", "soundbank", "rhythm"],
+      "capabilities": ["pointer", "keyboard", "audio"],
+      "level": "intermediate"
+    },
+    {
       "slug": "melody-matching",
       "path": "audio-fx/melody-matching.js",
       "language": "typescript",

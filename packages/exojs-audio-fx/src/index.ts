@@ -34,8 +34,18 @@ export { VocoderEffect, type VocoderEffectOptions } from './effects/VocoderEffec
 export { MelodyMatcher, type MelodyMatcherOptions, type MelodyMatchResult, type MelodyObservation } from './MelodyMatcher';
 export { type MelodyNote, MelodyReference } from './MelodyReference';
 export type { ManualMeter, MeterCandidate, MeterEstimate, MeterEstimateReason, MeterModel } from './meterTypes';
+export { MidiInstrumentInput, type MidiInstrumentInputOptions } from './MidiInstrumentInput';
 export { centsBetween, frequencyToMidi, midiToFrequency, midiToNoteName, noteNameToMidi } from './musicalNotes';
+export { MusicalSequence, type MusicalSequenceNote, type MusicalSequenceOptions, type MusicalSequenceTrack } from './MusicalSequence';
+export {
+  type MusicalSequenceLoop,
+  MusicalSequencePlayer,
+  type MusicalSequencePlayerOptions,
+  type MusicalSequencePlayerState,
+  type MusicalTrackBinding,
+} from './MusicalSequencePlayer';
 export { PcmCapture, type PcmCaptureBlock, type PcmCaptureOptions, type PcmCaptureSource, type PcmCaptureState } from './PcmCapture';
 export { PcmStreamSource, type PcmStreamSourceOptions, type PcmStreamState } from './PcmStreamSource';
 export { PitchDetector, type PitchDetectorOptions } from './PitchDetector';
+export { loadSfz, parseSfz, type SfzDefinition, SfzFormatError, type SfzRegionDefinition, type SfzSampleLoader } from './sfz';
 export { type TempoChange, TempoMap } from './TempoMap';
