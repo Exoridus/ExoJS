@@ -2,18 +2,21 @@
 // Derived from Basis Universal, Copyright (C) 2019-2026 Binomial LLC, Apache-2.0.
 // See README.md for source identity, hashes, attribution, and layout.
 
-import { fillBc1Solutions5High } from './etc1sBc1Solutions5High';
-import { fillBc1Solutions5Low } from './etc1sBc1Solutions5Low';
-import { fillBc1Solutions6High } from './etc1sBc1Solutions6High';
-import { fillBc1Solutions6Low } from './etc1sBc1Solutions6Low';
+import { bc1Solutions5HighEndpoints, bc1Solutions5LowEndpoints } from './etc1sBc1Solutions5';
+import { bc1Solutions6HighEndpoints, bc1Solutions6LowEndpoints } from './etc1sBc1Solutions6';
+import { bc1Palette5, bc1Palette6, buildSolutionTable } from './etc1sSolutionTables';
 
-export const bc1Solutions5 = new Uint32Array(15360);
-fillBc1Solutions5Low(bc1Solutions5);
-fillBc1Solutions5High(bc1Solutions5);
+let bc1Solutions5Table: Uint32Array | undefined;
 
-export const bc1Solutions6 = new Uint32Array(15360);
-fillBc1Solutions6Low(bc1Solutions6);
-fillBc1Solutions6High(bc1Solutions6);
+/** Packed solution entries, rebuilt on first use; see `buildSolutionTable`. */
+export const bc1Solutions5 = (): Uint32Array =>
+  (bc1Solutions5Table ??= buildSolutionTable(bc1Solutions5LowEndpoints, bc1Solutions5HighEndpoints, bc1Palette5, 1));
+
+let bc1Solutions6Table: Uint32Array | undefined;
+
+/** Packed solution entries, rebuilt on first use; see `buildSolutionTable`. */
+export const bc1Solutions6 = (): Uint32Array =>
+  (bc1Solutions6Table ??= buildSolutionTable(bc1Solutions6LowEndpoints, bc1Solutions6HighEndpoints, bc1Palette6, 1));
 
 export const bc1Single5 = new Uint16Array([
   0, 0, 256, 256, 1, 1, 1, 257, 257, 2, 2, 1024, 258, 258, 258, 3, 3, 3, 259, 1281, 515, 515, 4, 4, 260, 260, 516, 516, 516, 1283, 261, 261,

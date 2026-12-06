@@ -2,12 +2,14 @@
 // Derived from Basis Universal, Copyright (C) 2019-2026 Binomial LLC, Apache-2.0.
 // See README.md for source identity, hashes, attribution, and layout.
 
-import { fillBc7SolutionsHigh } from './etc1sBc7SolutionsHigh';
-import { fillBc7SolutionsLow } from './etc1sBc7SolutionsLow';
+import { bc7SolutionsHighEndpoints, bc7SolutionsLowEndpoints } from './etc1sBc7Solutions';
+import { bc7Palette, buildSolutionTable } from './etc1sSolutionTables';
 
-export const bc7Solutions = new Uint32Array(15360);
-fillBc7SolutionsLow(bc7Solutions);
-fillBc7SolutionsHigh(bc7Solutions);
+let bc7SolutionsTable: Uint32Array | undefined;
+
+/** Packed solution entries, rebuilt on first use; see `buildSolutionTable`. */
+export const bc7Solutions = (): Uint32Array =>
+  (bc7SolutionsTable ??= buildSolutionTable(bc7SolutionsLowEndpoints, bc7SolutionsHighEndpoints, bc7Palette, 5));
 
 export const bc7Alpha = new Uint32Array([
   3080199, 2883591, 983042, 786434, 3146248, 0, 1769487, 1573135, 458761, 1573135, 6292247, 196614, 1771288, 1574680, 394002, 263442,

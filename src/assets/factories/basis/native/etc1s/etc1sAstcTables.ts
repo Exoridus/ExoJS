@@ -2,12 +2,20 @@
 // Derived from Basis Universal, Copyright (C) 2019-2026 Binomial LLC, Apache-2.0.
 // See README.md for source identity, hashes, attribution, and layout.
 
-import { fillAstcSolutions48High } from './etc1sAstcSolutions48High';
-import { fillAstcSolutions48Low } from './etc1sAstcSolutions48Low';
+import { astcSolutions48ExtremeErrors, astcSolutions48HighEndpoints, astcSolutions48LowEndpoints } from './etc1sAstcSolutions48';
+import { astcPalette, buildSolutionTable } from './etc1sSolutionTables';
 
-export const astcSolutions48 = new Uint32Array(15360);
-fillAstcSolutions48Low(astcSolutions48);
-fillAstcSolutions48High(astcSolutions48);
+let astcSolutions48Table: Uint32Array | undefined;
+
+/** Packed solution entries, rebuilt on first use; see `buildSolutionTable`. */
+export const astcSolutions48 = (): Uint32Array =>
+  (astcSolutions48Table ??= buildSolutionTable(
+    astcSolutions48LowEndpoints,
+    astcSolutions48HighEndpoints,
+    astcPalette(astcUnquantized48),
+    8,
+    astcSolutions48ExtremeErrors,
+  ));
 
 export const astcUnquantized48 = new Uint8Array([
   0, 255, 16, 239, 32, 223, 48, 207, 65, 190, 81, 174, 97, 158, 113, 142, 5, 250, 21, 234, 38, 217, 54, 201, 70, 185, 86, 169, 103, 152,

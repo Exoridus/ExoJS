@@ -130,7 +130,7 @@ export class Etc1sAstcWriter {
       this.endpoints[7] = checkedValue(astcNearest[endpointColor(base, intensity, high)]);
       simple = true;
     } else {
-      const table = astcSolutions48;
+      const table = astcSolutions48();
       const position = (intensity * 32 + base) * 60 + selectorRange(low, high) * 10;
       mapping = bestRgbMapping(table, table, position, position, position);
       const pair = checkedValue(table[position + mapping]);
@@ -177,7 +177,7 @@ export class Etc1sAstcWriter {
         }
       }
     } else {
-      const table = astcSolutions48;
+      const table = astcSolutions48();
       const range = selectorRange(low, high) * 10;
       const r = (intensity * 32 + checkedValue(books.endpoints[endpoint])) * 60 + range;
       const g = (intensity * 32 + checkedValue(books.endpoints[endpoint + 1])) * 60 + range;

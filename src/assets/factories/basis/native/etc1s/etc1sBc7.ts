@@ -113,12 +113,13 @@ const writeBc7Color = (output: Uint8Array, offset: number, rgb: number, books: E
       const r = (intensity * 32 + colors[endpoint]!) * 60 + range;
       const g = (intensity * 32 + colors[endpoint + 1]!) * 60 + range;
       const b = (intensity * 32 + colors[endpoint + 2]!) * 60 + range;
-      const mapping = bestRgbMapping(bc7Solutions, bc7Solutions, r, g, b);
+      const solutions = bc7Solutions();
+      const mapping = bestRgbMapping(solutions, solutions, r, g, b);
       const map = mapping * 4;
       const invert = (selectorMappings[map + firstSelector]! & 2) === 0 ? 0 : 3;
-      const red = bc7Solutions[r + mapping]!;
-      const green = bc7Solutions[g + mapping]!;
-      const blue = bc7Solutions[b + mapping]!;
+      const red = solutions[r + mapping]!;
+      const green = solutions[g + mapping]!;
+      const blue = solutions[b + mapping]!;
       r0 = invert === 0 ? red : red >>> 8;
       r1 = invert === 0 ? red >>> 8 : red;
       g0 = invert === 0 ? green : green >>> 8;
