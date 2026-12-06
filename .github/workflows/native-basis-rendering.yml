@@ -25,6 +25,15 @@ on:
       - 'scripts/qualification/native-basis-*.ts'
       - 'test/qualification/native-basis/**'
       - 'test/fixtures/basis-native/corpus/**'
+      - 'site/src/lib/project-*.ts'
+      - 'site/src/lib/playground-compiler.ts'
+      - 'site/src/lib/preview-modules.ts'
+      - 'site/src/components/Project*.tsx'
+      - 'site/src/components/PlaygroundGallery.tsx'
+      - 'site/public/preview.html'
+      - 'site/scripts/sync-exo-vendor.ts'
+      - 'site/scripts/sync-project-packages.ts'
+      - 'scripts/release/full-zip.ts'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'tsconfig.workers.json'
@@ -143,6 +152,55 @@ jobs:
             .workspace/native-basis-dist/manifest.json
             .workspace/native-basis-lab-large/manifest.json
             .workspace/logs/native-basis-*
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14
+
+  playground:
+    name: Native assembled Playground and UI-exported application
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          browser: chromium
+          apt: xvfb
+
+      - name: Build the private coordinated native distribution
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          mkdir -p .workspace/logs
+          pnpm build
+          node --import tsx scripts/build-native-basis-package.ts
+          node --import tsx scripts/qualification/native-basis-distribution.ts \
+            --output .workspace/native-basis-distribution-browser \
+            2>&1 | tee .workspace/logs/native-basis-playground-distribution.log
+
+      - name: Exercise actual UI import, Run, Export and the downloaded application
+        shell: bash
+        run: |
+          xvfb-run -a node --import tsx scripts/qualification/native-basis-playground.ts \
+            --distribution .workspace/native-basis-distribution-browser/report.json \
+            --output .workspace/native-basis-playground --headed \
+            2>&1 | tee .workspace/logs/native-basis-playground-browser.log
+
+      - name: Keep actual UI download, browser evidence and failure provenance
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: native-basis-playground-${{ env.CANDIDATE_SHA }}
+          path: |
+            .workspace/native-basis-playground
+            .workspace/native-basis-distribution-browser/report.json
+            .workspace/native-basis-distribution-browser/run-*/logs
+            .workspace/native-basis-package/native-basis-qualification.json
+            .workspace/logs/native-basis-playground-*.log
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14
