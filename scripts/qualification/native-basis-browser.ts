@@ -32,6 +32,21 @@ interface LabState extends Partial<Selection> {
   qualification?: { artifactAuditPassed?: boolean; provenance?: unknown; sourceStamp?: unknown };
 }
 
+interface LayoutState {
+  innerWidth: number;
+  innerHeight: number;
+  rootClientWidth: number;
+  rootClientHeight: number;
+  rootScrollWidth: number;
+  rootScrollHeight: number;
+  panelClientWidth: number;
+  panelClientHeight: number;
+  panelScrollWidth: number;
+  panelScrollLeft: number;
+  canvasWidth: number;
+  canvasHeight: number;
+}
+
 const { values } = parseArgs({
   options: {
     url: { type: 'string', default: 'http://127.0.0.1:34157' },
@@ -54,6 +69,7 @@ mkdirSync(output, { recursive: true });
 const args = values.hardware ? [] : [...(values.backend === 'webgpu' ? CHROMIUM_WEBGPU_ARGS : CHROMIUM_WEBGL2_ARGS)];
 const errors: string[] = [];
 const cases: unknown[] = [];
+const layoutCaptures: unknown[] = [];
 const startedAt = new Date().toISOString();
 let browser: Browser | undefined;
 let context: BrowserContext | undefined;
@@ -62,6 +78,69 @@ let passed = false;
 
 const stateOf = async (page: Page): Promise<LabState> =>
   page.evaluate(() => (window as unknown as { nativeBasisLab: LabState }).nativeBasisLab);
+
+const layoutOf = async (page: Page, width: number): Promise<LayoutState> =>
+  page.evaluate(async expectedWidth => {
+    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const root = document.documentElement;
+    const panel = document.getElementById('viewport');
+    const canvas = panel?.querySelector('canvas');
+
+    if (panel === null || canvas === null || canvas === undefined) {
+      throw new Error('The comparison panel or canvas is missing.');
+    }
+
+    const rectangle = canvas.getBoundingClientRect();
+    const layout = {
+      innerWidth: window.innerWidth,
+      innerHeight: window.innerHeight,
+      rootClientWidth: root.clientWidth,
+      rootClientHeight: root.clientHeight,
+      rootScrollWidth: root.scrollWidth,
+      rootScrollHeight: root.scrollHeight,
+      panelClientWidth: panel.clientWidth,
+      panelClientHeight: panel.clientHeight,
+      panelScrollWidth: panel.scrollWidth,
+      panelScrollLeft: panel.scrollLeft,
+      canvasWidth: rectangle.width,
+      canvasHeight: rectangle.height,
+    };
+
+    if (
+      layout.innerWidth !== expectedWidth ||
+      layout.innerHeight !== 1100 ||
+      layout.rootScrollWidth > expectedWidth ||
+      layout.panelClientHeight + 1 < layout.canvasHeight ||
+      Math.abs(layout.panelScrollWidth - layout.canvasWidth) > 1 ||
+      Math.abs(layout.canvasWidth - Math.max(layout.panelClientWidth, 1120)) > 1 ||
+      Math.abs(layout.canvasHeight - (layout.canvasWidth * 590) / 1120) > 1
+    ) {
+      throw new Error(`Unexpected comparison geometry at ${expectedWidth}px: ${JSON.stringify(layout)}`);
+    }
+
+    return layout;
+  }, width);
+
+const requireSameLayout = (before: LayoutState, after: LayoutState, compareScroll = true): void => {
+  for (const key of Object.keys(before) as Array<keyof LayoutState>) {
+    if ((compareScroll || key !== 'panelScrollLeft') && Math.abs(before[key] - after[key]) > 1) {
+      throw new Error(`Screenshot changed ${key}: ${before[key]} to ${after[key]} at ${before.innerWidth}px.`);
+    }
+  }
+};
+
+const captureLayout = async (page: Page, width: number, position: 'left' | 'right'): Promise<LayoutState> => {
+  const screenshot = `${values.backend}-layout-${width}${position === 'right' ? '-native' : ''}.png`;
+  const before = await layoutOf(page, width);
+  await page.screenshot({ path: resolve(output, screenshot), fullPage: true });
+  // Chromium's full-page capture can transiently change scrollbar/layout state.
+  // Observe the restored page after rendering turns before another capture.
+  const after = await layoutOf(page, width);
+  layoutCaptures.push({ screenshot, requestedWidth: width, position, before, after });
+  requireSameLayout(before, after);
+
+  return after;
+};
 
 const waitForSelection = async (page: Page, expected: Selection, after: number): Promise<LabState> => {
   await page.waitForFunction(
@@ -209,25 +288,10 @@ try {
 
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 1100 });
-    await page.evaluate(async () => {
-      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-      const viewport = document.getElementById('viewport');
-      const canvas = viewport?.querySelector('canvas');
-
-      if (
-        viewport === null ||
-        canvas === null ||
-        canvas === undefined ||
-        document.documentElement.scrollWidth > window.innerWidth ||
-        Math.abs(canvas.getBoundingClientRect().width - Math.max(viewport.clientWidth, 1120)) > 1 ||
-        Math.abs(canvas.getBoundingClientRect().height - (canvas.getBoundingClientRect().width * 590) / 1120) > 1
-      ) {
-        throw new Error(`The comparison panel has clipped content or an unexpected canvas size at ${window.innerWidth}px.`);
-      }
-
+    await page.locator('#viewport').evaluate(viewport => {
       viewport.scrollLeft = 0;
     });
-    await page.screenshot({ path: resolve(output, `${values.backend}-layout-${width}.png`), fullPage: true });
+    const left = await captureLayout(page, width, 'left');
 
     if (width < 1120) {
       await page.locator('#viewport').evaluate(viewport => {
@@ -237,7 +301,8 @@ try {
           throw new Error(`The native target cannot be reached by scrolling the comparison panel at ${window.innerWidth}px.`);
         }
       });
-      await page.screenshot({ path: resolve(output, `${values.backend}-layout-${width}-native.png`), fullPage: true });
+      const right = await captureLayout(page, width, 'right');
+      requireSameLayout(left, right, false);
     }
   }
 
@@ -274,6 +339,7 @@ try {
           hardwareRequested: values.hardware,
           note: 'Actual GPU identity and audited candidate source stamp and hashes are retained with every case. A hardware request alone is not hardware qualification.',
           cases,
+          layoutCaptures,
           failedCase: passed ? undefined : current,
           errors,
         },

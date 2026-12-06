@@ -18,6 +18,7 @@ interface Reply {
   readonly id?: number;
   readonly message?: string;
   readonly levels?: Uint8Array[];
+  readonly processedBlocks?: number;
 }
 
 const read = (file: string): Uint8Array<ArrayBuffer> => Uint8Array.from(readFileSync(file));
@@ -207,8 +208,8 @@ class NodeWorkerBridge {
   private readonly _held: Reply[] = [];
   private readonly _listeners = new Set<(data: Reply) => void>();
 
-  public constructor(file: string) {
-    this.thread = new NodeWorker(file, { execArgv: [] });
+  public constructor(file: string, gateCheckpoint = false) {
+    this.thread = new NodeWorker(file, { execArgv: [], workerData: { gateCheckpoint } });
     this.thread.on('message', (data: Reply) => {
       this.replies.push(data);
       this.events.push(`receive ${data.kind} ${data.id ?? ''}`);
@@ -258,7 +259,7 @@ class NodeWorkerBridge {
     return new Promise((resolveReply, reject) => {
       const timer = setTimeout(() => {
         this._listeners.delete(listener);
-        reject(new Error(`Node worker did not send ${kind} ${id ?? ''}.`));
+        reject(new Error(`Node worker did not send ${kind} ${id ?? ''}. Events: ${this.events.join('; ')}`));
       }, 10000);
 
       const listener = (reply: Reply): void => {
@@ -286,11 +287,51 @@ describe('native worker in Node worker_threads (CPU and transfer qualification)'
     await build({
       stdin: {
         contents: `
-import { parentPort } from 'node:worker_threads';
+import { parentPort, workerData } from 'node:worker_threads';
+import { UastcTranscoder } from '#assets/factories/basis/native/uastc/UastcTranscoder';
 if (parentPort === null) throw new Error('Node worker bootstrap requires a parent port.');
 globalThis.postMessage = (data, transfer = []) => parentPort.postMessage(data, transfer);
+let activeId;
+let pausedId;
+let releaseCheckpoint;
+if (workerData.gateCheckpoint) {
+  let processedBlocks = 0;
+  let paused = false;
+  const transcodeBlock = UastcTranscoder.prototype.transcodeBlock;
+  UastcTranscoder.prototype.transcodeBlock = function(...args) {
+    const result = transcodeBlock.apply(this, args);
+    processedBlocks++;
+    return result;
+  };
+  const NativeMessageChannel = globalThis.MessageChannel;
+  globalThis.MessageChannel = class {
+    constructor() {
+      const channel = new NativeMessageChannel();
+      const post = channel.port2.postMessage.bind(channel.port2);
+      channel.port2.postMessage = (...args) => {
+        if (!paused && processedBlocks > 0) {
+          paused = true;
+          pausedId = activeId;
+          releaseCheckpoint = () => post(...args);
+          parentPort.postMessage({ kind: 'paused', id: pausedId, processedBlocks });
+        } else {
+          post(...args);
+        }
+      };
+      return channel;
+    }
+  };
+}
 await import('#assets/factories/basis/native/ktx2Native.worker');
-parentPort.on('message', data => globalThis.onmessage({ data }));
+parentPort.on('message', data => {
+  if (data.kind === 'transcode') activeId = data.id;
+  globalThis.onmessage({ data });
+  if (data.kind === 'cancel' && data.id === pausedId && releaseCheckpoint !== undefined) {
+    const resume = releaseCheckpoint;
+    releaseCheckpoint = undefined;
+    resume();
+  }
+});
 `,
         resolveDir: resolve('.'),
         loader: 'js',
@@ -321,8 +362,8 @@ parentPort.on('message', data => globalThis.onmessage({ data }));
     rmSync(temporary, { recursive: true, force: true });
   });
 
-  const start = () => {
-    const bridge = new NodeWorkerBridge(workerFile);
+  const start = (gateCheckpoint = false) => {
+    const bridge = new NodeWorkerBridge(workerFile, gateCheckpoint);
     const runtime = new BasisKtx2Runtime(() => bridge as unknown as Worker);
     bridges.push(bridge);
     runtimes.push(runtime);
@@ -367,14 +408,20 @@ parentPort.on('message', data => globalThis.onmessage({ data }));
   });
 
   test('acknowledges active cancellation before dispatching the next transferred input', async () => {
-    const { runtime, bridge } = start();
+    const { runtime, bridge } = start(true);
     const controller = new AbortController();
     const large = repeatedBlockImage(1024);
     const aborted = runtime.transcode(large.buffer, parseKtx2Descriptor(large.buffer, 'cancellation'), { id: 13 }, controller.signal);
     const outcome = Promise.allSettled([aborted]);
     const bytes = read(ordinary);
     const next = runtime.transcode(bytes.buffer, parseKtx2Descriptor(bytes.buffer, ordinary), { id: 13 });
-    await bridge.wait('ready');
+    // Ready only guarantees initialization: a fast worker can finish while the
+    // parent is descheduled. Hold one real checkpoint after observed block work,
+    // then forward cancellation before releasing that MessageChannel task.
+    const paused = await bridge.wait('paused', 1);
+    expect(paused.processedBlocks).toBeGreaterThan(0);
+    expect(paused.processedBlocks).toBeLessThan((1024 * 1024) / 16);
+    expect(bridge.inputTransfers).toHaveLength(1);
     controller.abort();
     expect(await outcome).toMatchObject([{ status: 'rejected', reason: { name: 'AbortError' } }]);
     await bridge.wait('cancelled', 1);

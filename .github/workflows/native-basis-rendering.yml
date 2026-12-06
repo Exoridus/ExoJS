@@ -137,6 +137,9 @@ jobs:
             .workspace/visual-review/current/native-basis
             .workspace/native-basis-package/native-basis-qualification.json
             .workspace/native-basis-package/package.json
+            .workspace/native-basis-package/dist/exo.esm.js
+            .workspace/native-basis-package/dist/basis/ktx2.worker.js
+            .workspace/native-basis-package/dist/esm/assets/factories/basis/ktx2.worker.js
             .workspace/native-basis-dist/manifest.json
             .workspace/native-basis-lab-large/manifest.json
             .workspace/logs/native-basis-*

@@ -1,5 +1,6 @@
 :root {
   color-scheme: light;
+  scrollbar-gutter: stable;
   font-family: system-ui, sans-serif;
   color: #23322d;
   background: #f0f3ef;

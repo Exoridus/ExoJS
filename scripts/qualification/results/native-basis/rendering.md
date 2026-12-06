@@ -1,5 +1,30 @@
 # Native rendering qualification - 6 December 2026
 
+This document preserves execution checkpoints, including failed checks. The Draft PR records the current head's verdict; later fixes are not retroactively applied to older evidence.
+
+## Expanded 325d7fb checkpoint and retained findings
+
+The [expanded capture run](https://github.com/Exoridus/ExoJS/actions/runs/47610847641) on clean `325d7fb9a97b6b49dfa5bf7fd4e84a57a66c2232` completed all **1,386 numerical case records**, representing **1,362 distinct selections**, and produced **116 actual PNGs**. All target, dimension, authored-mip, block, ordinary-loader and GPU-readback checks passed. The authentic six-input 1024-square manifest matched the independently measured corpus exactly. The separate Chromium WebGL2/WebGPU and Firefox WebGL2 suites again passed all **267 native cases**, with no native skips.
+
+| Profile            | Records | Distinct selections | PNGs |
+| ------------------ | ------: | ------------------: | ---: |
+| WebGL2 standard    |     621 |                 621 |   41 |
+| WebGPU standard    |     621 |                 621 |   41 |
+| WebGL2 1024-square |      72 |                  60 |   17 |
+| WebGPU 1024-square |      72 |                  60 |   17 |
+
+The large phase deliberately repeats its automatic base and fractional selections for screenshots. Its actual 1024-square uploads and full-resolution offscreen comparisons precede the smaller visible previews. Both backends identify SwiftShader; these results do not qualify physical hardware.
+
+The [artifact](https://github.com/Exoridus/ExoJS/actions/runs/47610847641/artifacts/15971692297) is 33,794,747 bytes, SHA-256 `763cd432ee40f2fda74d54eeb133c5349c5ba3e3955b254713b0aedb7038049b`, with retention expiring 20 December 2026. Independent validation decoded and checked all 133 archive members and all 116 PNGs, comprising 203,245,674 decoded pixels. The [unchanged validation result](rendering-325d7fb-2026-12-06.validation.raw.json) retains all checks and **remains failed for eight narrow left/right geometry pairs**. No failed check was converted to a pass.
+
+Every narrow left PNG excluded 15 pixels while its right counterpart spanned the requested width. For example, standard mobile images were 375 x 1892 versus 390 x 1765; tablet images were 753 x 1516 versus 768 x 1501. The files are present and distinct, and individual native panels remain readable, but the pair-height equality requirement is unmet. The saved checkpoint lacks per-shot geometry needed to establish the exact cause. Inspection of installed Playwright 1.63.0 confirms that its full-page Chromium path samples document dimensions and captures beyond the viewport, then restores screenshot styles without waiting for rendering frames; it does not explicitly reset the Chromium viewport in that path. Transient capture/scrollbar reflow is a plausible explanation, not a proven event trace.
+
+The subsequent correction reserves a stable scrollbar gutter, waits two animation frames before and after each responsive screenshot, and retains viewport, document, panel and canvas dimensions before and after each shot. It requires stable per-shot and left/right geometry, including the expected scroll changes. The workflow also retains the actual engine bundle and both native-worker copies for direct hash verification; the 325d7fb archive contained only their metadata. Those corrected observations require a new capture run.
+
+The [main CI run](https://github.com/Exoridus/ExoJS/actions/runs/47610847613) at this checkpoint **failed** one real-worker security test: its ready-only synchronization incorrectly required active-cancellation acknowledgement even when a worker had already completed. All other executed qualification jobs passed; the dependent skip-budget job was skipped and the final verdict failed. The [CI summary](ci-325d7fb-2026-12-06.summary.json) preserves that verdict; the independently reviewed test correction and its controlled scheduling traces are documented in [the source-review report](review.md#subsequent-ci-and-capture-corrections). The successful rendering workflow does not replace the failed overall verdict.
+
+## Earlier b657717 checkpoint
+
 Clean commit `b657717addb8a55836e97b03bd4927e72506cda8` passed the native Texture Transcoding Lab on Chromium WebGL2 and WebGPU: **621 cases per backend, 1,242 total**, with exact target blocks, ordinary-loader results and matched GPU readbacks. Separate browser conformance suites passed all **89 native cases in each of Chromium WebGL2, Chromium WebGPU and Firefox WebGL2**, with no native cases skipped. These are actual software-renderer observations; they do not qualify physical RTX 5070 Ti or lower-end hardware.
 
 This document records that execution checkpoint. Inspection of the resulting narrow-width screenshot found a canvas aspect conflict; the subsequent lab correction gives CSS sole ownership of display sizing and keeps readable comparison columns horizontally scrollable. Fresh captures of that correction and the final exact-head verdict must be checked in the Draft PR before acceptance.
