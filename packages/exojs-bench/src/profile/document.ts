@@ -4,9 +4,10 @@ import { resolve } from 'node:path';
 import type { AggregatedPhysics, AggregatedRendering } from '../comparison/aggregate';
 import type { PhysicsProvenance } from '../physics/driver';
 import type { Provenance } from '../rendering/driver';
+import { assertReportExecution } from '../shared/execution';
 import type { LibraryProvenance } from '../shared/provenance';
-import type { BenchProfileDocument, PhysicsStamp, ProfileLibrary, RenderingStamp } from './schema';
-import { BENCH_PROFILE_SCHEMA_VERSION } from './schema';
+import type { BenchProfileDocument, PhysicsStamp, ProfileLibrary, ReleaseQualification, RenderingStamp } from './schema';
+import { BENCH_PROFILE_SCHEMA_VERSION, RELEASE_PROFILE_SCHEMA_VERSION, releaseProfileSuffix } from './schema';
 import { computeProfileSignature } from './signature';
 import { deriveProfileParts, normalizeOsName } from './slug';
 
@@ -161,9 +162,21 @@ const requireOneMachine = (renderingStamps: readonly RenderingStamp[], physicsSt
  * each of which would otherwise produce a published file that cannot be trusted
  * or cannot be found again.
  */
-export const buildProfileDocument = (sources: ProfileSources): BenchProfileDocument => {
+export const buildProfileDocument = (sources: ProfileSources, qualification?: ReleaseQualification): BenchProfileDocument => {
   if (sources.rendering === undefined && sources.physics === undefined) {
     throw new Error('Cannot write a profile without at least one measured domain.');
+  }
+
+  if (sources.rendering !== undefined && sources.physics !== undefined) {
+    assertReportExecution(sources.rendering.execution, sources.physics.execution);
+  }
+
+  if (qualification !== undefined) {
+    if (sources.rendering === undefined || sources.physics === undefined) {
+      throw new Error('A release qualification requires both reference domains.');
+    }
+
+    assertReportExecution(qualification.execution, sources.rendering.execution);
   }
 
   const renderingRuns = sources.rendering?.runs.map(run => ({ provenance: run.map(toRenderingStamp) })) ?? [];
@@ -192,8 +205,15 @@ export const buildProfileDocument = (sources: ProfileSources): BenchProfileDocum
     ...(sources.physics === undefined ? [] : [physicsRuns.length]),
   ]);
   const unsigned = {
-    schemaVersion: BENCH_PROFILE_SCHEMA_VERSION,
-    profile: { ...parts, engineVersion: agreedEngineVersion(stamps), measuredAt: timestamps.at(-1)!, runs },
+    schemaVersion: qualification === undefined ? BENCH_PROFILE_SCHEMA_VERSION : RELEASE_PROFILE_SCHEMA_VERSION,
+    profile: {
+      ...parts,
+      slug: qualification === undefined ? parts.slug : `${parts.slug}${releaseProfileSuffix(qualification)}`,
+      engineVersion: agreedEngineVersion(stamps),
+      measuredAt: timestamps.at(-1)!,
+      runs,
+    },
+    ...(qualification !== undefined && { qualification }),
     ...(sources.rendering !== undefined && {
       rendering: {
         runs: renderingRuns,
@@ -218,7 +238,7 @@ export const writeProfileDocument = (document: BenchProfileDocument, directory: 
   const path = resolve(directory, `${document.profile.slug}.json`);
 
   mkdirSync(directory, { recursive: true });
-  writeFileSync(path, `${JSON.stringify(document, null, 2)}\n`);
+  writeFileSync(path, `${JSON.stringify(document, null, 2)}\n`, { flag: document.qualification === undefined ? 'w' : 'wx' });
 
   return path;
 };

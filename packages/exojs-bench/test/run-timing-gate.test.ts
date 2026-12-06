@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ runMatrix: vi.fn() }));
 
 vi.mock('../src/rendering/driver', () => ({ runMatrix: mocks.runMatrix }));
+vi.mock('../src/shared/benchmarkLock', () => ({ withBenchmarkLock: (run: () => Promise<void>) => run() }));
 
 describe('timing gate', () => {
   const originalArgv = process.argv;

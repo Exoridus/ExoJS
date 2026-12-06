@@ -1,0 +1,728 @@
+{
+  "head": "36303710afe3db0d8eb5923944bfeeb84b1aa755",
+  "attempt": 1,
+  "status": "Main CI, Windows, Workflow Lint and Animation completed success; separate Native Basis capture failed geometry and remains unaccepted.",
+  "workflows": [
+    {
+      "id": 47613139354,
+      "name": "CI",
+      "head": "36303710afe3db0d8eb5923944bfeeb84b1aa755",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47613139354",
+      "startedAt": "2026-12-06T05:27:04Z",
+      "updatedAt": "2026-12-06T05:44:38Z",
+      "jobs": [
+        {
+          "id": 145967137678,
+          "name": "plan",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145967206937,
+          "name": "build",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145967206944,
+          "name": "gates (typecheck)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145967206952,
+          "name": "gates (sync)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145967206969,
+          "name": "gates (lint)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145967206975,
+          "name": "test (bench)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145967206987,
+          "name": "test (webgl)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145967206990,
+          "name": "test (audio)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145967206993,
+          "name": "test (unit)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145967206998,
+          "name": "test (tilemap)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145967207001,
+          "name": "test (webgpu)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145967207004,
+          "name": "test (firefox)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145967973958,
+          "name": "verify (package)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145967973970,
+          "name": "site",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145967973986,
+          "name": "verify (create-exo-app)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145968982862,
+          "name": "smoke (playground-lifecycle)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145968982867,
+          "name": "smoke (playground-assets)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145968982881,
+          "name": "smoke (examples)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145968982890,
+          "name": "smoke (playground-shell)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145968982905,
+          "name": "smoke (playground-rendering)",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145971293789,
+          "name": "skip-budget",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 145971475284,
+          "name": "verdict",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 47613139373,
+      "name": "Local validation on Windows",
+      "head": "36303710afe3db0d8eb5923944bfeeb84b1aa755",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47613139373",
+      "startedAt": "2026-12-06T05:27:04Z",
+      "updatedAt": "2026-12-06T05:30:32Z",
+      "jobs": [
+        {
+          "id": 145967137776,
+          "name": "supervisor",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 47613139358,
+      "name": "Workflow Lint",
+      "head": "36303710afe3db0d8eb5923944bfeeb84b1aa755",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47613139358",
+      "startedAt": "2026-12-06T05:27:04Z",
+      "updatedAt": "2026-12-06T05:27:19Z",
+      "jobs": [
+        {
+          "id": 145967137838,
+          "name": "Lint workflows",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 47613139404,
+      "name": "Animation qualification",
+      "head": "36303710afe3db0d8eb5923944bfeeb84b1aa755",
+      "attempt": 1,
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47613139404",
+      "startedAt": "2026-12-06T05:27:04Z",
+      "updatedAt": "2026-12-06T05:45:16Z",
+      "jobs": [
+        {
+          "id": 145967137906,
+          "name": "Current Gallery and Spine exports",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    }
+  ],
+  "main": {
+    "runId": 47613139354,
+    "jobs": 22,
+    "conclusion": "success",
+    "verdictJob": 145971475284,
+    "gates": {
+      "typecheck": 9,
+      "sync": 7,
+      "lint": 12
+    },
+    "unit": {
+      "passed": 22699,
+      "skipped": 15,
+      "failed": 0,
+      "filesPassed": 1312,
+      "filesSkipped": 1,
+      "nativeNamedCases": 245,
+      "basisWorkerTransportCases": 11,
+      "nativeSecurityPassed": 12,
+      "nativeSecuritySkipped": 0,
+      "nagaPassed": 66,
+      "nagaSkipped": 0,
+      "allocationPassed": 18,
+      "physicsPassed": 2,
+      "artifactId": 15972776534,
+      "artifactSha256": "226628c5b1745ed8de2f539c9a626c79d1de922c32a06031ca19c299308817c4",
+      "xmlSha256": "21f132379a7a5d62a0a218fc6ab0dbafdb89669c39b6daeb1d1ced2d5360188c"
+    },
+    "build": {
+      "productionStrippingPassed": 14,
+      "packedAndRuntimeSubpathsPassed": 26
+    },
+    "skipBudget": {
+      "skipped": 19,
+      "files": 5,
+      "junitReports": 11,
+      "withinBudget": true
+    }
+  },
+  "windows": {
+    "runId": 47613139373,
+    "attempt": 1,
+    "nodePassed": 62,
+    "nodeSkipped": 1,
+    "vitestPassed": 313,
+    "vitestSkipped": 7
+  },
+  "animation": {
+    "runId": 47613139404,
+    "attempt": 1,
+    "galleryCapture": "passed",
+    "spineConversionPassed": 8,
+    "spineBrowserPassed": 16,
+    "spineFailures": 0
+  },
+  "nativeBrowser": {
+    "head": "36303710afe3db0d8eb5923944bfeeb84b1aa755",
+    "runId": 47613139354,
+    "attempt": 1,
+    "nativeBrowserTests": 267,
+    "nativeFailures": 0,
+    "nativeSkips": 0,
+    "profiles": [
+      {
+        "profile": "firefox",
+        "artifactId": 15972980552,
+        "artifactSha256": "6db4b18e2e85656efc898404111fc9d6a72cc9b391c0ac945e5717de8d22600c",
+        "xmlSha256": "0498f180923db15c4879e96677d41b6e2a47d13622ecca81e66e388447ab3c20",
+        "nativeTests": 89,
+        "nativeFailures": 0,
+        "nativeErrors": 0,
+        "nativeSkips": 0,
+        "nativeSuite": {
+          "name": "test/rendering/browser/webgl2-ktx2-native.test.ts",
+          "timestamp": "2026-12-06T05:34:15.003Z",
+          "hostname": "runnervmdxvd2",
+          "tests": "89",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "37.26"
+        },
+        "documents": [
+          {
+            "name": "firefox.junit.xml",
+            "sha256": "0498f180923db15c4879e96677d41b6e2a47d13622ecca81e66e388447ab3c20",
+            "cases": 1245,
+            "passed": 1243,
+            "failed": 0,
+            "errors": 0,
+            "skipped": 2
+          }
+        ],
+        "cancellation": [
+          {
+            "backend": "WebGL2",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:155.0) Gecko/20100101 Firefox/155.0",
+            "source": "4096x4096 single-mip repeated authored UASTC block",
+            "target": "RGBA8",
+            "totalBlocks": 1048576,
+            "completedBlocks": 7936,
+            "startedAtMs": 1796535230249,
+            "abortedAtMs": 1796535230260,
+            "abortToRejectMs": 0,
+            "abortToWorkerCancelReceiptMs": 0,
+            "cancelReceiptToWorkerCleanupMs": 0,
+            "abortToCleanupAcknowledgementMs": 0,
+            "recoveredSameWorker": true
+          }
+        ],
+        "unrelatedSkips": [
+          {
+            "name": "colour capability contract (WebGL2) > a compressed format the device cannot sample is refused explicitly and leaves the default path intact",
+            "class": "test/rendering/browser/webgl2-color-capability-contract.test.ts",
+            "time": "0.058",
+            "failure": null,
+            "error": null,
+            "skipped": true
+          },
+          {
+            "name": "colour capability contract (WebGL2) > float capabilities follow the enabled extensions, and unblendable float32 refuses fixed-function blending",
+            "class": "test/rendering/browser/webgl2-color-capability-contract.test.ts",
+            "time": "0.036",
+            "failure": null,
+            "error": null,
+            "skipped": true
+          }
+        ],
+        "preflightEvidence": [
+          "2026-12-06T05:28:31.8954818Z ##[group]Run EXOJS_FIREFOX_CI_HEADED=1 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe xvfb-run -a pnpm qualify --row \"Firefox / WebGL2 Core\" --preflight firefox-webgl2 --requires webgl2 --timeout 8 -- node scripts/ci/affected-run.ts --project=browser-webgl-firefox --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/firefox.junit.xml && LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe xvfb-run -a pnpm qualify --row \"Firefox / WebGPU Core\" --policy informational --preflight firefox-webgpu --requires webgpu-device --timeout 10 -- pnpm test:browser:webgpu:firefox && LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe xvfb-run -a pnpm qualify --row \"Firefox / WebGPU Media\" --policy informational --preflight firefox-webgpu --requires webgpu-device,media-frame --after \"Firefox / WebGPU Core\" --timeout 5 -- pnpm test:browser:webgpu:firefox:media && LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe xvfb-run -a pnpm qualify --row \"Firefox / WebGPU Isolated Specs\" --policy informational --preflight firefox-webgpu --requires webgpu-device --after \"Firefox / WebGPU Core\" --timeout 4 -- pnpm test:browser:webgpu:firefox:isolated",
+          "2026-12-06T05:28:31.8961043Z \u001b[36;1mEXOJS_FIREFOX_CI_HEADED=1 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe xvfb-run -a pnpm qualify --row \"Firefox / WebGL2 Core\" --preflight firefox-webgl2 --requires webgl2 --timeout 8 -- node scripts/ci/affected-run.ts --project=browser-webgl-firefox --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/firefox.junit.xml && LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe xvfb-run -a pnpm qualify --row \"Firefox / WebGPU Core\" --policy informational --preflight firefox-webgpu --requires webgpu-device --timeout 10 -- pnpm test:browser:webgpu:firefox && LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe xvfb-run -a pnpm qualify --row \"Firefox / WebGPU Media\" --policy informational --preflight firefox-webgpu --requires webgpu-device,media-frame --after \"Firefox / WebGPU Core\" --timeout 5 -- pnpm test:browser:webgpu:firefox:media && LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe xvfb-run -a pnpm qualify --row \"Firefox / WebGPU Isolated Specs\" --policy informational --preflight firefox-webgpu --requires webgpu-device --after \"Firefox / WebGPU Core\" --timeout 4 -- pnpm test:browser:webgpu:firefox:isolated\u001b[0m",
+          "2026-12-06T05:28:32.5591893Z $ node ./scripts/ci/qualify.ts --row 'Firefox / WebGL2 Core' --preflight firefox-webgl2 --requires webgl2 --timeout 8 -- node scripts/ci/affected-run.ts --project=browser-webgl-firefox --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/firefox.junit.xml",
+          "2026-12-06T05:28:32.6447278Z PREFLIGHT Firefox / WebGL2 Core (firefox-webgl2)",
+          "2026-12-06T05:28:39.1079443Z   feature:texture-compression-bc: unavailable - navigator.gpu is undefined",
+          "2026-12-06T05:28:39.1080045Z   feature:texture-compression-etc2: unavailable - navigator.gpu is undefined",
+          "2026-12-06T05:28:39.1080494Z   feature:texture-compression-astc: unavailable - navigator.gpu is undefined",
+          "2026-12-06T05:28:39.1081531Z   webgl2 renderer: llvmpipe, or similar",
+          "2026-12-06T05:34:16.1424136Z $ node ./scripts/ci/qualify.ts --row 'Firefox / WebGPU Core' --policy informational --preflight firefox-webgpu --requires webgpu-device --timeout 10 -- pnpm test:browser:webgpu:firefox",
+          "2026-12-06T05:34:16.2238349Z PREFLIGHT Firefox / WebGPU Core (firefox-webgpu)",
+          "2026-12-06T05:34:18.2217303Z   feature:texture-compression-bc: unavailable - navigator.gpu is undefined",
+          "2026-12-06T05:34:18.2217770Z   feature:texture-compression-etc2: unavailable - navigator.gpu is undefined",
+          "2026-12-06T05:34:18.2218230Z   feature:texture-compression-astc: unavailable - navigator.gpu is undefined",
+          "2026-12-06T05:34:18.2219269Z   webgl2 renderer: llvmpipe, or similar",
+          "2026-12-06T05:34:18.6362331Z $ node ./scripts/ci/qualify.ts --row 'Firefox / WebGPU Media' --policy informational --preflight firefox-webgpu --requires webgpu-device,media-frame --after 'Firefox / WebGPU Core' --timeout 5 -- pnpm test:browser:webgpu:firefox:media",
+          "2026-12-06T05:34:19.1666361Z $ node ./scripts/ci/qualify.ts --row 'Firefox / WebGPU Isolated Specs' --policy informational --preflight firefox-webgpu --requires webgpu-device --after 'Firefox / WebGPU Core' --timeout 4 -- pnpm test:browser:webgpu:firefox:isolated"
+        ]
+      },
+      {
+        "profile": "webgl",
+        "artifactId": 15972337589,
+        "artifactSha256": "4fdd8150960853d56f8e07dea7728323ee9037138c40c16ca3d7ebab6c19ea41",
+        "xmlSha256": "eef9869d2b51df95099b953a4e7301aa4232e696006df4dfe20ff501f844f6d2",
+        "nativeTests": 89,
+        "nativeFailures": 0,
+        "nativeErrors": 0,
+        "nativeSkips": 0,
+        "nativeSuite": {
+          "name": "test/rendering/browser/webgl2-ktx2-native.test.ts",
+          "timestamp": "2026-12-06T05:34:40.476Z",
+          "hostname": "runnervmdxvd2",
+          "tests": "89",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "22.7132"
+        },
+        "documents": [
+          {
+            "name": "webgl-assets.junit.xml",
+            "sha256": "37b8bdc257e1af6a012b1aa7e7ef046f0b29f540df5a0bf1a4a8c7bee829d398",
+            "cases": 74,
+            "passed": 74,
+            "failed": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "webgl-build.junit.xml",
+            "sha256": "20c6e777c6d6e181d345773fda584a5f35dfc72e4769ee8c41b38df1116649f4",
+            "cases": 4,
+            "passed": 4,
+            "failed": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "webgl-core.junit.xml",
+            "sha256": "fd9d636a5bfdf7fc5c59016b3d141f65cdbde1a180b86f753e3faa425942037e",
+            "cases": 31,
+            "passed": 31,
+            "failed": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "webgl.junit.xml",
+            "sha256": "eef9869d2b51df95099b953a4e7301aa4232e696006df4dfe20ff501f844f6d2",
+            "cases": 1245,
+            "passed": 1243,
+            "failed": 0,
+            "errors": 0,
+            "skipped": 2
+          }
+        ],
+        "cancellation": [
+          {
+            "backend": "WebGL2",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+            "source": "4096x4096 single-mip repeated authored UASTC block",
+            "target": "RGBA8",
+            "totalBlocks": 1048576,
+            "completedBlocks": 3072,
+            "startedAtMs": 1796535259646.3,
+            "abortedAtMs": 1796535259656.8,
+            "abortToRejectMs": 0.39990234375,
+            "abortToWorkerCancelReceiptMs": 0.5,
+            "cancelReceiptToWorkerCleanupMs": 0.199951171875,
+            "abortToCleanupAcknowledgementMs": 0.7998046875,
+            "recoveredSameWorker": true
+          }
+        ],
+        "unrelatedSkips": [
+          {
+            "name": "colour capability contract (WebGL2) > a compressed format the device cannot sample is refused explicitly and leaves the default path intact",
+            "class": "test/rendering/browser/webgl2-color-capability-contract.test.ts",
+            "time": "0.0215",
+            "failure": null,
+            "error": null,
+            "skipped": true
+          },
+          {
+            "name": "colour capability contract (WebGL2) > float capabilities follow the enabled extensions, and unblendable float32 refuses fixed-function blending",
+            "class": "test/rendering/browser/webgl2-color-capability-contract.test.ts",
+            "time": "0.0208",
+            "failure": null,
+            "error": null,
+            "skipped": true
+          }
+        ],
+        "preflightEvidence": [
+          "2026-12-06T05:28:36.1468230Z ##[group]Run pnpm qualify --row \"Chromium / WebGL2 Core\" --preflight chromium-webgl2 --requires webgl2 --timeout 10 -- node scripts/ci/affected-run.ts --project=browser-webgl-chromium --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/webgl.junit.xml && pnpm qualify --row \"Chromium / Build Output\" --timeout 6 -- node scripts/ci/affected-run.ts --project=browser-build-chromium --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/webgl-build.junit.xml && pnpm qualify --row \"Chromium / Assets\" --timeout 6 -- node scripts/ci/affected-run.ts --project=browser-assets-chromium --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/webgl-assets.junit.xml && pnpm qualify --row \"Chromium / Core Surfaces\" --timeout 6 -- node scripts/ci/affected-run.ts --project=browser-core-chromium --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/webgl-core.junit.xml",
+          "2026-12-06T05:28:36.1475234Z \u001b[36;1mpnpm qualify --row \"Chromium / WebGL2 Core\" --preflight chromium-webgl2 --requires webgl2 --timeout 10 -- node scripts/ci/affected-run.ts --project=browser-webgl-chromium --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/webgl.junit.xml && pnpm qualify --row \"Chromium / Build Output\" --timeout 6 -- node scripts/ci/affected-run.ts --project=browser-build-chromium --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/webgl-build.junit.xml && pnpm qualify --row \"Chromium / Assets\" --timeout 6 -- node scripts/ci/affected-run.ts --project=browser-assets-chromium --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/webgl-assets.junit.xml && pnpm qualify --row \"Chromium / Core Surfaces\" --timeout 6 -- node scripts/ci/affected-run.ts --project=browser-core-chromium --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/webgl-core.junit.xml\u001b[0m",
+          "2026-12-06T05:28:36.5854283Z $ node ./scripts/ci/qualify.ts --row 'Chromium / WebGL2 Core' --preflight chromium-webgl2 --requires webgl2 --timeout 10 -- node scripts/ci/affected-run.ts --project=browser-webgl-chromium --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/webgl.junit.xml",
+          "2026-12-06T05:28:36.6884267Z PREFLIGHT Chromium / WebGL2 Core (chromium-webgl2)",
+          "2026-12-06T05:28:37.9211716Z   feature:texture-compression-bc: unavailable - no adapter",
+          "2026-12-06T05:28:37.9212477Z   feature:texture-compression-etc2: unavailable - no adapter",
+          "2026-12-06T05:28:37.9213046Z   feature:texture-compression-astc: unavailable - no adapter",
+          "2026-12-06T05:28:37.9214646Z   webgl2 renderer: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+        ]
+      },
+      {
+        "profile": "webgpu",
+        "artifactId": 15972622760,
+        "artifactSha256": "68eaecbb28e6a48ea73f1f671f08396132910d77b3d97d86b528549ed4386021",
+        "xmlSha256": "4bf8a756932cfe20014fca3bfda0dc4002c50ebcc7f885e89c29bc893d25e925",
+        "nativeTests": 89,
+        "nativeFailures": 0,
+        "nativeErrors": 0,
+        "nativeSkips": 0,
+        "nativeSuite": {
+          "name": "test/rendering/browser/webgpu-ktx2-native.test.ts",
+          "timestamp": "2026-12-06T05:43:13.525Z",
+          "hostname": "runnervmdxvd2",
+          "tests": "89",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "75.7519"
+        },
+        "documents": [
+          {
+            "name": "webgpu-media.junit.xml",
+            "sha256": "f186111587ab6fd9515729219377ae351f53b4c6f53f4d17354e7bfb13cf4110",
+            "cases": 16,
+            "passed": 16,
+            "failed": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "name": "webgpu.junit.xml",
+            "sha256": "4bf8a756932cfe20014fca3bfda0dc4002c50ebcc7f885e89c29bc893d25e925",
+            "cases": 1172,
+            "passed": 1172,
+            "failed": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        ],
+        "cancellation": [
+          {
+            "backend": "WebGPU",
+            "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36",
+            "source": "4096x4096 single-mip repeated authored UASTC block",
+            "target": "RGBA8",
+            "totalBlocks": 1048576,
+            "completedBlocks": 5120,
+            "startedAtMs": 1796535726491.4,
+            "abortedAtMs": 1796535726501.8,
+            "abortToRejectMs": 0.199951171875,
+            "abortToWorkerCancelReceiptMs": 0.199951171875,
+            "cancelReceiptToWorkerCleanupMs": 0.199951171875,
+            "abortToCleanupAcknowledgementMs": 0.400146484375,
+            "recoveredSameWorker": true
+          }
+        ],
+        "unrelatedSkips": [],
+        "preflightEvidence": [
+          "2026-12-06T05:28:18.9703872Z ##[group]Run EXOJS_WEBGPU_CI_HEADED=1 xvfb-run -a pnpm qualify --row \"Chromium / WebGPU Core\" --preflight chromium-webgpu --requires webgpu-device --timeout 15 -- node scripts/ci/affected-run.ts --project=browser-webgpu --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/webgpu.junit.xml && EXOJS_WEBGPU_CI_HEADED=1 xvfb-run -a pnpm qualify --row \"Chromium / WebGPU Media\" --preflight chromium-webgpu --requires webgpu-device,media-frame --timeout 6 -- node scripts/ci/affected-run.ts --project=browser-webgpu-media --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/webgpu-media.junit.xml",
+          "2026-12-06T05:28:18.9708551Z \u001b[36;1mEXOJS_WEBGPU_CI_HEADED=1 xvfb-run -a pnpm qualify --row \"Chromium / WebGPU Core\" --preflight chromium-webgpu --requires webgpu-device --timeout 15 -- node scripts/ci/affected-run.ts --project=browser-webgpu --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/webgpu.junit.xml && EXOJS_WEBGPU_CI_HEADED=1 xvfb-run -a pnpm qualify --row \"Chromium / WebGPU Media\" --preflight chromium-webgpu --requires webgpu-device,media-frame --timeout 6 -- node scripts/ci/affected-run.ts --project=browser-webgpu-media --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/webgpu-media.junit.xml\u001b[0m",
+          "2026-12-06T05:28:19.4731779Z $ node ./scripts/ci/qualify.ts --row 'Chromium / WebGPU Core' --preflight chromium-webgpu --requires webgpu-device --timeout 15 -- node scripts/ci/affected-run.ts --project=browser-webgpu --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/webgpu.junit.xml",
+          "2026-12-06T05:28:19.5736085Z PREFLIGHT Chromium / WebGPU Core (chromium-webgpu)",
+          "2026-12-06T05:28:25.3060585Z   feature:texture-compression-bc: available - texture-compression-bc",
+          "2026-12-06T05:28:25.3061806Z   feature:texture-compression-etc2: available - texture-compression-etc2",
+          "2026-12-06T05:28:25.3062886Z   feature:texture-compression-astc: available - texture-compression-astc",
+          "2026-12-06T05:28:25.3065526Z   webgl2 renderer: ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+          "2026-12-06T05:28:25.3066197Z   webgpu adapter: google / swiftshader",
+          "2026-12-06T05:28:25.3066698Z   webgpu fallback adapter: true",
+          "2026-12-06T05:28:25.3071479Z   webgpu features: bgra8unorm-storage, chromium-experimental-sampling-resource-table, chromium-experimental-timestamp-query-inside-passes, clip-distances, core-features-and-limits, depth-clip-control, depth32float-stencil8, float32-blendable, float32-filterable, indirect-first-instance, rg11b10ufloat-renderable, subgroup-size-control, subgroups, texture-component-swizzle, texture-compression-astc, texture-compression-astc-sliced-3d, texture-compression-bc, texture-compression-bc-sliced-3d, texture-compression-etc2, texture-compression-unaligned, timestamp-query",
+          "2026-12-06T05:43:14.5146936Z $ node ./scripts/ci/qualify.ts --row 'Chromium / WebGPU Media' --preflight chromium-webgpu --requires webgpu-device,media-frame --timeout 6 -- node scripts/ci/affected-run.ts --project=browser-webgpu-media --reporter=minimal --reporter=junit --reporter=./scripts/ci/affected-reporter.ts --outputFile.junit=./test-results/webgpu-media.junit.xml",
+          "2026-12-06T05:43:14.6268857Z PREFLIGHT Chromium / WebGPU Media (chromium-webgpu)",
+          "2026-12-06T05:43:15.8741994Z   feature:texture-compression-bc: available - texture-compression-bc",
+          "2026-12-06T05:43:15.8742841Z   feature:texture-compression-etc2: available - texture-compression-etc2",
+          "2026-12-06T05:43:15.8743954Z   feature:texture-compression-astc: available - texture-compression-astc",
+          "2026-12-06T05:43:15.8745630Z   webgl2 renderer: ANGLE (Mesa, llvmpipe (LLVM 20.1.2 256 bits), OpenGL 4.5)",
+          "2026-12-06T05:43:15.8746041Z   webgpu adapter: google / swiftshader",
+          "2026-12-06T05:43:15.8746359Z   webgpu fallback adapter: true",
+          "2026-12-06T05:43:15.8749736Z   webgpu features: bgra8unorm-storage, chromium-experimental-sampling-resource-table, chromium-experimental-timestamp-query-inside-passes, clip-distances, core-features-and-limits, depth-clip-control, depth32float-stencil8, float32-blendable, float32-filterable, indirect-first-instance, rg11b10ufloat-renderable, subgroup-size-control, subgroups, texture-component-swizzle, texture-compression-astc, texture-compression-astc-sliced-3d, texture-compression-bc, texture-compression-bc-sliced-3d, texture-compression-etc2, texture-compression-unaligned, timestamp-query"
+        ]
+      }
+    ],
+    "limitations": [
+      "Saved CI results and diagnostics are independently decoded and digest-verified; no local GPU rerun.",
+      "All inspected adapters are software renderers; no physical GPU or device performance acceptance.",
+      "Firefox WebGPU preflight reports navigator.gpu undefined; dependent media/isolated rows were not run.",
+      "Cancellation durations are single observations with browser clock quantization; Firefox zero values do not imply instantaneous execution.",
+      "This main-CI summary does not certify the separate failed capture geometry workflow.",
+      "The feature:texture-compression-* lines in WebGL preflight describe its separately probed WebGPU adapter; they do not negate actual WebGL extension/native-suite coverage."
+    ]
+  },
+  "separateCapture": {
+    "runId": 47613139410,
+    "artifactId": 15972826696,
+    "status": "failed",
+    "archive": {
+      "sha256": "03aa6d45fcd0015eebaae6e8f8ed85548f6584f4489dce8b7f1331685d3491b0",
+      "bytes": 29671308,
+      "files": 120
+    },
+    "numericalRecords": 1386,
+    "distinctSelections": 1362,
+    "retainedPngs": 100,
+    "error": "Each first390px full-page screenshot changes rootClientWidth375to390 and rootScrollHeightby-15; capture geometry assertion fails in all4profiles.",
+    "numericalAndRuntimeByteReview": "complete; recorded numerical assertions and runtime bytes consistent, capture remains failed",
+    "physicalGpuQualification": false
+  },
+  "limitations": [
+    "Main CI success is distinct from the separate failed responsive capture workflow.",
+    "No retry was requested for3630371. The previous325d7fb unit failure and capture evidence remain preserved.",
+    "All inspected browser adapters are software renderers; no physical hardware or device performance acceptance.",
+    "No claim that captured bytes or recorded numerical assertions constitute maintainer visual acceptance."
+  ],
+  "retainedEvidence": [
+    {
+      "file": "native-basis-ci-3630371-animation.log",
+      "bytes": 136304,
+      "sha256": "b88e91769775c6a1d7cc9209f3490b5f88036283a45822473978f6117b844522"
+    },
+    {
+      "file": "native-basis-ci-3630371-browser-summary.json",
+      "bytes": 21448,
+      "sha256": "cd58a0cba7765f6179defaac7c990e788053fc7a6124f944254ed7c60c562043"
+    },
+    {
+      "file": "native-basis-ci-3630371-build.log",
+      "bytes": 69258,
+      "sha256": "a1f56ebefad77cc02e8dfba9822a3a54384b26cef9cbb7caf6f10bdbad7f9720"
+    },
+    {
+      "file": "native-basis-ci-3630371-capture-diagnosis.json",
+      "bytes": 33184,
+      "sha256": "916466f2fa5a4f7e68138012a11060a995925908b58435e6d5dafb99b9163c20"
+    },
+    {
+      "file": "native-basis-ci-3630371-capture-validation.strict.json",
+      "bytes": 3971,
+      "sha256": "511ccb5146bf41f8f19e73ad37eafdbdeaa73b2e4a388cc0860d66a4cdde1c8e"
+    },
+    {
+      "file": "native-basis-ci-3630371-capture.log",
+      "bytes": 63550,
+      "sha256": "059bc55a78f59c83cc2b7e881b60968a782a012f4d28bd61d7b73616fc9499f7"
+    },
+    {
+      "file": "native-basis-ci-3630371-firefox.json",
+      "bytes": 2340,
+      "sha256": "b628e10887145c3901d28b6b1b7affd437a01d0d9a6716e0080f9ebca5ce5099"
+    },
+    {
+      "file": "native-basis-ci-3630371-firefox.junit.xml",
+      "bytes": 348993,
+      "sha256": "0498f180923db15c4879e96677d41b6e2a47d13622ecca81e66e388447ab3c20"
+    },
+    {
+      "file": "native-basis-ci-3630371-firefox.log",
+      "bytes": 192587,
+      "sha256": "42e7b88b928a5d289b6fc2a1419d2fb8020efee420cafaaf3d1d65270999511f"
+    },
+    {
+      "file": "native-basis-ci-3630371-firefox.zip",
+      "bytes": 42906,
+      "sha256": "6db4b18e2e85656efc898404111fc9d6a72cc9b391c0ac945e5717de8d22600c"
+    },
+    {
+      "file": "native-basis-ci-3630371-lint.log",
+      "bytes": 34076,
+      "sha256": "dc8e8fea9b38fe958d62b714722ec38ba26856c807d618edf6fe3562fc9d6eb4"
+    },
+    {
+      "file": "native-basis-ci-3630371-record-review.json",
+      "bytes": 39268,
+      "sha256": "090c42a21f2c64bc1a385056e025d7e628f9158db2ceea431f5eb02c5e7b7af8"
+    },
+    {
+      "file": "native-basis-ci-3630371-skip-budget.log",
+      "bytes": 36034,
+      "sha256": "6889adf39ec3a29c6c4375cd2b2c61c2712796f6a56b328788e341f13f631b1f"
+    },
+    {
+      "file": "native-basis-ci-3630371-sync.log",
+      "bytes": 32456,
+      "sha256": "10e6b721bc60cf9b30f17603d653e8e2e18977ac4fb95d0393608bdce7931bd1"
+    },
+    {
+      "file": "native-basis-ci-3630371-typecheck.log",
+      "bytes": 31114,
+      "sha256": "23f2221944c8f82eefdd71dc6d10518453c9243b1c4277c8cc2000b3111a97cc"
+    },
+    {
+      "file": "native-basis-ci-3630371-unit.json",
+      "bytes": 10947,
+      "sha256": "fdaa835f457124deb8b7836836c36b4e0153009d92175ef10e892ffe1e62f05a"
+    },
+    {
+      "file": "native-basis-ci-3630371-unit.junit.xml",
+      "bytes": 5637425,
+      "sha256": "21f132379a7a5d62a0a218fc6ab0dbafdb89669c39b6daeb1d1ced2d5360188c"
+    },
+    {
+      "file": "native-basis-ci-3630371-unit.log",
+      "bytes": 100846,
+      "sha256": "991e9508c6949c171d1a0775993f824a81f8de1d5411439fd5cc584fbe004c09"
+    },
+    {
+      "file": "native-basis-ci-3630371-unit.zip",
+      "bytes": 738447,
+      "sha256": "226628c5b1745ed8de2f539c9a626c79d1de922c32a06031ca19c299308817c4"
+    },
+    {
+      "file": "native-basis-ci-3630371-verdict.log",
+      "bytes": 32684,
+      "sha256": "248194b26ce876b72ba27f1c38c34f09bc906076b08eba05eb5561663296a209"
+    },
+    {
+      "file": "native-basis-ci-3630371-webgl.json",
+      "bytes": 3117,
+      "sha256": "61b310cbabf2d3cee316c08557d618cd011651a102d80cda1bbac4f18b810d41"
+    },
+    {
+      "file": "native-basis-ci-3630371-webgl.junit.xml",
+      "bytes": 351105,
+      "sha256": "eef9869d2b51df95099b953a4e7301aa4232e696006df4dfe20ff501f844f6d2"
+    },
+    {
+      "file": "native-basis-ci-3630371-webgl.log",
+      "bytes": 213913,
+      "sha256": "8bce87827880a48f64fc04edf9e9df9d523e434529b28b2f44b97c91db49f982"
+    },
+    {
+      "file": "native-basis-ci-3630371-webgl.zip",
+      "bytes": 49902,
+      "sha256": "4fdd8150960853d56f8e07dea7728323ee9037138c40c16ca3d7ebab6c19ea41"
+    },
+    {
+      "file": "native-basis-ci-3630371-webgpu.json",
+      "bytes": 1973,
+      "sha256": "e15dea80bcadc2bc8861a5b42de43c767853b4d24325c7fead7e3185c0984b6e"
+    },
+    {
+      "file": "native-basis-ci-3630371-webgpu.junit.xml",
+      "bytes": 320301,
+      "sha256": "4bf8a756932cfe20014fca3bfda0dc4002c50ebcc7f885e89c29bc893d25e925"
+    },
+    {
+      "file": "native-basis-ci-3630371-webgpu.log",
+      "bytes": 152636,
+      "sha256": "3b8fa05035437364094f41db6910b618dce568d1199798b76f992042423f296a"
+    },
+    {
+      "file": "native-basis-ci-3630371-webgpu.zip",
+      "bytes": 41182,
+      "sha256": "68eaecbb28e6a48ea73f1f671f08396132910d77b3d97d86b528549ed4386021"
+    },
+    {
+      "file": "native-basis-ci-3630371-windows.log",
+      "bytes": 74677,
+      "sha256": "7c1e2bf61558be9b20b2f87da4550d561314b588443329b6abf90b0aa9155d67"
+    },
+    {
+      "file": "native-basis-ci-3630371-workflow-lint.log",
+      "bytes": 15455,
+      "sha256": "37fc4c8afd4cfe1daf356de0df385bfb7e70ebbd41af62838884bba9b206d435"
+    },
+    {
+      "file": "native-basis-ci-3630371-workflows.json",
+      "bytes": 5572,
+      "sha256": "cc5a39a65add3b5932fbab3d5468ec4ccb308624a2de62a1aedc743096ff440b"
+    }
+  ]
+}

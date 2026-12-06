@@ -1,0 +1,864 @@
+{
+  "status": "passed",
+  "startedAt": "2026-12-06T04:39:38.628Z",
+  "finishedAt": "2026-12-06T04:44:17.442Z",
+  "publishable": false,
+  "productionDefaultChanged": false,
+  "scope": "Actual package builds, native-selected static Playground build, existing Full ZIP assembler/compressor, extracted runtime/nested archive audits and coordinated adapter peer installation. Browser execution is separate.",
+  "runnerSha256": "a777ff54a3c9d71d50a045acbd358e4430c5f6e111388c45f3af329498e1e254",
+  "environment": {
+    "node": "v24.22.3",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "siteLoader": "node-import",
+  "commands": [
+    {
+      "command": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "args": [
+        "--import",
+        "tsx",
+        "scripts/check-dist-fresh.ts"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:39:38.965Z",
+      "finishedAt": "2026-12-06T04:39:39.361Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-opt-codex-runtimes-codex-primary-runtime-dependencies-node-bin-node-tsx-scripts-check-dist-fresh-ts-1796531979360-2-0.log",
+      "logSha256": "ffd1cdb44a5dafe69afe2e7b9f4ab9b9d720899b961dd4b2cda49009e2f579aa"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "--filter",
+        "@codexo/exojs-tiled",
+        "build"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:39:40.855Z",
+      "finishedAt": "2026-12-06T04:39:42.525Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-codexo-exojs-tiled-build-1796531982525-2-1.log",
+      "logSha256": "d5427be419ac53493e777842b939eb815ad3b33656d5b3898bb91959be3f8ee8"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "--filter",
+        "@codexo/exojs-aseprite",
+        "build"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:39:42.526Z",
+      "finishedAt": "2026-12-06T04:39:44.046Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-codexo-exojs-aseprite-build-1796531984046-2-2.log",
+      "logSha256": "bf2d9f7a0acd2177d05222be271865d81dcaf8671d2a4846447e3986237533f4"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "--filter",
+        "@codexo/exojs-ldtk",
+        "build"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:39:44.047Z",
+      "finishedAt": "2026-12-06T04:39:45.440Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-codexo-exojs-ldtk-build-1796531985440-2-3.log",
+      "logSha256": "43b05e6586cf731ecdabcfa93597d6b68830f8ebeaaa7b24471e5b727342cdf7"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "--filter",
+        "@codexo/exojs-react",
+        "build"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:39:45.440Z",
+      "finishedAt": "2026-12-06T04:39:46.789Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-codexo-exojs-react-build-1796531986789-2-4.log",
+      "logSha256": "f7399718866c3062d10e3033fc89ff791da8c4b78cc613b5a8707388b9f2d85e"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "--filter",
+        "create-exo-app",
+        "build"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:39:46.789Z",
+      "finishedAt": "2026-12-06T04:39:47.807Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-create-exo-app-build-1796531987807-2-5.log",
+      "logSha256": "7920ab2cfa758581829e1e3c4e0c4fb010fd13d33d0a0f0f0ae2c65d87f1c2b8"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "--filter",
+        "@codexo/exojs-build",
+        "build"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:39:47.808Z",
+      "finishedAt": "2026-12-06T04:39:48.707Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-codexo-exojs-build-build-1796531988707-2-6.log",
+      "logSha256": "59a6203e9ccdf4230039ae195076ce776fd821f697ce2fb9f7948f9421db6c13"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "--filter",
+        "@codexo/exojs-demo-assets",
+        "build"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:39:48.707Z",
+      "finishedAt": "2026-12-06T04:39:50.132Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-codexo-exojs-demo-assets-build-1796531990132-2-7.log",
+      "logSha256": "75126930b83e2a11f0a35608bfec60a5f77187c77357a55adbc903fda7da7bc1"
+    },
+    {
+      "command": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "args": [
+        "--import",
+        "tsx",
+        "site/scripts/sync-exo-vendor.ts"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:39:50.132Z",
+      "finishedAt": "2026-12-06T04:40:02.112Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-opt-codex-runtimes-codex-primary-runtime-dependencies-node-bin-node-tsx-site-scripts-sync-exo-vendor-ts-1796532002112-2-8.log",
+      "logSha256": "96a5bdc8dc2e5149812ccf0e4dc13e1c6999447850efd0463c71b8ea729ce08f"
+    },
+    {
+      "command": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "args": [
+        "--import",
+        "tsx",
+        "scripts/check-dist-fresh.ts"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:40:02.119Z",
+      "finishedAt": "2026-12-06T04:40:02.383Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-opt-codex-runtimes-codex-primary-runtime-dependencies-node-bin-node-tsx-scripts-check-dist-fresh-ts-1796532002383-2-9.log",
+      "logSha256": "ffd1cdb44a5dafe69afe2e7b9f4ab9b9d720899b961dd4b2cda49009e2f579aa"
+    },
+    {
+      "command": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "args": [
+        "--import",
+        "tsx",
+        "scripts/sync-exo-vendor.ts"
+      ],
+      "cwd": "site",
+      "startedAt": "2026-12-06T04:40:02.383Z",
+      "finishedAt": "2026-12-06T04:40:13.639Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-opt-codex-runtimes-codex-primary-runtime-dependencies-node-bin-node-tsx-scripts-sync-exo-vendor-ts-1796532013639-2-10.log",
+      "logSha256": "433f755701ea838647cae5742a74b56235690574e5b1643c0bf80f12437222b8"
+    },
+    {
+      "command": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "args": [
+        "--import",
+        "tsx",
+        "scripts/sync-monaco-vendor.ts"
+      ],
+      "cwd": "site",
+      "startedAt": "2026-12-06T04:40:13.639Z",
+      "finishedAt": "2026-12-06T04:40:14.100Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-opt-codex-runtimes-codex-primary-runtime-dependencies-node-bin-node-tsx-scripts-sync-monaco-vendor-ts-1796532014100-2-11.log",
+      "logSha256": "fecda1cc250579421b2844b46aef5d5f2182f0fc3f74a4a02d2787c46fb1b6b8"
+    },
+    {
+      "command": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "args": [
+        "--import",
+        "tsx",
+        "scripts/sync-examples-static.ts"
+      ],
+      "cwd": "site",
+      "startedAt": "2026-12-06T04:40:14.101Z",
+      "finishedAt": "2026-12-06T04:40:20.586Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-opt-codex-runtimes-codex-primary-runtime-dependencies-node-bin-node-tsx-scripts-sync-examples-static-ts-1796532020586-2-12.log",
+      "logSha256": "095434115a9db15ce8a69d01c34f809e1842fd8a2a061fdb32711cdde6b3a75a"
+    },
+    {
+      "command": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "args": [
+        "--import",
+        "tsx",
+        "scripts/build-api.ts"
+      ],
+      "cwd": "site",
+      "startedAt": "2026-12-06T04:40:20.586Z",
+      "finishedAt": "2026-12-06T04:42:24.844Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-opt-codex-runtimes-codex-primary-runtime-dependencies-node-bin-node-tsx-scripts-build-api-ts-1796532144843-2-13.log",
+      "logSha256": "0ccdb2a4204a1db1fba0e0683345ea81d8efebde224f9dcf456c9baf253f8ded"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "exec",
+        "astro",
+        "build"
+      ],
+      "cwd": "site",
+      "startedAt": "2026-12-06T04:42:24.846Z",
+      "finishedAt": "2026-12-06T04:43:20.732Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-exec-astro-1796532200729-2-14.log",
+      "logSha256": "3ccf3bcbae0d2721173f70310a1b1655c225bd7af819cf99b02487f0996d88c1"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "exec",
+        "pagefind",
+        "--site",
+        "dist"
+      ],
+      "cwd": "site",
+      "startedAt": "2026-12-06T04:43:20.734Z",
+      "finishedAt": "2026-12-06T04:43:27.663Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-exec-pagefind-1796532207662-2-15.log",
+      "logSha256": "0ba12e524146831d867f69953b0818ed8a4fdeebc7fab500c1e36b78755e43a5"
+    },
+    {
+      "command": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "args": [
+        "--import",
+        "tsx",
+        "scripts/write-site-build.ts"
+      ],
+      "cwd": "site",
+      "startedAt": "2026-12-06T04:43:27.663Z",
+      "finishedAt": "2026-12-06T04:43:28.785Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-opt-codex-runtimes-codex-primary-runtime-dependencies-node-bin-node-tsx-scripts-write-site-build-ts-1796532208785-2-16.log",
+      "logSha256": "84b9edac29ec5448a60d7f4836d7903a28afdae0aba67a8b9d51c5c621f7041d"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "pack",
+        "--pack-destination",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/npm",
+        "--config.ignore-scripts=true"
+      ],
+      "cwd": ".workspace/native-basis-distribution/run-CgHzWr/assembly-root",
+      "startedAt": "2026-12-06T04:43:30.290Z",
+      "finishedAt": "2026-12-06T04:43:36.726Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-pack-workspace-scratch-7f3c85ad30ff-exojs-worktrees-native-basis-workspace-native-basis-distribution-run-cghzwr-npm-1796532216726-2-17.log",
+      "logSha256": "f1ac46f9370d38b381162a6eef8061685f41ed48d18a30d51848b8ac24a92557"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "pack",
+        "--pack-destination",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/npm",
+        "--config.ignore-scripts=true"
+      ],
+      "cwd": "packages/exojs-tiled",
+      "startedAt": "2026-12-06T04:43:36.728Z",
+      "finishedAt": "2026-12-06T04:43:37.396Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-pack-workspace-scratch-7f3c85ad30ff-exojs-worktrees-native-basis-workspace-native-basis-distribution-run-cghzwr-npm-1796532217396-2-18.log",
+      "logSha256": "7aa49b7030cc9fcf849de91fff2f293f348d5262e3cee1ad71f3e48c4f396791"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "pack",
+        "--pack-destination",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/npm",
+        "--config.ignore-scripts=true"
+      ],
+      "cwd": "packages/exojs-aseprite",
+      "startedAt": "2026-12-06T04:43:37.397Z",
+      "finishedAt": "2026-12-06T04:43:38.097Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-pack-workspace-scratch-7f3c85ad30ff-exojs-worktrees-native-basis-workspace-native-basis-distribution-run-cghzwr-npm-1796532218096-2-19.log",
+      "logSha256": "1cf6b5f169a57a4f752249b9b2613666105d77d80eb0ef9d4b06b4e62c40ba59"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "pack",
+        "--pack-destination",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/npm",
+        "--config.ignore-scripts=true"
+      ],
+      "cwd": "packages/exojs-ldtk",
+      "startedAt": "2026-12-06T04:43:38.097Z",
+      "finishedAt": "2026-12-06T04:43:38.701Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-pack-workspace-scratch-7f3c85ad30ff-exojs-worktrees-native-basis-workspace-native-basis-distribution-run-cghzwr-npm-1796532218701-2-20.log",
+      "logSha256": "be3ef778d53b91049b863c78b1eb683e0ffb7ba7737a9e5cb1cd206fa0b63d40"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "pack",
+        "--pack-destination",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/npm",
+        "--config.ignore-scripts=true"
+      ],
+      "cwd": "packages/exojs-react",
+      "startedAt": "2026-12-06T04:43:38.702Z",
+      "finishedAt": "2026-12-06T04:43:39.312Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-pack-workspace-scratch-7f3c85ad30ff-exojs-worktrees-native-basis-workspace-native-basis-distribution-run-cghzwr-npm-1796532219312-2-21.log",
+      "logSha256": "8e76f8d606014df8476fd9e5a90392f6a7d9081ff2ccef9efc96fa5a406508cf"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "pack",
+        "--pack-destination",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/npm",
+        "--config.ignore-scripts=true"
+      ],
+      "cwd": "packages/create-exo-app",
+      "startedAt": "2026-12-06T04:43:39.313Z",
+      "finishedAt": "2026-12-06T04:43:40.114Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-pack-workspace-scratch-7f3c85ad30ff-exojs-worktrees-native-basis-workspace-native-basis-distribution-run-cghzwr-npm-1796532220113-2-22.log",
+      "logSha256": "e1afc60cfce99b606a1041ee30e1312018e43563f4cacb598ac827d0ca892b30"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "pack",
+        "--pack-destination",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/npm",
+        "--config.ignore-scripts=true"
+      ],
+      "cwd": "packages/legacy/exojs-tilemap",
+      "startedAt": "2026-12-06T04:43:40.114Z",
+      "finishedAt": "2026-12-06T04:43:40.634Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-pack-workspace-scratch-7f3c85ad30ff-exojs-worktrees-native-basis-workspace-native-basis-distribution-run-cghzwr-npm-1796532220634-2-23.log",
+      "logSha256": "2981918f790ce86683589b5a3299a9635d4087330eb3336ba8fb5c77871aaaff"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "pack",
+        "--pack-destination",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/npm",
+        "--config.ignore-scripts=true"
+      ],
+      "cwd": "packages/legacy/exojs-particles",
+      "startedAt": "2026-12-06T04:43:40.634Z",
+      "finishedAt": "2026-12-06T04:43:41.213Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-pack-workspace-scratch-7f3c85ad30ff-exojs-worktrees-native-basis-workspace-native-basis-distribution-run-cghzwr-npm-1796532221212-2-24.log",
+      "logSha256": "934bca86579921ce27a5bf90c931cc82fa9cc45f4ed554873e03b312e0c956d3"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "pack",
+        "--pack-destination",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/npm",
+        "--config.ignore-scripts=true"
+      ],
+      "cwd": "packages/legacy/exojs-audio-fx",
+      "startedAt": "2026-12-06T04:43:41.213Z",
+      "finishedAt": "2026-12-06T04:43:41.895Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-pack-workspace-scratch-7f3c85ad30ff-exojs-worktrees-native-basis-workspace-native-basis-distribution-run-cghzwr-npm-1796532221894-2-25.log",
+      "logSha256": "45c0ad69ff3d1b66bb6bc581c145d480f844790f6fa26181f43ff0a9963fcebb"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "pack",
+        "--pack-destination",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/npm",
+        "--config.ignore-scripts=true"
+      ],
+      "cwd": "packages/legacy/exojs-physics",
+      "startedAt": "2026-12-06T04:43:41.897Z",
+      "finishedAt": "2026-12-06T04:43:42.474Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-pack-workspace-scratch-7f3c85ad30ff-exojs-worktrees-native-basis-workspace-native-basis-distribution-run-cghzwr-npm-1796532222474-2-26.log",
+      "logSha256": "99fc2d205b66163af22ff484bf43d977e19375bb277657e9534083648780bf7b"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "pack",
+        "--pack-destination",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/npm",
+        "--config.ignore-scripts=true"
+      ],
+      "cwd": "packages/legacy/exojs-tilemap-physics",
+      "startedAt": "2026-12-06T04:43:42.475Z",
+      "finishedAt": "2026-12-06T04:43:43.062Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-pack-workspace-scratch-7f3c85ad30ff-exojs-worktrees-native-basis-workspace-native-basis-distribution-run-cghzwr-npm-1796532223062-2-27.log",
+      "logSha256": "453e4113d902d4b6752e28b717bc94ef9d0f7a930486f48b56e4c93e6fbbe5d5"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "pack",
+        "--pack-destination",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/npm",
+        "--config.ignore-scripts=true"
+      ],
+      "cwd": "packages/legacy/exojs-lighting",
+      "startedAt": "2026-12-06T04:43:43.063Z",
+      "finishedAt": "2026-12-06T04:43:43.595Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-pack-workspace-scratch-7f3c85ad30ff-exojs-worktrees-native-basis-workspace-native-basis-distribution-run-cghzwr-npm-1796532223594-2-28.log",
+      "logSha256": "984b537df676ef682211f351da20ea2c878b3c2f1a2a6ceaf86b5ef3d9690156"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "pack",
+        "--pack-destination",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/npm",
+        "--config.ignore-scripts=true"
+      ],
+      "cwd": "packages/legacy/exojs-pathfinding",
+      "startedAt": "2026-12-06T04:43:43.595Z",
+      "finishedAt": "2026-12-06T04:43:44.256Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-pnpm-pack-workspace-scratch-7f3c85ad30ff-exojs-worktrees-native-basis-workspace-native-basis-distribution-run-cghzwr-npm-1796532224255-2-29.log",
+      "logSha256": "1618bec238405186e5444e3b1d09ca1e9f3aa2e01938c20196c092f9bfb0a8c6"
+    },
+    {
+      "command": "git",
+      "args": [
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:43:44.257Z",
+      "finishedAt": "2026-12-06T04:43:44.266Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-git-rev-parse-head-1796532224266-2-30.log",
+      "logSha256": "d224ea908f4069b86a63b6072ec2bf311c94bcf05d5f59aa32d74d3ffc6d470e"
+    },
+    {
+      "command": "zip",
+      "args": [
+        "-r",
+        "-q",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/exojs-v0.20.0-native-private-qualification.zip",
+        "."
+      ],
+      "cwd": ".workspace/native-basis-distribution/run-CgHzWr/exojs-v0.20.0-full",
+      "startedAt": "2026-12-06T04:43:48.146Z",
+      "finishedAt": "2026-12-06T04:44:01.024Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-zip-workspace-scratch-7f3c85ad30ff-exojs-worktrees-native-basis-workspace-native-basis-distribution-run-cghzwr-exojs-v0-20-0-native-private-qualification-zip-1796532241024-2-31.log",
+      "logSha256": "140f5d5842c8fb5bc0fe44d4e3e9d04b9626431cd8f762affcce2564ab4262fa"
+    },
+    {
+      "command": "unzip",
+      "args": [
+        "-q",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/exojs-v0.20.0-native-private-qualification.zip",
+        "-d",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/extracted"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:44:01.626Z",
+      "finishedAt": "2026-12-06T04:44:06.050Z",
+      "exitCode": 0
+    },
+    {
+      "command": "sha256sum",
+      "args": [
+        "-c",
+        "checksums.sha256"
+      ],
+      "cwd": ".workspace/native-basis-distribution/run-CgHzWr/extracted",
+      "startedAt": "2026-12-06T04:44:07.160Z",
+      "finishedAt": "2026-12-06T04:44:07.185Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-sha256sum-checksums-sha256-1796532247185-2-33.log",
+      "logSha256": "caeaabccd23364feb79dcbe214470db68b6dbb7871c8e3fd225f8c140177c55b"
+    },
+    {
+      "command": "sha256sum",
+      "args": [
+        "-c",
+        "content-checksums.sha256"
+      ],
+      "cwd": ".workspace/native-basis-distribution/run-CgHzWr/extracted",
+      "startedAt": "2026-12-06T04:44:07.186Z",
+      "finishedAt": "2026-12-06T04:44:07.870Z",
+      "exitCode": 0,
+      "log": "run-CgHzWr/logs/release-sha256sum-content-checksums-sha256-1796532247868-2-34.log",
+      "logSha256": "1b4dd5b89a094bb093d032dca4333d2e4e06da0fd7c7b9fb2ca727bd78fdcbd9"
+    },
+    {
+      "command": "tar",
+      "args": [
+        "-xzf",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/extracted/npm/codexo-exojs-0.20.0.tgz",
+        "-C",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/full-zip-npm-core"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:44:09.338Z",
+      "finishedAt": "2026-12-06T04:44:09.609Z",
+      "exitCode": 0
+    },
+    {
+      "command": "tar",
+      "args": [
+        "-xzf",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/extracted/site/vendor/project-packages/codexo-exojs.tgz",
+        "-C",
+        "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-distribution/run-CgHzWr/full-zip-playground-project-core"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:44:09.884Z",
+      "finishedAt": "2026-12-06T04:44:10.192Z",
+      "exitCode": 0
+    }
+  ],
+  "audits": [
+    {
+      "name": "private coordinated-version core",
+      "files": 4099,
+      "bytes": 35634764,
+      "runtimeFilesCompared": 1020,
+      "workers": {
+        "basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+        "esm/assets/factories/basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf"
+      }
+    },
+    {
+      "name": "built Playground core",
+      "files": 4100,
+      "bytes": 35576456,
+      "runtimeFilesCompared": 1019,
+      "workers": {
+        "basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+        "esm/assets/factories/basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf"
+      }
+    },
+    {
+      "name": "Full ZIP top-level vendor core",
+      "files": 4098,
+      "bytes": 35634701,
+      "runtimeFilesCompared": 1020,
+      "workers": {
+        "basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+        "esm/assets/factories/basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf"
+      }
+    },
+    {
+      "name": "Full ZIP site vendor core",
+      "files": 4100,
+      "bytes": 35576456,
+      "runtimeFilesCompared": 1019,
+      "workers": {
+        "basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+        "esm/assets/factories/basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf"
+      }
+    },
+    {
+      "name": "Full ZIP npm core",
+      "files": 4098,
+      "bytes": 35634701,
+      "runtimeFilesCompared": 1020,
+      "workers": {
+        "basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+        "esm/assets/factories/basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf"
+      }
+    },
+    {
+      "name": "Full ZIP Playground project core",
+      "files": 4098,
+      "bytes": 35634701,
+      "runtimeFilesCompared": 1020,
+      "workers": {
+        "basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+        "esm/assets/factories/basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf"
+      }
+    }
+  ],
+  "productionBefore": {
+    "package": {
+      "sha256": "baa97c42b27234bafa7835d0308790d6473d5c4320e4a83d30b75b123f2a0169",
+      "bytes": 17737
+    },
+    "dist": {
+      "files": 4083,
+      "bytes": 36463378,
+      "contentHash": "f921b317473a5ce28665ca25bccfbfeba79a9c316cd81391383b97d21be915ba"
+    }
+  },
+  "sourceHashes": {
+    "site/scripts/sync-exo-vendor.ts": "3438d183d90a4dc10236d86ad2d8c2f767684e174d50df5c2214108dd84795b3",
+    "site/scripts/sync-project-packages.ts": "ae4a5193a00fb766050df4d47e8dac2ec39d141beaa65de0c3af70554ee032d0",
+    "scripts/release/full-zip.ts": "2a2d2e9fe8078ad9652186adfdacfa56cdde1dbe3db60097e55c04694dd55078"
+  },
+  "inputCandidate": {
+    "qualification": {
+      "productionDefaultChanged": false,
+      "publishable": false,
+      "artifactAuditPassed": true,
+      "status": "artifact-audited; rendering qualification pending",
+      "method": "Fresh ordinary engine build, same automatic worker URLs, native worker substituted only in this isolated package.",
+      "audit": {
+        "files": 4099,
+        "bytes": 35634764
+      },
+      "sourceStamp": {
+        "sourceHash": "bcdabfe6fd637f2a0a00d844dd10359d13d52d3f"
+      },
+      "provenance": {
+        "commit": "ad1c0465f6840df5ff43e862b9d25cc394012570",
+        "dirty": true,
+        "nativeWorkerSha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+        "engineBundleSha256": "e9e278313308c68488920a2a7e70ff109eabf9679578139b073d01c354bd4e09",
+        "referenceWasmSha256": "8ea3599c891965c651eae9495bf90a19be797db908ad739ea7db044f5ce8eb89"
+      }
+    },
+    "dist": {
+      "files": 4099,
+      "bytes": 35634764,
+      "contentHash": "1039756256312fa3b1e81eeba4a8e94549dba9b7911abeb08b3e8832d3248e6d"
+    }
+  },
+  "privateCore": {
+    "version": "0.20.0",
+    "originalVersion": "0.20.0-native-basis.0",
+    "manifest": {
+      "sha256": "7315f9572a2863ae888f63df2a84ba7fad5c804ce84a4dc5767a317cf27367a5",
+      "bytes": 5895
+    },
+    "dist": {
+      "files": 4099,
+      "bytes": 35634764,
+      "contentHash": "1039756256312fa3b1e81eeba4a8e94549dba9b7911abeb08b3e8832d3248e6d"
+    }
+  },
+  "defaultVendor": {
+    "workers": {
+      "basis/ktx2.worker.js": "8bdbc1d805957c6c8f0f78af1ee15cc06fd1800e958b6d2268edbb248264d2bf",
+      "esm/assets/factories/basis/ktx2.worker.js": "8bdbc1d805957c6c8f0f78af1ee15cc06fd1800e958b6d2268edbb248264d2bf"
+    },
+    "wasm": {
+      "sha256": "8ea3599c891965c651eae9495bf90a19be797db908ad739ea7db044f5ce8eb89",
+      "bytes": 1070178
+    }
+  },
+  "siteBuildRecipe": {
+    "build": "pnpm vendor:sync && pnpm examples:sync && pnpm build:api && astro build && pagefind --site dist && tsx scripts/write-site-build.ts",
+    "vendor:sync": "pnpm vendor:sync:exo && pnpm vendor:sync:monaco",
+    "vendor:sync:exo": "tsx scripts/sync-exo-vendor.ts",
+    "vendor:sync:monaco": "tsx scripts/sync-monaco-vendor.ts",
+    "examples:sync": "tsx scripts/sync-examples-static.ts",
+    "build:api": "node --import tsx scripts/build-api.ts"
+  },
+  "site": {
+    "manifest": {
+      "sha256": "74b5c7ef076de49e529e54575d23e5ad32faabe14dfa75faee0eb1996af10011",
+      "bytes": 2079406
+    },
+    "sourceSha": "fcd59b1637876f229c4adc397a57d4164a366170",
+    "channel": "next",
+    "basePath": "/ExoJS/next/",
+    "files": 11530,
+    "bytes": 471886765,
+    "contentHash": "f9c7d072891a6d082897d4e7cd02fb6c66faddb0d6e8c30d1e74a89895633169"
+  },
+  "packages": [
+    {
+      "name": "@codexo/exojs",
+      "version": "0.20.0",
+      "file": "codexo-exojs-0.20.0.tgz",
+      "sha256": "48182c16f0a5ef3258778049bc04059a5d65a73caa225f19b3147d4370a797ac",
+      "bytes": 10032855
+    },
+    {
+      "name": "@codexo/exojs-tiled",
+      "version": "0.20.0",
+      "file": "codexo-exojs-tiled-0.20.0.tgz",
+      "sha256": "a4c6dcff6a63bfd29935576da05b5629b584fa98b10f82db539c9ee5dcc14627",
+      "bytes": 92341
+    },
+    {
+      "name": "@codexo/exojs-aseprite",
+      "version": "0.20.0",
+      "file": "codexo-exojs-aseprite-0.20.0.tgz",
+      "sha256": "8c28c9d7473ea0c5aa367d945233db9bb2f7f7da6564a563524d9d0760a616a6",
+      "bytes": 28645
+    },
+    {
+      "name": "@codexo/exojs-ldtk",
+      "version": "0.20.0",
+      "file": "codexo-exojs-ldtk-0.20.0.tgz",
+      "sha256": "d59ed51f0c8ff21a2ae15c93869052ad108b44b88873235517a2d1037f2eea0a",
+      "bytes": 69649
+    },
+    {
+      "name": "@codexo/exojs-react",
+      "version": "0.20.0",
+      "file": "codexo-exojs-react-0.20.0.tgz",
+      "sha256": "f5e9da52df566c2a6a27c461d083766f481d520664eae861b1d6cf1b1c15132b",
+      "bytes": 23715
+    },
+    {
+      "name": "create-exo-app",
+      "version": "0.20.0",
+      "file": "create-exo-app-0.20.0.tgz",
+      "sha256": "fc5cfa24677ae158dc9bc412c06d4afa82c90a5d791bf052053343c0bfd3da53",
+      "bytes": 486929
+    },
+    {
+      "name": "@codexo/exojs-tilemap",
+      "version": "0.20.0",
+      "file": "codexo-exojs-tilemap-0.20.0.tgz",
+      "sha256": "4e9ecdbd83043ac1d10d73fe4a97c44d6628434106e311188717e9b366d210ab",
+      "bytes": 1587
+    },
+    {
+      "name": "@codexo/exojs-particles",
+      "version": "0.20.0",
+      "file": "codexo-exojs-particles-0.20.0.tgz",
+      "sha256": "c3218615956e7f3b488e6418464b1ed339a6a6d6eb0d8c3e7fef887b9e81efde",
+      "bytes": 1592
+    },
+    {
+      "name": "@codexo/exojs-audio-fx",
+      "version": "0.20.0",
+      "file": "codexo-exojs-audio-fx-0.20.0.tgz",
+      "sha256": "7488d617f18e8fb5e309ea6d78f4eaa21c623e87a5aa71a83c2d74c5aa2e9281",
+      "bytes": 1590
+    },
+    {
+      "name": "@codexo/exojs-physics",
+      "version": "0.20.0",
+      "file": "codexo-exojs-physics-0.20.0.tgz",
+      "sha256": "2745b4fc2fb0b0e883125ee29b773106bcf34a1e5aea753f93ad6e1f81947ad3",
+      "bytes": 1716
+    },
+    {
+      "name": "@codexo/exojs-tilemap-physics",
+      "version": "0.20.0",
+      "file": "codexo-exojs-tilemap-physics-0.20.0.tgz",
+      "sha256": "84ebaaf2578b0d75548b9c50c8163b04ace5644d862a78c37d66e4c27435fd90",
+      "bytes": 1594
+    },
+    {
+      "name": "@codexo/exojs-lighting",
+      "version": "0.20.0",
+      "file": "codexo-exojs-lighting-0.20.0.tgz",
+      "sha256": "e3f46e7edcec9c646888ba382a7cf635fae379fa0b42e11549653fb910d2a461",
+      "bytes": 1588
+    },
+    {
+      "name": "@codexo/exojs-pathfinding",
+      "version": "0.20.0",
+      "file": "codexo-exojs-pathfinding-0.20.0.tgz",
+      "sha256": "d7dd879f07f57d839755aaf60a5a837491394b33bffcc49fe12d2a970c16665e",
+      "bytes": 1590
+    }
+  ],
+  "archive": {
+    "file": "run-CgHzWr/exojs-v0.20.0-native-private-qualification.zip",
+    "bytes": 199786194,
+    "sha256": "cf50f964a6819aecbadafe4d76970b22236a25676a8b078257651bb3cc769e2b",
+    "assembled": {
+      "files": 16457,
+      "bytes": 526053060,
+      "contentHash": "63f69fbf178f5b112f6a4da7cc76d27fb73fd524242a3e1738018959aca8e831"
+    }
+  },
+  "projectPackages": {
+    "manifest": {
+      "sha256": "50b0854059f5ff17729493307fa69128fae02fbc15c86263e04c46a5c676deff",
+      "bytes": 1606
+    },
+    "packages": {
+      "@codexo/exojs": {
+        "path": "vendor/project-packages/codexo-exojs.tgz",
+        "version": "0.20.0",
+        "bytes": 10032855,
+        "sha256": "48182c16f0a5ef3258778049bc04059a5d65a73caa225f19b3147d4370a797ac"
+      },
+      "@codexo/exojs-tiled": {
+        "path": "vendor/project-packages/codexo-exojs-tiled.tgz",
+        "version": "0.20.0",
+        "bytes": 92341,
+        "sha256": "a4c6dcff6a63bfd29935576da05b5629b584fa98b10f82db539c9ee5dcc14627",
+        "engineRange": "0.20.x"
+      },
+      "@codexo/exojs-ldtk": {
+        "path": "vendor/project-packages/codexo-exojs-ldtk.tgz",
+        "version": "0.20.0",
+        "bytes": 69649,
+        "sha256": "d59ed51f0c8ff21a2ae15c93869052ad108b44b88873235517a2d1037f2eea0a",
+        "engineRange": "0.20.x"
+      },
+      "@codexo/exojs-aseprite": {
+        "path": "vendor/project-packages/codexo-exojs-aseprite.tgz",
+        "version": "0.20.0",
+        "bytes": 28645,
+        "sha256": "8c28c9d7473ea0c5aa367d945233db9bb2f7f7da6564a563524d9d0760a616a6",
+        "engineRange": "0.20.x"
+      },
+      "@codexo/exojs-demo-assets": {
+        "path": "vendor/project-packages/codexo-exojs-demo-assets.tgz",
+        "version": "0.1.0",
+        "bytes": 33854563,
+        "sha256": "7a087519ea3d6f01ceea94624d7e3a74c5e930a926352f7b2b838f770e3dda2c",
+        "engineRange": "0.20.x"
+      },
+      "@codexo/exojs-build": {
+        "path": "vendor/project-packages/codexo-exojs-build.tgz",
+        "version": "0.1.0",
+        "bytes": 47330,
+        "sha256": "a26f182b00f2b852bf2d85d5de512fbf79658b95720054182b2032b1b8392337"
+      }
+    }
+  },
+  "peerInstall": {
+    "name": "install (offline, 4 tarballs)",
+    "ok": true
+  },
+  "peerImport": {
+    "name": "coordinated native core and real adapter imports",
+    "ok": true
+  },
+  "productionAfter": {
+    "package": {
+      "sha256": "baa97c42b27234bafa7835d0308790d6473d5c4320e4a83d30b75b123f2a0169",
+      "bytes": 17737
+    },
+    "dist": {
+      "files": 4083,
+      "bytes": 36463378,
+      "contentHash": "f921b317473a5ce28665ca25bccfbfeba79a9c316cd81391383b97d21be915ba"
+    }
+  },
+  "productionUnchanged": true
+}

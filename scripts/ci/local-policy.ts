@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 
 import { GATE_GROUPS, orderGates } from './gate-groups.ts';
 import { isRelatedEligible } from './related-tests.ts';
-import { CHECKED_README_PATHS, selectAreas } from './select-lanes.ts';
+import { CHECKED_README_PATHS, selectAreas, SHARED_BENCH_TOOLING_FILES } from './select-lanes.ts';
 
 const ALL_GATES = orderGates(Object.values(GATE_GROUPS).flat());
 const ALL_BROWSER = ['webgl', 'webgpu', 'audio', 'tilemap'] as const;
@@ -175,8 +175,6 @@ export const CI_TOOLING_FILES: ReadonlySet<string> = new Set([
     'trust',
     'verdict',
   ].map(name => `scripts/ci/${name}.ts`),
-  ...['process-tree', 'run-command', 'validation-lock'].map(name => `scripts/lib/${name}.ts`),
-  'scripts/lib/stop-process-tree.ps1',
   'scripts/lanes.ts',
   'scripts/qualification/animation-gallery.ts',
 ]);
@@ -287,13 +285,19 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
       continue;
     }
 
-    if (isCiTooling(file)) {
+    if (isCiTooling(file) || SHARED_BENCH_TOOLING_FILES.has(file)) {
       add(...TOOLING_GATES);
       projects.add('exojs');
       policy.nodeTests = true;
 
       for (const filter of toolingTestFilters(file)) {
         toolingFilters.add(filter);
+      }
+
+      if (SHARED_BENCH_TOOLING_FILES.has(file)) {
+        policy.bench = true;
+        projects.add('exojs-bench');
+        toolingFilters.add('packages/exojs-bench/test');
       }
     } else if (file === 'README.md' || CHECKED_README_PATHS.includes(file)) {
       add('format:check');
@@ -385,7 +389,7 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
         policy.needsDist = true;
       }
 
-      if (packageDirectory === 'exojs-particles') {
+      if (packageDirectory === 'exojs-particles' || (packageDirectory === 'exojs-bench' && selectAreas([file]).benchStructural)) {
         policy.bench = true;
       }
 
@@ -469,7 +473,7 @@ export const selectLocalPolicy = (changedFiles: readonly string[]): LocalPolicy 
   const graphInputs = files.filter(file => !/\.mdx?$/.test(file) && !/(^|\/)LICENSE$/.test(file));
   policy.relatedTests = !siteOnlyUnits && projects.size > 0 && !files.some(isCiTooling) && isRelatedEligible(graphInputs);
 
-  if (siteOnlyUnits && policy.unitProjects.length === 1 && policy.unitProjects[0] === 'exojs') {
+  if (siteOnlyUnits && projects.has('exojs')) {
     policy.unitFilter = [...(siteUnits ? ['test/site'] : []), ...toolingFilters].join(' ');
   }
 

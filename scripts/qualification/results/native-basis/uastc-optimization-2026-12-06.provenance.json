@@ -1,0 +1,117 @@
+{
+  "createdAt": "2026-12-06T03:06:10.096Z",
+  "scope": "UASTC CPU optimization control experiment; not a WASM comparison or GPU/device qualification",
+  "environment": {
+    "node": "v24.22.3",
+    "v8": "13.6.233.17-node.63",
+    "cpu": "Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz",
+    "platform": "linux",
+    "release": "6.18.64"
+  },
+  "fixture": {
+    "sha256": "ba9d9c6a02a23c656539520a7bff83c164caa25ae26d18fb56015f7e36bb3f1d",
+    "width": 1024,
+    "height": 1024,
+    "authoredMips": true,
+    "file": "detail-1024x1024-uastc.ktx2"
+  },
+  "method": "Paired before/after bundled modules in the same process, alternating order by repetition; 7 measured fresh state/output repetitions after 5 warmups each; GC outside timings; authored mips; no profiler.",
+  "moduleSha256": [
+    "c2a7bc952cabeca20012edc2a3d7a22a8e8ee2e8275af395919514016c3e9246",
+    "2d8ca6a495c0f83e9819bfa56f545349e0f8713769430c63d2e56e544c4ccfa7"
+  ],
+  "controls": [
+    {
+      "variant": "before",
+      "sha256": "c2a7bc952cabeca20012edc2a3d7a22a8e8ee2e8275af395919514016c3e9246",
+      "sourceHashes": [
+        {
+          "name": "UastcBlock.ts",
+          "sha256": "7dfdffc67c27089ee3740ab24cdbdf4746b18bdcdb87aae02a1024ded8ba6f13"
+        },
+        {
+          "name": "UastcBc7.ts",
+          "sha256": "6279850b97fe2f993f4ea5b5989b9815fab6bbdfa391ab87b7fb1878429a305a"
+        }
+      ]
+    },
+    {
+      "variant": "after",
+      "sha256": "2d8ca6a495c0f83e9819bfa56f545349e0f8713769430c63d2e56e544c4ccfa7",
+      "sourceHashes": [
+        {
+          "name": "UastcBlock.ts",
+          "sha256": "1235825d141f8da32bc114862de1cfae4553e9041218d28843f4aa814bf7e161"
+        },
+        {
+          "name": "UastcBc7.ts",
+          "sha256": "6ed78f36970703850923671f7d33cb669e647d8516d0652844362e1c648336c0"
+        }
+      ]
+    }
+  ],
+  "correctness": {
+    "testFiles": [
+      "test/assets/ktx2-native-uastc.test.ts",
+      "test/assets/ktx2-native-uastc-review.test.ts"
+    ],
+    "passingTests": 29,
+    "independentReview": "Independent source-diff review approved; all 29 UASTC tests passed in an independent rerun.",
+    "outputHashes": [
+      {
+        "target": 2,
+        "sha256": "abe0896deda4469308fb1ff25192be025070100aba89527a0c9c7ba01dd7172f",
+        "outputBytes": 699064,
+        "beforeAfterEqual": true
+      },
+      {
+        "target": 6,
+        "sha256": "abe4f14879a81dd899a955907752c57e3ceaed264d7ec98073e1efd9b2567407",
+        "outputBytes": 1398128,
+        "beforeAfterEqual": true
+      },
+      {
+        "target": 10,
+        "sha256": "7dd1c23edb1f0dbc2272a024fbb6b772108d7e6c64abf48d3c9d69597be5342b",
+        "outputBytes": 1398128,
+        "beforeAfterEqual": true
+      },
+      {
+        "target": 13,
+        "sha256": "e9a7f053687a125dc5326cd3215c8f21d6dbb6f4a158080bcfe097edf72605b4",
+        "outputBytes": 5592404,
+        "beforeAfterEqual": true
+      }
+    ]
+  },
+  "changes": [
+    {
+      "file": "UastcBlock.ts",
+      "change": "Specialize single-subset weight anchors; single-subset anchors are pixel zero per plane and all multi-subset UASTC modes use one plane."
+    },
+    {
+      "file": "UastcBc7.ts",
+      "change": "Precompute endpoint p-bit quantization and exact f32 error values for 5/6/7-bit color endpoints. Preserve summation order and tie breaks."
+    },
+    {
+      "file": "UastcBlock.ts",
+      "change": "Factor exact integer endpoint interpolation, load weights once per pixel, and write known opaque alpha directly."
+    }
+  ],
+  "cost": {
+    "additionalSharedTableBytesPerWorker": 9728,
+    "additionalPerBlockAllocationBytes": 0
+  },
+  "limitations": [
+    "One procedural 1024-square detailed texture, all authored mips; target2/6/10/13 only in this optimization experiment.",
+    "Both modules share one Node process and alternate execution; these absolute latencies must not replace the canonical single-module WASM comparison.",
+    "Seven samples summarize observed local behavior; cloud CPU scheduling, runtime inlining, and GC behavior can vary.",
+    "All known team encoder/compiler/test processes were idle for final paired timing; external host load is outside our control.",
+    "No browser, GPU, RTX5070Ti, or lower-end-device performance claim.",
+    "Before/after CPU profiles are discovery evidence with profiling overhead and different ambient load; their wall times are not performance comparisons."
+  ],
+  "rawSamplesFile": "uastc-optimization-2026-12-06.raw.json",
+  "rawSamplesSha256": "6e3872fe5c8e03c48846221e7843878af22517901753eb1ddd1dfad693373d2b",
+  "patchFile": "uastc-optimization.patch",
+  "patchSha256": "b1c74615acd98defe215e2f0cbba51e740bed3f4d1ce3cb9cb04609dc06b381a"
+}

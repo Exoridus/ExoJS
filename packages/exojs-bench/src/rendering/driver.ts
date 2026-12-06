@@ -5,6 +5,7 @@ import type { Browser } from 'playwright';
 import { chromium, webkit } from 'playwright';
 
 import type { ClockReport } from '../shared/clock';
+import { usesReleaseBuild } from '../shared/execution';
 import type {
   BaseProvenance,
   LibraryProvenance,
@@ -1187,7 +1188,8 @@ export const runMatrix = async (options: {
 }): Promise<MatrixOutcome> => {
   const engineVersion = readEngineVersion();
   const libraries = readLibraryProvenance(RENDERING_LIBRARY_ARMS);
-  const cells = resolveMatrixCells(options);
+  const selected = resolveMatrixCells(options);
+  const cells = usesReleaseBuild() ? selected.map(cell => ({ ...cell, rawSamples: true })) : selected;
 
   if (cells.length === 0) {
     throw new Error('The baseline matrix is empty: no adapter supports the requested backends/filter.');

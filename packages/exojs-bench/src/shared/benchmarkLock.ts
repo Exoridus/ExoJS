@@ -1,0 +1,56 @@
+import { resolve } from 'node:path';
+
+import {
+  acquireValidationLock,
+  inspectLockOwner,
+  recoverValidationLock,
+  waitForValidationLock,
+} from '../../../../scripts/lib/validation-lock.ts';
+
+const LEASE = 'EXOJS_BENCHMARK_LEASE';
+
+// Use a host location shared by independent checkouts and login sessions.
+export const benchmarkLockPath = (): string =>
+  resolve(process.platform === 'win32' ? process.env['ProgramData'] || 'C:\\ProgramData' : '/tmp', 'exojs-benchmark.lock');
+
+export const recoverBenchmarkLock = (): ReturnType<typeof recoverValidationLock> => recoverValidationLock(benchmarkLockPath(), 'benchmark');
+
+export const withBenchmarkLock = async <T>(
+  run: (retain: () => void) => Promise<T>,
+  path = benchmarkLockPath(),
+  wait?: { signal: AbortSignal; onWait: (owner: string) => void },
+): Promise<T> => {
+  const inherited = process.env[LEASE];
+
+  if (inherited !== undefined) {
+    const owner = inspectLockOwner(path);
+
+    if (owner.state !== 'live' || owner.record?.token !== inherited || owner.record.pid === process.pid) {
+      throw new Error(`Invalid inherited benchmark lease for ${path}.`);
+    }
+
+    return run(() => undefined);
+  }
+
+  const lock =
+    wait === undefined
+      ? acquireValidationLock(path, 'benchmark')
+      : await waitForValidationLock(path, wait.signal, wait.onWait, 'benchmark');
+  // A hard exit can leave a browser or worker alive. Release only after the
+  // supervised action returns, or leave the record for explicit recovery.
+  lock.retain();
+  let retain = false;
+  process.env[LEASE] = lock.token;
+
+  try {
+    return await run(() => {
+      retain = true;
+    });
+  } finally {
+    delete process.env[LEASE];
+
+    if (!retain) {
+      lock.release();
+    }
+  }
+};

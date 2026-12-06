@@ -18,6 +18,12 @@
   // `packages/exojs-build/tsconfig.worklets.json`) cover AudioWorkletGlobalScope,
   // which is a different realm with different globals.
   "extends": "@codexo/exojs-config/typescript/worker.json",
+  "compilerOptions": {
+    // Internal # imports must resolve to source before dist exists, just as
+    // they do in the engine and script programs. Otherwise the types condition
+    // silently selects generated declarations from a previous build.
+    "customConditions": ["@codexo/exojs-source"]
+  },
   // Excluded: a worker that hosts the engine itself rather than a self-contained
   // computation. It is a module worker served by the bundler, so it imports the
   // engine's own modules - which are typed against the DOM and guard their

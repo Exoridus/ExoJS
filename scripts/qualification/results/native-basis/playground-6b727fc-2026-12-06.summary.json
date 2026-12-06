@@ -1,0 +1,442 @@
+{
+  "schema": 1,
+  "evidenceKind": "Derived summary of an unchanged failed raw report and its GitHub artifact; no browser execution is added or inferred as passed.",
+  "status": "failed",
+  "commit": "6b727fc35f78efff03a83954ef46dae3c38f45cd",
+  "tree": "b4805ed8a269512b8eb4d4fe13795fbe70c3a133",
+  "workflow": {
+    "id": 47615616951,
+    "name": "Native Basis rendering",
+    "head": "6b727fc35f78efff03a83954ef46dae3c38f45cd",
+    "tree": "b4805ed8a269512b8eb4d4fe13795fbe70c3a133",
+    "attempt": 1,
+    "status": "completed",
+    "conclusion": "failure",
+    "url": "https://github.com/Exoridus/ExoJS/actions/runs/47615616951"
+  },
+  "playgroundJob": {
+    "id": 145974966656,
+    "name": "Native assembled Playground and UI-exported application",
+    "status": "completed",
+    "conclusion": "failure",
+    "run_id": 47615616951,
+    "logs_url": null,
+    "steps": [
+      {
+        "name": "Set up job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 1
+      },
+      {
+        "name": "Run actions/checkout@v6",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 2
+      },
+      {
+        "name": "Run ./.github/actions/setup",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 3
+      },
+      {
+        "name": "Build the private coordinated native distribution",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 4
+      },
+      {
+        "name": "Exercise actual UI import, Run, Export and the downloaded application",
+        "status": "completed",
+        "conclusion": "failure",
+        "number": 5
+      },
+      {
+        "name": "Keep actual UI download, browser evidence and failure provenance",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 6
+      },
+      {
+        "name": "Post Run ./.github/actions/setup",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 11
+      },
+      {
+        "name": "Post Run actions/checkout@v6",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 12
+      },
+      {
+        "name": "Complete job",
+        "status": "completed",
+        "conclusion": "success",
+        "number": 13
+      }
+    ]
+  },
+  "separateCaptureJob": {
+    "id": 145974966430,
+    "conclusion": "success",
+    "records": 1386,
+    "distinctSelections": 1362,
+    "pngs": 116
+  },
+  "artifact": {
+    "id": 15973930288,
+    "url": "https://github.com/Exoridus/ExoJS/actions/runs/47615616951/artifacts/15973930288",
+    "name": "native-basis-playground-6b727fc35f78efff03a83954ef46dae3c38f45cd",
+    "bytes": 1081856,
+    "sha256": "8556d5a165fa26c5ca3794aef1dc769e026f4e2d7a974a3d7c68dbc183ed6ac6",
+    "createdAt": "2026-12-06T06:03:14Z",
+    "expiresAt": "2026-12-20T06:03:13Z",
+    "members": 41,
+    "expandedBytes": 4897612,
+    "rawReport": {
+      "member": "native-basis-playground/report.json",
+      "bytes": 558574,
+      "sha256": "de5fcbd4e9796363cd153c5a34ba7cbcf400ac25785d69f633814cdd564b3a0b"
+    },
+    "identicalRawReportCopy": "native-basis-playground/run-OPQE5j/report.json",
+    "retention": "Original ZIP and raw reports remain unchanged in the retained artifact. This tracked file summarizes them; it does not replace or rewrite their failed status."
+  },
+  "startedAt": "2026-12-06T06:02:58.092Z",
+  "finishedAt": "2026-12-06T06:03:13.183Z",
+  "environment": {
+    "node": "v24.23.0",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "browserVersion": "153.0.8010.12",
+  "browserRequested": {
+    "browser": "chromium",
+    "headless": false,
+    "args": [
+      "--enable-webgl",
+      "--use-angle=swiftshader"
+    ]
+  },
+  "productionDefaultChanged": false,
+  "sourceIdentity": {
+    "commit": "6b727fc35f78efff03a83954ef46dae3c38f45cd",
+    "core": "bcdabfe6fd637f2a0a00d844dd10359d13d52d3f",
+    "site": "4e98c03227c664e48aa95b9d91ff05cfe8fbfdce",
+    "hashes": {
+      "scripts/qualification/native-basis-playground.ts": "59fa2114e4a2061fe50dc0c50f73ef3c4f9fc1a0f9a3b63583de455af8322c94",
+      "test/qualification/native-basis/playground-entry.ts": "4872675bf49377244e2ee5765b9bddcb4529a9b6d22d5826a65068407506e1ff",
+      ".github/workflows/native-basis-rendering.yml": "d7687246e0122a75836c07e80b84dc50dc50c4e56de4134606d04240256f94c7",
+      "src/assets/factories/basisTargets.ts": "6f445f0009fe746eb8924fb1b24d55e6c26e1d8442346c2ba7b9f4c228a0c2fd",
+      "src/assets/factories/ktx2Descriptor.ts": "28971b4d2e93929ca9e8f4b4906cc103eb585a5f83b678d07c16f765134d5b3c",
+      "test/assets/basis-reference.ts": "f87c22e9bcb195c16e9153395498e57b5c8a67b233d3e48cb535f69bd05bf01e",
+      "src/assets/factories/basis/basis_transcoder.mjs": "e25315fe59816c524b6b45f46083ebc6ffb1ca4e713387bae2cfd395525be221",
+      "src/assets/factories/basis/basis_transcoder.wasm": "8ea3599c891965c651eae9495bf90a19be797db908ad739ea7db044f5ce8eb89",
+      "test/fixtures/basis-native/corpus/manifest.json": "5cfa22e4356a93615ea6a2b1ea0d9032a1d26212023df194e76a0ee5fb3e0726",
+      "site/public/preview.html": "fc5264cddf9fb2baaef0f6a3ccbdf753ff969135edc03be7fc99907c27b0c584",
+      "site/scripts/sync-exo-vendor.ts": "3438d183d90a4dc10236d86ad2d8c2f767684e174d50df5c2214108dd84795b3",
+      "site/scripts/sync-project-packages.ts": "ae4a5193a00fb766050df4d47e8dac2ec39d141beaa65de0c3af70554ee032d0",
+      "scripts/qualification/native-basis-distribution.ts": "95300844b98b3e3fa2afd5e500eb75ccc6ae5129a4de0d5a22e6c45405c3920e"
+    }
+  },
+  "sourceIdentityUnchanged": true,
+  "candidate": {
+    "productionDefaultChanged": false,
+    "publishable": false,
+    "artifactAuditPassed": true,
+    "status": "artifact-audited; rendering qualification pending",
+    "method": "Fresh ordinary engine build, same automatic worker URLs, native worker substituted only in this isolated package.",
+    "audit": {
+      "files": 4099,
+      "bytes": 35634739
+    },
+    "sourceStamp": {
+      "sourceHash": "bcdabfe6fd637f2a0a00d844dd10359d13d52d3f"
+    },
+    "provenance": {
+      "commit": "6b727fc35f78efff03a83954ef46dae3c38f45cd",
+      "dirty": false,
+      "nativeWorkerSha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+      "engineBundleSha256": "ef0b7a6e2720f48e28a4810fd904c3162b1346f7660bd10032bc7368bd35dfea",
+      "referenceWasmSha256": "8ea3599c891965c651eae9495bf90a19be797db908ad739ea7db044f5ce8eb89"
+    }
+  },
+  "privateCore": {
+    "version": "0.20.0",
+    "originalVersion": "0.20.0-native-basis.0",
+    "manifest": {
+      "sha256": "7315f9572a2863ae888f63df2a84ba7fad5c804ce84a4dc5767a317cf27367a5",
+      "bytes": 5895
+    },
+    "dist": {
+      "files": 4099,
+      "bytes": 35634739,
+      "contentHash": "5d77e5dcf09fd6fa133214d035c4f15f52863aab0ec5450b889381a759fd80dc"
+    }
+  },
+  "successfulDistributionPreparation": {
+    "status": "passed",
+    "startedAt": "2026-12-06T05:59:58.383Z",
+    "finishedAt": "2026-12-06T06:02:57.019Z",
+    "scope": "Actual package builds, native-selected static Playground build, existing Full ZIP assembler/compressor, extracted runtime/nested archive audits and coordinated adapter peer installation. Browser execution is separate.",
+    "siteLoader": "package-script",
+    "runnerSha256": "95300844b98b3e3fa2afd5e500eb75ccc6ae5129a4de0d5a22e6c45405c3920e",
+    "sourceHashes": {
+      "site/scripts/sync-exo-vendor.ts": "3438d183d90a4dc10236d86ad2d8c2f767684e174d50df5c2214108dd84795b3",
+      "site/scripts/sync-project-packages.ts": "ae4a5193a00fb766050df4d47e8dac2ec39d141beaa65de0c3af70554ee032d0",
+      "scripts/release/full-zip.ts": "2a2d2e9fe8078ad9652186adfdacfa56cdde1dbe3db60097e55c04694dd55078"
+    },
+    "rawReport": {
+      "member": "native-basis-distribution-browser/report.json",
+      "bytes": 29757,
+      "sha256": "333f3820546465000b55c626c263625b43992a52716ab9a9df467a77d2f22d17"
+    },
+    "commandsCompletedWithExitZero": 33,
+    "audits": [
+      {
+        "name": "private coordinated-version core",
+        "files": 4099,
+        "bytes": 35634739,
+        "runtimeFilesCompared": 1020,
+        "workers": {
+          "basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+          "esm/assets/factories/basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf"
+        }
+      },
+      {
+        "name": "built Playground core",
+        "files": 4100,
+        "bytes": 35576431,
+        "runtimeFilesCompared": 1019,
+        "workers": {
+          "basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+          "esm/assets/factories/basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf"
+        }
+      },
+      {
+        "name": "Full ZIP top-level vendor core",
+        "files": 4098,
+        "bytes": 35634676,
+        "runtimeFilesCompared": 1020,
+        "workers": {
+          "basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+          "esm/assets/factories/basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf"
+        }
+      },
+      {
+        "name": "Full ZIP site vendor core",
+        "files": 4100,
+        "bytes": 35576431,
+        "runtimeFilesCompared": 1019,
+        "workers": {
+          "basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+          "esm/assets/factories/basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf"
+        }
+      },
+      {
+        "name": "Full ZIP npm core",
+        "files": 4098,
+        "bytes": 35634676,
+        "runtimeFilesCompared": 1020,
+        "workers": {
+          "basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+          "esm/assets/factories/basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf"
+        }
+      },
+      {
+        "name": "Full ZIP Playground project core",
+        "files": 4098,
+        "bytes": 35634676,
+        "runtimeFilesCompared": 1020,
+        "workers": {
+          "basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+          "esm/assets/factories/basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf"
+        }
+      }
+    ],
+    "npmPackages": 13,
+    "projectPackages": 6,
+    "archive": {
+      "file": "run-nZ2x0D/exojs-v0.20.0-native-private-qualification.zip",
+      "bytes": 199787268,
+      "sha256": "700b997e7298f44ccc63a10bf58a6a5b4b2f416e1be8ee7e9d1f723dc2131ebc",
+      "assembled": {
+        "files": 16457,
+        "bytes": 526057812,
+        "contentHash": "3c8c359eda35a136bf3a86f4c8761177876c3171377bfec48fa3b07fc741d571"
+      }
+    },
+    "site": {
+      "manifest": {
+        "sha256": "be14e1528c49669a1c248bea0bbc34828e626732f9e13136448cd0baea55772a",
+        "bytes": 2079406
+      },
+      "sourceSha": "6b727fc35f78efff03a83954ef46dae3c38f45cd",
+      "channel": "next",
+      "basePath": "/ExoJS/next/",
+      "files": 11530,
+      "bytes": 471891578,
+      "contentHash": "53dfa972662f76a49b7cd4bea1892052c79ed92c0a21fbffb2aedc84b858b5b2"
+    },
+    "projectManifest": {
+      "file": "run-OPQE5j/project-packages.json",
+      "bytes": 1606,
+      "sha256": "2d4eee955e2d186ddb2b0f7542fc6dfc7adb2a2db7a29d8c6a5199158024b5b4"
+    },
+    "peerInstall": {
+      "name": "install (offline, 4 tarballs)",
+      "ok": true
+    },
+    "peerImport": {
+      "name": "coordinated native core and real adapter imports",
+      "ok": true
+    },
+    "startedHead": "6b727fc35f78efff03a83954ef46dae3c38f45cd",
+    "finishedHead": "6b727fc35f78efff03a83954ef46dae3c38f45cd",
+    "dirtyAtStart": false,
+    "dirtyAtFinish": false,
+    "productionUnchanged": true,
+    "productionBeforeAndAfter": {
+      "package": {
+        "sha256": "baa97c42b27234bafa7835d0308790d6473d5c4320e4a83d30b75b123f2a0169",
+        "bytes": 17737
+      },
+      "dist": {
+        "files": 4083,
+        "bytes": 36463353,
+        "contentHash": "5a98212454ca84d99d0fe1bb725a8674b60e2fa3fe1b727c8f7185d703eadc68"
+      }
+    },
+    "browserExecutionIncluded": false
+  },
+  "fixturesPrepared": [
+    {
+      "file": "atlas-64x64-etc1s.ktx2",
+      "sourceFile": "atlas-64x64.rgba",
+      "pattern": "atlas",
+      "width": 64,
+      "height": 64,
+      "mode": "etc1s",
+      "alpha": true,
+      "srgb": true,
+      "byteLength": 2140,
+      "sha256": "2b5b163475f3f68de2efc356ea15fcaf9011afb9bd3dcf39f0dbbee1689559ac",
+      "sourceSha256": "dc6cc21f8c53917af217296c20eacdebe09d29f368f71acceb21ea658ea93f46",
+      "authoredMips": 7
+    },
+    {
+      "file": "gradient-64x64-uastc.ktx2",
+      "sourceFile": "gradient-64x64.rgba",
+      "pattern": "gradient",
+      "width": 64,
+      "height": 64,
+      "mode": "uastc",
+      "alpha": false,
+      "srgb": true,
+      "byteLength": 5824,
+      "sha256": "3b38258c5c0cb052078c4926ee5baf5719ee4a6d25436a014b0bf05aff07a97f",
+      "sourceSha256": "3ca178fa3bbd1f405109fb97779d170264d2daaf1497c9bc1bde545383a375cc",
+      "authoredMips": 7
+    },
+    {
+      "file": "normal-64x64-uastc-zstd.ktx2",
+      "sourceFile": "normal-64x64.rgba",
+      "pattern": "normal",
+      "width": 64,
+      "height": 64,
+      "mode": "uastc-zstd",
+      "alpha": false,
+      "srgb": false,
+      "byteLength": 3548,
+      "sha256": "8be25171305aade2d0942d41fedcff6af6746db326d1bd8c4ffe3c87886f2ea1",
+      "sourceSha256": "7d7f65e71c75d898a4eb9a73a4b7f4c1761bf6af40aa4c701c90802d57cc482e",
+      "authoredMips": 7
+    }
+  ],
+  "executionBoundary": {
+    "failedAt": "Exact editor model equality assertion, immediately before the Run button click (runner line 585 in the recorded commit).",
+    "authoredApplicationRunReached": false,
+    "basisTextureWorkerExecuted": false,
+    "basisTextureTranscodingExecuted": false,
+    "qualificationGpuComparisonsExecuted": false,
+    "uiExportReached": false,
+    "exportedInstallOrBuildReached": false,
+    "basisTextureWorkerObservations": 0,
+    "basisTextureWorkerResponses": 0,
+    "basisTextureWorkerJavaScriptRequests": 0,
+    "wasmRequests": 0,
+    "basisWorkerDeclarationRequests": 1,
+    "observationLabels": [
+      "playground"
+    ],
+    "monacoWorkerObservations": [
+      "http://127.0.0.1:35465/ExoJS/next/_astro/ts.worker-CdKiIGD6.js",
+      "http://127.0.0.1:35465/ExoJS/next/_astro/editor.worker-BfPj3haD.js",
+      "http://127.0.0.1:35465/ExoJS/next/_astro/ts.worker-CdKiIGD6.js"
+    ],
+    "requestCount": 1785,
+    "servedFilesCount": 1781,
+    "requestFailures": [
+      {
+        "url": "http://127.0.0.1:35465/ExoJS/next/preview.html?no-cache=0&v=current",
+        "error": "net::ERR_ABORTED"
+      }
+    ],
+    "pageErrors": [],
+    "console": [
+      {
+        "type": "warning",
+        "text": "No available adapters."
+      },
+      {
+        "type": "warning",
+        "text": "No available adapters."
+      },
+      {
+        "type": "warning",
+        "text": "No available adapters."
+      }
+    ],
+    "checksCompleted": [
+      "Exact-head extracted native distribution and independent fixture metadata"
+    ],
+    "commands": [],
+    "basis": "The exact recorded error location precedes Run in the hashed source; the raw report contains no qualification results, no texture worker responses and no export commands. Editor/compiler workers and a worker .d.ts request are retained separately and are not texture execution."
+  },
+  "error": "AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n  '/** Authored verbatim through the real Playground editor, then exported unchanged. */\\n' +\n    'import {\\n' +\n    '  Application,\\n' +\n+   '    Color,\\n' +\n+   '      type CompressedTextureFormat,\\n' +\n+   '        ManualCanvasSizing,\\n' +\n+   '          type RenderTexture,\\n' +\n+   '            ScaleModes,\\n' +\n+   '              Scene,\\n' +\n+   '                Sprite,\\n' +\n+   '                  Texture,\\n' +\n+   '                    TextureFormat,\\n' +\n+   \"                    } from '@codexo/exojs';\\n\" +\n+   '                    \\n' +\n+   '                    export interface DeliveryTexture {\\n' +\n+   '                      file: string;\\n' +\n+   '                        width: number;\\n' +\n+   '                          height: number;\\n' +\n+   '                            format: CompressedTextureFormat;\\n' +\n+   \"                              colorSpace: Texture['colorSpace'];\\n\" +\n+   \"                                alphaMode: Texture['alphaMode'];\\n\" +\n+   '                                  levels: Array<{ width: number; height: number; data: number[] }>;\\n' +\n+   '                                    pixels: number[];\\n' +\n+   '                                    }\\n' +\n+   '                                    \\n' +\n+   '                                    export interface DeliverySnapshot {\\n' +\n+   '                                      ready: boolean;\\n' +\n+   '                                        error?: string;\\n' +\n+   '                                          backend: string;\\n' +\n+   '                                            formats: readonly CompressedTextureFormat[];\\n' +\n+   '                                              renderer: { vendor: string; renderer: string } | null;\\n' +\n+   '                                                errors: string[];\\n' +\n+   '                                                  textures: DeliveryTexture[];\\n' +\n+   '                                                  }\\n' +\n+   '                                                  \\n' +\n+   '                                                  export interface DeliveryReference {\\n' +\n+   '                                                    file: string;\\n' +\n+   '                                                      format: CompressedTextureFormat;\\n' +\n+   \"                                                        colorSpace: Texture['colorSpace'];\\n\" +\n+   \"                                                          alphaMode: Texture['alphaMode'];\\n\" +\n+   '                                                            levels: Array<{ width: number; height: number; data: number[] }>;\\n' +\n+   '                                                            }\\n' +\n+   '                                                            \\n' +\n+   '                                                            export interface DeliveryBridge {\\n' +\n+   '                                                              snapshot: DeliverySnapshot;\\n' +\n+   '                                                                reference(payload: DeliveryReference): Promise<number[]>;\\n' +\n+   '                                                                }\\n' +\n+   '                                                                \\n' +\n+   '                                                                class DeliveryScene extends Scene {}\\n' +\n+   '                                                                \\n' +\n+   '                                                                const app = new Application({\\n' +\n+   '                                                                  scenes: { DeliveryScene },\\n' +\n+   \"                                                                    backend: { type: 'webgl2' },\\n\" +\n+   \"                                                                      canvas: { width: 640, height: 256, mount: 'body', sizing: new ManualCanvasSizing(), pixelRatio: 1 },\\n\" +\n+   '                                                                        clearColor: new Color(0x192331),\\n' +\n+   '                                                                          hello: false,\\n' +\n+   '                                                                          });\\n' +\n+   '                                                                          const snapshot: DeliverySnapshot = {\\n' +\n+   '                                                                            ready: false,\\n' +\n+   \"                                                                              backend: '',\\n\" +\n+   '                                                                                formats: [],\\n' +\n+   '                                                                                  renderer: null,\\n' +\n+   '                                                                                    errors: [],\\n' +\n+   '                                                                                      textures: [],\\n' +\n+   '                                                                                      };\\n' +\n+   '                                                                                      \\n' +\n+   '                                                                                      const healthy = (): void => {\\n' +\n+   \"                                                                                        const gl = (app.canvas as HTMLCanvasElement).getContext('webgl2');\\n\" +\n+   '                                                                                        \\n' +\n+   '                                                                                          if (gl === null || gl.getError() !== gl.NO_ERROR || snapshot.errors.length !== 0) {\\n' +\n+   \"                                                                                              throw new Error(`The delivery renderer reported an error: ${snapshot.errors.join('; ')}`);\\n\" +\n+   '                                                                                                }\\n' +\n+   '                                                                                                };\\n' +\n+   '                                                                                                \\n' +\n+   '                                                                                                /** A transparent two-pixel border distinguishes a real, positioned draw from a clear-only result. */\\n' +\n+   '                                                                                                const readTexture = async (texture: Texture): Promise<number[]> => {\\n' +\n+   '                                                                                                  const sprite = new Sprite(texture).setPosition(2, 2);\\n' +\n+   '                                                                                                    let target: RenderTexture | undefined;\\n' +\n+   '                                                                                                    \\n' +\n+   '                                                                                                      try {\\n' +\n+   '                                                                                                          target = app.rendering.capture(sprite, { width: 68, height: 68, format: TextureFormat.Rgba8, clearColor: Color.transparentBlack });\\n' +\n+   '                                                                                                              const pixels = await app.rendering.readPixels(target);\\n' +\n+   '                                                                                                                  healthy();\\n' +\n+   '                                                                                                                  \\n' +\n+   '                                                                                                                      return Array.from(pixels.data);\\n' +\n+   '                                                                                                                        } finally {\\n' +\n+   '                                                                                                                            try {\\n' +\n+   '                                                                                                                                  target?.destroy();\\n' +\n+   '                                                                                                                                      } finally {\\n' +\n+   '                                                                                                                                            sprite.destroy();\\n' +\n+   '                                                                                                                                                }\\n' +\n+   '                                                                                                                                                  }\\n' +\n+   '                                                                                                                                                  };\\n' +\n+   '                                                                                                                                                  \\n' +\n+   '                                                                                                                                                  const bridge: DeliveryBridge = {\\n' +\n+   '                                                                                                                                                    snapshot,\\n' +\n+   '                                                                                                                                                      async reference(payload) {\\n' +\n+   '                                                                                                                                                          // The qualification host supplies official target blocks. The application\\n' +\n+   '                                                                                                                                                              // contains no reference decoder, WASM, or transcoder selection API.\\n' +\n+   '                                                                                                                                                                  const texture = new Texture(null, { generateMipMap: false, scaleMode: ScaleModes.Nearest }).setCompressed({\\n' +\n+   '                                                                                                                                                                        ...payload,\\n' +\n+   '                                                                     '... 22030 more characters\n-   '  Color,\\n' +\n-   '  type CompressedTextureFormat,\\n' +\n-   '  ManualCanvasSizing,\\n' +\n-   '  type RenderTexture,\\n' +\n-   '  ScaleModes,\\n' +\n-   '  Scene,\\n' +\n-   '  Sprite,\\n' +\n-   '  Texture,\\n' +\n-   '  TextureFormat,\\n' +\n-   \"} from '@codexo/exojs';\\n\" +\n-   '\\n' +\n-   'export interface DeliveryTexture {\\n' +\n-   '  file: string;\\n' +\n-   '  width: number;\\n' +\n-   '  height: number;\\n' +\n-   '  format: CompressedTextureFormat;\\n' +\n-   \"  colorSpace: Texture['colorSpace'];\\n\" +\n-   \"  alphaMode: Texture['alphaMode'];\\n\" +\n-   '  levels: Array<{ width: number; height: number; data: number[] }>;\\n' +\n-   '  pixels: number[];\\n' +\n-   '}\\n' +\n-   '\\n' +\n-   'export interface DeliverySnapshot {\\n' +\n-   '  ready: boolean;\\n' +\n-   '  error?: string;\\n' +\n-   '  backend: string;\\n' +\n-   '  formats: readonly CompressedTextureFormat[];\\n' +\n-   '  renderer: { vendor: string; renderer: string } | null;\\n' +\n-   '  errors: string[];\\n' +\n-   '  textures: DeliveryTexture[];\\n' +\n-   '}\\n' +\n-   '\\n' +\n-   'export interface DeliveryReference {\\n' +\n-   '  file: string;\\n' +\n-   '  format: CompressedTextureFormat;\\n' +\n-   \"  colorSpace: Texture['colorSpace'];\\n\" +\n-   \"  alphaMode: Texture['alphaMode'];\\n\" +\n-   '  levels: Array<{ width: number; height: number; data: number[] }>;\\n' +\n-   '}\\n' +\n-   '\\n' +\n-   'export interface DeliveryBridge {\\n' +\n-   '  snapshot: DeliverySnapshot;\\n' +\n-   '  reference(payload: DeliveryReference): Promise<number[]>;\\n' +\n-   '}\\n' +\n-   '\\n' +\n-   'class DeliveryScene extends Scene {}\\n' +\n-   '\\n' +\n-   'const app = new Application({\\n' +\n-   '  scenes: { DeliveryScene },\\n' +\n-   \"  backend: { type: 'webgl2' },\\n\" +\n-   \"  canvas: { width: 640, height: 256, mount: 'body', sizing: new ManualCanvasSizing(), pixelRatio: 1 },\\n\" +\n-   '  clearColor: new Color(0x192331),\\n' +\n-   '  hello: false,\\n' +\n-   '});\\n' +\n-   'const snapshot: DeliverySnapshot = {\\n' +\n-   '  ready: false,\\n' +\n-   \"  backend: '',\\n\" +\n-   '  formats: [],\\n' +\n-   '  renderer: null,\\n' +\n-   '  errors: [],\\n' +\n-   '  textures: [],\\n' +\n-   '};\\n' +\n-   '\\n' +\n-   'const healthy = (): void => {\\n' +\n-   \"  const gl = (app.canvas as HTMLCanvasElement).getContext('webgl2');\\n\" +\n-   '\\n' +\n-   '  if (gl === null || gl.getError() !== gl.NO_ERROR || snapshot.errors.length !== 0) {\\n' +\n-   \"    throw new Error(`The delivery renderer reported an error: ${snapshot.errors.join('; ')}`);\\n\" +\n-   '  }\\n' +\n-   '};\\n' +\n-   '\\n' +\n-   '/** A transparent two-pixel border distinguishes a real, positioned draw from a clear-only result. */\\n' +\n-   'const readTexture = async (texture: Texture): Promise<number[]> => {\\n' +\n-   '  const sprite = new Sprite(texture).setPosition(2, 2);\\n' +\n-   '  let target: RenderTexture | undefined;\\n' +\n-   '\\n' +\n-   '  try {\\n' +\n-   '    target = app.rendering.capture(sprite, { width: 68, height: 68, format: TextureFormat.Rgba8, clearColor: Color.transparentBlack });\\n' +\n-   '    const pixels = await app.rendering.readPixels(target);\\n' +\n-   '    healthy();\\n' +\n-   '\\n' +\n-   '    return Array.from(pixels.data);\\n' +\n-   '  } finally {\\n' +\n-   '    try {\\n' +\n-   '      target?.destroy();\\n' +\n-   '    } finally {\\n' +\n-   '      sprite.destroy();\\n' +\n-   '    }\\n' +\n-   '  }\\n' +\n-   '};\\n' +\n-   '\\n' +\n-   'const bridge: DeliveryBridge = {\\n' +\n-   '  snapshot,\\n' +\n-   '  async reference(payload) {\\n' +\n-   '    // The qualification host supplies official target blocks. The application\\n' +\n-   '    // contains no reference decoder, WASM, or transcoder selection API.\\n' +\n-   '    const texture = new Texture(null, { generateMipMap: false, scaleMode: ScaleModes.Nearest }).setCompressed({\\n' +\n-   '      ...payload,\\n' +\n-   '      levels: payload.levels.map(level => ({ ...level, data: Uint8Array.from(level.data) })),\\n' +\n-   '    });\\n' +\n-   '\\n' +\n-   '    try {\\n' +\n-   '      return await readTexture(texture);\\n' +\n-   '    } finally {\\n' +\n-   '      texture.destroy();\\n' +\n-   '    }\\n' +\n-   '  },\\n' +\n-   '};\\n' +\n-   \"Reflect.set(globalThis, 'nativeBasisDelivery', bridge);\\n\" +\n-   'app.onError.add(error => {\\n' +\n-   '  snapshot.errors.push(error.message);\\n' +\n-   '  snapshot.ready = false;\\n' +\n-   '  snapshot.error = error.message;\\n' +\n-   '});\\n' +\n-   '\\n' +\n-   'try {\\n' +\n-   '  await app.start(DeliveryScene);\\n' +\n-   '  snapshot.backend = app.backend.backendType;\\n' +\n-   '  snapshot.formats = [...app.backend.supportedTextureFormats];\\n' +\n-   \"  const gl = (app.canvas as HTMLCanvasElement).getContext('webgl2');\\n\" +\n-   '\\n' +\n-   '  if (gl === null) {\\n' +\n-   \"    throw new Error('The delivery application requires an actual WebGL2 context.');\\n\" +\n-   '  }\\n' +\n-   '\\n' +\n-   \"  const debug = gl.getExtension('WEBGL_debug_renderer_info');\\n\" +\n-   '  snapshot.renderer = {\\n' +\n-   '    vendor: String(gl.getParameter(debug?.UNMASKED_VENDOR_WEBGL ?? gl.VENDOR)),\\n' +\n-   '    renderer: String(gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)),\\n' +\n-   '  };\\n' +\n-   '  const sources = [\\n' +\n-   \"    { file: 'atlas-64x64-etc1s.ktx2', url: new URL('/assets/atlas-64x64-etc1s.ktx2', import.meta.url) },\\n\" +\n-   \"    { file: 'gradient-64x64-uastc.ktx2', url: new URL('/assets/gradient-64x64-uastc.ktx2', import.meta.url) },\\n\" +\n-   \"    { file: 'normal-64x64-uastc-zstd.ktx2', url: new URL('/assets/normal-64x64-uastc-zstd.ktx2', import.meta.url) },\\n\" +\n-   '  ];\\n' +\n-   '\\n' +\n-   '  for (const [index, source] of sources.entries()) {\\n' +\n-   '    const texture = await app.loader.load({\\n' +\n-   \"      type: 'texture',\\n\" +\n-   '      source: source.url.href,\\n' +\n-   '      textureOptions: { scaleMode: ScaleModes.Nearest, generateMipMap: false },\\n' +\n-   '    });\\n' +\n-   '    const compressed = texture.compressed;\\n' +\n-   '\\n' +\n-   '    if (compressed === null) {\\n' +\n-   '      throw new Error(`The delivery check requires a compatible compressed target for ${source.file}.`);\\n' +\n-   '    }\\n' +\n-   '\\n' +\n-   '    snapshot.textures.push({\\n' +\n-   '      file: source.file,\\n' +\n-   '      width: texture.width,\\n' +\n-   '      height: texture.height,\\n' +\n-   '      format: compressed.format,\\n' +\n-   '      colorSpace: texture.colorSpace,\\n' +\n-   '      alphaMode: texture.alphaMode,\\n' +\n-   '      levels: compressed.levels.map(level => ({ width: level.width, height: level.height, data: Array.from(level.data) })),\\n' +\n-   '      pixels: await readTexture(texture),\\n' +\n-   '    });\\n' +\n-   '    app.scenes.currentScene!.root.addChild(new Sprite(texture).setScale(3).setPosition(16 + index * 208, 32));\\n' +\n-   '  }\\n' +\n-   '\\n' +\n-   '  await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));\\n' +\n-   '  healthy();\\n' +\n-   '  snapshot.ready = true;\\n' +\n-   '} catch (error) {\\n' +\n-   '  snapshot.error = error instanceof Error ? error.message : String(error);\\n' +\n-   '  snapshot.ready = false;\\n' +\n-   '\\n' +\n-   '  throw error;\\n' +\n-   '}\\n'\n\n    at <anonymous> (/home/runner/work/ExoJS/ExoJS/scripts/qualification/native-basis-playground.ts:585:10)",
+  "errorStringUtf8": {
+    "bytes": 18249,
+    "sha256": "51295ca9e55f01735ae3e337039f83f234287dcea97182a4e3632436a3dea5f0",
+    "copiedExactlyFrom": "rawReport.error"
+  },
+  "diagnosis": "The reported diff shows progressively accumulated leading indentation after multiline keyboard.insertText. The original strict equality assertion rejected that changed source before Run.",
+  "originalEditorEvidenceLimit": "The original raw report retains Node's exact assertion diagnostic, including its own truncated diff. It does not retain the complete actual editor model as a separate file; no complete model is reconstructed from that diagnostic.",
+  "authoredSource": {
+    "member": "native-basis-playground/run-OPQE5j/authored-main.ts",
+    "bytes": 5423,
+    "sha256": "4872675bf49377244e2ee5765b9bddcb4529a9b6d22d5826a65068407506e1ff"
+  },
+  "failureScreenshot": {
+    "file": "run-OPQE5j/failure.png",
+    "bytes": 125283,
+    "sha256": "7d6bc084da09122b8095b1d51219390e48e987151edf63dd8d274965e3491700"
+  },
+  "subsequentCorrection": {
+    "source": "scripts/qualification/native-basis-playground.ts",
+    "sha256": "7feb42a6912f2ca7155874d54b62db8f0b9c9a0265c05f169a57617c1149797a",
+    "scope": "Qualification input and diagnostics only; no production editor, codec or runtime changes.",
+    "method": "Origin-scoped clipboard permission, clipboard.writeText and actual ControlOrMeta+V; wait for exact editor equality before saved-state and Run.",
+    "diagnostics": "Retains complete actual editor-main.ts bytes plus byte length, SHA-256 and equality result before Run, including failure of the exact-model wait.",
+    "exactEqualityRetained": true,
+    "productEditorConfigurationChanged": false,
+    "executedInThisCheckpoint": false
+  },
+  "derivationVerification": [
+    "GitHub artifact size/SHA-256 matched the retained ZIP; all 41 archived members matched their extracted bytes.",
+    "Both failed raw-report copies were byte-identical; the error property in this summary equals the original parsed string exactly.",
+    "All 13 recorded source-file SHA-256 values matched git show at the exact recorded commit; start/finish identities matched.",
+    "Distribution, site and project-package source identities matched the same commit, with unchanged production fingerprints.",
+    "No GPU workload was rerun for this summary; saved capture review records were copied byte-for-byte."
+  ]
+}

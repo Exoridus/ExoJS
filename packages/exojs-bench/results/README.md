@@ -2,6 +2,8 @@
 
 This directory preserves the published, machine-specific rendering and physics profiles consumed by the site. The measured values and their provenance are evidence. Update them through the harness's acquisition and comparison commands, not by manually editing a ratio, count, or timing.
 
+New release evidence uses the [release acquisition and promotion workflow](../docs/release-benchmark.md). The commands below reproduce the older comparison procedure for engineering investigations. Its output does not establish release qualification.
+
 ## Acquire independent runs
 
 Set up the repository with `pnpm bootstrap:dev`, then run the complete reference workload three times in separate invocations:
@@ -21,7 +23,7 @@ For diagnosis, narrowing counts, scenarios, or other workload settings is useful
 ## Build the profile
 
 ```sh
-pnpm --filter @codexo/exojs-bench bench:compare --profile \
+pnpm --filter @codexo/exojs-bench bench:compare --profile=run-comparison \
   --rendering run-1/rendering/results.json --rendering run-2/rendering/results.json --rendering run-3/rendering/results.json \
   --physics run-1/physics/results.json --physics run-2/physics/results.json --physics run-3/physics/results.json
 ```

@@ -9,8 +9,8 @@
  * - every root/subpath import resolves without a bare-specifier error;
  * - all of them share ONE Core instance (class identity across entries, no
  *   duplicate Core copy introduced by the import map);
- * - the KTX2/Basis worker and WASM files sit at the URLs the engine derives
- *   from `import.meta.url`, with a JavaScript/WASM MIME type.
+ * - the KTX2/Basis worker is served as JavaScript at its URL derived from
+ *   `import.meta.url`.
  *
  * This is the browser half of the hybrid-runtime contract the node tests
  * (test/release/hybrid-runtime-*.test.ts) check through bundling and Node ESM.
@@ -23,6 +23,8 @@ import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { chromium, type Page } from 'playwright';
+
+import { verifyNativeBasisArtifacts } from '../lib/native-basis-artifacts.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..', '..');
@@ -184,9 +186,13 @@ const main = async (): Promise<void> => {
     }
 
     for (const [path, { status, contentType }] of Object.entries(result.worker)) {
-      if (status !== 200) {
+      if (path.endsWith('.wasm')) {
+        if (status !== 404) {
+          failures.push(`${path}: expected HTTP 404, received ${status}`);
+        }
+      } else if (status !== 200) {
         failures.push(`${path}: HTTP ${status}`);
-      } else if (!contentType.includes('javascript') && !contentType.includes('wasm')) {
+      } else if (!contentType.includes('javascript')) {
         failures.push(`${path}: unexpected content type ${contentType}`);
       }
     }
@@ -199,7 +205,7 @@ const main = async (): Promise<void> => {
       console.error(`verify-esm-importmap: ${failures.length} failure(s):\n  ${failures.join('\n  ')}`);
       process.exitCode = 1;
     } else {
-      console.log(`verify-esm-importmap: root + debug + ${SUBPATHS.length} subpaths share one Core; worker and WASM served.`);
+      console.log(`verify-esm-importmap: root + debug + ${SUBPATHS.length} subpaths share one Core; native worker served.`);
     }
   } finally {
     await browser.close();
@@ -207,4 +213,5 @@ const main = async (): Promise<void> => {
   }
 };
 
+verifyNativeBasisArtifacts(distEsm, { javaScript: 'basis-workers' });
 main();

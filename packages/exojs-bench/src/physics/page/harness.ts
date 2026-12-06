@@ -2,6 +2,7 @@ import { mutationSignature, selectMutationIndices } from '../../shared/mutation'
 import type { CellStatus } from '../../shared/result';
 import { median, percentile, shouldAbort } from '../../shared/timing';
 import { PHYSICS_ARCHETYPES, seedFor, STEP_DELTA } from '../archetypes';
+import { PHYSICS_ARMS } from '../arms';
 import type { PhysicsAdapter, PhysicsArchetypeSpec, PhysicsCellSpec } from '../PhysicsAdapter';
 import type { PhysicsArmReport, PhysicsCellOutcome, PhysicsClockReport } from './contract';
 
@@ -82,75 +83,6 @@ const MIN_RESOLVED_TICKS = 4;
 /** Iterations of the resolution probe: enough distinct deltas to find the clock's grid without stalling page load. */
 const CLOCK_PROBE_ITERATIONS = 200_000;
 
-/**
- * Every physics engine arm the matrix knows, in the order the report lists them.
- *
- * Each arm's ADAPTER MODULE is imported dynamically rather than at the top of
- * this file, because the adapter is where the competitor library's bare
- * specifier lives. A specifier the dev server cannot resolve - for example an
- * uninstalled competitor - fails that module, and a static import
- * would take the whole harness page down with it, leaving no page to report from.
- * Loading each adapter on demand turns that into one rejected arm carrying the
- * loader's own message.
- */
-const ARM_FACTORIES: ReadonlyArray<{
-  readonly engine: string;
-  readonly config: string;
-  readonly library: string;
-  readonly create: () => Promise<PhysicsAdapter>;
-}> = [
-  {
-    engine: 'exojs-physics',
-    config: 'native',
-    library: '@codexo/exojs/physics',
-    create: async (): Promise<PhysicsAdapter> => {
-      const module = await import('../adapters/exojs-physics');
-
-      return module.createExoJsPhysicsAdapter();
-    },
-  },
-  {
-    engine: 'matter-js',
-    config: 'default',
-    library: 'matter-js',
-    create: async (): Promise<PhysicsAdapter> => {
-      const module = await import('../adapters/matter-js');
-
-      return module.createMatterJsAdapter();
-    },
-  },
-  {
-    engine: 'planck',
-    config: 'default',
-    library: 'planck',
-    create: async (): Promise<PhysicsAdapter> => {
-      const module = await import('../adapters/planck');
-
-      return module.createPlanckAdapter();
-    },
-  },
-  {
-    engine: 'rapier',
-    config: 'default',
-    library: '@dimforge/rapier2d-compat',
-    create: async (): Promise<PhysicsAdapter> => {
-      const module = await import('../adapters/rapier');
-
-      return module.createRapierAdapter();
-    },
-  },
-  {
-    engine: 'nape-js',
-    config: 'default',
-    library: '@newkrok/nape-js',
-    create: async (): Promise<PhysicsAdapter> => {
-      const module = await import('../adapters/nape-js');
-
-      return module.createNapeJsAdapter();
-    },
-  },
-];
-
 /** One arm's resolution outcome, cached so a matrix of cells constructs each arm once. */
 interface ResolvedArm {
   readonly report: PhysicsArmReport;
@@ -186,7 +118,7 @@ const resolveArms = async (): Promise<Map<string, ResolvedArm>> => {
 
   const arms = new Map<string, ResolvedArm>();
 
-  for (const factory of ARM_FACTORIES) {
+  for (const factory of PHYSICS_ARMS) {
     const key = armKey(factory.engine, factory.config);
 
     try {
@@ -448,6 +380,10 @@ const executeCell = (adapter: PhysicsAdapter, spec: PhysicsCellSpec, resolutionM
       spec,
       stepMsMedian: unresolved ? 0 : stepMsMedian,
       stepMsP95: unresolved ? 0 : percentile(samples, 95),
+      ...(spec.rawSamples && {
+        stepSamplesMs: samples,
+        ...(!unresolved && samples.length >= 100 && { stepMsP99: percentile(samples, 99) }),
+      }),
       stepsPerSample,
       structural,
       status,

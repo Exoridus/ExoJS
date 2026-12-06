@@ -14,6 +14,7 @@ import {
   TIMING_THRESHOLD,
 } from './rendering/timingGate';
 import { parseArgs } from './shared/args';
+import { withBenchmarkLock } from './shared/benchmarkLock';
 
 /**
  * Run the timing regression gate - a release precondition, invoked by hand.
@@ -134,7 +135,7 @@ const main = async (): Promise<void> => {
   console.log('Timing gate passed.');
 };
 
-main().catch((error: unknown) => {
+withBenchmarkLock(main).catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
 });

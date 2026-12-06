@@ -126,6 +126,7 @@ export interface PhysicsCellSpec {
   readonly bodyCount: number;
   /** Discarded warmup `step`s run before timing starts (lets a stack settle into steady state). */
   readonly warmupSteps: number;
+  readonly rawSamples?: boolean;
   /** Number of timed `step`s measured for this cell. */
   readonly timedSteps: number;
 }
@@ -159,6 +160,8 @@ export interface PhysicsCellResult extends BaseCellResult<PhysicsCellSpec> {
   readonly stepMsMedian: number;
   /** 95th-percentile per-`step` CPU time in milliseconds. */
   readonly stepMsP95: number;
+  readonly stepSamplesMs?: readonly number[];
+  readonly stepMsP99?: number;
   /**
    * `step`s one timing sample covered, the sample divided by this to give the
    * per-step times above.

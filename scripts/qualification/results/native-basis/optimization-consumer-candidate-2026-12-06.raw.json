@@ -1,0 +1,63 @@
+{
+  "status": "passed",
+  "startedAt": "2026-12-06T13:05:23.189Z",
+  "scope": "Offline installed tarball, public ESM imports/declarations and real Vite production emission. Browser execution is a separate qualification.",
+  "checks": [
+    {
+      "name": "install (offline, 1 tarballs)",
+      "ok": true
+    },
+    {
+      "name": "installed ESM public API",
+      "ok": true
+    },
+    {
+      "name": "ordinary loader types (bundler)",
+      "ok": true
+    },
+    {
+      "name": "ordinary loader types (nodenext)",
+      "ok": true
+    }
+  ],
+  "qualification": {
+    "productionDefaultChanged": false,
+    "publishable": false,
+    "artifactAuditPassed": true,
+    "status": "artifact-audited; rendering qualification pending",
+    "method": "Fresh ordinary engine build, same automatic worker URLs, native worker substituted only in this isolated package.",
+    "audit": {
+      "files": 4093,
+      "bytes": 35338181
+    },
+    "sourceStamp": {
+      "sourceHash": "25b564aef8f6a4f0c4afe6afc6bcb684288e1971"
+    },
+    "provenance": {
+      "commit": "f5f60bcc4a9799f2f1a210c8113a7def509f6333",
+      "dirty": false,
+      "nativeWorkerSha256": "79126f99e5df6b3719f6eaa939574ec99def603278ad59aa7fa0a03d65ade744",
+      "engineBundleSha256": "60350751b3b99d0568d01cb8758c7096bc57bb91124f13bce49ce214acf26f28",
+      "referenceWasmSha256": "8ea3599c891965c651eae9495bf90a19be797db908ad739ea7db044f5ce8eb89"
+    }
+  },
+  "tarball": {
+    "file": "run-3OTHXF\\codexo-exojs-0.20.0-native-basis.0.tgz",
+    "bytes": 9866005,
+    "sha256": "dfb3a92741460f7e7fdbe9302856e953f86bc283d087659a5558ca77262b3949"
+  },
+  "installedAudit": {
+    "files": 4096,
+    "bytes": 35648519
+  },
+  "viteAudit": {
+    "files": 4,
+    "bytes": 2026619
+  },
+  "viteWorker": {
+    "file": "run-3OTHXF\\vite\\assets\\ktx2.worker-miYwXVCR.js",
+    "bytes": 474940,
+    "sha256": "c4e387e9cbabf6c42b3bc14cd87501f7d0c4523a2d22e7c1ca6c6c40af3e4233"
+  },
+  "finishedAt": "2026-12-06T13:06:19.523Z"
+}

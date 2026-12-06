@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "postValidatedAt": "2026-12-06T03:30:41.539Z",
+  "rawFile": "cpu-2026-12-06.raw.json",
+  "rawSha256": "106c99ecee1798a09cc1901e526766543a47a6118aff3cadd552e099bec47f2b",
+  "rawByteLength": 260564,
+  "rawSamplesPreservedByteForByte": true,
+  "measurementSchema": 1,
+  "complete": true,
+  "expectedCells": 180,
+  "validatedCells": 180,
+  "validatedPhases": 20,
+  "validatedLatencySamples": 1800,
+  "validatedPhaseSamples": 100,
+  "finishedAt": null,
+  "completionEvidence": {
+    "processExitCode": 0,
+    "exitObservation": "Process exit 0 was observed at run completion; the original schema did not serialize its status.",
+    "logCompletionCount": 180,
+    "loggedCellCount": 180,
+    "logSha256": "27cfdb5f2b27efd76bb1d0c1347b8803a06fe14897bd554362e7337ff054709f"
+  },
+  "canonicalInvocation": {
+    "exposeGc": true,
+    "nodeImport": "tsx",
+    "script": "scripts/qualification/native-basis-performance.ts",
+    "inputs": [
+      "fixtures-256-1024.json",
+      "fixtures-2048.json",
+      "fixtures-4096.json"
+    ],
+    "repetitions": 5,
+    "warmups": 2,
+    "targets": [
+      0,
+      1,
+      2,
+      3,
+      6,
+      10,
+      13
+    ],
+    "inputOrder": "256,512,1024 group;2048 group;4096 group. Each group uses its preserved manifest order.",
+    "knownCompetingWork": "Known encoders, compilers, tests, profilers and other benchmarks were idle throughout; file editing, inspection and GitHub API calls continued."
+  },
+  "implementation": {
+    "nativeModuleSha256": "2d8ca6a495c0f83e9819bfa56f545349e0f8713769430c63d2e56e544c4ccfa7",
+    "referenceWasmSha256": "8ea3599c891965c651eae9495bf90a19be797db908ad739ea7db044f5ce8eb89",
+    "referenceGlueSha256": "e25315fe59816c524b6b45f46083ebc6ffb1ca4e713387bae2cfd395525be221"
+  },
+  "checks": {
+    "manifestsPreservedByteForByte": true,
+    "containerHashesVerified": 30,
+    "rawSourceHashesVerified": 10,
+    "descriptorDimensionsModeAlphaTransferVerified": true,
+    "allCellMetadataMatchesManifests": true,
+    "allSampleCountsAndStatisticsRecomputed": true,
+    "allOutputSizesAndMipCountsRecomputed": true,
+    "exactExpectedCellSet": true,
+    "noTranscodingOrTimingDuringValidation": true,
+    "completionTimestampNotReconstructed": true
+  },
+  "manifests": [
+    {
+      "manifestFile": "fixtures-256-1024.json",
+      "sha256": "f2cc06475757f04659619690bce0140d357c252ea37d75b761d4ced05657cc65",
+      "fixtureCount": 18
+    },
+    {
+      "manifestFile": "fixtures-2048.json",
+      "sha256": "b58987aca99117b145ee76a5fde78969a6d5393b66c3c4481ee45d5f71880b87",
+      "fixtureCount": 6
+    },
+    {
+      "manifestFile": "fixtures-4096.json",
+      "sha256": "fc3967ffdd1193245c048afeee1c1ba90ee22f04a1f36b2ca206369d5111054b",
+      "fixtureCount": 6
+    }
+  ],
+  "limitations": [
+    "Post-validation authenticates current input contents against the hashes recorded during measurement; it does not recreate measurements or add a new differential run.",
+    "Original schema1 firstNativeMs is first call for that cell after earlier phases/cells, not a cold load.",
+    "Initialization values are single observations with different Node import/wrapper scopes.",
+    "Native process allocation deltas are not peak-live-temporary memory; shared WASM capacity is cumulative and not directly comparable."
+  ],
+  "currentTreeBuildVerification": {
+    "verifiedAt": "2026-12-06T03:39:29.358Z",
+    "transcoderSha256": "2d8ca6a495c0f83e9819bfa56f545349e0f8713769430c63d2e56e544c4ccfa7",
+    "workerSha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+    "transcoderMatchesMeasuredArtifact": true,
+    "artifacts": [
+      {
+        "file": "ktx2.worker.js",
+        "bytes": 628444,
+        "gzipBytes": 219955
+      },
+      {
+        "file": "transcoder.mjs",
+        "bytes": 627440,
+        "gzipBytes": 219565
+      }
+    ],
+    "wasmFreeArtifactScanPassed": true
+  }
+}

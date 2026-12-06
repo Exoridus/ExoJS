@@ -1,0 +1,241 @@
+{
+  "status": "failed",
+  "startedAt": "2026-12-06T04:35:43.792Z",
+  "finishedAt": "2026-12-06T04:36:13.549Z",
+  "publishable": false,
+  "productionDefaultChanged": false,
+  "scope": "Actual package builds, native-selected static Playground build, existing Full ZIP assembler/compressor, extracted runtime/nested archive audits and coordinated adapter peer installation. Browser execution is separate.",
+  "runnerSha256": "6106386f089300d2878b89f102e94c78dac5b6e45524615cf77f26a022247ba1",
+  "environment": {
+    "node": "v24.22.3",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "commands": [
+    {
+      "command": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "args": [
+        "--import",
+        "tsx",
+        "scripts/check-dist-fresh.ts"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:35:45.001Z",
+      "finishedAt": "2026-12-06T04:35:45.695Z",
+      "exitCode": 0,
+      "log": "run-yTDTvO/logs/release-opt-codex-runtimes-codex-primary-runtime-dependencies-node-bin-node-tsx-scripts-check-dist-fresh-ts-1796531745694-2-0.log",
+      "logSha256": "da19622c864c1415b5d03cb7ff2d39153319890c1fed2c78a862cefa227ead4a"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "--filter",
+        "@codexo/exojs-tiled",
+        "build"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:35:48.167Z",
+      "finishedAt": "2026-12-06T04:35:50.288Z",
+      "exitCode": 0,
+      "log": "run-yTDTvO/logs/release-pnpm-codexo-exojs-tiled-build-1796531750287-2-1.log",
+      "logSha256": "d5427be419ac53493e777842b939eb815ad3b33656d5b3898bb91959be3f8ee8"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "--filter",
+        "@codexo/exojs-aseprite",
+        "build"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:35:50.288Z",
+      "finishedAt": "2026-12-06T04:35:51.947Z",
+      "exitCode": 0,
+      "log": "run-yTDTvO/logs/release-pnpm-codexo-exojs-aseprite-build-1796531751947-2-2.log",
+      "logSha256": "bf2d9f7a0acd2177d05222be271865d81dcaf8671d2a4846447e3986237533f4"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "--filter",
+        "@codexo/exojs-ldtk",
+        "build"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:35:51.947Z",
+      "finishedAt": "2026-12-06T04:35:53.535Z",
+      "exitCode": 0,
+      "log": "run-yTDTvO/logs/release-pnpm-codexo-exojs-ldtk-build-1796531753535-2-3.log",
+      "logSha256": "43b05e6586cf731ecdabcfa93597d6b68830f8ebeaaa7b24471e5b727342cdf7"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "--filter",
+        "@codexo/exojs-react",
+        "build"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:35:53.536Z",
+      "finishedAt": "2026-12-06T04:35:55.166Z",
+      "exitCode": 0,
+      "log": "run-yTDTvO/logs/release-pnpm-codexo-exojs-react-build-1796531755165-2-4.log",
+      "logSha256": "f7399718866c3062d10e3033fc89ff791da8c4b78cc613b5a8707388b9f2d85e"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "--filter",
+        "create-exo-app",
+        "build"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:35:55.166Z",
+      "finishedAt": "2026-12-06T04:35:56.123Z",
+      "exitCode": 0,
+      "log": "run-yTDTvO/logs/release-pnpm-create-exo-app-build-1796531756123-2-5.log",
+      "logSha256": "7920ab2cfa758581829e1e3c4e0c4fb010fd13d33d0a0f0f0ae2c65d87f1c2b8"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "--filter",
+        "@codexo/exojs-build",
+        "build"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:35:56.124Z",
+      "finishedAt": "2026-12-06T04:35:57.153Z",
+      "exitCode": 0,
+      "log": "run-yTDTvO/logs/release-pnpm-codexo-exojs-build-build-1796531757152-2-6.log",
+      "logSha256": "59a6203e9ccdf4230039ae195076ce776fd821f697ce2fb9f7948f9421db6c13"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "--filter",
+        "@codexo/exojs-demo-assets",
+        "build"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:35:57.154Z",
+      "finishedAt": "2026-12-06T04:35:59.284Z",
+      "exitCode": 0,
+      "log": "run-yTDTvO/logs/release-pnpm-codexo-exojs-demo-assets-build-1796531759283-2-7.log",
+      "logSha256": "75126930b83e2a11f0a35608bfec60a5f77187c77357a55adbc903fda7da7bc1"
+    },
+    {
+      "command": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+      "args": [
+        "--import",
+        "tsx",
+        "site/scripts/sync-exo-vendor.ts"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:35:59.284Z",
+      "finishedAt": "2026-12-06T04:36:12.617Z",
+      "exitCode": 0,
+      "log": "run-yTDTvO/logs/release-opt-codex-runtimes-codex-primary-runtime-dependencies-node-bin-node-tsx-site-scripts-sync-exo-vendor-ts-1796531772617-2-8.log",
+      "logSha256": "96a5bdc8dc2e5149812ccf0e4dc13e1c6999447850efd0463c71b8ea729ce08f"
+    },
+    {
+      "command": "pnpm",
+      "args": [
+        "site:build"
+      ],
+      "cwd": "",
+      "startedAt": "2026-12-06T04:36:12.623Z",
+      "finishedAt": "2026-12-06T04:36:13.430Z",
+      "exitCode": 1,
+      "log": "run-yTDTvO/logs/release-pnpm-site-build-1796531773429-2-9.log",
+      "logSha256": "565cba6ae3ccb4e7083ff3d807d8b9f8e8cd08af64ff58b99de78978a4f7f51d"
+    }
+  ],
+  "audits": [
+    {
+      "name": "private coordinated-version core",
+      "files": 4099,
+      "bytes": 35634764,
+      "runtimeFilesCompared": 1020,
+      "workers": {
+        "basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+        "esm/assets/factories/basis/ktx2.worker.js": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf"
+      }
+    }
+  ],
+  "productionBefore": {
+    "package": {
+      "sha256": "baa97c42b27234bafa7835d0308790d6473d5c4320e4a83d30b75b123f2a0169",
+      "bytes": 17737
+    },
+    "dist": {
+      "files": 4083,
+      "bytes": 36463378,
+      "contentHash": "f921b317473a5ce28665ca25bccfbfeba79a9c316cd81391383b97d21be915ba"
+    }
+  },
+  "inputCandidate": {
+    "qualification": {
+      "productionDefaultChanged": false,
+      "publishable": false,
+      "artifactAuditPassed": true,
+      "status": "artifact-audited; rendering qualification pending",
+      "method": "Fresh ordinary engine build, same automatic worker URLs, native worker substituted only in this isolated package.",
+      "audit": {
+        "files": 4099,
+        "bytes": 35634764
+      },
+      "sourceStamp": {
+        "sourceHash": "bcdabfe6fd637f2a0a00d844dd10359d13d52d3f"
+      },
+      "provenance": {
+        "commit": "ad1c0465f6840df5ff43e862b9d25cc394012570",
+        "dirty": true,
+        "nativeWorkerSha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+        "engineBundleSha256": "e9e278313308c68488920a2a7e70ff109eabf9679578139b073d01c354bd4e09",
+        "referenceWasmSha256": "8ea3599c891965c651eae9495bf90a19be797db908ad739ea7db044f5ce8eb89"
+      }
+    },
+    "dist": {
+      "files": 4099,
+      "bytes": 35634764,
+      "contentHash": "1039756256312fa3b1e81eeba4a8e94549dba9b7911abeb08b3e8832d3248e6d"
+    }
+  },
+  "privateCore": {
+    "version": "0.20.0",
+    "originalVersion": "0.20.0-native-basis.0",
+    "manifest": {
+      "sha256": "7315f9572a2863ae888f63df2a84ba7fad5c804ce84a4dc5767a317cf27367a5",
+      "bytes": 5895
+    },
+    "dist": {
+      "files": 4099,
+      "bytes": 35634764,
+      "contentHash": "1039756256312fa3b1e81eeba4a8e94549dba9b7911abeb08b3e8832d3248e6d"
+    }
+  },
+  "defaultVendor": {
+    "workers": {
+      "basis/ktx2.worker.js": "8bdbc1d805957c6c8f0f78af1ee15cc06fd1800e958b6d2268edbb248264d2bf",
+      "esm/assets/factories/basis/ktx2.worker.js": "8bdbc1d805957c6c8f0f78af1ee15cc06fd1800e958b6d2268edbb248264d2bf"
+    },
+    "wasm": {
+      "sha256": "8ea3599c891965c651eae9495bf90a19be797db908ad739ea7db044f5ce8eb89",
+      "bytes": 1070178
+    }
+  },
+  "error": "pnpm site:build failed (1).\n$ tsx scripts/check-dist-fresh.ts && pnpm --filter @codexo/exojs-examples build\nnode:net:2368\n      const error = new UVExceptionWithHostPort(rval, 'listen', address, port);\n                    ^\n\nError: listen EPERM: operation not permitted /tmp/tsx-1000/830.pipe\n    at Server.setupListenHandle [as _listen2] (node:net:2368:21)\n    at listenInCluster (node:net:2499:12)\n    at Server.listen (node:net:2641:5)\n    at file:///workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/node_modules/.pnpm/tsx@4.23.15/node_modules/tsx/dist/cli.mjs:53:32174\n    at new Promise (<anonymous>)\n    at createIpcServer (file:///workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/node_modules/.pnpm/tsx@4.23.15/node_modules/tsx/dist/cli.mjs:53:32152)\n    at async file:///workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/node_modules/.pnpm/tsx@4.23.15/node_modules/tsx/dist/cli.mjs:55:542 {\n  code: 'EPERM',\n  errno: -1,\n  syscall: 'listen',\n  address: '/tmp/tsx-1000/830.pipe',\n  port: -1\n}\n\nNode.js v24.22.3\n",
+  "productionAfter": {
+    "package": {
+      "sha256": "baa97c42b27234bafa7835d0308790d6473d5c4320e4a83d30b75b123f2a0169",
+      "bytes": 17737
+    },
+    "dist": {
+      "files": 4083,
+      "bytes": 36463378,
+      "contentHash": "f921b317473a5ce28665ca25bccfbfeba79a9c316cd81391383b97d21be915ba"
+    }
+  },
+  "productionUnchanged": true
+}
