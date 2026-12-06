@@ -17,7 +17,7 @@ const packageDirectories = [
 ];
 
 /** Runnable Next exports must use the built packages served by this site, including unpublished APIs. */
-export const syncProjectPackages = (): void => {
+export const syncProjectPackages = (corePackageRoot = repoRoot): void => {
   const vendor = join(repoRoot, 'site/public/vendor');
   const output = join(vendor, 'project-packages');
   const staging = join(vendor, 'project-packages-staging');
@@ -28,7 +28,7 @@ export const syncProjectPackages = (): void => {
 
   try {
     for (const directory of packageDirectories) {
-      const cwd = join(repoRoot, directory);
+      const cwd = directory === '.' ? corePackageRoot : join(repoRoot, directory);
       const metadata = JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf8')) as {
         name: string;
         version: string;
