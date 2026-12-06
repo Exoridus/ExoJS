@@ -108,6 +108,8 @@ The shared registry admits at most 128 resident material parameter keys, includi
 
 A DPR change also requires admission when its target ratio is not already resident. At capacity that update returns false without changing the last accepted material, bounds, geometry or projection state; `GraphicsMesh` selects its established fallback for the draw. This conservative policy bounds repeated clear/re-author cycles with continuously changing minimum widths or miter limits without evicting resources that the native renderer may still use.
 
+Ordinary resizing at fractional DPR can also introduce distinct ratios: the effective root resolution is the backing width divided by the logical width, so it can vary even when nominal DPR is unchanged. Enough distinct rendered ratios can exhaust the shared budget until renderer leases are released, commonly at disconnect. Existing ratios remain reusable; new ratios use the CPU path. A newly authored source declined at capacity can acquire GPU geometry through subsequent reauthoring after capacity becomes available. Moving the ratio to pass-scoped parameters would remove this limitation, but requires preserving queued material/uniform lifetime across mixed targets and backends.
+
 Immutable source geometry does not imply zero total uploads. Transform slots, node indices, uniforms, new batches and other renderer metadata still have their normal traffic. A DPR-driven material change can affect batching independently of source Geometry identity. Measurements must distinguish source-geometry invariance, pack reuse, requested API buffer writes and actual CPU time.
 
 ## Qualification contracts

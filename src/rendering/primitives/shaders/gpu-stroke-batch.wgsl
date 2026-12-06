@@ -8,12 +8,7 @@ struct VertexInput {
 
 @vertex
 fn vertexMain(input: VertexInput) -> VertexOutput {
-    let slot = exoTransforms[input.nodeIndex];
-    let transform = mat3x3<f32>(
-        vec3<f32>(slot.m0.x, slot.m0.z, 0.0),
-        vec3<f32>(slot.m0.y, slot.m0.w, 0.0),
-        vec3<f32>(slot.m1.xy, 1.0)
-    );
+    let transform = exoInstanceTransform(input.nodeIndex);
     var output = expandStroke(exoUniforms.projection * exoUniforms.group * transform, exoUniforms.viewport, input.position, input.texcoord, input.color, input.vertexIndex % 4u);
     output.tint = exoInstanceTint(input.nodeIndex);
     return output;

@@ -338,6 +338,8 @@ try {
           warmup,
           repeats,
           counts: counts.map(count => count ?? 'default'),
+          workloads: workloadNames,
+          modes,
           measureGpu,
           measureHeap,
           measureProfile,

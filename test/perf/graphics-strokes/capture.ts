@@ -25,25 +25,38 @@ const backend = flag('backend', 'webgl2');
 const executablePath = flag('chromium', process.env['EXOJS_CHROMIUM_BINARY'] ?? '');
 const headless = !args.includes('--headed');
 const directory = dirname(fileURLToPath(import.meta.url));
-const harnessHash = createHash('sha256');
 
-for (const filename of ['capture.ts', 'scene.ts']) {
-  harnessHash.update(filename).update(readFileSync(resolve(directory, filename)));
-}
+const hashHarness = (): string => {
+  const hash = createHash('sha256');
 
-const sourcePaths = execFileSync(
-  'git',
-  ['ls-files', '--cached', '--others', '--exclude-standard', 'src', 'packages/exojs-particles/src', 'packages/exojs-tilemap/src'],
-  { cwd: projectRoot, encoding: 'utf8' },
-)
-  .trim()
-  .split('\n')
-  .sort();
-const hash = createHash('sha256');
+  for (const filename of ['capture.ts', 'scene.ts']) {
+    hash.update(filename).update(readFileSync(resolve(directory, filename)));
+  }
 
-for (const path of sourcePaths) {
-  hash.update(path).update(readFileSync(resolve(projectRoot, path)));
-}
+  return hash.digest('hex');
+};
+
+const hashSources = (): string => {
+  const paths = execFileSync(
+    'git',
+    ['ls-files', '--cached', '--others', '--exclude-standard', 'src', 'packages/exojs-particles/src', 'packages/exojs-tilemap/src'],
+    { cwd: projectRoot, encoding: 'utf8' },
+  )
+    .trim()
+    .split('\n')
+    .sort();
+  const hash = createHash('sha256');
+
+  for (const path of paths) {
+    hash.update(path).update(readFileSync(resolve(projectRoot, path)));
+  }
+
+  return hash.digest('hex');
+};
+
+const sourceHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: projectRoot, encoding: 'utf8' }).trim();
+const sourceHash = hashSources();
+const harnessHash = hashHarness();
 
 mkdirSync(output, { recursive: true });
 const server = await createServer({
@@ -59,7 +72,7 @@ const server = await createServer({
         vite.middlewares.use('/stroke-evidence.html', (_request, response) => {
           response.setHeader('content-type', 'text/html');
           response.end(
-            `<html><head><title>Native Graphics stroke evidence</title><style>body{margin:0;background:#f5f6ef}canvas{display:block}</style></head><body><script>globalThis.__DEV__=true;globalThis.__VERSION__='qualification';globalThis.__REVISION__='qualification';</script><script type="module" src="/@fs/${directory}/scene.ts"></script></body></html>`,
+            `<html><head><title>Native Graphics stroke evidence</title><link rel="icon" href="data:,"><style>body{margin:0;background:#f5f6ef}canvas{display:block}</style></head><body><script>globalThis.__DEV__=true;globalThis.__VERSION__='qualification';globalThis.__REVISION__='qualification';</script><script type="module" src="/@fs/${directory}/scene.ts"></script></body></html>`,
           );
         });
       },
@@ -90,16 +103,17 @@ page.on('pageerror', error => reportError(`Page error: ${error.message}`));
 page.on('crash', () => reportError('Browser page crashed.'));
 page.on('requestfailed', request => reportError(`Request failed: ${request.method()} ${request.url()} (${request.failure()?.errorText})`));
 page.on('response', response => {
-  if (response.status() >= 400 && !response.url().endsWith('/favicon.ico')) {
+  if (response.status() >= 400) {
     reportError(`HTTP ${response.status()}: ${response.url()}`);
   }
 });
 page.on('console', message => {
   if (message.type() === 'error') {
-    reportError(`Browser console: ${message.text()}`);
+    reportError(`Browser console: ${message.text()} (${message.location().url})`);
   }
 });
 const captures: unknown[] = [];
+let completed = false;
 
 try {
   const response = await page.goto(`${server.resolvedUrls!.local[0]}stroke-evidence.html?backend=${backend}`);
@@ -183,18 +197,35 @@ try {
   if (errors.length > 0) {
     throw new Error(errors.join('\n'));
   }
+
+  completed = true;
 } catch (error) {
   reportError(error instanceof Error ? error.message : String(error));
 
   throw error;
 } finally {
+  const finalSourceHash = hashSources();
+  const finalHarnessHash = hashHarness();
+  const finalSourceHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: projectRoot, encoding: 'utf8' }).trim();
+
+  if (sourceHash !== finalSourceHash || sourceHead !== finalSourceHead || harnessHash !== finalHarnessHash) {
+    reportError('Source or harness changed during capture; this evidence is invalid.');
+    process.exitCode = 1;
+  }
+
   writeFileSync(
     resolve(output, 'capture.json'),
     `${JSON.stringify(
       {
-        sourceHead: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: projectRoot, encoding: 'utf8' }).trim(),
-        sourceTreeSha256: hash.digest('hex'),
-        harnessSha256: harnessHash.digest('hex'),
+        completed: completed && errors.length === 0,
+        sourceHead,
+        finalSourceHead,
+        sourceTreeSha256: sourceHash,
+        finalSourceTreeSha256: finalSourceHash,
+        sourceStable: sourceHash === finalSourceHash && sourceHead === finalSourceHead,
+        harnessSha256: harnessHash,
+        finalHarnessSha256: finalHarnessHash,
+        harnessStable: harnessHash === finalHarnessHash,
         browser: browser.version(),
         browserExecutable: executablePath || 'Playwright default',
         browserArguments: backend === 'webgpu' ? CHROMIUM_WEBGPU_ARGS : CHROMIUM_WEBGL2_ARGS,

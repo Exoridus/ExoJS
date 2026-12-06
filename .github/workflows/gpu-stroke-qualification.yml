@@ -12,6 +12,7 @@ on:
       - 'src/rendering/primitives/GraphicsPath.ts'
       - 'src/rendering/primitives/nativeGraphicsMaterials.ts'
       - 'src/rendering/primitives/shaders/gpu-stroke*'
+      - 'src/rendering/shader/instanceContract.ts'
       - 'src/rendering/webgl2/WebGl2MeshRenderer.ts'
       - 'src/rendering/webgpu/WebGpuMeshRenderer.ts'
       - 'test/perf/graphics-strokes/**'
@@ -172,7 +173,7 @@ jobs:
         run: |
           {
             printf '## Native Graphics strokes: %s / %s\n\n' "$BACKEND" "$LANE"
-            printf 'Candidate: `%s`\n\nBaseline: `%s`\n\n' "$CANDIDATE_SHA" "$BASELINE_SHA"
+            printf 'Candidate: %s\n\nBaseline: %s\n\n' "$CANDIDATE_SHA" "$BASELINE_SHA"
             printf '%s\n' 'Hosted Linux software-renderer evidence. These CPU and completion timings do not qualify physical RTX performance.'
             printf '%s\n' 'Source and fixture digests, raw samples, adapter details, PNGs and deterministic WebM clips are in the artifact.'
             printf '%s\n' 'A failed job or an unavailable GPU timer is not a passed hardware qualification.'
