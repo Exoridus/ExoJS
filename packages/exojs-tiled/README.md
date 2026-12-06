@@ -12,15 +12,15 @@ Core is a peer dependency and includes the tilemap runtime. Install Core and thi
 
 ## Load and render a map
 
-`tiledExtension` installs the map loader and depends on `tilemapExtension`, which supplies rendering. Importing the package alone does not activate it.
+Load by class: `new TiledTileMap(path)` resolves to a runtime `TileMap`, and the adapter installs its asset types on the loading `Application` on first use. `TileMapNode` brings its own renderer, so no `extensions` entry is needed.
 
 ```ts
 import { Application, Scene } from '@codexo/exojs';
-import { TileMapNode, tiledExtension } from '@codexo/exojs-tiled';
+import { TiledTileMap, TileMapNode } from '@codexo/exojs-tiled';
 
 class MapScene extends Scene {
   override async load(): Promise<void> {
-    const map = await this.loader.load({ type: 'tileMap', source: 'maps/world.tmj' });
+    const map = await this.loader.load(new TiledTileMap('maps/world.tmj'));
 
     this.root.addChild(new TileMapNode(map));
   }
@@ -28,7 +28,6 @@ class MapScene extends Scene {
 
 const app = new Application({
   scenes: { MapScene },
-  extensions: [tiledExtension],
   canvas: { width: 800, height: 600, mount: 'body' },
   loader: { basePath: new URL('assets/', document.baseURI).href },
 });
@@ -36,7 +35,24 @@ const app = new Application({
 await app.start(MapScene);
 ```
 
-Serve `maps/world.tmj` and the files it references below the configured asset base URL. The ordinary `tileMap` load produces a generic `TileMap`; `tiledSource` instead produces the parsed `TiledMap` for inspection or explicit `toTileMap()` conversion.
+Serve `maps/world.tmj` and the files it references below the configured asset base URL. `new TiledTileMap(path)` produces a generic `TileMap`; `{ type: TiledMap, source: path }` instead produces the parsed `TiledMap` for inspection or explicit `toTileMap()` conversion.
+
+Bare suffix paths (`'maps/world.tmj'`) and id-addressed descriptors (`{ type: 'tileMap' }`, `{ type: 'tiledSource' }`) carry no runtime type and still need `extensions: [tiledExtension]` as an explicit opt-in.
+
+## Migrating from extension registration
+
+```diff
+- import { tiledExtension } from '@codexo/exojs-tiled';
+- const app = new Application({ extensions: [tiledExtension] });
+- await loader.load({ type: 'tileMap', source: 'maps/world.tmj' });
+- await loader.load({ type: 'tiledSource', source: 'maps/world.tmj' });
++ import { TiledMap, TiledTileMap } from '@codexo/exojs-tiled';
++ const app = new Application();
++ await loader.load(new TiledTileMap('maps/world.tmj'));
++ await loader.load({ type: TiledMap, source: 'maps/world.tmj' });
+```
+
+Importing the package no longer types bare `.tmj` paths in TypeScript. Reading a scene document that contains `TileMapNode` before any node was serialized needs `app.serializers.register(TileMapNode)`.
 
 ## Before using an authored map
 

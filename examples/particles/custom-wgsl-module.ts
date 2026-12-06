@@ -3,7 +3,6 @@ import {
   Constant,
   type GlslContribution,
   type ParticleBatch,
-  particlesExtension,
   ParticleSystem,
   RateSpawn,
   UpdateModule,
@@ -100,7 +99,6 @@ const app = new Application({
     sizing: new FixedResolutionCanvasSizing(),
   },
   clearColor: Color.black,
-  extensions: [particlesExtension],
 });
 
 await app.start(CustomWgslModuleScene);

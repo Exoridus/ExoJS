@@ -1,15 +1,6 @@
 // #region guide:basic-emitter
 import { Application, Color, type RenderingContext, Scene } from '@codexo/exojs';
-import {
-  ApplyForce,
-  ConeDirection,
-  Constant,
-  Curve,
-  particlesExtension,
-  ParticleSystem,
-  RateSpawn,
-  ScaleOverLifetime,
-} from '@codexo/exojs/particles';
+import { ApplyForce, ConeDirection, Constant, Curve, ParticleSystem, RateSpawn, ScaleOverLifetime } from '@codexo/exojs/particles';
 
 class FountainScene extends Scene {
   private particles!: ParticleSystem;
@@ -43,7 +34,6 @@ class FountainScene extends Scene {
 
 const app = new Application({
   scenes: { FountainScene },
-  extensions: [particlesExtension],
   canvas: { width: 800, height: 600, mount: 'body' },
   clearColor: Color.black,
 });

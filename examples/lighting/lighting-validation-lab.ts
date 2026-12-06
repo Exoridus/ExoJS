@@ -24,7 +24,7 @@ import {
   TilemapOccluder,
 } from '@codexo/exojs/lighting';
 import { BoxShape, PhysicsWorld } from '@codexo/exojs/physics';
-import { TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, tilemapExtension, TileMapNode, TileSet } from '@codexo/exojs/tilemap';
+import { TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, TileMapNode, TileSet } from '@codexo/exojs/tilemap';
 import { choice, type DemoPanel, demoPanel, slider, startExample } from '@examples/runtime';
 
 const width = 1024;
@@ -436,7 +436,6 @@ const app = new Application({
   canvas: { width, height, mount: document.body, sizing: new ResponsiveCanvasSizing() },
   fixedTimeStep: 1 / 60,
   backend: { type: backend },
-  extensions: [tilemapExtension],
   clearColor: new Color(0x121720),
 });
 await startExample(app, () => app.start(LightingValidationLab));

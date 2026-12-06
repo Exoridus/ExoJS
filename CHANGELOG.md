@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING: Resolve native renderers, serializers and asset types without extensions.** `ParticleSystem` and tile chunks bring their own renderers, so `new Application()` renders particles and `TileMapNode` without `particlesExtension` or `tilemapExtension`; `createParticlesExtension({ batchSize })` remains for a custom batch size. `TileMapNode` registers its serializer when serialized; reading a scene document that contains one first needs `app.serializers.register(TileMapNode)`. Load by class: `new TiledTileMap(path)`, `{ type: TiledMap, source }`, `{ type: LdtkMap | LdtkProject, source }`, `{ type: AsepriteSheet, source }` and `{ type: SkeletonData, source }` install their asset types on the loading application on first use. Importing a format package no longer types bare `.tmj` / `.ldtk` paths at the TypeScript level, and bare paths and id-addressed descriptors (`'tileMap'`, `'tiledSource'`, `'ldtkMap'`, `'ldtkProject'`, `'asepriteSheet'`, `'skeleton'`) still need `tiledExtension`, `ldtkExtension`, `asepriteExtension` or `skeletonExtension` at runtime.
+
 ## [0.20.0] - 2026-11-27
 
 ### Changed

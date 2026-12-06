@@ -8,7 +8,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Aseprite sprite sheets
 
-[Aseprite](https://www.aseprite.org/) is a popular pixel-art and animation editor. The official `@codexo/exojs-aseprite` extension adds an `asepriteSheet` asset type that loads Aseprite's JSON sheet export through the normal [`Loader`](/ExoJS/en/api/loader/) pipeline — fetching the JSON, resolving and loading the packed image as a `Texture`, and returning an [`AsepriteSheet`](/ExoJS/en/api/aseprite-sheet/) with a frame `Spritesheet` and one playable clip per Aseprite tag.
+[Aseprite](https://www.aseprite.org/) is a popular pixel-art and animation editor. The official `@codexo/exojs-aseprite` package loads Aseprite's JSON sheet export through the normal [`Loader`](/ExoJS/en/api/loader/) pipeline — fetching the JSON, resolving and loading the packed image as a `Texture`, and returning an [`AsepriteSheet`](/ExoJS/en/api/aseprite-sheet/) with a frame `Spritesheet` and one playable clip per Aseprite tag.
 
 > **Note:** `AsepriteSheet` ships as an official ExoJS extension package, separate from the core. Install `@codexo/exojs-aseprite` alongside `@codexo/exojs`:
 > ```sh
@@ -17,47 +17,34 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 Export your sprite from Aseprite as a JSON sheet (**File → Export Sprite Sheet**, with *Output → JSON Data* enabled). Either *Array* or *Hash* frame layout works, and tags become animation clips.
 
-Like all extensions, the core ships nothing Aseprite-specific — an `Application` only understands the `asepriteSheet` type once you activate the extension.
-
-## Activation
-
-Pass `asepriteExtension` to `ApplicationOptions.extensions`. The extension is bound to exactly this `Application`:
-
-```ts
-import { Application } from '@codexo/exojs';
-import { asepriteExtension } from '@codexo/exojs-aseprite';
-
-const app = new Application({ extensions: [asepriteExtension] });
-```
-
-The package root is side-effect-free: importing it changes nothing on its own. You decide which `Application` gets the extension, which is what lets two applications in one process differ.
-
-### Core-only
-
-An `Application` constructed with an explicit empty list takes **no** extensions and will not recognise the `asepriteSheet` type:
-
-```ts
-import { Application } from '@codexo/exojs';
-
-const app = new Application({ extensions: [] }); // core only; no AsepriteSheet
-```
-
-This is the same add-only model the [Tiled maps](/ExoJS/en/guide/assets/tiled-maps/) and [Particles](/ExoJS/en/guide/effects/particles/) extensions use.
-
 ## Loading a sheet
 
 <Callout type="pitfall" title="A bare path won't reach the Aseprite handler">
-The Aseprite binding claims no file extension, so `loader.load('hero.json')` falls through to the generic JSON handler instead of parsing the sheet. Name the `'asepriteSheet'` type explicitly with a `{ type, source }` descriptor.
+The Aseprite binding claims no file extension, so `loader.load('hero.json')` falls through to the generic JSON handler instead of parsing the sheet. Name the `AsepriteSheet` class with a `{ type, source }` descriptor.
 </Callout>
 
-Once the extension is active, load the JSON export with an explicit descriptor:
+Load the JSON export by class. The type is installed on the loading `Application` on first use, so no `extensions` entry is needed:
 
 ```ts
+import { AsepriteSheet } from '@codexo/exojs-aseprite';
 
-const sheet = await loader.load({ type: 'asepriteSheet', source: 'sprites/hero.json' });
+const sheet = await loader.load({ type: AsepriteSheet, source: 'sprites/hero.json' });
 ```
 
-Unlike the Tiled adapter, the Aseprite binding does **not** claim a file extension — a bare `loader.load('sprites/hero.json')` will not route here. Always name the `'asepriteSheet'` type. The handler fetches the JSON, validates it (throwing `AsepriteFormatError` on a malformed document), resolves `meta.image` relative to the JSON source, sub-loads it as a `Texture` through the same loader, and returns a fully-parsed `AsepriteSheet`.
+The id-addressed form `{ type: 'asepriteSheet', source }` carries no runtime type and works only on an `Application` created with `extensions: [asepriteExtension]`. The handler fetches the JSON, validates it (throwing `AsepriteFormatError` on a malformed document), resolves `meta.image` relative to the JSON source, sub-loads it as a `Texture` through the same loader, and returns a fully-parsed `AsepriteSheet`.
+
+## Migrating from extension registration
+
+```diff
+- import { asepriteExtension } from '@codexo/exojs-aseprite';
+- const app = new Application({ extensions: [asepriteExtension] });
+- const sheet = await loader.load({ type: 'asepriteSheet', source: 'sprites/hero.json' });
++ import { AsepriteSheet } from '@codexo/exojs-aseprite';
++ const app = new Application();
++ const sheet = await loader.load({ type: AsepriteSheet, source: 'sprites/hero.json' });
+```
+
+Keep `asepriteExtension` only for id-addressed `{ type: 'asepriteSheet' }` loads.
 
 ## Playing tag animations
 
@@ -112,7 +99,7 @@ Aseprite frame tags can also carry a `repeat` field — a numeric string (`"1"`,
 ```ts
 import { AsepriteSheet } from '@codexo/exojs-aseprite';
 
-const sheet = await loader.load({ type: 'asepriteSheet', source: 'sprites/hero.json' });
+const sheet = await loader.load({ type: AsepriteSheet, source: 'sprites/hero.json' });
 const player = sheet.createAnimatedSprite();
 
 player.onComplete.add(clip => {

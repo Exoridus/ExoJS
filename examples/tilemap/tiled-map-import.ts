@@ -11,7 +11,7 @@ import {
 } from '@codexo/exojs';
 import { ObjectKind, type TileMapObject } from '@codexo/exojs/tilemap';
 import { demoAssets as assets } from '@codexo/exojs-demo-assets';
-import { tiledExtension, TileMapNode } from '@codexo/exojs-tiled';
+import { TiledTileMap, TileMapNode } from '@codexo/exojs-tiled';
 import { demoPanel } from '@examples/runtime';
 
 const contains = (object: TileMapObject, x: number, y: number): boolean => {
@@ -39,7 +39,7 @@ class TiledMapImportScene extends Scene {
   private hud!: ReturnType<typeof demoPanel>;
 
   override async load(): Promise<void> {
-    const map = await this.loader.load({ type: 'tileMap', source: assets.tinyDungeonMap.source });
+    const map = await this.loader.load(new TiledTileMap(assets.tinyDungeonMap.source));
     map.tilesets[0]!.texture!.texture.scaleMode = ScaleModes.Nearest;
     this.mapNode = new TileMapNode(map);
     this.zones = [...(map.getObjectLayer('Zones')?.objects ?? [])];
@@ -119,7 +119,6 @@ const app = new Application({
   scenes: { TiledMapImportScene },
   canvas: { width: 1280, height: 720, mount: document.body, sizing: new FixedResolutionCanvasSizing() },
   clearColor: new Color(28, 36, 46),
-  extensions: [tiledExtension],
 });
 
 await app.start(TiledMapImportScene);

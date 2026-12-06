@@ -115,7 +115,7 @@ The skeleton loader and Spine importer return that untyped contract. Skeleton fo
   flexible parts; recomputed from setup geometry, so they never accumulate.
 - **Clipping**: `clip` attachments clip a draw-order range of slots to a
   bone-attached polygon through Core's stencil clip.
-- **Assets**: `skeletonExtension` loads `.skeleton.json` files with their images.
+- **Assets**: `{ type: SkeletonData, source }` loads `.skeleton.json` files with their images; no `extensions` entry is needed.
 - **Spine import** (`@codexo/exojs/skeleton/spine`): `convertSpineSkeleton`, `parseSpineAtlas` and `spineAtlasRegions` convert
   supported Spine 3.8 to 4.2 JSON and atlas features into native rigs, with warnings for unsupported features.
 
@@ -133,7 +133,7 @@ preserving a lower Spine track's value.
 
 `convertSpineSkeleton` returns plain definition data and warnings. `spineAtlasRegions` borrows the page textures supplied by the caller; it creates frame metadata without copying or owning the images. Rigs and their instances can share those textures. Destroying a `Skeleton` destroys its drawables and sockets, while the reusable `SkeletonData` and external textures remain available. Release caller-owned textures only after every rig instance that uses them is finished.
 
-For native files loaded with `skeletonType`, the loader owns the `images` dependencies for as long as a loader scope claims the rig. Keep that scope alive while using the data or its instances, then destroy the instances and release the scope. Another independent claim on the same image keeps it resident. There is no separate `SkeletonData.destroy()` operation.
+For native files loaded with `{ type: SkeletonData, source }`, the loader owns the `images` dependencies for as long as a loader scope claims the rig. Keep that scope alive while using the data or its instances, then destroy the instances and release the scope. Another independent claim on the same image keeps it resident. There is no separate `SkeletonData.destroy()` operation.
 
 See the Animation guide for the update order, gameplay synchronization and
 performance notes.

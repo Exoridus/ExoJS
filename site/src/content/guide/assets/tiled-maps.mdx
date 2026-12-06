@@ -8,7 +8,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Tiled maps
 
-[Tiled](https://www.mapeditor.org/) is a popular open-source map editor. The official `@codexo/exojs-tiled` extension adds a `TiledMap` asset type that loads Tiled's JSON map format (`.tmj`) through the normal [`Loader`](/ExoJS/en/api/loader/) pipeline — fetching the map, resolving its tileset image references, and returning a `TiledMap` you can read for layer and tile data.
+[Tiled](https://www.mapeditor.org/) is a popular open-source map editor. The official `@codexo/exojs-tiled` package loads Tiled's JSON map format (`.tmj`) through the normal [`Loader`](/ExoJS/en/api/loader/) pipeline — fetching the map, resolving its tileset image references, and returning a `TiledMap` you can read for layer and tile data.
 
 > **Note:** `TiledMap` ships as an official ExoJS extension package, separate from the core. It is built on `@codexo/exojs/tilemap`, which ships inside Core. Install Core and the separate adapter on compatible release lines:
 > ```sh
@@ -16,10 +16,8 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 > ```
 
 <Callout type="pitfall" title="TiledMap is data, not something you can draw">
-Loading a map gives you layer grids and tileset textures — it is not a `Drawable`, so adding it to the scene puts nothing on screen. Load with `{ type: 'tileMap', source: path }` or call `toTileMap()`, then render the runtime through `TileMapNode`.
+Loading a map gives you layer grids and tileset textures — it is not a `Drawable`, so adding it to the scene puts nothing on screen. Load with `new TiledTileMap(path)` or call `toTileMap()`, then render the runtime through `TileMapNode`.
 </Callout>
-
-Like all extensions, the core ships nothing Tiled-specific — an `Application` only understands `.tmj` files once you activate the extension.
 
 ## Put a level on screen
 
@@ -31,49 +29,44 @@ Change a tile in the editor, export again and reload: the visible level should c
 
 The scene owns the map claim and the render node. Leaving the scene releases both in the Engine's teardown order. Continue below when you need metadata, animation or collision from the imported map.
 
-## Activation
-
-Pass `tiledExtension` to `ApplicationOptions.extensions`. The extension is bound to exactly this `Application`:
-
-```ts
-import { Application } from '@codexo/exojs';
-import { tiledExtension } from '@codexo/exojs-tiled';
-
-const app = new Application({ extensions: [tiledExtension] });
-```
-
-The package root (`@codexo/exojs-tiled`) is side-effect-free: importing it registers nothing globally. You decide which `Application` gets the extension.
-
-### Core-only
-
-An `Application` constructed with an explicit empty list takes **no** extensions and will not recognise `.tmj` files:
-
-```ts
-import { Application } from '@codexo/exojs';
-
-const app = new Application({ extensions: [] }); // core only; no TiledMap
-```
-
-Loading a `.tmj` without its asset type fails; install and activate `tiledExtension` on the same application that owns the loader. This is the same add-only model the [Particles](/ExoJS/en/guide/effects/particles/) extension uses.
-
 ## Loading a map
 
-Once the extension is active, load a `.tmj` map with an explicit descriptor or by path. Both resolve to the same handler.
+Load by class. The adapter installs its asset types on the loading `Application` on first use, so no `extensions` entry is needed:
+
+```ts
+import { TiledMap, TiledTileMap } from '@codexo/exojs-tiled';
+
+// Runtime TileMap, ready for TileMapNode
+const runtimeMap = await loader.load(new TiledTileMap('levels/forest.tmj'));
+
+// Parsed Tiled source model
+const map = await loader.load({ type: TiledMap, source: 'levels/forest.tmj' });
+```
+
+`TiledTileMap` is a path-backed asset reference that resolves to a `TileMap`; `{ type: TiledMap, source }` resolves to the parsed `TiledMap`. The package root (`@codexo/exojs-tiled`) is side-effect-free, and `TileMapNode` brings its own renderer.
+
+Bare suffix paths (`loader.load('levels/forest.tmj')`) and id-addressed descriptors (`{ type: 'tileMap' }`, `{ type: 'tiledSource' }`) carry no runtime type. They work only on an `Application` created with `extensions: [tiledExtension]`, which is an explicit opt-in.
 
 <Callout type="invalid" title="Tiled JSON maps only">
 XML (`.tmx`/`.tsx`/`.tx`) and `zstd` compression raise a clear error rather than loading. Export a JSON map (`.tmj`) with CSV, gzip, or zlib data, and save object templates as JSON (`.tj`). Every orientation loads — orthogonal, isometric, staggered, and hexagonal — and infinite (chunked) maps **are** supported: `toTileMap()` converts each chunked layer to an unbounded runtime layer whose data streams in on demand via `getChunkSource()` — see the [Infinite maps](/ExoJS/en/guide/rendering/infinite-maps/) chapter.
 </Callout>
 
-```ts
+The handler fetches the JSON (cache-routed), validates it, then loads every tileset image it references as a `Texture` through the same loader, returning a fully-resolved `TiledMap`.
 
-// Explicit type
-const map = await loader.load({ type: 'tiledSource', source: 'levels/forest.tmj' });
+## Migrating from extension registration
 
-// By path — the `.tmj` extension is registered, so the type is inferred
-const sameMap = await loader.load('levels/forest.tmj');
+```diff
+- import { tiledExtension } from '@codexo/exojs-tiled';
+- const app = new Application({ extensions: [tiledExtension] });
+- const map = await loader.load({ type: 'tileMap', source: 'levels/forest.tmj' });
+- const source = await loader.load({ type: 'tiledSource', source: 'levels/forest.tmj' });
++ import { TiledMap, TiledTileMap } from '@codexo/exojs-tiled';
++ const app = new Application();
++ const map = await loader.load(new TiledTileMap('levels/forest.tmj'));
++ const source = await loader.load({ type: TiledMap, source: 'levels/forest.tmj' });
 ```
 
-The handler fetches the JSON (cache-routed), validates it, then loads every tileset image it references as a `Texture` through the same loader, returning a fully-resolved `TiledMap`.
+Importing the package no longer types bare `.tmj` paths at the TypeScript level; keep `tiledExtension` only when you load by bare path or by type id. A scene document containing `TileMapNode` that is read before any node was serialized needs `app.serializers.register(TileMapNode)`.
 
 ## Reading the map
 
@@ -328,7 +321,6 @@ These raise a clear error or are intentionally absent from this release:
 - **Package README:** [`@codexo/exojs-tiled`](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-tiled/README.md) — install, entry points, and the supported-format matrix.
 - **API reference:** the [`Loader`](/ExoJS/en/api/loader/) page documents `load(...)`, explicit `{ type, source }` descriptors, and the `.tmj` extension lookup.
 - **Spawning objects:** [Worlds and level streaming](/ExoJS/en/guide/assets/worlds-and-spawning/) turns an object layer into game objects with `MapObjectSpawner`, and shows how to drive several Tiled maps as one streamed world.
-- **Extension model:** the [Particles](/ExoJS/en/guide/effects/particles/) chapter walks through the same activation model for the sibling renderer extension.
 
 ## Isometric coordinates and physics
 
