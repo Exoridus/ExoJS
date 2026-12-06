@@ -18,6 +18,21 @@ The supported source scope is non-array, single-face 2D ETC1S/BasisLZ RGB or RGB
 
 The numeric IDs intentionally match the independent reference. The existing `basisTargets.ts` maps these bytes to the backend's linear or sRGB format identity. Base dimensions not divisible by four retain the existing RGBA8 fallback; odd lower mip dimensions retain their padded compressed blocks. Native KTX2 `vkFormat` payloads continue to bypass Basis entirely.
 
+The complete engine-format mapping is below. Every row is implemented for ETC1S/BasisLZ, uncompressed UASTC and UASTC with Zstandard. The backend still determines which rows are available and their preference order.
+
+| Linear engine format   | sRGB engine format    | Target ID | Alpha contract                                              |
+| ---------------------- | --------------------- | --------- | ----------------------------------------------------------- |
+| `bc1-rgb-unorm`        | `bc1-rgb-unorm-srgb`  | 2         | Opaque source only                                          |
+| `bc1-rgba-unorm`       | `bc1-rgba-unorm-srgb` | 2         | Opaque source only; authored alpha is not reduced to cutout |
+| `bc3-rgba-unorm`       | `bc3-rgba-unorm-srgb` | 3         | RGB or full RGBA                                            |
+| `bc7-rgba-unorm`       | `bc7-rgba-unorm-srgb` | 6         | RGB or full RGBA                                            |
+| `etc2-rgb8unorm`       | `etc2-rgb8srgb`       | 0         | Opaque source only                                          |
+| `etc2-rgba8unorm`      | `etc2-rgba8srgb`      | 1         | RGB or full RGBA                                            |
+| `astc-4x4-unorm`       | `astc-4x4-srgb`       | 10        | RGB or full RGBA                                            |
+| RGBA8, linear metadata | RGBA8, sRGB metadata  | 13        | RGB or full RGBA fallback                                   |
+
+BC2, BC4/5/6H, EAC, ETC2 cutout and other ASTC footprints are not Basis targets in the current engine. Existing native KTX2 payloads for supported formats keep their existing direct upload path. The normal-map qualification image uses three linear numeric channels; it does not introduce a new Basis-to-BC5 path.
+
 ## Ownership and bounded work
 
 `NativeBasisTranscoder` owns one texture's decoding operation. ETC1S codebooks and prediction state are private to that texture. UASTC uses reusable block scratch; it does not allocate a full-image RGBA intermediate for compressed output. Direct mapping, authored hint paths and the reference's bounded per-block fallback are kept together so that target-specific rounding and selection rules remain auditable.
@@ -36,3 +51,11 @@ The development oracle uses the checked-in reference binary. The corpus generato
 ## Admission criteria
 
 Every compatible source/target pair must pass differential checks, including all UASTC modes, ETC1S coding paths and authored mips. Byte identity is required where the reference path is reproduced; a different valid block needs independent pixel decoding and an explicit, justified comparison before acceptance. Malformed input, concurrent ownership, cancellation and repeated recovery must be exercised independently of successful decoding. Actual WebGL2 and WebGPU upload/readback, native visual comparisons, controlled performance repetitions and production artifact scans are separate requirements. Passing byte-array tests alone does not establish integration readiness.
+
+## Review package and qualification commands
+
+The [qualification tools](../../../../../scripts/qualification/NATIVE_BASIS.md) document reproducible fixture generation, CPU measurements, real worker tests, package checks and the native rendering lab. The [recorded CPU results](../../../../../scripts/qualification/results/native-basis/README.md) retain independent repetitions and describe the measured host and remaining hardware evidence.
+
+`scripts/build-native-basis-package.ts` creates an isolated, private review package from a fresh ordinary engine build. It substitutes the native worker at the same bundled and ESM worker URLs, preserving automatic texture loading. It does not publish the package or change the production default. Both worker copies retain their source licenses and notices. `scripts/verify-native-basis-artifacts.ts` audits the standalone codec, or a full extracted engine tree with `--scope engine`, for Basis binaries, generated reference glue, unaudited archives and forbidden worker dependencies or evaluation. The engine's optional general-purpose WASM asset API is outside this texture-runtime audit.
+
+The existing release machinery copies these worker locations into npm, bundled ESM, the Playground's ESM vendor tree and the full ZIP vendor tree. Those paths must all use the qualified native build before production cleanup. The review package's native workers are independent of the compiled reference; the lab intentionally serves a separate development-only reference worker for matched comparisons. Final admission still requires passing exact-head CI, review of measured performance and memory, representative browser/device measurements, visual acceptance and maintainer approval. Until then, the reference binary and glue remain available to ordinary production loading.

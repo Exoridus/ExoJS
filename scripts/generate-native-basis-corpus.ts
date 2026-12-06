@@ -12,6 +12,7 @@ const { values } = parseArgs({
     output: { type: 'string', default: 'test/fixtures/basis-native/corpus' },
     sizes: { type: 'string', default: '64' },
     patterns: { type: 'string', default: basisCorpusPatterns.join(',') },
+    modes: { type: 'string', default: 'etc1s,uastc,uastc-zstd' },
     odd: { type: 'boolean', default: false },
   },
 });
@@ -19,10 +20,12 @@ const output = resolve(values.output);
 const cache = resolve('.workspace/basis-encoder', revision);
 const sizes = values.sizes.split(',').map(Number);
 const patterns = values.patterns.split(',') as BasisCorpusPattern[];
+const modes = values.modes.split(',');
 
 if (
   sizes.some(size => !Number.isInteger(size) || size < 1 || size > 4096) ||
-  patterns.some(pattern => !basisCorpusPatterns.includes(pattern))
+  patterns.some(pattern => !basisCorpusPatterns.includes(pattern)) ||
+  modes.some(mode => !['etc1s', 'uastc', 'uastc-zstd'].includes(mode))
 ) {
   throw new Error('Use integer sizes 1..4096 and the documented corpus patterns.');
 }
@@ -77,6 +80,13 @@ const module = await create({ wasmBinary: readFileSync(resolve(cache, 'encoder.w
 module.initializeBasis();
 const fixtures: Array<Record<string, unknown>> = [];
 
+const saveManifest = (): void => {
+  writeFileSync(
+    resolve(output, 'manifest.json'),
+    `${JSON.stringify({ revision, encoderHashes, license: 'CC0-1.0', fixtures }, null, 2)}\n`,
+  );
+};
+
 for (const size of sizes) {
   for (const pattern of patterns) {
     const width = values.odd ? size + 3 : size;
@@ -87,7 +97,7 @@ for (const size of sizes) {
     const alpha = basisPatternHasAlpha(pattern);
     const srgb = pattern !== 'normal';
 
-    for (const mode of ['etc1s', 'uastc', 'uastc-zstd']) {
+    for (const mode of modes) {
       const encoder = new module.BasisEncoder();
 
       try {
@@ -125,6 +135,7 @@ for (const size of sizes) {
           sha256: createHash('sha256').update(data).digest('hex'),
           sourceSha256: createHash('sha256').update(pixels).digest('hex'),
         });
+        saveManifest();
         console.info(`${file}: ${length} bytes`);
       } finally {
         encoder.delete();
@@ -133,4 +144,4 @@ for (const size of sizes) {
   }
 }
 
-writeFileSync(resolve(output, 'manifest.json'), `${JSON.stringify({ revision, encoderHashes, license: 'CC0-1.0', fixtures }, null, 2)}\n`);
+saveManifest();

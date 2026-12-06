@@ -1,0 +1,63 @@
+{
+  "status": "passed",
+  "startedAt": "2026-12-06T03:38:00.049Z",
+  "scope": "Offline installed tarball, public ESM imports/declarations and real Vite production emission. Browser execution is a separate qualification.",
+  "checks": [
+    {
+      "name": "install (offline, 1 tarballs)",
+      "ok": true
+    },
+    {
+      "name": "installed ESM public API",
+      "ok": true
+    },
+    {
+      "name": "ordinary loader types (bundler)",
+      "ok": true
+    },
+    {
+      "name": "ordinary loader types (nodenext)",
+      "ok": true
+    }
+  ],
+  "qualification": {
+    "productionDefaultChanged": false,
+    "publishable": false,
+    "artifactAuditPassed": true,
+    "status": "artifact-audited; rendering qualification pending",
+    "method": "Fresh ordinary engine build, same automatic worker URLs, native worker substituted only in this isolated package.",
+    "audit": {
+      "files": 4099,
+      "bytes": 35634764
+    },
+    "sourceStamp": {
+      "sourceHash": "bcdabfe6fd637f2a0a00d844dd10359d13d52d3f"
+    },
+    "provenance": {
+      "commit": "ad1c0465f6840df5ff43e862b9d25cc394012570",
+      "dirty": true,
+      "nativeWorkerSha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+      "engineBundleSha256": "e9e278313308c68488920a2a7e70ff109eabf9679578139b073d01c354bd4e09",
+      "referenceWasmSha256": "8ea3599c891965c651eae9495bf90a19be797db908ad739ea7db044f5ce8eb89"
+    }
+  },
+  "tarball": {
+    "file": "run-Tjcvu6/codexo-exojs-0.20.0-native-basis.0.tgz",
+    "bytes": 10032318,
+    "sha256": "4af68f91e43df62b3b49c1d00a3b86495ddf99f29e96055494232e5414d2e754"
+  },
+  "installedAudit": {
+    "files": 4102,
+    "bytes": 35945102
+  },
+  "viteAudit": {
+    "files": 4,
+    "bytes": 2180460
+  },
+  "viteWorker": {
+    "file": "run-Tjcvu6/vite/assets/ktx2.worker-C5bqLvQ4.js",
+    "bytes": 628781,
+    "sha256": "b9a08d79385092c2a4446662329f070a4925614a78ea589aed7fdef7ecf0d4fd"
+  },
+  "finishedAt": "2026-12-06T03:38:21.144Z"
+}

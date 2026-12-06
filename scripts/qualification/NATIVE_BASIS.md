@@ -1,0 +1,145 @@
+# Native Basis qualification tools
+
+These are development tools. Their native encoder executable, Node worker bridge and compiled reference do not belong in production texture-loading distributions. Run measurements with fixture generation, builds, tests and other benchmarks idle.
+
+## Reproduce the 4096x4096 corpus
+
+The official 32-bit web encoder at revision `99f52d63aa6799cbdaecfe977111dc5ec3b31d47` rejects ETC1S and UASTC sources larger than 12 * 1024 * 1024 texels before encoding. A 4096x4096 source exceeds that guard. The guard is in [`webgl/transcoder/basis_wrappers.cpp`](https://github.com/BinomialLLC/basis_universal/blob/99f52d63aa6799cbdaecfe977111dc5ec3b31d47/webgl/transcoder/basis_wrappers.cpp); it does not limit the native library.
+
+`native-basis-encoder.ts` downloads that exact revision, verifies the source archive SHA-256, builds the unchanged native library, and compiles the adjacent small raw-RGBA driver. The driver applies the same parameters as `generate-native-basis-corpus.ts`: ETC1S quality 255, upstream default UASTC effort, one encoder thread, authored mip generation, matching transfer/perceptual/mip settings, explicit alpha handling, and optional KTX2 Zstandard supercompression. It reads the original deterministic RGBA bytes without an image-file conversion.
+
+The command uses a GNU-compatible C++17 compiler, CMake 3.20 or newer, and `tar`. Run from the repository root:
+
+```sh
+node --import tsx scripts/qualification/native-basis-encoder.ts \
+  --sizes 4096 --patterns detail,atlas \
+  --output .workspace/basis-performance-native-4096
+```
+
+`--cmake` and `--cxx` select installed executables; `--jobs` controls build parallelism. Encoding remains single-threaded. `--sizes`, `--patterns` and `--modes` accept comma-separated values. For example, `--sizes 64` reproduces the small control corpus with the same driver. The tested Linux toolchain used GCC 14.2.0 and CMake 4.5.1. A local CMake installation can be selected explicitly:
+
+```sh
+python3 -m pip install --no-deps --target .workspace/basis-native-encoder/tools cmake==4.5.1
+node --import tsx scripts/qualification/native-basis-encoder.ts \
+  --cmake .workspace/basis-native-encoder/tools/cmake/data/bin/cmake \
+  --sizes 64 --output .workspace/basis-native-encoder/control
+```
+
+The output manifest records source revision/archive hash, driver/library/executable hashes, compiler and CMake versions, build commands, exact source-pixel hashes, image dimensions, source profiles, output hashes and generation durations. The six 64x64 detail/atlas control files produced by the tested native toolchain matched the pinned WASM encoder's existing KTX2 files byte-for-byte, including authored mip payloads and metadata. Encoding duration is fixture-generation provenance, not runtime transcoding performance.
+
+## Exercise real Node worker threads
+
+First verify the two actual worker implementations without collecting performance samples:
+
+```sh
+node --import tsx scripts/qualification/native-basis-worker-performance.ts \
+  --inputs test/fixtures/basis-native/corpus \
+  --files detail-64x64-uastc-zstd.ktx2,atlas-64x64-etc1s.ktx2 \
+  --targets 6,13 --verify-only
+```
+
+The runner bundles the current native worker, reference worker, and `BasisKtx2Runtime`. The Node bridge supplies message ports and local reference-WASM file loading; the browser worker sources remain unchanged. Source buffers pass through the real runtime queue and copy/transfer path. All returned authored levels must match the independent reference before warm measurements; measured outputs are checked again afterwards.
+
+To measure the large corpus after generation:
+
+```sh
+node --import tsx scripts/qualification/native-basis-worker-performance.ts \
+  --inputs .workspace/basis-performance-native-4096 \
+  --targets 6,13 --repetitions 5 --warmups 2 --queue 4 \
+  --output .workspace/native-basis-worker-performance.json
+```
+
+The JSON retains every repetition and its epoch timestamps instead of only an aggregate. It records an explicit `in-progress`, `complete` or `failed` status, source/bundle hashes and input-manifest hash. Native/reference order alternates. Cold samples create fresh threads inside the measured parent-thread interval; warm samples reuse initialized threads and create fresh per-texture state/output. Filesystem caches are not cleared.
+
+The report separates these measurements:
+
+- Fresh-worker initialization through the `ready` response, and first-texture completion.
+- Warm end-to-end texture latency, synchronous submission time, worker time until posting its reply, dispatch delay and result delivery delay. Reference `KTX2File.close()`/`delete()` run after posting the successful result; their cleanup cost is not included in the worker-until-reply field.
+- Serialized queue throughput through `BasisKtx2Runtime`, with exact output verification.
+- Source-copy time and transferable round trips for filled synthetic buffers from zero to 16 MiB.
+- Observed gaps of a nominal 1 ms parent-thread timer, including source-copy work and scheduler noise.
+- Separate untimed memory snapshots immediately before posting the result, before reference `KTX2File` cleanup. They are not peak-live-temporary measurements. Garbage collection is not forced. Node reports RSS for the entire process and the other counters for the current thread; see [Node's memory usage documentation](https://nodejs.org/api/process.html#processmemoryusage).
+- Promise-abort rejection latency, delivery of the cancel message to the worker, and actual worker cleanup acknowledgement latency. `abortToWorkerCleanupMs` ends when the parent receives the acknowledgement, including return-message delivery; `cancelReceiptToWorkerCleanupMs` measures worker-local processing after receipt of cancellation. A texture that completed before the abort is identified separately; it does not count as a successful in-progress cancellation measurement.
+
+The Node bridge uses `performance.timeOrigin + performance.now()` for cross-thread timestamps; [Node defines the origin as process start](https://nodejs.org/api/perf_hooks.html#performancetimeorigin). Timer observations and transfer costs are specific to Node and the measured host. They establish CPU worker behavior and ownership, and do not establish browser scheduling, GPU uploads, RTX 5070 Ti performance or lower-end-device qualification.
+
+For a focused scheduling diagnosis, `--cancellation-only` skips cold/throughput measurements and additionally counts the worker's `MessageChannel` checkpoint posts. This extra instrumentation is disabled in ordinary measurements:
+
+```sh
+node --import tsx scripts/qualification/native-basis-worker-performance.ts \
+  --inputs .workspace/basis-performance-native-4096 \
+  --files detail-4096x4096-uastc.ktx2 --targets 13 \
+  --repetitions 3 --warmups 1 --cancellation-only \
+  --output .workspace/native-basis-worker-cancellation.json
+```
+
+Node v24.22.3 can drain 1000 successive messages from one port before servicing another port; see [`MessagePort::OnMessage` in the matching Node source](https://github.com/nodejs/node/blob/v24.22.3/src/node_messaging.cc). A chain of codec checkpoint messages can therefore delay receipt of a parent-port cancellation despite yielding after each bounded block batch. The diagnostic separates that delivery delay from the interval between worker receipt and actual cleanup. Browser task scheduling requires its own measurements.
+
+## Browser GPU qualification
+
+The native/reference differential suites use ExoJS's existing renderer probes and separate real workers:
+
+```sh
+pnpm exec vitest run test/rendering/browser/webgl2-ktx2-native.test.ts --project browser-webgl-chromium
+pnpm exec vitest run test/rendering/browser/webgpu-ktx2-native.test.ts --project browser-webgpu
+```
+
+Each backend has 88 rendering/source cases covering all current compressed-format variants, compatible source profiles, RGBA fallback, odd extents, premultiplied metadata, authored mips, filtering, alpha composition and the expanded visual corpus. The additional format-level probes include independent authored-mip and numerical color oracles. Formats unsupported by the actual device skip explicitly as unqualified. Exact target bytes, matched GPU readbacks and compressed GPU-memory accounting are checked.
+
+A separate browser-worker cancellation case brings each backend entry to 89 named cases. It warms the actual native worker, then transcodes a valid 4096x4096 single-mip UASTC image made by repeating one authored block. A development-only wrapper counts successfully decoded blocks and acknowledges the first block; the parent aborts 10 ms after receiving that acknowledgement. The test requires cancellation before completing the only mip and exact recovery in the same worker. Structured `NATIVE_BASIS_BROWSER_CANCELLATION` output records the browser user agent, observed block progress, promise-abort latency, cancellation-message delivery and cleanup acknowledgement. These instrumented measurements have no fabricated timing acceptance threshold and do not constitute a GPU or production frame-time benchmark. Keep actual execution evidence separate from the presence of these tests.
+
+## Run the native Texture Transcoding Lab
+
+Build the engine, then start the lab from the repository root:
+
+```sh
+pnpm build
+node --import tsx scripts/qualification/native-basis-lab.ts --port 34157
+```
+
+Open `http://127.0.0.1:34157`. The lab builds a private candidate package and uses its ordinary `Application` asset loader for the displayed native texture. Existing application code does not choose a transcoder. Separate development workers produce the matched reference bytes and the RGBA reference. The production package remains unchanged.
+
+The native canvas shows original pixels, decoded reference pixels, the reference compressed target and the ordinary-loader native target. Controls select the actual backend, source encoding, compatible GPU format, authored mip, nearest/linear/trilinear filtering, fractional minification and a shared detail window. All four columns use ExoJS rendering. Explicit source-preview mips are generated in a separate worker; they are a diagnostic box-filtered reference, not a claim to reproduce the encoder's authored mip filter. GPU readback, alpha/color metadata, exact block equality, dimensions, output/source bytes, capabilities and end-to-end worker durations are reported separately. An empty render or backend error fails the qualification state.
+
+The default six-pattern corpus includes a transparent atlas, normal-map channels, transparent edges, gradients, pixel art and detailed content. `--corpus <directory>` accepts another generated manifest, including the larger performance inputs. Four comparison textures and readback images have a higher memory cost than an ordinary single-texture load; lab memory is not a production loading-memory benchmark.
+
+Capture the lab on both backends in a separate terminal:
+
+```sh
+node --import tsx scripts/qualification/native-basis-browser.ts --backend webgl2 --output .workspace/visual-review/current/native-basis/webgl2
+node --import tsx scripts/qualification/native-basis-browser.ts --backend webgpu --output .workspace/visual-review/current/native-basis/webgpu
+```
+
+The runner visits every compatible target actually supported by the device, checks multiple authored mips and all three filters, includes fractional LOD, and writes matched PNGs plus responsive-layout stills. Every case retains requested selection, generation, actual adapter, candidate source stamp and bundle hashes. `evidence.json` explicitly records passed or failed status, including failed launches/timeouts. Captures are review evidence; human visual acceptance remains separate from numerical agreement.
+
+The default browser arguments match the existing software CI profiles. Use `--hardware --headed --chromium <installed-browser>` for a physical-device run and retain the reported adapter identity; requesting hardware does not prove which adapter was used. For a larger served corpus, pass asset IDs such as `--assets detail-4096x4096,atlas-4096x4096`. The `Native Basis rendering` workflow builds the exact PR head and retains both successful and failed backend captures as review artifacts. No local browser launch or physical GPU measurement should be claimed merely because this workflow or runner exists.
+
+The native worker is served under a self-only CSP with neither `unsafe-eval` nor `wasm-unsafe-eval`; the development reference worker has a separate response policy permitting its known WASM binary. No external decoder or CDN is used. Keep the reference route out of production deployment.
+
+## Verify an isolated distribution and real consumer
+
+```sh
+node --import tsx scripts/build-native-basis-package.ts
+node --import tsx scripts/verify-native-basis-artifacts.ts --directory .workspace/native-basis-dist
+node --import tsx scripts/verify-native-basis-artifacts.ts --directory .workspace/native-basis-package/dist --scope engine
+node --import tsx scripts/qualification/native-basis-consumers.ts
+```
+
+The package builder requires a fresh normal engine build and rejects the freshness-bypass environment variable. It creates a private, non-publishable review copy, substitutes both native worker URLs, removes the two copied Basis binaries, retains notices, and writes a success marker only after artifact auditing. It never removes the production reference from the repository or ordinary build. The standalone audit rejects any WebAssembly/evaluation dependency. The full-engine audit applies that strict JavaScript policy to Basis workers (including Vite's hashed filenames), while retaining the engine's unrelated optional WASM asset API. Both scopes reject Basis binaries/glue, recognizable disguised binaries, symlinks and unexamined archives. Unpack npm or ZIP archives and audit the extracted runtime rather than hiding files inside a container.
+
+The consumer runner packs the actual private npm package, installs it offline outside the workspace, checks public ESM imports and strict declarations under both Bundler and NodeNext resolution, then performs a real Vite production build using ordinary texture loading. It requires a separately emitted, audited native worker and preserves its bytes/hash. This establishes package and bundler behavior; browser upload/rendering is established by the separate native browser and lab suites.
+
+| Distribution path                   | Existing mechanism                                                                                                   | Native admission requirement                                                                                                               |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| npm ESM                             | `dist/esm` and its factory-relative worker URL                                                                       | Audit the packed and extracted worker, notices, public declarations and consumer build                                                     |
+| Bundled ESM                         | `dist/exo.esm.js` plus `dist/basis`                                                                                  | Same automatic worker URL; native lab renders through this private copy                                                                    |
+| Vite and CLI-generated applications | Public package imports and Vite worker emission                                                                      | Real installed consumer build; audit the emitted hashed worker and run the resulting application on target browsers                        |
+| Playground                          | ESM vendor synchronization and import map                                                                            | Sync the accepted native distribution and rerun Playground asset/rendering smoke tests                                                     |
+| Full ZIP                            | Existing full-release assembly copies vendor ESM, bundles and `basis` directories, plus npm tarballs and site output | Rebuild every accepted constituent, inspect extracted nested packages and site/vendor trees, and retain the full-release checksum manifest |
+| Development reference               | Checked-in official binary/glue and separate lab/reference tools                                                     | Keep exclusively in conformance tooling after final admission; exclude from all production package paths                                   |
+
+A successful isolated package audit is not permission to publish or switch the production default. Final integration needs exact-head CI, independent source review, accepted performance/memory behavior, current native visual evidence, representative device qualification and maintainer acceptance. The production removal step must also update `scripts/build.ts`, reference distribution assertions and release checks together; retaining the current reference during review is deliberate.
+
+## Read measured results
+
+[CPU measurements](results/native-basis/README.md) include all 180 source/target cells, unmodified repetitions, input hashes, detailed source/target scaling, output sizes and measured optimization controls. [Worker measurements](results/native-basis/worker.md) separate real-thread initialization, latency, throughput, copies, transfers, timer gaps, cancellation delivery and cleanup, with explicit Node-only limits. Neither report substitutes sampled allocation observations for a precise peak-live-memory measurement or claims hardware that was unavailable.
