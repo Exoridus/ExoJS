@@ -97,6 +97,14 @@ const reversedBytes = Uint8Array.from({ length: 256 }, (_, value) => {
   return reversed;
 });
 
+/** Reverses the bit order of a 32-bit word. */
+export const reverseBits32 = (value: number): number =>
+  ((reversedBytes[value & 255]! << 24) |
+    (reversedBytes[(value >>> 8) & 255]! << 16) |
+    (reversedBytes[(value >>> 16) & 255]! << 8) |
+    reversedBytes[value >>> 24]!) >>>
+  0;
+
 /** ASTC bounded integer sequence encoding, including truncated final bundles. */
 export const packAstcEndpoints = (writer: BlockBitWriter, endpoints: Uint8Array, count: number, range: number): void => {
   const bits = endpointRanges[range * 3]!;

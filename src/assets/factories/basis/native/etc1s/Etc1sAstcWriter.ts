@@ -1,18 +1,16 @@
-import { BlockBitWriter, packAstcWeights } from '#assets/factories/basis/native/uastc/astcPacking';
+import { reverseBits32 } from '#assets/factories/basis/native/uastc/astcPacking';
 
 import { checkedValue } from './checkedValue';
 // Adapted from the Apache-2.0 Basis Universal ETC1S reference; see README.md.
 import { astcNearest, astcSingle, astcSolutions48, astcTrits, astcUnquantized48 } from './etc1sAstcTables';
 import { endpointColor } from './etc1sBlock';
 import { type Etc1sCodebooks } from './Etc1sCodebooks';
-import { bestRgbMapping, selectorMappings, selectorRange, setBlockBits } from './targetHelpers';
+import { bestRgbMapping, selectorMappings, selectorRange } from './targetHelpers';
 
-const tritWidths = new Uint8Array([2, 2, 1, 2, 1]);
 /** Direct ETC1S endpoint/selector mapping; all block scratch belongs to one mip job. */
 export class Etc1sAstcWriter {
   private readonly endpoints = new Uint8Array(8);
   private readonly weights = new Uint8Array(32);
-  private readonly writer = new BlockBitWriter();
 
   public write(output: Uint8Array, offset: number, rgb: number, alpha: number | undefined, books: Etc1sCodebooks): void {
     const colors = books.endpoints;
@@ -237,41 +235,87 @@ export class Etc1sAstcWriter {
     }
   }
 
+  /**
+   * Packs one single-partition, dual-plane LDR RGBA direct block as four
+   * little-endian words. With 2-bit weights, the eight endpoints use the
+   * 48-level trit encoding (bits 17-61) and the component selector occupies
+   * bits 62-63; with 1-bit weights, the endpoints are raw bytes (bits 17-80)
+   * and the component selector occupies bits 94-95. The 32 interleaved
+   * weights fill the top of the block in reversed bit order.
+   */
   private pack(output: Uint8Array, offset: number, weightBits: number): void {
-    const writer = this.writer;
-    const count = 8;
-    writer.begin(output, offset);
-    // Block mode, single partition, dual-plane LDR RGBA direct endpoints.
-    writer.write((weightBits === 1 ? 0x41 : 0x42) | (0x84 << 8) | (1 << 16), 17);
+    const endpoints = this.endpoints;
+    const weights = this.weights;
+    const e0 = checkedValue(endpoints[0]);
+    const e1 = checkedValue(endpoints[1]);
+    const e2 = checkedValue(endpoints[2]);
+    const e3 = checkedValue(endpoints[3]);
+    const e4 = checkedValue(endpoints[4]);
+    const e5 = checkedValue(endpoints[5]);
+    const e6 = checkedValue(endpoints[6]);
+    const e7 = checkedValue(endpoints[7]);
+    let word0: number;
+    let word1: number;
+    let word2: number;
+    let word3: number;
 
     if (weightBits === 2) {
-      for (let start = 0; start < count; start += 5) {
-        const bundle = Math.min(5, count - start);
-        let trits = 0;
-        let factor = 1;
+      // Trit bits interleave as 2, 2, 1, 2, 1 after each four-bit value; the final bundle holds three values.
+      const first = checkedValue(astcTrits[(e0 >>> 4) + (e1 >>> 4) * 3 + (e2 >>> 4) * 9 + (e3 >>> 4) * 27 + (e4 >>> 4) * 81]);
+      const second = checkedValue(astcTrits[(e5 >>> 4) + (e6 >>> 4) * 3 + (e7 >>> 4) * 9]);
+      const bundle0 =
+        (e0 & 15) |
+        ((first & 3) << 4) |
+        ((e1 & 15) << 6) |
+        (((first >>> 2) & 3) << 10) |
+        ((e2 & 15) << 12) |
+        (((first >>> 4) & 1) << 16) |
+        ((e3 & 15) << 17) |
+        (((first >>> 5) & 3) << 21) |
+        ((e4 & 15) << 23) |
+        (((first >>> 7) & 1) << 27);
+      const bundle1 =
+        (e5 & 15) |
+        ((second & 3) << 4) |
+        ((e6 & 15) << 6) |
+        (((second >>> 2) & 3) << 10) |
+        ((e7 & 15) << 12) |
+        (((second >>> 4) & 1) << 16);
+      let low = 0;
+      let high = 0;
 
-        for (let index = 0; index < bundle; index++) {
-          trits += (checkedValue(this.endpoints[start + index]) >>> 4) * factor;
-          factor *= 3;
-        }
-
-        let encoded = checkedValue(astcTrits[trits]);
-
-        for (let index = 0; index < bundle; index++) {
-          writer.write(checkedValue(this.endpoints[start + index]) & 15, 4);
-          const width = checkedValue(tritWidths[index]);
-          writer.write(encoded, width);
-          encoded >>>= width;
-        }
+      for (let index = 0; index < 16; index++) {
+        low |= (checkedValue(weights[index]) & 3) << (index * 2);
+        high |= (checkedValue(weights[index + 16]) & 3) << (index * 2);
       }
+
+      word0 = 0x42 | (0x84 << 8) | (1 << 16) | (bundle0 << 17);
+      word1 = (bundle0 >>> 15) | (bundle1 << 13) | (3 << 30);
+      word2 = reverseBits32(high);
+      word3 = reverseBits32(low);
     } else {
-      for (let index = 0; index < count; index++) {
-        writer.write(checkedValue(this.endpoints[index]), 8);
+      let packed = 0;
+
+      for (let index = 0; index < 32; index++) {
+        packed |= (checkedValue(weights[index]) & 1) << index;
       }
+
+      word0 = 0x41 | (0x84 << 8) | (1 << 16) | ((e0 & 255) << 17) | ((e1 & 127) << 25);
+      word1 = ((e1 & 255) >>> 7) | ((e2 & 255) << 1) | ((e3 & 255) << 9) | ((e4 & 255) << 17) | ((e5 & 127) << 25);
+      word2 = ((e5 & 255) >>> 7) | ((e6 & 255) << 1) | ((e7 & 255) << 9) | (3 << 30);
+      word3 = reverseBits32(packed);
     }
 
-    writer.finish();
-    setBlockBits(output, offset, 128 - 32 * weightBits - 2, 3, 2);
-    packAstcWeights(output, offset, this.weights, 32, weightBits);
+    writeWord(output, offset, word0);
+    writeWord(output, offset + 4, word1);
+    writeWord(output, offset + 8, word2);
+    writeWord(output, offset + 12, word3);
   }
 }
+
+const writeWord = (output: Uint8Array, offset: number, word: number): void => {
+  output[offset] = word;
+  output[offset + 1] = word >>> 8;
+  output[offset + 2] = word >>> 16;
+  output[offset + 3] = word >>> 24;
+};
