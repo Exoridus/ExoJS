@@ -1,0 +1,29 @@
+$ pnpm site:build
+cwd=/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis
+exit=1
+--- stdout ---
+[ELIFECYCLE] Command failed with exit code 1.
+
+--- stderr ---
+$ tsx scripts/check-dist-fresh.ts && pnpm --filter @codexo/exojs-examples build
+node:net:2368
+      const error = new UVExceptionWithHostPort(rval, 'listen', address, port);
+                    ^
+
+Error: listen EPERM: operation not permitted /tmp/tsx-1000/830.pipe
+    at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+    at listenInCluster (node:net:2499:12)
+    at Server.listen (node:net:2641:5)
+    at file:///workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/node_modules/.pnpm/tsx@4.23.15/node_modules/tsx/dist/cli.mjs:53:32174
+    at new Promise (<anonymous>)
+    at createIpcServer (file:///workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/node_modules/.pnpm/tsx@4.23.15/node_modules/tsx/dist/cli.mjs:53:32152)
+    at async file:///workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/node_modules/.pnpm/tsx@4.23.15/node_modules/tsx/dist/cli.mjs:55:542 {
+  code: 'EPERM',
+  errno: -1,
+  syscall: 'listen',
+  address: '/tmp/tsx-1000/830.pipe',
+  port: -1
+}
+
+Node.js v24.22.3
+

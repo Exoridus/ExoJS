@@ -1,3 +1,4 @@
+import { assertReportExecution, type ExecutionStamp } from '../shared/execution';
 import type { LibraryProvenance } from '../shared/provenance';
 import {
   csvField,
@@ -37,6 +38,7 @@ export interface PhysicsReportData {
   readonly results: readonly PhysicsCellResult[];
   /** Plan the run was resolved against; absent in data written before plans were recorded. */
   readonly plan?: RunPlanMeta;
+  readonly execution?: ExecutionStamp;
 }
 
 /** Ordered columns shared by the CSV and the Markdown table; the plan columns are CSV-only. */
@@ -160,6 +162,8 @@ export const mergePhysicsReportData = (existing: PhysicsReportData | undefined, 
     return incoming;
   }
 
+  assertReportExecution(existing.execution, incoming.execution);
+
   const plan = mergePlan(existing.plan, incoming.plan);
 
   return {
@@ -167,6 +171,7 @@ export const mergePhysicsReportData = (existing: PhysicsReportData | undefined, 
     libraries: mergeLibraries(existing.libraries, incoming.libraries),
     results: mergeCellResults(existing.results, incoming.results),
     ...(plan !== undefined && { plan }),
+    ...(incoming.execution !== undefined && { execution: incoming.execution }),
   };
 };
 

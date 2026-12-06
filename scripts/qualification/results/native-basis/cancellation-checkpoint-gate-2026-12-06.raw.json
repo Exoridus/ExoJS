@@ -1,0 +1,60 @@
+{
+  "scope": "Deterministic scheduling-race reproduction, not a performance result. Actual worker/runtime unchanged; parent ready continuation deliberately delayed 400ms.",
+  "gateCheckpoint": true,
+  "pausedBlocks": 256,
+  "firstOutcome": [
+    {
+      "status": "rejected",
+      "reason": "AbortError"
+    }
+  ],
+  "secondLevels": 7,
+  "cancelledAcknowledgement": true,
+  "events": [
+    {
+      "event": "send init ",
+      "at": 1796534160687.5652
+    },
+    {
+      "event": "receive ready ",
+      "at": 1796534160900.5017,
+      "emittedAt": 1796534160897.3228
+    },
+    {
+      "event": "send transcode 1",
+      "at": 1796534160903.112
+    },
+    {
+      "event": "receive paused 1",
+      "at": 1796534161303.5361,
+      "processedBlocks": 256
+    },
+    {
+      "event": "abort parent",
+      "at": 1796534161303.577
+    },
+    {
+      "event": "send cancel 1",
+      "at": 1796534161304.3438
+    },
+    {
+      "event": "receive cancel-received 1",
+      "at": 1796534161304.808,
+      "emittedAt": 1796534161304.6965
+    },
+    {
+      "event": "receive cancelled 1",
+      "at": 1796534161305.036,
+      "emittedAt": 1796534161304.9453
+    },
+    {
+      "event": "send transcode 2",
+      "at": 1796534161305.0798
+    },
+    {
+      "event": "receive result 2",
+      "at": 1796534161309.7952,
+      "emittedAt": 1796534161308.6624
+    }
+  ]
+}

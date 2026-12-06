@@ -1,0 +1,700 @@
+{
+  "schema": 1,
+  "scope": "Observed software GPU rendering on the named clean commit. Desktop captures inspected; a narrow-view canvas aspect conflict was found and corrected after this checkpoint, requiring fresh final captures. Human visual acceptance and physical-device qualification remain separate.",
+  "commit": "b657717addb8a55836e97b03bd4927e72506cda8",
+  "workflowRun": 47605904792,
+  "artifact": 15969313028,
+  "artifactSha256": "7716db2de3c9b54ff0fdae2682af7aa10e7f820978b9d17ea2fae1b99955c18e",
+  "artifactBytes": 18135924,
+  "artifactExpiresAt": "2026-12-20T04:07:35Z",
+  "profiles": [
+    {
+      "backend": "webgl2",
+      "status": "passed",
+      "browser": "153.0.8010.12",
+      "startedAt": "2026-12-06T04:00:25.171Z",
+      "finishedAt": "2026-12-06T04:03:58.876Z",
+      "cases": 621,
+      "assets": [
+        "atlas-64x64",
+        "detail-64x64",
+        "gradient-64x64",
+        "normal-64x64",
+        "pixel-art-64x64",
+        "transparent-64x64"
+      ],
+      "sourceCodecs": [
+        "etc1s",
+        "uastc",
+        "uastc-zstd"
+      ],
+      "targets": [
+        "RGBA8",
+        "astc-4x4-srgb",
+        "astc-4x4-unorm",
+        "bc1-rgb-unorm",
+        "bc1-rgb-unorm-srgb",
+        "bc1-rgba-unorm",
+        "bc1-rgba-unorm-srgb",
+        "bc3-rgba-unorm",
+        "bc3-rgba-unorm-srgb",
+        "bc7-rgba-unorm",
+        "bc7-rgba-unorm-srgb",
+        "etc2-rgb8srgb",
+        "etc2-rgb8unorm",
+        "etc2-rgba8srgb",
+        "etc2-rgba8unorm"
+      ],
+      "samplings": [
+        "linear",
+        "mips",
+        "nearest"
+      ],
+      "footprints": [
+        0.75,
+        1
+      ],
+      "selectedMips": [
+        0,
+        1,
+        2,
+        4,
+        6
+      ],
+      "gpu": {
+        "source": "active WebGL2 context",
+        "vendor": "Google Inc. (Google)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "candidate": {
+        "productionDefaultChanged": false,
+        "publishable": false,
+        "artifactAuditPassed": true,
+        "status": "artifact-audited; rendering qualification pending",
+        "method": "Fresh ordinary engine build, same automatic worker URLs, native worker substituted only in this isolated package.",
+        "audit": {
+          "files": 4099,
+          "bytes": 35634739
+        },
+        "sourceStamp": {
+          "sourceHash": "bcdabfe6fd637f2a0a00d844dd10359d13d52d3f"
+        },
+        "provenance": {
+          "commit": "b657717addb8a55836e97b03bd4927e72506cda8",
+          "dirty": false,
+          "nativeWorkerSha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+          "engineBundleSha256": "72936115e1fe4af2eb9ca051e1563fd00efa706fd12da079f1c34fe4c8c10899",
+          "referenceWasmSha256": "8ea3599c891965c651eae9495bf90a19be797db908ad739ea7db044f5ce8eb89"
+        }
+      },
+      "evidenceSha256": "4c899878d860d58faca4e8221e777ce0e27ca3a2f0e91d45238d989957b64551",
+      "screenshots": [
+        {
+          "file": "webgl2-atlas-64x64-etc1s-fractional.png",
+          "sha256": "111a0df20402fdc6decab861fc42275819f9b655ed011194eace670817d14353",
+          "bytes": 425625
+        },
+        {
+          "file": "webgl2-atlas-64x64-etc1s.png",
+          "sha256": "adbc6cf2593555869b8710bde63e0c6572368633831963b44c025a256163b4d7",
+          "bytes": 207703
+        },
+        {
+          "file": "webgl2-atlas-64x64-uastc-fractional.png",
+          "sha256": "8797d0c7028e9cec9387e196779e124c58ae9e16869b2edeff73ca6bbc2a28f1",
+          "bytes": 434610
+        },
+        {
+          "file": "webgl2-atlas-64x64-uastc-zstd-fractional.png",
+          "sha256": "b51896fc4465d5038d30c6501bcd4b270e827d75b88b82f3788fb9e2461e4386",
+          "bytes": 436181
+        },
+        {
+          "file": "webgl2-atlas-64x64-uastc-zstd.png",
+          "sha256": "161e80d03f9231ce684b1bc0835130a47ce2db8830887b505810684c62c82234",
+          "bytes": 205973
+        },
+        {
+          "file": "webgl2-atlas-64x64-uastc.png",
+          "sha256": "068dc3c95a3f05850d6dc38a4f4e9c7c0cd804e075a3130610afc80076b4be42",
+          "bytes": 204755
+        },
+        {
+          "file": "webgl2-detail-64x64-etc1s-fractional.png",
+          "sha256": "f5f5006a544b3a1803c5b05e9e7dc448ceab5bce707fd77a8834eb74284a35f9",
+          "bytes": 194243
+        },
+        {
+          "file": "webgl2-detail-64x64-etc1s.png",
+          "sha256": "e0e5546e283260d950b60f0c024652c149a2e99bf507f1f456a50a36abff73fc",
+          "bytes": 314890
+        },
+        {
+          "file": "webgl2-detail-64x64-uastc-fractional.png",
+          "sha256": "82c685faafb9c1ebf627d75232ed9c32ed5ceff30f846c8aaaeef65a513dbecc",
+          "bytes": 205811
+        },
+        {
+          "file": "webgl2-detail-64x64-uastc-zstd-fractional.png",
+          "sha256": "36ce1ac90a1e1fd70866c0a4cbfd72276aa98ad1f5e89d60f5990b476eeaa7ca",
+          "bytes": 206534
+        },
+        {
+          "file": "webgl2-detail-64x64-uastc-zstd.png",
+          "sha256": "9f90fc4f83335315b80d233ccfb7fa171162a0893063891aaa4cf486ef4590e6",
+          "bytes": 366670
+        },
+        {
+          "file": "webgl2-detail-64x64-uastc.png",
+          "sha256": "24cbf2d8092e51512f85d181fc2c0673519187567c55d8bbefc4e8bda74b65a3",
+          "bytes": 365468
+        },
+        {
+          "file": "webgl2-gradient-64x64-etc1s-fractional.png",
+          "sha256": "46c2f426c45d33a12b72c02a2e289bad5d3e038315e5dc675adfa0472e4e784b",
+          "bytes": 281704
+        },
+        {
+          "file": "webgl2-gradient-64x64-etc1s.png",
+          "sha256": "6c8515e7d3eaac1c43e116af76fb1629ab799663c11bf96fac4d55e56504f4ab",
+          "bytes": 178817
+        },
+        {
+          "file": "webgl2-gradient-64x64-uastc-fractional.png",
+          "sha256": "8b4f32d98b5c71f81d7a77c2adba8e2e093389bd67484775b87c2695d6ef4106",
+          "bytes": 215010
+        },
+        {
+          "file": "webgl2-gradient-64x64-uastc-zstd-fractional.png",
+          "sha256": "95ddcef4a95dff60bdb30e5a20b22cbd9d94d990bef516ca47f3813a184295c5",
+          "bytes": 216420
+        },
+        {
+          "file": "webgl2-gradient-64x64-uastc-zstd.png",
+          "sha256": "f737b58c4b4391e0e52b3b8bab9393ffb4cde370d2aa3bab5f25e0dfc5572cca",
+          "bytes": 163969
+        },
+        {
+          "file": "webgl2-gradient-64x64-uastc.png",
+          "sha256": "47478a1832855f49004f80cbe5f27aacf6e9384ab94133e180702fd6374ef698",
+          "bytes": 162612
+        },
+        {
+          "file": "webgl2-layout-1440.png",
+          "sha256": "4be2e010fe504b5f587e52780eb193934d8dd052705a05045e897f6ddae239d9",
+          "bytes": 120486
+        },
+        {
+          "file": "webgl2-layout-390.png",
+          "sha256": "4ee39bc5f99471b2585902d9614961273fae4693bcf64a8274a887924d924875",
+          "bytes": 107359
+        },
+        {
+          "file": "webgl2-layout-768.png",
+          "sha256": "a08c9859f51221cfb85f2c249142041db81fdc27c7817109bdffdca4f4f27a6c",
+          "bytes": 117586
+        },
+        {
+          "file": "webgl2-normal-64x64-etc1s-fractional.png",
+          "sha256": "063ff7fc60390795568f039755b8fc026904875c0bad263a5123db3151c49df4",
+          "bytes": 227860
+        },
+        {
+          "file": "webgl2-normal-64x64-etc1s.png",
+          "sha256": "12fc6ea0f0c483c5293672fc8a0a296d61f189628057ca9d99683dc4cd6082bf",
+          "bytes": 206089
+        },
+        {
+          "file": "webgl2-normal-64x64-uastc-fractional.png",
+          "sha256": "f8a1579fffcd1de9beefeebb348cc82a71ce7c296431fc3f348dc34a6c966be5",
+          "bytes": 135804
+        },
+        {
+          "file": "webgl2-normal-64x64-uastc-zstd-fractional.png",
+          "sha256": "a979ea1fa62e7fab94d7fc727fdf35024b1b1fb6dbfc6dd2aea796198c3031f0",
+          "bytes": 136813
+        },
+        {
+          "file": "webgl2-normal-64x64-uastc-zstd.png",
+          "sha256": "311d30a8dff2e2be8a7b2c9d6e75dabdddc649a9ecbbac9bd4126c79cf88709b",
+          "bytes": 194172
+        },
+        {
+          "file": "webgl2-normal-64x64-uastc.png",
+          "sha256": "986de530417c9b5104c283d8c06705b22e7148cbf83412b46679350de2d80dec",
+          "bytes": 192822
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-etc1s-fractional.png",
+          "sha256": "325bd924ca198c313cc01b1b68596633669705e762c15f44b207e683b337c8a6",
+          "bytes": 440498
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-etc1s.png",
+          "sha256": "9ef5240b5b98bcc3a2eec85cffedfd3f1bc2449e4bdf05125b513907d9f7e7ac",
+          "bytes": 157653
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-uastc-fractional.png",
+          "sha256": "0c5deaacb2929c50a07e1792b68e7cf3b8617be321d86d47739bfe9d29ee03d5",
+          "bytes": 456582
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-uastc-zstd-fractional.png",
+          "sha256": "236afac16c303bf56708222dba42a201b8bfecff2d3b48e85e35c9a74b51acc8",
+          "bytes": 459191
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-uastc-zstd.png",
+          "sha256": "0cd4757d4e39d1de33257de7ff57246355affd9f66831b9037b9c6d185209652",
+          "bytes": 156997
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-uastc.png",
+          "sha256": "2d8a67aa70f4f86b974c1fec619af1195cfef4ad58b781bee34da4277c061252",
+          "bytes": 155321
+        },
+        {
+          "file": "webgl2-transparent-64x64-etc1s-fractional.png",
+          "sha256": "5361019fc29aac39e58ed22727e58b03e632e3a36097b174a4d1b72fec59e5d2",
+          "bytes": 325584
+        },
+        {
+          "file": "webgl2-transparent-64x64-etc1s.png",
+          "sha256": "7920a4932bd08e04addfddf069232608b41ad65ff223c59d1d340cbb6ae11f5b",
+          "bytes": 203219
+        },
+        {
+          "file": "webgl2-transparent-64x64-uastc-fractional.png",
+          "sha256": "09c1512837f37db0d28d1713ceb46fb9aaf7251b5354b74e87473bbc346cf1cc",
+          "bytes": 278768
+        },
+        {
+          "file": "webgl2-transparent-64x64-uastc-zstd-fractional.png",
+          "sha256": "4770058129cdeed1ccf376ce844cad207ee09dc1d5fdabf222f4efddda136f79",
+          "bytes": 280488
+        },
+        {
+          "file": "webgl2-transparent-64x64-uastc-zstd.png",
+          "sha256": "7d8114530ed2c427406512205e8aa81da2a20284ce888568408a05c827485336",
+          "bytes": 188926
+        },
+        {
+          "file": "webgl2-transparent-64x64-uastc.png",
+          "sha256": "3ea5b1013a1452e715081d40cc648ab4ec8dad766313671e47fbf280d94b3c33",
+          "bytes": 188155
+        }
+      ]
+    },
+    {
+      "backend": "webgpu",
+      "status": "passed",
+      "browser": "153.0.8010.12",
+      "startedAt": "2026-12-06T04:03:59.767Z",
+      "finishedAt": "2026-12-06T04:07:34.706Z",
+      "cases": 621,
+      "assets": [
+        "atlas-64x64",
+        "detail-64x64",
+        "gradient-64x64",
+        "normal-64x64",
+        "pixel-art-64x64",
+        "transparent-64x64"
+      ],
+      "sourceCodecs": [
+        "etc1s",
+        "uastc",
+        "uastc-zstd"
+      ],
+      "targets": [
+        "RGBA8",
+        "astc-4x4-srgb",
+        "astc-4x4-unorm",
+        "bc1-rgb-unorm",
+        "bc1-rgb-unorm-srgb",
+        "bc1-rgba-unorm",
+        "bc1-rgba-unorm-srgb",
+        "bc3-rgba-unorm",
+        "bc3-rgba-unorm-srgb",
+        "bc7-rgba-unorm",
+        "bc7-rgba-unorm-srgb",
+        "etc2-rgb8srgb",
+        "etc2-rgb8unorm",
+        "etc2-rgba8srgb",
+        "etc2-rgba8unorm"
+      ],
+      "samplings": [
+        "linear",
+        "mips",
+        "nearest"
+      ],
+      "footprints": [
+        0.75,
+        1
+      ],
+      "selectedMips": [
+        0,
+        1,
+        2,
+        4,
+        6
+      ],
+      "gpu": {
+        "source": "active WebGPU device",
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "candidate": {
+        "productionDefaultChanged": false,
+        "publishable": false,
+        "artifactAuditPassed": true,
+        "status": "artifact-audited; rendering qualification pending",
+        "method": "Fresh ordinary engine build, same automatic worker URLs, native worker substituted only in this isolated package.",
+        "audit": {
+          "files": 4099,
+          "bytes": 35634739
+        },
+        "sourceStamp": {
+          "sourceHash": "bcdabfe6fd637f2a0a00d844dd10359d13d52d3f"
+        },
+        "provenance": {
+          "commit": "b657717addb8a55836e97b03bd4927e72506cda8",
+          "dirty": false,
+          "nativeWorkerSha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+          "engineBundleSha256": "72936115e1fe4af2eb9ca051e1563fd00efa706fd12da079f1c34fe4c8c10899",
+          "referenceWasmSha256": "8ea3599c891965c651eae9495bf90a19be797db908ad739ea7db044f5ce8eb89"
+        }
+      },
+      "evidenceSha256": "74cd818395d26af89f9f58b3a25e2d82fae0b3c43da579475aef3886b0b6ee74",
+      "screenshots": [
+        {
+          "file": "webgpu-atlas-64x64-etc1s-fractional.png",
+          "sha256": "2084b287dff7caa4787ba0d6690a9e462ffcdbd9ef3bd7d238e942ff3ed20b0e",
+          "bytes": 404468
+        },
+        {
+          "file": "webgpu-atlas-64x64-etc1s.png",
+          "sha256": "a1e8601600b582c2a0eb0ce828f6e62d6ab61619f23c52b45e96a1c11504da2e",
+          "bytes": 206636
+        },
+        {
+          "file": "webgpu-atlas-64x64-uastc-fractional.png",
+          "sha256": "d39a88a47417761b0831501e109da289ed1e5c70ac257976b1de026454c880ca",
+          "bytes": 410311
+        },
+        {
+          "file": "webgpu-atlas-64x64-uastc-zstd-fractional.png",
+          "sha256": "c2ace131fce0b316641dcfb6c20cb0fd09f3fa22e3786769763e22ce4efbbe2a",
+          "bytes": 412516
+        },
+        {
+          "file": "webgpu-atlas-64x64-uastc-zstd.png",
+          "sha256": "2e060092fbc5c3ac272bfde5144c52c87e32bf91214ee03078a766f44f38dfed",
+          "bytes": 204920
+        },
+        {
+          "file": "webgpu-atlas-64x64-uastc.png",
+          "sha256": "1bede7e456cae3df549ee7de67c7ac9332cbe17e368a3c16a631bef4009a11a2",
+          "bytes": 203565
+        },
+        {
+          "file": "webgpu-detail-64x64-etc1s-fractional.png",
+          "sha256": "58662ca17410b002df4863d10f9e098fe89a1397aaf2591cd47d17b70a6ecb03",
+          "bytes": 189541
+        },
+        {
+          "file": "webgpu-detail-64x64-etc1s.png",
+          "sha256": "406f634fb767e10bc4b441c6f6b7b4a2ebf0753e2a6c4f327a8d096750067ca5",
+          "bytes": 315372
+        },
+        {
+          "file": "webgpu-detail-64x64-uastc-fractional.png",
+          "sha256": "42221e16600655b8dde10d54b6ae26560c002929bc714930dd751283d927e90c",
+          "bytes": 200107
+        },
+        {
+          "file": "webgpu-detail-64x64-uastc-zstd-fractional.png",
+          "sha256": "6f918304b1ca9b585948f7df7d0a27e488b7f64a0879705e0b818b4223a469d7",
+          "bytes": 201265
+        },
+        {
+          "file": "webgpu-detail-64x64-uastc-zstd.png",
+          "sha256": "394f6549805a1014c5c1058e958a70bd4b212cb65cea1302f9f0d9873f627de9",
+          "bytes": 367153
+        },
+        {
+          "file": "webgpu-detail-64x64-uastc.png",
+          "sha256": "b2776610a0717b4cb59dfc28c66213901f20c0bd038003b6d55c6b36c4b127b9",
+          "bytes": 365946
+        },
+        {
+          "file": "webgpu-gradient-64x64-etc1s-fractional.png",
+          "sha256": "07bf4e5a75946c8e39d6bbfe2a28b3fe3a21d7e4e702b011eb09cfac11c6f3bf",
+          "bytes": 269742
+        },
+        {
+          "file": "webgpu-gradient-64x64-etc1s.png",
+          "sha256": "c0a688de6eb3014e6be14f2586e2420bba797388cf33847d7e2f388423309ada",
+          "bytes": 177098
+        },
+        {
+          "file": "webgpu-gradient-64x64-uastc-fractional.png",
+          "sha256": "7132d6f8d56591897a12cce9051f7f44875ada34e204288bc3c1d585b6878155",
+          "bytes": 204501
+        },
+        {
+          "file": "webgpu-gradient-64x64-uastc-zstd-fractional.png",
+          "sha256": "11587a0491d360ad92d4c5999e8d33a3aa33c91cd285fbf522772ee62b290dca",
+          "bytes": 206001
+        },
+        {
+          "file": "webgpu-gradient-64x64-uastc-zstd.png",
+          "sha256": "1af1e25d2324b4c6dad9e67a1ad6573cef6c4b0ee45eeb6fb3e0665ce7a7cae5",
+          "bytes": 163740
+        },
+        {
+          "file": "webgpu-gradient-64x64-uastc.png",
+          "sha256": "1705d7433571bda85a6ad6fc8c94d883d971793ec8fafe47009c7c013f08811b",
+          "bytes": 162655
+        },
+        {
+          "file": "webgpu-layout-1440.png",
+          "sha256": "7c224fbb82f8cf2dfa1f6767c3cb515a439d7b8dfaddb3da17cbb88f828c03f9",
+          "bytes": 121591
+        },
+        {
+          "file": "webgpu-layout-390.png",
+          "sha256": "8da9a0020de18c65102e4b3053c4a82ade13b2eeb510e68b66190ed2339b9c95",
+          "bytes": 107452
+        },
+        {
+          "file": "webgpu-layout-768.png",
+          "sha256": "ba3e0f7945da13c7bc47eb7d4f3edb9b91c4f2b60f8e0f6e4d1a046b6d67fa83",
+          "bytes": 117422
+        },
+        {
+          "file": "webgpu-normal-64x64-etc1s-fractional.png",
+          "sha256": "38f70809f995f2f4190188579e6e300089ef76b780879cb52ddf6752a646a3a9",
+          "bytes": 212296
+        },
+        {
+          "file": "webgpu-normal-64x64-etc1s.png",
+          "sha256": "f5869fc440d3a60027f248c52d340dea5beeb8a3ae245faf0daa5d751fc4b428",
+          "bytes": 205411
+        },
+        {
+          "file": "webgpu-normal-64x64-uastc-fractional.png",
+          "sha256": "2fffbffde0cfc0673ab414ac2f9bd72ba63d04f46abf322f159020514aec8a38",
+          "bytes": 136543
+        },
+        {
+          "file": "webgpu-normal-64x64-uastc-zstd-fractional.png",
+          "sha256": "e2c44ac4b6bb43774cef8f906727f5fd6b10299672811520cd1f53d5c88c1d35",
+          "bytes": 137480
+        },
+        {
+          "file": "webgpu-normal-64x64-uastc-zstd.png",
+          "sha256": "41d0bff3ec4649f21e7733a275e338239b94799afb52d88358206b09f0febbc0",
+          "bytes": 193950
+        },
+        {
+          "file": "webgpu-normal-64x64-uastc.png",
+          "sha256": "9bde3b36e7234789952357ff22d95627f044d4be6135ba36589cbf328349fbeb",
+          "bytes": 192836
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-etc1s-fractional.png",
+          "sha256": "ec48bd966d92c1f5dc6245a924451d472ee92594b659ba63eaa01c66ac7ebc27",
+          "bytes": 413778
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-etc1s.png",
+          "sha256": "af29ad9a03b35f3afeaee9188246ea3c0d7ac9571abf6df79f980fa90a71100b",
+          "bytes": 158241
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-uastc-fractional.png",
+          "sha256": "6a8639e05670b4df910b4233cf27bd58e88ac027c43170b074fe5d6f93fe207a",
+          "bytes": 429016
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-uastc-zstd-fractional.png",
+          "sha256": "d8aeb93ed71ecaf3118aee7046596534c13d9f16f6ec96d92a8410062c073e26",
+          "bytes": 431211
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-uastc-zstd.png",
+          "sha256": "b94b337fd23f1ce82274c53585481e23c937d2129d15d7718de102cc7da94a30",
+          "bytes": 157602
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-uastc.png",
+          "sha256": "952a62492812e6f0fd2d8056db94d403928d9769998edd00faa9c816f32edb3b",
+          "bytes": 156045
+        },
+        {
+          "file": "webgpu-transparent-64x64-etc1s-fractional.png",
+          "sha256": "4af78e6e392906bfb4ea007b044153a3193e384f4ea4357b36ce54d27e8af9d2",
+          "bytes": 310878
+        },
+        {
+          "file": "webgpu-transparent-64x64-etc1s.png",
+          "sha256": "02d282f7a450b1d673911fa094c425e320f1042c90598b576bbce6abb061a904",
+          "bytes": 201050
+        },
+        {
+          "file": "webgpu-transparent-64x64-uastc-fractional.png",
+          "sha256": "ab45d90b5db6975b4e9536f7a7f71b93bbccc843abd63cd03273e14dcc52ea03",
+          "bytes": 261938
+        },
+        {
+          "file": "webgpu-transparent-64x64-uastc-zstd-fractional.png",
+          "sha256": "98067b51aa2d7e7795939b95d7366cdaf8c782e4a806b61424fad7b0fb6ac052",
+          "bytes": 263338
+        },
+        {
+          "file": "webgpu-transparent-64x64-uastc-zstd.png",
+          "sha256": "62b860f7cd5ee86527e1e0471be739037c913fe04ed8f37684b06d363b70461a",
+          "bytes": 187771
+        },
+        {
+          "file": "webgpu-transparent-64x64-uastc.png",
+          "sha256": "42412cd6e1758ab09f4b96191238b71f75be19138a5142e31ef5b441ee415e39",
+          "bytes": 186730
+        }
+      ]
+    }
+  ],
+  "nativeTestSuites": {
+    "head": "b657717addb8a55836e97b03bd4927e72506cda8",
+    "run": 47605904721,
+    "profiles": [
+      {
+        "profile": "firefox",
+        "job": 145944416647,
+        "artifact": 15969098460,
+        "artifactSha256": "da48bae1dbdba21afeb179a8c89b29e1fcbad3b7ab9e026764656c082563dabc",
+        "nativeSuite": {
+          "name": "test/rendering/browser/webgl2-ktx2-native.test.ts",
+          "timestamp": "2026-12-06T04:05:41.215Z",
+          "hostname": "ip-10-0-136-153",
+          "tests": "89",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "30.953"
+        },
+        "nativeSkippedCases": [],
+        "otherSkippedCases": [
+          {
+            "name": "colour capability contract (WebGL2) > a compressed format the device cannot sample is refused explicitly and leaves the default path intact",
+            "class": "test/rendering/browser/webgl2-color-capability-contract.test.ts",
+            "reason": {}
+          },
+          {
+            "name": "colour capability contract (WebGL2) > float capabilities follow the enabled extensions, and unblendable float32 refuses fixed-function blending",
+            "class": "test/rendering/browser/webgl2-color-capability-contract.test.ts",
+            "reason": {}
+          }
+        ],
+        "cancellation": {
+          "backend": "WebGL2",
+          "userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:155.0) Gecko/20100101 Firefox/155.0",
+          "source": "4096x4096 single-mip repeated authored UASTC block",
+          "target": "RGBA8",
+          "totalBlocks": 1048576,
+          "completedBlocks": 9984,
+          "startedAtMs": 1796529921714,
+          "abortedAtMs": 1796529921723,
+          "abortToRejectMs": 1,
+          "abortToWorkerCancelReceiptMs": 1,
+          "cancelReceiptToWorkerCleanupMs": 0,
+          "abortToCleanupAcknowledgementMs": 1,
+          "recoveredSameWorker": true
+        }
+      },
+      {
+        "profile": "webgl",
+        "job": 145944416768,
+        "artifact": 15969133844,
+        "artifactSha256": "e828fae2af6bc9d25ff7da0853f40bd984ee2dd0413efa7d1413b9b0ce276ab0",
+        "nativeSuite": {
+          "name": "test/rendering/browser/webgl2-ktx2-native.test.ts",
+          "timestamp": "2026-12-06T04:06:55.332Z",
+          "hostname": "runnervmdxvd2",
+          "tests": "89",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "25.152"
+        },
+        "nativeSkippedCases": [],
+        "otherSkippedCases": [
+          {
+            "name": "colour capability contract (WebGL2) > a compressed format the device cannot sample is refused explicitly and leaves the default path intact",
+            "class": "test/rendering/browser/webgl2-color-capability-contract.test.ts",
+            "reason": {}
+          },
+          {
+            "name": "colour capability contract (WebGL2) > float capabilities follow the enabled extensions, and unblendable float32 refuses fixed-function blending",
+            "class": "test/rendering/browser/webgl2-color-capability-contract.test.ts",
+            "reason": {}
+          }
+        ],
+        "cancellation": {
+          "backend": "WebGL2",
+          "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+          "source": "4096x4096 single-mip repeated authored UASTC block",
+          "target": "RGBA8",
+          "totalBlocks": 1048576,
+          "completedBlocks": 4096,
+          "startedAtMs": 1796529992892.8,
+          "abortedAtMs": 1796529992904.6,
+          "abortToRejectMs": 0.39990234375,
+          "abortToWorkerCancelReceiptMs": 4.199951171875,
+          "cancelReceiptToWorkerCleanupMs": 0.10009765625,
+          "abortToCleanupAcknowledgementMs": 4.199951171875,
+          "recoveredSameWorker": true
+        }
+      },
+      {
+        "profile": "webgpu",
+        "job": 145944416653,
+        "artifact": 15969274189,
+        "artifactSha256": "66a075996d659c7b6e01aff3eddc6925822c26ab7d9baba8adc3cf0a13754b8a",
+        "nativeSuite": {
+          "name": "test/rendering/browser/webgpu-ktx2-native.test.ts",
+          "timestamp": "2026-12-06T04:12:03.069Z",
+          "hostname": "runnervmdxvd2",
+          "tests": "89",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "63.0267"
+        },
+        "nativeSkippedCases": [],
+        "otherSkippedCases": [],
+        "cancellation": {
+          "backend": "WebGPU",
+          "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36",
+          "source": "4096x4096 single-mip repeated authored UASTC block",
+          "target": "RGBA8",
+          "totalBlocks": 1048576,
+          "completedBlocks": 6144,
+          "startedAtMs": 1796530271075.5,
+          "abortedAtMs": 1796530271085.9,
+          "abortToRejectMs": 0.2001953125,
+          "abortToWorkerCancelReceiptMs": 0.199951171875,
+          "cancelReceiptToWorkerCleanupMs": 0.10009765625,
+          "abortToCleanupAcknowledgementMs": 0.300048828125,
+          "recoveredSameWorker": true
+        }
+      }
+    ],
+    "scope": "GitHub Actions software-host browser tests; single instrumented cancellation observation per profile; no physical GPU or latency distribution claim."
+  }
+}

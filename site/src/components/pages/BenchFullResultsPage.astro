@@ -15,7 +15,15 @@
  */
 
 import DocsLayout from '../../layouts/DocsLayout.astro';
-import { benchProfiles, coversDomain, formatDay, machineName, olderThanReference, platformName } from '../../lib/bench-profiles';
+import {
+  benchmarkReleaseLabel,
+  benchProfiles,
+  coversDomain,
+  formatDay,
+  machineName,
+  olderThanReference,
+  platformName,
+} from '../../lib/bench-profiles';
 import BenchProfileReport from '../BenchProfileReport.astro';
 import EnglishFallbackNotice from '../EnglishFallbackNotice.astro';
 
@@ -54,7 +62,7 @@ const base = import.meta.env.BASE_URL;
           <div class="machines" role="group" aria-label="Machine">
             {benchProfiles.map((document, index) => (
               <button type="button" class="machine" data-machine={document.profile.slug} aria-pressed={index === 0 ? 'true' : 'false'}>
-                {machineName(document.profile)}
+                {machineName(document.profile)} · {document.profile.engineVersion}
               </button>
             ))}
           </div>
@@ -69,7 +77,7 @@ const base = import.meta.env.BASE_URL;
               <p class="stamp">
                 <b>{machineName(profile)}</b>
                 <span>{platformName(profile)}</span>
-                <span>ExoJS {profile.engineVersion}</span>
+                <span>{benchmarkReleaseLabel(document)}</span>
                 <span>measured {formatDay(profile.measuredAt)}</span>
                 <span>median of {profile.runs} pooled runs</span>
               </p>

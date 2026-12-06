@@ -263,6 +263,7 @@
     "bench": "pnpm --filter @codexo/exojs-bench bench",
     "bench:reference": "pnpm --filter @codexo/exojs-bench bench:reference",
     "bench:competitive": "pnpm --filter @codexo/exojs-bench bench:competitive",
+    "bench:release": "pnpm --filter @codexo/exojs-bench bench:release",
     "bench:micro": "vitest bench --run --project=\"exojs (bench)\"",
     "gate:bench:structural": "pnpm --filter @codexo/exojs-bench gate:structural",
     "webgpu:probe": "tsx scripts/webgpu-probe.ts",

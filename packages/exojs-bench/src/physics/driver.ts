@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { Browser } from 'playwright';
 import { chromium, webkit } from 'playwright';
 
+import { usesReleaseBuild } from '../shared/execution';
 import type {
   BaseProvenance,
   HostInfo,
@@ -26,7 +27,7 @@ import { PHYSICS_LIBRARY_ARMS, startViteServer as startPageServer } from '../sha
 import type { RunPlan } from '../suite/plan';
 import { buildPhysicsMatrix, STEP_DELTA } from './archetypes';
 import type { PhysicsArmReport, PhysicsClockReport } from './page/contract';
-import type { PhysicsCellResult, PhysicsCellSpec } from './PhysicsAdapter';
+import type { PhysicsArmIdentity, PhysicsCellResult, PhysicsCellSpec } from './PhysicsAdapter';
 
 /** npm package name of the native physics arm, resolved for version provenance. */
 const NATIVE_PHYSICS_PACKAGE = '@codexo/exojs/physics';
@@ -149,6 +150,12 @@ const applyPhysicsPlan = (cells: readonly PhysicsCellSpec[], plan: RunPlan): Phy
   const selected = new Set(plan.workloads.map(workload => `${workload.scenarioId}/${String(workload.value)}`));
 
   return cells.filter(cell => selected.has(`${cell.archetype}/${String(cell.bodyCount)}`));
+};
+
+export const resolvePhysicsMatrix = (arms: readonly PhysicsArmIdentity[], plan?: RunPlan): PhysicsCellSpec[] => {
+  const cells = buildPhysicsMatrix(arms);
+
+  return plan === undefined ? cells : applyPhysicsPlan(cells, plan);
 };
 
 /** A cell that could not be measured: zeroed timings/structure, `unavailable` status, and an explanatory note. */
@@ -309,11 +316,11 @@ export const runPhysicsMatrix = async (
     let available = new Set(arms.filter(arm => arm.available).map(arm => `${arm.engine}/${arm.config}`));
     let reasons = new Map(arms.map(arm => [`${arm.engine}/${arm.config}`, arm.reason]));
 
-    const allCells = buildPhysicsMatrix(arms);
-    const planned = options.plan ? applyPhysicsPlan(allCells, options.plan) : allCells;
+    const planned = resolvePhysicsMatrix(arms, options.plan);
     const filtered = options.filter ? applyFilter(planned, options.filter) : planned;
-    const cells =
+    const selected =
       options.timedStepsOverride === undefined ? filtered : filtered.map(cell => ({ ...cell, timedSteps: options.timedStepsOverride! }));
+    const cells = usesReleaseBuild() ? selected.map(cell => ({ ...cell, rawSamples: true })) : selected;
 
     if (cells.length === 0) {
       throw new Error('The physics matrix is empty: no arm/archetype/body-count matched the requested filter.');

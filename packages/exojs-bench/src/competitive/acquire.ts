@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { arch, cpus, platform, release, totalmem } from 'node:os';
@@ -6,27 +6,15 @@ import { resolve } from 'node:path';
 
 import { resolveMatrixCells, runMatrix, SOFTWARE_LAUNCH_FLAGS } from '../rendering/driver';
 import { writeReport } from '../rendering/report';
+import { executionIdentity, readExecutionStamp } from '../shared/execution';
 import { parsePlatformDeclaration } from '../shared/provenance';
 import { probeHost } from './hostProbe';
 import { competitiveMatrixOptions, type CompetitiveOptions, competitivePlan, competitiveProtocolHash } from './plan';
-import type { CompetitiveRun, CompetitiveSession, HostDeclaration, SourceStamp } from './types';
+import type { CompetitiveRun, CompetitiveSession, HostDeclaration } from './types';
 
 const sha256 = (data: string | Uint8Array): string => createHash('sha256').update(data).digest('hex');
-const git = (...args: string[]): string => execFileSync('git', args, { encoding: 'utf8' }).trim();
 
-const sourceStamp = (): SourceStamp => {
-  const root = git('rev-parse', '--show-toplevel');
-
-  return {
-    commit: git('rev-parse', 'HEAD'),
-    tree: git('rev-parse', 'HEAD^{tree}'),
-    dirty: git('status', '--porcelain').length > 0,
-    trackedDiffSha256: sha256(execFileSync('git', ['diff', '--binary', 'HEAD'])),
-    workspaceLockSha256: sha256(readFileSync(resolve(root, 'pnpm-lock.yaml'))),
-  };
-};
-
-const hostStamp = (options: CompetitiveOptions): HostDeclaration => {
+export const hostStamp = (options?: CompetitiveOptions): HostDeclaration => {
   const hostPlatform = platform();
   const cpu = cpus()[0]?.model ?? 'UNAVAILABLE';
   const probe = probeHost(hostPlatform);
@@ -39,12 +27,15 @@ const hostStamp = (options: CompetitiveOptions): HostDeclaration => {
     nodeVersion: process.version,
     // A stable, non-identifying hardware description. Never record a hostname,
     // serial number or local path merely to distinguish machines.
-    machine: options.machine === 'UNRECORDED' ? `${hostPlatform}/${arch()}: ${cpu}; RAM ${totalmem()} bytes` : options.machine,
-    driver: options.driver === 'UNRECORDED' ? probe.driver : options.driver,
-    power: options.power === 'UNRECORDED' ? probe.power : options.power,
+    machine:
+      options === undefined || options.machine === 'UNRECORDED'
+        ? `${hostPlatform}/${arch()}: ${cpu}; RAM ${totalmem()} bytes`
+        : options.machine,
+    driver: options === undefined || options.driver === 'UNRECORDED' ? probe.driver : options.driver,
+    power: options === undefined || options.power === 'UNRECORDED' ? probe.power : options.power,
     // A system probe cannot attest that no competing GPU application was
     // active throughout a benchmark. Missing evidence must remain explicit.
-    background: options.background === 'UNRECORDED' ? 'UNVERIFIED' : options.background,
+    background: options === undefined || options.background === 'UNRECORDED' ? 'UNVERIFIED' : options.background,
   };
 };
 
@@ -76,7 +67,7 @@ export const acquireCompetitiveRun = async (options: CompetitiveOptions, runInde
 
   mkdirSync(out, { recursive: true });
   const startedAt = new Date().toISOString();
-  const source = sourceStamp();
+  const execution = readExecutionStamp(process.cwd());
   const host = hostStamp(options);
   const protocolHash = competitiveProtocolHash(options);
   const runId = randomUUID();
@@ -134,7 +125,7 @@ export const acquireCompetitiveRun = async (options: CompetitiveOptions, runInde
     }
 
     if (options.cycles === 1) {
-      writeReport({ ...outcome, plan: competitivePlan(options).meta }, out);
+      writeReport({ ...outcome, plan: competitivePlan(options).meta, execution }, out);
     }
   } catch (error_) {
     error = error_ instanceof Error ? error_.message : String(error_);
@@ -144,9 +135,9 @@ export const acquireCompetitiveRun = async (options: CompetitiveOptions, runInde
     captureManifest(captureDir);
   }
 
-  const sourceAfter = sourceStamp();
+  const executionAfter = readExecutionStamp(process.cwd());
 
-  if (JSON.stringify(sourceAfter) !== JSON.stringify(source)) {
+  if (executionIdentity(executionAfter) !== executionIdentity(execution)) {
     error = [
       error,
       'Source identity changed during acquisition; observations may contain different implementations and cannot be compared.',
@@ -162,8 +153,8 @@ export const acquireCompetitiveRun = async (options: CompetitiveOptions, runInde
     protocolHash,
     startedAt,
     finishedAt: new Date().toISOString(),
-    source,
-    sourceAfter,
+    ...execution,
+    sourceAfter: executionAfter.source,
     host,
     outcome,
     error,

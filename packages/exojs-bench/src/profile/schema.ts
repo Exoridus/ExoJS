@@ -2,6 +2,7 @@ import type { AggregatedBackendComparison, AggregatedSection } from '../comparis
 import type { PhysicsClockReport } from '../physics/page/contract';
 import type { Backend } from '../rendering/EngineAdapter';
 import type { ClockReport } from '../shared/clock';
+import type { ExecutionStamp } from '../shared/execution';
 import type { PlatformVersionStamp, PrereleaseStamp, RenderingBrowser } from '../shared/provenance';
 
 /**
@@ -31,6 +32,7 @@ import type { PlatformVersionStamp, PrereleaseStamp, RenderingBrowser } from '..
 
 /** Schema version `bench:compare` stamps into a new document. */
 export const BENCH_PROFILE_SCHEMA_VERSION = 7;
+export const RELEASE_PROFILE_SCHEMA_VERSION = 8;
 
 /**
  * Schema versions a reader accepts. A document carrying anything else is
@@ -66,7 +68,7 @@ export const BENCH_PROFILE_SCHEMA_VERSION = 7;
  * reader offers one load per row and states that the clock was not recorded,
  * rather than inferring either.
  */
-export const SUPPORTED_BENCH_PROFILE_SCHEMA_VERSIONS: readonly number[] = [6, BENCH_PROFILE_SCHEMA_VERSION];
+export const SUPPORTED_BENCH_PROFILE_SCHEMA_VERSIONS: readonly number[] = [6, BENCH_PROFILE_SCHEMA_VERSION, RELEASE_PROFILE_SCHEMA_VERSION];
 
 /** Characters a slug may be built from. */
 const SLUG_CHARACTERS = /^[a-z0-9-]+$/;
@@ -339,6 +341,29 @@ export interface BenchProfileDocument {
   readonly rendering?: RenderingProfile;
   /** Physics domain, absent when the profile was written from a rendering run alone. */
   readonly physics?: PhysicsProfile;
+  readonly qualification?: ReleaseQualification;
   /** Integrity cover over every field above. */
   readonly signature: ProfileSignature;
 }
+
+export interface ReleaseQualification {
+  readonly tag: string;
+  readonly execution: ExecutionStamp;
+  readonly gpu: string;
+  readonly driver: string;
+  readonly power: string;
+  readonly loadPolicy: {
+    readonly stabilityMs: number;
+    readonly idle: { readonly cpu: number; readonly gpu: number };
+    readonly idleTimeoutMs: number | null;
+    readonly measurement: 'coverage-only';
+    readonly retries: number;
+  };
+  readonly contaminatedAttempts: number;
+  readonly protocols: { readonly rendering: string; readonly physics: string; readonly competitive: string };
+  /** SHA-256 digests of each accepted acquisition and its load log. */
+  readonly evidence: ReadonlyArray<{ readonly resultSha256: string; readonly loadSha256: string }>;
+}
+
+export const releaseProfileSuffix = (qualification: ReleaseQualification): string =>
+  `-${qualification.tag.replaceAll('.', '-')}-${qualification.execution.source.commit.slice(0, 12)}`;

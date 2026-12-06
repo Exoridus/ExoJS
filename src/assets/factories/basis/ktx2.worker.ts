@@ -120,6 +120,10 @@ const transcode = async (request: Request): Promise<void> => {
     file?.close();
     file?.delete();
     active.delete(request.id);
+
+    if (state.cancelled) {
+      worker.postMessage({ kind: 'cancelled', id: request.id });
+    }
   }
 };
 

@@ -5,6 +5,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { srcConditions } from '@codexo/exojs-config/vitest';
 
+import { createShippedLayout, resolveCoreExport } from '../../../../scripts/lib/shipped-specifiers.ts';
+import { usesReleaseBuild } from './execution';
 import { readLibraryProvenance } from './provenance';
 
 /** Minimal surface of the programmatic Vite dev server the callers consume. */
@@ -22,6 +24,25 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '..', '..', '..', '..');
 /** The engine's TypeScript source root every harness page benchmarks (`<repo>/src`). */
 const ENGINE_SRC = resolve(REPO_ROOT, 'src');
+const shippedLayout = createShippedLayout(REPO_ROOT);
+
+const productionImports = () => ({
+  name: 'exojs-bench-production-imports',
+  enforce: 'pre',
+  resolveId(source: string, importer: string | undefined) {
+    if (source.startsWith('#') && importer?.startsWith(`${resolve(REPO_ROOT, 'packages/exojs-bench').replaceAll('\\', '/')}/`)) {
+      const target = resolve(shippedLayout.distEsm, `${source.slice(1)}.js`);
+
+      if (target.startsWith(`${shippedLayout.distEsm}${sep}`) && statSync(target, { throwIfNoEntry: false })?.isFile()) {
+        return target;
+      }
+
+      throw new Error(`No production ESM module for ${source}.`);
+    }
+
+    return resolveCoreExport(shippedLayout, source, 'js') ?? null;
+  },
+});
 
 /**
  * Engine and official-extension package entries, mapped to their SOURCE.
@@ -268,6 +289,7 @@ export interface StartViteServerOptions {
 export const startViteServer = async (options: StartViteServerOptions): Promise<ViteDevServer> => {
   const { pageDir, version, host = '127.0.0.1', https, extraDefine, extraPlugins = [], libraryArms = LIBRARY_ARMS } = options;
   const vite = await loadVite();
+  const production = usesReleaseBuild();
   const server = await vite.createServer({
     configFile: false,
     root: pageDir,
@@ -293,8 +315,12 @@ export const startViteServer = async (options: StartViteServerOptions): Promise<
     // `.vert`/`.frag`/`.wgsl` specifiers carry their extension and are handled by
     // `realShaderPlugin`'s transform.
     resolve: {
-      alias: [...SOURCE_PACKAGE_ALIASES, { find: /^#(.*)\.(vert|frag|wgsl)$/, replacement: `${ENGINE_SRC}/$1.$2` }],
-      conditions: srcConditions,
+      ...(production
+        ? {}
+        : {
+            alias: [...SOURCE_PACKAGE_ALIASES, { find: /^#(.*)\.(vert|frag|wgsl)$/, replacement: `${ENGINE_SRC}/$1.$2` }],
+            conditions: srcConditions,
+          }),
     },
     ssr: { resolve: { conditions: srcConditions } },
     // `noDiscovery` keeps the automatic dep scanner OFF - it runs esbuild over
@@ -316,7 +342,7 @@ export const startViteServer = async (options: StartViteServerOptions): Promise<
       __REVISION__: JSON.stringify('baseline'),
       ...extraDefine,
     },
-    plugins: [engineHashImports(), realShaderPlugin, devGlobalsPlugin(version), ...extraPlugins],
+    plugins: [production ? productionImports() : engineHashImports(), realShaderPlugin, devGlobalsPlugin(version), ...extraPlugins],
   });
 
   await server.listen();

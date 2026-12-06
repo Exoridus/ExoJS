@@ -1,0 +1,2481 @@
+{
+  "schema": 3,
+  "baseValidatorSha256": "fb4e23dfd09e4af238c4308aa55a566b6083db65c5ccd89945e33c944816c38a",
+  "newRequirements": "Retained runtime bytes, immediate capture diagnostics, explicit viewport/scroll restoration, stable restored geometry and equal left/right PNG width and height.",
+  "status": "passed",
+  "scope": "Independent validation of final saved capture evidence; no workload rerun, human visual acceptance or physical-GPU qualification.",
+  "artifactRoot": "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-ci-6b727fc",
+  "expectedCommit": "6b727fc35f78efff03a83954ef46dae3c38f45cd",
+  "startedAt": "2026-12-06T07:13:05.102902+01:00",
+  "profiles": [
+    {
+      "profile": "webgl2",
+      "records": 621,
+      "distinctSelections": 621,
+      "evidenceSha256": "d6fd2e4cad0a8032dced445b44e96bc0fcbe273a1b41f1bca226f9a63bfc99bb",
+      "status": "passed",
+      "browser": "153.0.8010.12",
+      "startedAt": "2026-12-06T06:00:29.175Z",
+      "finishedAt": "2026-12-06T06:04:04.828Z",
+      "gpu": {
+        "source": "active WebGL2 context",
+        "vendor": "Google Inc. (Google)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "actualTargets": [
+        "RGBA8",
+        "astc-4x4-srgb",
+        "astc-4x4-unorm",
+        "bc1-rgb-unorm",
+        "bc1-rgb-unorm-srgb",
+        "bc1-rgba-unorm",
+        "bc1-rgba-unorm-srgb",
+        "bc3-rgba-unorm",
+        "bc3-rgba-unorm-srgb",
+        "bc7-rgba-unorm",
+        "bc7-rgba-unorm-srgb",
+        "etc2-rgb8srgb",
+        "etc2-rgb8unorm",
+        "etc2-rgba8srgb",
+        "etc2-rgba8unorm"
+      ],
+      "screenshots": [
+        {
+          "file": "webgl2-atlas-64x64-etc1s-fractional.png",
+          "bytes": 358492,
+          "sha256": "eede81b0c6948a65e2eaa51ce92ad6a8cc24d9588020d37f339487a54bb5b55f",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-64x64-etc1s.png",
+          "bytes": 172849,
+          "sha256": "a44eba47070ff21001003a0bd5b2a2111c81b7cb9a9b9f95639abc7b100393b2",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-64x64-uastc-fractional.png",
+          "bytes": 359555,
+          "sha256": "ae1c5d22e210c246495794d1ba72edca27997edd2f59afb9ecbec0bf2cd1a8dc",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-64x64-uastc-zstd-fractional.png",
+          "bytes": 361215,
+          "sha256": "717865ff64286b2e59def81f7f22358b9cc2a14d975146ce59a88026f5ddde08",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-64x64-uastc-zstd.png",
+          "bytes": 164112,
+          "sha256": "3f04f7863c07da32e32814f7c8f8e80837b732c686b53e24aa35aeef27070637",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-64x64-uastc.png",
+          "bytes": 162952,
+          "sha256": "032a069035f498e40406bdd2ca5d6304a3b2b3e042713f988766484431651786",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-64x64-etc1s-fractional.png",
+          "bytes": 179730,
+          "sha256": "bfd996711bf0279b7c4d8894352eddab7733225f48cdc7ceedb11cb3cf4ce5e8",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-64x64-etc1s.png",
+          "bytes": 270541,
+          "sha256": "9657273294354ef5817750afe59d49a6f05bcdf7ac84c136016ad8ab3fd8bb15",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-64x64-uastc-fractional.png",
+          "bytes": 185473,
+          "sha256": "08c5721482850eb5263edf8f64da775c425c3df117e5daad0b630040cdff1a13",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-64x64-uastc-zstd-fractional.png",
+          "bytes": 186740,
+          "sha256": "5fb86b985d0837febca5a40778aa8e02384356585ce79efce018768899fcd36d",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-64x64-uastc-zstd.png",
+          "bytes": 274656,
+          "sha256": "cf7709d6d2ecc0331addaeea40e2f699e4a8b5adb742f0c22e3cfdeb4cca54f1",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-64x64-uastc.png",
+          "bytes": 273661,
+          "sha256": "254bc55d8b5bf39e91b23827acc9385d123dbf34565fd22e96e25394908d4e59",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-gradient-64x64-etc1s-fractional.png",
+          "bytes": 244171,
+          "sha256": "e6d29dac54f17e8f5bb3a9aafd1b014d873b4e4d18f668f1a48913d404a880fe",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-gradient-64x64-etc1s.png",
+          "bytes": 151186,
+          "sha256": "e079aa629d39a9e75a5946a5c1c47186073c815a1d5884b6c4ad23b197ed9789",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-gradient-64x64-uastc-fractional.png",
+          "bytes": 184169,
+          "sha256": "80685b85d0c2ea31f569bc88732dd5047ae09ab83bf63c0fa19e938ea3377b76",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-gradient-64x64-uastc-zstd-fractional.png",
+          "bytes": 185584,
+          "sha256": "93b9e88e2f895f3f5dec9de7cfd5d21a1592149e177eb7742109c5f5399ef420",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-gradient-64x64-uastc-zstd.png",
+          "bytes": 143882,
+          "sha256": "a0f7d6420e885828558093e0beb9dd80b13fbb88655091e0b0b612206df5dea1",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-gradient-64x64-uastc.png",
+          "bytes": 142247,
+          "sha256": "a36810d33c34ba55a782c2cd5c6f2745f695fc22de61d89964101817f76d5393",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-layout-1440.png",
+          "bytes": 186740,
+          "sha256": "5fb86b985d0837febca5a40778aa8e02384356585ce79efce018768899fcd36d",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-layout-390-native.png",
+          "bytes": 117341,
+          "sha256": "ecfb4caa434c0bcada95357d1463f55093ece39db151dd1df12bca30eb7847f8",
+          "width": 375,
+          "height": 1892,
+          "requestedViewportWidth": 390,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-layout-390.png",
+          "bytes": 129346,
+          "sha256": "2fe6c3bd3dcf47268e1bac2fe0427271542ae82e548bf9b4d186838a227e4518",
+          "width": 375,
+          "height": 1892,
+          "requestedViewportWidth": 390,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-layout-768-native.png",
+          "bytes": 131407,
+          "sha256": "adc66c674c7814fdc62a3d42d03cc1d3ce20ec1795cc2a2b14fd8b4fe5566d83",
+          "width": 753,
+          "height": 1516,
+          "requestedViewportWidth": 768,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-layout-768.png",
+          "bytes": 154758,
+          "sha256": "0cf6d18b57881eeff699ebb7dac0ed8f78be53fefb442aec6c5e85e2baac540c",
+          "width": 753,
+          "height": 1516,
+          "requestedViewportWidth": 768,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-normal-64x64-etc1s-fractional.png",
+          "bytes": 191649,
+          "sha256": "6419b6ff51a05748f95139b9585677a3d8dc28a6e392a7678b8f12c6e2d66f5a",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-normal-64x64-etc1s.png",
+          "bytes": 175192,
+          "sha256": "7e46a0819238fe7d62350bda33c5ff2b30b1c4f1fb2f53a197216a926a45e16d",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-normal-64x64-uastc-fractional.png",
+          "bytes": 125227,
+          "sha256": "116810ae397a02c15901af090292e17b028d115966099937fb0732399eb79467",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-normal-64x64-uastc-zstd-fractional.png",
+          "bytes": 126140,
+          "sha256": "ebe1b4020ca2f5adfbfc453d4e867dff9cd76a8ba37ae0f4e1df3d7eccf6b9b8",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-normal-64x64-uastc-zstd.png",
+          "bytes": 163679,
+          "sha256": "b3ac2b0343d15bcfe7800102e61beda052931c25856f818003028922cfb01816",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-normal-64x64-uastc.png",
+          "bytes": 162552,
+          "sha256": "4c9a413680114f25104158e9f959dbb3f7e4308b248c0899c4b5a72047b1c132",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-etc1s-fractional.png",
+          "bytes": 370869,
+          "sha256": "37dafd8b620d72c65093a70605e60434c8fb93353082939695f93fa2882b59a2",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-etc1s.png",
+          "bytes": 134685,
+          "sha256": "35f7ee5a1ba2de169b85f6497f402bd8e6b8214883ad3010e98ef69bed27a21b",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-uastc-fractional.png",
+          "bytes": 383207,
+          "sha256": "d498c035c035d698d6562c66246dc3768be2ad414644c7ec18eb10acfdeee28e",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-uastc-zstd-fractional.png",
+          "bytes": 384737,
+          "sha256": "d5cd97c4d64e8366f516481a9d7438b01b7cd3807be5e296908750693957d795",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-uastc-zstd.png",
+          "bytes": 129790,
+          "sha256": "099e9576815e94daf234f424f592d5a73c4d1215bbf6b94b3429b147a395618f",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-uastc.png",
+          "bytes": 128192,
+          "sha256": "8ba88f2249f2f18fee2559c706084f4b792db662cac07fb346b09d7138af8ca9",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-transparent-64x64-etc1s-fractional.png",
+          "bytes": 274179,
+          "sha256": "c043c37870be1eda1aa6a8d85573a6efc0cd19806275853d8a851d2477dd194b",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-transparent-64x64-etc1s.png",
+          "bytes": 173169,
+          "sha256": "0629d70057c7c1b4f1e28db24625291b9cb9b527de95c292d3421af2d0fe5897",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-transparent-64x64-uastc-fractional.png",
+          "bytes": 238374,
+          "sha256": "8c8351dee0ef29d62d3ab810ff764f36e741f86a0ab5951d39d8b46e87fbf294",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-transparent-64x64-uastc-zstd-fractional.png",
+          "bytes": 239492,
+          "sha256": "327eb79ecf005991eba4835c5d67f105f03417ba83eaf74083ff720966f539c9",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-transparent-64x64-uastc-zstd.png",
+          "bytes": 163017,
+          "sha256": "af40140570ee7305a58903e0492a2074ed2fe553d0c4f968e3e8f547b4cb3935",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-transparent-64x64-uastc.png",
+          "bytes": 161947,
+          "sha256": "3dc9e3551d57e142d2cffeb3eb4105982b1ec535d2778c07b5e061ddaf8f03a6",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        }
+      ],
+      "layoutCaptures": [
+        {
+          "screenshot": "webgl2-layout-390.png",
+          "requestedWidth": 390,
+          "position": "left",
+          "before": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 375,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1892,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "afterCapture": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 390,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1877,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "png": {
+            "width": 375,
+            "height": 1892
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 391,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 390,
+              "height": 1100
+            },
+            "panelScrollLeft": 0
+          },
+          "after": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 375,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1892,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          }
+        },
+        {
+          "screenshot": "webgl2-layout-390-native.png",
+          "requestedWidth": 390,
+          "position": "right",
+          "before": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 375,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1892,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 777,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "afterCapture": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 390,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1877,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 777,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "png": {
+            "width": 375,
+            "height": 1892
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 391,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 390,
+              "height": 1100
+            },
+            "panelScrollLeft": 777
+          },
+          "after": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 375,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1892,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 777,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          }
+        },
+        {
+          "screenshot": "webgl2-layout-768.png",
+          "requestedWidth": 768,
+          "position": "left",
+          "before": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 753,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1516,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "afterCapture": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 768,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1501,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "png": {
+            "width": 753,
+            "height": 1516
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 769,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 768,
+              "height": 1100
+            },
+            "panelScrollLeft": 0
+          },
+          "after": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 753,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1516,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          }
+        },
+        {
+          "screenshot": "webgl2-layout-768-native.png",
+          "requestedWidth": 768,
+          "position": "right",
+          "before": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 753,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1516,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 399,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "afterCapture": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 768,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1501,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 399,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "png": {
+            "width": 753,
+            "height": 1516
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 769,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 768,
+              "height": 1100
+            },
+            "panelScrollLeft": 399
+          },
+          "after": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 753,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1516,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 399,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          }
+        },
+        {
+          "screenshot": "webgl2-layout-1440.png",
+          "requestedWidth": 1440,
+          "position": "left",
+          "before": {
+            "innerWidth": 1440,
+            "innerHeight": 1100,
+            "rootClientWidth": 1425,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 1425,
+            "rootScrollHeight": 1317,
+            "panelClientWidth": 1320,
+            "panelClientHeight": 695,
+            "panelScrollWidth": 1320,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1320,
+            "canvasHeight": 695.34375
+          },
+          "afterCapture": {
+            "innerWidth": 1440,
+            "innerHeight": 1100,
+            "rootClientWidth": 1440,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 1425,
+            "rootScrollHeight": 1317,
+            "panelClientWidth": 1320,
+            "panelClientHeight": 695,
+            "panelScrollWidth": 1320,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1320,
+            "canvasHeight": 695.34375
+          },
+          "png": {
+            "width": 1425,
+            "height": 1317
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 1441,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 1440,
+              "height": 1100
+            },
+            "panelScrollLeft": 0
+          },
+          "after": {
+            "innerWidth": 1440,
+            "innerHeight": 1100,
+            "rootClientWidth": 1425,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 1425,
+            "rootScrollHeight": 1317,
+            "panelClientWidth": 1320,
+            "panelClientHeight": 695,
+            "panelScrollWidth": 1320,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1320,
+            "canvasHeight": 695.34375
+          }
+        }
+      ]
+    },
+    {
+      "profile": "webgpu",
+      "records": 621,
+      "distinctSelections": 621,
+      "evidenceSha256": "386952317a6d1028e8a5f8e21ca80357e0613f8f3daf1434cbd1e79bc9a517db",
+      "status": "passed",
+      "browser": "153.0.8010.12",
+      "startedAt": "2026-12-06T06:04:05.612Z",
+      "finishedAt": "2026-12-06T06:07:39.197Z",
+      "gpu": {
+        "source": "active WebGPU device",
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "actualTargets": [
+        "RGBA8",
+        "astc-4x4-srgb",
+        "astc-4x4-unorm",
+        "bc1-rgb-unorm",
+        "bc1-rgb-unorm-srgb",
+        "bc1-rgba-unorm",
+        "bc1-rgba-unorm-srgb",
+        "bc3-rgba-unorm",
+        "bc3-rgba-unorm-srgb",
+        "bc7-rgba-unorm",
+        "bc7-rgba-unorm-srgb",
+        "etc2-rgb8srgb",
+        "etc2-rgb8unorm",
+        "etc2-rgba8srgb",
+        "etc2-rgba8unorm"
+      ],
+      "screenshots": [
+        {
+          "file": "webgpu-atlas-64x64-etc1s-fractional.png",
+          "bytes": 344133,
+          "sha256": "a2bc9357ccc6c71bef57163f0b4a4db1c9950e038377cd24dd173100c5429d45",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-64x64-etc1s.png",
+          "bytes": 171784,
+          "sha256": "2197a546d9e74413fceb2578a1b9de02d91646dd23450ae0461989d3bde7184a",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-64x64-uastc-fractional.png",
+          "bytes": 343582,
+          "sha256": "9e725e1895d030620f11c3c51762ae37d936b788859ba1f069444f6f388af880",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-64x64-uastc-zstd-fractional.png",
+          "bytes": 345319,
+          "sha256": "724aa5a6cb4395550d477a92fba6c903a407c3b7623480d5ae610aca874b215b",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-64x64-uastc-zstd.png",
+          "bytes": 162622,
+          "sha256": "d8b6970143b419b3060ce6d9cff3bd3ae0d825e2f50068f0fa9ea45b10a81f59",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-64x64-uastc.png",
+          "bytes": 161228,
+          "sha256": "a722215feaf5fc9e9f297d377f0ad42485ffc8dc3d3184d6ba090834915f09d4",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-64x64-etc1s-fractional.png",
+          "bytes": 175999,
+          "sha256": "2732ec511d628e5d566a9d64c831aa72dd2d4dc2a62a404771afa21b911a63a6",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-64x64-etc1s.png",
+          "bytes": 268162,
+          "sha256": "7dee4692ec4adb25dc6f651dd3ba36fa84a8d2b45bcdd248b75ff4eff617a948",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-64x64-uastc-fractional.png",
+          "bytes": 181749,
+          "sha256": "273fb2910207203e9c2e01fe957e438dad21ac3bfb50404870e1ecb4a0de53dd",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-64x64-uastc-zstd-fractional.png",
+          "bytes": 182838,
+          "sha256": "3ea76e05cf7bb2f02019a50e5375bddefef6f6f1b2deb2c1cea1d59c500285d3",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-64x64-uastc-zstd.png",
+          "bytes": 269053,
+          "sha256": "70dd1f494cb666f72ffb1005a7602b6db0eeac0d901f4e8d348d00bbd8dd1b81",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-64x64-uastc.png",
+          "bytes": 267714,
+          "sha256": "e426f0e4a46a7cd7d143bec205ecc302d4a3112ab99d9b6e22e2a9443c7a23ab",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-gradient-64x64-etc1s-fractional.png",
+          "bytes": 231285,
+          "sha256": "730007f01219a93e2cfab036901194a91714a9c87c9e3485b70626f809fc0691",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-gradient-64x64-etc1s.png",
+          "bytes": 151363,
+          "sha256": "91cf735e3df1f254930de4babb4ecd65033aa4a2c93e05275f65fef8fc9f167f",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-gradient-64x64-uastc-fractional.png",
+          "bytes": 177895,
+          "sha256": "2e3986db5c8a1f2b46b7d6e4a026fb011c48ab6bff02995a25e3d653c16a8cd9",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-gradient-64x64-uastc-zstd-fractional.png",
+          "bytes": 179183,
+          "sha256": "cfaae026526db02608ae0b85f681cce5182f5c33f7ba3b01f838747415cec87b",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-gradient-64x64-uastc-zstd.png",
+          "bytes": 144711,
+          "sha256": "635ed87afaac430ef1cfe289eb31ee70f62650594e9861831a1daba8b55bb273",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-gradient-64x64-uastc.png",
+          "bytes": 143285,
+          "sha256": "c6718d2a9892a9e53541d17067666a6d5ff273285d93524f3ca4b2e28b02f7d5",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-layout-1440.png",
+          "bytes": 182871,
+          "sha256": "4da87deff6bde3959a1efcadf1e3a654021b6b941fb90a695b38349c2c6de432",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-layout-390-native.png",
+          "bytes": 117141,
+          "sha256": "0e3554f741bd3832454a0d8ca107974ab512cab07d6a1284431b37cdc035137d",
+          "width": 375,
+          "height": 1892,
+          "requestedViewportWidth": 390,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-layout-390.png",
+          "bytes": 129400,
+          "sha256": "c14cab9d3e50cde603dd7c9a00b1c5bb9dacb6fcc89a8d0d7c6ef7b43d943575",
+          "width": 375,
+          "height": 1892,
+          "requestedViewportWidth": 390,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-layout-768-native.png",
+          "bytes": 131241,
+          "sha256": "f48f417219b53e201ac2f06f1db6986028de2af414be7cf4bc37f6caf473056e",
+          "width": 753,
+          "height": 1516,
+          "requestedViewportWidth": 768,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-layout-768.png",
+          "bytes": 155104,
+          "sha256": "91ff6357b6e4b2a3b464b1720467f7bffe794bfd4df8d26b5a685b758dc7efd1",
+          "width": 753,
+          "height": 1516,
+          "requestedViewportWidth": 768,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-normal-64x64-etc1s-fractional.png",
+          "bytes": 181132,
+          "sha256": "b818165f7aa360edca78d3f4863df7c07d3a7462b6b278d430d5553a5c6d091e",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-normal-64x64-etc1s.png",
+          "bytes": 175236,
+          "sha256": "a4024b7f8177f74a78d77db6ce4960c5bf544d13130ca269019c38249d266cbd",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-normal-64x64-uastc-fractional.png",
+          "bytes": 125734,
+          "sha256": "2da9017e9fffe77641c1faeef430e849cd26b60cf8818c45049c5899eadc96cf",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-normal-64x64-uastc-zstd-fractional.png",
+          "bytes": 126724,
+          "sha256": "ca9f22bd2558133c02dd915edf535476c415af5f2ad42e379e57e06f5a6a5b80",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-normal-64x64-uastc-zstd.png",
+          "bytes": 162465,
+          "sha256": "17637b2ebe3667e895ff1beab1c63ce9f63742902223e42b09116b0f11406aa0",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-normal-64x64-uastc.png",
+          "bytes": 161559,
+          "sha256": "cc2c392e1b827e084d6e4a4dad8123aea92533e63c00ce731a2c9e508f7a03e4",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-etc1s-fractional.png",
+          "bytes": 355053,
+          "sha256": "da97d374ee1b2ccf8499b7dd711730e1034b369764285001846ded05cffab395",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-etc1s.png",
+          "bytes": 134749,
+          "sha256": "4568f588c9aa88323705e53767f9834b07c5aed7b60308658d6bcb9637effad8",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-uastc-fractional.png",
+          "bytes": 360537,
+          "sha256": "967c813899fc2028e9ae1f79588c4c92a773e4e67178d146f0d89336a33c5e3f",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-uastc-zstd-fractional.png",
+          "bytes": 361743,
+          "sha256": "edc799b8d637a552a8ab1c4c5a17f1eb32c510511647166db79ef1233c5e015b",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-uastc-zstd.png",
+          "bytes": 130555,
+          "sha256": "4d4494564a5332eb836d2d54f4800b6c75e23b4382923a2934699b775a161a69",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-uastc.png",
+          "bytes": 128677,
+          "sha256": "1a1b1c98f17415892f1905bfc37117c9c6c502705b714222c7289c77c3900380",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-transparent-64x64-etc1s-fractional.png",
+          "bytes": 263784,
+          "sha256": "474154443daacff1c10e345cd28bd1c0b017fc0902e6bd672062ce4559c9c92a",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-transparent-64x64-etc1s.png",
+          "bytes": 171619,
+          "sha256": "94b4f2bb1fd913fc88d8a162a5da6a7764c3209ce6f8526812343a126e8ffb6d",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-transparent-64x64-uastc-fractional.png",
+          "bytes": 225416,
+          "sha256": "8099e89d36f76bbfb40b0b275ce13d2a995ddbfbfe8ada1a9f3ec5a1f66f7234",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-transparent-64x64-uastc-zstd-fractional.png",
+          "bytes": 226448,
+          "sha256": "a8f2c9f4e2ab7ccb57575514ad0cd051ae533a5a0f9c3c5007c690575b6849c2",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-transparent-64x64-uastc-zstd.png",
+          "bytes": 160664,
+          "sha256": "059e9ce6bef55186aff7265f60d7cdd2f5298152db375578c43d77d8639ff947",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-transparent-64x64-uastc.png",
+          "bytes": 159324,
+          "sha256": "820e5efebce3565d8f5cab9cee2076857a19e527e7581ae5c5443a460b6100ad",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        }
+      ],
+      "layoutCaptures": [
+        {
+          "screenshot": "webgpu-layout-390.png",
+          "requestedWidth": 390,
+          "position": "left",
+          "before": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 375,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1892,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "afterCapture": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 390,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1877,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "png": {
+            "width": 375,
+            "height": 1892
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 391,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 390,
+              "height": 1100
+            },
+            "panelScrollLeft": 0
+          },
+          "after": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 375,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1892,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          }
+        },
+        {
+          "screenshot": "webgpu-layout-390-native.png",
+          "requestedWidth": 390,
+          "position": "right",
+          "before": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 375,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1892,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 777,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "afterCapture": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 390,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1877,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 777,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "png": {
+            "width": 375,
+            "height": 1892
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 391,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 390,
+              "height": 1100
+            },
+            "panelScrollLeft": 777
+          },
+          "after": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 375,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1892,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 777,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          }
+        },
+        {
+          "screenshot": "webgpu-layout-768.png",
+          "requestedWidth": 768,
+          "position": "left",
+          "before": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 753,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1516,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "afterCapture": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 768,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1501,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "png": {
+            "width": 753,
+            "height": 1516
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 769,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 768,
+              "height": 1100
+            },
+            "panelScrollLeft": 0
+          },
+          "after": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 753,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1516,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          }
+        },
+        {
+          "screenshot": "webgpu-layout-768-native.png",
+          "requestedWidth": 768,
+          "position": "right",
+          "before": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 753,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1516,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 399,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "afterCapture": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 768,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1501,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 399,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "png": {
+            "width": 753,
+            "height": 1516
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 769,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 768,
+              "height": 1100
+            },
+            "panelScrollLeft": 399
+          },
+          "after": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 753,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1516,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 399,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          }
+        },
+        {
+          "screenshot": "webgpu-layout-1440.png",
+          "requestedWidth": 1440,
+          "position": "left",
+          "before": {
+            "innerWidth": 1440,
+            "innerHeight": 1100,
+            "rootClientWidth": 1425,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 1425,
+            "rootScrollHeight": 1317,
+            "panelClientWidth": 1320,
+            "panelClientHeight": 695,
+            "panelScrollWidth": 1320,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1320,
+            "canvasHeight": 695.34375
+          },
+          "afterCapture": {
+            "innerWidth": 1440,
+            "innerHeight": 1100,
+            "rootClientWidth": 1440,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 1425,
+            "rootScrollHeight": 1317,
+            "panelClientWidth": 1320,
+            "panelClientHeight": 695,
+            "panelScrollWidth": 1320,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1320,
+            "canvasHeight": 695.34375
+          },
+          "png": {
+            "width": 1425,
+            "height": 1317
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 1441,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 1440,
+              "height": 1100
+            },
+            "panelScrollLeft": 0
+          },
+          "after": {
+            "innerWidth": 1440,
+            "innerHeight": 1100,
+            "rootClientWidth": 1425,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 1425,
+            "rootScrollHeight": 1317,
+            "panelClientWidth": 1320,
+            "panelClientHeight": 695,
+            "panelScrollWidth": 1320,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1320,
+            "canvasHeight": 695.34375
+          }
+        }
+      ]
+    },
+    {
+      "profile": "webgl2-large",
+      "records": 72,
+      "distinctSelections": 60,
+      "evidenceSha256": "60db916e81b49108ddd0fa8e7abf7c5fc06aaa008cbac9584e67fc4b85a5a486",
+      "status": "passed",
+      "browser": "153.0.8010.12",
+      "startedAt": "2026-12-06T06:08:06.255Z",
+      "finishedAt": "2026-12-06T06:09:24.177Z",
+      "gpu": {
+        "source": "active WebGL2 context",
+        "vendor": "Google Inc. (Google)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "actualTargets": [
+        "RGBA8",
+        "bc7-rgba-unorm-srgb"
+      ],
+      "screenshots": [
+        {
+          "file": "webgl2-atlas-1024x1024-etc1s-fractional.png",
+          "bytes": 288858,
+          "sha256": "628bc2520eb1014a38edeb8570997bd08f52dd942e937c5b810f7bfb85acb2f6",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-1024x1024-etc1s.png",
+          "bytes": 228559,
+          "sha256": "053ce54327939078918bc9314f012b4a4f7957584cf17eb7c861b8787dda15e8",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-1024x1024-uastc-fractional.png",
+          "bytes": 279047,
+          "sha256": "488f262952fd04d1ddb7bd5f8c0badce32065bff7313bac064bcf856c3ea3a82",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-1024x1024-uastc-zstd-fractional.png",
+          "bytes": 280968,
+          "sha256": "072d7504a724d8a60f7263b5bc1feec76781e02c2dd5282706bc83011cdefa2b",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-1024x1024-uastc-zstd.png",
+          "bytes": 224378,
+          "sha256": "91fc18e456fea2d32e20610921c573398aae3b57efff8081ce15a80cb5a408f4",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-1024x1024-uastc.png",
+          "bytes": 222970,
+          "sha256": "c7e5a5d3e7afcd343c78c98c0fd1d032cd8bbf69b9a33fd63c2081a0fca2a173",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-1024x1024-etc1s-fractional.png",
+          "bytes": 798395,
+          "sha256": "47fb6186537438333670c19a4d0391982efd41af52028e5d3dd0f63571fe7565",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-1024x1024-etc1s.png",
+          "bytes": 967517,
+          "sha256": "5f77b147c4b1fac63517465d253b0f413abdb9abc88bec854b2d140f0f9fd1de",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-1024x1024-uastc-fractional.png",
+          "bytes": 768256,
+          "sha256": "71d2d2dbcdaa05ebc2793c6afb79fcc9ca716ee629a0d4ab7df611d83e27c67b",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-1024x1024-uastc-zstd-fractional.png",
+          "bytes": 769443,
+          "sha256": "c35b2af37952c81aea44a44985c510aa0e3e2704601cf0f577615b06eeef6772",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-1024x1024-uastc-zstd.png",
+          "bytes": 966888,
+          "sha256": "c5670c311c9d452a6753155e13b93b232a1bc3544adb3f5176287cf1882791d0",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-1024x1024-uastc.png",
+          "bytes": 965701,
+          "sha256": "d0949f75ac518a07f91ecad7499fdb3197a5f981fd2218713308ffa8d78f973c",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-layout-1440.png",
+          "bytes": 769443,
+          "sha256": "c35b2af37952c81aea44a44985c510aa0e3e2704601cf0f577615b06eeef6772",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-layout-390-native.png",
+          "bytes": 291954,
+          "sha256": "000f0e1297f9af4198b7105a892f113e5ba52ef352e99ddaa8eaa404c9799482",
+          "width": 375,
+          "height": 1907,
+          "requestedViewportWidth": 390,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-layout-390.png",
+          "bytes": 315860,
+          "sha256": "af787a4a22b9c32ab0084bf2e7120d4d10e5e998aa22da4588c065db7886dbe5",
+          "width": 375,
+          "height": 1907,
+          "requestedViewportWidth": 390,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-layout-768-native.png",
+          "bytes": 372138,
+          "sha256": "cd9c4bd9ac37f86acefa6674c37fc370fff2e9caa75fea389d5d36d03ff532ee",
+          "width": 753,
+          "height": 1516,
+          "requestedViewportWidth": 768,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-layout-768.png",
+          "bytes": 551838,
+          "sha256": "7c4ba48677569f00687e6ec78cfedbf54cc7d2c8a4c975c1c557db3fa8f027ad",
+          "width": 753,
+          "height": 1516,
+          "requestedViewportWidth": 768,
+          "excludedVerticalScrollbarPixels": 15
+        }
+      ],
+      "layoutCaptures": [
+        {
+          "screenshot": "webgl2-layout-390.png",
+          "requestedWidth": 390,
+          "position": "left",
+          "before": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 375,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1907,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "afterCapture": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 390,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1892,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "png": {
+            "width": 375,
+            "height": 1907
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 391,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 390,
+              "height": 1100
+            },
+            "panelScrollLeft": 0
+          },
+          "after": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 375,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1907,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          }
+        },
+        {
+          "screenshot": "webgl2-layout-390-native.png",
+          "requestedWidth": 390,
+          "position": "right",
+          "before": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 375,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1907,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 777,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "afterCapture": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 390,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1892,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 777,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "png": {
+            "width": 375,
+            "height": 1907
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 391,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 390,
+              "height": 1100
+            },
+            "panelScrollLeft": 777
+          },
+          "after": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 375,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1907,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 777,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          }
+        },
+        {
+          "screenshot": "webgl2-layout-768.png",
+          "requestedWidth": 768,
+          "position": "left",
+          "before": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 753,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1516,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "afterCapture": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 768,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1501,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "png": {
+            "width": 753,
+            "height": 1516
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 769,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 768,
+              "height": 1100
+            },
+            "panelScrollLeft": 0
+          },
+          "after": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 753,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1516,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          }
+        },
+        {
+          "screenshot": "webgl2-layout-768-native.png",
+          "requestedWidth": 768,
+          "position": "right",
+          "before": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 753,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1516,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 399,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "afterCapture": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 768,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1501,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 399,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "png": {
+            "width": 753,
+            "height": 1516
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 769,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 768,
+              "height": 1100
+            },
+            "panelScrollLeft": 399
+          },
+          "after": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 753,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1516,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 399,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          }
+        },
+        {
+          "screenshot": "webgl2-layout-1440.png",
+          "requestedWidth": 1440,
+          "position": "left",
+          "before": {
+            "innerWidth": 1440,
+            "innerHeight": 1100,
+            "rootClientWidth": 1425,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 1425,
+            "rootScrollHeight": 1337,
+            "panelClientWidth": 1320,
+            "panelClientHeight": 695,
+            "panelScrollWidth": 1320,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1320,
+            "canvasHeight": 695.34375
+          },
+          "afterCapture": {
+            "innerWidth": 1440,
+            "innerHeight": 1100,
+            "rootClientWidth": 1440,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 1425,
+            "rootScrollHeight": 1337,
+            "panelClientWidth": 1320,
+            "panelClientHeight": 695,
+            "panelScrollWidth": 1320,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1320,
+            "canvasHeight": 695.34375
+          },
+          "png": {
+            "width": 1425,
+            "height": 1337
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 1441,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 1440,
+              "height": 1100
+            },
+            "panelScrollLeft": 0
+          },
+          "after": {
+            "innerWidth": 1440,
+            "innerHeight": 1100,
+            "rootClientWidth": 1425,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 1425,
+            "rootScrollHeight": 1337,
+            "panelClientWidth": 1320,
+            "panelClientHeight": 695,
+            "panelScrollWidth": 1320,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1320,
+            "canvasHeight": 695.34375
+          }
+        }
+      ]
+    },
+    {
+      "profile": "webgpu-large",
+      "records": 72,
+      "distinctSelections": 60,
+      "evidenceSha256": "1996754ae5bd50552d435abfb80fc4ba0c8f4bfd615f6f354dbde75339702249",
+      "status": "passed",
+      "browser": "153.0.8010.12",
+      "startedAt": "2026-12-06T06:09:25.002Z",
+      "finishedAt": "2026-12-06T06:10:51.012Z",
+      "gpu": {
+        "source": "active WebGPU device",
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "actualTargets": [
+        "RGBA8",
+        "bc7-rgba-unorm-srgb"
+      ],
+      "screenshots": [
+        {
+          "file": "webgpu-atlas-1024x1024-etc1s-fractional.png",
+          "bytes": 287334,
+          "sha256": "486f54bd865866b6610c2ef4984322ade9ea885d86f74fe7cf170fd96c1bb4c8",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-1024x1024-etc1s.png",
+          "bytes": 228176,
+          "sha256": "870b11018081a177ac2146a47cd5b6c5fe34609b76ab5141655f456f3b77ac4e",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-1024x1024-uastc-fractional.png",
+          "bytes": 276796,
+          "sha256": "de55f49b345d392701a6e00392669401bcc3e785f60127da36874686e34eca7c",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-1024x1024-uastc-zstd-fractional.png",
+          "bytes": 278531,
+          "sha256": "df6fa17e2d0942d1dc6bc596d7ed100f3cd648458724638ca15c6d3523d806fa",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-1024x1024-uastc-zstd.png",
+          "bytes": 224914,
+          "sha256": "e1169863bdfd8e1cd13ab90772ca43472aeeecaced7ac0ad035462cbfa3033af",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-1024x1024-uastc.png",
+          "bytes": 222814,
+          "sha256": "fff83315d14e9caccc2204f55aec185ac5b95f75a1bb353485d4f5248b7fb22c",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-1024x1024-etc1s-fractional.png",
+          "bytes": 781782,
+          "sha256": "292c72737dc45665981013a6cfdb5704bdba9acb92f6d1b3aedc63827b972124",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-1024x1024-etc1s.png",
+          "bytes": 964581,
+          "sha256": "da97efb1462a09ebcacd0e9cdca6486e030c553ccfbad0ee71fc92a9b8bf45d8",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-1024x1024-uastc-fractional.png",
+          "bytes": 749670,
+          "sha256": "4675b00e604382a46d6b37057fa94dea7af298cea99c3d856f0d0f92ce25cff2",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-1024x1024-uastc-zstd-fractional.png",
+          "bytes": 751536,
+          "sha256": "4743e1213912313926c300202d5d1bc93233daebccea68b221f4c1b92c655b78",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-1024x1024-uastc-zstd.png",
+          "bytes": 962683,
+          "sha256": "42981ec8d6ffe9f67a0790e40e3625a7f066a114558a50dbffa1fe3139d3b481",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-1024x1024-uastc.png",
+          "bytes": 960984,
+          "sha256": "4f7cd433b400d7669695afcde4f99e593628ee9e811da444d24cf04dd9cf0a25",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-layout-1440.png",
+          "bytes": 751536,
+          "sha256": "4743e1213912313926c300202d5d1bc93233daebccea68b221f4c1b92c655b78",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-layout-390-native.png",
+          "bytes": 292229,
+          "sha256": "0c842c18824a33f44003671e521dcccd0156fce1816d4edd141f96f87defee25",
+          "width": 375,
+          "height": 1907,
+          "requestedViewportWidth": 390,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-layout-390.png",
+          "bytes": 316273,
+          "sha256": "d5265452fa0b1e32bf43b1b6568da5420f5b78c6fa58a1d22686772e1473c4cc",
+          "width": 375,
+          "height": 1907,
+          "requestedViewportWidth": 390,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-layout-768-native.png",
+          "bytes": 372748,
+          "sha256": "9545b97f702470318eac8d14651e9b4a9f1a989e215ed7f029f1c2f84a9c681e",
+          "width": 753,
+          "height": 1516,
+          "requestedViewportWidth": 768,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-layout-768.png",
+          "bytes": 552515,
+          "sha256": "fce7508f2066233dc4e9d335528f4a2317830a6777b6367a0dadebadc96a32b8",
+          "width": 753,
+          "height": 1516,
+          "requestedViewportWidth": 768,
+          "excludedVerticalScrollbarPixels": 15
+        }
+      ],
+      "layoutCaptures": [
+        {
+          "screenshot": "webgpu-layout-390.png",
+          "requestedWidth": 390,
+          "position": "left",
+          "before": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 375,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1907,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "afterCapture": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 390,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1892,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "png": {
+            "width": 375,
+            "height": 1907
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 391,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 390,
+              "height": 1100
+            },
+            "panelScrollLeft": 0
+          },
+          "after": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 375,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1907,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          }
+        },
+        {
+          "screenshot": "webgpu-layout-390-native.png",
+          "requestedWidth": 390,
+          "position": "right",
+          "before": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 375,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1907,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 777,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "afterCapture": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 390,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1892,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 777,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "png": {
+            "width": 375,
+            "height": 1907
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 391,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 390,
+              "height": 1100
+            },
+            "panelScrollLeft": 777
+          },
+          "after": {
+            "innerWidth": 390,
+            "innerHeight": 1100,
+            "rootClientWidth": 375,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 375,
+            "rootScrollHeight": 1907,
+            "panelClientWidth": 343,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 777,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          }
+        },
+        {
+          "screenshot": "webgpu-layout-768.png",
+          "requestedWidth": 768,
+          "position": "left",
+          "before": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 753,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1516,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "afterCapture": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 768,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1501,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "png": {
+            "width": 753,
+            "height": 1516
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 769,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 768,
+              "height": 1100
+            },
+            "panelScrollLeft": 0
+          },
+          "after": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 753,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1516,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          }
+        },
+        {
+          "screenshot": "webgpu-layout-768-native.png",
+          "requestedWidth": 768,
+          "position": "right",
+          "before": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 753,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1516,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 399,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "afterCapture": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 768,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1501,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 399,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          },
+          "png": {
+            "width": 753,
+            "height": 1516
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 769,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 768,
+              "height": 1100
+            },
+            "panelScrollLeft": 399
+          },
+          "after": {
+            "innerWidth": 768,
+            "innerHeight": 1100,
+            "rootClientWidth": 753,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 753,
+            "rootScrollHeight": 1516,
+            "panelClientWidth": 721,
+            "panelClientHeight": 590,
+            "panelScrollWidth": 1120,
+            "panelScrollLeft": 399,
+            "canvasWidth": 1120,
+            "canvasHeight": 590
+          }
+        },
+        {
+          "screenshot": "webgpu-layout-1440.png",
+          "requestedWidth": 1440,
+          "position": "left",
+          "before": {
+            "innerWidth": 1440,
+            "innerHeight": 1100,
+            "rootClientWidth": 1425,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 1425,
+            "rootScrollHeight": 1337,
+            "panelClientWidth": 1320,
+            "panelClientHeight": 695,
+            "panelScrollWidth": 1320,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1320,
+            "canvasHeight": 695.34375
+          },
+          "afterCapture": {
+            "innerWidth": 1440,
+            "innerHeight": 1100,
+            "rootClientWidth": 1440,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 1425,
+            "rootScrollHeight": 1337,
+            "panelClientWidth": 1320,
+            "panelClientHeight": 695,
+            "panelScrollWidth": 1320,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1320,
+            "canvasHeight": 695.34375
+          },
+          "png": {
+            "width": 1425,
+            "height": 1337
+          },
+          "restoration": {
+            "intermediateViewport": {
+              "width": 1441,
+              "height": 1100
+            },
+            "originalViewport": {
+              "width": 1440,
+              "height": 1100
+            },
+            "panelScrollLeft": 0
+          },
+          "after": {
+            "innerWidth": 1440,
+            "innerHeight": 1100,
+            "rootClientWidth": 1425,
+            "rootClientHeight": 1100,
+            "rootScrollWidth": 1425,
+            "rootScrollHeight": 1337,
+            "panelClientWidth": 1320,
+            "panelClientHeight": 695,
+            "panelScrollWidth": 1320,
+            "panelScrollLeft": 0,
+            "canvasWidth": 1320,
+            "canvasHeight": 695.34375
+          }
+        }
+      ]
+    }
+  ],
+  "retainedRuntimeArtifacts": [
+    {
+      "file": "native-basis-package/dist/exo.esm.js",
+      "bytes": 1767013,
+      "sha256": "ef0b7a6e2720f48e28a4810fd904c3162b1346f7660bd10032bc7368bd35dfea",
+      "provenanceField": "engineBundleSha256"
+    },
+    {
+      "file": "native-basis-package/dist/basis/ktx2.worker.js",
+      "bytes": 628444,
+      "sha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+      "provenanceField": "nativeWorkerSha256"
+    },
+    {
+      "file": "native-basis-package/dist/esm/assets/factories/basis/ktx2.worker.js",
+      "bytes": 628444,
+      "sha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+      "provenanceField": "nativeWorkerSha256"
+    }
+  ],
+  "layoutGuardSelfChecks": "Valid left/right endpoints accepted; missing bounds, wrong endpoints, nonfinite values and changed geometry rejected.",
+  "storageGuardSelfChecks": "Correct explicit storage and nonaligned fallback accepted; seven contradictory target/dimension records rejected.",
+  "largeManifestSha256": "f6cdf546873fc4ccc28b6b40d1dd446cbbd2f894dfac3b5897dbade18c53ccd6",
+  "standardManifestSha256": "5cfa22e4356a93615ea6a2b1ea0d9032a1d26212023df194e76a0ee5fb3e0726",
+  "candidate": {
+    "productionDefaultChanged": false,
+    "publishable": false,
+    "artifactAuditPassed": true,
+    "status": "artifact-audited; rendering qualification pending",
+    "method": "Fresh ordinary engine build, same automatic worker URLs, native worker substituted only in this isolated package.",
+    "audit": {
+      "files": 4099,
+      "bytes": 35634739
+    },
+    "sourceStamp": {
+      "sourceHash": "bcdabfe6fd637f2a0a00d844dd10359d13d52d3f"
+    },
+    "provenance": {
+      "commit": "6b727fc35f78efff03a83954ef46dae3c38f45cd",
+      "dirty": false,
+      "nativeWorkerSha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+      "engineBundleSha256": "ef0b7a6e2720f48e28a4810fd904c3162b1346f7660bd10032bc7368bd35dfea",
+      "referenceWasmSha256": "8ea3599c891965c651eae9495bf90a19be797db908ad739ea7db044f5ce8eb89"
+    }
+  },
+  "workerHashVerification": "Retained engine bundle and both worker copies match candidate provenance, every case repeats that complete provenance, and worker bytes match the independently hashed frozen local browser worker.",
+  "sourceStampRecomputed": "bcdabfe6fd637f2a0a00d844dd10359d13d52d3f",
+  "validatorSha256": "7b3f5041abf7b3c7dd46fe16038246c82414f87b319949fc7bf32da52b29d914",
+  "records": 1386,
+  "distinctSelections": 1362,
+  "pngFiles": 116,
+  "limits": [
+    "Saved GPU assertions were checked, not rerun here.",
+    "PNG file structure, checksums, pixel dimensions and scroll-pair differences were checked; human image inspection belongs to the maintainer review.",
+    "Adapters are software SwiftShader, not physical RTX or lower-end-device qualification.",
+    "Case timing fields are diagnostic; no new performance acceptance is inferred."
+  ],
+  "finishedAt": "2026-12-06T07:13:05.555433+01:00",
+  "validationAssertionsNotUnitTests": 47429
+}

@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { coreSourceRoots } from '../../../scripts/source-hash';
 import { acquireCompetitiveRun } from '../src/competitive/acquire';
 import { type CompetitiveOptions, parseCompetitiveOptions } from '../src/competitive/plan';
 import type { CompetitiveRun } from '../src/competitive/types';
@@ -56,6 +57,13 @@ describe('competitive acquisition source identity', () => {
     mkdirSync(join(repository, 'packages/exojs-bench/competitors'), { recursive: true });
     writeFileSync(join(repository, 'pnpm-lock.yaml'), 'workspace lock fixture');
     writeFileSync(join(repository, 'packages/exojs-bench/competitors/pnpm-lock.yaml'), 'competitor lock fixture');
+    mkdirSync(join(repository, 'packages/exojs-bench/src/shared'), { recursive: true });
+    writeFileSync(join(repository, 'packages/exojs-bench/src/shared/viteServer.ts'), '');
+
+    for (const root of coreSourceRoots(repository)) {
+      mkdirSync(root, { recursive: true });
+    }
+
     source = { commit: 'a'.repeat(40), tree: 'b'.repeat(40), status: '', diff: '' };
     mocks.git.mockImplementation((command: string, args: readonly string[]) => {
       expect(command).toBe('git');
