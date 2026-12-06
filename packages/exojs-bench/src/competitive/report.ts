@@ -153,6 +153,10 @@ const inspectSession = (session: CompetitiveSession): string[] => {
     issues.push('Source revision, tree, dirty state or dependency locks differ between independent runs.');
   }
 
+  if (!same(session.runs.map(run => canonical(run.runtime ?? null)))) {
+    issues.push('Executable runtime identities differ between independent runs.');
+  }
+
   if (!same(session.runs.map(run => canonical(run.host)))) {
     issues.push('Host declarations differ between independent runs.');
   }
@@ -698,10 +702,16 @@ const revisionIdentity = (identity: string | null): string | null => {
 export const compareCompetitiveSessions = (baseline: CompetitiveSession, current: CompetitiveSession) => {
   const before = analyzeCompetitiveSession(baseline);
   const after = analyzeCompetitiveSession(current);
+  const oldRun = baseline.runs[0];
+  const newRun = current.runs[0];
+  const incompatibleRuntime =
+    oldRun?.runtime?.kind !== newRun?.runtime?.kind ||
+    (oldRun?.source.commit === newRun?.source.commit && oldRun?.runtime?.fingerprintSha256 !== newRun?.runtime?.fingerprintSha256);
   const issues = unique([
     ...before.issues,
     ...after.issues,
     ...(baseline.protocolHash !== current.protocolHash ? ['Session protocols differ.'] : []),
+    ...(incompatibleRuntime ? ['Executable builds are incompatible.'] : []),
   ]);
   const cells = before.cells.map(reference => {
     const competitor = after.cells.find(cell => cell.key === reference.key);

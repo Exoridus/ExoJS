@@ -26,8 +26,13 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-import { isProfileSlug, SUPPORTED_BENCH_PROFILE_SCHEMA_VERSIONS } from '../packages/exojs-bench/src/profile/schema.ts';
+import {
+  isProfileSlug,
+  RELEASE_PROFILE_SCHEMA_VERSION,
+  SUPPORTED_BENCH_PROFILE_SCHEMA_VERSIONS,
+} from '../packages/exojs-bench/src/profile/schema.ts';
 import { computeProfileSignature, PROFILE_SIGNATURE_ALGORITHM } from '../packages/exojs-bench/src/profile/signature.ts';
 import { scenariosFor } from '../packages/exojs-bench/src/suite/catalog.ts';
 
@@ -372,16 +377,88 @@ const checkLibraries = (domain: Fields, where: string, problems: string[]): Fiel
   return entries;
 };
 
-/** Every problem one profile file has, in the order they were found. An empty array means it passes. */
-const checkProfile = (path: string): string[] => {
-  const problems: string[] = [];
-  let document: unknown;
+const hex = (value: unknown, digits: number): boolean => typeof value === 'string' && value.length === digits && /^[a-f0-9]+$/.test(value);
 
-  try {
-    document = JSON.parse(readFileSync(path, 'utf8'));
-  } catch (error: unknown) {
-    return [`is not valid JSON (${error instanceof Error ? error.message : String(error)})`];
+const bounded = (value: unknown, min: number, max: number): boolean =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+
+const checkRelease = (document: Fields, profile: Fields, problems: string[]): void => {
+  const qualification = document['qualification'];
+
+  if (!isRecord(qualification)) {
+    problems.push('qualification is missing from the release profile');
+
+    return;
   }
+
+  const tag = qualification['tag'];
+  const execution = qualification['execution'];
+  const source = isRecord(execution) ? execution['source'] : undefined;
+  const runtime = isRecord(execution) ? execution['runtime'] : undefined;
+
+  if (typeof tag !== 'string' || !/^v\d+\.\d+\.\d+$/.test(tag) || tag !== `v${String(profile['engineVersion'])}`) {
+    problems.push('qualification.tag does not identify the measured release version');
+  }
+
+  if (
+    !isRecord(source) ||
+    !hex(source['commit'], 40) ||
+    !hex(source['tree'], 40) ||
+    source['dirty'] !== false ||
+    !hex(source['trackedDiffSha256'], 64) ||
+    !hex(source['workspaceLockSha256'], 64) ||
+    !String(profile['slug']).endsWith(`-${String(tag).replaceAll('.', '-')}-${String(source['commit']).slice(0, 12)}`)
+  ) {
+    problems.push('qualification execution lacks a clean source identity matching the profile slug');
+  }
+
+  if (!isRecord(runtime) || runtime['kind'] !== 'production-esm' || !hex(runtime['fingerprintSha256'], 64)) {
+    problems.push('qualification execution lacks a production ESM fingerprint');
+  }
+
+  problems.push(...missingFields(qualification, ['gpu', 'driver', 'power'], 'qualification'));
+  const policy = qualification['loadPolicy'];
+  const idle = isRecord(policy) ? policy['idle'] : undefined;
+  const measurement = isRecord(policy) ? policy['measurement'] : undefined;
+
+  if (
+    !isRecord(policy) ||
+    !bounded(policy['stabilityMs'], 10_000, 120_000) ||
+    !bounded(policy['retries'], 0, 2) ||
+    !isRecord(idle) ||
+    !bounded(idle['cpu'], 0, 30) ||
+    !bounded(idle['gpu'], 0, 30) ||
+    !isRecord(measurement) ||
+    !bounded(measurement['cpu'], 0, 99) ||
+    !bounded(measurement['gpu'], 0, 99)
+  ) {
+    problems.push('qualification has an invalid load policy');
+  }
+
+  const protocols = qualification['protocols'];
+  const evidence = qualification['evidence'];
+
+  if (
+    !isRecord(protocols) ||
+    !hex(protocols['rendering'], 16) ||
+    !hex(protocols['physics'], 16) ||
+    !hex(protocols['competitive'], 64) ||
+    !Array.isArray(evidence) ||
+    evidence.length !== Number(profile['runs']) * 3 ||
+    !evidence.every(entry => isRecord(entry) && hex(entry['resultSha256'], 64) && hex(entry['loadSha256'], 64)) ||
+    !bounded(qualification['contaminatedAttempts'], 0, Number(profile['runs']) * 6)
+  ) {
+    problems.push('qualification lacks complete protocols or per-attempt evidence');
+  }
+
+  if (!isRecord(document['rendering']) || !isRecord(document['physics'])) {
+    problems.push('a release profile requires both rendering and physics evidence');
+  }
+};
+
+/** Every problem one profile has, including its integrity digest and file identity. */
+export const validateBenchProfile = (document: unknown, path: string): string[] => {
+  const problems: string[] = [];
 
   if (!isRecord(document)) {
     return ['is not a JSON object'];
@@ -401,6 +478,12 @@ const checkProfile = (path: string): string[] => {
   const profile = document['profile'];
 
   problems.push(...missingFields(profile, [...PROFILE_FIELDS], 'profile'));
+
+  if (version === RELEASE_PROFILE_SCHEMA_VERSION && isRecord(profile)) {
+    checkRelease(document, profile, problems);
+  } else if (document['qualification'] !== undefined) {
+    problems.push('qualification requires the release profile schema');
+  }
 
   checkProfilePlatform(isRecord(profile) ? profile['platform'] : undefined, isRecord(profile) ? profile['os'] : undefined, problems);
 
@@ -465,6 +548,17 @@ const checkProfile = (path: string): string[] => {
 
           problems.push(...missingFields(stamp, [...RENDERING_STAMP_FIELDS], where));
           checkRenderingStampShape(stamp, where, problems);
+
+          if (
+            version === RELEASE_PROFILE_SCHEMA_VERSION &&
+            isRecord(stamp) &&
+            (stamp['software'] !== false ||
+              stamp['browser'] !== 'chromium' ||
+              !isRecord(stamp['clock']) ||
+              stamp['clock']['crossOriginIsolated'] !== true)
+          ) {
+            problems.push(`${where} does not identify hardware Chromium rendering with an isolated clock`);
+          }
 
           if (version >= RENDERING_CLOCK_SINCE && isRecord(stamp) && !('clock' in stamp)) {
             problems.push(`${where}.clock is missing, so nothing states what the page's clock resolved to`);
@@ -553,34 +647,48 @@ const checkProfile = (path: string): string[] => {
   return problems;
 };
 
-const directory = resolve(process.argv[2] ?? RESULTS_DIR);
-const entries =
-  statSync(directory, { throwIfNoEntry: false })?.isDirectory() === true
-    ? readdirSync(directory)
-        .filter(name => name.endsWith('.json'))
-        .sort()
-    : [];
-let failed = 0;
+const checkProfile = (path: string): string[] => {
+  try {
+    return validateBenchProfile(JSON.parse(readFileSync(path, 'utf8')), path);
+  } catch (error: unknown) {
+    return [`is not valid JSON (${error instanceof Error ? error.message : String(error)})`];
+  }
+};
 
-for (const name of entries) {
-  const problems = checkProfile(join(directory, name));
+const main = (): void => {
+  const directory = resolve(process.argv[2] ?? RESULTS_DIR);
+  const entries =
+    statSync(directory, { throwIfNoEntry: false })?.isDirectory() === true
+      ? readdirSync(directory)
+          .filter(name => name.endsWith('.json'))
+          .sort()
+      : [];
+  let failed = 0;
 
-  if (problems.length === 0) {
-    console.log(`verify-bench-results: ${name} OK`);
+  for (const name of entries) {
+    const problems = checkProfile(join(directory, name));
 
-    continue;
+    if (problems.length === 0) {
+      console.log(`verify-bench-results: ${name} OK`);
+
+      continue;
+    }
+
+    failed++;
+
+    for (const problem of problems) {
+      console.error(`verify-bench-results: ${name} ${problem}`);
+    }
   }
 
-  failed++;
-
-  for (const problem of problems) {
-    console.error(`verify-bench-results: ${name} ${problem}`);
+  if (failed > 0) {
+    console.error(`verify-bench-results: ${String(failed)} of ${String(entries.length)} profile(s) rejected.`);
+    process.exitCode = 1;
+  } else {
+    console.log(`verify-bench-results: ${String(entries.length)} profile(s) checked, all valid.`);
   }
-}
+};
 
-if (failed > 0) {
-  console.error(`verify-bench-results: ${String(failed)} of ${String(entries.length)} profile(s) rejected.`);
-  process.exitCode = 1;
-} else {
-  console.log(`verify-bench-results: ${String(entries.length)} profile(s) checked, all valid.`);
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main();
 }

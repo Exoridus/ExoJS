@@ -1,3 +1,4 @@
+import { assertReportExecution, type ExecutionStamp } from '../shared/execution';
 import { exceedsFrameBudget } from '../shared/frameBudget';
 import type { LibraryProvenance } from '../shared/provenance';
 import {
@@ -65,6 +66,7 @@ export interface ReportData {
   readonly results: readonly CellResult[];
   /** Plan the run was resolved against; absent in data written before plans were recorded. */
   readonly plan?: RunPlanMeta;
+  readonly execution?: ExecutionStamp;
 }
 
 /** True when any provenance stamp reports a software rasterizer. */
@@ -312,6 +314,8 @@ export const mergeReportData = (existing: ReportData | undefined, incoming: Repo
     return incoming;
   }
 
+  assertReportExecution(existing.execution, incoming.execution);
+
   const stampFor = (backend: Backend): Provenance | undefined => incoming.provenance.find(entry => entry.backend === backend);
   const provenance = existing.provenance.map(entry => stampFor(entry.backend) ?? entry);
 
@@ -328,6 +332,7 @@ export const mergeReportData = (existing: ReportData | undefined, incoming: Repo
     libraries: mergeLibraries(existing.libraries, incoming.libraries),
     results: mergeCellResults(existing.results, incoming.results),
     ...(plan !== undefined && { plan }),
+    ...(incoming.execution !== undefined && { execution: incoming.execution }),
   };
 };
 

@@ -448,6 +448,10 @@ const executeCell = (adapter: PhysicsAdapter, spec: PhysicsCellSpec, resolutionM
       spec,
       stepMsMedian: unresolved ? 0 : stepMsMedian,
       stepMsP95: unresolved ? 0 : percentile(samples, 95),
+      ...(spec.rawSamples && {
+        stepSamplesMs: samples,
+        ...(!unresolved && samples.length >= 100 && { stepMsP99: percentile(samples, 99) }),
+      }),
       stepsPerSample,
       structural,
       status,

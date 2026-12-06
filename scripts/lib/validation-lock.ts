@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 
 class ValidationLockBusyError extends Error {}
 
-type LockScope = 'repository' | 'checkout';
+type LockScope = 'repository' | 'checkout' | 'benchmark';
 
 interface LockRecord {
   pid: number;
@@ -82,6 +82,10 @@ export const inspectLockOwner = (path: string, probe: ProcessProbe = probeProces
 };
 
 const resolveLockPath = (cwd: string, scope: LockScope): string => {
+  if (scope === 'benchmark') {
+    return cwd;
+  }
+
   const git = spawnSync('git', ['rev-parse', scope === 'repository' ? '--git-common-dir' : '--git-dir'], {
     cwd,
     encoding: 'utf8',
@@ -95,7 +99,11 @@ const resolveLockPath = (cwd: string, scope: LockScope): string => {
   return resolve(cwd, git.stdout.trim(), scope === 'repository' ? 'exojs-validation.lock' : 'exojs-checkout-validation.lock');
 };
 
-const describeOwner = (state: LockOwnerState): string => {
+const describeOwner = (state: LockOwnerState, scope: LockScope): string => {
+  if (scope === 'benchmark') {
+    return `Owner state: ${state}. For an abandoned benchmark, confirm its browser and workers have stopped, then run pnpm bench:release --unlock.`;
+  }
+
   const advice = 'Never kill processes by name; run `pnpm validation:unlock` to see whether recovery is provably safe.';
 
   switch (state) {
@@ -114,7 +122,7 @@ const describeOwner = (state: LockOwnerState): string => {
 export const acquireValidationLock = (
   cwd: string,
   scope: LockScope = 'repository',
-): { path: string; release: () => void; retain: () => void } => {
+): { path: string; token: string; release: () => void; retain: () => void } => {
   const path = resolveLockPath(cwd, scope);
   const token = randomUUID();
   let fd: number;
@@ -134,9 +142,12 @@ export const acquireValidationLock = (
       /* Another writer may still be publishing its owner record. */
     }
 
-    throw new ValidationLockBusyError(`Validation already owns ${path}: ${owner}. ${describeOwner(inspectLockOwner(path).state)}`, {
-      cause: error,
-    });
+    throw new ValidationLockBusyError(
+      `${scope === 'benchmark' ? 'A benchmark' : 'Validation'} already owns ${path}: ${owner}. ${describeOwner(inspectLockOwner(path).state, scope)}`,
+      {
+        cause: error,
+      },
+    );
   }
 
   try {
@@ -177,6 +188,7 @@ export const acquireValidationLock = (
 
   return {
     path,
+    token,
     release,
     /** Keep the lock past process exit, for an owner whose cleanup could not be confirmed. */
     retain: () => {

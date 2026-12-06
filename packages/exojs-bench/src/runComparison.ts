@@ -8,6 +8,7 @@ import type { PhysicsReportData } from './physics/report';
 import { buildProfileDocument, writeProfileDocument } from './profile/document';
 import type { ReportData } from './rendering/report';
 import { parseArgs } from './shared/args';
+import { assertReportExecution } from './shared/execution';
 
 /**
  * Generate the published cross-library comparison from measured runs.
@@ -76,6 +77,11 @@ const main = (): void => {
     renderingPaths.length === 0 ? undefined : aggregateRenderingRuns(renderingPaths.map(path => readResults<ReportData>(path)));
   const physics =
     physicsPaths.length === 0 ? undefined : aggregatePhysicsRuns(physicsPaths.map(path => readResults<PhysicsReportData>(path)));
+
+  if (rendering !== undefined && physics !== undefined) {
+    assertReportExecution(rendering.execution, physics.execution);
+  }
+
   const document = renderComparison({ ...(rendering !== undefined && { rendering }), ...(physics !== undefined && { physics }) });
 
   mkdirSync(dirname(outPath), { recursive: true });

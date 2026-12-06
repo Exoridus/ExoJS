@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { Browser } from 'playwright';
 import { chromium, webkit } from 'playwright';
 
+import { usesReleaseBuild } from '../shared/execution';
 import type {
   BaseProvenance,
   HostInfo,
@@ -312,8 +313,9 @@ export const runPhysicsMatrix = async (
     const allCells = buildPhysicsMatrix(arms);
     const planned = options.plan ? applyPhysicsPlan(allCells, options.plan) : allCells;
     const filtered = options.filter ? applyFilter(planned, options.filter) : planned;
-    const cells =
+    const selected =
       options.timedStepsOverride === undefined ? filtered : filtered.map(cell => ({ ...cell, timedSteps: options.timedStepsOverride! }));
+    const cells = usesReleaseBuild() ? selected.map(cell => ({ ...cell, rawSamples: true })) : selected;
 
     if (cells.length === 0) {
       throw new Error('The physics matrix is empty: no arm/archetype/body-count matched the requested filter.');
