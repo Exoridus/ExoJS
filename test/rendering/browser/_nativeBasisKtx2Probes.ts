@@ -72,6 +72,11 @@ const compareSampling = async (h: ColorProbeHarness, candidate: Ktx2Payload, ref
   const draws = [
     { width: base.width, height: base.height, filter: ScaleModes.Nearest },
     { width: base.width * 2 + 1, height: base.height * 2 + 1, filter: ScaleModes.Linear },
+    {
+      width: Math.max(1, Math.floor(base.width * 0.7)),
+      height: Math.max(1, Math.floor(base.height * 0.7)),
+      filter: ScaleModes.LinearMipmapLinear,
+    },
     ...candidate.levels.flatMap(level => [
       { width: level.width, height: level.height, filter: ScaleModes.NearestMipmapNearest },
       { width: level.width, height: level.height, filter: ScaleModes.LinearMipmapLinear },
@@ -127,7 +132,13 @@ export const defineNativeBasisKtx2Probes = (backend: string, open: OpenColorProb
           name: 'ExoJS native Basis conformance',
         }),
     );
-    const reference = new BasisKtx2Runtime();
+    const reference = new BasisKtx2Runtime(
+      () =>
+        new Worker(new URL('../../../src/assets/factories/basis/ktx2.worker.ts', import.meta.url), {
+          type: 'module',
+          name: 'ExoJS WASM Basis conformance reference',
+        }),
+    );
     onTestFinished(() => {
       candidate.destroy();
       reference.destroy();
