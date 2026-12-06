@@ -30,7 +30,7 @@ const createStage = (): { stage: Stage; focus: FocusController } => {
     onKeyUp: { add() {}, remove() {} },
     onAnyGamepadButtonDown: { add() {}, remove() {} },
   };
-  const focus = new FocusController({ input: stubInput } as unknown as Application);
+  const focus = new FocusController({ input: stubInput, scenes: { currentScene: null } } as unknown as Application);
 
   return { stage: { interaction: noopInteraction, focus }, focus };
 };

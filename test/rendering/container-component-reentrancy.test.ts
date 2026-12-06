@@ -12,7 +12,7 @@ test.each(['add', 'remove'])('a component %s during blur leaves both parent subt
     onKeyUp: { add() {}, remove() {} },
     onAnyGamepadButtonDown: { add() {}, remove() {} },
   };
-  const focus = new FocusController({ input } as unknown as Application);
+  const focus = new FocusController({ input, scenes: { currentScene: null } } as unknown as Application);
   const stage: Stage = {
     focus,
     interaction: {
