@@ -16,9 +16,10 @@ Commands:
   assets pack <pack-description>
                          Pack assets into an .exoa container, optionally under a
                          content-addressed name plus an asset manifest
-  assets types <asset-root> --out <file>
-                         Generate typed descriptors for the Tiled, LDtk,
-                         Aseprite, skeleton and sound sprite files under a root
+  assets types <asset-root> (--out <file> | --declarations)
+                         Type the Tiled, LDtk, Aseprite, skeleton and sound
+                         sprite files under a root: one descriptor module, or
+                         the declarations typed asset imports use
 
 Options:
   -h, --help             Show this help, or a command's help after the command

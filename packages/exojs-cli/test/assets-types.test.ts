@@ -3,28 +3,40 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { soundSpritesImport } from '@codexo/exojs/formats';
+import { skeletonImport } from '@codexo/exojs/skeleton/formats';
+import { asepriteSheetImport } from '@codexo/exojs-aseprite/formats';
+import { generateAssetModule, listAssetFiles } from '@codexo/exojs-build';
+import { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs-ldtk/formats';
+import { tileMapImport } from '@codexo/exojs-tiled/formats';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { generateAssetTypes } from '../src/assetTypes';
 import { runCli } from '../src/cli';
 import { CliError } from '../src/CliError';
-import { generateAssetTypesModule, listAssetFiles, runAssetsTypes, watchAssetTypes } from '../src/commands/assetsTypes';
+import { generateAssetTypesModule, runAssetsTypes as runCommand, watchAssetTypes } from '../src/commands/assetsTypes';
+
+const FORMATS = [soundSpritesImport, skeletonImport, tileMapImport, asepriteSheetImport, ldtkMapImport, ldtkProjectImport];
+const runAssetsTypes = (argv: readonly string[]) => runCommand(argv, { loadFormats: () => Promise.resolve(FORMATS) });
 
 const FIXTURES = fileURLToPath(new URL('fixtures/asset-types', import.meta.url));
 const GENERATED = fileURLToPath(new URL('../../../test/type-tests/generated/asset-types.generated.ts', import.meta.url));
 
 /** Generate from in-memory files; `files` maps root-relative paths to contents. */
 const generate = (files: Record<string, unknown>) =>
-  generateAssetTypes({
+  generateAssetModule({
     files: Object.keys(files),
-    read: path => {
-      const content = files[path];
+    formats: FORMATS,
+    fileSystem: {
+      read: path => {
+        const content = files[path];
 
-      if (content === undefined) {
-        throw new Error(`ENOENT: ${path}`);
-      }
+        if (content === undefined) {
+          throw new Error(`ENOENT: ${path}`);
+        }
 
-      return typeof content === 'string' ? content : JSON.stringify(content);
+        return typeof content === 'string' ? content : JSON.stringify(content);
+      },
+      exists: path => files[path] !== undefined,
     },
     rootLabel: 'assets',
   });
@@ -56,7 +68,7 @@ afterEach(() => {
 
 describe('generateAssetTypes', () => {
   test('the fixture module matches the committed type-test module', () => {
-    const { code, problems } = generateAssetTypesModule(FIXTURES, GENERATED);
+    const { code, problems } = generateAssetTypesModule(FIXTURES, GENERATED, FORMATS);
 
     expect(problems).toEqual([]);
     // Regenerate with: node packages/exojs-cli/dist/exo.js assets types packages/exojs-cli/test/fixtures/asset-types --out test/type-tests/generated/asset-types.generated.ts
@@ -66,7 +78,7 @@ describe('generateAssetTypes', () => {
   test('output is byte-stable regardless of listing order', () => {
     const files = {
       'b/hero.aseprite.json': aseprite(['run', 'idle']),
-      'a/ui.json': { b: { start: 0, end: 1 }, a: { start: 1, end: 2 } },
+      'a/ui.sprites.json': { b: { start: 0, end: 1 }, a: { start: 1, end: 2 } },
       'a/ui.ogg': '',
     };
     const first = generate(files).code;
@@ -76,7 +88,7 @@ describe('generateAssetTypes', () => {
     expect(first.endsWith('\n')).toBe(true);
     expect(first).not.toContain('\r');
     expect(first.indexOf('aUi')).toBeLessThan(first.indexOf('bHero'));
-    expect(first).toContain("export type AUiSprites = 'a' | 'b';");
+    expect(first).toContain("export type AUiSoundSprites = 'a' | 'b';");
     expect(first).toContain("readonly tags: 'idle' | 'run';");
   });
 
@@ -178,24 +190,59 @@ describe('generateAssetTypes', () => {
     );
   });
 
-  test('a JSON file only counts as a sound sprite sidecar beside an audio file', () => {
-    const { code } = generate({
+  test('only an explicit .sprites.json sidecar types a sound, and it needs its audio file', () => {
+    const { code, problems } = generate({
       'data/level.json': { a: { start: 0, end: 1 } },
       'sfx/hit.json': { a: { start: 0, end: 1 } },
+      'sfx/hit.sprites.json': { a: { start: 0, end: 1 } },
       'sfx/hit.mp3': '',
+      'sfx/lonely.sprites.json': { a: { start: 0, end: 1 } },
     });
 
-    expect(code).toContain("readonly source: 'sfx/hit.mp3';\n  readonly sprites: 'sfx/hit.json';");
+    expect(code).toContain("readonly source: 'sfx/hit.mp3'; readonly sprites: 'sfx/hit.sprites.json'");
     expect(code).not.toContain('data/level');
+    expect(code).not.toContain("'sfx/hit.json'");
+    expect(problems).toEqual([
+      { path: 'sfx/lonely.sprites.json', reason: 'no audio file sfx/lonely.{ogg,mp3,wav,m4a,aac} beside the sprite sheet' },
+    ]);
+  });
+
+  test('an LDtk project contributes the eager map and the streaming project', () => {
+    const { code, problems } = generate({ 'dungeon.ldtk': { defs: { layers: [] }, levels: [{ identifier: 'One' }] } });
+
+    expect(problems).toEqual([]);
+    expect(code).toContain(
+      "export const dungeon: TypedAssetDescriptor<\n  { readonly type: typeof LdtkMap; readonly source: 'dungeon.ldtk' },\n  LdtkMap<DungeonLdtkMap>\n>",
+    );
+    // The streaming interpretation reuses the schema declared for the map.
+    expect(code).toContain(
+      "export const dungeonProject: TypedAssetDescriptor<\n  { readonly type: typeof LdtkProject; readonly source: 'dungeon.ldtk' },\n  LdtkProject<DungeonLdtkMap>\n>",
+    );
+    expect(code).not.toContain('interface DungeonProjectLdtkProject');
+  });
+
+  test('a format without analysis yields plain typed descriptors', () => {
+    const { code, problems } = generateAssetModule({
+      files: ['quests/main.quests.json'],
+      formats: [{ id: 'com.example.quests', extensions: ['quests.json'], runtime: { module: './questType', name: 'questsType' } }],
+      fileSystem: { read: () => '{}', exists: () => true },
+      rootLabel: 'assets',
+    });
+
+    expect(problems).toEqual([]);
+    expect(code).toContain("import { questsType } from './questType';");
+    expect(code).toContain(
+      "export const questsMain: {\n  readonly type: typeof questsType;\n  readonly source: 'quests/main.quests.json';\n} = { type: questsType, source: 'quests/main.quests.json' };",
+    );
   });
 
   test('colliding names take the format suffix; names that still collide are errors', () => {
     const suffixed = generate({ 'hero.aseprite.json': aseprite(), 'hero.skeleton.json': { bones: [{ name: 'root' }] } });
 
     expect(suffixed.problems).toEqual([]);
-    expect(suffixed.code).toContain('export const heroAseprite:');
+    expect(suffixed.code).toContain('export const heroAsepriteSheet:');
     expect(suffixed.code).toContain('export const heroSkeleton:');
-    expect(suffixed.code).toContain('export interface HeroAseprite {');
+    expect(suffixed.code).toContain('export interface HeroAsepriteSheet {');
 
     const colliding = generate({ 'maps/world.tmj': tiledMap([]), 'maps-world.tmj': tiledMap([]), '---.tmj': tiledMap([]) });
 
@@ -220,7 +267,7 @@ describe('generateAssetTypes', () => {
       'p.ldtk': { levels: [] },
       'a.aseprite.json': { meta: {} },
       'r.skeleton.json': { bones: [] },
-      'ui.json': { click: { start: 0 } },
+      'ui.sprites.json': { click: { start: 0 } },
       'ui.ogg': '',
     });
 
@@ -231,7 +278,7 @@ describe('generateAssetTypes', () => {
       'lost.tmj: external tileset "missing.tsj" cannot be read',
       'p.ldtk: not an LDtk project (expected "defs" and "levels")',
       'r.skeleton.json: not a skeleton definition (expected a non-empty "bones" array)',
-      'ui.json: the entry "click" needs finite "start" and "end" times in seconds',
+      'ui.sprites.json: the entry "click" needs finite "start" and "end" times in seconds',
       'xml.tmj: object template "t.tx" is in Tiled\'s XML format; save it as JSON',
     ]);
   });
@@ -293,6 +340,7 @@ describe('exo assets types', () => {
 
     renameSync(join(root, 'rigs', 'titan.skeleton.json'), join(root, 'rigs', 'golem.skeleton.json'));
     rmSync(join(root, 'audio', 'ui.ogg'));
+    rmSync(join(root, 'audio', 'ui.sprites.json'));
     await runAssetsTypes([root, '--out', out]);
 
     const code = readFileSync(out, 'utf8');
@@ -319,10 +367,10 @@ describe('exo assets types', () => {
     const { root, out } = copyFixtures();
     let onChange = (): void => undefined;
     const close = vi.fn();
-    const watcher = watchAssetTypes(root, out, {
+    const watcher = watchAssetTypes(root, out, FORMATS, {
       debounceMs: 50,
-      watch: (_root, listener) => {
-        onChange = listener;
+      watch: (_directory, _recursive, listener) => {
+        onChange = () => listener(null);
 
         return { close };
       },
@@ -356,9 +404,9 @@ describe('exo assets types', () => {
 
   test('the CLI dispatches types and shows its own help', async () => {
     await expect(runCli(['assets', 'types', '--help'])).resolves.toBe(0);
-    expect(stdout.join('\n')).toContain('Usage: exo assets types <asset-root> --out <file>');
+    expect(stdout.join('\n')).toContain('Usage: exo assets types <asset-root> (--out <file> | --declarations)');
 
     await expect(runCli(['assets', 'types', FIXTURES])).resolves.toBe(1);
-    expect(stderr[0]).toBe('exo: an asset root and --out are required');
+    expect(stderr[0]).toBe('exo: an asset root and exactly one of --out and --declarations are required');
   });
 });

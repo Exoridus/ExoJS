@@ -11,6 +11,7 @@ import {
   type AsepriteSliceKey,
   isAsepriteArrayData,
 } from './AsepriteData';
+import { asepriteSheetFormat } from './asepriteFormat';
 import { jsonStringCodec, resolveAsepriteUrl, validateAsepriteData } from './asepriteType';
 
 /**
@@ -477,7 +478,8 @@ export class AsepriteSheet<Schema extends AsepriteSchema = AsepriteSchema> {
  * lives exactly as long as the sheet does.
  */
 export class AsepriteAssetType extends AssetType<AsepriteData, AsepriteSheet, undefined, string> {
-  public readonly id = 'asepriteSheet';
+  public readonly id = asepriteSheetFormat.id;
+  public override readonly extensions = asepriteSheetFormat.extensions;
   public override readonly _token = AsepriteSheet;
   // Stored as the text that arrived, like any JSON: a parsed value round-trips
   // through key order and number formatting the response never had.

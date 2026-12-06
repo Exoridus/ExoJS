@@ -55,6 +55,11 @@
       "import": "./dist/esm/renderer-sdk.js",
       "default": "./dist/esm/renderer-sdk.js"
     },
+    "./formats": {
+      "types": "./dist/esm/formats.d.ts",
+      "import": "./dist/esm/formats.js",
+      "default": "./dist/esm/formats.js"
+    },
     "./jsx": {
       "types": "./dist/esm/jsx/index.d.ts",
       "import": "./dist/esm/jsx/index.js",
@@ -119,6 +124,11 @@
       "types": "./dist/esm/skeleton/spine.d.ts",
       "import": "./dist/esm/skeleton/spine.js",
       "default": "./dist/esm/skeleton/spine.js"
+    },
+    "./skeleton/formats": {
+      "types": "./dist/esm/skeleton/formats.d.ts",
+      "import": "./dist/esm/skeleton/formats.js",
+      "default": "./dist/esm/skeleton/formats.js"
     },
     "./package.json": "./package.json"
   },

@@ -21,6 +21,7 @@ import type {
   SlotDefinition,
 } from './SkeletonDefinition';
 import { skeletonFormatVersion } from './SkeletonDefinition';
+import { skeletonFormat } from './skeletonFormat';
 import { decodeDefinition, jsonStringCodec, resolveImageUrl } from './skeletonType';
 
 /**
@@ -888,7 +889,8 @@ export class SkeletonData<const E extends AnimationEvent = AnimationEvent, Schem
  * outlive it.
  */
 export class SkeletonAssetType extends AssetType<SkeletonDefinition, SkeletonData, undefined, string> {
-  public readonly id = 'skeleton';
+  public readonly id = skeletonFormat.id;
+  public override readonly extensions = skeletonFormat.extensions;
   public override readonly _token = SkeletonData;
   public override readonly codec: AssetSourceCodec<SkeletonDefinition, string> = {
     fromResponse: (response, context) => jsonStringCodec.fromResponse(response, context),

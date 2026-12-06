@@ -3,6 +3,7 @@ import { AssetType } from '@codexo/exojs';
 import type { MapWorld, TileMap, TileMapSchema } from '@codexo/exojs/tilemap';
 
 import type { LdtkData } from './LdtkData';
+import { ldtkMapFormat } from './ldtkFormat';
 import { getLdtkLevelEntries } from './ldtkLevelEntries';
 import { ldtkToMapWorld } from './ldtkToMapWorld';
 import { loadLdtkMap } from './loadLdtkMap';
@@ -142,8 +143,8 @@ export class LdtkMap<Schema extends LdtkSchema = LdtkSchema> {
  * this type installed resolves here rather than to {@link LdtkProjectAssetType}.
  */
 export class LdtkMapAssetType extends AssetType<void, LdtkMap> {
-  public readonly id = 'ldtkMap';
-  public override readonly extensions = ['ldtk'];
+  public readonly id = ldtkMapFormat.id;
+  public override readonly extensions = ldtkMapFormat.extensions;
   public override readonly _token = LdtkMap;
 
   /**

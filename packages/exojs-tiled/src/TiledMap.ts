@@ -35,6 +35,7 @@ import {
 } from './gid';
 import { loadTiledMap } from './loadTiledMap';
 import { getTiledObjectAnchorOffset, resolveTiledObjectAlignment } from './objectAlignment';
+import { tiledSourceFormat } from './tiledFormat';
 import { jsonStringCodec } from './tiledJsonCodec';
 import { createTiledLayer, TiledGroupLayer, TiledImageLayer, type TiledLayer, TiledObjectLayer, TiledTileLayer } from './TiledLayer';
 import type { TiledObject } from './TiledObject';
@@ -1270,7 +1271,7 @@ const checkGidCoverage = (map: TiledMap, source: string): void => {
  * two ids one letter apart resolve to the wrong type instead of failing.
  */
 export class TiledSourceAssetType extends AssetType<TiledMapData, TiledMap, TiledLoadOptions, string> {
-  public readonly id = 'tiledSource';
+  public readonly id = tiledSourceFormat.id;
   public override readonly _token = TiledMap;
   // Stored as the text that arrived; decoding is where the compressed layer
   // payloads are expanded and the document is validated, so a cache hit is

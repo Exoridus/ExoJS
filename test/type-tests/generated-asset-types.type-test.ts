@@ -7,20 +7,22 @@ import type { AnimatedSprite, Loader, LoadingQueue, Sound } from '@codexo/exojs'
 import type { SkeletonData } from '@codexo/exojs/skeleton';
 import type { ObjectLayer, TileMap, TilePropertyObjectRef } from '@codexo/exojs/tilemap';
 import type { AsepriteSheet } from '@codexo/exojs-aseprite';
-import type { LdtkMap } from '@codexo/exojs-ldtk';
+import type { LdtkMap, LdtkProject } from '@codexo/exojs-ldtk';
 
 import {
   audioUi,
-  type AudioUiSprites,
+  type AudioUiSoundSprites,
   levelsDungeon,
-  type LevelsDungeonLdtk,
-  type levelsRealms,
+  type LevelsDungeonLdtkMap,
+  levelsDungeonProject,
+  levelsRealms,
+  type LevelsRealmsLdtkMap,
   mapsWorld,
   type MapsWorldTileMap,
   rigsTitan,
   type RigsTitanSkeleton,
   spritesHero,
-  type SpritesHeroAseprite,
+  type SpritesHeroAsepriteSheet,
 } from './generated/asset-types.generated';
 
 type Equal<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
@@ -30,8 +32,8 @@ declare const loader: Loader;
 
 // ── Aseprite ─────────────────────────────────────────────────────────────────
 const heroQueue = loader.load(spritesHero);
-type _HeroQueue = Expect<Equal<typeof heroQueue, LoadingQueue<AsepriteSheet<SpritesHeroAseprite>>>>;
-declare const hero: AsepriteSheet<SpritesHeroAseprite>;
+type _HeroQueue = Expect<Equal<typeof heroQueue, LoadingQueue<AsepriteSheet<SpritesHeroAsepriteSheet>>>>;
+declare const hero: AsepriteSheet<SpritesHeroAsepriteSheet>;
 const heroSprite = hero.createAnimatedSprite();
 type _HeroSprite = Expect<Equal<typeof heroSprite, AnimatedSprite<'attack' | 'idle'>>>;
 hero.getSlice('hitbox', 0);
@@ -63,8 +65,8 @@ world.getObjectLayer('Pickups');
 
 // ── LDtk ─────────────────────────────────────────────────────────────────────
 const dungeonQueue = loader.load(levelsDungeon);
-type _DungeonQueue = Expect<Equal<typeof dungeonQueue, LoadingQueue<LdtkMap<LevelsDungeonLdtk>>>>;
-declare const dungeon: LdtkMap<LevelsDungeonLdtk>;
+type _DungeonQueue = Expect<Equal<typeof dungeonQueue, LoadingQueue<LdtkMap<LevelsDungeonLdtkMap>>>>;
+declare const dungeon: LdtkMap<LevelsDungeonLdtkMap>;
 const forest = dungeon.getLevelByName('Forest');
 // @ts-expect-error - not a level of the project.
 dungeon.getLevelByName('Desert');
@@ -74,12 +76,13 @@ type _Weapon = Expect<Equal<NonNullable<typeof player>['properties']['weapon'], 
 type _Nickname = Expect<Equal<NonNullable<typeof player>['properties']['nickname'], string | undefined>>;
 // @ts-expect-error - Bush is tagged Decoration, which the Entities layer excludes.
 forest?.getObjectLayer('Entities')?.byType('Bush');
-type _Worlds = Expect<
-  Equal<
-    (typeof levelsRealms)['type'] extends abstract new (...args: never[]) => LdtkMap<infer S> ? S['worlds'] : never,
-    'Overworld' | 'Underworld'
-  >
->;
+const realmsQueue = loader.load(levelsRealms);
+type _Realms = Expect<Equal<typeof realmsQueue, LoadingQueue<LdtkMap<LevelsRealmsLdtkMap>>>>;
+type _Worlds = Expect<Equal<LevelsRealmsLdtkMap['worlds'], 'Overworld' | 'Underworld'>>;
+
+// The streaming interpretation of the same file shares its schema.
+const projectQueue = loader.load(levelsDungeonProject);
+type _ProjectQueue = Expect<Equal<typeof projectQueue, LoadingQueue<LdtkProject<LevelsDungeonLdtkMap>>>>;
 
 // ── Skeleton ─────────────────────────────────────────────────────────────────
 const titanQueue = loader.load(rigsTitan);
@@ -92,8 +95,8 @@ titan.animation('walk');
 
 // ── Sound sprites ────────────────────────────────────────────────────────────
 const uiQueue = loader.load(audioUi);
-type _UiQueue = Expect<Equal<typeof uiQueue, LoadingQueue<Sound<AudioUiSprites>>>>;
-declare const ui: Sound<AudioUiSprites>;
+type _UiQueue = Expect<Equal<typeof uiQueue, LoadingQueue<Sound<AudioUiSoundSprites>>>>;
+declare const ui: Sound<AudioUiSoundSprites>;
 ui.sprite('hover');
 // @ts-expect-error - not a sprite of the sidecar.
 ui.sprite('confirm');

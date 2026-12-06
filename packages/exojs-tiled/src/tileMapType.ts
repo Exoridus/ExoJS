@@ -2,6 +2,7 @@ import type { AssetFactory } from '@codexo/exojs';
 import { type AssetRequest, AssetType } from '@codexo/exojs';
 import { TileMap } from '@codexo/exojs/tilemap';
 
+import { tileMapFormat } from './tiledFormat';
 import { resolveTiledOptions, type TiledLoadOptions } from './tiledOptions';
 import { tiledSourceType } from './tiledSourceType';
 
@@ -14,8 +15,8 @@ import { tiledSourceType } from './tiledSourceType';
  * download and a single parsed document.
  */
 export class TileMapAssetType extends AssetType<void, TileMap, TiledLoadOptions> {
-  public readonly id = 'tileMap';
-  public override readonly extensions = ['tmj'];
+  public readonly id = tileMapFormat.id;
+  public override readonly extensions = tileMapFormat.extensions;
   public override readonly _token = TileMap;
 
   public override resourceIdentity({ options }: AssetRequest<TiledLoadOptions>): string {

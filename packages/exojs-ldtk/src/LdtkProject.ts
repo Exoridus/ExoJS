@@ -4,6 +4,7 @@ import type { MapLevelLoadContext, MapWorld, TileMap, TileSet } from '@codexo/ex
 import { MapWorldRuntime } from '@codexo/exojs/tilemap';
 
 import type { LdtkData, LdtkLevel } from './LdtkData';
+import { ldtkProjectFormat } from './ldtkFormat';
 import type { LdtkLevelEntry } from './ldtkLevelEntries';
 import { getLdtkLevelEntries } from './ldtkLevelEntries';
 import type { LdtkSchema } from './LdtkMap';
@@ -210,7 +211,7 @@ export class LdtkProject<Schema extends LdtkSchema = LdtkSchema> {
  * individually through {@link LdtkProject.createRuntime}.
  */
 export class LdtkProjectAssetType extends AssetType<void, LdtkProject> {
-  public readonly id = 'ldtkProject';
+  public readonly id = ldtkProjectFormat.id;
   public override readonly _token = LdtkProject;
 
   public override unacquiredSource(): { source: void } {
