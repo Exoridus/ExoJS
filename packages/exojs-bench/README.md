@@ -10,6 +10,8 @@ A scenario compares supported, equivalent work at its declared load. Unsupported
 
 ## Set up and reproduce
 
+Use [`pnpm bench:release`](docs/release-benchmark.md) for release qualification. It runs the existing reference and competitive plans against the production ESM build, records hardware and load evidence, and stages a release-specific profile for review. `--dry-run` prints the stages; `--smoke` checks the workflow without producing hardware evidence.
+
 From the repository root:
 
 ```sh

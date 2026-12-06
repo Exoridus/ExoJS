@@ -1,14 +1,9 @@
 import type { MatrixOutcome } from '../rendering/driver';
 import type { CellSpec } from '../rendering/EngineAdapter';
+import type { RuntimeStamp, SourceStamp } from '../shared/execution';
 import type { CompetitiveOptions } from './plan';
 
-export interface SourceStamp {
-  readonly commit: string;
-  readonly tree: string;
-  readonly dirty: boolean;
-  readonly trackedDiffSha256: string;
-  readonly workspaceLockSha256: string;
-}
+export type { SourceStamp } from '../shared/execution';
 
 export interface HostDeclaration {
   readonly os: string;
@@ -32,6 +27,7 @@ export interface CompetitiveRun {
   readonly finishedAt: string;
   readonly source: SourceStamp;
   readonly sourceAfter?: SourceStamp;
+  readonly runtime?: RuntimeStamp;
   readonly host: HostDeclaration;
   readonly outcome: MatrixOutcome | null;
   readonly error: string | null;

@@ -3,6 +3,7 @@ import type { PhysicsReportData } from '../physics/report';
 import { isIdentifyingPart, normalizeCpuModel, normalizeGpuAdapter, normalizeOsName, PRERELEASE_SEGMENT } from '../profile/slug';
 import type { Provenance } from '../rendering/driver';
 import type { ReportData } from '../rendering/report';
+import { assertReportExecution, type ExecutionStamp } from '../shared/execution';
 import { exceedsFrameBudget } from '../shared/frameBudget';
 import type { LibraryProvenance, PlatformVersionStamp, PrereleaseStamp } from '../shared/provenance';
 import { mergeTimerChecks } from '../shared/timerCheck';
@@ -65,6 +66,7 @@ export class IncomparableRunsError extends Error {
 
 /** The rendering domain of a reference measurement. */
 export interface AggregatedRendering {
+  readonly execution?: ExecutionStamp;
   /** One entry per pooled run, in the order the runs were given: that run's stamps, one per backend it exercised. */
   readonly runs: ReadonlyArray<readonly Provenance[]>;
   /** Competitor library arms and their versions, identical across the runs by construction. */
@@ -77,6 +79,7 @@ export interface AggregatedRendering {
 
 /** The physics domain of a reference measurement. */
 export interface AggregatedPhysics {
+  readonly execution?: ExecutionStamp;
   /** One stamp per pooled run, in the order the runs were given. */
   readonly runs: readonly PhysicsProvenance[];
   /** Physics engine arms and their versions, identical across the runs by construction. */
@@ -548,6 +551,11 @@ const armKeys = (libraries: readonly LibraryProvenance[]): readonly string[] =>
  */
 export const aggregateRenderingRuns = (runs: readonly ReportData[]): AggregatedRendering => {
   requireRuns(runs, 'rendering');
+
+  for (const run of runs.slice(1)) {
+    assertReportExecution(runs[0]?.execution, run.execution);
+  }
+
   requireSamePlan(
     runs.map(run => run.plan),
     'rendering',
@@ -581,6 +589,7 @@ export const aggregateRenderingRuns = (runs: readonly ReportData[]): AggregatedR
 
   return {
     runs: runs.map(run => run.provenance),
+    ...(runs[0]?.execution !== undefined && { execution: runs[0].execution }),
     libraries: runs[0]!.libraries,
     backends,
     ...(runs[0]!.plan !== undefined && { plan: runs[0]!.plan }),
@@ -595,6 +604,11 @@ export const aggregateRenderingRuns = (runs: readonly ReportData[]): AggregatedR
  */
 export const aggregatePhysicsRuns = (runs: readonly PhysicsReportData[]): AggregatedPhysics => {
   requireRuns(runs, 'physics');
+
+  for (const run of runs.slice(1)) {
+    assertReportExecution(runs[0]?.execution, run.execution);
+  }
+
   requireSamePlan(
     runs.map(run => run.plan),
     'physics',
@@ -627,6 +641,7 @@ export const aggregatePhysicsRuns = (runs: readonly PhysicsReportData[]): Aggreg
 
   return {
     runs: runs.map(run => run.provenance),
+    ...(runs[0]?.execution !== undefined && { execution: runs[0].execution }),
     libraries: runs[0]!.libraries,
     ...(runs[0]!.plan !== undefined && { plan: runs[0]!.plan }),
     section: aggregateSection(

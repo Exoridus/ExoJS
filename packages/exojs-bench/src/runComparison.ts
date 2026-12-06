@@ -8,6 +8,7 @@ import type { PhysicsReportData } from './physics/report';
 import { buildProfileDocument, writeProfileDocument } from './profile/document';
 import type { ReportData } from './rendering/report';
 import { parseArgs } from './shared/args';
+import { assertReportExecution } from './shared/execution';
 
 /**
  * Generate the published cross-library comparison from measured runs.
@@ -42,17 +43,15 @@ import { parseArgs } from './shared/args';
  *   --profile
  * ```
  *
- * `--profile` additionally writes the comparison as a signed machine-profile
- * JSON into the committed `results/` directory, named after the machine the
- * provenance describes, which is what the published benchmark pages are
- * generated from. Passing a path instead of a bare flag writes it elsewhere.
+ * `--profile` additionally writes a diagnostic signed machine-profile JSON next
+ * to the Markdown. Pass a directory to write it somewhere else. Release
+ * profiles for the site must come through `bench:release`.
  * The Markdown output is unaffected either way.
  */
 
 /** Default output path for the generated document. */
 const DEFAULT_OUT = '.workspace/output/comparison.md';
 
-/** Committed profile directory: one file per machine, overwritten by a re-measurement of that machine. */
 const RESULTS_DIR = resolve(import.meta.dirname, '../results');
 
 /** Read and parse one `results.json`, or exit with a message naming the missing file. */
@@ -76,6 +75,11 @@ const main = (): void => {
     renderingPaths.length === 0 ? undefined : aggregateRenderingRuns(renderingPaths.map(path => readResults<ReportData>(path)));
   const physics =
     physicsPaths.length === 0 ? undefined : aggregatePhysicsRuns(physicsPaths.map(path => readResults<PhysicsReportData>(path)));
+
+  if (rendering !== undefined && physics !== undefined) {
+    assertReportExecution(rendering.execution, physics.execution);
+  }
+
   const document = renderComparison({ ...(rendering !== undefined && { rendering }), ...(physics !== undefined && { physics }) });
 
   mkdirSync(dirname(outPath), { recursive: true });
@@ -86,9 +90,15 @@ const main = (): void => {
   const profile = args.get('profile');
 
   if (profile !== undefined) {
+    const directory = profile === 'true' ? dirname(outPath) : resolve(profile);
+
+    if (directory === RESULTS_DIR) {
+      throw new Error('Use bench:release --promote to add a reviewed release profile to the website.');
+    }
+
     const written = writeProfileDocument(
       buildProfileDocument({ ...(rendering !== undefined && { rendering }), ...(physics !== undefined && { physics }) }),
-      profile === 'true' ? RESULTS_DIR : resolve(profile),
+      directory,
     );
 
     console.log(`Profile written to ${written}`);
