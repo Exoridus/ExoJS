@@ -1,0 +1,152 @@
+--- a/src/assets/factories/basis/native/uastc/UastcBlock.ts
++++ b/src/assets/factories/basis/native/uastc/UastcBlock.ts
+@@ -280,6 +280,16 @@
+   }
+ 
+   private _unpackWeights(): void {
++    if (this.subsets === 1) {
++      // Single-subset modes anchor pixel zero in each plane. Their common path
++      // needs neither a partition scan nor per-weight division and table reads.
++      for (let index = 0; index < 16 * this.planes; index++) {
++        this.weights[index] = this._read(this.weightBits - (index < this.planes ? 1 : 0));
++      }
++
++      return;
++    }
++
+     this._anchors.fill(255);
+ 
+     for (let pixel = 0; pixel < 16; pixel++) {
+@@ -290,10 +300,10 @@
+       }
+     }
+ 
+-    for (let index = 0; index < 16 * this.planes; index++) {
+-      const pixel = Math.floor(index / this.planes);
++    // Every multi-subset UASTC mode has a single weight plane.
++    for (let pixel = 0; pixel < 16; pixel++) {
+       const subset = this.pattern[this.patternOffset + pixel]!;
+-      this.weights[index] = this._read(this.weightBits - (pixel === this._anchors[subset] ? 1 : 0));
++      this.weights[pixel] = this._read(this.weightBits - (pixel === this._anchors[subset] ? 1 : 0));
+     }
+   }
+ 
+@@ -325,19 +335,29 @@
+     }
+ 
+     const table = weights[this.weightBits]!;
++    const componentSelector = this.planes === 2 ? this.componentSelector : 4;
++    const components = this.components === 3 ? 3 : 4;
++    const scale = srgb ? 256 : 257;
++    const bias = srgb ? 8192 : 0;
+ 
+     for (let pixel = 0; pixel < 16; pixel++) {
+       const subset = this.pattern[this.patternOffset + pixel]!;
+-
+-      for (let channel = 0; channel < 4; channel++) {
+-        const plane = this.planes === 2 && channel === this.componentSelector ? 1 : 0;
+-        const weight = table[this.weights[pixel * this.planes + plane]!]!;
++      const firstWeight = table[this.weights[pixel * this.planes]!]!;
++      const secondWeight = this.planes === 2 ? table[this.weights[pixel * 2 + 1]!]! : firstWeight;
++
++      for (let channel = 0; channel < components; channel++) {
++        const weight = channel === componentSelector ? secondWeight : firstWeight;
+         const endpoint = subset * 8 + channel * 2;
+         const low = this.rgbaEndpoints[endpoint]!;
+         const high = this.rgbaEndpoints[endpoint + 1]!;
+-        const expandedLow = (low << 8) | (srgb ? 128 : low);
+-        const expandedHigh = (high << 8) | (srgb ? 128 : high);
+-        destination[offset + pixel * 4 + channel] = ((expandedLow * (64 - weight) + expandedHigh * weight + 32) >>> 6) >>> 8;
++        // Expanding both endpoints commutes with the integer interpolation.
++        // All intermediates remain below 2^22, so this is exactly the ASTC rule.
++        const interpolated = (low << 6) + (high - low) * weight;
++        destination[offset + pixel * 4 + channel] = (interpolated * scale + bias + 32) >>> 14;
++      }
++
++      if (components === 3) {
++        destination[offset + pixel * 4 + 3] = 255;
+       }
+     }
+   }
+--- a/src/assets/factories/basis/native/uastc/UastcBc7.ts
++++ b/src/assets/factories/basis/native/uastc/UastcBc7.ts
+@@ -32,6 +32,37 @@
+   0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6, 7, 8, 9, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14, 15, 15,
+ ]);
+ const mergedSubsets = new Uint8Array([0, 0, 1, 0, 1, 1, 0, 1, 0]);
++const quantizedEndpoints = new Uint8Array(3 * 512);
++const endpointErrors = new Float32Array(3 * 512);
++const sharedEndpointErrors = new Float32Array(512);
++
++// Every endpoint entering BC7 is one byte. Evaluate the reference's float32
++// quantization and error once for each precision/p-bit/value, not for each block.
++for (let bits = 5; bits <= 7; bits++) {
++  const totalBits = bits + 1;
++  const scale = (1 << totalBits) - 1;
++
++  for (let p = 0; p < 2; p++) {
++    for (let value = 0; value < 256; value++) {
++      const normalized = float(value / 255);
++      const quantized = Math.max(
++        p,
++        Math.min(scale - 1 + p, Math.trunc(float(float(float(float(normalized * scale) - p) / 2) + 0.5)) * 2 + p),
++      );
++      const expanded = (quantized << (8 - totalBits)) | ((quantized << (8 - totalBits)) >>> totalBits);
++      const difference = float(expanded - float(normalized * 255));
++      const index = (bits - 5) * 512 + p * 256 + value;
++      quantizedEndpoints[index] = quantized >>> 1;
++      endpointErrors[index] = float(difference * difference);
++
++      if (bits === 6) {
++        const sharedDifference = float(float(expanded / 255) - normalized);
++        sharedEndpointErrors[p * 256 + value] = float(sharedDifference * sharedDifference);
++      }
++    }
++  }
++}
++
+ // For each reconstructible color retain the first endpoint pair in upstream's
+ // lexicographic search, then choose the nearest value. This preserves tie-breaking
+ // while reducing initialization from millions of comparisons to bounded small tables.
+@@ -214,32 +245,27 @@
+   }
+ 
+   private _choosePbits(source: Uint8Array, sourceOffset: number, subset: number, components: number, bits: number, shared: boolean): void {
+-    const totalBits = bits + 1;
+-    const scale = (1 << totalBits) - 1;
+     let bestLow = Number.POSITIVE_INFINITY;
+     let bestHigh = Number.POSITIVE_INFINITY;
+     let bestShared = Number.POSITIVE_INFINITY;
+ 
+     for (let p = 0; p < 2; p++) {
++      const quantizedOffset = (bits - 5) * 512 + p * 256;
++      const errors = shared ? sharedEndpointErrors : endpointErrors;
++      const errorOffset = shared ? p * 256 : quantizedOffset;
+       let lowError = 0;
+       let highError = 0;
+       let sharedError = 0;
+ 
+       for (let channel = 0; channel < 4; channel++) {
+-        const low = float(source[sourceOffset + channel * 2]! / 255);
+-        const high = float(source[sourceOffset + channel * 2 + 1]! / 255);
+-        const quantLow = Math.max(p, Math.min(scale - 1 + p, Math.trunc(float(float(float(float(low * scale) - p) / 2) + 0.5)) * 2 + p));
+-        const quantHigh = Math.max(p, Math.min(scale - 1 + p, Math.trunc(float(float(float(float(high * scale) - p) / 2) + 0.5)) * 2 + p));
+-        this._candidateLow[channel] = quantLow >>> 1;
+-        this._candidateHigh[channel] = quantHigh >>> 1;
+-        const expandedLow = (quantLow << (8 - totalBits)) | ((quantLow << (8 - totalBits)) >>> totalBits);
+-        const expandedHigh = (quantHigh << (8 - totalBits)) | ((quantHigh << (8 - totalBits)) >>> totalBits);
++        const low = source[sourceOffset + channel * 2]!;
++        const high = source[sourceOffset + channel * 2 + 1]!;
++        this._candidateLow[channel] = quantizedEndpoints[quantizedOffset + low]!;
++        this._candidateHigh[channel] = quantizedEndpoints[quantizedOffset + high]!;
+ 
+         if (channel < components) {
+-          const lowDifference = shared ? float(float(expandedLow / 255) - low) : float(expandedLow - float(low * 255));
+-          const highDifference = shared ? float(float(expandedHigh / 255) - high) : float(expandedHigh - float(high * 255));
+-          const a = float(lowDifference * lowDifference);
+-          const b = float(highDifference * highDifference);
++          const a = errors[errorOffset + low]!;
++          const b = errors[errorOffset + high]!;
+           lowError = float(lowError + a);
+           highError = float(highError + b);
+           sharedError = float(sharedError + float(a + b));

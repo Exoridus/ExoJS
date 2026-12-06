@@ -1,0 +1,7 @@
+e0da68a10347a2732b9ea083f1d51f292cfe86b0882a2080cacd547b613a037f  optimization-2026-12-06.raw.json
+84e1b93fbd52d7ccc3856199c1e5c14ca319c52fb96e906fdad013482a9baf10  optimization-consumer-baseline-2026-12-06.raw.json
+32bf9f24f777afcaeb6bbf63e104a74fe767c21cd715fffef7ad93f99faa034e  optimization-consumer-candidate-2026-12-06.raw.json
+0b48227638e83a45ced4608d890b80bfac978d9d9f9bdde92392da26aefa846f  optimization-memory-baseline-2026-12-06.raw.json
+1e470ad615ea4c0a1ebb2a5eb7dbe387a7bc0e933bedd775dea0710aacb74172  optimization-memory-candidate-2026-12-06.raw.json
+3a295379bd036471172fbd916a47e3a34fcbcd8be13955bbb01747a84831467a  optimization-worker-baseline-2026-12-06.raw.json
+b9c0bb9989916982b91633dd0e1a650ec0ebaa957536aaaaccd2cb19dfcd1d25  optimization-worker-candidate-2026-12-06.raw.json

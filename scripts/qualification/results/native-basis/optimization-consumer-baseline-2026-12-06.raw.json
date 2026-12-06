@@ -1,0 +1,63 @@
+{
+  "status": "passed",
+  "startedAt": "2026-12-06T13:06:55.974Z",
+  "scope": "Offline installed tarball, public ESM imports/declarations and real Vite production emission. Browser execution is a separate qualification.",
+  "checks": [
+    {
+      "name": "install (offline, 1 tarballs)",
+      "ok": true
+    },
+    {
+      "name": "installed ESM public API",
+      "ok": true
+    },
+    {
+      "name": "ordinary loader types (bundler)",
+      "ok": true
+    },
+    {
+      "name": "ordinary loader types (nodenext)",
+      "ok": true
+    }
+  ],
+  "qualification": {
+    "productionDefaultChanged": false,
+    "publishable": false,
+    "artifactAuditPassed": true,
+    "status": "artifact-audited; rendering qualification pending",
+    "method": "Fresh ordinary engine build, same automatic worker URLs, native worker substituted only in this isolated package.",
+    "audit": {
+      "files": 4099,
+      "bytes": 35634739
+    },
+    "sourceStamp": {
+      "sourceHash": "36b9572d133fdc8575b035ec11bbcc766b86fd5d"
+    },
+    "provenance": {
+      "commit": "ad77474dc70c7454750a0e0e4e112257ad828b10",
+      "dirty": false,
+      "nativeWorkerSha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+      "engineBundleSha256": "0e4cba3429dfa2184ee210420a69b3aa6092f35ecad7aa5ae454bc85d7ddf83e",
+      "referenceWasmSha256": "8ea3599c891965c651eae9495bf90a19be797db908ad739ea7db044f5ce8eb89"
+    }
+  },
+  "tarball": {
+    "file": "run-TTJWuJ\\codexo-exojs-0.20.0-native-basis.0.tgz",
+    "bytes": 10032317,
+    "sha256": "f89cfd894d62e88145a1b8ee714bfd84d2714ea82be41d0749fccb04430a136e"
+  },
+  "installedAudit": {
+    "files": 4102,
+    "bytes": 35945077
+  },
+  "viteAudit": {
+    "files": 4,
+    "bytes": 2180460
+  },
+  "viteWorker": {
+    "file": "run-TTJWuJ\\vite\\assets\\ktx2.worker-C5bqLvQ4.js",
+    "bytes": 628781,
+    "sha256": "b9a08d79385092c2a4446662329f070a4925614a78ea589aed7fdef7ecf0d4fd"
+  },
+  "finishedAt": "2026-12-06T13:07:38.109Z"
+}

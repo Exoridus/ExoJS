@@ -13,7 +13,7 @@ const fixture = (name: string): ArrayBuffer => Uint8Array.from(readFileSync(`tes
 afterEach(() => vi.unstubAllGlobals());
 
 describe('Basis runtime', () => {
-  test('documented runtime checksums match the shipped files', () => {
+  test('documented reference checksums match the development oracle files', () => {
     const base = 'src/assets/factories/basis';
     const readme = readFileSync(`${base}/README.md`, 'utf8');
 

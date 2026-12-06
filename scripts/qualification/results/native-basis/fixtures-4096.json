@@ -1,0 +1,156 @@
+{
+  "revision": "99f52d63aa6799cbdaecfe977111dc5ec3b31d47",
+  "license": "CC0-1.0",
+  "encoderKind": "native Basis Universal library with matching raw-RGBA driver",
+  "encoderHashes": {
+    "nativeExecutable": "3fe7e43f761b07a3e99c859bbe31f85430728a86e8a97900eb4b4481f2c7e966",
+    "nativeDriver": "f403317a9a37205c5e486b5df5935d2c5307fa3a597d65dac3dfc0cc76e7db3c",
+    "nativeLibrary": "e8b7e109a4b3ae88cf4038b960e8c3f6a4e82dfae6fa262541333c42509631ac",
+    "sourceArchive": "82fa2a5f3344d55ef97c6b3823ceee3588e912281cf72e7b6d6a0bcd5ab0c490"
+  },
+  "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+  "cmake": "4.5.1",
+  "configuration": {
+    "buildType": "Release",
+    "sse": false,
+    "opencl": false,
+    "zstandard": true,
+    "encoderThreads": 1,
+    "etc1sQualityLevel": 255,
+    "uastcEffort": "upstream default, matching pinned WASM encoder",
+    "mipGeneration": true,
+    "srgb": true
+  },
+  "controlQualification": [
+    {
+      "file": "detail-64x64-etc1s.ktx2",
+      "sameContainerBytes": true,
+      "nativeBytes": 2654,
+      "wasmBytes": 2654,
+      "sha256": "0d9aa78797e891525d66f2842683ec84ed13aa3d2f0e1902aa58a43d4a92b02d"
+    },
+    {
+      "file": "detail-64x64-uastc.ktx2",
+      "sameContainerBytes": true,
+      "nativeBytes": 5824,
+      "wasmBytes": 5824,
+      "sha256": "69c34ac47637bda0ef839dd7ab889c821edd146341114d0454628d5cd8191cb4"
+    },
+    {
+      "file": "detail-64x64-uastc-zstd.ktx2",
+      "sameContainerBytes": true,
+      "nativeBytes": 5882,
+      "wasmBytes": 5882,
+      "sha256": "7157935d46af4cdc80424d85400056f7d481426a8d9870eec6878d3171da671c"
+    },
+    {
+      "file": "atlas-64x64-etc1s.ktx2",
+      "sameContainerBytes": true,
+      "nativeBytes": 2140,
+      "wasmBytes": 2140,
+      "sha256": "2b5b163475f3f68de2efc356ea15fcaf9011afb9bd3dcf39f0dbbee1689559ac"
+    },
+    {
+      "file": "atlas-64x64-uastc.ktx2",
+      "sameContainerBytes": true,
+      "nativeBytes": 5824,
+      "wasmBytes": 5824,
+      "sha256": "497870db9cbb478a32213975314ef474cca0c4b68acac4dee58146410b42fa9a"
+    },
+    {
+      "file": "atlas-64x64-uastc-zstd.ktx2",
+      "sameContainerBytes": true,
+      "nativeBytes": 3822,
+      "wasmBytes": 3822,
+      "sha256": "fbc1dffc6f6870509da5a778ca93af2a13e841ecdc15a8bc4da0186df530ff5d"
+    }
+  ],
+  "startedAt": "2026-12-06T02:55:38.171932+00:00",
+  "fixtures": [
+    {
+      "file": "detail-4096x4096-etc1s.ktx2",
+      "sourceFile": "detail-4096x4096.rgba",
+      "pattern": "detail",
+      "width": 4096,
+      "height": 4096,
+      "mode": "etc1s",
+      "alpha": false,
+      "srgb": true,
+      "byteLength": 3996653,
+      "sha256": "fe82cb26eecd75021bbd4d9bcce2b9cfd2fd89a16b407296c7c522c37ee25a8a",
+      "sourceSha256": "4ae8271e16c8cabe4dc42dfd8bf8a40966ff7a0bf1e9cbb37f6a65f91859f988",
+      "generationSeconds": 96.16014439100036
+    },
+    {
+      "file": "detail-4096x4096-uastc.ktx2",
+      "sourceFile": "detail-4096x4096.rgba",
+      "pattern": "detail",
+      "width": 4096,
+      "height": 4096,
+      "mode": "uastc",
+      "alpha": false,
+      "srgb": true,
+      "byteLength": 22370128,
+      "sha256": "4627991082c42a3236f58fbd55e45fd7617cf4bd1cc7630945eb834d30813653",
+      "sourceSha256": "4ae8271e16c8cabe4dc42dfd8bf8a40966ff7a0bf1e9cbb37f6a65f91859f988",
+      "generationSeconds": 174.003377257
+    },
+    {
+      "file": "detail-4096x4096-uastc-zstd.ktx2",
+      "sourceFile": "detail-4096x4096.rgba",
+      "pattern": "detail",
+      "width": 4096,
+      "height": 4096,
+      "mode": "uastc-zstd",
+      "alpha": false,
+      "srgb": true,
+      "byteLength": 21708874,
+      "sha256": "05b612c983eb569a8d0ce3b36df87c981d99b0002e009db2d3b8e3bfdb51ddc2",
+      "sourceSha256": "4ae8271e16c8cabe4dc42dfd8bf8a40966ff7a0bf1e9cbb37f6a65f91859f988",
+      "generationSeconds": 155.76312160999987
+    },
+    {
+      "file": "atlas-4096x4096-etc1s.ktx2",
+      "sourceFile": "atlas-4096x4096.rgba",
+      "pattern": "atlas",
+      "width": 4096,
+      "height": 4096,
+      "mode": "etc1s",
+      "alpha": true,
+      "srgb": true,
+      "byteLength": 251759,
+      "sha256": "17da6d127ecd84e34173c5ad9bc3bbce9976b060639a47634cbaf7c7d64b81bd",
+      "sourceSha256": "48b286bf9baf0af344ba0babfcf2182b0544b15f6c7f3cec1bfc366c41a42437",
+      "generationSeconds": 41.83724081899982
+    },
+    {
+      "file": "atlas-4096x4096-uastc.ktx2",
+      "sourceFile": "atlas-4096x4096.rgba",
+      "pattern": "atlas",
+      "width": 4096,
+      "height": 4096,
+      "mode": "uastc",
+      "alpha": true,
+      "srgb": true,
+      "byteLength": 22370128,
+      "sha256": "e672721305c90c46369278b7ca236cc71fc91f8ea6e80f87f661b562bc0c8e83",
+      "sourceSha256": "48b286bf9baf0af344ba0babfcf2182b0544b15f6c7f3cec1bfc366c41a42437",
+      "generationSeconds": 10.891078891999769
+    },
+    {
+      "file": "atlas-4096x4096-uastc-zstd.ktx2",
+      "sourceFile": "atlas-4096x4096.rgba",
+      "pattern": "atlas",
+      "width": 4096,
+      "height": 4096,
+      "mode": "uastc-zstd",
+      "alpha": true,
+      "srgb": true,
+      "byteLength": 832952,
+      "sha256": "18cb48ac6e30276716c282bc09dcfd0feea7cae154db1de9b129c0d6b433785f",
+      "sourceSha256": "48b286bf9baf0af344ba0babfcf2182b0544b15f6c7f3cec1bfc366c41a42437",
+      "generationSeconds": 11.096668718999808
+    }
+  ],
+  "finishedAt": "2026-12-06T03:03:48.356907+00:00"
+}
