@@ -170,31 +170,20 @@ const writeMappedSelectors = (
   invert: number,
 ): void => {
   const map = mapping * 4;
-  const map0 = checkedValue(rawBc1Selectors[checkedValue(selectorMappings[map])]) ^ invert;
-  const map1 = checkedValue(rawBc1Selectors[checkedValue(selectorMappings[map + 1])]) ^ invert;
-  const map2 = checkedValue(rawBc1Selectors[checkedValue(selectorMappings[map + 2])]) ^ invert;
-  const map3 = checkedValue(rawBc1Selectors[checkedValue(selectorMappings[map + 3])]) ^ invert;
+  // Four 2-bit output selectors packed by input selector; a shift avoids data-dependent branches.
+  const packed =
+    (checkedValue(rawBc1Selectors[checkedValue(selectorMappings[map])]) ^ invert) |
+    ((checkedValue(rawBc1Selectors[checkedValue(selectorMappings[map + 1])]) ^ invert) << 2) |
+    ((checkedValue(rawBc1Selectors[checkedValue(selectorMappings[map + 2])]) ^ invert) << 4) |
+    ((checkedValue(rawBc1Selectors[checkedValue(selectorMappings[map + 3])]) ^ invert) << 6);
 
   for (let row = 0; row < 4; row++) {
     const values = checkedValue(selectors[selector + row]);
-    let bits = 0;
-
-    for (let column = 0; column < 4; column++) {
-      const value = (values >>> (column * 2)) & 3;
-      let mapped = map3;
-
-      if (value === 0) {
-        mapped = map0;
-      } else if (value === 1) {
-        mapped = map1;
-      } else if (value === 2) {
-        mapped = map2;
-      }
-
-      bits |= mapped << (column * 2);
-    }
-
-    output[offset + 4 + row] = bits;
+    output[offset + 4 + row] =
+      ((packed >>> ((values & 3) * 2)) & 3) |
+      (((packed >>> (((values >>> 2) & 3) * 2)) & 3) << 2) |
+      (((packed >>> (((values >>> 4) & 3) * 2)) & 3) << 4) |
+      (((packed >>> ((values >>> 6) * 2)) & 3) << 6);
   }
 };
 

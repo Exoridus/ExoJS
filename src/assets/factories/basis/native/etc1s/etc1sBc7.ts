@@ -20,21 +20,12 @@ export const writeBlockWord = (output: Uint8Array, offset: number, word: number)
  * bit at position 0 and pixel p > 0 occupies bits 2p - 1 and 2p.
  */
 const packWeights = (rows: number, map0: number, map1: number, map2: number, map3: number): number => {
-  let packed = 0;
+  // Four 2-bit weights packed by selector value; a shift avoids data-dependent branches.
+  const map = (map0 & 3) | ((map1 & 3) << 2) | ((map2 & 3) << 4) | ((map3 & 3) << 6);
+  let packed = (map >>> ((rows & 3) * 2)) & 1;
 
-  for (let pixel = 0; pixel < 16; pixel++) {
-    const value = (rows >>> (pixel * 2)) & 3;
-    let weight = map3;
-
-    if (value === 0) {
-      weight = map0;
-    } else if (value === 1) {
-      weight = map1;
-    } else if (value === 2) {
-      weight = map2;
-    }
-
-    packed |= pixel === 0 ? weight & 1 : (weight & 3) << (pixel * 2 - 1);
+  for (let pixel = 1; pixel < 16; pixel++) {
+    packed |= ((map >>> (((rows >>> (pixel * 2)) & 3) * 2)) & 3) << (pixel * 2 - 1);
   }
 
   return packed;
