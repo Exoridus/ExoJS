@@ -71,6 +71,25 @@ describe('native reactive demand', () => {
     }
   });
 
+  test('keeps failed native layout work reachable from its parent', () => {
+    const root = new Container();
+    const child = new Container();
+    root.addChild(child);
+
+    try {
+      const layout = vi.fn().mockImplementationOnce(() => {
+        throw new Error('layout failed');
+      });
+      queueNodeDemand(child, DemandPhase.Layout, layout);
+
+      expect(() => synchronizeNode(root)).toThrow('layout failed');
+      synchronizeNode(root);
+      expect(layout).toHaveBeenCalledTimes(2);
+    } finally {
+      root.destroy();
+    }
+  });
+
   test('coalesces writes, validates stable output, and keeps clean passes quiet', () => {
     const source = new Observable(10);
     const node = new Probe();

@@ -72,8 +72,9 @@ It reports a failed acquisition if conditions do not settle within 60 seconds.
 Keep other sustained CPU and GPU jobs stopped throughout the run. The idle guard
 does not identify load from individual processes once the workload starts.
 Run the full matrix more than once and record host load, thermal and power
-conditions along with the CSV or JSON output. `--counts-only` skips the idle
-wait and timing fields while retaining the adapter check and lock.
+conditions along with the JSON output. `--counts-only` skips the idle wait
+and timing fields while retaining the adapter check and lock. Use it when
+recording video with `--evidence-dir` on hardware.
 
 ### Remote qualification
 

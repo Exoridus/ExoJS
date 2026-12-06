@@ -192,10 +192,7 @@ const runPhase = (node: SceneNode, phase: DemandPhase, descend = true): number =
           );
         }
       } catch (error) {
-        if (!node.destroyed && !work.has(task)) {
-          work.add(task);
-          pendingWork[phase]++;
-        }
+        queueNodeDemand(node, phase, task);
 
         throw error;
       } finally {
@@ -212,7 +209,6 @@ const runPhase = (node: SceneNode, phase: DemandPhase, descend = true): number =
     }
   } finally {
     traversing.delete(node);
-    refresh(node);
   }
 
   return executed;
@@ -289,9 +285,8 @@ export const synchronizeNode = (node: SceneNode, paint = false): void => {
   }
 };
 
-/** Child-list reads require structural bindings but need not measure or paint. @internal */
-export const synchronizeNodeStructure = (node: SceneNode): void => {
-  if (pendingWork[DemandPhase.Binding] === 0 || processing.has(node) || node.destroyed) {
+const prepareStructure = (node: SceneNode): void => {
+  if (processing.has(node) || node.destroyed) {
     return;
   }
 
@@ -305,5 +300,12 @@ export const synchronizeNodeStructure = (node: SceneNode): void => {
     if (runPhase(node, DemandPhase.Binding) === 0) {
       return;
     }
+  }
+};
+
+/** Child-list reads require structural bindings but need not measure or paint. @internal */
+export const synchronizeNodeStructure = (node: SceneNode): void => {
+  if (pendingWork[DemandPhase.Binding] > 0) {
+    prepareStructure(node);
   }
 };

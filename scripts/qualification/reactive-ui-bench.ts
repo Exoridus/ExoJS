@@ -75,20 +75,18 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
     const lifetime = { fixtureNodes: 0, destroyedNodes: 0 };
     const originalClear = exo.Graphics.prototype.clear;
 
-    const warmUp = (
-      update: () => void,
-    ): { constructionMs: number | null; initialPreparationMs: number | null; warmupMs: number | null } => {
+    const warmUp = (update: () => void): { constructionMs: number | null; firstWarmupStepMs: number | null; warmupMs: number | null } => {
       const constructionMs = elapsed(constructionStarted);
       const firstStep = now();
       update();
-      const initialPreparationMs = elapsed(firstStep);
+      const firstWarmupStepMs = elapsed(firstStep);
       const remainingSteps = now();
 
       for (let index = 1; index < options.warmup; index++) {
         update();
       }
 
-      return { constructionMs, initialPreparationMs, warmupMs: elapsed(remainingSteps) };
+      return { constructionMs, firstWarmupStepMs, warmupMs: elapsed(remainingSteps) };
     };
 
     exo.Graphics.prototype.clear = function (): ReturnType<typeof originalClear> {
@@ -965,6 +963,10 @@ if (values['nvidia-device'] !== undefined && (values.runtime !== 'browser' || !/
   throw new Error('--nvidia-device requires browser mode and a four-digit hexadecimal PCI device ID, such as 0x2c05.');
 }
 
+if (values['nvidia-device'] !== undefined && values['evidence-dir'] !== undefined && !values['counts-only']) {
+  throw new Error('Hardware evidence requires --counts-only. Record timing and video in separate runs.');
+}
+
 if (!['both', 'webgl2', 'webgpu'].includes(values.backend)) {
   throw new Error('--backend must be both, webgl2 or webgpu.');
 }
@@ -1091,13 +1093,18 @@ const backends =
       ? (['webgl2', 'webgpu'] as const)
       : [values.backend as 'webgl2' | 'webgpu'];
 let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
-const hardwareLock = values['nvidia-device'] === undefined ? null : acquireValidationLock(benchmarkLockPath(), 'benchmark');
-hardwareLock?.retain();
+let hardwareLock: ReturnType<typeof acquireValidationLock> | null = null;
 
 try {
+  if (values['nvidia-device'] !== undefined) {
+    hardwareLock = acquireValidationLock(benchmarkLockPath(), 'benchmark');
+    hardwareLock.retain();
+  }
+
   if (hardwareLock !== null && !values['counts-only']) {
     const reading = execFileSync('nvidia-smi', ['--query-gpu=name,driver_version,utilization.gpu', '--format=csv,noheader,nounits'], {
       encoding: 'utf8',
+      timeout: 5000,
     }).trim();
     const device = parseNvidiaReading(reading);
 
@@ -1108,7 +1115,7 @@ try {
     const monitor = startLoadMonitor(device);
 
     try {
-      report.hardwareIdle = await waitForIdle(monitor, {
+      report.hardwareIdleBeforeLaunch = await waitForIdle(monitor, {
         stabilityMs: 15_000,
         idle: { cpu: 15, gpu: 10 },
         deadline: Date.now() + 60_000,
