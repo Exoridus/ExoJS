@@ -13,9 +13,17 @@ export interface MusicalSequenceNote {
   readonly velocity?: number;
 }
 
+/** An authored sustain pedal transition at an absolute score beat. */
+export interface MusicalSustainChange {
+  readonly beat: number;
+  readonly down: boolean;
+}
+
 export interface MusicalSequenceTrack {
   readonly name?: string;
   readonly notes: readonly MusicalSequenceNote[];
+  /** Pedal transitions are applied before releases at the same beat. */
+  readonly sustain?: readonly MusicalSustainChange[];
 }
 
 export interface MusicalSequenceOptions {
@@ -41,7 +49,7 @@ export class MusicalSequence {
     this.length = length;
     this.duration = tempo.beatToTime(length);
     this.tracks = Object.freeze(
-      tracks.map(({ name, notes }) => {
+      tracks.map(({ name, notes, sustain }) => {
         const ordered = notes.map(({ beat, duration, note, velocity }) => {
           const end = finite(finite(beat, 'Note beat') + positive(duration, 'Note duration'), 'Note end');
           // Adding an imported note's beat and duration can round just past the score end.
@@ -63,7 +71,29 @@ export class MusicalSequence {
         });
         ordered.sort((first, second) => first.beat - second.beat);
 
-        return Object.freeze({ ...(name === undefined ? {} : { name }), notes: Object.freeze(ordered) });
+        const changes = new Map<number, MusicalSustainChange>();
+
+        for (const { beat, down } of sustain ?? []) {
+          if (!Number.isFinite(beat) || beat < 0 || beat > length) {
+            throw new RangeError('Sustain changes must lie within the sequence.');
+          }
+
+          if (typeof down !== 'boolean') {
+            throw new TypeError('Sustain changes require a boolean pedal state.');
+          }
+
+          changes.set(beat, Object.freeze({ beat, down }));
+        }
+
+        const pedal = [...changes.values()]
+          .sort((first, second) => first.beat - second.beat)
+          .filter(({ down }, index, sorted) => down !== (sorted[index - 1]?.down ?? false));
+
+        return Object.freeze({
+          ...(name === undefined ? {} : { name }),
+          notes: Object.freeze(ordered),
+          ...(pedal.length > 0 ? { sustain: Object.freeze(pedal) } : {}),
+        });
       }),
     );
     Object.freeze(this);

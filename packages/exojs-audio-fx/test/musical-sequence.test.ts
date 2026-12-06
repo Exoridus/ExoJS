@@ -116,6 +116,52 @@ describe('MusicalSequencePlayer', () => {
     player.destroy();
   });
 
+  it('schedules per-track sustain through tempo changes, seeking, and loop releases', () => {
+    const { player, mock } = createPlayer(
+      [
+        {
+          notes: [
+            { beat: 1, duration: 0.5, note: 60 },
+            { beat: 1.1, duration: 0.8, note: 62 },
+          ],
+          sustain: [
+            { beat: 3, down: false },
+            { beat: 1.3, down: true },
+            { beat: 1.8, down: true },
+          ],
+        },
+        { notes: [{ beat: 1, duration: 0.5, note: 64 }] },
+      ],
+      { loop: { start: 1, end: 2.5 } },
+    );
+    player.seek(1);
+    expect(player.play()).toBe(true);
+    expect(mock.play.mock.calls.map(([, options]) => options.note)).toEqual([60, 64, 62]);
+    const releases = mock.play.mock.results.map(({ value }) => value.noteOff.mock.calls[0]![0]);
+    expect(releases[0]).toBeCloseTo(11.02);
+    expect(releases[1]).toBeCloseTo(10.27);
+    expect(releases[2]).toBeCloseTo(11.02);
+    player.destroy();
+  });
+
+  it('releases at pedal-up and rejects out-of-range controller events', () => {
+    const notes = [{ beat: 0.6, duration: 0.3, note: 60 }];
+    const { player, mock } = createPlayer([
+      {
+        notes,
+        sustain: [
+          { beat: 0.9, down: true },
+          { beat: 2.5, down: false },
+        ],
+      },
+    ]);
+    player.seek(0.6);
+    player.play();
+    expect(mock.play.mock.results[0]!.value.noteOff.mock.calls[0]![0]).toBeCloseTo(11.22);
+    player.destroy();
+    expect(() => createPlayer([{ notes, sustain: [{ beat: -1, down: true }] }])).toThrow(RangeError);
+  });
+
   it('seeks from a fractional loop endpoint to the exact first attack', () => {
     const { player, mock } = createPlayer(
       [

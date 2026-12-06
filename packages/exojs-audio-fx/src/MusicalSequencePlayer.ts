@@ -1,6 +1,6 @@
 import { type AudioBus, type AudioInstrument, type AudioSystem, getAudioContext, type InstrumentVoice, type Seconds } from '@codexo/exojs';
 
-import type { MusicalSequence } from './MusicalSequence';
+import type { MusicalSequence, MusicalSustainChange } from './MusicalSequence';
 import { finite, positive } from './musicalTime';
 
 /** One binding per score track, in score order. The player borrows its instrument and bus. */
@@ -49,6 +49,23 @@ interface ActiveNote {
 const startLead = 0.02;
 const maxNotesPerRefill = 256;
 
+const sustainedRelease = (gate: number, length: number, changes: readonly MusicalSustainChange[]): number => {
+  let first = 0;
+  let last = changes.length;
+
+  while (first < last) {
+    const middle = Math.floor((first + last) / 2);
+
+    if (changes[middle]!.beat - gate <= Number.EPSILON * gate) {
+      first = middle + 1;
+    } else {
+      last = middle;
+    }
+  }
+
+  return changes[first - 1]?.down ? (changes[first]?.beat ?? length) : gate;
+};
+
 /** Schedules authored notes on the ExoJS audio clock and owns the resulting voices. */
 export class MusicalSequencePlayer {
   private readonly _tracks: Track[];
@@ -84,13 +101,13 @@ export class MusicalSequencePlayer {
       solo: false,
     }));
     this._notes = sequence.tracks
-      .flatMap(({ notes }, track) =>
+      .flatMap(({ notes, sustain = [] }, track) =>
         notes
           .filter(({ velocity }) => velocity !== 0)
           .map(({ beat, duration, note, velocity = 1 }) => ({
             track,
             time: sequence.tempo.beatToTime(beat),
-            end: sequence.tempo.beatToTime(Math.min(sequence.length, beat + duration)),
+            end: sequence.tempo.beatToTime(sustainedRelease(Math.min(sequence.length, beat + duration), sequence.length, sustain)),
             note,
             velocity,
           })),

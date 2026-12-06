@@ -3,7 +3,7 @@
 The provisional sample instrument API uses the same AudioSystem, buses, native AudioBufferSourceNodes, effect definitions and spatial graph as existing audio. The note velocity has its own field so an emitter can also retain world-space velocity.
 
 ```ts
-import { AudioInstrument, AudioInstrumentBank, AudioRegion, InstrumentPerformance, seconds } from '@codexo/exojs';
+import { AudioInstrument, AudioInstrumentBank, AudioRegion, Time } from '@codexo/exojs';
 
 const lead = new AudioInstrument({
   regions: [

@@ -36,7 +36,13 @@ export { type MelodyNote, MelodyReference } from './MelodyReference';
 export type { ManualMeter, MeterCandidate, MeterEstimate, MeterEstimateReason, MeterModel } from './meterTypes';
 export { MidiInstrumentInput, type MidiInstrumentInputOptions } from './MidiInstrumentInput';
 export { centsBetween, frequencyToMidi, midiToFrequency, midiToNoteName, noteNameToMidi } from './musicalNotes';
-export { MusicalSequence, type MusicalSequenceNote, type MusicalSequenceOptions, type MusicalSequenceTrack } from './MusicalSequence';
+export {
+  MusicalSequence,
+  type MusicalSequenceNote,
+  type MusicalSequenceOptions,
+  type MusicalSequenceTrack,
+  type MusicalSustainChange,
+} from './MusicalSequence';
 export {
   type MusicalSequenceLoop,
   MusicalSequencePlayer,
