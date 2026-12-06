@@ -167,14 +167,15 @@ export const assetImportPlugin = ({ formats, root: rootOption, declarations = 'w
         );
       }
 
-      return `${PREFIX}${resolved.id}${SUFFIX}`;
+      // Project-relative, so module ids, and the comments a bundler derives from them, hold no machine path.
+      return `${PREFIX}${toPosix(relative(projectRoot, resolved.id))}${SUFFIX}`;
     },
     load(id) {
       if (!id.startsWith(PREFIX) || !id.endsWith(SUFFIX)) {
         return null;
       }
 
-      const file = id.slice(PREFIX.length, -SUFFIX.length);
+      const file = resolve(projectRoot, id.slice(PREFIX.length, -SUFFIX.length));
       const assetRoot = requireRoot(this);
       const path = insideRoot(assetRoot, file) ?? this.error(`${file} is outside the asset root.`);
       const description = describeAsset(table, path, nodeAssetFileSystem(assetRoot));
