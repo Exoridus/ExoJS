@@ -16,6 +16,10 @@ const worker = globalThis as unknown as {
   onmessage: (event: MessageEvent<Request>) => void;
   postMessage: (data: unknown, transfer?: Transferable[]) => void;
 };
+// Codec checkpoints arrive every 256 blocks; a task turn costs far more than
+// that check, so the worker yields (and observes cancellation) only after this
+// much uninterrupted work.
+const yieldIntervalMs = 2;
 const turns = new MessageChannel();
 let resumeTurn: (() => void) | undefined;
 let active: { id: number; cancelled: boolean } | undefined;
@@ -36,11 +40,18 @@ const transcode = async (request: Request): Promise<void> => {
   const state = { id: request.id, cancelled: false };
   active = state;
 
+  let lastYield = performance.now();
+
   const checkpoint = async (): Promise<void> => {
+    if (performance.now() - lastYield < yieldIntervalMs) {
+      return;
+    }
+
     await new Promise<void>(resolve => {
       resumeTurn = resolve;
       turns.port2.postMessage(undefined);
     });
+    lastYield = performance.now();
 
     if (state.cancelled) {
       throw new DOMException('The operation was aborted.', 'AbortError');

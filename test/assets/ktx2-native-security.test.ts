@@ -86,9 +86,12 @@ class ControlledChannel {
   };
 }
 
-const controlledWorker = async () => {
+/** `clockStep` advances the worker clock per reading; the default makes every codec checkpoint a task turn. */
+const controlledWorker = async (clockStep = 1000) => {
   const replies: Reply[] = [];
   const transfers: Array<readonly Transferable[]> = [];
+  let clock = 0;
+  vi.spyOn(performance, 'now').mockImplementation(() => (clock += clockStep));
   vi.resetModules();
   vi.stubGlobal('MessageChannel', ControlledChannel);
   vi.stubGlobal('onmessage', undefined);
@@ -122,6 +125,7 @@ const controlledWorker = async () => {
 };
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   ControlledChannel.pending = [];
 });
@@ -149,6 +153,18 @@ describe('native worker task boundaries', () => {
     expect(result.levels).toEqual(await transcodeBasisReference(bytes, 6));
     expect(worker.transfers.at(-1)).toEqual(result.levels!.map(level => level.buffer));
     expect(new Set(result.levels!.map(level => level.buffer)).size).toBe(result.levels!.length);
+  });
+
+  test('coalesces codec checkpoints into one task turn per yield interval', async () => {
+    const worker = await controlledWorker(0);
+    worker.send({ kind: 'init' });
+    const bytes = repeatedBlockImage(128);
+    worker.send(request(bytes, 1));
+    await setImmediate();
+    // Without elapsed time no checkpoint yields, so all 1024 blocks finish in the first task.
+    expect(ControlledChannel.pending).toHaveLength(0);
+    expect(worker.replies.at(-1)).toMatchObject({ kind: 'result', id: 1 });
+    expect(worker.replies.at(-1)!.levels).toEqual(await transcodeBasisReference(bytes, 13));
   });
 
   test.each(['width', 'height', 'levelCount', 'hasAlpha', 'mode', 'target'] as const)(
