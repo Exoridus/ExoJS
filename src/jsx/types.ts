@@ -53,7 +53,11 @@ type WritableOptionKeys<T> = {
  * An option whose own type accepts observables is an observable argument, not
  * a binding, and keeps its type. JSX tells the two apart at runtime by the
  * setter: an observable for an option without a property setter of the same
- * name, such as a plain field, reaches the constructor unchanged.
+ * name, such as a plain field, reaches the constructor unchanged. TypeScript
+ * cannot distinguish a writable field from a setter; only an actual setter
+ * creates a live construction-option binding. Declare writable function-data
+ * fields with {@link jsxFunctionProps} as well, so their callbacks keep their
+ * literal constructor type instead of being interpreted as value readers.
  */
 export type JsxBindableOptions<P, I, FunctionKeys = never> = {
   [K in keyof P]: K extends WritableOptionKeys<I>

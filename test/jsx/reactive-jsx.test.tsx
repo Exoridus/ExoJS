@@ -156,6 +156,24 @@ describe('native JSX reader bindings', () => {
     input.destroy();
   });
 
+  test('preserves declared function data on a writable constructor field', () => {
+    class FactoryNode extends Container {
+      public static readonly [jsxFunctionProps] = ['factory'] as const;
+      public factory: () => Container;
+
+      public constructor(options: { readonly factory: () => Container }) {
+        super();
+        this.factory = options.factory;
+      }
+    }
+
+    const factory = vi.fn(() => new Container());
+    const node = (<FactoryNode factory={factory} />) as FactoryNode;
+    expect(node.factory).toBe(factory);
+    expect(factory).not.toHaveBeenCalled();
+    node.destroy();
+  });
+
   test('cleans prepared observations if construction or another reader throws', () => {
     const source = new Observable('value');
 

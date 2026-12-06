@@ -1,5 +1,18 @@
 /** @jsxImportSource @codexo/exojs */
-import { Conditional, createState, ForEach, Label, Observable, Panel, ProgressBar, TextInput, Toggle, Widget } from '@codexo/exojs';
+import {
+  Conditional,
+  Container,
+  createState,
+  ForEach,
+  Label,
+  Observable,
+  Panel,
+  ProgressBar,
+  TextInput,
+  Toggle,
+  Widget,
+} from '@codexo/exojs';
+import { jsxFunctionProps } from '@codexo/exojs/jsx';
 
 const model = Observable.struct({ health: 75, maxHealth: 100 });
 const [enabled, setEnabled] = createState(false);
@@ -52,3 +65,17 @@ export class AsyncPaintWidget extends Widget {
   // @ts-expect-error native paint preparation must complete synchronously
   protected override async _repaint(): Promise<void> {}
 }
+
+// TypeScript cannot distinguish a writable data field from a setter. Metadata
+// keeps a constructor's function data literal in both shapes.
+class FactoryNode extends Container {
+  public static readonly [jsxFunctionProps] = ['factory'] as const;
+  public factory: () => Container;
+
+  public constructor(options: { readonly factory: () => Container }) {
+    super();
+    this.factory = options.factory;
+  }
+}
+
+export const factoryField = <FactoryNode factory={() => new Container()} />;
