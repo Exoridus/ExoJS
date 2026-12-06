@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  * Changes: explicit float32 compatibility and reusable block-local typed arrays.
  */
-import { writeBlockBits } from './astcPacking';
 import type { UastcBlock } from './UastcBlock';
 
 const float = Math.fround;
@@ -69,10 +68,6 @@ export class UastcBc1 {
   private readonly _sum = new Int32Array(3);
   private readonly _minimum = new Uint8Array(3);
   private readonly _maximum = new Uint8Array(3);
-  private readonly _covariance = new Float32Array(6);
-  private readonly _integerCovariance = new Int32Array(6);
-  private readonly _palette = new Int32Array(12);
-  private readonly _dots = new Int32Array(4);
   private readonly _weightedSum = new Int32Array(3);
 
   public transcode(block: UastcBlock, pixels: Uint8Array, destination: Uint8Array, offset: number, alpha: boolean): void {
@@ -105,18 +100,40 @@ export class UastcBc1 {
       return;
     }
 
-    this._sum.fill(0);
-    this._minimum.fill(255);
-    this._maximum.fill(0);
+    let sumR = 0;
+    let sumG = 0;
+    let sumB = 0;
+    let minR = 255;
+    let minG = 255;
+    let minB = 255;
+    let maxR = 0;
+    let maxG = 0;
+    let maxB = 0;
 
-    for (let pixel = 0; pixel < 16; pixel++) {
-      for (let channel = 0; channel < 3; channel++) {
-        const value = pixels[pixel * 4 + channel]!;
-        this._sum[channel] = this._sum[channel]! + value;
-        this._minimum[channel] = Math.min(this._minimum[channel]!, value);
-        this._maximum[channel] = Math.max(this._maximum[channel]!, value);
-      }
+    for (let pixel = 0; pixel < 64; pixel += 4) {
+      const r = pixels[pixel]!;
+      const g = pixels[pixel + 1]!;
+      const b = pixels[pixel + 2]!;
+      sumR += r;
+      sumG += g;
+      sumB += b;
+      minR = Math.min(minR, r);
+      minG = Math.min(minG, g);
+      minB = Math.min(minB, b);
+      maxR = Math.max(maxR, r);
+      maxG = Math.max(maxG, g);
+      maxB = Math.max(maxB, b);
     }
+
+    this._sum[0] = sumR;
+    this._sum[1] = sumG;
+    this._sum[2] = sumB;
+    this._minimum[0] = minR;
+    this._minimum[1] = minG;
+    this._minimum[2] = minB;
+    this._maximum[0] = maxR;
+    this._maximum[1] = maxG;
+    this._maximum[2] = maxB;
 
     if (block.bc1Hint1) {
       for (let pixel = 0; pixel < 16; pixel++) {
@@ -124,7 +141,7 @@ export class UastcBc1 {
       }
     } else {
       if (this._minimum[0] === this._maximum[0] && this._minimum[1] === this._maximum[1] && this._minimum[2] === this._maximum[2]) {
-        this._solid(this._minimum[0]!, this._minimum[1]!, this._minimum[2]!, destination, offset);
+        this._solid(this._minimum[0], this._minimum[1], this._minimum[2], destination, offset);
 
         return;
       }
@@ -139,36 +156,43 @@ export class UastcBc1 {
   }
 
   private _principalAxis(pixels: Uint8Array): void {
-    this._integerCovariance.fill(0);
     const averageR = (this._sum[0]! + 8) >>> 4;
     const averageG = (this._sum[1]! + 8) >>> 4;
     const averageB = (this._sum[2]! + 8) >>> 4;
+    let rr = 0;
+    let rg = 0;
+    let rb = 0;
+    let gg = 0;
+    let gb = 0;
+    let bb = 0;
 
-    for (let pixel = 0; pixel < 16; pixel++) {
-      const r = pixels[pixel * 4]! - averageR;
-      const g = pixels[pixel * 4 + 1]! - averageG;
-      const b = pixels[pixel * 4 + 2]! - averageB;
-      this._integerCovariance[0] = this._integerCovariance[0]! + r * r;
-      this._integerCovariance[1] = this._integerCovariance[1]! + r * g;
-      this._integerCovariance[2] = this._integerCovariance[2]! + r * b;
-      this._integerCovariance[3] = this._integerCovariance[3]! + g * g;
-      this._integerCovariance[4] = this._integerCovariance[4]! + g * b;
-      this._integerCovariance[5] = this._integerCovariance[5]! + b * b;
+    for (let pixel = 0; pixel < 64; pixel += 4) {
+      const r = pixels[pixel]! - averageR;
+      const g = pixels[pixel + 1]! - averageG;
+      const b = pixels[pixel + 2]! - averageB;
+      rr += r * r;
+      rg += r * g;
+      rb += r * b;
+      gg += g * g;
+      gb += g * b;
+      bb += b * b;
     }
 
-    for (let index = 0; index < 6; index++) {
-      this._covariance[index] = float(this._integerCovariance[index]! * float(1 / 255));
-    }
-
-    const cov = this._covariance;
+    const covarianceScale = float(1 / 255);
+    const cov0 = float(rr * covarianceScale);
+    const cov1 = float(rg * covarianceScale);
+    const cov2 = float(rb * covarianceScale);
+    const cov3 = float(gg * covarianceScale);
+    const cov4 = float(gb * covarianceScale);
+    const cov5 = float(bb * covarianceScale);
     let x = this._maximum[0]! - this._minimum[0]!;
     let y = this._maximum[1]! - this._minimum[1]!;
     let z = this._maximum[2]! - this._minimum[2]!;
 
     for (let iteration = 0; iteration < 4; iteration++) {
-      const r = float(float(float(x * cov[0]!) + float(y * cov[1]!)) + float(z * cov[2]!));
-      const g = float(float(float(x * cov[1]!) + float(y * cov[3]!)) + float(z * cov[4]!));
-      const b = float(float(float(x * cov[2]!) + float(y * cov[4]!)) + float(z * cov[5]!));
+      const r = float(float(float(x * cov0) + float(y * cov1)) + float(z * cov2));
+      const g = float(float(float(x * cov1) + float(y * cov3)) + float(z * cov4));
+      const b = float(float(float(x * cov2) + float(y * cov4)) + float(z * cov5));
       x = r;
       y = g;
       z = b;
@@ -208,27 +232,22 @@ export class UastcBc1 {
   }
 
   private _findSelectors(pixels: Uint8Array): void {
-    for (let channel = 0; channel < 3; channel++) {
-      const bits = channel === 1 ? 6 : 5;
-      const low = (this._low[channel]! << (8 - bits)) | (this._low[channel]! >>> (bits * 2 - 8));
-      const high = (this._high[channel]! << (8 - bits)) | (this._high[channel]! >>> (bits * 2 - 8));
-      this._palette[channel] = low;
-      this._palette[3 + channel] = Math.floor((low * 2 + high) / 3);
-      this._palette[6 + channel] = Math.floor((high * 2 + low) / 3);
-      this._palette[9 + channel] = high;
-    }
-
-    const r = this._palette[9]! - this._palette[0]!;
-    const g = this._palette[10]! - this._palette[1]!;
-    const b = this._palette[11]! - this._palette[2]!;
-
-    for (let selector = 0; selector < 4; selector++) {
-      this._dots[selector] = this._palette[selector * 3]! * r + this._palette[selector * 3 + 1]! * g + this._palette[selector * 3 + 2]! * b;
-    }
-
-    const first = this._dots[0]! + this._dots[1]!;
-    const second = this._dots[1]! + this._dots[2]!;
-    const third = this._dots[2]! + this._dots[3]!;
+    const lowR = (this._low[0]! << 3) | (this._low[0]! >>> 2);
+    const lowG = (this._low[1]! << 2) | (this._low[1]! >>> 4);
+    const lowB = (this._low[2]! << 3) | (this._low[2]! >>> 2);
+    const highR = (this._high[0]! << 3) | (this._high[0]! >>> 2);
+    const highG = (this._high[1]! << 2) | (this._high[1]! >>> 4);
+    const highB = (this._high[2]! << 3) | (this._high[2]! >>> 2);
+    const r = highR - lowR;
+    const g = highG - lowG;
+    const b = highB - lowB;
+    const dot0 = lowR * r + lowG * g + lowB * b;
+    const dot1 = Math.floor((lowR * 2 + highR) / 3) * r + Math.floor((lowG * 2 + highG) / 3) * g + Math.floor((lowB * 2 + highB) / 3) * b;
+    const dot2 = Math.floor((highR * 2 + lowR) / 3) * r + Math.floor((highG * 2 + lowG) / 3) * g + Math.floor((highB * 2 + lowB) / 3) * b;
+    const dot3 = highR * r + highG * g + highB * b;
+    const first = dot0 + dot1;
+    const second = dot1 + dot2;
+    const third = dot2 + dot3;
 
     for (let pixel = 0; pixel < 16; pixel++) {
       const dot = (pixels[pixel * 4]! * r + pixels[pixel * 4 + 1]! * g + pixels[pixel * 4 + 2]! * b) * 2;
@@ -237,17 +256,22 @@ export class UastcBc1 {
   }
 
   private _leastSquares(pixels: Uint8Array): void {
-    this._weightedSum.fill(0);
     let accumulator = 0;
+    let weightedR = 0;
+    let weightedG = 0;
+    let weightedB = 0;
 
     for (let pixel = 0; pixel < 16; pixel++) {
       const selector = this._selectors[pixel]!;
       accumulator += normalEquationWeights[selector]!;
-
-      for (let channel = 0; channel < 3; channel++) {
-        this._weightedSum[channel] = this._weightedSum[channel]! + selector * pixels[pixel * 4 + channel]!;
-      }
+      weightedR += selector * pixels[pixel * 4]!;
+      weightedG += selector * pixels[pixel * 4 + 1]!;
+      weightedB += selector * pixels[pixel * 4 + 2]!;
     }
+
+    this._weightedSum[0] = weightedR;
+    this._weightedSum[1] = weightedG;
+    this._weightedSum[2] = weightedB;
 
     const z00 = (accumulator >>> 16) & 255;
     const z10 = (accumulator >>> 8) & 255;
@@ -364,6 +388,9 @@ export class UastcBc1 {
     }
 
     const delta = maximum - minimum;
+    // Sixteen 3-bit BC4 selectors, least significant first: pixels 0-7 form bytes 2-4.
+    let first = 0;
+    let second = 0;
 
     for (let pixel = 0; pixel < 16; pixel++) {
       const value = pixels[pixel * 4 + 3]! * 14 + 4 - minimum * 14;
@@ -373,7 +400,18 @@ export class UastcBc1 {
         selector += Number(value >= delta * threshold);
       }
 
-      writeBlockBits(destination, offset + 2, pixel * 3, bc4Selectors[selector]!, 3);
+      if (pixel < 8) {
+        first |= bc4Selectors[selector]! << (pixel * 3);
+      } else {
+        second |= bc4Selectors[selector]! << ((pixel - 8) * 3);
+      }
     }
+
+    destination[offset + 2] = first;
+    destination[offset + 3] = first >>> 8;
+    destination[offset + 4] = first >>> 16;
+    destination[offset + 5] = second;
+    destination[offset + 6] = second >>> 8;
+    destination[offset + 7] = second >>> 16;
   }
 }
