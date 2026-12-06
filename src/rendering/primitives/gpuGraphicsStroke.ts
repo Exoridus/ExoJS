@@ -330,6 +330,33 @@ class GpuStroke implements GpuGraphicsStroke {
     const b = physical.b / scale;
     const c = physical.c / scale;
     const d = physical.d / scale;
+    const topology = this._topology;
+    const options = this._source.options;
+    let columnX = 0;
+    let columnY = 0;
+    let cross = 0;
+
+    if (topology !== null) {
+      columnX = a * a + c * c;
+      columnY = b * b + d * d;
+      cross = a * b + c * d;
+      const tolerance = 1e-10 * (columnX + columnY);
+      const limit = (topology.maximumHalfWidth * scale) / resolution;
+      const minimumHalfWidth =
+        (options.widthSpace === 'screen' ? Math.max(this._source.width, options.minScreenWidth) : options.minScreenWidth) / 2;
+
+      // The largest squared singular value cannot exceed the trace, and the
+      // smallest cannot exceed either squared column length. Clearly unsafe
+      // connected paths can decline without hypot; borderline cases continue.
+      if (
+        Math.abs(columnX - columnY) > tolerance ||
+        Math.abs(cross) > tolerance ||
+        minimumHalfWidth * minimumHalfWidth > limit * limit * Math.min(columnX, columnY) * (1 + 1e-10)
+      ) {
+        return this._rejectProjection(physical, resolution);
+      }
+    }
+
     const determinant = Math.abs(a * d - b * c);
     const maximum = graphicsPixelScale(a, b, c, d);
     const minimum = determinant / maximum;
@@ -341,24 +368,18 @@ class GpuStroke implements GpuGraphicsStroke {
     const physicalMaximum = maximum * scale;
     const physicalMinimum = minimum * scale;
     const logicalMinimum = physicalMinimum / resolution;
-    const options = this._source.options;
     const halfWidth =
       options.widthSpace === 'screen'
         ? Math.max(this._source.width, options.minScreenWidth) / (2 * logicalMinimum)
         : Math.max(this._source.width / 2, options.minScreenWidth / (2 * logicalMinimum));
-    const topology = this._topology;
 
-    if (topology !== null) {
-      const columnX = a * a + c * c;
-      const columnY = b * b + d * d;
-
-      if (
-        Math.abs(columnX - columnY) > 1e-10 * maximum * maximum ||
-        Math.abs(a * b + c * d) > 1e-10 * maximum * maximum ||
-        !(halfWidth < topology.maximumHalfWidth)
-      ) {
-        return this._rejectProjection(physical, resolution);
-      }
+    if (
+      topology !== null &&
+      (Math.abs(columnX - columnY) > 1e-10 * maximum * maximum ||
+        Math.abs(cross) > 1e-10 * maximum * maximum ||
+        !(halfWidth < topology.maximumHalfWidth))
+    ) {
+      return this._rejectProjection(physical, resolution);
     }
 
     const offset = halfWidth * (topology?.maximumOffset ?? Math.SQRT2);

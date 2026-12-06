@@ -91,6 +91,15 @@ const coverage = (vertices: ArrayLike<number>, indices: ArrayLike<number>, x: nu
 };
 
 describe('GPU Graphics connected topology', () => {
+  test('declines a local width that can never fit its strict strip clearance before encoding', () => {
+    const points = [0, 0, 10, 0, 20, 0];
+    const local = source(points, { widthSpace: 'local' });
+    expect(createGpuStrokeTopology({ ...local, width: 2.5 })).toBeNull();
+    expect(createGpuStrokeTopology({ ...local, width: 3 })).toBeNull();
+    expect(createGpuStrokeTopology({ ...local, width: 2.5 * (1 - 1e-12) })).not.toBeNull();
+    expect(createGpuStrokeTopology({ ...local, width: 3, options: { ...local.options, widthSpace: 'screen' } })).not.toBeNull();
+  });
+
   test('encodes four roles and distinct endpoint markers without expanding the centerline', () => {
     const topology = createGpuStrokeTopology(source([0, 0, 80, 0, 80, 60], { cap: 'square' }))!;
 

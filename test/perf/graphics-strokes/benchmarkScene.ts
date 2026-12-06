@@ -294,13 +294,17 @@ const runCase = async (options: Options) => {
   };
 
   let previousAnimationFrame = options.raf && warmup === 0 ? await nextAnimationFrame() : 0;
+  let firstFrameCpuMs: number | null = null;
+  let warmupCpuTotalMs = 0;
 
   for (let frame = 0; frame < warmup; frame++) {
     if (options.raf) {
       previousAnimationFrame = await nextAnimationFrame();
     }
 
-    render(frame);
+    const elapsed = render(frame);
+    firstFrameCpuMs ??= elapsed;
+    warmupCpuTotalMs += elapsed;
     await settle();
   }
 
@@ -467,6 +471,8 @@ const runCase = async (options: Options) => {
       count,
       warmup,
       constructionMs,
+      firstFrameCpuMs: firstFrameCpuMs ?? cpu[0] ?? null,
+      warmupCpuTotalMs,
       cpuMs: { p50: percentile(cpu, 0.5), p95: percentile(cpu, 0.95), p99: percentile(cpu, 0.99), samples: cpu },
       synchronizedMs: {
         p50: percentile(synchronized, 0.5),

@@ -358,6 +358,44 @@ export const graphicsStrokeSuite = (fixture: StrokeFixture): void => {
     }
   });
 
+  test('a default quadratic stroke that starts as two points follows its curve after zoom', async () => {
+    const backend = await fixture.create(size);
+    const target = new RenderTexture(size, size);
+    const graphics = new Graphics();
+    const fixed = new Graphics();
+    const path = new GraphicsPath().moveTo(-1, 0).quadraticCurveTo(0, 0.2, 1, 0);
+    target.view.resize(size, size).setCenter(0, 0).setZoom(1);
+
+    for (const drawing of [graphics, fixed]) {
+      drawing.lineColor = Color.white;
+      drawing.lineWidth = 2;
+      drawing.strokeOptions = { widthSpace: 'screen' };
+    }
+
+    graphics.drawShape(path);
+    fixed.drawShape(path, 0.25);
+
+    try {
+      expect(path.contours()[0]!.points).toEqual([-1, 0, 1, 0]);
+      const initial = await render(backend, graphics, target);
+      expect(alpha(initial, 64, 64)).toBe(1);
+      target.view.setZoom(50);
+      const control = await render(backend, fixed, target);
+      expect(alpha(control, 64, 64), 'explicit local tolerance keeps the authored chord').toBe(1);
+      expect(alpha(control, 64, 69)).toBe(0);
+
+      const enlarged = await render(backend, graphics, target);
+      // B(1/2) = (0, 0.1), so the true midpoint is five target texels
+      // from the chord at zoom 50. The pixel centers at (64.5, 69.5) and
+      // (64.5, 64.5) lie inside and outside the width-two stroke respectively.
+      expect(alpha(enlarged, 64, 69), 'opaque interior at the true quadratic midpoint').toBe(1);
+      expect(alpha(enlarged, 64, 64), 'the chord midpoint is outside the enlarged curve stroke').toBe(0);
+    } finally {
+      fixed.destroy();
+      release(backend, graphics, target);
+    }
+  });
+
   for (const zoom of [0.0001, 0.25, 1, 7, 10_000]) {
     test(`screen width stays 4.25 target texels at view zoom ${zoom}`, async () => {
       const backend = await fixture.create(size);

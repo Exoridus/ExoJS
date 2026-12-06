@@ -71,7 +71,7 @@ export class GraphicsMesh extends Mesh {
   private _projectedStroke: ProjectedGraphicsStroke | null = null;
   private _analyticStroke: AnalyticGraphicsStroke | null = null;
   private _analyticStrokeActive = false;
-  private _gpuStroke: GpuGraphicsStroke | null = null;
+  private _gpuStroke: GpuGraphicsStroke | null | undefined;
   private _gpuStrokeActive = false;
   private _strokeActive = false;
   private _strokePrepared = false;
@@ -99,11 +99,6 @@ export class GraphicsMesh extends Mesh {
       this._strokePhysical = { a: 1, b: 0, c: 0, d: 1 };
       this._strokeLogical = { a: 1, b: 0, c: 0, d: 1 };
       this._projectedStroke = new ProjectedGraphicsStroke(options.stroke, this._uvs === null ? null : this._uvBounds);
-      this._gpuStroke = this.texture === null ? createGpuGraphicsStroke(options.stroke) : null;
-      this._analyticStroke =
-        this._gpuStroke === null && !options.stroke.closed && this.texture === null
-          ? createAnalyticGraphicsStroke(options.stroke.points, options.stroke.width, options.stroke.options)
-          : null;
       this._setViewGeometryEnabled(true);
     }
 
@@ -404,7 +399,7 @@ export class GraphicsMesh extends Mesh {
     const previousVersion = previousGeometry?.version;
     const source = this._strokeSource!;
     this._strokeActive = this._material === null;
-    this._gpuStrokeActive =
+    const canUseGpuStroke =
       this._strokeActive &&
       nativeBackend &&
       matchingRaster &&
@@ -420,10 +415,24 @@ export class GraphicsMesh extends Mesh {
       // native custom materials require lossless RGBA8 transform-slot tint.
       (builder.backend.backendType !== RenderBackendType.WebGl2 ||
         (!source.closed && source.points.length === 4) ||
-        Math.round(this.tint.a * 255) / 255 === this.tint.a) &&
-      (this._gpuStroke?.update(physical, logical, resolution) ?? false);
+        Math.round(this.tint.a * 255) / 255 === this.tint.a);
 
-    if (!this._gpuStrokeActive && this._analyticStroke === null && !source.closed && this.texture === null) {
+    // Keep an unattempted source distinct from a factory that declined it.
+    // Captures or incompatible tint must not allocate unused GPU geometry.
+    if (canUseGpuStroke && this._gpuStroke === undefined) {
+      this._gpuStroke = createGpuGraphicsStroke(source);
+    }
+
+    this._gpuStrokeActive = canUseGpuStroke && (this._gpuStroke?.update(physical, logical, resolution) ?? false);
+
+    if (
+      !this._gpuStrokeActive &&
+      this._analyticStroke === null &&
+      !source.closed &&
+      source.points.length === 4 &&
+      source.flatten === undefined &&
+      this.texture === null
+    ) {
       this._analyticStroke = createAnalyticGraphicsStroke(source.points, source.width, source.options);
     }
 

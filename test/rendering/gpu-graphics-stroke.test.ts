@@ -3,6 +3,7 @@ import { MeshMaterial } from '#rendering/material/MeshMaterial';
 import type { Mesh } from '#rendering/mesh/Mesh';
 import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
 import * as adaptiveGraphicsGeometry from '#rendering/primitives/adaptiveGraphicsGeometry';
+import * as gpuStrokeModule from '#rendering/primitives/gpuGraphicsStroke';
 import {
   createGpuGraphicsStroke,
   type GpuGraphicsStroke,
@@ -65,6 +66,33 @@ const collector = (backendType: RenderBackendType, resolution = 1, width = 800, 
       return mesh._renderGeometry;
     },
   };
+};
+
+const coversNativePoint = (mesh: Mesh, x: number, y: number): boolean => {
+  const vertices = mesh._renderVertices;
+  const indices = mesh._renderIndices!;
+
+  for (let index = 0; index < indices.length; index += 3) {
+    const first = indices[index]! * 2;
+    const second = indices[index + 1]! * 2;
+    const third = indices[index + 2]! * 2;
+    const ax = vertices[first]!;
+    const ay = vertices[first + 1]!;
+    const bx = vertices[second]!;
+    const by = vertices[second + 1]!;
+    const cx = vertices[third]!;
+    const cy = vertices[third + 1]!;
+    const area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+    const ab = (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+    const bc = (cx - bx) * (y - by) - (cy - by) * (x - bx);
+    const ca = (ax - cx) * (y - cy) - (ay - cy) * (x - cx);
+
+    if (Math.abs(area) > 1e-12 && ((ab >= -1e-10 && bc >= -1e-10 && ca >= -1e-10) || (ab <= 1e-10 && bc <= 1e-10 && ca <= 1e-10))) {
+      return true;
+    }
+  }
+
+  return false;
 };
 
 afterEach(() => {
@@ -336,7 +364,7 @@ describe('GPU Graphics stroke representation', () => {
     const scale = vi.spyOn(adaptiveGraphicsGeometry, 'graphicsPixelScale');
 
     try {
-      const rejected = { a: 2, b: 0, c: 0, d: 1 };
+      const rejected = { a: 100, b: 0, c: 0, d: 100 };
       expect(value.update(rejected, rejected, 1)).toBe(false);
       expect(scale).toHaveBeenCalledTimes(1);
       expect(value.update(rejected, rejected, 1)).toBe(false);
@@ -348,7 +376,7 @@ describe('GPU Graphics stroke representation', () => {
       expect(geometryBytes(value)).toEqual(bytes);
       expect(value.update(identity, identity, 1)).toBe(true);
       expect(scale).toHaveBeenCalledTimes(1);
-      const differentRejection = { a: 3, b: 0, c: 0, d: 1 };
+      const differentRejection = { a: 200, b: 0, c: 0, d: 200 };
       expect(value.update(differentRejection, differentRejection, 1)).toBe(false);
       expect(scale).toHaveBeenCalledTimes(2);
       const zoom = { a: 2, b: 0, c: 0, d: 2 };
@@ -364,19 +392,103 @@ describe('GPU Graphics stroke representation', () => {
   test('includes resolution in rejected projection keys and rechecks logical metric consistency', () => {
     const value = stroke({ points: [0, 0, 40, 0, 40, 40], width: 2 });
     const scale = vi.spyOn(adaptiveGraphicsGeometry, 'graphicsPixelScale');
-    const logical = { a: 1 / 64, b: 0, c: 0, d: 1 / 64 };
+    const physical = { a: 16, b: 0, c: 0, d: 16 };
+    const logical = { a: 1 / 3, b: 0, c: 0, d: 1 / 3 };
 
     try {
-      expect(value.update(identity, logical, 64)).toBe(false);
+      expect(value.update(physical, logical, 48)).toBe(false);
       expect(scale).toHaveBeenCalledTimes(1);
-      expect(value.update(identity, logical, 64)).toBe(false);
+      expect(value.update(physical, logical, 48)).toBe(false);
       expect(scale).toHaveBeenCalledTimes(1);
-      expect(value.update(identity, logical, 1)).toBe(false);
+      expect(value.update(physical, logical, 1)).toBe(false);
       expect(scale).toHaveBeenCalledTimes(1);
+      expect(value.update(physical, physical, 1)).toBe(true);
+      expect(scale).toHaveBeenCalledTimes(2);
+      expect(value.update(physical, logical, 1)).toBe(false);
+      expect(scale).toHaveBeenCalledTimes(2);
+    } finally {
+      scale.mockRestore();
+    }
+  });
+
+  test('rejects clearly wide rotating connected strokes before singular-value work and admits a later zoom', () => {
+    const value = stroke({ points: [0, 0, 10, 0, 20, 0], width: 2 });
+    const scale = vi.spyOn(adaptiveGraphicsGeometry, 'graphicsPixelScale');
+
+    try {
+      for (const angle of [0, 0.3, -0.7, Math.PI / 2, Math.PI]) {
+        const a = Math.cos(angle) * 0.5;
+        const b = Math.sin(angle) * 0.5;
+        const matrix = { a, b, c: -b, d: a };
+        expect(value.update(matrix, matrix, 1)).toBe(false);
+      }
+
+      expect(scale).not.toHaveBeenCalled();
       expect(value.update(identity, identity, 1)).toBe(true);
-      expect(scale).toHaveBeenCalledTimes(2);
-      expect(value.update(identity, logical, 1)).toBe(false);
-      expect(scale).toHaveBeenCalledTimes(2);
+      expect(scale).toHaveBeenCalledTimes(1);
+    } finally {
+      scale.mockRestore();
+    }
+  });
+
+  test('retains the exact clearance decision near its strict width boundary', () => {
+    const value = stroke({ points: [0, 0, 10, 0, 20, 0], width: 2 });
+    const scale = vi.spyOn(adaptiveGraphicsGeometry, 'graphicsPixelScale');
+
+    try {
+      for (const [zoom, accepted] of [
+        [0.8 * (1 - 1e-12), false],
+        [0.8, false],
+        [0.8 * (1 + 1e-12), true],
+      ] as const) {
+        const matrix = { a: zoom, b: 0, c: 0, d: zoom };
+        expect(value.update(matrix, matrix, 1)).toBe(accepted);
+      }
+
+      expect(scale).toHaveBeenCalledTimes(3);
+    } finally {
+      scale.mockRestore();
+    }
+  });
+
+  test('keeps local width independent of zoom while applying the minimum-width rejection in logical pixels', () => {
+    const points = [0, 0, 10, 0, 20, 0];
+    const local = stroke({ points, width: 0.25, options: { ...options, widthSpace: 'local' } });
+    const minimum = stroke({ points, width: 0.25, options: { ...options, widthSpace: 'local', minScreenWidth: 2 } });
+    const half = { a: 0.5, b: 0, c: 0, d: 0.5 };
+    const twice = { a: 2, b: 0, c: 0, d: 2 };
+    expect(local.update(half, half, 1)).toBe(true);
+    const scale = vi.spyOn(adaptiveGraphicsGeometry, 'graphicsPixelScale');
+
+    try {
+      expect(minimum.update(identity, half, 2)).toBe(false);
+      expect(scale).not.toHaveBeenCalled();
+      expect(minimum.update(twice, identity, 2)).toBe(true);
+      expect(scale).toHaveBeenCalledTimes(1);
+    } finally {
+      scale.mockRestore();
+    }
+  });
+
+  test('rejects obvious connected affine distortion cheaply while preserving near-similarity decisions', () => {
+    const value = stroke({ points: [0, 0, 10, 0, 20, 0], width: 0.25 });
+    const scale = vi.spyOn(adaptiveGraphicsGeometry, 'graphicsPixelScale');
+
+    try {
+      const affine = { a: 1, b: 0, c: 0, d: 2 };
+      expect(value.update(affine, affine, 1)).toBe(false);
+      expect(scale).not.toHaveBeenCalled();
+
+      for (const [matrix, accepted] of [
+        [{ a: 1, b: 0, c: 0, d: 1 + 4e-11 }, true],
+        [{ a: 1, b: 0, c: 0, d: 1 + 6e-11 }, false],
+        [{ a: 1, b: 0.8e-10, c: 0, d: 1 }, true],
+        [{ a: 1, b: 1.2e-10, c: 0, d: 1 }, false],
+      ] as const) {
+        expect(value.update(matrix, matrix, 1)).toBe(accepted);
+      }
+
+      expect(scale).toHaveBeenCalledTimes(4);
     } finally {
       scale.mockRestore();
     }
@@ -602,6 +714,114 @@ describe('GPU Graphics stroke representation', () => {
 });
 
 describe.each([RenderBackendType.WebGl2, RenderBackendType.WebGpu])('GPU stroke native selection on %s', backendType => {
+  test('defers GPU preparation until a compatible native view and initializes it only once', () => {
+    const factory = vi.spyOn(gpuStrokeModule, 'createGpuGraphicsStroke');
+    const graphics = new Graphics();
+    const { collect, target, builder } = collector(backendType);
+    const state = builder as unknown as { _isOffscreenCapture: boolean };
+    graphics.lineWidth = 1;
+    graphics.strokeOptions = { widthSpace: 'screen' };
+    graphics.drawPath([0, 0, 30, 0, 30, 30]);
+
+    try {
+      const mesh = graphics.getChildAt(0);
+      expect(factory).not.toHaveBeenCalled();
+      state._isOffscreenCapture = true;
+      collect(mesh);
+      expect(factory).not.toHaveBeenCalled();
+      expect(gpuGraphicsStrokeBatchMaterial(mesh._renderMaterial!)).toBeNull();
+      state._isOffscreenCapture = false;
+      const geometry = collect(mesh);
+      expect(factory).toHaveBeenCalledTimes(1);
+      expect(gpuGraphicsStrokeBatchMaterial(mesh._renderMaterial!)).not.toBeNull();
+      target.view.setZoom(2);
+      expect(collect(mesh)).toBe(geometry);
+      expect(factory).toHaveBeenCalledTimes(1);
+    } finally {
+      graphics.destroy();
+      target.destroy();
+      factory.mockRestore();
+    }
+  });
+
+  test('does not prepare GPU resources for destroyed or publicly exposed authored meshes', () => {
+    const factory = vi.spyOn(gpuStrokeModule, 'createGpuGraphicsStroke');
+    const graphics = new Graphics();
+    const { collect, target } = collector(backendType);
+    graphics.lineWidth = 1;
+    graphics.strokeOptions = { widthSpace: 'screen' };
+    graphics.drawLine(0, 0, 20, 0);
+
+    try {
+      const mesh = graphics.getChildAt(0);
+      const vertices = mesh.vertices;
+      collect(mesh);
+      expect(mesh._renderVertices).toBe(vertices);
+      expect(factory).not.toHaveBeenCalled();
+      graphics.clear();
+      graphics.lineWidth = 1;
+      graphics.strokeOptions = { widthSpace: 'screen' };
+      graphics.drawLine(0, 0, 20, 0);
+      graphics.clear();
+      expect(factory).not.toHaveBeenCalled();
+    } finally {
+      graphics.destroy();
+      target.destroy();
+      factory.mockRestore();
+    }
+  });
+
+  test('remembers unsupported source preparation without retrying its factory each collection', () => {
+    const factory = vi.spyOn(gpuStrokeModule, 'createGpuGraphicsStroke');
+    const graphics = new Graphics();
+    const { collect, target } = collector(backendType);
+    graphics.lineWidth = 1;
+    graphics.strokeOptions = { widthSpace: 'screen', dash: [4, 2] };
+    graphics.drawLine(0, 0, 20, 0);
+
+    try {
+      const mesh = graphics.getChildAt(0);
+      expect(factory).not.toHaveBeenCalled();
+
+      for (const zoom of [1, 2, 0.5]) {
+        target.view.setZoom(zoom);
+        collect(mesh);
+        expect(gpuGraphicsStrokeBatchMaterial(mesh._renderMaterial!)).toBeNull();
+      }
+
+      expect(factory).toHaveBeenCalledTimes(1);
+    } finally {
+      graphics.destroy();
+      target.destroy();
+      factory.mockRestore();
+    }
+  });
+
+  test('avoids preparing fractional-alpha connected WebGL2 paths until their tint permits batching', () => {
+    const factory = vi.spyOn(gpuStrokeModule, 'createGpuGraphicsStroke');
+    const graphics = new Graphics();
+    const { collect, target } = collector(backendType);
+    graphics.lineWidth = 1;
+    graphics.lineColor = new Color(31, 117, 185, 0.5);
+    graphics.strokeOptions = { widthSpace: 'screen' };
+    graphics.drawPath([0, 0, 30, 0, 30, 30]);
+
+    try {
+      const mesh = graphics.getChildAt(0);
+      expect(factory).not.toHaveBeenCalled();
+      collect(mesh);
+      expect(factory).toHaveBeenCalledTimes(backendType === RenderBackendType.WebGl2 ? 0 : 1);
+      mesh.setTint(new Color(31, 117, 185, 128 / 255));
+      collect(mesh);
+      expect(factory).toHaveBeenCalledTimes(1);
+      expect(gpuGraphicsStrokeBatchMaterial(mesh._renderMaterial!)).not.toBeNull();
+    } finally {
+      graphics.destroy();
+      target.destroy();
+      factory.mockRestore();
+    }
+  });
+
   test.each([false, true])('preserves connected batching across tint changes for closed=%s', closed => {
     const graphics = new Graphics();
     const { collect, target } = collector(backendType);
@@ -741,12 +961,12 @@ describe.each([RenderBackendType.WebGl2, RenderBackendType.WebGpu])('GPU stroke 
     }
   });
 
-  test('keeps adaptive curves off the GPU path even when their authored approximation has only two points', () => {
-    const path = new GraphicsPath().moveTo(0, 0).quadraticCurveTo(10, 0.01, 20, 0);
+  test('retains the adaptive curve instead of its initially two-point chord when the view is magnified', () => {
+    const path = new GraphicsPath().moveTo(-1, 0).quadraticCurveTo(0, 0.2, 1, 0);
     expect(path.contours()[0]!.points).toHaveLength(4);
     const graphics = new Graphics();
     const { collect, target } = collector(backendType);
-    graphics.lineWidth = 1;
+    graphics.lineWidth = 2;
     graphics.strokeOptions = { widthSpace: 'screen' };
     graphics.drawShape(path);
 
@@ -754,6 +974,32 @@ describe.each([RenderBackendType.WebGl2, RenderBackendType.WebGpu])('GPU stroke 
       const mesh = graphics.getChildAt(0);
       collect(mesh);
       expect(gpuGraphicsStrokeBatchMaterial(mesh._renderMaterial!)).toBeNull();
+      target.view.setZoom(50);
+      collect(mesh);
+      // The exact quadratic midpoint is five screen pixels from its chord,
+      // safely beyond the one-pixel half-width at this view.
+      expect(coversNativePoint(mesh, 0, 0.1)).toBe(true);
+      expect(coversNativePoint(mesh, 0, 0)).toBe(false);
+      expect(mesh._renderMaterial).toBeNull();
+    } finally {
+      graphics.destroy();
+      target.destroy();
+    }
+  });
+
+  test('retains a caller-requested fixed two-point curve approximation', () => {
+    const path = new GraphicsPath().moveTo(-1, 0).quadraticCurveTo(0, 0.2, 1, 0);
+    const graphics = new Graphics();
+    const { collect, target } = collector(backendType);
+    graphics.lineWidth = 2;
+    graphics.strokeOptions = { widthSpace: 'screen' };
+    graphics.drawShape(path, 0.25);
+
+    try {
+      const mesh = graphics.getChildAt(0);
+      target.view.setZoom(50);
+      collect(mesh);
+      expect(gpuGraphicsStrokeBatchMaterial(mesh._renderMaterial!)).not.toBeNull();
     } finally {
       graphics.destroy();
       target.destroy();

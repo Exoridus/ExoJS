@@ -201,7 +201,12 @@ export const createGpuStrokeTopology = (source: GraphicsStrokeSource): GpuStroke
   const clearance = Math.min(shortest, Math.sqrt(clearanceSquared)) - coordinateError * 4;
   const maximumHalfWidth = clearance / (4 * maximumOffset);
 
-  if (!(maximumHalfWidth > 0) || !Number.isFinite(maximumHalfWidth)) {
+  // A local authored width cannot shrink under any admitted similarity.
+  if (
+    !(maximumHalfWidth > 0) ||
+    !Number.isFinite(maximumHalfWidth) ||
+    (options.widthSpace === 'local' && source.width / 2 >= maximumHalfWidth)
+  ) {
     return null;
   }
 

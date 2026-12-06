@@ -8,7 +8,9 @@ The implementation is in [gpuGraphicsStroke](../../../src/rendering/primitives/g
 
 ## Selection and compatibility
 
-Source eligibility is checked when the private representation is created. Projection eligibility is checked before the mesh is collected for rendering. Failing either check selects the existing analytic or tessellated representation automatically.
+Source eligibility is checked lazily when native context, target and tint conditions first permit an attempt. Authoring alone, a capture-only source or an incompatible WebGL2 connected-path alpha does not create unused GPU topology, geometry or material leases. A declined source is remembered separately from one that has not been attempted, so later context/tint eligibility can recover without repeating permanent source rejection. Projection eligibility is checked before the mesh is collected for rendering. Failing either check selects the existing analytic or tessellated representation automatically.
+
+This avoids preparation that will never be used, but does not erase the first native preparation cost for an opaque source that subsequently fails geometric admission. Construction, first-frame CPU work, total warmup CPU work and warmed timings are measured separately. Public authored Mesh geometry remains eager and mutable under its existing contract.
 
 Ordinary local-width strokes with the default style already have reusable authored geometry. They keep that existing path. The GPU representation participates in the styled/projected stroke machinery, including screen widths, minimum widths and nondefault cap/join styles. This avoids adding view-dependent preparation to ordinary local lines that do not need it.
 
@@ -65,13 +67,15 @@ The effective local half-width must remain strictly below the precomputed cleara
 
 These restrictions keep supported segment faces from folding or overlapping remote faces. Adjacent faces share boundaries, so an ordinary transparent connected path does not accumulate opacity at each join. Independently authored strokes still composite independently. Existing fallback cases can retain existing self-intersection or overlapping-cap compositing behavior; the GPU path does not introduce a general analytic union renderer for them.
 
-Clearance validation is bounded authoring work, not a per-frame search. Reauthoring a path repeats that preparation, which is why dynamic edits are measured separately from static projection changes. The point ceiling bounds this additional work; it is not a user-facing tuning option.
+Clearance validation runs once for each prepared immutable source. Reauthoring a path can repeat that preparation on its first eligible native view, which is why dynamic edits are measured separately from static projection changes. The point ceiling bounds this additional work; it is not a user-facing tuning option.
+
+A local authored half-width that already reaches the topology's strict limit declines before encoded buffers are allocated. No later admitted similarity or minimum-screen-width floor could make that local width smaller.
 
 ## Curved commands and authored snapshots
 
 [GraphicsPath](../../../src/rendering/primitives/GraphicsPath.ts) marks internal contours that contain quadratic, cubic, arc or ellipse commands. Public `contours()` objects keep their existing shape. [Graphics.drawShape](../../../src/rendering/primitives/Graphics.ts) retains an adaptive flatten callback only for contours that actually require it.
 
-An all-line `GraphicsPath` can therefore use the same fixed topology as an equivalent immediate path. A curve that happens to flatten to two points at its initial tolerance still carries its adaptive callback and cannot become a permanently straight GPU segment. The GPU source selector rejects adaptive callbacks before checking the two-point fast case.
+An all-line `GraphicsPath` can therefore use the same fixed topology as an equivalent immediate path. A curve that happens to flatten to two points at its initial tolerance still carries its adaptive callback and cannot become a permanently straight segment. Both GPU expansion and the CPU straight analytic fallback reject adaptive callbacks before selecting the two-point fast case. The projected curve therefore regains its curvature when magnified, rather than retaining its initial chord.
 
 An explicitly supplied fixed local tolerance already defines a fixed polygonal approximation under the existing API. Such an outline can qualify as fixed line geometry if its other source and projection conditions pass. This does not make curve subdivision projection-independent or add adaptive GPU curve rendering. Default circle, ellipse, rounded-rectangle and curved-path outlines retain the existing adaptive route.
 
@@ -90,6 +94,8 @@ The host-side guard normalizes transform values before taking determinants and s
 An accepted update changes scalar projection/bounds state. The geometry buffers, indices and Geometry version stay unchanged. A resolution change can select another shared material parameter tuple while preserving that geometry. A rejected update leaves the last accepted representation intact; the owning mesh selects its fallback for the current draw.
 
 Deterministic geometric rejection remembers the four physical linear components and target ratio. Repeated bounds and draw preparation for that metric returns immediately, without repeating singular-value, clearance or precision calculations. Logical-screen consistency is still checked before either accepted or rejected reuse. Material-capacity rejection is not cached: a retiring lease can restore admission at an unchanged projection. Both caches use scalar state and allocate no per-frame objects.
+
+Connected paths also test conservative squared-column bounds before calculating singular values. The largest squared singular value cannot exceed the Gram matrix's trace, and the smallest cannot exceed either squared column length. Those bounds cheaply reject obvious non-similarities and widths that cannot fit. A relative margin leaves near-boundary inputs on the existing exact similarity, width and precision checks. This avoids repeated `hypot` work for rotating paths whose width remains unsuitable without weakening admission.
 
 ## Bounds, culling, clipping and picking
 
