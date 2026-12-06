@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(type?: AssetType<any, T, any, any>, source?: string, options?: object): AssetRef<T>",
+          "signature": "new(type?: AssetRefType<T>, source?: string, options?: object): AssetRef<T>",
           "signatureTokens": [
             {
               "text": "new",
@@ -53,7 +53,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "AssetType",
+              "text": "AssetRefType",
               "kind": "type"
             },
             {
@@ -61,32 +61,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "any",
-              "kind": "keyword"
-            },
-            {
-              "text": ", ",
-              "kind": "punctuation"
-            },
-            {
               "text": "T",
               "kind": "type"
-            },
-            {
-              "text": ", ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "any",
-              "kind": "keyword"
-            },
-            {
-              "text": ", ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "any",
-              "kind": "keyword"
             },
             {
               "text": ">",
@@ -160,7 +136,7 @@
           "params": [
             {
               "name": "type",
-              "type": "AssetType<any, T, any, any>",
+              "type": "AssetRefType<T>",
               "optional": true
             },
             {
@@ -175,7 +151,7 @@
             }
           ],
           "returnType": "AssetRef<T>",
-          "description": "Without arguments, a ref a loader creates and fills. With a type and a source, an idle path-backed ref: loading it through any application loads source as that type, installing the type there on first use if the application never listed it. The ref binds to the first loader that claims it."
+          "description": "Without arguments, a ref a loader creates and fills. With a type and a source, an idle path-backed ref: loading it through any application loads source as that type, installing the type there on first use if the application never listed it. The ref binds to the first loader that claims it. The type may also be named by a class that declares it as its static assetType, such as new AssetRef(AsepriteSheet, 'hero.aseprite.json'): the reference form for a resource that has no valid unloaded state. T may narrow the type's resource to a schema-typed subtype, such as AssetRef<TileMap<WorldSchema>> for a type producing TileMap; the schema describes the authored file and changes nothing at runtime."
         }
       ],
       "paragraphs": [],

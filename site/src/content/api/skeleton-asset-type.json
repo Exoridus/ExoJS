@@ -691,7 +691,7 @@
         },
         {
           "name": "extensions",
-          "signature": "extensions: readonly string[]",
+          "signature": "extensions: readonly [\"skeleton.json\"]",
           "signatureTokens": [
             {
               "text": "extensions",
@@ -710,11 +710,15 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"skeleton.json\"",
               "kind": "keyword"
             },
             {
-              "text": "[]",
+              "text": "]",
               "kind": "punctuation"
             }
           ],

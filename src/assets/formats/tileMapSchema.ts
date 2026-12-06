@@ -1,4 +1,4 @@
-import type { AssetSchemaType } from '#assets/AssetFormat';
+import type { AssetSchemaType } from '#assets/formats/contract';
 
 /** Code-unit order, so generated output is identical on every machine. */
 const compareNames = (a: string, b: string): number => {

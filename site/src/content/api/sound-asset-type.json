@@ -639,7 +639,7 @@
         },
         {
           "name": "extensions",
-          "signature": "extensions: string[]",
+          "signature": "extensions: readonly [\"ogg\", \"mp3\", \"wav\", \"m4a\", \"aac\"]",
           "signatureTokens": [
             {
               "text": "extensions",
@@ -650,11 +650,55 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "readonly",
               "kind": "keyword"
             },
             {
-              "text": "[]",
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"ogg\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"mp3\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"wav\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"m4a\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"aac\"",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
               "kind": "punctuation"
             }
           ],

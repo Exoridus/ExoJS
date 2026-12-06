@@ -118,14 +118,14 @@ export type AssetDescriptorResource<D> = D extends { readonly parse: (raw: never
     : UnnarrowedResource<D>;
 
 type UnnarrowedResource<D> = D extends { readonly type: typeof Sound | 'sound' }
-    ? SoundDescriptorResource<D>
-    : D extends { readonly type: infer T extends AnyAssetType }
-      ? AssetTypeParts<T>['resource']
-      : D extends { readonly type: infer K extends keyof AssetDefinitions }
-        ? AssetDefinitions[K]['resource']
-        : D extends { readonly type: AssetConstructor<infer R> }
-          ? R
-          : unknown;
+  ? SoundDescriptorResource<D>
+  : D extends { readonly type: infer T extends AnyAssetType }
+    ? AssetTypeParts<T>['resource']
+    : D extends { readonly type: infer K extends keyof AssetDefinitions }
+      ? AssetDefinitions[K]['resource']
+      : D extends { readonly type: AssetConstructor<infer R> }
+        ? R
+        : unknown;
 
 type PolicyOfLeaf<Leaf> = [Leaf] extends ['none'] ? 'none' : [Leaf] extends [SeamlessAdapter<unknown>] ? 'resource' : 'ref';
 

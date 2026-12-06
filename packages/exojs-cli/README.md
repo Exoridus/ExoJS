@@ -71,17 +71,20 @@ Concurrent pack commands targeting the same manifest serialize their updates. Ea
 
 Coordination is for cooperating processes on one host, in the same process namespace, using a local filesystem. The adjacent `<manifest>.lock` directory records its owner's hostname and PID. A later invocation recovers a lock only when that local PID is proven absent; elapsed time alone never makes a lock stale. A foreign host, inaccessible process, reused live PID or unrecognizable owner record requires inspection before manual cleanup. A killed process can leave uniquely named `.tmp` files or private `.lock-*` directories; subsequent commands ignore them. Remove such leftovers only after confirming their writer has stopped. Network filesystems, cross-host writers and power-loss durability are outside this coordination contract.
 
-## `exo assets types <asset-root> --out <file> [--check] [--watch]`
+## `exo assets types <asset-root> (--out <file> | --declarations) [--formats <module>] [--check] [--watch]`
 
-Generates a TypeScript module that names what the authored files under `<asset-root>` contain, so lookups by a misspelled layer, tag, sprite or bone fail to compile:
+Types what the authored files under `<asset-root>` contain, so lookups by a misspelled layer, tag, sprite or bone fail to compile. The formats come from the installed ExoJS packages' `/formats` entries, or from `--formats <module>`, whose default export lists them:
 
-| File                                                                                     | Typed names                                                                |
-| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `*.tmj` (Tiled)                                                                          | tile, image and object layers, tilesets, object types and their properties |
-| `*.ldtk` (LDtk)                                                                          | worlds, levels, layers, tilesets, entities and their fields                |
-| `*.aseprite.json`                                                                        | frame tags, layers, slices                                                 |
-| `*.skeleton.json`                                                                        | bones, slots, skins, attachments, constraints, animations                  |
-| `<name>.json` beside `<name>.ogg` (or `.mp3`, `.wav`, `.m4a`, `.webm`, `.opus`, `.flac`) | sound sprite names                                                         |
+| File                                                                          | Typed names                                                                |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `*.tmj` (Tiled)                                                               | tile, image and object layers, tilesets, object types and their properties |
+| `*.ldtk` (LDtk)                                                               | worlds, levels, layers, tilesets, entities and their fields                |
+| `*.aseprite.json`                                                             | frame tags, layers, slices                                                 |
+| `*.skeleton.json`                                                             | bones, slots, skins, attachments, constraints, animations                  |
+| `*.spritesheet.json`                                                          | frame and animation names                                                  |
+| `<name>.sprites.json` beside `<name>.ogg` (or `.mp3`, `.wav`, `.m4a`, `.aac`) | sound sprite names                                                         |
+
+`--out` writes one module for projects without `@codexo/exojs-build`'s typed imports:
 
 ```sh
 npx --package @codexo/exojs-cli exo assets types assets --out src/assets.generated.ts
@@ -89,7 +92,13 @@ npx --package @codexo/exojs-cli exo assets types assets --out src/assets.generat
 
 Each file becomes an exported schema and a plain descriptor named after its root-relative path (`maps/world.tmj` becomes `mapsWorld` and `MapsWorldTileMap`); pass the descriptor to `load()` and the resource is typed with the schema. The module holds only types and plain objects, so importing it loads nothing. Descriptor sources are relative to the asset root, which should be the loader's base path.
 
-The output is byte-stable and the file is rewritten only when it changes. `--check` writes nothing and exits 1 when the module is missing or stale, for CI. `--watch` regenerates after every burst of changes and reports malformed files without stopping. A one-shot run lists every file it cannot type as `<path>: <reason>` and exits non-zero without writing.
+`--declarations` writes the declaration beside each asset that typed imports resolve to (`world.d.tmj.ts`) and removes those of removed assets. Run it before `tsc` when the bundler has not, with the same format list the bundler config uses:
+
+```sh
+npx --package @codexo/exojs-cli exo assets types public --declarations --formats asset-formats.ts
+```
+
+The output is byte-stable and files are rewritten only when they change. `--check` writes nothing and exits 1 when the output is missing or stale, for CI. `--watch` regenerates after every burst of changes, including changes to referenced files outside the root, and reports malformed files without stopping. A one-shot run lists every file it cannot type as `<path>: <reason>` and exits non-zero.
 
 ## Versioning
 

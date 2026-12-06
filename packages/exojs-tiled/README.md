@@ -78,6 +78,10 @@ See the **Isometric Landscape** example for Kenney artwork, cell picking, author
 
 A collection-of-images tileset converts to a runtime `TileSet` with one texture per tile, drawn at its own size and in cell order. Objects placed from JSON templates (`.tj`) are merged with their template when the map loads; XML templates (`.tx`) are rejected by name.
 
+## Typed asset imports
+
+The `@codexo/exojs-tiled/formats` entry exports `tileMapImport` for `@codexo/exojs-build`'s typed asset imports and `exo assets types`: `.tmj` files then import as descriptors typed with the names inside them. The entry loads in Node without a browser or an application.
+
 ## Learn more
 
 - [Tiled maps guide](https://exoridus.github.io/ExoJS/en/guide/assets/tiled-maps/) explains the normal import workflow and format boundaries.

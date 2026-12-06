@@ -1,0 +1,92 @@
+{
+  "title": "AssetModuleExport",
+  "description": "A named export of a module, as generated code imports it.",
+  "symbol": "AssetModuleExport",
+  "kind": "interface",
+  "subsystem": "assets",
+  "importPath": "@codexo/exojs/formats",
+  "tier": "stable",
+  "memberCount": 2,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 2,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "A named export of a module, as generated code imports it."
+      ],
+      "importLine": "import { AssetModuleExport } from '@codexo/exojs/formats'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "module",
+          "signature": "module: string",
+          "signatureTokens": [
+            {
+              "text": "module",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Bare module specifier, such as '@codexo/exojs-tiled'."
+        },
+        {
+          "name": "name",
+          "signature": "name: string",
+          "signatureTokens": [
+            {
+              "text": "name",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/assets/formats/contract.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/formats/contract.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/assets/formats/contract.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/formats/contract.ts"
+}

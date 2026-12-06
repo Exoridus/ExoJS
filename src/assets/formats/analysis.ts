@@ -1,4 +1,4 @@
-import type { AssetAnalysisContext } from '#assets/AssetFormat';
+import type { AssetAnalysisContext } from '#assets/formats/contract';
 
 /** Whether a parsed JSON value is a plain object. */
 export const isJsonRecord = (value: unknown): value is Record<string, unknown> =>

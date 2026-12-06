@@ -644,7 +644,7 @@
         },
         {
           "name": "extensions",
-          "signature": "extensions: readonly string[]",
+          "signature": "extensions: readonly [\"aseprite.json\"]",
           "signatureTokens": [
             {
               "text": "extensions",
@@ -663,11 +663,15 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"aseprite.json\"",
               "kind": "keyword"
             },
             {
-              "text": "[]",
+              "text": "]",
               "kind": "punctuation"
             }
           ],

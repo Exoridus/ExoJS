@@ -60,7 +60,10 @@ const aliasConfig = [
   // The adapters publish no `@codexo/exojs-source` condition, so they are
   // aliased to source for in-repo tests too.
   { find: '@codexo/exojs-tiled/formats', replacement: fileURLToPath(new URL('./packages/exojs-tiled/src/formats.ts', import.meta.url)) },
-  { find: '@codexo/exojs-aseprite/formats', replacement: fileURLToPath(new URL('./packages/exojs-aseprite/src/formats.ts', import.meta.url)) },
+  {
+    find: '@codexo/exojs-aseprite/formats',
+    replacement: fileURLToPath(new URL('./packages/exojs-aseprite/src/formats.ts', import.meta.url)),
+  },
   { find: '@codexo/exojs-ldtk/formats', replacement: fileURLToPath(new URL('./packages/exojs-ldtk/src/formats.ts', import.meta.url)) },
   { find: '@codexo/exojs-tiled', replacement: fileURLToPath(new URL('./packages/exojs-tiled/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs-aseprite', replacement: fileURLToPath(new URL('./packages/exojs-aseprite/src/index.ts', import.meta.url)) },

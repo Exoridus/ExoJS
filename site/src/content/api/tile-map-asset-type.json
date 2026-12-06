@@ -568,7 +568,7 @@
         },
         {
           "name": "extensions",
-          "signature": "extensions: string[]",
+          "signature": "extensions: readonly [\"tmj\"]",
           "signatureTokens": [
             {
               "text": "extensions",
@@ -579,11 +579,23 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "readonly",
               "kind": "keyword"
             },
             {
-              "text": "[]",
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"tmj\"",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
               "kind": "punctuation"
             }
           ],

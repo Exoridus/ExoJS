@@ -7,6 +7,7 @@
  *
  * @module
  */
+export { isJsonRecord, jsonNames, jsonRecord, jsonRecords, jsonString } from '#assets/formats/analysis';
 export type {
   AssetAnalysis,
   AssetAnalysisContext,
@@ -15,8 +16,7 @@ export type {
   AssetModuleExport,
   AssetSchemaMember,
   AssetSchemaType,
-} from '#assets/AssetFormat';
-export { isJsonRecord, jsonNames, jsonRecord, jsonRecords, jsonString } from '#assets/formats/analysis';
+} from '#assets/formats/contract';
 export { soundFormat } from '#assets/formats/soundFormat';
 export { soundSpritesImport } from '#assets/formats/soundSpritesImport';
 export { spritesheetFormat } from '#assets/formats/spritesheetFormat';

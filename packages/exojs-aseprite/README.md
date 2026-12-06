@@ -59,6 +59,12 @@ A loader scope owns its asset claims, including the referenced image dependency.
 
 `asepriteExtension` is needed only for id-addressed `{ type: 'asepriteSheet' }` loads.
 
+## Typed asset imports
+
+The `@codexo/exojs-aseprite/formats` entry exports `asepriteSheetImport` for `@codexo/exojs-build`'s typed asset imports and `exo assets types`: `.aseprite.json` files then import as descriptors typed with the names inside them. The entry loads in Node without a browser or an application.
+
+Installing `asepriteExtension` makes bare `.aseprite.json` paths load as sheets; plain `.json` paths stay JSON.
+
 ## Documentation
 
 [Aseprite guide](https://exoridus.github.io/ExoJS/en/guide/assets/aseprite/) · [Animation guide](https://exoridus.github.io/ExoJS/en/guide/rendering/animation/) · [AsepriteSheet API](https://exoridus.github.io/ExoJS/en/api/aseprite-sheet/) · [Aseprite playground](https://exoridus.github.io/ExoJS/en/playground/?example=assets/aseprite-spritesheet)

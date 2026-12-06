@@ -1,4 +1,4 @@
-import type { AssetImportFormat } from '#assets/AssetFormat';
+import type { AssetImportFormat } from '#assets/formats/contract';
 
 import { isJsonRecord } from './analysis';
 import { soundFormat } from './soundFormat';

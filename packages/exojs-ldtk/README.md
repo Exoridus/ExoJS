@@ -63,6 +63,10 @@ Tile rendering, entity spawning, IntGrid collision, and pathfinding are separate
 
 A loader-acquired map and its texture dependencies remain claim-owned. `LdtkMap.destroy()` releases its owned runtime maps, not arbitrary scene nodes or shared loader textures. Remove displaying nodes at their owner boundary and release asset claims through their scope. Import the format-neutral rendering nodes, including `TileMapNode`, from `@codexo/exojs/tilemap`; the adapter owns LDtk loading and conversion.
 
+## Typed asset imports
+
+The `@codexo/exojs-ldtk/formats` entry exports `ldtkMapImport` and `ldtkProjectImport` for `@codexo/exojs-build`'s typed asset imports and `exo assets types`: `.ldtk` files then import as descriptors typed with the names inside them: the eager `LdtkMap` as the default export and the streaming `LdtkProject` as `project`. The entry loads in Node without a browser or an application.
+
 ## Documentation
 
 [LDtk guide](https://exoridus.github.io/ExoJS/en/guide/assets/ldtk/) · [Worlds and level streaming](https://exoridus.github.io/ExoJS/en/guide/assets/worlds-and-spawning/) · [LdtkMap API](https://exoridus.github.io/ExoJS/en/api/ldtk-map/)

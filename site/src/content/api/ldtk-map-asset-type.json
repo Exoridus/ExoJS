@@ -564,7 +564,7 @@
         },
         {
           "name": "extensions",
-          "signature": "extensions: string[]",
+          "signature": "extensions: readonly [\"ldtk\"]",
           "signatureTokens": [
             {
               "text": "extensions",
@@ -575,11 +575,23 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "readonly",
               "kind": "keyword"
             },
             {
-              "text": "[]",
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"ldtk\"",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
               "kind": "punctuation"
             }
           ],
