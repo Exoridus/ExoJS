@@ -47,6 +47,23 @@ interface LayoutState {
   canvasHeight: number;
 }
 
+interface LayoutCapture {
+  screenshot: string;
+  requestedWidth: number;
+  position: 'left' | 'right';
+  before: LayoutState;
+  png?: { width: number; height: number };
+  afterCapture?: LayoutState;
+  restoration?: {
+    intermediateViewport: { width: number; height: number };
+    originalViewport: { width: number; height: number };
+    panelScrollLeft: number;
+  };
+  after?: LayoutState;
+  captureError?: string;
+  restorationError?: string;
+}
+
 const { values } = parseArgs({
   options: {
     url: { type: 'string', default: 'http://127.0.0.1:34157' },
@@ -69,7 +86,7 @@ mkdirSync(output, { recursive: true });
 const args = values.hardware ? [] : [...(values.backend === 'webgpu' ? CHROMIUM_WEBGPU_ARGS : CHROMIUM_WEBGL2_ARGS)];
 const errors: string[] = [];
 const cases: unknown[] = [];
-const layoutCaptures: unknown[] = [];
+const layoutCaptures: LayoutCapture[] = [];
 const startedAt = new Date().toISOString();
 let browser: Browser | undefined;
 let context: BrowserContext | undefined;
@@ -79,9 +96,12 @@ let passed = false;
 const stateOf = async (page: Page): Promise<LabState> =>
   page.evaluate(() => (window as unknown as { nativeBasisLab: LabState }).nativeBasisLab);
 
-const layoutOf = async (page: Page, width: number): Promise<LayoutState> =>
-  page.evaluate(async expectedWidth => {
-    await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+const readLayout = async (page: Page, settle = true): Promise<LayoutState> =>
+  page.evaluate(async waitForFrames => {
+    if (waitForFrames) {
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    }
+
     const root = document.documentElement;
     const panel = document.getElementById('viewport');
     const canvas = panel?.querySelector('canvas');
@@ -91,7 +111,8 @@ const layoutOf = async (page: Page, width: number): Promise<LayoutState> =>
     }
 
     const rectangle = canvas.getBoundingClientRect();
-    const layout = {
+
+    return {
       innerWidth: window.innerWidth,
       innerHeight: window.innerHeight,
       rootClientWidth: root.clientWidth,
@@ -105,21 +126,21 @@ const layoutOf = async (page: Page, width: number): Promise<LayoutState> =>
       canvasWidth: rectangle.width,
       canvasHeight: rectangle.height,
     };
+  }, settle);
 
-    if (
-      layout.innerWidth !== expectedWidth ||
-      layout.innerHeight !== 1100 ||
-      layout.rootScrollWidth > expectedWidth ||
-      layout.panelClientHeight + 1 < layout.canvasHeight ||
-      Math.abs(layout.panelScrollWidth - layout.canvasWidth) > 1 ||
-      Math.abs(layout.canvasWidth - Math.max(layout.panelClientWidth, 1120)) > 1 ||
-      Math.abs(layout.canvasHeight - (layout.canvasWidth * 590) / 1120) > 1
-    ) {
-      throw new Error(`Unexpected comparison geometry at ${expectedWidth}px: ${JSON.stringify(layout)}`);
-    }
-
-    return layout;
-  }, width);
+const requireLayout = (layout: LayoutState, width: number): void => {
+  if (
+    layout.innerWidth !== width ||
+    layout.innerHeight !== 1100 ||
+    layout.rootScrollWidth > width ||
+    layout.panelClientHeight + 1 < layout.canvasHeight ||
+    Math.abs(layout.panelScrollWidth - layout.canvasWidth) > 1 ||
+    Math.abs(layout.canvasWidth - Math.max(layout.panelClientWidth, 1120)) > 1 ||
+    Math.abs(layout.canvasHeight - (layout.canvasWidth * 590) / 1120) > 1
+  ) {
+    throw new Error(`Unexpected comparison geometry at ${width}px: ${JSON.stringify(layout)}`);
+  }
+};
 
 const requireSameLayout = (before: LayoutState, after: LayoutState, compareScroll = true): void => {
   for (const key of Object.keys(before) as Array<keyof LayoutState>) {
@@ -129,17 +150,97 @@ const requireSameLayout = (before: LayoutState, after: LayoutState, compareScrol
   }
 };
 
-const captureLayout = async (page: Page, width: number, position: 'left' | 'right'): Promise<LayoutState> => {
+const requireCapturedLayout = (before: LayoutState, after: LayoutState): void => {
+  for (const key of Object.keys(before) as Array<keyof LayoutState>) {
+    if (key !== 'rootClientWidth' && key !== 'rootScrollHeight' && Math.abs(before[key] - after[key]) > 1) {
+      throw new Error(`Capture changed ${key}: ${before[key]} to ${after[key]} at ${before.innerWidth}px.`);
+    }
+  }
+
+  const scrollbarWidth = before.innerWidth - before.rootClientWidth;
+  const clientWidthChange = after.rootClientWidth - before.rootClientWidth;
+  const scrollHeightChange = before.rootScrollHeight - after.rootScrollHeight;
+
+  if (
+    ![scrollbarWidth, clientWidthChange, scrollHeightChange].every(Number.isFinite) ||
+    scrollbarWidth < 0 ||
+    clientWidthChange < 0 ||
+    clientWidthChange > scrollbarWidth ||
+    scrollHeightChange < 0 ||
+    scrollHeightChange > scrollbarWidth
+  ) {
+    throw new Error(`Capture changed geometry beyond its scrollbar extent: ${JSON.stringify({ before, after })}`);
+  }
+};
+
+const captureLayout = async (
+  page: Page,
+  width: number,
+  position: 'left' | 'right',
+): Promise<{ layout: LayoutState; png: { width: number; height: number } }> => {
   const screenshot = `${values.backend}-layout-${width}${position === 'right' ? '-native' : ''}.png`;
-  const before = await layoutOf(page, width);
-  await page.screenshot({ path: resolve(output, screenshot), fullPage: true });
-  // Chromium's full-page capture can transiently change scrollbar/layout state.
-  // Observe the restored page after rendering turns before another capture.
-  const after = await layoutOf(page, width);
-  layoutCaptures.push({ screenshot, requestedWidth: width, position, before, after });
+  const before = await readLayout(page);
+  requireLayout(before, width);
+  const capture: LayoutCapture = { screenshot, requestedWidth: width, position, before };
+  layoutCaptures.push(capture);
+  const buffer = await page.screenshot({ path: resolve(output, screenshot), fullPage: true, type: 'png' });
+  const failures: unknown[] = [];
+
+  try {
+    capture.afterCapture = await readLayout(page, false);
+    requireLayout(capture.afterCapture, width);
+    requireCapturedLayout(before, capture.afterCapture);
+
+    if (buffer.length < 24 || buffer.toString('hex', 0, 8) !== '89504e470d0a1a0a' || buffer.toString('ascii', 12, 16) !== 'IHDR') {
+      throw new Error(`The responsive capture is not a PNG with a complete size header: ${screenshot}`);
+    }
+
+    const png = { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+    capture.png = png;
+
+    if (png.width !== before.rootScrollWidth || png.height !== before.rootScrollHeight) {
+      throw new Error(`Responsive PNG dimensions differ from the captured document: ${JSON.stringify({ png, before })}`);
+    }
+  } catch (error) {
+    capture.captureError = error instanceof Error ? error.message : String(error);
+    failures.push(error);
+  }
+
+  try {
+    // Full-page capture changes Chromium's scrollbar/emulation state. A real
+    // size change avoids Playwright's cached identical-viewport update.
+    const restoration = {
+      intermediateViewport: { width: width + 1, height: 1100 },
+      originalViewport: { width, height: 1100 },
+      panelScrollLeft: before.panelScrollLeft,
+    };
+    capture.restoration = restoration;
+    await page.setViewportSize(restoration.intermediateViewport);
+    await page.setViewportSize(restoration.originalViewport);
+    await page.locator('#viewport').evaluate((panel, scrollLeft) => {
+      panel.scrollLeft = scrollLeft;
+    }, restoration.panelScrollLeft);
+  } catch (error) {
+    capture.restorationError = error instanceof Error ? error.message : String(error);
+    failures.push(error);
+  }
+
+  if (failures.length > 0) {
+    throw failures[0];
+  }
+
+  const png = capture.png;
+
+  if (png === undefined) {
+    throw new Error(`The responsive capture has no validated PNG dimensions: ${screenshot}`);
+  }
+
+  const after = await readLayout(page);
+  capture.after = after;
+  requireLayout(after, width);
   requireSameLayout(before, after);
 
-  return after;
+  return { layout: after, png };
 };
 
 const waitForSelection = async (page: Page, expected: Selection, after: number): Promise<LabState> => {
@@ -302,7 +403,11 @@ try {
         }
       });
       const right = await captureLayout(page, width, 'right');
-      requireSameLayout(left, right, false);
+      requireSameLayout(left.layout, right.layout, false);
+
+      if (left.png.width !== right.png.width || left.png.height !== right.png.height) {
+        throw new Error(`Responsive PNG dimensions differ at ${width}px: ${JSON.stringify({ left: left.png, right: right.png })}`);
+      }
     }
   }
 
