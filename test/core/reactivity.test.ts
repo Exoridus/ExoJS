@@ -179,7 +179,7 @@ describe('tracked state and memoization', () => {
           listeners.delete(listener);
         };
       },
-      map: project => computed(() => project(readObservable(foreign))),
+      map: project => computed(() => readObservable(foreign)).map(project),
     };
     const result = computed(() => readObservable(foreign));
     const seen: number[] = [];

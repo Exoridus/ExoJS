@@ -4,6 +4,7 @@ import { bindProperty, unbindProperty } from '#core/bindProperty';
 import { Observable } from '#core/Observable';
 import { KeyEvent } from '#input/KeyEvent';
 import { Keyboard } from '#input/types';
+import type { CompositionState } from '#platform/PlatformTextInput';
 import { Dropdown } from '#ui/Dropdown';
 import { Slider } from '#ui/Slider';
 import { TextInput } from '#ui/TextInput';
@@ -26,8 +27,8 @@ class EditableText extends TextInput {
     this.model.undo();
   }
 
-  public composition(phase: 'start' | 'update' | 'end', text: string): void {
-    this.model.setComposition({ phase, text });
+  public composition(state: CompositionState): void {
+    this.model.setComposition(state);
   }
 }
 
@@ -326,12 +327,12 @@ describe('bound text editing', () => {
     bindProperty(field, 'value', source);
     field.setSelection(1, 1);
     field.onInput.add(input);
-    field.composition('start', '');
-    field.composition('update', '日');
+    field.composition({ phase: 'start' });
+    field.composition({ phase: 'update', text: '日', caret: 1 });
     expect(field.value).toBe('A');
     expect(field.renderedText).toBe('A日');
     expect(input).not.toHaveBeenCalled();
-    field.composition('end', '日本');
+    field.composition({ phase: 'end', text: '日本' });
     expect(field.value).toBe('A日本');
     expect(input).toHaveBeenCalledExactlyOnceWith('A日本', field);
     field.destroy();
@@ -344,12 +345,12 @@ describe('bound text editing', () => {
     bindProperty(field, 'value', source);
     field.onChange.add(change);
     field.setSelection(1, 1);
-    field.composition('start', '');
-    field.composition('update', '日');
+    field.composition({ phase: 'start' });
+    field.composition({ phase: 'update', text: '日', caret: 1 });
     source.value = 'external';
     expect(field.value).toBe('A');
     expect(field.renderedText).toBe('A日');
-    field.composition('end', '日本');
+    field.composition({ phase: 'end', text: '日本' });
     expect(field.value).toBe('external');
     expect(change).not.toHaveBeenCalled();
     field.destroy();
@@ -360,11 +361,11 @@ describe('bound text editing', () => {
     const source = new Observable('A');
     bindProperty(field, 'value', source);
     field.setSelection(1, 1);
-    field.composition('start', '');
+    field.composition({ phase: 'start' });
     source.value = 'obsolete';
     expect(field.value).toBe('A');
     unbindProperty(field, 'value');
-    field.composition('end', '日');
+    field.composition({ phase: 'end', text: '日' });
     expect(field.value).toBe('A日');
     field.destroy();
   });

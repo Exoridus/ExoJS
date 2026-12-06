@@ -126,12 +126,14 @@ describe('native reactive demand', () => {
     context.render(left);
     source.value = 2;
     context.render(child);
-    context.render(left, { view: new View(100, 100) });
+    const view = new View(50, 50, 100, 100);
+    context.render(left, { view });
     expect([leftReads, rightReads, commonReads]).toEqual([2, 1, 2]);
     context.render(right);
     expect([rightReads, commonReads]).toEqual([2, 2]);
     left.destroy();
     right.destroy();
+    view.destroy();
   });
 
   test('geometry and hit tests settle layout without paint', () => {
