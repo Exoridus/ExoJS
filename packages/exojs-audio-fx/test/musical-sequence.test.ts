@@ -162,6 +162,29 @@ describe('MusicalSequencePlayer', () => {
     expect(() => createPlayer([{ notes, sustain: [{ beat: -1, down: true }] }])).toThrow(RangeError);
   });
 
+  it('releases older notes when the pedal goes up and down on the same beat', () => {
+    const { player, mock } = createPlayer([
+      {
+        notes: [
+          { beat: 1, duration: 0.5, note: 60 },
+          { beat: 1.1, duration: 0.9, note: 62 },
+        ],
+        sustain: [
+          { beat: 0, down: true },
+          { beat: 2, down: false },
+          { beat: 2, down: true },
+          { beat: 3, down: false },
+        ],
+      },
+    ]);
+    player.seek(1);
+    player.play();
+    const releases = mock.play.mock.results.map(({ value }) => value.noteOff.mock.calls[0]![0]);
+    expect(releases[0]).toBeCloseTo(10.52);
+    expect(releases[1]).toBeCloseTo(11.52);
+    player.destroy();
+  });
+
   it('seeks from a fractional loop endpoint to the exact first attack', () => {
     const { player, mock } = createPlayer(
       [

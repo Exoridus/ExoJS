@@ -71,9 +71,7 @@ export class MusicalSequence {
         });
         ordered.sort((first, second) => first.beat - second.beat);
 
-        const changes = new Map<number, MusicalSustainChange>();
-
-        for (const { beat, down } of sustain ?? []) {
+        const changes = (sustain ?? []).map(({ beat, down }) => {
           if (!Number.isFinite(beat) || beat < 0 || beat > length) {
             throw new RangeError('Sustain changes must lie within the sequence.');
           }
@@ -82,10 +80,9 @@ export class MusicalSequence {
             throw new TypeError('Sustain changes require a boolean pedal state.');
           }
 
-          changes.set(beat, Object.freeze({ beat, down }));
-        }
-
-        const pedal = [...changes.values()]
+          return Object.freeze({ beat, down });
+        });
+        const pedal = changes
           .sort((first, second) => first.beat - second.beat)
           .filter(({ down }, index, sorted) => down !== (sorted[index - 1]?.down ?? false));
 
