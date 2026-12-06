@@ -1,0 +1,290 @@
+import { untrack, withNativePreparation } from './reactivity';
+import type { SceneNode } from './SceneNode';
+import { requireSynchronousHook } from './syncHooks';
+import type { Synchronous } from './types';
+
+/** Native preparation order. A pending binding is not a visual mutation. @internal */
+export const enum DemandPhase {
+  Binding = 0,
+  Layout = 1,
+  Paint = 2,
+}
+
+interface PendingNode {
+  readonly work: [Set<() => Synchronous>, Set<() => Synchronous>, Set<() => Synchronous>];
+  readonly children: Set<SceneNode>;
+  mask: number;
+}
+
+const pending = new WeakMap<SceneNode, PendingNode>();
+const layoutRoots = new WeakSet<SceneNode>();
+const processing = new Set<SceneNode>();
+const traversing = new Set<SceneNode>();
+const maxPreparationRounds = 100;
+let pendingWork = 0;
+
+const stateOf = (node: SceneNode): PendingNode => {
+  let state = pending.get(node);
+
+  if (state === undefined) {
+    state = { work: [new Set(), new Set(), new Set()], children: new Set(), mask: 0 };
+    pending.set(node, state);
+  }
+
+  return state;
+};
+
+const refresh = (node: SceneNode): void => {
+  const state = pending.get(node);
+
+  if (state === undefined) {
+    return;
+  }
+
+  let mask = 0;
+
+  for (let phase = 0; phase < state.work.length; phase++) {
+    if (state.work[phase]!.size > 0) {
+      mask |= 1 << phase;
+    }
+  }
+
+  for (const child of state.children) {
+    const childMask = child.parent === node && !child.destroyed ? (pending.get(child)?.mask ?? 0) : 0;
+
+    if (childMask === 0) {
+      state.children.delete(child);
+    } else {
+      mask |= childMask;
+    }
+  }
+
+  if (mask === state.mask) {
+    return;
+  }
+
+  state.mask = mask;
+  const parent = node.parent;
+
+  if (parent !== null) {
+    const parentState = stateOf(parent);
+
+    if (mask === 0) {
+      parentState.children.delete(node);
+    } else {
+      parentState.children.add(node);
+    }
+
+    refresh(parent);
+  }
+};
+
+/** Queue one stable callback once until demanded; writes never advance visual revisions here. @internal */
+export const queueNodeDemand = (node: SceneNode, phase: DemandPhase, work: () => Synchronous): void => {
+  if (!node.destroyed) {
+    const tasks = stateOf(node).work[phase];
+
+    if (!tasks.has(work)) {
+      tasks.add(work);
+      pendingWork++;
+      refresh(node);
+    }
+  }
+};
+
+/** Remove cancelled or already synchronously consumed work. @internal */
+export const cancelNodeDemand = (node: SceneNode, phase: DemandPhase, work: () => Synchronous): void => {
+  if (pending.get(node)?.work[phase].delete(work)) {
+    pendingWork--;
+    refresh(node);
+  }
+};
+
+/** Layout containers may require sibling measurements when a descendant is demanded. @internal */
+export const registerLayoutRoot = (node: SceneNode): void => {
+  layoutRoots.add(node);
+};
+
+/** Transfer the pending branch index after a native parent change. @internal */
+export const reparentNodeDemand = (node: SceneNode, previous: SceneNode | null): void => {
+  if (previous !== null && pending.get(previous)?.children.delete(node)) {
+    refresh(previous);
+  }
+
+  const parent = node.parent;
+
+  if (parent !== null && (pending.get(node)?.mask ?? 0) !== 0) {
+    stateOf(parent).children.add(node);
+    refresh(parent);
+  }
+};
+
+/** Drop queued callbacks before native destruction releases resources. @internal */
+export const releaseNodeDemand = (node: SceneNode): void => {
+  const state = pending.get(node);
+
+  if (state !== undefined) {
+    for (const work of state.work) {
+      pendingWork -= work.size;
+      work.clear();
+    }
+
+    state.children.clear();
+    refresh(node);
+    pending.delete(node);
+  }
+
+  layoutRoots.delete(node);
+};
+
+const runPhase = (node: SceneNode, phase: DemandPhase, descend = true): number => {
+  const state = pending.get(node);
+
+  if (node.destroyed || state === undefined || (state.mask & (1 << phase)) === 0 || processing.has(node) || traversing.has(node)) {
+    return 0;
+  }
+
+  let executed = 0;
+  traversing.add(node);
+
+  try {
+    if (descend && phase === DemandPhase.Layout) {
+      for (const child of state.children) {
+        executed += runPhase(child, phase);
+      }
+    }
+
+    const work = state.work[phase];
+    const initial = [...work];
+
+    for (const task of initial) {
+      if (node.destroyed) {
+        break;
+      }
+
+      if (!work.delete(task)) {
+        continue;
+      }
+
+      pendingWork--;
+      executed++;
+      refresh(node);
+      processing.add(node);
+
+      try {
+        const invoke = task;
+        const result = phase === DemandPhase.Binding ? untrack(invoke) : withNativePreparation(() => untrack(invoke));
+
+        if (result !== undefined) {
+          requireSynchronousHook(
+            result,
+            'Native node preparation',
+            'Prepare asynchronous resources before requesting native layout or rendering.',
+          );
+        }
+      } catch (error) {
+        if (!node.destroyed && !work.has(task)) {
+          work.add(task);
+          pendingWork++;
+        }
+
+        throw error;
+      } finally {
+        processing.delete(node);
+      }
+    }
+
+    if (descend && phase !== DemandPhase.Layout) {
+      for (const child of state.children) {
+        executed += runPhase(child, phase);
+      }
+    }
+  } finally {
+    traversing.delete(node);
+    refresh(node);
+  }
+
+  return executed;
+};
+
+const settleGeometry = (node: SceneNode): void => {
+  let rounds = 0;
+
+  while (((pending.get(node)?.mask ?? 0) & 3) !== 0) {
+    if (++rounds > maxPreparationRounds) {
+      throw new Error('[ExoJS] Native layout or binding preparation did not stabilize after 100 rounds.');
+    }
+
+    const executed = runPhase(node, DemandPhase.Binding) + runPhase(node, DemandPhase.Layout);
+
+    if (executed === 0) {
+      return;
+    }
+  }
+};
+
+/**
+ * Synchronize a requested native subtree and its layout environment. No scan
+ * of registered application bindings is performed. Geometry never paints.
+ * @internal
+ */
+export const synchronizeNode = (node: SceneNode, paint = false): void => {
+  if (pendingWork === 0 || processing.has(node) || node.destroyed) {
+    return;
+  }
+
+  let geometryRoot = node;
+  const ancestors: SceneNode[] = [];
+
+  for (let ancestor = node.parent; ancestor !== null; ancestor = ancestor.parent) {
+    ancestors.push(ancestor);
+  }
+
+  for (let index = ancestors.length - 1; index >= 0; index--) {
+    runPhase(ancestors[index]!, DemandPhase.Binding, false);
+  }
+
+  for (let ancestor = node.parent; ancestor !== null; ancestor = ancestor.parent) {
+    // Natural child extents must settle before re-entering an ancestor's layout.
+    if (layoutRoots.has(ancestor) && !processing.has(ancestor) && !traversing.has(ancestor)) {
+      geometryRoot = ancestor;
+    }
+  }
+
+  settleGeometry(geometryRoot);
+
+  if (paint) {
+    let rounds = 0;
+
+    while ((pending.get(node)?.mask ?? 0) !== 0) {
+      if (++rounds > maxPreparationRounds) {
+        throw new Error('[ExoJS] Native paint preparation did not stabilize after 100 rounds.');
+      }
+
+      settleGeometry(geometryRoot);
+
+      if (runPhase(node, DemandPhase.Paint) === 0) {
+        break;
+      }
+    }
+  }
+};
+
+/** Child-list reads require structural bindings but need not measure or paint. @internal */
+export const synchronizeNodeStructure = (node: SceneNode): void => {
+  if (pendingWork === 0 || processing.has(node) || node.destroyed) {
+    return;
+  }
+
+  let rounds = 0;
+
+  while (((pending.get(node)?.mask ?? 0) & 1) !== 0) {
+    if (++rounds > maxPreparationRounds) {
+      throw new Error('[ExoJS] Native structure preparation did not stabilize after 100 rounds.');
+    }
+
+    if (runPhase(node, DemandPhase.Binding) === 0) {
+      return;
+    }
+  }
+};

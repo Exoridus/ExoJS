@@ -52,35 +52,35 @@ const player = Observable.struct({
   shared,
   stats: Observable.struct({ ammo: 30, level: 1 }),
 });
-assertType<Equal<typeof player.name, Observable<string>>>();
-assertType<Equal<typeof player.health, Observable<number>>>();
-assertType<Equal<typeof player.alive, Observable<boolean>>>();
-assertType<Equal<typeof player.inventory, Observable<string[]>>>();
+assertType<Equal<typeof player.name, string>>();
+assertType<Equal<typeof player.health, number>>();
+assertType<Equal<typeof player.alive, boolean>>();
+assertType<Equal<typeof player.inventory, string[]>>();
 assertType<Equal<typeof player.position, ObservableVector>>();
 assertType<Equal<typeof player.status, ReadonlyObservable<'Healthy' | 'Wounded'>>>();
 assertType<Equal<typeof player.shared, Observable<number>>>();
-assertType<Equal<typeof player.stats.ammo, Observable<number>>>();
+assertType<Equal<typeof player.stats.ammo, number>>();
 export const nested: ObservableStruct<{ ammo: number; level: number }> = player.stats;
-player.health.value -= 10;
-player.stats.ammo.value--;
-// @ts-expect-error members are read-only; write through .value
+player.health -= 10;
+player.stats.ammo--;
+// @ts-expect-error ordinary members retain their value type
 player.health = new Observable(1);
 // @ts-expect-error a member keeps its value type
-player.name.value = 3;
+player.name = 3;
 declare const sometimes: number | Observable<number>;
 const mixedStruct = Observable.struct({ sometimes });
-export const mixedMember: Observable<number> = mixedStruct.sometimes;
+export const mixedMember: number | Observable<number> = mixedStruct.sometimes;
 // @ts-expect-error the members must be an object
 export const primitiveStruct = Observable.struct(5);
 
 // Batches take synchronous callbacks only.
 Observable.batch(() => {
-  player.health.value = 100;
-  player.stats.level.value++;
+  player.health = 100;
+  player.stats.level++;
 });
 // @ts-expect-error a batch callback must not return a promise
 Observable.batch(async () => {
-  player.health.value = 1;
+  player.health = 1;
 });
 
 // live returns a string without observable substitutions, a derived string otherwise.

@@ -226,32 +226,34 @@ describe('bindProperty', () => {
     expect(level.subscriberCount).toBe(0);
   });
 
-  test('writes a HUD label once per batch and never for unchanged text', () => {
+  test('coalesces accessor struct writes until HUD demand and skips unchanged text', () => {
     const player = Observable.struct({ health: 100, stats: Observable.struct({ ammo: 30, level: 1 }) });
     const label = new Label('');
     const writes = textWrites(label);
 
-    bindProperty(label, 'text', live`HP: ${player.health} | Ammo: ${player.stats.ammo}`);
+    bindProperty(label, 'text', () => `HP: ${player.health} | Ammo: ${player.stats.ammo}`);
     expect(writes.count()).toBe(1);
 
     for (let i = 0; i < 10; i++) {
       Observable.batch(() => {
-        player.health.value = 50 + i;
-        player.stats.ammo.value = 20 + i;
-        player.stats.level.value++;
+        player.health = 50 + i;
+        player.stats.ammo = 20 + i;
+        player.stats.level++;
       });
     }
 
-    expect(writes.count()).toBe(11);
+    expect(writes.count()).toBe(1);
     expect(label.text).toBe('HP: 59 | Ammo: 29');
+    expect(writes.count()).toBe(2);
 
-    player.stats.level.value++;
+    player.stats.level++;
     Observable.batch(() => {
-      player.health.value = 0;
-      player.health.value = 59;
+      player.health = 0;
+      player.health = 59;
     });
 
-    expect(writes.count()).toBe(11);
+    expect(label.text).toBe('HP: 59 | Ammo: 29');
+    expect(writes.count()).toBe(2);
 
     writes.restore();
     label.destroy();

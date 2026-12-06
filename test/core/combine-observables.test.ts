@@ -93,18 +93,16 @@ describe('combineObservables', () => {
   test('subscribes once to repeated sources while retaining every argument position', () => {
     const value = new Observable(2);
     const separator = new Observable(' / ');
-    const subscribe = vi.spyOn(value, 'subscribe');
     const text = combineObservables([value, separator, value], (first, middle, last) => `${first}${middle}${last}`);
     const seen: string[] = [];
     const unsubscribe = text.subscribe(next => seen.push(next));
 
     expect(text.value).toBe('2 / 2');
-    expect(subscribe).toHaveBeenCalledOnce();
+    expect(value.subscriberCount).toBe(1);
     value.value = 3;
     expect(seen).toEqual(['3 / 3']);
     unsubscribe();
     expect([value.subscriberCount, separator.subscriberCount]).toEqual([0, 0]);
-    subscribe.mockRestore();
   });
 
   test('retains the original source list when its caller replaces or appends entries', () => {
