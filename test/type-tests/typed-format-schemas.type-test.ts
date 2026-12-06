@@ -48,9 +48,9 @@ world.getObjectLayer('Pickups');
 // A plain TileMap keeps accepting any name, including the explicit object-schema form.
 declare const plainMap: TileMap;
 plainMap.getTileLayer('anything');
-interface LevelObjects {
-  readonly door: { readonly target: string };
-}
+// A type alias, not an interface: ObjectSchema is an index-signature record.
+// eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+type LevelObjects = { readonly door: { readonly target: string } };
 const doors = plainMap.getObjectLayer<LevelObjects>('Doors');
 type _Doors = Expect<Equal<typeof doors, ObjectLayer<LevelObjects> | undefined>>;
 
