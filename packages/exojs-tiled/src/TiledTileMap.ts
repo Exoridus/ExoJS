@@ -31,8 +31,6 @@ import { tileMapType } from './tileMapType';
  */
 export class TiledTileMap<Schema extends TileMapSchema = TileMapSchema> extends AssetRef<TileMap<Schema>> {
   public constructor(source: string, options?: TiledLoadOptions) {
-    // The schema is a static description of the file this type loads; the
-    // runtime map is the same object whatever schema the reference names.
-    super(tileMapType as never, source, options);
+    super(tileMapType, source, options);
   }
 }

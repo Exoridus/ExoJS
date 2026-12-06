@@ -3,7 +3,7 @@ import { Signal } from '#core/Signal';
 
 import { reportAssetObserverFailure } from './assetDiagnostics';
 import { _stampMeta } from './assetMeta';
-import type { AssetType } from './AssetType';
+import type { AnyAssetType } from './AssetType';
 import { parseAssetValue } from './parseAssetValue';
 
 /**
@@ -28,14 +28,17 @@ export class AssetRef<T> {
    * application never listed it. The ref binds to the first loader that claims
    * it.
    *
+   * `T` may narrow the type's resource to a schema-typed subtype, such as
+   * `AssetRef<TileMap<WorldSchema>>` for a type producing `TileMap`; the
+   * schema describes the authored file and changes nothing at runtime.
+   *
    * @example
    * ```ts
    * const world = new AssetRef(tileMapType, 'maps/world.tmj');
    * const map = await scene.assets.load(world);
    * ```
    */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- source, options and stored representation are the type's own business here.
-  public constructor(type?: AssetType<any, T, any, any>, source?: string, options?: object) {
+  public constructor(type?: AnyAssetType & { readonly _resourceSink?: (resource: T) => void }, source?: string, options?: object) {
     if (type === undefined || source === undefined) {
       this._loadState.begin();
 

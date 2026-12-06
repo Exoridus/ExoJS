@@ -59,6 +59,31 @@ export interface AssetDescriptor {
 /** A descriptor whose source is a locator - the form a catalog, `get()` and background loading accept. */
 export type LocatorAssetDescriptor = AssetDescriptor & { readonly source: string };
 
+declare const narrowedResource: unique symbol;
+
+/**
+ * A descriptor that names a schema-typed form of the resource its type
+ * produces: loading it yields `Resource`, which must be a subtype of what the
+ * descriptor would load without it. Generated asset types use it to carry an
+ * authored file's names, such as `TileMap<WorldSchema>` for a descriptor of the
+ * runtime tile-map type.
+ *
+ * The narrowing exists only at compile time. The plain object is the
+ * descriptor, so the same value loads through any application, and a
+ * descriptor without the narrowing loads the same resource.
+ *
+ * @example
+ * ```ts
+ * const world: TypedAssetDescriptor<{ readonly type: typeof tileMapType; readonly source: 'maps/world.tmj' }, TileMap<WorldSchema>> = {
+ *   type: tileMapType,
+ *   source: 'maps/world.tmj',
+ * };
+ * ```
+ */
+export type TypedAssetDescriptor<D extends LocatorAssetDescriptor, Resource extends AssetDescriptorResource<D>> = D & {
+  readonly [narrowedResource]?: Resource;
+};
+
 type IsExactly<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
 
 /** The built-in or declaration-merged asset type whose resource is exactly `R`, or `never`. */
@@ -86,7 +111,13 @@ type SoundDescriptorResource<D> = D extends { readonly sprites: infer S }
 /** The value loading a descriptor resolves to. */
 export type AssetDescriptorResource<D> = D extends { readonly parse: (raw: never) => infer R }
   ? R
-  : D extends { readonly type: typeof Sound | 'sound' }
+  : D extends { readonly [narrowedResource]?: infer R }
+    ? unknown extends R
+      ? UnnarrowedResource<D>
+      : Exclude<R, undefined>
+    : UnnarrowedResource<D>;
+
+type UnnarrowedResource<D> = D extends { readonly type: typeof Sound | 'sound' }
     ? SoundDescriptorResource<D>
     : D extends { readonly type: infer T extends AnyAssetType }
       ? AssetTypeParts<T>['resource']
@@ -153,7 +184,7 @@ type DescriptorShape<D> = D extends { readonly type: infer T extends AnyAssetTyp
       ? Omit<Extract<AnyAssetConfig, { type: DescriptorKind<D> }>, 'type'> & { readonly type: Type }
       : never;
 
-type NoExtraKeys<D, Shape> = { readonly [K in keyof D]: K extends keyof Shape ? D[K] : never };
+type NoExtraKeys<D, Shape> = { readonly [K in keyof D]: K extends keyof Shape | typeof narrowedResource ? D[K] : never };
 
 /**
  * A descriptor checked against the shape its type accepts: a missing or

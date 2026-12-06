@@ -109,6 +109,14 @@ export abstract class AssetType<Source, Resource, Options = undefined, Stored = 
   declare public readonly _typeParameters?: { readonly source: Source; readonly resource: Resource; readonly options: Options };
 
   /**
+   * Type-level record of what this type's resource may be narrowed to: a
+   * reference or descriptor may name any subtype of {@link Resource} - a
+   * schema-typed `TileMap<WorldSchema>` for a type producing `TileMap` - but
+   * never a supertype or an unrelated resource. Never present at runtime.
+   */
+  declare public readonly _resourceSink?: (resource: Resource) => void;
+
+  /**
    * File suffixes this type claims, without the leading dot.
    *
    * They are app-local: a suffix claimed here is resolved to this type by the

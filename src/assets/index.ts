@@ -24,6 +24,7 @@ export type {
   AssetTypeReference,
   KindForResource,
   LocatorAssetDescriptor,
+  TypedAssetDescriptor,
   ValidatedAssetDescriptor,
   ValidatedLeafDescriptor,
 } from './AssetDescriptor';
