@@ -1,0 +1,141 @@
+# Reactive UI qualification
+
+`reactive-ui-bench.ts` compares two **built release bundles**. It does not build
+either checkout or replace the repository's rendering, visual, size, or CI gates.
+Build the base and candidate with the same package toolchain first. The runner
+captures both `dist/exo.esm.js` files beside the report, records their SHA-256,
+byte sizes, and embedded `buildInfo`, and executes those captured bytes.
+
+Run the script with the repository's supported Node version, using Node's native
+TypeScript support. Do not wrap it in a transpiler: the browser fixture is
+serialized from the function's source, and injected transpiler helpers would
+not be present in the browser page.
+
+## Browser and backend qualification
+
+```sh
+node scripts/qualification/reactive-ui-bench.ts \
+  --base ../reactive-base --candidate . \
+  --out .workspace/reactive-ui/browser.json \
+  --backend both --objects 512 --samples 7 --steps 5 --warmup 10
+```
+
+Playwright must have a usable Chromium installation. `--executable <path>` can
+select an already installed executable. The runner does not install a browser.
+It serves the captured bundles over loopback on port `39379`; `--port` changes
+that port. Browser launch and individual cell failures are recorded in the JSON
+and produce a nonzero exit status.
+
+Each cell gets a fresh page. The default matrix runs WebGL2 and WebGPU separately,
+rejects an unintended backend fallback, and records the actual browser and
+reported graphics adapter. Chromium is launched with ANGLE SwiftShader and
+unsafe-software-backend flags for a reproducible headless configuration. Those
+flags do not prove that a particular backend is available; the recorded adapter
+and backend identify what actually ran. Software-backend timings must not be
+presented as hardware-GPU results.
+
+The application uses a controlled frame clock advancing by `1000 / 60` ms.
+Warmup steps precede seven samples by default. Each sample covers five writes and
+render-demand steps; GPU completion and a browser animation-frame yield occur
+outside its CPU interval. The report retains individual samples and reports
+median, p10, and p90 per-step CPU wall-clock times. This includes instrumentation,
+source writes, native preparation, and command submission. It does not measure
+GPU execution time or the application's achievable frame rate. Run on an idle
+machine, record thermal/power conditions when relevant, and repeat the matrix to
+evaluate variation before drawing timing conclusions.
+
+## Deterministic counters without a browser
+
+```sh
+node scripts/qualification/reactive-ui-bench.ts \
+  --runtime node --counts-only \
+  --base ../reactive-base --candidate . \
+  --out .workspace/reactive-ui/native-demand-counts.json \
+  --objects 512 --samples 1 --steps 8 --warmup 4
+```
+
+This mode uses the same captured production bundles in Node. It requests root
+bounds and visible widget paint-resource getters. It checks unchanged-work,
+keyed identity/order, Stack row order, and destruction of every fixture widget.
+`--counts-only` omits timing and heap observations; it is suitable for smoke runs
+while other checks are executing.
+
+Without `--counts-only`, Node mode also records CPU wall-clock and heap samples.
+These are **synthetic native-demand CPU measurements**. Node mode has no DOM,
+browser rendering, text rasterization, GPU, retained-plan processing, render
+textures, or visual output. Its repeated-demand scenario does not qualify
+multiple views or render passes. It cannot satisfy backend parity, visual
+approval, or browser performance requirements. A failed browser installation is
+not a reason to reinterpret Node results as browser evidence.
+
+## Workloads and comparison modes
+
+| Scenario              | Work per step                                                                                                                                                           |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `unchanged`           | Demand a large unchanged collection of ProgressBars.                                                                                                                    |
+| `single-change-large` | Change one bar in that collection.                                                                                                                                      |
+| `fanout`              | Change one source shared by every bar; the computed mode shares one memo.                                                                                               |
+| `many-writes`         | Write one bar's value 100 times before demand.                                                                                                                          |
+| `deep-layout`         | Change a leaf beneath 16 alternating row/column Stacks. Browser mode changes Label text; Node mode changes an explicit ProgressBar width.                               |
+| `toggle-states`       | Alternate all Toggles between checked and unchecked, with the default skin and no labels.                                                                               |
+| `list-reorder`        | Reverse up to 128 stable keyed rows, retaining each row's identity.                                                                                                     |
+| `hidden-reveal`       | Change a hidden subtree and reveal it every fourth step.                                                                                                                |
+| `multiple-passes`     | Browser: render, change a source, render with a second view, render to a RenderTexture, and render again. Node: make corresponding repeated geometry/resource requests. |
+
+Each scenario compares the base and candidate's imperative setters and explicit
+Observable `.map()` bindings. Candidate-only cells add direct readers and
+`computed()`-backed readers. This is six cells per scenario per runtime/backend,
+54 cells in the default Node matrix, and 108 in the two-backend browser matrix.
+Select subsets with comma-separated `--scenario` and `--mode` values.
+
+The baseline has no `ForEach`, so imperative/explicit-Observable list cells use a
+local keyed map, move existing children with `addChildAt`, and explicitly invoke
+`Stack.layout()`. Candidate reader/computed list cells use `ForEach`. Both paths
+must produce the same key order and row positions. The fixture owns all nodes
+it constructs, including factory results created outside JSX ownership capture,
+and explicitly destroys any of those rows left after range disposal.
+
+Counters distinguish reader and computed callback execution, target setters,
+fixture layout/paint hooks, `Graphics.clear`, fixture widget creation/destruction,
+row factories, retained capture/reconciliation calls, and native collection.
+`resourceIdentities` counts distinct native paint-resource nodes observed through
+the fixture's bar/toggle getters. It is an identity-based lower bound on resource
+creation, not a complete allocation profile. Timing intervals include this
+sampling overhead in both variants.
+
+Do not equate paint-hook calls with all graphics work: baseline value setters can
+update graphics directly without calling `_repaint()`. `Graphics.clear` and
+resource identities provide additional comparable evidence. The browser also
+records renderer counters and upload bytes; Node records no GPU or retained
+activity. Heap observations are `usedJSHeapSize` in Chromium or `heapUsed` in Node,
+without forced collection. They are neither exact allocated bytes nor peak
+memory measurements.
+
+The runner asserts no new reader/computed/layout/paint/resource work on unchanged
+steps, no recreated keyed rows on reorder, correct final row order/positions,
+and complete fixture destruction. Other counters remain observations: layout
+can legitimately require several passes, and its count alone does not establish
+whether those passes were necessary.
+
+## Optional PNG and WebM evidence
+
+```sh
+node scripts/qualification/reactive-ui-bench.ts \
+  --base ../reactive-base --candidate . \
+  --out .workspace/reactive-ui/browser-visual.json \
+  --backend both --scenario toggle-states,list-reorder,hidden-reveal \
+  --mode observable,reader --objects 32 \
+  --evidence-dir .workspace/reactive-ui/visual
+```
+
+`--evidence-dir` requires browser mode. It records a WebM per cell and a final PNG.
+After the measured samples, a separate 120-frame animation phase advances one
+simulation step per browser animation frame; these steps are outside the
+reported measured work and CPU samples. Hidden UI is explicitly revealed for
+the final PNG. Therefore the PNG depicts the capture phase's final state, not
+necessarily the `final` state recorded at the end of the measured phase.
+
+Review the artifacts for correctness and record browser, backend, input bundles,
+and reviewer. Generating these files is not independent human visual approval.
+If the browser cannot execute, these commands remain a reproduction plan and no
+PNG/WebM success may be reported.
