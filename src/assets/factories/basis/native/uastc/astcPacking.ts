@@ -138,13 +138,14 @@ export const packAstcEndpoints = (writer: BlockBitWriter, endpoints: Uint8Array,
  * weights concatenated least significant first, so whole bytes are written
  * from the top of the block with a byte-reversal table.
  */
-const packAstcWeights = (destination: Uint8Array, offset: number, weights: Uint8Array, count: number, weightBits: number): void => {
+export const packAstcWeights = (destination: Uint8Array, offset: number, weights: Uint8Array, count: number, weightBits: number): void => {
+  const mask = (1 << weightBits) - 1;
   let accumulator = 0;
   let bits = 0;
   let byte = offset + 15;
 
   for (let index = 0; index < count; index++) {
-    accumulator |= weights[index]! << bits;
+    accumulator |= (weights[index]! & mask) << bits;
     bits += weightBits;
 
     while (bits >= 8) {

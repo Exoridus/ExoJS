@@ -38,17 +38,30 @@ export const writeEacAlpha = (output: Uint8Array, offset: number, indices: numbe
   output[offset] = entry & 255;
   output[offset + 1] = (tableMultiplier >>> 4) | ((tableMultiplier & 15) << 4);
 
-  for (let x = 0; x < 4; x++) {
-    for (let y = 0; y < 4; y++) {
-      const selectorValue = (checkedValue(books.selectors[selector + y]) >>> (x * 2)) & 3;
-      const value = (mapping >>> (selectorValue * 3)) & 7;
-      const firstBit = (x * 4 + y) * 3;
+  // Sixteen 3-bit selectors, most significant first, in column-major pixel
+  // order x * 4 + y: pixels 0-7 form the first 24 bits and 8-15 the second.
+  let first = 0;
+  let second = 0;
 
-      for (let bit = 0; bit < 3; bit++) {
-        const position = firstBit + bit;
-        const index = offset + 2 + (position >>> 3);
-        output[index] = checkedValue(output[index]) | (((value >>> (2 - bit)) & 1) << (7 - (position & 7)));
+  for (let y = 0; y < 4; y++) {
+    const row = checkedValue(books.selectors[selector + y]);
+
+    for (let x = 0; x < 4; x++) {
+      const value = (mapping >>> (((row >>> (x * 2)) & 3) * 3)) & 7;
+      const pixel = x * 4 + y;
+
+      if (pixel < 8) {
+        first |= value << (21 - pixel * 3);
+      } else {
+        second |= value << (45 - pixel * 3);
       }
     }
   }
+
+  output[offset + 2] = first >>> 16;
+  output[offset + 3] = first >>> 8;
+  output[offset + 4] = first;
+  output[offset + 5] = second >>> 16;
+  output[offset + 6] = second >>> 8;
+  output[offset + 7] = second;
 };

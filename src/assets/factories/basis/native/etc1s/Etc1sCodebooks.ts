@@ -22,6 +22,7 @@ export class Etc1sCodebooks {
   private readonly previousSelectors = new Uint8Array(4);
   private previousIntensity = 0;
   private chroma: Int16Array | undefined;
+  private etc1Words: Uint32Array | undefined;
   private endpointPosition = 0;
   private selectorPosition = 0;
 
@@ -87,6 +88,39 @@ export class Etc1sCodebooks {
     }
 
     return this.chroma;
+  }
+
+  /**
+   * ETC1 selector bits per selector entry: the most significant selector bits
+   * in the high 16 bits and the least significant in the low 16 bits, both in
+   * ETC1's column-major pixel order. Built once per texture on first use.
+   */
+  public etc1Selectors(): Uint32Array {
+    if (this.etc1Words === undefined) {
+      const words = new Uint32Array(this.selectorCount);
+
+      for (let index = 0; index < this.selectorCount; index++) {
+        let low = 0;
+        let high = 0;
+
+        for (let y = 0; y < 4; y++) {
+          const row = checkedValue(this.selectors[index * 7 + y]);
+
+          for (let x = 0; x < 4; x++) {
+            const value = (row >>> (x * 2)) & 3;
+            const encoded = value < 2 ? 3 - value : value - 2;
+            low |= (encoded & 1) << (x * 4 + y);
+            high |= (encoded >>> 1) << (x * 4 + y);
+          }
+        }
+
+        words[index] = ((high << 16) | low) >>> 0;
+      }
+
+      this.etc1Words = words;
+    }
+
+    return this.etc1Words;
   }
 
   public initializeBatch(maxEntries: number): boolean {

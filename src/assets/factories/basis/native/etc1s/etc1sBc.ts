@@ -3,7 +3,7 @@ import { bc1Nearest5, bc1Nearest6, bc1Single5, bc1Single6, bc1Solutions5, bc1Sol
 // Adapted from the Apache-2.0 Basis Universal ETC1S reference; see README.md.
 import { endpointColor } from './etc1sBlock';
 import { type Etc1sCodebooks } from './Etc1sCodebooks';
-import { bestRgbMapping, selectorMappings, selectorRange, setBlockBits } from './targetHelpers';
+import { bestRgbMapping, selectorMappings, selectorRange } from './targetHelpers';
 
 const rawBc1Selectors = new Uint8Array([0, 2, 3, 1]);
 
@@ -157,13 +157,41 @@ export const writeBc1Block = (output: Uint8Array, offset: number, indices: numbe
   }
 
   writeColors(output, offset, first, second);
+  writeMappedSelectors(output, offset, selectors, selector, mapping, invert);
+};
+
+/** Translates each ETC1S selector through one BC1 selector mapping, four pixels per output byte. */
+const writeMappedSelectors = (
+  output: Uint8Array,
+  offset: number,
+  selectors: Uint8Array,
+  selector: number,
+  mapping: number,
+  invert: number,
+): void => {
+  const map = mapping * 4;
+  const map0 = checkedValue(rawBc1Selectors[checkedValue(selectorMappings[map])]) ^ invert;
+  const map1 = checkedValue(rawBc1Selectors[checkedValue(selectorMappings[map + 1])]) ^ invert;
+  const map2 = checkedValue(rawBc1Selectors[checkedValue(selectorMappings[map + 2])]) ^ invert;
+  const map3 = checkedValue(rawBc1Selectors[checkedValue(selectorMappings[map + 3])]) ^ invert;
 
   for (let row = 0; row < 4; row++) {
+    const values = checkedValue(selectors[selector + row]);
     let bits = 0;
 
     for (let column = 0; column < 4; column++) {
-      const value = (checkedValue(selectors[selector + row]) >>> (column * 2)) & 3;
-      bits |= (checkedValue(rawBc1Selectors[checkedValue(selectorMappings[mapping * 4 + value])]) ^ invert) << (column * 2);
+      const value = (values >>> (column * 2)) & 3;
+      let mapped = map3;
+
+      if (value === 0) {
+        mapped = map0;
+      } else if (value === 1) {
+        mapped = map1;
+      } else if (value === 2) {
+        mapped = map2;
+      }
+
+      bits |= mapped << (column * 2);
     }
 
     output[offset + 4 + row] = bits;
@@ -207,8 +235,25 @@ export const writeBc3Alpha = (output: Uint8Array, offset: number, indices: numbe
     mapping = entry >>> 16;
   }
 
+  // Sixteen 3-bit selectors, least significant first, in row-major pixel order:
+  // pixels 0-7 form bytes 2-4 and pixels 8-15 bytes 5-7.
+  let first = 0;
+  let second = 0;
+
   for (let pixel = 0; pixel < 16; pixel++) {
-    const value = (checkedValue(selectors[selector + (pixel >>> 2)]) >>> ((pixel & 3) * 2)) & 3;
-    setBlockBits(output, offset, 16 + pixel * 3, (mapping >>> (value * 3)) & 7, 3);
+    const value = (mapping >>> (((checkedValue(selectors[selector + (pixel >>> 2)]) >>> ((pixel & 3) * 2)) & 3) * 3)) & 7;
+
+    if (pixel < 8) {
+      first |= value << (pixel * 3);
+    } else {
+      second |= value << ((pixel - 8) * 3);
+    }
   }
+
+  output[offset + 2] = first;
+  output[offset + 3] = first >>> 8;
+  output[offset + 4] = first >>> 16;
+  output[offset + 5] = second;
+  output[offset + 6] = second >>> 8;
+  output[offset + 7] = second >>> 16;
 };

@@ -1,3 +1,5 @@
+import { BlockBitWriter, packAstcWeights } from '#assets/factories/basis/native/uastc/astcPacking';
+
 import { checkedValue } from './checkedValue';
 // Adapted from the Apache-2.0 Basis Universal ETC1S reference; see README.md.
 import { astcNearest, astcSingle, astcSolutions48, astcTrits, astcUnquantized48 } from './etc1sAstcTables';
@@ -10,6 +12,7 @@ const tritWidths = new Uint8Array([2, 2, 1, 2, 1]);
 export class Etc1sAstcWriter {
   private readonly endpoints = new Uint8Array(8);
   private readonly weights = new Uint8Array(32);
+  private readonly writer = new BlockBitWriter();
 
   public write(output: Uint8Array, offset: number, rgb: number, alpha: number | undefined, books: Etc1sCodebooks): void {
     const colors = books.endpoints;
@@ -235,13 +238,11 @@ export class Etc1sAstcWriter {
   }
 
   private pack(output: Uint8Array, offset: number, weightBits: number): void {
-    output[offset] = weightBits === 1 ? 0x41 : 0x42;
-    output[offset + 1] = 0x84;
-    output[offset + 2] = 1;
+    const writer = this.writer;
     const count = 8;
-    let bit = 17;
-
-    setBlockBits(output, offset, 128 - 32 * weightBits - 2, 3, 2);
+    writer.begin(output, offset);
+    // Block mode, single partition, dual-plane LDR RGBA direct endpoints.
+    writer.write((weightBits === 1 ? 0x41 : 0x42) | (0x84 << 8) | (1 << 16), 17);
 
     if (weightBits === 2) {
       for (let start = 0; start < count; start += 5) {
@@ -257,25 +258,20 @@ export class Etc1sAstcWriter {
         let encoded = checkedValue(astcTrits[trits]);
 
         for (let index = 0; index < bundle; index++) {
-          setBlockBits(output, offset, bit, checkedValue(this.endpoints[start + index]) & 15, 4);
-          bit += 4;
+          writer.write(checkedValue(this.endpoints[start + index]) & 15, 4);
           const width = checkedValue(tritWidths[index]);
-          setBlockBits(output, offset, bit, encoded & ((1 << width) - 1), width);
-          bit += width;
+          writer.write(encoded, width);
           encoded >>>= width;
         }
       }
     } else {
       for (let index = 0; index < count; index++) {
-        setBlockBits(output, offset, bit, checkedValue(this.endpoints[index]), 8);
-        bit += 8;
+        writer.write(checkedValue(this.endpoints[index]), 8);
       }
     }
 
-    for (let index = 0; index < 32; index++) {
-      const weight = checkedValue(this.weights[index]);
-      const reversed = weightBits === 1 ? weight : ((weight & 1) << 1) | (weight >>> 1);
-      setBlockBits(output, offset, 128 - (index + 1) * weightBits, reversed, weightBits);
-    }
+    writer.finish();
+    setBlockBits(output, offset, 128 - 32 * weightBits - 2, 3, 2);
+    packAstcWeights(output, offset, this.weights, 32, weightBits);
   }
 }

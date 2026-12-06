@@ -18,6 +18,7 @@ export class Etc1sLevelTranscoder {
   private readonly astc: Etc1sAstcWriter | undefined;
   private readonly bc7Endpoints: Uint16Array | undefined;
   private readonly bc7Filter: Etc1sBc7Filter | undefined;
+  private readonly rgbaPalette = new Uint8Array(16);
   private filterPosition = 0;
   private position = 0;
 
@@ -67,7 +68,7 @@ export class Etc1sLevelTranscoder {
       const alpha = this.alpha?.next();
 
       if (this.target === 13) {
-        writeRgbaBlock(this.data, this.width, this.height, this.position, rgb, alpha, this.books);
+        writeRgbaBlock(this.data, this.width, this.height, this.position, rgb, alpha, this.books, this.rgbaPalette);
       } else if (this.target === 0) {
         writeEtc1Block(this.data, this.position * 8, rgb, this.books);
       } else if (this.target === 1) {
