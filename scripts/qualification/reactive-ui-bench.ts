@@ -14,10 +14,9 @@ import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { chromium } from 'playwright';
 
 import { parseNvidiaReading, startLoadMonitor, waitForIdle } from '../../packages/exojs-bench/src/release/loadGuard.ts';
-import { benchmarkLockPath } from '../../packages/exojs-bench/src/shared/benchmarkLock.ts';
+import { withBenchmarkLock } from '../../packages/exojs-bench/src/shared/benchmarkLock.ts';
 import type { Container, Observable, ReadonlyObservable, RenderingContext, RenderNode } from '../../src/index.ts';
 import { browserProfile } from '../ci/browser-profiles.ts';
-import { acquireValidationLock } from '../lib/validation-lock.ts';
 
 interface CellOptions {
   readonly countsOnly: boolean;
@@ -955,11 +954,13 @@ if (!values.base || !values.candidate || !values.out) {
   );
 }
 
-if (values.runtime !== 'browser' && values.runtime !== 'node') {
+const runtime = values.runtime;
+
+if (runtime !== 'browser' && runtime !== 'node') {
   throw new Error('--runtime must be browser or node.');
 }
 
-if (values['nvidia-device'] !== undefined && (values.runtime !== 'browser' || !/^0x[\da-f]{4}$/i.test(values['nvidia-device']))) {
+if (values['nvidia-device'] !== undefined && (runtime !== 'browser' || !/^0x[\da-f]{4}$/i.test(values['nvidia-device']))) {
   throw new Error('--nvidia-device requires browser mode and a four-digit hexadecimal PCI device ID, such as 0x2c05.');
 }
 
@@ -982,7 +983,7 @@ await mkdir(dirname(output), { recursive: true });
 const evidenceDirectory = values['evidence-dir'] ? resolve(values['evidence-dir']) : null;
 
 if (evidenceDirectory !== null) {
-  if (values.runtime !== 'browser') {
+  if (runtime !== 'browser') {
     throw new Error('--evidence-dir requires the browser runtime.');
   }
 
@@ -1029,7 +1030,7 @@ const server = createServer((request, response) => {
 const report: Record<string, unknown> = {
   createdAt: new Date().toISOString(),
   inputs,
-  runtime: values.runtime,
+  runtime,
   countsOnly: values['counts-only'],
   host: {
     platform: platform(),
@@ -1040,7 +1041,7 @@ const report: Record<string, unknown> = {
     node: process.version,
   },
   method:
-    values.runtime === 'browser'
+    runtime === 'browser'
       ? 'Fresh page per cell; one Chromium process per backend, sequential base/candidate pairs, release bundles, controlled 60 Hz simulation, warmup excluded, GPU drain outside every CPU timing sample.'
       : 'One Node process, sequential base/candidate pairs, exact release bundles, fixture constructed and destroyed per cell, synthetic public geometry/paint-resource demand, warmup excluded; no DOM, browser or GPU.',
   browserProfiles: [],
@@ -1087,21 +1088,15 @@ for (const mode of modes) {
 }
 
 const backends =
-  values.runtime === 'node'
+  runtime === 'node'
     ? (['none'] as const)
     : values.backend === 'both'
       ? (['webgl2', 'webgpu'] as const)
       : [values.backend as 'webgl2' | 'webgpu'];
 let browser: Awaited<ReturnType<typeof chromium.launch>> | null = null;
-let hardwareLock: ReturnType<typeof acquireValidationLock> | null = null;
 
-try {
-  if (values['nvidia-device'] !== undefined) {
-    hardwareLock = acquireValidationLock(benchmarkLockPath(), 'benchmark');
-    hardwareLock.retain();
-  }
-
-  if (hardwareLock !== null && !values['counts-only']) {
+const run = async (): Promise<void> => {
+  if (values['nvidia-device'] !== undefined && !values['counts-only']) {
     const reading = execFileSync('nvidia-smi', ['--query-gpu=name,driver_version,utilization.gpu', '--format=csv,noheader,nounits'], {
       encoding: 'utf8',
       timeout: 5000,
@@ -1127,7 +1122,7 @@ try {
     }
   }
 
-  if (values.runtime === 'browser') {
+  if (runtime === 'browser') {
     await new Promise<void>((done, reject) => {
       server.once('error', reject);
       server.listen(Number(values.port), '127.0.0.1', done);
@@ -1173,7 +1168,7 @@ try {
           const errors: string[] = [];
           page?.on('pageerror', error => errors.push(error.message));
           const options: CellOptions = {
-            runtime: values.runtime,
+            runtime,
             countsOnly: values['counts-only'],
             capture: evidenceDirectory !== null,
             backend,
@@ -1224,7 +1219,7 @@ try {
 
             (report.cells as unknown[]).push({ variant, ...result, evidence });
             console.log(
-              `${values.runtime === 'node' ? 'node-demand' : backend} ${scenario} ${mode} ${variant}: ${values['counts-only'] ? 'counters verified' : `${String(result.medianMs)} ms/step`}`,
+              `${runtime === 'node' ? 'node-demand' : backend} ${scenario} ${mode} ${variant}: ${values['counts-only'] ? 'counters verified' : `${String(result.medianMs)} ms/step`}`,
             );
           } catch (error) {
             const failure = { variant, options, error: error instanceof Error ? error.stack : String(error), pageErrors: errors };
@@ -1256,16 +1251,34 @@ try {
     await browser?.close();
     browser = null;
   }
+};
+
+const runWithCleanup = async (retainLock?: () => void): Promise<void> => {
+  try {
+    await run();
+  } finally {
+    try {
+      await browser?.close();
+
+      if (server.listening) {
+        await new Promise<void>((done, reject) => server.close(error => (error ? reject(error) : done())));
+      }
+    } catch (error) {
+      retainLock?.();
+      (report.failures as unknown[]).push({ phase: 'cleanup', error: error instanceof Error ? error.stack : String(error) });
+    }
+  }
+};
+
+try {
+  if (values['nvidia-device'] === undefined) {
+    await runWithCleanup();
+  } else {
+    await withBenchmarkLock(runWithCleanup);
+  }
 } catch (error) {
   (report.failures as unknown[]).push({ phase: 'runner', error: error instanceof Error ? error.stack : String(error) });
 } finally {
-  await browser?.close();
-
-  if (server.listening) {
-    await new Promise<void>((done, reject) => server.close(error => (error ? reject(error) : done())));
-  }
-
-  hardwareLock?.release();
   await writeFile(output, `${JSON.stringify(report, null, 2)}\n`);
 }
 
