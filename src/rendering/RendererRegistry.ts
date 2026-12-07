@@ -1,4 +1,5 @@
 import { Registry } from '#core/Registry';
+import type { RendererBinding } from '#extensions/Extension';
 
 import type { Drawable } from './Drawable';
 import type { RenderBackend } from './RenderBackend';
@@ -20,6 +21,13 @@ const parentConstructor = (type: DrawableConstructor): DrawableConstructor | nul
  *
  * Resolution walks the prototype chain so sprite-backed subclasses such
  * as Text and Video can intentionally reuse the Sprite renderer.
+ *
+ * A drawable class can carry its own default renderer as a static
+ * `rendererBinding` (see {@link Drawable.rendererBinding}). The first time a
+ * connected registry resolves an instance whose nearest registered or
+ * self-describing class is such a type, it creates that renderer for this
+ * backend and binds it like an explicit registration. An explicit registration
+ * for the same class, made before first use, takes precedence.
  *
  * Used internally by backend managers. Exposed publicly for advanced
  * custom renderer registration.
@@ -128,19 +136,62 @@ export class RendererRegistry<Runtime extends RenderBackend> {
       return cached;
     }
 
+    this._installDefaultRenderer(ctor);
+
     const renderer = this._renderers.resolve(ctor);
 
     if (!renderer) {
+      if (this._backend === null) {
+        throw new Error(`No renderer is available for ${drawable.constructor.name} while the registry is not connected to a backend.`);
+      }
+
       throw new Error(
         `No renderer registered for ${drawable.constructor.name}. ` +
-          'If it comes from an ExoJS extension, pass that extension in ApplicationOptions.extensions; ' +
-          'importing the package does not install it.',
+          'Give the class a static rendererBinding, or register a renderer for it through an extension in ApplicationOptions.extensions.',
       );
     }
 
     this._resolved.set(ctor, renderer);
 
     return renderer;
+  }
+
+  /**
+   * Install the default renderer of the most specific class in `ctor`'s chain
+   * that declares one, unless a registration at that level or below already
+   * answers. Runs only on a resolution-cache miss, never per draw.
+   */
+  private _installDefaultRenderer(ctor: DrawableConstructor): void {
+    const backend = this._backend;
+
+    if (backend === null) {
+      return;
+    }
+
+    for (let type: DrawableConstructor | null = ctor; type !== null; type = parentConstructor(type)) {
+      if (this._renderers.hasOwn(type)) {
+        return;
+      }
+
+      // Own property only: an inherited static would make every subclass a
+      // second installation site for its base's binding.
+      const binding = Object.hasOwn(type, 'rendererBinding')
+        ? (type as { readonly rendererBinding?: RendererBinding }).rendererBinding
+        : undefined;
+
+      if (binding === undefined) {
+        continue;
+      }
+
+      const targets = binding.targets.filter(target => !this._renderers.hasOwn(target));
+      const renderer = targets.length === 0 ? undefined : binding.create(backend);
+
+      if (renderer !== undefined) {
+        this.bindRenderer(targets, renderer);
+      }
+
+      return;
+    }
   }
 
   /**

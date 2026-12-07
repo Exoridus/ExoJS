@@ -1,16 +1,16 @@
 {
   "title": "AsepriteSheet",
-  "description": "Parsed representation of an Aseprite JSON sprite sheet export. `AsepriteSheet.parse(data, texture)` converts the raw JSON document into: - A Spritesheet whose frames correspond to the Aseprite frame array (keyed by zero-based index string: `\"0\"`, `\"1\"`, ...). - A `clips` map of AnimatedSpriteClipDefinition entries built from `meta.frameTags`, one per named tag. - The `slices`, `layers` and `tags` metadata maps, carried through verbatim, and getSlice to read a slice on a given frame. Call createAnimatedSprite to obtain a ready-to-use AnimatedSprite with all clips pre-registered.",
+  "description": "Parsed representation of an Aseprite JSON sprite sheet export. `AsepriteSheet.parse(data, texture)` converts the raw JSON document into: - A Spritesheet whose frames correspond to the Aseprite frame array (keyed by zero-based index string: `\"0\"`, `\"1\"`, ...). - A `clips` map of AnimatedSpriteClipDefinition entries built from `meta.frameTags`, one per named tag. - The `slices`, `layers` and `tags` metadata maps, carried through verbatim, and getSlice to read a slice on a given frame. Call createAnimatedSprite to obtain a ready-to-use AnimatedSprite with all clips pre-registered. `Schema` types the tag, layer and slice names; generated asset types supply it from the export, and createAnimatedSprite carries the tag names into the sprite's clips.",
   "symbol": "AsepriteSheet",
   "kind": "class",
   "subsystem": "aseprite",
   "importPath": "@codexo/exojs-aseprite",
   "tier": "stable",
-  "memberCount": 10,
+  "memberCount": 11,
   "counts": {
     "constructors": 0,
     "methods": 4,
-    "properties": 6,
+    "properties": 7,
     "events": 0
   },
   "sections": [
@@ -21,7 +21,8 @@
       "paragraphs": [
         "Parsed representation of an Aseprite JSON sprite sheet export.",
         "`AsepriteSheet.parse(data, texture)` converts the raw JSON document into: - A Spritesheet whose frames correspond to the Aseprite frame array (keyed by zero-based index string: `\"0\"`, `\"1\"`, ...). - A `clips` map of AnimatedSpriteClipDefinition entries built from `meta.frameTags`, one per named tag. - The `slices`, `layers` and `tags` metadata maps, carried through verbatim, and getSlice to read a slice on a given frame.",
-        "Call createAnimatedSprite to obtain a ready-to-use AnimatedSprite with all clips pre-registered."
+        "Call createAnimatedSprite to obtain a ready-to-use AnimatedSprite with all clips pre-registered.",
+        "`Schema` types the tag, layer and slice names; generated asset types supply it from the export, and createAnimatedSprite carries the tag names into the sprite's clips."
       ],
       "importLine": "import { AsepriteSheet } from '@codexo/exojs-aseprite'",
       "sourceLink": null
@@ -32,7 +33,7 @@
       "members": [
         {
           "name": "createAnimatedSprite",
-          "signature": "createAnimatedSprite(): AnimatedSprite",
+          "signature": "createAnimatedSprite(): AnimatedSprite<Schema[\"tags\"]>",
           "signatureTokens": [
             {
               "text": "createAnimatedSprite",
@@ -53,10 +54,34 @@
             {
               "text": "AnimatedSprite",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"tags\"",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [],
-          "returnType": "AnimatedSprite",
+          "returnType": "AnimatedSprite<Schema[\"tags\"]>",
           "description": "Create an AnimatedSprite with all frame-tag clips pre-defined. Each clip is registered via AnimatedSprite.addClip, which clones the frame Rectangles so the sprite owns its own copies. Call AnimatedSprite.play with a tag name to start playback."
         },
         {
@@ -90,7 +115,7 @@
         },
         {
           "name": "getSlice",
-          "signature": "getSlice(name: string, frameIndex: number): AsepriteSliceFrame | null",
+          "signature": "getSlice(name: Schema[\"slices\"], frameIndex: number): AsepriteSliceFrame | null",
           "signatureTokens": [
             {
               "text": "getSlice",
@@ -109,8 +134,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"slices\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -152,7 +189,7 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Schema[\"slices\"]",
               "optional": false
             },
             {
@@ -243,7 +280,7 @@
       "members": [
         {
           "name": "clipFrameIndices",
-          "signature": "clipFrameIndices: ReadonlyMap<string, readonly number[]>",
+          "signature": "clipFrameIndices: ReadonlyMap<Schema[\"tags\"], readonly number[]>",
           "signatureTokens": [
             {
               "text": "clipFrameIndices",
@@ -262,8 +299,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"tags\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -296,7 +345,7 @@
         },
         {
           "name": "clips",
-          "signature": "clips: ReadonlyMap<string, AnimatedSpriteClipDefinition>",
+          "signature": "clips: ReadonlyMap<Schema[\"tags\"], AnimatedSpriteClipDefinition>",
           "signatureTokens": [
             {
               "text": "clips",
@@ -315,8 +364,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"tags\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -337,7 +398,7 @@
         },
         {
           "name": "layers",
-          "signature": "layers: ReadonlyMap<string, AsepriteLayer>",
+          "signature": "layers: ReadonlyMap<Schema[\"layers\"], AsepriteLayer>",
           "signatureTokens": [
             {
               "text": "layers",
@@ -356,8 +417,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"layers\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -378,7 +451,7 @@
         },
         {
           "name": "slices",
-          "signature": "slices: ReadonlyMap<string, AsepriteSlice>",
+          "signature": "slices: ReadonlyMap<Schema[\"slices\"], AsepriteSlice>",
           "signatureTokens": [
             {
               "text": "slices",
@@ -397,8 +470,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"slices\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -440,7 +525,7 @@
         },
         {
           "name": "tags",
-          "signature": "tags: ReadonlyMap<string, AsepriteFrameTag>",
+          "signature": "tags: ReadonlyMap<Schema[\"tags\"], AsepriteFrameTag>",
           "signatureTokens": [
             {
               "text": "tags",
@@ -459,8 +544,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"tags\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -478,6 +575,27 @@
           "params": [],
           "returnType": null,
           "description": "Frame tags from the Aseprite meta.frameTags metadata, keyed by tag name, with the editor colour and user data that clips do not carry. Empty when the export has no tags."
+        },
+        {
+          "name": "assetType",
+          "signature": "assetType: AsepriteAssetType",
+          "signatureTokens": [
+            {
+              "text": "assetType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AsepriteAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The asset type that loads Aseprite JSON exports with their sheet image. Naming the class in a descriptor is enough to load one; no extension is needed: load({ type: AsepriteSheet, source: 'hero.aseprite.json' })."
         }
       ],
       "paragraphs": [],

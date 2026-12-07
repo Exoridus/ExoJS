@@ -16,7 +16,7 @@ import {
   Vector,
   View,
 } from '@codexo/exojs';
-import { AlphaFadeOverLifetime, BurstSpawn, ConeDirection, Constant, particlesExtension, ParticleSystem } from '@codexo/exojs/particles';
+import { AlphaFadeOverLifetime, BurstSpawn, ConeDirection, Constant, ParticleSystem } from '@codexo/exojs/particles';
 import { demoAssets as assets } from '@codexo/exojs-demo-assets';
 import { mountControls, startExample } from '@examples/runtime';
 
@@ -128,7 +128,6 @@ const app = new Application({
   scenes: { ScreenShakeOnExplosionScene },
   canvas: { width: 1280, height: 720, mount: document.body, sizing: new FixedResolutionCanvasSizing() },
   clearColor: new Color(218, 237, 239),
-  extensions: [particlesExtension],
 });
 
 await startExample(app, () => app.start(ScreenShakeOnExplosionScene));

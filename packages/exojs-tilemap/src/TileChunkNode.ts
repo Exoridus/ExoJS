@@ -1,8 +1,10 @@
 import type { ReadonlyRectangle, Texture } from '@codexo/exojs';
+import type { RendererBinding } from '@codexo/exojs/extensions';
 import { Drawable, observeTextureChanges } from '@codexo/exojs/renderer-sdk';
 
 import type { ArtworkReach, ChunkPage } from './chunkGeometry';
 import { artworkReach, buildChunkPages } from './chunkGeometry';
+import { createTileChunkRenderer } from './createTileChunkRenderer';
 import type { ReadonlyTileChunk } from './TileChunk';
 import { TileChunk } from './TileChunk';
 import { TileProjection } from './TileProjection';
@@ -28,10 +30,16 @@ import { unpackTile } from './types';
  * tileset textures. Destroying it releases only its cached CPU geometry; the
  * `TileMap`/`TileLayer` data and Loader-owned textures are untouched.
  *
- * @internal Package-internal render node; the renderer is registered for this
- * class. Applications use {@link TileMapNode} / {@link TileLayerNode}.
+ * @internal Package-internal render node; it brings its own renderer, which
+ * each application creates on first draw. Applications use
+ * {@link TileMapNode} / {@link TileLayerNode}.
  */
 export class TileChunkNode extends Drawable {
+  public static override readonly rendererBinding: RendererBinding = {
+    targets: [TileChunkNode],
+    create: createTileChunkRenderer,
+  };
+
   private readonly _chunk: ReadonlyTileChunk;
   private readonly _tilesets: readonly TileSet[];
   private readonly _tileWidth: number;

@@ -644,7 +644,7 @@
         },
         {
           "name": "record",
-          "signature": "record(duration: Seconds, options?: InputRecordingOptions): Promise<Sound>",
+          "signature": "record(duration: Seconds, options?: InputRecordingOptions): Promise<Sound<string>>",
           "signatureTokens": [
             {
               "text": "record",
@@ -707,6 +707,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             }
@@ -723,7 +735,7 @@
               "optional": true
             }
           ],
-          "returnType": "Promise<Sound>",
+          "returnType": "Promise<Sound<string>>",
           "description": "Record duration of the live input and resolve with a playable Sound. Uses MediaRecorder under the hood, then decodes the captured blob into an AudioBuffer. The resolved Sound is owned by the caller and must be destroy()ed like any other. Recording is independent of this voice's lifecycle: it keeps running if the voice is stopped, and rejects if the recorder or the decode fails."
         },
         {

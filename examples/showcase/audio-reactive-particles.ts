@@ -13,7 +13,7 @@ import {
   type Voice,
 } from '@codexo/exojs';
 import { AudioAnalyser, BeatDetector } from '@codexo/exojs/audio-fx';
-import { AlphaFadeOverLifetime, ConeDirection, Constant, particlesExtension, ParticleSystem, RateSpawn } from '@codexo/exojs/particles';
+import { AlphaFadeOverLifetime, ConeDirection, Constant, ParticleSystem, RateSpawn } from '@codexo/exojs/particles';
 import { demoAssets as assets } from '@codexo/exojs-demo-assets';
 import { demoPanel, startExample, toggle } from '@examples/runtime';
 
@@ -207,6 +207,5 @@ const app = new Application({
   scenes: { AudioReactiveParticlesScene },
   canvas: { width: 1280, height: 720, mount: document.body, sizing: new ResponsiveCanvasSizing({ minAspect: 1 }) },
   clearColor: new Color(11, 16, 24),
-  extensions: [particlesExtension],
 });
 await startExample(app, () => app.start(AudioReactiveParticlesScene));

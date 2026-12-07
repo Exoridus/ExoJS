@@ -1,0 +1,128 @@
+{
+  "title": "UndeclaredName",
+  "description": "`Name`, unless a typed collection declares it. Collections typed with the names they were constructed with, such as `AnimatedSprite<'idle' | 'run'>`, accept a declared name in their lookups. Removing one of those names would leave the static type claiming an entry that no longer exists, so removal accepts only names the type does not declare. Collections typed with plain `string` accept every name.",
+  "symbol": "UndeclaredName",
+  "kind": "type",
+  "subsystem": "core",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "`Name`, unless a typed collection declares it.",
+        "Collections typed with the names they were constructed with, such as `AnimatedSprite<'idle' | 'run'>`, accept a declared name in their lookups. Removing one of those names would leave the static type claiming an entry that no longer exists, so removal accepts only names the type does not declare. Collections typed with plain `string` accept every name."
+      ],
+      "importLine": "import { UndeclaredName } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "UndeclaredName",
+          "signature": "string extends Declared ? Name : Name extends Declared ? never : Name",
+          "signatureTokens": [
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Declared",
+              "kind": "type"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Name",
+              "kind": "type"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Name",
+              "kind": "type"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Declared",
+              "kind": "type"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Name",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/core/declaredNames.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/core/declaredNames.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/core/declaredNames.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/core/declaredNames.ts"
+}

@@ -109,6 +109,14 @@ export abstract class AssetType<Source, Resource, Options = undefined, Stored = 
   declare public readonly _typeParameters?: { readonly source: Source; readonly resource: Resource; readonly options: Options };
 
   /**
+   * Type-level record of what this type's resource may be narrowed to: a
+   * reference or descriptor may name any subtype of {@link Resource} - a
+   * schema-typed `TileMap<WorldSchema>` for a type producing `TileMap` - but
+   * never a supertype or an unrelated resource. Never present at runtime.
+   */
+  declare public readonly _resourceSink?: (resource: Resource) => void;
+
+  /**
    * File suffixes this type claims, without the leading dot.
    *
    * They are app-local: a suffix claimed here is resolved to this type by the
@@ -253,6 +261,30 @@ export abstract class AssetType<Source, Resource, Options = undefined, Stored = 
     donor?: Resource,
   ): Readonly<Record<string, unknown>> | undefined;
 }
+
+/**
+ * Whether `value` is a concrete {@link AssetType} subclass, as opposed to a
+ * resource class or an instance.
+ * @internal
+ */
+export const _isAssetTypeClass = (value: unknown): value is new () => AnyAssetType =>
+  typeof value === 'function' && (value as { readonly prototype?: unknown }).prototype instanceof AssetType;
+
+/**
+ * An instance of an {@link AssetType} class named as a type reference. Only a
+ * class constructible without arguments can stand for its type; a configured
+ * type is named by its instance.
+ * @internal
+ */
+export const _instantiateAssetType = (type: new () => AnyAssetType): AnyAssetType => {
+  if (type.length > 0) {
+    throw new TypeError(
+      `${type.name} takes constructor arguments, so it cannot name an asset type by itself; pass a configured instance instead.`,
+    );
+  }
+
+  return new type();
+};
 
 /**
  * Any {@link AssetType}, whatever its source, resource, option and stored types

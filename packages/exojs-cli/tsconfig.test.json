@@ -17,7 +17,12 @@
     "customConditions": ["@codexo/exojs-source"],
     "paths": {
       "create-exo-app": ["../create-exo-app/src/scaffold.ts"],
-      "@codexo/exojs": ["../../src/index.ts"]
+      "@codexo/exojs": ["../../src/index.ts"],
+      "@codexo/exojs/formats": ["../../src/formats.ts"],
+      "@codexo/exojs/skeleton/formats": ["../exojs-skeleton/src/formats.ts"],
+      "@codexo/exojs-tiled/formats": ["../exojs-tiled/src/formats.ts"],
+      "@codexo/exojs-aseprite/formats": ["../exojs-aseprite/src/formats.ts"],
+      "@codexo/exojs-ldtk/formats": ["../exojs-ldtk/src/formats.ts"]
     }
   },
   // Core's ambient declarations come with its source: the engine reads the

@@ -1,3 +1,5 @@
+import type { Sound } from '#audio/Sound';
+
 import type { AssetConstructor } from './AssetConstructor';
 import type {
   AnyAssetConfig,
@@ -10,7 +12,7 @@ import type {
 import type { CatalogResourceLeaf, CatalogValueLeaf } from './assetMeta';
 import { _readMeta } from './assetMeta';
 import type { AnyAssetType } from './AssetType';
-import { AssetType } from './AssetType';
+import { _isAssetTypeClass, AssetType } from './AssetType';
 import type { SeamlessAdapter } from './seamless';
 
 /**
@@ -18,7 +20,26 @@ import type { SeamlessAdapter } from './seamless';
  * class an installed type produces (`Texture`, `Music`, ...), or an
  * {@link AssetType} instance.
  */
-export type AssetTypeReference = AssetTypeName | AssetConstructor | AnyAssetType;
+export type AssetTypeReference = AssetTypeName | AssetConstructor | AnyAssetType | AssetTypeClass;
+
+/**
+ * A concrete {@link AssetType} class constructible without arguments. Naming
+ * the class in a descriptor or an {@link AssetRef} is the same as naming an
+ * instance of it: each application that loads the request installs one
+ * instance on first use, unless it already installed a type with the same id.
+ */
+export type AssetTypeClass<T extends AnyAssetType = AnyAssetType> = new () => T;
+
+/** The {@link AssetType} a descriptor's `type` names, as an instance or a class, or `never`. */
+type DescriptorAssetType<D> = D extends { readonly type: infer Ref }
+  ? Ref extends AnyAssetType
+    ? Ref
+    : Ref extends abstract new () => infer Instance
+      ? Instance extends AnyAssetType
+        ? Instance
+        : never
+      : never
+  : never;
 
 /**
  * One asset, described as a plain object: its type, an optional source, and the
@@ -57,6 +78,31 @@ export interface AssetDescriptor {
 /** A descriptor whose source is a locator - the form a catalog, `get()` and background loading accept. */
 export type LocatorAssetDescriptor = AssetDescriptor & { readonly source: string };
 
+declare const narrowedResource: unique symbol;
+
+/**
+ * A descriptor that names a schema-typed form of the resource its type
+ * produces: loading it yields `Resource`, which must be a subtype of what the
+ * descriptor would load without it. Generated asset types use it to carry an
+ * authored file's names, such as `TileMap<WorldSchema>` for a descriptor of the
+ * runtime tile-map type.
+ *
+ * The narrowing exists only at compile time. The plain object is the
+ * descriptor, so the same value loads through any application, and a
+ * descriptor without the narrowing loads the same resource.
+ *
+ * @example
+ * ```ts
+ * const world: TypedAssetDescriptor<{ readonly type: typeof TiledTileMapAssetType; readonly source: 'maps/world.tmj' }, TileMap<WorldSchema>> = {
+ *   type: TiledTileMapAssetType,
+ *   source: 'maps/world.tmj',
+ * };
+ * ```
+ */
+export type TypedAssetDescriptor<D extends LocatorAssetDescriptor, Resource extends AssetDescriptorResource<D>> = D & {
+  readonly [narrowedResource]?: Resource;
+};
+
 type IsExactly<A, B> = (<G>() => G extends A ? 1 : 2) extends <G>() => G extends B ? 1 : 2 ? true : false;
 
 /** The built-in or declaration-merged asset type whose resource is exactly `R`, or `never`. */
@@ -74,16 +120,33 @@ type DescriptorKind<D> = D extends { readonly type: infer K extends keyof AssetD
 /** The source, resource and option types of an {@link AssetType} instance. */
 type AssetTypeParts<T> = T extends AnyAssetType ? NonNullable<T['_typeParameters']> : never;
 
+/** A sound descriptor's resource, with sprite names taken from an inline `sprites` table. */
+type SoundDescriptorResource<D> = D extends { readonly sprites: infer S }
+  ? S extends string
+    ? Sound
+    : Sound<Extract<keyof S, string>>
+  : Sound;
+
 /** The value loading a descriptor resolves to. */
 export type AssetDescriptorResource<D> = D extends { readonly parse: (raw: never) => infer R }
   ? R
+  : D extends { readonly [narrowedResource]?: infer R }
+    ? unknown extends R
+      ? UnnarrowedResource<D>
+      : Exclude<R, undefined>
+    : UnnarrowedResource<D>;
+
+type UnnarrowedResource<D> = D extends { readonly type: typeof Sound | 'sound' }
+  ? SoundDescriptorResource<D>
   : D extends { readonly type: infer T extends AnyAssetType }
     ? AssetTypeParts<T>['resource']
-    : D extends { readonly type: infer K extends keyof AssetDefinitions }
-      ? AssetDefinitions[K]['resource']
-      : D extends { readonly type: AssetConstructor<infer R> }
-        ? R
-        : unknown;
+    : D extends { readonly type: abstract new () => infer T extends AnyAssetType }
+      ? AssetTypeParts<T>['resource']
+      : D extends { readonly type: infer K extends keyof AssetDefinitions }
+        ? AssetDefinitions[K]['resource']
+        : D extends { readonly type: AssetConstructor<infer R> }
+          ? R
+          : unknown;
 
 type PolicyOfLeaf<Leaf> = [Leaf] extends ['none'] ? 'none' : [Leaf] extends [SeamlessAdapter<unknown>] ? 'resource' : 'ref';
 
@@ -93,17 +156,19 @@ type PolicyOfLeaf<Leaf> = [Leaf] extends ['none'] ? 'none' : [Leaf] extends [Sea
  * without a placeholder, and `'unknown'` when the type is not visible to the
  * type system (an id or class that no {@link AssetDefinitions} entry declares).
  */
-export type AssetDescriptorLeafPolicy<D> = D extends { readonly type: infer T extends AnyAssetType }
-  ? 0 extends 1 & AssetTypeParts<T>['resource']
-    ? 'unknown'
-    : PolicyOfLeaf<T['leaf']>
-  : [DescriptorKind<D>] extends [never]
-    ? 'unknown'
-    : DescriptorKind<D> extends ValueAssetKind
-      ? 'ref'
-      : DescriptorKind<D> extends LeaflessAssetKind
-        ? 'none'
-        : 'resource';
+export type AssetDescriptorLeafPolicy<D> = D extends unknown
+  ? [DescriptorAssetType<D>] extends [never]
+    ? [DescriptorKind<D>] extends [never]
+      ? 'unknown'
+      : DescriptorKind<D> extends ValueAssetKind
+        ? 'ref'
+        : DescriptorKind<D> extends LeaflessAssetKind
+          ? 'none'
+          : 'resource'
+    : 0 extends 1 & AssetTypeParts<DescriptorAssetType<D>>['resource']
+      ? 'unknown'
+      : PolicyOfLeaf<DescriptorAssetType<D>['leaf']>
+  : never;
 
 /** The branded catalog leaf a descriptor materializes as, or `never` for a type without one. */
 export type AssetDescriptorLeaf<D> =
@@ -123,7 +188,7 @@ export type AssetDescriptorLeaf<D> =
  */
 type TypeObjectShape<T, D> = 0 extends 1 & AssetTypeParts<T>['options']
   ? D
-  : { readonly type: T } & (undefined extends AssetTypeParts<T>['source']
+  : { readonly type: D extends { readonly type: infer Ref } ? Ref : T } & (undefined extends AssetTypeParts<T>['source']
       ? { readonly source?: string | AssetTypeParts<T>['source'] }
       : { readonly source: string | AssetTypeParts<T>['source'] }) &
       (T extends AnyAssetType
@@ -134,15 +199,19 @@ type TypeObjectShape<T, D> = 0 extends 1 & AssetTypeParts<T>['options']
       ([AssetTypeParts<T>['options']] extends [undefined] ? unknown : AssetTypeParts<T>['options']);
 
 /** The shape a descriptor is checked against, or the descriptor itself when its type is not visible to the type system. */
-type DescriptorShape<D> = D extends { readonly type: infer T extends AnyAssetType }
-  ? TypeObjectShape<T, D>
-  : [DescriptorKind<D>] extends [never]
-    ? D
-    : D extends { readonly type: infer Type }
-      ? Omit<Extract<AnyAssetConfig, { type: DescriptorKind<D> }>, 'type'> & { readonly type: Type }
-      : never;
+type DescriptorShape<D> = D extends unknown
+  ? [DescriptorAssetType<D>] extends [never]
+    ? D extends { readonly type: abstract new (...args: never[]) => AnyAssetType }
+      ? { readonly type: AssetTypeClass }
+      : [DescriptorKind<D>] extends [never]
+        ? D
+        : D extends { readonly type: infer Type }
+          ? Omit<Extract<AnyAssetConfig, { type: DescriptorKind<D> }>, 'type'> & { readonly type: Type }
+          : never
+    : TypeObjectShape<DescriptorAssetType<D>, D>
+  : never;
 
-type NoExtraKeys<D, Shape> = { readonly [K in keyof D]: K extends keyof Shape ? D[K] : never };
+type NoExtraKeys<D, Shape> = { readonly [K in keyof D]: K extends keyof Shape | typeof narrowedResource ? D[K] : never };
 
 /**
  * A descriptor checked against the shape its type accepts: a missing or
@@ -200,6 +269,10 @@ export const _describeTypeReference = (type: unknown): string => {
 
   if (type instanceof AssetType) {
     return `"${type.id}"`;
+  }
+
+  if (_isAssetTypeClass(type)) {
+    return type.name === '' ? '(anonymous asset type class)' : type.name;
   }
 
   return typeof type === 'function' && type.name !== '' ? type.name : String(type);

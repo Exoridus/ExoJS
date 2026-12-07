@@ -1,0 +1,167 @@
+{
+  "jsonVersion": "1.5.3",
+  "defaultGridSize": 16,
+  "defs": {
+    "layers": [
+      {
+        "__type": "Entities",
+        "identifier": "Entities",
+        "type": "Entities",
+        "uid": 1,
+        "gridSize": 16,
+        "requiredTags": [],
+        "excludedTags": [
+          "Decoration"
+        ]
+      },
+      {
+        "__type": "Entities",
+        "identifier": "Decor",
+        "type": "Entities",
+        "uid": 2,
+        "gridSize": 16,
+        "requiredTags": [
+          "Decoration"
+        ],
+        "excludedTags": []
+      },
+      {
+        "__type": "IntGrid",
+        "identifier": "Collisions",
+        "type": "IntGrid",
+        "uid": 3,
+        "gridSize": 16
+      },
+      {
+        "__type": "Tiles",
+        "identifier": "Tiles",
+        "type": "Tiles",
+        "uid": 4,
+        "gridSize": 16
+      }
+    ],
+    "entities": [
+      {
+        "identifier": "Player",
+        "uid": 10,
+        "tags": [
+          "Hero"
+        ],
+        "fieldDefs": [
+          {
+            "identifier": "lives",
+            "__type": "Int",
+            "canBeNull": false
+          },
+          {
+            "identifier": "nickname",
+            "__type": "String",
+            "canBeNull": true
+          },
+          {
+            "identifier": "weapon",
+            "__type": "LocalEnum.Item",
+            "canBeNull": false
+          },
+          {
+            "identifier": "path",
+            "__type": "Array<Point>",
+            "canBeNull": false
+          },
+          {
+            "identifier": "follow",
+            "__type": "EntityRef",
+            "canBeNull": true
+          }
+        ]
+      },
+      {
+        "identifier": "Chest",
+        "uid": 11,
+        "tags": [],
+        "fieldDefs": [
+          {
+            "identifier": "loot",
+            "__type": "Array<LocalEnum.Item>",
+            "canBeNull": false
+          },
+          {
+            "identifier": "icon",
+            "__type": "Tile",
+            "canBeNull": true
+          }
+        ]
+      },
+      {
+        "identifier": "Bush",
+        "uid": 12,
+        "tags": [
+          "Decoration"
+        ],
+        "fieldDefs": []
+      }
+    ],
+    "enums": [
+      {
+        "identifier": "Item",
+        "uid": 20,
+        "values": [
+          {
+            "id": "Sword"
+          },
+          {
+            "id": "Shield"
+          }
+        ]
+      }
+    ],
+    "externalEnums": [],
+    "levelFields": [],
+    "tilesets": [
+      {
+        "uid": 30,
+        "identifier": "Cavernas",
+        "relPath": "cavernas.png",
+        "tileGridSize": 16,
+        "pxWid": 64,
+        "pxHei": 64,
+        "spacing": 0,
+        "padding": 0
+      },
+      {
+        "uid": 31,
+        "identifier": "Internal_Icons",
+        "relPath": null,
+        "embedAtlas": "LdtkIcons",
+        "tileGridSize": 16,
+        "pxWid": 64,
+        "pxHei": 64,
+        "spacing": 0,
+        "padding": 0
+      }
+    ]
+  },
+  "levels": [
+    {
+      "identifier": "Forest",
+      "iid": "f",
+      "uid": 0,
+      "worldX": 0,
+      "worldY": 0,
+      "pxWid": 32,
+      "pxHei": 32,
+      "layerInstances": []
+    },
+    {
+      "identifier": "Cave",
+      "iid": "c",
+      "uid": 1,
+      "worldX": 32,
+      "worldY": 0,
+      "pxWid": 32,
+      "pxHei": 32,
+      "layerInstances": []
+    }
+  ],
+  "worlds": []
+}

@@ -23,6 +23,7 @@ export { Connectivity } from './Connectivity';
 export type { CoroutineBody, CoroutineOptions, CoroutineStatus, CoroutineSystemOptions } from './CoroutineSystem';
 export { Coroutine, CoroutineSystem } from './CoroutineSystem';
 export { createState, type StateReader, type StateSetter } from './createState';
+export type { UndeclaredName } from './declaredNames';
 export { DestroyScope } from './DestroyScope';
 export { Effect, type EffectCallback } from './Effect';
 export type { FrameBudget } from './FrameBudget';

@@ -21,7 +21,6 @@ import {
   ConeDirection,
   Constant,
   Curve,
-  particlesExtension,
   ParticleSystem,
   RateSpawn,
   ScaleOverLifetime,
@@ -215,6 +214,5 @@ const app = new Application({
   scenes: { EmitterBasicsScene },
   canvas: { width: 1280, height: 720, mount: document.body, sizing: new ResponsiveCanvasSizing({ minAspect: 1 }) },
   clearColor: new Color(20, 27, 34),
-  extensions: [particlesExtension],
 });
 await startExample(app, () => app.start(EmitterBasicsScene));

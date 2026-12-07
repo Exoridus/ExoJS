@@ -1,0 +1,153 @@
+{
+  "title": "AssetAnalysis",
+  "description": "What an analyzer reports about one asset file.",
+  "symbol": "AssetAnalysis",
+  "kind": "interface",
+  "subsystem": "assets",
+  "importPath": "@codexo/exojs/formats",
+  "tier": "stable",
+  "memberCount": 3,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 3,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "What an analyzer reports about one asset file."
+      ],
+      "importLine": "import { AssetAnalysis } from '@codexo/exojs/formats'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "options",
+          "signature": "options?: Readonly<Record<string, string>>",
+          "signatureTokens": [
+            {
+              "text": "options",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Record",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Further string fields of the descriptor, such as a sidecar path. Paths are root-relative."
+        },
+        {
+          "name": "schema",
+          "signature": "schema: AssetSchemaType",
+          "signatureTokens": [
+            {
+              "text": "schema",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetSchemaType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The resource's schema, passed to AssetImportFormat.resource."
+        },
+        {
+          "name": "source",
+          "signature": "source?: string",
+          "signatureTokens": [
+            {
+              "text": "source",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The descriptor's source, root-relative, when it is not the analyzed file itself - for a sidecar that describes another file."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/assets/formats/contract.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/formats/contract.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/assets/formats/contract.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/formats/contract.ts"
+}

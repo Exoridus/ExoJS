@@ -6,11 +6,11 @@
   "subsystem": "tilemap",
   "importPath": "@codexo/exojs/tilemap",
   "tier": "advanced",
-  "memberCount": 109,
+  "memberCount": 110,
   "counts": {
     "constructors": 1,
     "methods": 52,
-    "properties": 42,
+    "properties": 43,
     "events": 14
   },
   "sections": [
@@ -3071,6 +3071,39 @@
           "params": [],
           "returnType": null,
           "description": "Tab-traversal order among focusable nodes in the same focus scope. Lower values are visited first; equal values keep document (tree) order."
+        },
+        {
+          "name": "serializerBinding",
+          "signature": "serializerBinding: SerializerBinding<TileMapNode>",
+          "signatureTokens": [
+            {
+              "text": "serializerBinding",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SerializerBinding",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TileMapNode",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Scene serializer for the map reference and pixel-snap mode; the layer nodes are rebuilt from the map."
         },
         {
           "name": "bottom",

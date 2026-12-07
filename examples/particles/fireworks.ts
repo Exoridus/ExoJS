@@ -23,7 +23,6 @@ import {
   Constant,
   Curve,
   Drag,
-  particlesExtension,
   ParticleSystem,
   type ParticleSystemOptions,
   Range,
@@ -303,7 +302,6 @@ const app = new Application({
     sizing: new FixedResolutionCanvasSizing(),
   },
   clearColor: new Color(4, 6, 14),
-  extensions: [particlesExtension],
 });
 
 await app.start(FireworksScene);

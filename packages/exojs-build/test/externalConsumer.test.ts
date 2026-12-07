@@ -515,6 +515,6 @@ describe('external consumer', () => {
     // Guard the files allowlist against shipping src/, test/, or stray build
     // artifacts. API comments remain in declarations and embedded original
     // sources, while emitted JavaScript omits the redundant comment copy.
-    expect(tarballBytes).toBeLessThan(47 * 1024);
+    expect(tarballBytes).toBeLessThan(100 * 1024);
   });
 });

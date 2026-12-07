@@ -1,4 +1,5 @@
 import { releaseNodeReadAssets } from '#core/serialization/deserializeOwnership';
+import type { SerializerBinding } from '#extensions/Extension';
 import type { AbstractVector } from '#math/AbstractVector';
 import { Bounds } from '#math/Bounds';
 import type { Circle } from '#math/Circle';
@@ -148,6 +149,16 @@ const describeComponent = (component: Component): string => component.constructo
  * (carries draw payloads).
  */
 export class SceneNode implements Collidable {
+  /**
+   * The scene serializer this class brings with it. A serialization registry
+   * adopts it the first time it writes an instance, so the type round-trips
+   * without an extension. Reading a document before any instance was written
+   * needs `app.serializers.register(NodeClass)` first. Declare it as an own
+   * static whose `target` is the class itself; inherited values are ignored.
+   * @advanced
+   */
+  declare public static readonly serializerBinding?: SerializerBinding;
+
   public readonly collisionType: CollisionType = CollisionType.SceneNode;
 
   public readonly flags: Flags<SceneNodeTransformFlags> = new Flags<SceneNodeTransformFlags>(

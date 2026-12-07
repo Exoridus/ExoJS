@@ -34,7 +34,7 @@ const PACKAGE_OUTCOMES: Readonly<Record<string, PackageOutcome>> = {
   'eslint-plugin-exojs': { outcome: 'NONE', evidence: [] },
   'exojs-aseprite': {
     outcome: 'TEST',
-    evidence: [{ file: 'packages/exojs-aseprite/src/asepriteType.ts', includes: "type: 'texture'" }],
+    evidence: [{ file: 'packages/exojs-aseprite/src/AsepriteSheet.ts', includes: "type: 'texture'" }],
   },
   'exojs-audio-fx': { outcome: 'NONE', evidence: [] },
   'exojs-bench': {
@@ -170,7 +170,7 @@ describe('package dependency direction', () => {
   });
 
   test('importers load images through the ordinary texture asset type and set no colour flags of their own', () => {
-    const files = ['packages/exojs-aseprite/src/asepriteType.ts', 'packages/exojs-ldtk/src/loadLdtkMap.ts'];
+    const files = ['packages/exojs-aseprite/src/AsepriteSheet.ts', 'packages/exojs-ldtk/src/loadLdtkMap.ts'];
     const sources = files.map(file => readFileSync(join(repoRoot, file), 'utf8'));
 
     expect(sources.filter(source => !source.includes("type: 'texture'"))).toEqual([]);

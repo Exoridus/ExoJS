@@ -3,8 +3,9 @@ import { logger } from '#core/Logger';
 import type { AssetConstructor } from './AssetConstructor';
 import type { AssetTypeName } from './AssetDefinitions';
 import type { AssetFactory } from './AssetFactory';
+import type { AssetMeta } from './assetMeta';
 import type { AnyAssetType, AssetLeaf, AssetRequest } from './AssetType';
-import { AssetType } from './AssetType';
+import { _instantiateAssetType, _isAssetTypeClass, AssetType } from './AssetType';
 import { normalizeExtension } from './extensions';
 import type { SeamlessAdapter } from './seamless';
 
@@ -54,6 +55,8 @@ export class AssetTypeRegistry {
   private readonly _usedTokens = new Set<AssetConstructor>();
   /** Suffixes claimed by an installed type. */
   private readonly _extensionTypes = new Map<string, AssetTypeName>();
+  // An AssetType class named as a reference resolves to the type it installed, once per application.
+  private readonly _byTypeClass = new Map<new () => AnyAssetType, InstalledAssetType>();
   /** Explicit app-local overrides, written only by {@link registerType}. */
   private readonly _extensionOverrides = new Map<string, AssetTypeName>();
 
@@ -75,6 +78,50 @@ export class AssetTypeRegistry {
    */
   public installAll(assetTypes: readonly AnyAssetType[]): void {
     this._install(assetTypes);
+  }
+
+  /**
+   * Installs a type the application never listed, because a request named it
+   * explicitly: by its {@link AssetType} instance, or by a class that declares
+   * the type as its static `assetType`.
+   *
+   * The type claims none of its file suffixes. Bare-path resolution must not
+   * depend on which explicit request happened to run first, so suffixes stay
+   * an opt-in made at construction. An id the application already installed
+   * keeps its installed type, which is how an application overrides a format.
+   */
+  private _installReferenced(type: AnyAssetType | undefined): InstalledAssetType | undefined {
+    if (type === undefined) {
+      return undefined;
+    }
+
+    // An application type already installed under the id, or dispatching on
+    // the same class, is the application's own choice for this format.
+    const installed = this._byId.get(type.id) ?? (type._token === undefined ? undefined : this._byToken.get(type._token));
+
+    if (installed !== undefined) {
+      // The reference's static resource type comes from the type it names, so
+      // an override must produce the same resource: a type dispatching on the
+      // same class, or, for a type without one, a subclass of that type.
+      const compatible =
+        installed.type === type ||
+        (type._token === undefined
+          ? installed.type instanceof (type.constructor as abstract new (...args: never[]) => AnyAssetType)
+          : installed.token === type._token);
+
+      if (!compatible) {
+        throw new Error(
+          `Asset type "${type.id}" is installed on this application as ${installed.type.constructor.name}, which neither extends ` +
+            `${type.constructor.name} nor produces the same resource class, so loading a reference to the latter would not yield the resource it is typed as.`,
+        );
+      }
+
+      return installed;
+    }
+
+    this._install([type], undefined, false);
+
+    return this._byId.get(type.id);
   }
 
   /** Installs a definition or replaces the same class and id before any request uses them. @internal */
@@ -103,7 +150,7 @@ export class AssetTypeRegistry {
     this._usedTokens.add(token);
   }
 
-  private _install(assetTypes: readonly AnyAssetType[], previous?: InstalledAssetType): void {
+  private _install(assetTypes: readonly AnyAssetType[], previous?: InstalledAssetType, claimExtensions = true): void {
     if (this._installing) {
       throw new Error('AssetTypeRegistry: installAll() cannot be called from a createFactory() of a set still being installed.');
     }
@@ -111,14 +158,14 @@ export class AssetTypeRegistry {
     this._installing = true;
 
     try {
-      this._installAll(assetTypes, previous);
+      this._installAll(assetTypes, previous, claimExtensions);
     } finally {
       this._installing = false;
     }
   }
 
-  private _installAll(assetTypes: readonly AnyAssetType[], previous: InstalledAssetType | undefined): void {
-    const prepared = this._prepare(this._validate(assetTypes, previous));
+  private _installAll(assetTypes: readonly AnyAssetType[], previous: InstalledAssetType | undefined, claimExtensions: boolean): void {
+    const prepared = this._prepare(this._validate(assetTypes, previous, claimExtensions));
 
     if (previous !== undefined) {
       for (const [extension, id] of this._extensionTypes) {
@@ -155,7 +202,11 @@ export class AssetTypeRegistry {
   }
 
   /** Check a whole set against itself and the installed types before anything is created. */
-  private _validate(assetTypes: readonly AnyAssetType[], previous: InstalledAssetType | undefined): PendingAssetType[] {
+  private _validate(
+    assetTypes: readonly AnyAssetType[],
+    previous: InstalledAssetType | undefined,
+    claimExtensions: boolean,
+  ): PendingAssetType[] {
     const pending: PendingAssetType[] = [];
     const seenIds = new Set<string>();
     const seenTokens = new Set<AssetConstructor>();
@@ -176,7 +227,9 @@ export class AssetTypeRegistry {
 
       seenIds.add(id);
 
-      const extensions = this._validateExtensions(id, type.extensions.map(normalizeExtension), seenExtensions, previous?.type.id);
+      const extensions = claimExtensions
+        ? this._validateExtensions(id, type.extensions.map(normalizeExtension), seenExtensions, previous?.type.id)
+        : [];
 
       // A minted token is fresh per install and can never collide, so only a
       // type that brought its own can conflict.
@@ -289,7 +342,9 @@ export class AssetTypeRegistry {
   /**
    * The installed type a descriptor's `type` names - an id, the class the type
    * produces, or an {@link AssetType} instance (matched by its id) - or
-   * `undefined` when none is installed.
+   * `undefined` when none is installed. An {@link AssetType} instance, an
+   * {@link AssetType} class, or a class declaring a type as its static
+   * `assetType` is installed on first use.
    * @internal
    */
   public _resolveReference(reference: unknown): InstalledAssetType | undefined {
@@ -298,10 +353,49 @@ export class AssetTypeRegistry {
     }
 
     if (reference instanceof AssetType) {
-      return this._byId.get(reference.id);
+      return this._installReferenced(reference);
     }
 
-    return typeof reference === 'function' ? this._byToken.get(reference as AssetConstructor) : undefined;
+    if (typeof reference !== 'function') {
+      return undefined;
+    }
+
+    if (_isAssetTypeClass(reference)) {
+      return this._resolveTypeClass(reference);
+    }
+
+    return this._byToken.get(reference as AssetConstructor) ?? this._installReferenced(ownAssetType(reference as AssetConstructor));
+  }
+
+  /**
+   * The type an {@link AssetType} class stands for on this application: the
+   * type it installed before, else an instance installed now, subject to the
+   * same id and override rules as an instance reference.
+   */
+  private _resolveTypeClass(type: new () => AnyAssetType): InstalledAssetType | undefined {
+    const known = this._byTypeClass.get(type);
+
+    if (known !== undefined) {
+      return known;
+    }
+
+    const installed = this._installReferenced(_instantiateAssetType(type));
+
+    if (installed !== undefined) {
+      this._byTypeClass.set(type, installed);
+    }
+
+    return installed;
+  }
+
+  /**
+   * The dispatch token a stamped handle names: for a handle carrying its type,
+   * that type under the same override rules as a descriptor naming it;
+   * otherwise the type installed with its `kind`.
+   * @internal
+   */
+  public _resolveMeta(meta: AssetMeta): AssetConstructor | undefined {
+    return meta.type?.id === meta.kind ? this._installReferenced(meta.type)?.token : this.resolveTypeName(meta.kind);
   }
 
   /** What the type named `name` hands out as a catalog leaf, or `undefined` when no such type is installed. @internal */
@@ -446,6 +540,7 @@ export class AssetTypeRegistry {
     this._usedTokens.clear();
     this._extensionTypes.clear();
     this._extensionOverrides.clear();
+    this._byTypeClass.clear();
 
     for (const factory of factories) {
       try {
@@ -460,6 +555,17 @@ export class AssetTypeRegistry {
     }
   }
 }
+
+/**
+ * The asset type a class declares as its OWN static `assetType`, provided that
+ * type dispatches on the class itself. A subclass inheriting the static does
+ * not thereby become a second token for its base's type.
+ */
+const ownAssetType = (ctor: AssetConstructor): AnyAssetType | undefined => {
+  const type = Object.hasOwn(ctor, 'assetType') ? (ctor as { readonly assetType?: unknown }).assetType : undefined;
+
+  return type instanceof AssetType && type._token === ctor ? type : undefined;
+};
 
 /** The shape an identity hook sees. Options are omitted entirely when the request carried none. */
 const request = (source: string, options: unknown): AssetRequest<unknown> =>

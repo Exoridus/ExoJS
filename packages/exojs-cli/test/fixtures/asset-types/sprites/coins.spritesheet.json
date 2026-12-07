@@ -1,0 +1,37 @@
+{
+  "frames": [
+    {
+      "filename": "coin_0",
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "filename": "coin_1",
+      "frame": {
+        "x": 8,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      }
+    },
+    {
+      "filename": "gem",
+      "frame": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 8
+      }
+    }
+  ],
+  "animations": {
+    "spin": ["coin_0", "coin_1"]
+  },
+  "meta": {
+    "image": "coins.png"
+  }
+}

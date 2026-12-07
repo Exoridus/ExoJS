@@ -1,3 +1,5 @@
+import { type AssetImportPlugin, assetImportPlugin, type AssetImportPluginOptions } from './assetImports/assetImportPlugin.js';
+import type { AssetImportFormat } from './assetImports/contract.js';
 import { createDecoratorPlugin, type DecoratorPlugin } from './decoratorPlugin.js';
 import type { SourcePlugin } from './pluginTypes.js';
 import { createShaderPlugin } from './shaderPlugin.js';
@@ -19,7 +21,23 @@ export interface ExojsPluginOptions {
    * semantic rewrite; see `createShaderPlugin`.
    */
   minify?: boolean;
+  /**
+   * Asset formats whose files import as typed descriptors:
+   * `import world from './world.tmj'`. Each format package exports its
+   * definitions from a `/formats` entry, such as `tileMapImport` from
+   * `@codexo/exojs-tiled/formats`. Only the listed formats are claimed, so an
+   * explicit list is also how one interpretation is chosen over another.
+   * Omitted or empty, no import is affected. See `assetImportPlugin`.
+   */
+  assetTypes?: readonly AssetImportFormat[];
+  /** The directory descriptor sources are relative to; defaults to Vite's `publicDir`, required under Rollup. */
+  assetRoot?: string;
+  /** Whether asset declarations are written (default), checked, or left alone. */
+  assetDeclarations?: AssetImportPluginOptions['declarations'];
 }
+
+/** A plugin {@link exojs} returns. */
+export type ExojsPlugin = SourcePlugin | AssetImportPlugin | DecoratorPlugin;
 
 /**
  * The ExoJS build plugins: standard decorator translation plus shader files,
@@ -39,10 +57,25 @@ export interface ExojsPluginOptions {
  * containing a possible decorator token. Source-import plugins are inert for imports
  * they do not claim. A shader import that carries a query is left to the
  * bundler, so `?raw` and `?url` behave as they would without this preset.
+ * Configured asset formats import as typed descriptors.
  */
-export const exojs = ({ minify = false }: ExojsPluginOptions = {}): Array<SourcePlugin | DecoratorPlugin> => [
-  createDecoratorPlugin(),
-  createShaderPlugin({ minify }),
-  createWorkletPlugin({ minify }),
-  createWorkerPlugin({ minify }),
-];
+export function exojs(options?: ExojsPluginOptions & { readonly assetTypes?: readonly [] }): Array<SourcePlugin | DecoratorPlugin>;
+export function exojs(options: ExojsPluginOptions): ExojsPlugin[];
+
+export function exojs({ minify = false, assetTypes = [], assetRoot, assetDeclarations }: ExojsPluginOptions = {}): ExojsPlugin[] {
+  return [
+    createDecoratorPlugin(),
+    createShaderPlugin({ minify }),
+    createWorkletPlugin({ minify }),
+    createWorkerPlugin({ minify }),
+    ...(assetTypes.length === 0
+      ? []
+      : [
+          assetImportPlugin({
+            formats: assetTypes,
+            ...(assetRoot === undefined ? {} : { root: assetRoot }),
+            ...(assetDeclarations === undefined ? {} : { declarations: assetDeclarations }),
+          }),
+        ]),
+  ];
+}

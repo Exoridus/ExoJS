@@ -185,7 +185,13 @@ describe('AssetType installation locality', () => {
 
     expect(bare.hasAssetType('com.example.world')).toBe(false);
     expect(bare.resolveExtensionType('world')).toBeUndefined();
-    expect(() => bare.identify({ type: worldType, source: 'level.world' })).toThrow(/no asset type "com\.example\.world" is installed/);
+
+    // Naming the type installs it on this loader alone, without its suffix.
+    bare.identify({ type: worldType, source: 'level.world' });
+
+    expect(bare.hasAssetType('com.example.world')).toBe(true);
+    expect(bare.resolveExtensionType('world')).toBeUndefined();
+    expect(new Loader().hasAssetType('com.example.world')).toBe(false);
   });
 
   test('two loaders may claim one suffix for different types', () => {

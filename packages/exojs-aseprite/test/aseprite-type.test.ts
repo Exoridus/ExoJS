@@ -5,9 +5,12 @@ import type { AssetFactoryContext } from '@codexo/exojs';
 import { Texture } from '@codexo/exojs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AssetTypeRegistry } from '../../../src/assets/AssetTypeRegistry';
+import { coreAssetTypes } from '../../../src/assets/coreAssetTypes';
 import type { AsepriteArrayData } from '../src/AsepriteData';
 import { AsepriteSheet } from '../src/AsepriteSheet';
-import { AsepriteFormatError, asepriteType } from '../src/asepriteType';
+import { asepriteType } from '../src/AsepriteSheet';
+import { AsepriteFormatError } from '../src/asepriteType';
 
 // ── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -65,8 +68,15 @@ describe('asepriteType descriptor', () => {
     expect(asepriteType.id).toBe('asepriteSheet');
   });
 
-  it('claims no file extension: a bare .json path stays with the built-in json type', () => {
-    expect(asepriteType.extensions).toEqual([]);
+  it('claims only the compound suffix: a bare .json path stays with the built-in json type', () => {
+    const registry = new AssetTypeRegistry();
+
+    registry.installAll([...coreAssetTypes, asepriteType]);
+
+    expect(asepriteType.extensions).toEqual(['aseprite.json']);
+    expect(registry._resolveTypeForPath('sprites/hero.aseprite.json')).toBe('asepriteSheet');
+    expect(registry._resolveTypeForPath('data/level.json')).toBe('json');
+    registry.destroy();
   });
 
   it('declares no resource discriminator - type and locator alone identify it', () => {

@@ -16,7 +16,7 @@ import {
 } from '@codexo/exojs';
 import { ChunkStreamer, type TileLayer, TileMapNode } from '@codexo/exojs/tilemap';
 import { demoAssets as assets } from '@codexo/exojs-demo-assets';
-import { tiledExtension } from '@codexo/exojs-tiled';
+import { TiledMap } from '@codexo/exojs-tiled';
 import { demoPanel, startExample } from '@examples/runtime';
 
 // A hand-authored Tiled `.tmj` infinite map, streamed the same way the
@@ -69,7 +69,7 @@ class TiledInfiniteMapScene extends Scene {
   private legend!: Container;
 
   override async load(): Promise<void> {
-    const source = await this.loader.load({ type: 'tiledSource', source: assets.driftFieldsMap.source });
+    const source = await this.loader.load({ type: TiledMap, source: assets.driftFieldsMap.source });
 
     if (this.lifecycleSignal.aborted) {
       return;
@@ -204,9 +204,6 @@ const app = new Application({
   scenes: { TiledInfiniteMapScene },
   canvas: { width: 1280, height: 720, mount: document.body, sizing: new ResponsiveCanvasSizing({ minAspect: 1 }) },
   clearColor: new Color(38, 82, 128), // deep-water blue behind unauthored/unloaded chunks
-  // tiledExtension depends on tilemapExtension, so registering it alone is
-  // enough for both loading (.tmj) and rendering (TileMapNode).
-  extensions: [tiledExtension],
 });
 
 await startExample(app, () => app.start(TiledInfiniteMapScene));

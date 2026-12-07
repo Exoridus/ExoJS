@@ -6,11 +6,11 @@
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 103,
+  "memberCount": 104,
   "counts": {
     "constructors": 0,
     "methods": 65,
-    "properties": 38,
+    "properties": 39,
     "events": 0
   },
   "sections": [
@@ -5682,6 +5682,27 @@
           "params": [],
           "returnType": null,
           "description": "The built-in sound asset type."
+        },
+        {
+          "name": "spritesheetType",
+          "signature": "spritesheetType: SpritesheetAssetType",
+          "signatureTokens": [
+            {
+              "text": "spritesheetType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpritesheetAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The sprite sheet asset type, installed on first use through Spritesheet.assetType."
         },
         {
           "name": "subtitleType",

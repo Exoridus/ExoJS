@@ -8,6 +8,7 @@ import { Drawable } from '@codexo/exojs';
 import { logger } from '@codexo/exojs';
 import { Spritesheet } from '@codexo/exojs';
 import { Texture } from '@codexo/exojs';
+import type { RendererBinding } from '@codexo/exojs/extensions';
 import type { RenderPlanBuilder } from '@codexo/exojs/renderer-sdk';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 
@@ -18,6 +19,7 @@ import type { SpawnModule } from '#modules/SpawnModule';
 import type { UpdateModule } from '#modules/UpdateModule';
 import type { ParticleBatch, ParticleDeathContext, ParticleEmitter, ParticleWriter } from '#ParticleStorage';
 import { ParticleSlotWriter, ParticleStorage } from '#ParticleStorage';
+import { createParticleRenderer, defaultParticleBatchSize } from '#renderers/createParticleRenderer';
 import type { ParticleRenderMode } from '#renderModes/ParticleRenderMode';
 import { QuadParticles } from '#renderModes/QuadParticles';
 
@@ -176,6 +178,16 @@ export interface ParticleSystemOptions {
  * destroying the system cancels pending callbacks.
  */
 export class ParticleSystem extends Drawable implements ParticleEmitter {
+  /**
+   * Default WebGL2/WebGPU particle renderers, created by each application on
+   * the first draw. `createParticlesExtension` overrides the configuration.
+   * @advanced
+   */
+  public static override readonly rendererBinding: RendererBinding = {
+    targets: [ParticleSystem],
+    create: backend => createParticleRenderer(backend, defaultParticleBatchSize),
+  };
+
   /** Maximum particle count this system will store. Fixed at construction. */
   public readonly capacity: number;
 

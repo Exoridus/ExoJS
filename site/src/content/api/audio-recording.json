@@ -198,7 +198,7 @@
       "members": [
         {
           "name": "result",
-          "signature": "result: Promise<Sound>",
+          "signature": "result: Promise<Sound<string>>",
           "signatureTokens": [
             {
               "text": "result",
@@ -219,6 +219,18 @@
             {
               "text": "Sound",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ">",

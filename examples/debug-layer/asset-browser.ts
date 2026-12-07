@@ -26,8 +26,8 @@ import {
 import { AudioAnalyser } from '@codexo/exojs/audio-fx';
 import { ObjectKind, type TileMap, TileMapNode } from '@codexo/exojs/tilemap';
 import { demoAssetCategories, type DemoAssetCategory, type DemoAssetKey, demoAssets as assets } from '@codexo/exojs-demo-assets';
-import { ldtkExtension } from '@codexo/exojs-ldtk';
-import { tiledExtension } from '@codexo/exojs-tiled';
+import { ldtkExtension, LdtkMap } from '@codexo/exojs-ldtk';
+import { tiledExtension, TiledTileMapAssetType } from '@codexo/exojs-tiled';
 import { choice, type DemoControlSpec, domDemoPanel as demoPanel, slider, toggle, unitsPerCssPixel } from '@examples/runtime';
 
 // An asset browser for the standard demo catalog. It is an ordinary scene:
@@ -1302,8 +1302,8 @@ const openMap = async ({ scene, item, scope }: PreviewContext): Promise<Preview>
   const ldtk = item.kind === 'ldtk';
   // Tileset images resolve relative to the map file, which is why the map
   // loads from the catalog's absolute URL through the format's own type.
-  const world = ldtk ? await scope.load({ type: 'ldtkMap', source }) : null;
-  const levels: readonly TileMap[] = world ? world.levels : [await scope.load({ type: 'tileMap', source })];
+  const world = ldtk ? await scope.load({ type: LdtkMap, source }) : null;
+  const levels: readonly TileMap[] = world ? world.levels : [await scope.load({ type: TiledTileMapAssetType, source })];
   const state = { level: 0, objects: true, zoom: 1, layers: new Map<string, boolean>() };
   const objects = new Graphics();
   let node: TileMapNode | null = null;
@@ -2008,7 +2008,7 @@ const openData = async ({ scene, item, scope }: PreviewContext): Promise<Preview
 
 const round = (value: number, digits = 2): number => Number(value.toFixed(digits));
 
-const program = (imports: string[], body: string, options: { extensions?: string } = {}): string =>
+const program = (imports: string[], body: string): string =>
   `${[...imports, "import { demoAssets as assets } from '@codexo/exojs-demo-assets';"].sort().join('\n')}
 
 class PreviewScene extends Scene {
@@ -2017,7 +2017,7 @@ ${body}
 
 const app = new Application({
   scenes: { PreviewScene },
-  canvas: { width: 1280, height: 720, mount: document.body },${options.extensions ? `\n  extensions: [${options.extensions}],` : ''}
+  canvas: { width: 1280, height: 720, mount: document.body },
 });
 
 await app.start(PreviewScene);
@@ -2078,30 +2078,28 @@ const mapSnippet = (item: BrowserItem, state: { level: string; zoom: number; ldt
         [
           "import { Application, Scene } from '@codexo/exojs';",
           "import { TileMapNode } from '@codexo/exojs/tilemap';",
-          "import { ldtkExtension } from '@codexo/exojs-ldtk';",
+          "import { LdtkMap } from '@codexo/exojs-ldtk';",
         ],
         `  override async load(): Promise<void> {
     // Tileset paths resolve against the world's URL, so load it from the catalog's absolute source.
-    const world = await this.loader.load({ type: 'ldtkMap', source: assets.${item.key}.source });
+    const world = await this.loader.load({ type: LdtkMap, source: assets.${item.key}.source });
     const level = world.getLevelByName(${JSON.stringify(state.level)}) ?? world.levels[0]!;
 
     this.addChild(new TileMapNode(level).setScale(${round(state.zoom)}));
   }`,
-        { extensions: 'ldtkExtension' },
       )
     : program(
         [
           "import { Application, Scene } from '@codexo/exojs';",
           "import { TileMapNode } from '@codexo/exojs/tilemap';",
-          "import { tiledExtension } from '@codexo/exojs-tiled';",
+          "import { TiledTileMapAssetType } from '@codexo/exojs-tiled';",
         ],
         `  override async load(): Promise<void> {
     // Tileset images resolve against the map's URL, so load it from the catalog's absolute source.
-    const map = await this.loader.load({ type: 'tileMap', source: assets.${item.key}.source });
+    const map = await this.loader.load({ type: TiledTileMapAssetType, source: assets.${item.key}.source });
 
     this.addChild(new TileMapNode(map).setScale(${round(state.zoom)}));
   }`,
-        { extensions: 'tiledExtension' },
       );
 
 const audioSnippet = (item: BrowserItem, state: { music: boolean; clip: string | null; volume: number; loop: boolean }): string =>
@@ -2174,6 +2172,7 @@ const app = new Application({
   scenes: { AssetBrowserScene },
   canvas: { width: STAGE.width, height: STAGE.height, mount: document.body, sizing: new ManualCanvasSizing() },
   clearColor: new Color(32, 37, 50),
+  // The browser also loads catalog descriptors whose bare .tmj/.ldtk suffix is only typed by these extensions.
   extensions: [tiledExtension, ldtkExtension],
 });
 
