@@ -201,6 +201,23 @@ describe('field presentation ownership and scheduling', () => {
     fluid.destroy();
   });
 
+  test('rejects sparse JavaScript color and light tuples', () => {
+    const fluid = new FluidField();
+    const color = new Array<number>(3) as [number, number, number];
+    const lightDirection = new Array<number>(2) as [number, number];
+
+    expect(() => new FluidRenderer(fluid, { color })).toThrow(RangeError);
+    expect(() => new FluidRenderer(fluid, { lightDirection })).toThrow(RangeError);
+    expect(() => new OpticalGlow({ color })).toThrow(RangeError);
+    color[0] = 0.2;
+    color[2] = 0.8;
+    lightDirection[1] = -1;
+    expect(() => new FluidRenderer(fluid, { color })).toThrow(RangeError);
+    expect(() => new FluidRenderer(fluid, { lightDirection })).toThrow(RangeError);
+    expect(() => new OpticalGlow({ color })).toThrow(RangeError);
+    fluid.destroy();
+  });
+
   test('keeps bounded ages across phase wrapping without resurrecting expired impacts', () => {
     const { context } = fixture();
     const passes = submissions();

@@ -24,6 +24,7 @@ interface NativeBridge {
       readonly backendType: VfxBackend;
       readonly stats: NativeStats;
       readonly device?: {
+        readonly lost: Promise<{ readonly reason: string; readonly message: string }>;
         readonly adapterInfo?: {
           readonly vendor: string;
           readonly architecture: string;
@@ -272,7 +273,23 @@ export const installVfxObserver = (options: VfxObserverOptions): void => {
               }
             : identity;
         } else {
-          const info = backend.device?.adapterInfo;
+          const device = backend.device;
+          const info = device?.adapterInfo;
+
+          // Observe the actual device promise without waiting for or flushing
+          // GPU work. Application.onBackendLost carries no failure details.
+          void device?.lost.then(loss => {
+            state.metadata['deviceLoss'] = {
+              reason: loss.reason,
+              message: loss.message,
+              observedAtMs: performance.now(),
+              lastObservedEngineFrame: previousFrame,
+            };
+
+            if (!state.done) {
+              fail(`WebGPU device lost (${loss.reason}): ${loss.message}`);
+            }
+          });
 
           state.adapter = info
             ? {

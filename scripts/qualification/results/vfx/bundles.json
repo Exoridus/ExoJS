@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T16:04:52.416Z",
+  "generatedAt": "2026-12-07T16:40:01.619Z",
   "environment": {
     "node": "v24.22.3",
     "platform": "linux",
@@ -17,8 +17,8 @@
     "buildCommand": "pnpm build"
   },
   "candidate": {
-    "head": "4b3e6e0c2dae4d4666e885605e4ff333b03bccfb",
-    "sourceStamp": "bdff4aa3a99ec39f4a3c9d5fc5a3539f8f11b06e",
+    "head": "098d51e6b4b752bae3ce4a7feb4d9ff11e0d5443",
+    "sourceStamp": "5fa39cdd0064f384755bc50b958a5092f5168a1f",
     "lockfileSha256": "326eb73853b96d05f5b9f68640d1b4d072ca83485f878fa3b3f584dd640c4907",
     "freshness": "check-dist-fresh: 4 build unit(s) up to date.",
     "buildCommand": "pnpm build"
@@ -32,12 +32,12 @@
     },
     "candidate": {
       "bytes": 1771822,
-      "gzipBytes": 474688,
-      "sha256": "15175583ea08514d5c81f1bbdbf6898ba5c914a22b8dc54a05e05f231fba921e"
+      "gzipBytes": 474687,
+      "sha256": "8ac21dd46b69c56d08a4cd98c27c99359b09d581dce2c0352d57e3468b31dcd3"
     },
-    "identical": true,
+    "identical": false,
     "bytesDelta": 0,
-    "gzipBytesDelta": 0
+    "gzipBytesDelta": -1
   },
   "bundles": [
     {
@@ -1120,14 +1120,14 @@
       "name": "candidate-vfx-with-core",
       "imports": "*",
       "coreExternal": false,
-      "bytes": 332097,
-      "gzipBytes": 87205,
+      "bytes": 332268,
+      "gzipBytes": 87242,
       "files": [
         {
           "filename": "candidate-vfx-with-core.0.mjs",
-          "bytes": 332097,
-          "gzipBytes": 87205,
-          "sha256": "680db5880c8d7286b52a2dfe1c02f0f9ef72571299975bda75c2a36b5f5e650f"
+          "bytes": 332268,
+          "gzipBytes": 87242,
+          "sha256": "d35913aec475af510d82cff721be69571430adb408b6f066259ab713a980d094"
         }
       ],
       "modules": [
@@ -1282,14 +1282,14 @@
       "name": "candidate-vfx-incremental",
       "imports": "*",
       "coreExternal": true,
-      "bytes": 90565,
-      "gzipBytes": 21563,
+      "bytes": 90737,
+      "gzipBytes": 21598,
       "files": [
         {
           "filename": "candidate-vfx-incremental.0.mjs",
-          "bytes": 90565,
-          "gzipBytes": 21563,
-          "sha256": "8bcb81a1ac06cb8b41cf6b0d5affc10674205055e41f88f244c27bf1b97830ee"
+          "bytes": 90737,
+          "gzipBytes": 21598,
+          "sha256": "67455c6791ff693434372a73c6ce2b8f439b1a1aabaf1d1ee7c9888932b05a0c"
         }
       ],
       "modules": [
@@ -1327,14 +1327,14 @@
       "name": "candidate-field-incremental",
       "imports": ["GpuField"],
       "coreExternal": true,
-      "bytes": 5548,
-      "gzipBytes": 2086,
+      "bytes": 5609,
+      "gzipBytes": 2092,
       "files": [
         {
           "filename": "candidate-field-incremental.0.mjs",
-          "bytes": 5548,
-          "gzipBytes": 2086,
-          "sha256": "cd74ae8b6bf9fbdb9d38f06523c019606b01bc928e1ed26f294014ac16e86d91"
+          "bytes": 5609,
+          "gzipBytes": 2092,
+          "sha256": "2dc40b6104cbae6cf9d408d16df64f943699a89e2d76cc5dad989184e37bcd1b"
         }
       ],
       "modules": ["dist/esm/vfx/GpuField.js", "dist/esm/vfx/backendAvailability.js"],
@@ -1344,14 +1344,14 @@
       "name": "candidate-distortion-incremental",
       "imports": ["DistortionField", "DistortionSource", "DistortionPass"],
       "coreExternal": true,
-      "bytes": 30897,
-      "gzipBytes": 8356,
+      "bytes": 30958,
+      "gzipBytes": 8360,
       "files": [
         {
           "filename": "candidate-distortion-incremental.0.mjs",
-          "bytes": 30897,
-          "gzipBytes": 8356,
-          "sha256": "4d4e6aea634c1331df41cf18b104c3c789e382a2c7d5a30a73d09aebdd956ab7"
+          "bytes": 30958,
+          "gzipBytes": 8360,
+          "sha256": "aab47cb978b9130276e20bbe825364ef6b71461d412ff8dfc32ce109d82983fa"
         }
       ],
       "modules": [
@@ -1372,14 +1372,14 @@
       "name": "candidate-fluid-incremental",
       "imports": ["FluidField", "FluidRenderer", "FluidSource", "FluidObstacle"],
       "coreExternal": true,
-      "bytes": 44511,
-      "gzipBytes": 11843,
+      "bytes": 44601,
+      "gzipBytes": 11864,
       "files": [
         {
           "filename": "candidate-fluid-incremental.0.mjs",
-          "bytes": 44511,
-          "gzipBytes": 11843,
-          "sha256": "9cfd18e13d320b66b80be3e938933c12cbc7ace2d2bc8cdf09695d8ca51079eb"
+          "bytes": 44601,
+          "gzipBytes": 11864,
+          "sha256": "e5dc76e0323c46409957c742b2bb7b5ae32a8e77ffe5507233b4026d840388d0"
         }
       ],
       "modules": [
@@ -1401,14 +1401,14 @@
       "name": "candidate-feedback-incremental",
       "imports": ["FeedbackField"],
       "coreExternal": true,
-      "bytes": 14783,
-      "gzipBytes": 4576,
+      "bytes": 14844,
+      "gzipBytes": 4580,
       "files": [
         {
           "filename": "candidate-feedback-incremental.0.mjs",
-          "bytes": 14783,
-          "gzipBytes": 4576,
-          "sha256": "1bde7034fb12b4d81d9a33a0f4eba9d8e95885054951e0529d6f8d40c30ba2de"
+          "bytes": 14844,
+          "gzipBytes": 4580,
+          "sha256": "b04833d5914a96941d4984bb9636b9483d92ad19524e723781c021b407dd37fd"
         }
       ],
       "modules": [
@@ -1425,14 +1425,14 @@
       "name": "candidate-glow-incremental",
       "imports": ["OpticalGlow"],
       "coreExternal": true,
-      "bytes": 11778,
-      "gzipBytes": 3642,
+      "bytes": 11862,
+      "gzipBytes": 3644,
       "files": [
         {
           "filename": "candidate-glow-incremental.0.mjs",
-          "bytes": 11778,
-          "gzipBytes": 3642,
-          "sha256": "8693eb746012348cbca38a3943396366ab4164e6a8970e1084c9ee4c8f7ca019"
+          "bytes": 11862,
+          "gzipBytes": 3644,
+          "sha256": "d043bf805a52500e4fb52ce5eec2c33f831099a750a5def53d1a0c316b0ce099"
         }
       ],
       "modules": [

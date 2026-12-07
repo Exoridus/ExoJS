@@ -93,8 +93,14 @@ export class OpticalGlow extends RenderPass {
 
     const color: readonly number[] = options.color ?? (this.mode === 'accretion' ? [1, 1, 1] : [0.2, 0.65, 1]);
 
-    if (color.length !== 3 || color.some(value => !Number.isFinite(value) || value < 0 || value > 64)) {
+    if (color.length !== 3) {
       throw new RangeError('OpticalGlow color channels must be finite and in [0, 64].');
+    }
+
+    for (const value of color) {
+      if (!Number.isFinite(value) || value < 0 || value > 64) {
+        throw new RangeError('OpticalGlow color channels must be finite and in [0, 64].');
+      }
     }
 
     this._color.set([...color, 1]);

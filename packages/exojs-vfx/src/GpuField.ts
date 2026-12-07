@@ -382,11 +382,18 @@ const supportedLayouts: readonly string[] = ['center', 'staggered'];
 const supportedUnits: readonly string[] = ['scalar', 'domain', 'domain-per-second'];
 
 const copyChannels = (channels: unknown): readonly [string, string, string, string] => {
-  if (!Array.isArray(channels) || channels.length !== 4 || channels.some((channel: unknown) => typeof channel !== 'string')) {
+  if (
+    !Array.isArray(channels) ||
+    channels.length !== 4 ||
+    typeof channels[0] !== 'string' ||
+    typeof channels[1] !== 'string' ||
+    typeof channels[2] !== 'string' ||
+    typeof channels[3] !== 'string'
+  ) {
     throw new RangeError('GpuField channels must contain exactly four strings in RGBA order.');
   }
 
-  return Object.freeze([channels[0] as string, channels[1] as string, channels[2] as string, channels[3] as string]);
+  return Object.freeze([channels[0], channels[1], channels[2], channels[3]]);
 };
 
 const validateExtent = (width: number, height: number): void => {
