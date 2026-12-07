@@ -53,3 +53,8 @@ minimumReleaseAge: 4320
 # jsdom 30 through the optional peer and a second Vitest instance with it.
 overrides:
   jsdom: ^29.1.1
+  'monaco-editor@0.55.1>dompurify': 3.5.1
+
+# Monaco bypasses its declared DOMPurify dependency by importing a vendored copy.
+patchedDependencies:
+  monaco-editor@0.55.1: patches/monaco-editor@0.55.1.patch
