@@ -74,6 +74,7 @@ import { transportCascadeShader, transportGatherShader } from '../../../packages
 import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
+import { particleWgslShaderSources } from '../particleShaderSources';
 
 interface ShaderEntry {
   readonly name: string;
@@ -92,6 +93,7 @@ const lightQuadShader = new Shader({ uniforms: lightQuadUniforms, wgsl: `${INSTA
 const litSpriteWgsl = `${spriteMaterialPrologueWgsl}\n${litSpriteShader._resolveWgsl(materialUniformGroup)!}`;
 
 const shaders: readonly ShaderEntry[] = [
+  ...particleWgslShaderSources,
   { name: 'WebGpuBackend mipmap pipeline', source: mipmapWgsl },
   { name: 'WebGpuTextureNormalizer', source: textureNormalizeWgsl },
   { name: 'WebGpuBackdropBlendCompositor', source: backdropBlendCompositorWgsl },

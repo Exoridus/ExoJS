@@ -1,0 +1,773 @@
+{
+  "title": "ParticleShape",
+  "description": "An owned, immutable snapshot of colored sample points in local coordinates. Constructors copy their inputs. Reuse a shape across correspondences and emitters; it has no device resources or destruction requirement. Pixel colors remain authored straight-alpha sRGB and are converted by the ordinary particle renderer exactly once.",
+  "symbol": "ParticleShape",
+  "kind": "class",
+  "subsystem": "particles",
+  "importPath": "@codexo/exojs/particles",
+  "tier": "stable",
+  "memberCount": 15,
+  "counts": {
+    "constructors": 1,
+    "methods": 9,
+    "properties": 5,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "An owned, immutable snapshot of colored sample points in local coordinates.",
+        "Constructors copy their inputs. Reuse a shape across correspondences and emitters; it has no device resources or destruction requirement. Pixel colors remain authored straight-alpha sRGB and are converted by the ordinary particle renderer exactly once."
+      ],
+      "importLine": "import { ParticleShape } from '@codexo/exojs/particles'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(positions: ArrayLike<number>, colors?: ArrayLike<number>): ParticleShape",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "positions",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ArrayLike",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "colors",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ArrayLike",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleShape",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "positions",
+              "type": "ArrayLike<number>",
+              "optional": false
+            },
+            {
+              "name": "colors",
+              "type": "ArrayLike<number>",
+              "optional": true
+            }
+          ],
+          "returnType": "ParticleShape",
+          "description": "Interleaved x/y points and optional packed 0xAABBGGRR colors, one per point."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "copyColors",
+          "signature": "copyColors(): Uint32Array",
+          "signatureTokens": [
+            {
+              "text": "copyColors",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Uint32Array",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "Uint32Array",
+          "description": "Returns independent packed straight-alpha sRGB colors."
+        },
+        {
+          "name": "copyPositions",
+          "signature": "copyPositions(): Float32Array",
+          "signatureTokens": [
+            {
+              "text": "copyPositions",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Float32Array",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "Float32Array",
+          "description": "Returns an independent, interleaved x/y copy."
+        },
+        {
+          "name": "getColor",
+          "signature": "getColor(index: number): number",
+          "signatureTokens": [
+            {
+              "text": "getColor",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "index",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "index",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "description": ""
+        },
+        {
+          "name": "getPosition",
+          "signature": "getPosition(index: number, out?: Vector): Vector",
+          "signatureTokens": [
+            {
+              "text": "getPosition",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "index",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "out",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "index",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "out",
+              "type": "Vector",
+              "optional": true
+            }
+          ],
+          "returnType": "Vector",
+          "description": "Writes one sample into a caller-owned vector, avoiding an allocation when supplied."
+        },
+        {
+          "name": "getX",
+          "signature": "getX(index: number): number",
+          "signatureTokens": [
+            {
+              "text": "getX",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "index",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "index",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "description": ""
+        },
+        {
+          "name": "getY",
+          "signature": "getY(index: number): number",
+          "signatureTokens": [
+            {
+              "text": "getY",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "index",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "index",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "description": ""
+        },
+        {
+          "name": "fromPath",
+          "signature": "fromPath(points: ArrayLike<number>, options: ParticlePathOptions): ParticleShape",
+          "signatureTokens": [
+            {
+              "text": "fromPath",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "points",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ArrayLike",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticlePathOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleShape",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "points",
+              "type": "ArrayLike<number>",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "ParticlePathOptions",
+              "optional": false
+            }
+          ],
+          "returnType": "ParticleShape",
+          "description": "Samples a polyline uniformly by arc length. Open paths include both endpoints when count > 1."
+        },
+        {
+          "name": "fromPixels",
+          "signature": "fromPixels(source: ParticlePixelSource, options?: ParticlePixelOptions): ParticleShape",
+          "signatureTokens": [
+            {
+              "text": "fromPixels",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticlePixelSource",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticlePixelOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleShape",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "ParticlePixelSource",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "ParticlePixelOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "ParticleShape",
+          "description": "Samples visible pixel centers without unpremultiplying or modifying their colors."
+        },
+        {
+          "name": "fromTriangles",
+          "signature": "fromTriangles(vertices: ArrayLike<number>, options: ParticleSurfaceOptions): ParticleShape",
+          "signatureTokens": [
+            {
+              "text": "fromTriangles",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "vertices",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ArrayLike",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleSurfaceOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleShape",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "vertices",
+              "type": "ArrayLike<number>",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "ParticleSurfaceOptions",
+              "optional": false
+            }
+          ],
+          "returnType": "ParticleShape",
+          "description": "Samples triangle area with a seeded stream; zero-area triangles contribute no samples."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "count",
+          "signature": "count: number",
+          "signatureTokens": [
+            {
+              "text": "count",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "maxX",
+          "signature": "maxX: number",
+          "signatureTokens": [
+            {
+              "text": "maxX",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "maxY",
+          "signature": "maxY: number",
+          "signatureTokens": [
+            {
+              "text": "maxY",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "minX",
+          "signature": "minX: number",
+          "signatureTokens": [
+            {
+              "text": "minX",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "minY",
+          "signature": "minY: number",
+          "signatureTokens": [
+            {
+              "text": "minY",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-particles/src/sampling/ParticleShape.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/sampling/ParticleShape.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-particles/src/sampling/ParticleShape.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/sampling/ParticleShape.ts"
+}

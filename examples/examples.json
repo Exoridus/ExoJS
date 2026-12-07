@@ -1104,6 +1104,66 @@
       "backend": "core",
       "tags": ["particles", "advanced", "webgpu"],
       "level": "advanced"
+    },
+    {
+      "slug": "dissolve-reassemble",
+      "path": "particles/dissolve-reassemble.js",
+      "language": "typescript",
+      "title": "Dissolve & Reassemble",
+      "description": "Turn original RGBA artwork into colored particles, disperse it and reconstruct a glyph or halo. Control progress, targets and timing.",
+      "backend": "core",
+      "tags": ["particles", "morphing", "color"],
+      "level": "advanced"
+    },
+    {
+      "slug": "arcane-blade",
+      "path": "particles/arcane-blade.js",
+      "language": "typescript",
+      "title": "Arcane Blade",
+      "description": "A native swept weapon trail with distance sampling, age retention and secondary sparks. Compare motion speeds, directions and camera zoom.",
+      "backend": "core",
+      "tags": ["particles", "trails", "geometry"],
+      "level": "advanced"
+    },
+    {
+      "slug": "fireworks-evolution",
+      "path": "particles/fireworks-evolution.js",
+      "language": "typescript",
+      "title": "Fireworks Evolution",
+      "description": "Bounded multi-stage event emissions with inherited attributes. Synchronous event stages use CPU; eligible final embers use the attached GPU backend.",
+      "backend": "core",
+      "tags": ["particles", "events", "composition"],
+      "level": "advanced"
+    },
+    {
+      "slug": "particle-morphing-lab",
+      "path": "particles/particle-morphing-lab.js",
+      "language": "typescript",
+      "title": "Particle Morphing Lab",
+      "description": "Compare deterministic spatial, index and shuffled shape correspondence using sampled contours and triangle surfaces on CPU or automatic GPU simulation.",
+      "backend": "core",
+      "tags": ["particles", "morphing", "advanced"],
+      "level": "advanced"
+    },
+    {
+      "slug": "advanced-particle-stress-lab",
+      "path": "particles/advanced-particle-stress-lab.js",
+      "language": "typescript",
+      "title": "Advanced Particle Stress Lab",
+      "description": "Measure native particle population, update submission time, buffer uploads and event overflow. Toggle CPU, automatic GPU simulation, trails and sub-emitters.",
+      "backend": "core",
+      "tags": ["particles", "performance", "advanced"],
+      "level": "advanced"
+    },
+    {
+      "slug": "magic-projectile",
+      "path": "particles/magic-projectile.js",
+      "language": "typescript",
+      "title": "Magic Projectile",
+      "description": "Native particle trails, distance events and analytic plane collisions combine with bounded inherited impact emissions.",
+      "backend": "core",
+      "tags": ["particles", "collision", "trails"],
+      "level": "advanced"
     }
   ],
   "audio": [

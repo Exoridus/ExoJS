@@ -2,6 +2,8 @@
 // No registration is performed on import.
 
 export * from './distributions';
+export type { ParticleEvent, ParticleEventTrigger } from './events/ParticleEvent';
+export { ParticleEventModule } from './events/ParticleEventModule';
 export { ParticleModuleKeyCollisionError } from './gpu/ParticleModuleKeyCollisionError';
 export * from './modules';
 export type { ParticlesBuildInfo } from './particlesBuildInfo';
@@ -31,4 +33,10 @@ export type { RibbonParticlesOptions } from './renderModes/RibbonParticles';
 export { RibbonParticles } from './renderModes/RibbonParticles';
 export type { TrailParticlesOptions } from './renderModes/TrailParticles';
 export { TrailParticles } from './renderModes/TrailParticles';
+export type { ParticlePathOptions, ParticlePixelOptions, ParticlePixelSource, ParticleSurfaceOptions } from './sampling/ParticleShape';
+export { ParticleShape } from './sampling/ParticleShape';
+export type { ShapeCorrespondenceOptions } from './sampling/ShapeCorrespondence';
+export { ShapeCorrespondence } from './sampling/ShapeCorrespondence';
+export type { SweptTrailOptions } from './trails/SweptTrail';
+export { SweptTrail } from './trails/SweptTrail';
 export type { Extension, RendererBinding } from '@codexo/exojs/extensions';

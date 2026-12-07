@@ -6,11 +6,11 @@
   "subsystem": "particles",
   "importPath": "@codexo/exojs/particles",
   "tier": "stable",
-  "memberCount": 4,
+  "memberCount": 11,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 4,
+    "properties": 11,
     "events": 0
   },
   "sections": [
@@ -28,6 +28,81 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "colorGradient",
+          "signature": "colorGradient?: ColorGradient",
+          "signatureTokens": [
+            {
+              "text": "colorGradient",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ColorGradient",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Authored sRGB gradient multiplied by each particle's tint from head to tail."
+        },
+        {
+          "name": "distance",
+          "signature": "distance?: number",
+          "signatureTokens": [
+            {
+              "text": "distance",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Record at this travelled distance instead of interval. Interpolates the observed segment, with at most points samples per build. Simulation units."
+        },
+        {
+          "name": "duration",
+          "signature": "duration?: number",
+          "signatureTokens": [
+            {
+              "text": "duration",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Maximum retained seconds. The oldest segment is clipped to this age."
+        },
         {
           "name": "fade",
           "signature": "fade?: number",
@@ -79,6 +154,31 @@
           "description": "Seconds between two recorded positions, measured on each particle's own age so the trail spans the same amount of travel at any frame rate. A floor rather than a guarantee: a frame longer than the interval records one position, not several, because the positions in between were never simulated."
         },
         {
+          "name": "miterLimit",
+          "signature": "miterLimit?: number",
+          "signatureTokens": [
+            {
+              "text": "miterLimit",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Maximum miter length as a multiple of half-width."
+        },
+        {
           "name": "points",
           "signature": "points?: number",
           "signatureTokens": [
@@ -101,7 +201,57 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Recorded positions kept behind each particle, rounded down to a whole number and at least one. Together with interval this fixes how far back a trail reaches: points * interval seconds of travel. Costs capacity * points * 2 floats of history for the system this mode is attached to."
+          "description": "Recorded positions kept behind each particle, rounded down to a whole number and at least one. Together with interval this fixes how far back a trail reaches: points * interval seconds of travel. Costs capacity * points * 3 floats for positions and timestamps, plus bounded per-particle bookkeeping, for the system this mode is attached to."
+        },
+        {
+          "name": "textureLength",
+          "signature": "textureLength?: number",
+          "signatureTokens": [
+            {
+              "text": "textureLength",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Simulation distance per U repetition. Omit to stretch once; use a repeating sampler."
+        },
+        {
+          "name": "uvOffset",
+          "signature": "uvOffset?: number",
+          "signatureTokens": [
+            {
+              "text": "uvOffset",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Initial texture phase in repetitions."
         },
         {
           "name": "width",
@@ -126,7 +276,44 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Width of the trail in system-local units, before per-particle scaling. The half-width actually emitted is width * scaleX[i] / 2."
+          "description": "Width of the trail in simulation units, before per-particle scaling. The half-width actually emitted is width * scaleX[i] / 2."
+        },
+        {
+          "name": "widthCurve",
+          "signature": "widthCurve?: LifetimeFunction<number>",
+          "signatureTokens": [
+            {
+              "text": "widthCurve",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "LifetimeFunction",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Width multiplier from head (0) to tail (1), sampled by path length."
         }
       ],
       "paragraphs": [],

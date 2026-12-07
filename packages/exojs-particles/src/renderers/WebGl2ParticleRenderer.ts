@@ -197,7 +197,7 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
     // can sync them in one go. Guarded by declaration: they are offers to the
     // mode's shader, not requirements on it.
     if (shader.uniforms.has('u_systemTransform')) {
-      shader.getUniform('u_systemTransform').setValue(system.getGlobalTransform().toArray(false));
+      shader.getUniform('u_systemTransform').setValue(system.getParticleTransform().toArray(false));
     }
 
     if (shader.uniforms.has('u_localBounds')) {

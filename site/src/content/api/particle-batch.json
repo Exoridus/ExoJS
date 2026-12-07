@@ -6,11 +6,11 @@
   "subsystem": "particles",
   "importPath": "@codexo/exojs/particles",
   "tier": "stable",
-  "memberCount": 10,
+  "memberCount": 12,
   "counts": {
     "constructors": 0,
-    "methods": 1,
-    "properties": 9,
+    "methods": 2,
+    "properties": 10,
     "events": 0
   },
   "sections": [
@@ -76,6 +76,99 @@
           ],
           "returnType": "boolean",
           "description": "Whether the slot at index currently holds a live particle."
+        },
+        {
+          "name": "reportCollision",
+          "signature": "reportCollision?(index: number, normalX: number, normalY: number): void",
+          "signatureTokens": [
+            {
+              "text": "reportCollision",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "index",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "normalX",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "normalY",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "index",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "normalX",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "normalY",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Reports a CPU visual collision to registered event modules. The normal points out of the collider."
         }
       ],
       "paragraphs": [],
@@ -232,6 +325,43 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "seed",
+          "signature": "seed?: Uint32Array<ArrayBufferLike>",
+          "signatureTokens": [
+            {
+              "text": "seed",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Uint32Array",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ArrayBufferLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Stable unsigned seed or target identifier. Native storage always provides this channel."
         },
         {
           "name": "timing",

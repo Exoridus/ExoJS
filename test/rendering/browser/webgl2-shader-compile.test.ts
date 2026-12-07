@@ -50,6 +50,7 @@ import { composeParticleGlSource } from '../../../packages/exojs-particles/src/g
 import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../../../packages/exojs-tilemap/src/tileWord';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
+import { particleGlShaderSources } from '../particleShaderSources';
 
 // Core shaders plus the extension packages' own - the particle stage ships
 // from `@codexo/exojs-particles`, so a glob over `src/` alone would leave the
@@ -245,6 +246,12 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
     };
   })
   .concat([
+    ...particleGlShaderSources.map(({ name, source }): ShaderEntry => ({
+      name: `${name}.vert`,
+      source,
+      runtimeSource: source,
+      stage: 'vertex',
+    })),
     {
       name: 'gallery-dissolve.frag',
       source: galleryDissolveShader.glsl!.fragment,
@@ -253,7 +260,7 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
         generateGlslUniformDeclarations(galleryDissolveShader.uniformSchema!),
       ),
       stage: 'fragment',
-    },
+    } satisfies ShaderEntry,
     ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources].flatMap(({ name, glsl }): ShaderEntry[] => [
       {
         name: `${name}.vert`,
