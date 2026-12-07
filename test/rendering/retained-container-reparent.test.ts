@@ -375,33 +375,37 @@ describe('RetainedContainer reparenting: escaped deep-barrier branch', () => {
     group.destroy();
   });
 
-  test.each(['sibling', 'boundary'])('a descendant world transform follows a reparent during %s preparation', location => {
-    const world = new Container();
-    const group = new RetainedContainer().setPosition(40, 0);
-    const outside = new Container().setPosition(100, 0);
-    const branch = new Container().setPosition(10, 0);
-    const leaf = new LeafDrawable('leaf').setPosition(1, 0);
-    const sibling = new LeafDrawable('sibling');
-    const move = new Observable(false);
-    branch.addChild(leaf, sibling);
-    group.addChild(branch);
-    world.addChild(group, outside);
-    const dispose = bindProperty(location === 'sibling' ? sibling : group, 'clip', () => {
-      if (move.value) {
-        outside.addChild(leaf);
-      }
+  test.each(['sibling', 'boundary', 'outside'] as const)(
+    'a descendant world transform follows a reparent during %s preparation',
+    location => {
+      const world = new Container();
+      const group = new RetainedContainer().setPosition(40, 0);
+      const outside = new Container().setPosition(100, 0);
+      const branch = new Container().setPosition(10, 0);
+      const leaf = new LeafDrawable('leaf').setPosition(1, 0);
+      const sibling = new LeafDrawable('sibling');
+      const move = new Observable(false);
+      branch.addChild(leaf, sibling);
+      group.addChild(branch);
+      world.addChild(group, outside);
+      const bindingTarget = { sibling, boundary: group, outside }[location]!;
+      const dispose = bindProperty(bindingTarget, 'clip', () => {
+        if (move.value) {
+          outside.addChild(leaf);
+        }
 
-      return false;
-    });
+        return false;
+      });
 
-    expect(leaf.getWorldTransform().x).toBe(51);
-    move.value = true;
-    expect(leaf.getWorldTransform().x).toBe(101);
-    expect(leaf.parent).toBe(outside);
+      expect(leaf.getWorldTransform().x).toBe(51);
+      move.value = true;
+      expect(leaf.getWorldTransform().x).toBe(101);
+      expect(leaf.parent).toBe(outside);
 
-    dispose();
-    world.destroy();
-  });
+      dispose();
+      world.destroy();
+    },
+  );
 
   const makeDeepBarrierBranch = (): { branch: Container; deep: LeafDrawable } => {
     const branch = new Container();

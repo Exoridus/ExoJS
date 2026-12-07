@@ -28,7 +28,14 @@ import type { RenderNode } from '#rendering/RenderNode';
 
 import type { Component, ComponentClass, ComponentHostCheck } from './Component';
 import type { ComponentAnchor, ComponentRuntime } from './ComponentRuntime';
-import { releaseNodeDemand, reparentNodeDemand, synchronizeNode, synchronizeNodeStructure } from './nodeDemand';
+import {
+  maxPreparationRounds,
+  nativePreparationRevision,
+  releaseNodeDemand,
+  reparentNodeDemand,
+  synchronizeNode,
+  synchronizeNodeStructure,
+} from './nodeDemand';
 import { detachedNodeDirtyIndex, DirtyChannel, type NodeDirtyIndex } from './nodeDirtyIndex';
 import { nextNodeRevision, NodeRevision } from './NodeRevision';
 import { runNodeTeardowns } from './nodeTeardown';
@@ -640,11 +647,12 @@ export class SceneNode implements Collidable {
 
   public getGlobalTransform(): Matrix {
     synchronizeNode(this);
+    const preparation = nativePreparationRevision;
     const parent = this._parentNode;
     const boundary = parent !== null && parent._isTransformGroupBoundary && !this._escapesTransformGroup();
     const parentTransform = parent !== null && !boundary ? parent.getGlobalTransform() : null;
 
-    if (parent !== this._parentNode) {
+    if (parent !== this._parentNode || preparation !== nativePreparationRevision) {
       return this.getGlobalTransform();
     }
 
@@ -685,8 +693,23 @@ export class SceneNode implements Collidable {
    * RetainedContainer's deep-barrier sub-branch escape.
    */
   public getWorldTransform(): Matrix {
-    synchronizeNode(this);
-    const anchor = this._resolveTransformGroupAnchor();
+    let anchor: SceneNode | null;
+    let groupLocal: Matrix;
+    let anchorWorld: Matrix | undefined;
+    let preparation: number;
+    let rounds = 0;
+
+    // Either matrix read can run native work that moves the node or changes the anchor.
+    do {
+      if (++rounds > maxPreparationRounds) {
+        throw new Error('[ExoJS] Native world transform preparation did not stabilize after 100 rounds.');
+      }
+
+      preparation = nativePreparationRevision;
+      anchor = this._resolveTransformGroupAnchor();
+      groupLocal = this.getGlobalTransform();
+      anchorWorld = preparation === nativePreparationRevision ? anchor?.getWorldTransform() : undefined;
+    } while (preparation !== nativePreparationRevision);
 
     if (anchor === null) {
       // No engaged boundary above: world space IS global space. Delegate, but
@@ -694,24 +717,14 @@ export class SceneNode implements Collidable {
       // (descendants anchored to this node, or external caches) observe the
       // change when the underlying global matrix recomputes or when a former
       // composed cache is replaced by this delegated source.
-      const matrix = this.getGlobalTransform();
-
       if (!this._worldDelegatesToGlobal || this._worldSyncedGlobalVersion !== this._globalTransformVersion) {
         this._worldDelegatesToGlobal = true;
         this._worldSyncedGlobalVersion = this._globalTransformVersion;
         this._worldStamp = nextNodeRevision();
       }
 
-      return matrix;
+      return groupLocal;
     }
-
-    // Freshen both inputs FIRST: the group-local matrix (bumps our
-    // `_globalTransformVersion` when stale - this also covers boundary
-    // re-engagement, which flips the parent-version seam and forces a
-    // recompute) and the anchor's world matrix (bumps `anchor._worldStamp`
-    // when stale; recursion composes nested groups).
-    const groupLocal = this.getGlobalTransform();
-    const anchorWorld = anchor.getWorldTransform();
 
     if (
       this._worldTransform === null ||
@@ -720,7 +733,7 @@ export class SceneNode implements Collidable {
       this._worldAnchor !== anchor ||
       this._worldAnchorStamp !== anchor._worldStamp
     ) {
-      (this._worldTransform ??= new Matrix()).copy(groupLocal).combine(anchorWorld);
+      (this._worldTransform ??= new Matrix()).copy(groupLocal).combine(anchorWorld!);
       this._worldDelegatesToGlobal = false;
       this._worldOwnVersion = this._globalTransformVersion;
       this._worldAnchor = anchor;
@@ -749,7 +762,6 @@ export class SceneNode implements Collidable {
       if (parent._isTransformGroupBoundary) {
         // A binding elsewhere in the branch can change its render space or move this node.
         if (synchronizeNodeStructure(node ?? this)) {
-          synchronizeNode(this);
           node = null;
           parent = this._parentNode;
           continue;

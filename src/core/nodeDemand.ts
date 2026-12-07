@@ -21,7 +21,10 @@ const pending = new WeakMap<SceneNode, PendingNode>();
 const layoutRoots = new WeakSet<SceneNode>();
 const processing = new Set<SceneNode>();
 const traversing = new Set<SceneNode>();
-const maxPreparationRounds = 100;
+/** @internal */
+export const maxPreparationRounds = 100;
+/** Revision of executed native work that can invalidate a reentrant scene-graph read. @internal */
+export let nativePreparationRevision = 0;
 const pendingWork: [number, number, number] = [0, 0, 0];
 const noWork: ReadonlyArray<() => Synchronous> = [];
 
@@ -178,6 +181,7 @@ const runPhase = (node: SceneNode, phase: DemandPhase, descend = true): number =
 
       pendingWork[phase]--;
       executed++;
+      nativePreparationRevision++;
       refresh(node);
       processing.add(node);
 
