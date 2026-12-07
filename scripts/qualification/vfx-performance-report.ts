@@ -1,4 +1,6 @@
 /** Pure qualification policy and statistics, shared by the runner and its tests. */
+import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../ci/browser-profiles.ts';
+
 export const VFX_SCENARIOS = [
   'black-hole',
   'inferno',
@@ -13,6 +15,28 @@ export const VFX_QUALITIES = ['Low', 'Balanced', 'High'] as const;
 export type VfxScenario = (typeof VFX_SCENARIOS)[number];
 export type VfxQuality = (typeof VFX_QUALITIES)[number];
 export type VfxBackend = 'webgl2' | 'webgpu';
+
+/** Explicit software canvas recipe; the shared CI profiles and hardware launches stay unchanged. */
+export const getVfxLaunchArgs = (backend: VfxBackend, software: boolean, softwareVulkan = false): string[] => {
+  if (softwareVulkan && !software) {
+    throw new RangeError('--software-vulkan requires --software.');
+  }
+
+  if (!software) {
+    return backend === 'webgl2' ? ['--enable-webgl'] : [];
+  }
+
+  if (backend === 'webgl2') {
+    return [...CHROMIUM_WEBGL2_ARGS];
+  }
+
+  return [
+    ...CHROMIUM_WEBGPU_ARGS,
+    ...(softwareVulkan
+      ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan']
+      : []),
+  ];
+};
 
 export interface AdapterIdentity {
   readonly backend: VfxBackend;

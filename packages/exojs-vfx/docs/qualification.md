@@ -58,16 +58,40 @@ node --import tsx scripts/qualification/vfx-performance.ts \
 
 Software rendering is useful for execution, correctness, and reproducibility checks. It does not establish physical GPU throughput. The explicit `--software` switch uses the repository's diagnostic Chromium recipes and labels every report as diagnostic, even if a driver happens to provide a physical adapter under that recipe. `--allow-dirty` is allowed only with this switch; the report retains the diff hash and complete runtime/example source hashes.
 
+On headless Linux Chromium, offscreen WebGPU tests can pass while native canvas presentation fails in the browser's shared-image infrastructure. In this environment, Chromium 158.0.8127.0 reported that it could not create a `WebgpuSwapChainTexture` backing, followed by device loss with reason `unknown` and message `A valid external Instance reference no longer exists.` Adding only `--use-angle=swiftshader` did not repair the canvas path. The failures and Chromium process logs are retained separately from successful measurements. The same symptom and an explicit Vulkan software recipe are described in [Chromium issue 575926500](https://issues.chromium.org/issues/575926500).
+
+`--software-vulkan` explicitly selects the verified Vulkan/SwiftShader canvas recipe for WebGPU. It requires `--software`, leaves WebGL2 and the shared CI browser profiles unchanged, and adds exactly these WebGPU launch arguments:
+
+```text
+--use-angle=swiftshader
+--enable-unsafe-swiftshader
+--use-vulkan=swiftshader
+--enable-features=Vulkan
+```
+
+The report records `settings.softwareVulkan`, each backend's named recipe and the actual argument array passed to Chromium's launcher. The option does not change rendering, frame scheduling, simulation settings, GPU timers or failure assertions. It remains a software diagnostic, and a successful explicit-recipe profile does not mean the standard recipe passed. Failed WebGPU runs preserve the actual active device's loss reason/message and the last observed native frame when available.
+
 ```sh
 node --import tsx scripts/qualification/vfx-performance.ts \
-  --sha <full-current-head> --software --allow-dirty \
+  --sha <full-current-head> --software --software-vulkan \
   --backends webgl2,webgpu --scenarios inferno,living-fog \
   --qualities low,balanced,high --repeats 1 \
-  --warmup-frames 4 --frames 8 --timeout-ms 120000 \
+  --warmup-frames 24 --frames 8 --timeout-ms 120000 \
   --output .workspace/vfx-qualification/software-primary
 ```
 
-For a restricted environment, add `--executable-path <chromium-path>` and run one scenario/backend/quality at a time. Software frames can take seconds. Four warmup and eight measured frames are intentionally bounded diagnostics; their percentiles do not characterize a sustained workload. Preserve failed or incomplete profiles instead of presenting a selected successful cell as a complete matrix. The runner applies a per-profile deadline and records the failure.
+For a restricted environment, add `--executable-path <chromium-path>` and run one scenario/backend/quality at a time. A clean candidate checkout is preferred; use the explicit `--allow-dirty` switch only for development diagnostics. Software frames can take seconds. Twenty-four warmup and eight measured frames are intentionally bounded diagnostics; their percentiles do not characterize a sustained workload. An earlier four-frame warmup can end before asynchronous GPU timer results resolve or queued work exposes frame-pacing backpressure. Preserve failed or incomplete profiles instead of presenting a selected successful cell as a complete matrix. The runner applies a per-profile deadline and records the failure.
+
+The corresponding shared distortion source-count run uses the same explicit recipe and preserves the native composition boundary even with zero sources:
+
+```sh
+node --import tsx scripts/qualification/vfx-performance.ts \
+  --sha <full-current-head> --software --software-vulkan \
+  --backends webgl2,webgpu --scenarios shockwave-impact-lab \
+  --qualities low,balanced,high --source-counts 0,8,32 --repeats 1 \
+  --warmup-frames 24 --frames 8 --timeout-ms 120000 \
+  --output .workspace/vfx-qualification/software-distortion-counts
+```
 
 To retain a completed software result in the repository, copy its raw JSON into `scripts/qualification/results/vfx/` with an accurate source/head and backend description. Keep visual captures untracked under the repository's visual-review workflow. The runner itself never publishes or uploads results.
 
