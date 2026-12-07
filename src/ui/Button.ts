@@ -1,4 +1,6 @@
+import { syncProperty } from '#core/bindProperty';
 import { Color } from '#core/Color';
+import { synchronizeNode } from '#core/nodeDemand';
 import { Signal } from '#core/Signal';
 import type { InteractionEvent } from '#input/InteractionEvent';
 import type { KeyEvent } from '#input/KeyEvent';
@@ -6,6 +8,7 @@ import { Keyboard } from '#input/types';
 import { Text } from '#rendering/text/Text';
 import type { TextStyleOptions } from '#rendering/text/TextStyle';
 
+import { sameTextStyleInputs, snapshotTextStyleInputs } from './textStyleInputs';
 import type { UIBackground, UIBackgroundInput, UIBackgroundOptions, UIFillPatch, UIWidgetState } from './theme';
 import {
   applyUIFillPatch,
@@ -123,8 +126,8 @@ export class Button extends Widget {
       });
     }
 
-    this._appliedText = resolveUISkin(this.theme.button, 'normal').text;
-    this._label = new Text(options.label ?? '', { ...this._appliedText, ...this._textStyle });
+    this._appliedText = snapshotTextStyleInputs(resolveUISkin(this.theme.button, 'normal').text, this._textStyle);
+    this._label = new Text(options.label ?? '', this._appliedText);
 
     this._label._onLayout = this._positionLabel;
     this.addChild(this._label);
@@ -145,12 +148,16 @@ export class Button extends Widget {
   }
 
   public get label(): string {
+    syncProperty(this, 'label');
+
     return this._label.text;
   }
 
   public set label(value: string) {
-    this._label.text = value;
-    this._label.syncDirty();
+    if (this._label.text !== value) {
+      this._label.text = value;
+      this._invalidateLayout();
+    }
   }
 
   /** The node painting the background, or `null` while it paints nothing. */
@@ -160,6 +167,8 @@ export class Button extends Widget {
 
   /** The {@link Text} node drawing the label, for advanced styling. */
   public get labelNode(): Text {
+    synchronizeNode(this, true);
+
     return this._label;
   }
 
@@ -197,11 +206,15 @@ export class Button extends Widget {
 
   /** Label fill colour. */
   public get textColor(): Color {
+    synchronizeNode(this);
+
     return this._label.style.fillColor;
   }
 
   /** Label font size in pixels. */
   public get fontSize(): number {
+    synchronizeNode(this);
+
     return this._label.style.fontSize;
   }
 
@@ -338,26 +351,30 @@ export class Button extends Widget {
     assertSkinSetTextEffects(themeSkinSet(theme, 'button'), this._textStyle, this._label);
   }
 
-  protected override _repaint(): void {
+  protected override _relayout(): void {
     this._applyTextStyle();
+    this._label.syncDirty();
     this._positionLabel();
+    super._relayout();
+  }
+
+  protected override _repaint(): void {
     this._surface.apply(this.backgroundIn(), this._uiWidth, this._uiHeight);
   }
 
   /**
    * Push the current state's text style into the label, skipping the re-style
-   * and re-measure when the skin is handing out the same style object it did
-   * last time - which is the common case for a state flip.
+   * and re-measure when all effective values are unchanged.
    */
   private _applyTextStyle(): void {
     const skinText = resolveUISkin(this.theme.button, this._skinState).text;
 
-    if (skinText === this._appliedText) {
+    if (sameTextStyleInputs(this._appliedText, skinText, this._textStyle)) {
       return;
     }
 
-    this._appliedText = skinText;
-    this._label.style = { ...skinText, ...this._textStyle };
+    this._appliedText = snapshotTextStyleInputs(skinText, this._textStyle);
+    this._label.style = this._appliedText;
   }
 
   /** Center the label in the content box the skin's insets leave. */

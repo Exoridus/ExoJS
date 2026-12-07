@@ -1,4 +1,4 @@
-/** Node-side, opt-in recording of four existing guide interactions. */
+/** Node-side, opt-in recording of focused guide and native UI interactions. */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import type { BrowserContext, CDPSession, FrameLocator, Page } from 'playwright';
 import type { BrowserCommandContext } from 'vitest/node';
 
-export type GuideMotionId = 'sprite-animation' | 'animated-character' | 'parallax' | 'scene-navigation';
+export type GuideMotionId = 'sprite-animation' | 'animated-character' | 'parallax' | 'scene-navigation' | 'reactive-native-ui';
 export interface GuideMotionObservation {
   readonly label: string;
   readonly timestamp: number;
@@ -46,7 +46,7 @@ interface Capture {
   error?: unknown;
 }
 
-const ids = new Set<GuideMotionId>(['sprite-animation', 'animated-character', 'parallax', 'scene-navigation']);
+const ids = new Set<GuideMotionId>(['sprite-animation', 'animated-character', 'parallax', 'scene-navigation', 'reactive-native-ui']);
 const captures = new WeakMap<Page, Capture>();
 const durationLimit = 15;
 const fps = 12;

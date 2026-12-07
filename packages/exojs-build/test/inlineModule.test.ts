@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { createWorkerPlugin, createWorkletPlugin, exojs } from '../src/index.ts';
 import { bundleInlineModule } from '../src/inlineModule.ts';
-import type { InlineSourcePlugin, SourcePlugin } from '../src/pluginTypes.ts';
+import type { InlineSourcePlugin } from '../src/pluginTypes.ts';
 
 /**
  * What the worklet and worker plugins have to guarantee about their emitted
@@ -293,13 +293,13 @@ describe('createWorkerPlugin', () => {
 });
 
 describe('exojs', () => {
-  const queryPlugins = (plugins: SourcePlugin[]): InlineSourcePlugin[] =>
-    plugins.filter((plugin): plugin is InlineSourcePlugin => plugin.resolveId !== undefined);
+  const queryPlugins = (plugins: ReturnType<typeof exojs>): InlineSourcePlugin[] =>
+    plugins.filter((plugin): plugin is InlineSourcePlugin => 'resolveId' in plugin && plugin.resolveId !== undefined);
 
   it('installs every source plugin', () => {
     const names = exojs().map(plugin => plugin.name);
 
-    expect(names).toStrictEqual(['exojs-shader-source', 'exojs-worklet-transform', 'exojs-worker-transform']);
+    expect(names).toStrictEqual(['exojs-standard-decorators', 'exojs-shader-source', 'exojs-worklet-transform', 'exojs-worker-transform']);
   });
 
   it('runs the query-keyed plugins before the bundler resolves the id itself', () => {

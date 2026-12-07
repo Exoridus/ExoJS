@@ -1,6 +1,6 @@
 ---
 title: 'Observable values'
-description: 'Hold state in values that report their own changes, derive read-only values from them, and observe vectors and sizes without polling every frame.'
+description: 'Use one reactive core for state, class properties, cached calculations, owned effects, and demand-driven native bindings.'
 ---
 
 import SourceSnippet from '../../../components/SourceSnippet.astro';
@@ -8,217 +8,175 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 # Observable values
 
-Game state changes at specific moments: a hit lowers health, a pickup adds ammo, a node moves. An observable value reports those moments to whoever subscribed, so nothing has to poll every frame.
+ExoJS state can be an explicit `Observable`, an accessor on a class, a property of `Observable.struct()`, or a `createState()` reader/setter pair. All four use the same synchronous dependency graph. A read inside a computed, binding reader, or effect records a dependency; ordinary reads return ordinary values.
 
-- `Observable<T>` holds one value of any type. `Observable.struct()` groups several of them, and `Observable.batch()` delivers several changes as one.
-- `ObservableVector` and `ObservableSize`, which nodes already use for `position`, `scale` and similar properties, can be observed too.
+Writes change the value and invalidate dependent calculations immediately. Public subscribers and model effects follow the surrounding batch boundary. Native bindings wait for a relevant property, geometry, layout, input, or render demand. Several writes before that demand therefore produce one final visual update without rebuilding the widget tree.
 
-All of them share one small contract, `ReadonlyObservable<T>`: a `value`, a `subscribe` method, and `map` for derived values. There is no proxy, no hidden dependency tracking and no per-frame work.
-
-## Connect health to a HUD
-
-Use observables for values that change on events, such as health and inventory. Keep continuously simulated movement in components or ordinary fields unless another consumer needs change notifications.
-
-The damage button changes one health value. Two property bindings project it into the HUD: a formatted label and a progress bar between zero and one.
-
-<SourceSnippet source="examples/guides/observable-values/health-hud.ts" region="health-hud" language="ts" title="A HUD that updates when health changes" />
-
-<SourceSnippet source="examples/guides/observable-values/health-hud.ts" region="bootstrap" language="ts" title="Start the HUD scene" />
-
-Click **Take damage**. Each click subtracts ten until health reaches zero. Change the initial health to `50` and reload. The label shows `Health: 50 / 100` and the bar is half full before the first click because binding writes the current value immediately.
-
-The widgets own their bindings. Destroying the bar ends its subscription while the label can keep observing. The scene tracks the health observable because it created it. A retained HUD still receives changes from a shared observable while off-screen. Gate expensive side effects on scene availability if they should run only during play.
-
-Use an explicit subscription when a change triggers an action, such as playing a sound on damage. For a hand-written display callback, call `drawHealth(health.value)` before `health.subscribe(drawHealth)` to seed the display, and keep the returned unsubscribe function with the owner of that callback.
-
-## Observable
+## Explicit observable handles
 
 ```ts
 import { Observable } from '@codexo/exojs';
 
 const health = new Observable(100);
-const name = new Observable('Hero');
-
-const stop = health.subscribe(value => console.log(`health is now ${value}`));
-
-health.value -= 10; // logs "health is now 90"
-health.value = 90; // equal value: nothing happens
-name.value = 'Knight';
-
+const stop = health.subscribe(value => console.log(value));
+health.value -= 10;
+health.value = 90; // Object.is equality: no second notification
 stop();
 ```
 
-The type is inferred from the initial value, or given explicitly: `new Observable<Enemy | null>(null)`. Assigning `value` notifies only when the new value differs (`Object.is`), so repeated equal assignments are a cheap comparison. Assigning a number or string allocates nothing.
+A handle provides `value`, `subscribe(listener)`, and `map(project)` through `ReadonlyObservable<T>`. Subscriptions do not run initially. Keep the returned disposer with the subscriber's owner, or use an owned effect when you want an initial reaction and automatic dependency tracking. `destroy()` removes an observable's subscriptions; its last value remains readable.
 
-An object changed in place keeps its identity, so assigning it again notifies nothing. Say so explicitly:
+An ordinary object or array uses replacement semantics. In-place mutation needs the explicit existing change protocol:
 
 ```ts
 import { Observable } from '@codexo/exojs';
 
 const inventory = new Observable<string[]>([]);
-
-inventory.mutate(items => items.push('sword')); // changes and notifies once
+inventory.mutate(items => items.push('sword'));
 inventory.value.push('shield');
-inventory.markChanged(); // notifies after a change made elsewhere
+inventory.markChanged();
 ```
 
-`subscribe` returns the function that ends the subscription; calling it twice is harmless. `destroy()` removes every subscriber at once.
+A valid mutation revision is preserved even when object identity stays the same. This also applies to `ObservableVector` and `ObservableSize`: their values remain the vector or size itself, and changing their coordinates invalidates dependent calculations and native bindings.
 
-## Derived values
+## Observable class properties
 
-`map` derives a read-only value:
+<SourceSnippet source="examples/guides/reactive-ui/hud.tsx" region="model" language="tsx" title="A class with ordinary value properties" />
 
-```ts
-import { Observable } from '@codexo/exojs';
+`player.health` is a `number`; `player.health -= 10` writes its underlying cell. Undecorated properties stay ordinary properties. `@observable` accepts public and private instance auto-accessors, not fields, static members, or getter-only properties. Accessing a decorated property before its initializer ran throws, so base constructors must not read subclass state before subclass initialization.
 
-const health = new Observable(100);
-const status = health.map(hp => (hp > 50 ? 'Healthy' : 'Wounded'));
+`@computed` accepts public or private instance getters. It keeps a separate memo for each instance. An inherited decorated getter uses that instance's dependencies; an override follows normal JavaScript getter dispatch. An ordinary getter also participates in tracking when a consumer reads it, but receives no shared memo of its own.
 
-status.subscribe(text => console.log(text));
+These are standard TypeScript decorators, supported by TypeScript 5 and newer. Do not enable legacy `experimentalDecorators` or `emitDecoratorMetadata`. The repository checks TypeScript's standard decorator contexts and compiles executable decorator tests. Vite/OXC alone in the checked toolchain preserves standard decorator syntax; use the existing `exojs()` build preset from `@codexo/exojs-build`, its small `createDecoratorPlugin()`, or a standard TypeScript compilation step to lower it. This is syntax translation, not a JSX-expression compiler. No native browser support for uncompiled decorator syntax is assumed.
 
-health.value = 90; // status is still 'Healthy': nothing is logged
-health.value = 40; // logs 'Wounded'
-```
+Auto-accessors are prototype accessors, not enumerable own data fields. `Object.keys`, object spread, and JSON serialization do not automatically include them. Serialize explicit values or use a separate data record. Struct accessors, below, are enumerable own properties.
 
-A derived value is lazy. It subscribes to its source only while it has subscribers itself, so a derived value nobody observes costs nothing and is garbage-collected normally. Reading its `value` always returns the current result: it is computed on demand and reused until something it depends on changes. Over writable observables, a change computes each affected derived value at most once, also along chains and when several derived values share a source, and never from a mix of old and new values. Vectors, sizes and observables from outside the engine cannot report changes while nobody observes them, so a value derived from one is recomputed on every read while it has no subscribers; once subscribed, it computes once per change like any other. A projection must therefore depend only on its sources, never on other state. A derived value notifies only when the result changes, except for newly computed objects, which may have changed in place and therefore always notify.
-
-### Derive from several values
-
-`combineObservables` derives a value from an explicit list of sources. The callback receives their current values in the same order, with each argument's type inferred from its source. Use it when a calculation depends on several values, such as a health fraction or an ability that needs ammunition and a completed cooldown.
-
-<SourceSnippet source="examples/guides/observable-values/combined-hud.tsx" region="combined-hud" language="tsx" title="A HUD derived from shared gameplay state" />
-
-Changing either health value updates the bar. Changing ammunition or cooldown updates the ability label. `Observable.batch()` delivers changes to several sources as one coherent result, using the same dependency graph as `map` and `live`.
-
-The helper snapshots the list of sources when called. Replacing entries in that list later does not change the dependencies. Repeated sources retain their callback positions and share one subscription. Like `map`, the callback must depend only on its arguments.
-
-The HUD owns its property bindings. Destroying `hud` ends its subscriptions; the derived values do not destroy the shared `player` observables. Constructor-based code can bind these same derived values with `bindProperty`.
-
-## Structs
-
-`Observable.struct()` turns each member of a plain object into its own observable:
+## Shallow fixed-shape structs
 
 ```ts
-import { Observable } from '@codexo/exojs';
+import { computed, Observable } from '@codexo/exojs';
 
-const player = Observable.struct({
-  name: 'Hero',
+const stats = Observable.struct({
   health: 100,
-  stats: Observable.struct({ ammo: 30, level: 1 }),
+  maxHealth: 100,
+  inventory: [] as string[],
 });
-
-player.health.value -= 10;
-player.stats.ammo.value--;
-
-const summary = player.health.map(hp => `${hp} HP`);
+stats.health -= 10;
+const ratio = computed(() => stats.health / stats.maxHealth);
+stats.inventory = [...stats.inventory, 'sword'];
 ```
 
-Member types are inferred exactly: `player.health` is an `Observable<number>` and `player.stats.ammo` too. A member that already is an observable, a derived value, a vector, a size or another struct is kept as it is, so several structs can share it. Nothing is traversed: an ordinary nested object or array becomes the value of one observable, and changes inside it are not reported. Nest structs explicitly where you want observable members further down. The object you pass in is not modified, and the struct is frozen.
+Each initial ordinary value keeps its value type. The shape is fixed: adding or deleting properties is unsupported. Property replacement is observable; ordinary nested objects and arrays are not deeply observed. `stats.inventory.push('shield')` alone does not notify. Nest `Observable.struct()` explicitly where nested reactive properties are useful.
 
-A struct owns nothing and needs no teardown. The observables it created belong to whoever holds the struct and are collected with it. A shared observable stays owned by its creator; destroying it affects every struct that holds it.
+Destructuring a primitive reads a snapshot: `const { health } = stats` does not remain linked. Use `() => stats.health` or `computed(() => stats.health)` for a live value. Enumeration, spread, and serialization read the current enumerable accessor values; the resulting copy is ordinary data.
 
-## Batches
+An explicitly supplied observable remains handle-valued data. `Observable.struct({ health: sharedHealth })` retains the handle, so read and write `stats.health.value` in that intentional case. Replacing `stats.health` replaces the handle itself. The struct does not own or destroy a supplied handle. A nested struct similarly retains its own independent accessor properties.
 
-`Observable.batch()` groups several changes into one notification:
+### Migration from the record-of-observables form
+
+| Previous ordinary struct member | Accessor form |
+| --- | --- |
+| `stats.health.value -= 10` | `stats.health -= 10` |
+| `stats.health.map(hp => hp / 100)` | `computed(() => stats.health / 100)` |
+| `stats.health.subscribe(listener)` | `computed(() => stats.health).subscribe(listener)`; retain the disposer |
+| `const { health } = stats` used as a live handle | `const health = computed(() => stats.health)` |
+| `` live`HP: ${stats.health}` `` | ``computed(() => `HP: ${stats.health}`)`` or a JSX reader |
+| Implicitly sharing an individual generated cell | Create an explicit `Observable` and retain/share that handle |
+
+This is a breaking shape change. Existing explicit handles keep their explicit API; ordinary initial numbers no longer expose `.value`, `.map`, or `.subscribe`.
+
+## Cached calculations
 
 ```ts
-import { live, Observable } from '@codexo/exojs';
+import { computed, Observable } from '@codexo/exojs';
 
-const player = Observable.struct({ health: 40, stats: Observable.struct({ ammo: 3, level: 1 }) });
-const hud = live`HP: ${player.health} | Ammo: ${player.stats.ammo}`;
-
-hud.subscribe(text => console.log(text));
-
-Observable.batch(() => {
-  player.health.value = 100;
-  player.stats.ammo.value = 30;
-  player.stats.level.value++;
-}); // logs "HP: 100 | Ammo: 30" once
+const model = Observable.struct({ health: 80, maxHealth: 100, showRatio: true });
+const display = computed(() => model.showRatio ? model.health / model.maxHealth : 0);
+const current: number = display.value;
 ```
 
-Writes take effect immediately, so code inside the batch reads the new values, and derived values compute from them. Subscribers are notified once the outermost batch completes: values in the order they first changed, and each derived value after everything it depends on. A derived value recomputes once and notifies only if its result changed. The text above is therefore computed and applied once, and no subscriber ever sees a mix of old and new values.
+Computeds are lazy, synchronous, pure, and cached. Only reads performed by the chosen branch become dependencies. When `showRatio` becomes false, `health` and `maxHealth` are no longer upstream dependencies. A stale dependency does not necessarily mean a changed result: upstream computeds validate before downstream calculations rerun. Equal replacement results use `Object.is`; explicit mutable-source revisions retain their mutation semantics.
 
-- **Nesting**: inner batches only add to the outer one.
-- **Listener changes**: changes made by listeners while the batch is delivered are delivered in the same pass, after the current ones.
-- **No rollback**: when the callback throws, the writes made so far stay, their notifications are delivered, and the error is rethrown. A listener that throws stops the remaining listeners of that value, as outside a batch, but every other queued value is still delivered and the first error is rethrown.
-- **Synchronous only**: a callback that returns a promise is rejected, because writes after an `await` would not be batched.
-- **Vectors and sizes**: their owners, such as a node's transform, are still invalidated at once; only subscribers wait for the batch.
+Calling the same ordinary helper from two readers performs two separate calculations. Share a computed handle when both consumers should reuse one memo. Methods with arguments are not automatically memoized.
 
-Outside a batch, every change notifies immediately.
+A failed calculation remains invalid and is retried on a subsequent read; the old result is not advertised as current. Recursive computations are diagnosed. State writes inside pure computed and binding calculations are rejected. Return a synchronous value: a Promise is an error, and reads after an asynchronous interruption cannot belong to the completed tracking run.
 
-## Observing vectors and sizes
+`map`, `combineObservables`, and `live` remain available for explicit handles and use the same core. `combineObservables` keeps its explicit source list; changing that array later does not replace dependencies. `live` accepts observable substitutions; an already evaluated primitive substitution is a snapshot.
 
-A node's `position`, `scale` and other observable vectors implement the same contract. The value is the vector itself, which keeps its identity while it moves, so each change notifies:
+<SourceSnippet source="examples/guides/observable-values/combined-hud.tsx" region="combined-hud" language="tsx" title="Shared computed values in a native HUD" />
+
+### Foreign handles
+
+Structural compatibility with `ReadonlyObservable<T>` does not instrument a foreign getter. Pass the foreign handle directly to `bindProperty`, JSX, or `combineObservables([foreign], value => value)` so the subscribe/version adapter can observe it. `computed(() => foreign.value)` alone cannot discover a getter that never calls the core's tracking machinery. Foreign subscriptions must synchronously report changes under their own contract; missing versions use conservative validation, particularly while unobserved.
+
+Unobserved native computeds release their active upstream subscription chains. Their next read still validates current values. A long-lived source therefore does not hold a destroyed node or disposed effect through abandoned observer edges.
+
+## State tuples and untracked reads
 
 ```ts
-import { Sprite } from '@codexo/exojs';
+import { createState, untrack } from '@codexo/exojs';
 
-const player = new Sprite(null);
-const readout = player.position.map(p => `${p.x.toFixed(1)} | ${p.y.toFixed(1)}`);
-const stop = readout.subscribe(text => console.log(text));
+const [health, setHealth] = createState(100);
+setHealth(80);
+setHealth(previous => previous - 10);
+const snapshot = untrack(health);
 
-player.position.x += 10;
-player.position.set(100, 200);
-
-stop();
+const first = () => 'first';
+const next = () => 'next';
+const [callback, setCallback] = createState(first);
+setCallback(() => next);
+callback()();
 ```
 
-Observation costs nothing until the first subscription: an unobserved vector has no extra field, closure or allocation, and its owner is notified exactly as before. Subscribers run after the owner, so a node's transform is already invalidated when they see the change.
+`createState` is an ordinary function, independent of component lifecycles or hook order. Creation allocates one cell, two stable functions, and one tuple. Subsequent reads and writes reuse them. The initial argument is always stored verbatim, including a function. A function passed to the setter is always an updater; wrap a new function value in an updater as above.
 
-## Live text
+An updater runs once and untracked. If it throws, this cell is unchanged; unrelated side effects it performed are not rolled back. `untrack(fn)` suppresses dependency registration for the outer consumer and restores the tracking context even after a throw. A computed evaluated inside `untrack` still tracks its own dependencies.
 
-The `live` tagged template builds text from observable values:
+## Batches and bound methods
+
+`Observable.batch(fn)` is a synchronous public-notification boundary. Nested batches flush at the outermost boundary. Values, versions, and internal invalidation change immediately, so reads and explicitly requested renders inside the batch see each intermediate write. There is no snapshot isolation or rollback; a throw preserves writes and still closes the batch. A Promise result is rejected, and a batch never remains open across `await`.
+
+`@batch` wraps a synchronous method using the same boundary and preserves its receiver, arguments, result, and exception. `@bound` binds a public instance method once during instance initialization and preserves stable identity on repeated reads. It does not batch by itself. A bound base method also binds the most-derived override; static and private methods are rejected. Either decorator order is supported when combining `@bound` and `@batch`. Arrow fields and explicit `.bind()` remain valid alternatives.
+
+Generic `Signal.dispatch()` stays synchronous and delivers each event. Native UI routing batches its complete synchronous operation so model reactions settle after its handlers; it does not discard or combine distinct input events. Visual bindings coalesce writes until demand independently of whether the event handler uses `@batch`.
+
+## Owned effects
 
 ```ts
-import { live, Observable, Sprite } from '@codexo/exojs';
+import { DestroyScope, Effect, Observable } from '@codexo/exojs';
 
-const health = new Observable(100);
-const ammo = new Observable(30);
-const player = new Sprite(null);
-
-const title = live`Health: ${health}`;
-const ammunition = live`Ammo: ${ammo} / 30`;
-const position = live`Position: ${player.position}`; // "Position: 0, 0"
-
-title.subscribe(text => console.log(text));
-health.value = 75; // logs "Health: 75"
+const scope = new DestroyScope();
+const model = Observable.struct({ health: 100 });
+scope.track(new Effect(() => {
+  console.log(`Health: ${model.health}`);
+  return () => console.log('Release the previous reaction resources');
+}));
+model.health = 90;
+scope.destroy();
 ```
 
-Observable substitutions are read each time the text is computed. Every other substitution is converted once, like in an ordinary template literal, and a template without observable substitutions returns a plain `string`. Functions and promises are rejected, because they would never be read again. An ordinary template literal, or a plain property read such as `player.x`, is always a snapshot.
+Construction runs the effect once. Changed dependencies rerun it after the relevant batch boundary, even when nothing renders. Cleanup runs untracked before a rerun and once on destruction. Destroy removes subscriptions and queued work. Errors propagate after queued reactions settle; failed reruns retry on a subsequent dependency change. Further state writes schedule bounded follow-up rounds, with a cycle diagnostic if reactions never settle. Effect bodies and cleanups must remain synchronous.
 
-Vectors print as `120, 80`, sizes as `1920 × 1080` and rectangles as `10, 20, 200, 100`, without rounding. Format numbers yourself in `map`, as in the readout above.
+Use `scene.track(new Effect(...))` or `DestroyScope.track(...)` for ownership. Visual geometry and painting belong to native preparation instead: an eager model effect that rebuilds Graphics on every write would defeat visual coalescing.
 
-## Binding properties
+## Native bindings and demand
 
-`bindProperty(target, key, source)` writes an observable's value to an ordinary property, now and after every change, through the property's own setter. The property keeps its ordinary type: `label.text` stays a string and `button.visible` a boolean. Nothing polls, and no scene-wide binding system exists.
+`bindProperty(target, key, source)` accepts an explicit handle or tracked reader. It applies the initial value immediately and returns an idempotent disposer. On native nodes, later changes wait for a relevant property read, bounds/layout/input query, or render demand; the same node is updated. `context.render(root)`, direct native rendering, and render-texture paths synchronize relevant work before retained-cache and visibility decisions. Geometry demand does not automatically paint every widget.
 
-<SourceSnippet source="examples/ui/observable-counter.ts" region="imperative-bindings" title="examples/ui/observable-counter.ts" />
+Native property readers remain ordinary values. Unchanged reader results do not invoke setters or invalidate layout/paint caches. Mutable values with explicit change revisions are applied again when needed. Multiple renders in one batch can intentionally demand different intermediate values; there is no unconditional once-per-frame cache.
 
-<ExamplePreview chapter="ui" slug="observable-counter" />
+Custom widget `_relayout()` and `_repaint()` preparation hooks are synchronous, like scene lifecycle hooks. Their `Synchronous` return contract rejects async overrides, with a runtime Promise check for JavaScript callers. Prepare native geometry and resources there; ordinary model reactions belong in effects or event handlers. Layout settles before dependent paint preparation, and revisions preserve invalidations raised during preparation.
 
-- **Initial value**: the setter receives the current value immediately. If that write throws, the error reaches the caller and the binding leaves no subscription behind.
-- **Types**: The key must name a writable field or setter. `BindableSource<V>` accepts a read-only observable of the property's value type `V`. For a property of type `string` it also accepts a number source, which the binding converts with `String`. Nullable strings and restricted string types such as `'left' | 'right'` accept sources of their own type only, so `null` stays `null`; convert numbers for them explicitly with `map`.
-- **Redundant writes**: a derived source notifies only when its result changes, so an unchanged result never reaches the setter. An observed object that changes in place, such as a vector, is written again on every change.
-- **Manual writes**: a value you assign directly stays until the source changes again. The binding does not watch the property.
-- **Lifetime**: `bindProperty` returns the function that removes the binding. A binding on a scene node also ends when the node is destroyed, including through its parent or its scene, so a destroyed node never keeps a subscription. A retained, inactive scene keeps its bindings and stays current while it is not shown. A binding on any other object lasts until you unbind it.
+General one-way targets keep direct assignment until the source changes again. Editable control values have stricter ownership: while bound, public assignments and imperative toggles throw `TypeError`, even for an equal value. Write the model or call `unbindProperty(control, 'checked')` first. Binding commits are silent; use the control's `onInput` request channel for two-way input and observe the source for every model change. See [JSX construction](/ExoJS/en/guide/runtime/jsx-construction/).
 
-In the player stats example, changing health and ammo inside one `Observable.batch()` updates their combined label once when the outer batch ends. The debug inspector binds text to a moving node's own vectors:
+Bindings belong to their nodes and end on destruction. Detaching or reparenting a node preserves them. Only native property slots that have been bound receive read synchronization. Once tracked, a slot retains its local instrumentation until node destruction so even an unobserved computed can follow local assignments or a replacement binding after unbinding; the old source subscription ends immediately. Arbitrary non-native targets keep their own descriptors and synchronous public-subscription updates, and their caller must dispose the binding; there is no global getter interception.
 
 <SourceSnippet source="examples/ui/player-stats.ts" region="player-stats" title="examples/ui/player-stats.ts" />
 
 <ExamplePreview chapter="ui" slug="player-stats" />
 
-<SourceSnippet source="examples/ui/debug-inspector.ts" region="debug-inspector" title="examples/ui/debug-inspector.ts" />
-
-<ExamplePreview chapter="ui" slug="debug-inspector" />
-
-With JSX, the same bindings are written as props; see [JSX construction](/ExoJS/en/guide/runtime/jsx-construction/).
-
-## Order and reentrancy
-
-Subscribers run in the order they subscribed. A subscriber that changes the value it is observing does not interrupt the notification in progress: the remaining subscribers receive the value of that round first, then every subscriber receives the new value. Subscribers therefore never see values out of order, and the last value each one receives is the current one. A cycle that keeps changing the value is stopped with an error after 100 rounds. A subscriber that throws stops the remaining subscribers of that notification, and the error reaches the code that made the change.
-
 ## Where to go next
 
-- [Scene graph](/ExoJS/en/guide/runtime/scene-graph/) explains the nodes whose vectors you can observe.
-- [UI & widgets](/ExoJS/en/guide/runtime/ui-and-widgets/) covers the labels and widgets that display state.
+- [JSX construction](/ExoJS/en/guide/runtime/jsx-construction/) covers snapshots, live readers, controls, and structural ranges.
+- [UI & widgets](/ExoJS/en/guide/runtime/ui-and-widgets/) covers layout, focus, and themes.
+- [Scene graph](/ExoJS/en/guide/runtime/scene-graph/) explains persistent nodes and their ownership.

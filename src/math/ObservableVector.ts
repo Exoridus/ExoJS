@@ -1,4 +1,5 @@
 import { derive, nextChangeStamp, ObservableBase, type ObservableListener, type ReadonlyObservable } from '#core/Observable';
+import { assertReactiveWrite, runPureProjection, trackRead } from '#core/reactivity';
 
 import { AbstractVector } from './AbstractVector';
 
@@ -44,8 +45,13 @@ class VectorObservation extends ObservableBase<ObservableVector> implements Obse
 
   public _onObservableChange(channel: number): void {
     this._stamp = nextChangeStamp();
+    this._invalidate();
     this.inner?._onObservableChange(channel);
     this._notify();
+  }
+
+  public override _mutationVersion(): number {
+    return this._stamp;
   }
 
   public end(): void {
@@ -105,10 +111,14 @@ export class ObservableVector extends AbstractVector {
   }
 
   public get x(): number {
+    trackRead(this);
+
     return this._x;
   }
 
   public set x(x: number) {
+    assertReactiveWrite(true);
+
     if (this._x !== x) {
       this._x = x;
       this._owner?._onObservableChange(this._channel);
@@ -116,10 +126,14 @@ export class ObservableVector extends AbstractVector {
   }
 
   public get y(): number {
+    trackRead(this);
+
     return this._y;
   }
 
   public set y(y: number) {
+    assertReactiveWrite(true);
+
     if (this._y !== y) {
       this._y = y;
       this._owner?._onObservableChange(this._channel);
@@ -130,26 +144,36 @@ export class ObservableVector extends AbstractVector {
   // setter-only accessor on the subclass prototype would shadow the whole
   // inherited accessor pair, leaving `get` undefined.
   public override get angle(): number {
+    trackRead(this);
+
     return Math.atan2(this._y, this._x);
   }
 
   public override set angle(angle: number) {
+    assertReactiveWrite(true);
+
     const length = this.length;
 
     this.set(Math.cos(angle) * length, Math.sin(angle) * length);
   }
 
   public override get length(): number {
+    trackRead(this);
+
     return Math.sqrt(this._x * this._x + this._y * this._y);
   }
 
   public override set length(magnitude: number) {
+    assertReactiveWrite(true);
+
     const angle = this.angle;
 
     this.set(Math.cos(angle) * magnitude, Math.sin(angle) * magnitude);
   }
 
   public override set(x: number = this._x, y: number = this._y): this {
+    assertReactiveWrite(true);
+
     if (this._x !== x || this._y !== y) {
       this._x = x;
       this._y = y;
@@ -189,6 +213,8 @@ export class ObservableVector extends AbstractVector {
 
   /** This vector, which keeps its identity while its components change. */
   public get value(): this {
+    trackRead(this);
+
     return this;
   }
 
@@ -203,14 +229,27 @@ export class ObservableVector extends AbstractVector {
       return () => undefined;
     }
 
-    const observation =
-      owner instanceof VectorObservation
-        ? owner
-        : new VectorObservation(this, owner, next => {
-            this._owner = next;
-          });
+    return this._getObservation().subscribe(listener as ObservableListener<ObservableVector>);
+  }
 
-    return observation.subscribe(listener as ObservableListener<ObservableVector>);
+  /** @internal */
+  public _observe(invalidate: () => void): () => void {
+    return this._owner === destroyedOwner ? () => undefined : this._getObservation()._observe(invalidate);
+  }
+
+  /** @internal */
+  public _mutationVersion(): number {
+    return this._version();
+  }
+
+  private _getObservation(): VectorObservation {
+    const owner = this._owner;
+
+    return owner instanceof VectorObservation
+      ? owner
+      : new VectorObservation(this, owner, next => {
+          this._owner = next;
+        });
   }
 
   /** @internal A change count while observed; `NaN` while not, as changes are then not counted. */
@@ -220,7 +259,7 @@ export class ObservableVector extends AbstractVector {
 
   /** A read-only value computed from this vector; see {@link ReadonlyObservable.map}. */
   public map<U>(project: (value: this) => U): ReadonlyObservable<U> {
-    return derive([this], () => project(this));
+    return derive([this], () => runPureProjection(() => project(this)));
   }
 
   public destroy(): void {

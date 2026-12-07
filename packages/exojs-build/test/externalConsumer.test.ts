@@ -133,8 +133,8 @@ beforeAll(() => {
   staging = mkdtempSync(join(tmpdir(), 'exojs-build-pack-'));
   consumer = join(staging, 'consumer');
 
-  // Pack what this source tree emits, not whatever `dist` happens to hold.
-  succeeds(process.execPath, [tscBin, '-p', 'tsconfig.build.json'], packageDir);
+  // Pack the canonical build, including the separate documented declaration emit.
+  execSync('pnpm build', { cwd: packageDir, encoding: 'utf8', stdio: 'pipe' });
   // `pnpm` is a `.cmd` shim on Windows, which Node will not spawn without a
   // shell, so this one goes through a quoted command line rather than an
   // argument vector.
@@ -191,10 +191,19 @@ beforeAll(() => {
           lib: ['es2022', 'dom', 'dom.iterable'],
           types: ['@codexo/exojs-build/client'],
           strict: true,
+          exactOptionalPropertyTypes: true,
           noEmit: true,
           skipLibCheck: false,
         },
-        include: ['main.ts', 'my-effect/**/*.ts', 'shader-example/**/*.ts', 'worker-example/**/*.ts', 'asset-reload.ts', 'vite.config.ts'],
+        include: [
+          'main.ts',
+          'my-effect/**/*.ts',
+          'shader-example/**/*.ts',
+          'worker-example/**/*.ts',
+          'asset-reload.ts',
+          'vite.config.ts',
+          'rollup.config.ts',
+        ],
         exclude: ['**/*.worklet.ts', '**/*.worker.ts'],
       },
       null,
@@ -277,6 +286,18 @@ beforeAll(() => {
       '  plugins: [exojs(), assetReloadPlugin()],',
       "  build: { lib: { entry: 'main.ts', formats: ['es'], fileName: 'consumer' }, minify: false },",
       '});',
+      '',
+    ].join('\n'),
+    'utf8',
+  );
+
+  writeFileSync(
+    join(consumer, 'rollup.config.ts'),
+    [
+      "import { exojs, type AssetImportFormat } from '@codexo/exojs-build';",
+      "import { defineConfig } from 'rollup';",
+      "const quest: AssetImportFormat = { id: 'quest', extensions: ['quest.json'], runtime: { module: 'quest-runtime', name: 'Quest' } };",
+      "export default defineConfig({ input: 'rollup.entry.mjs', plugins: exojs({ assetTypes: [quest], assetRoot: 'assets' }) });",
       '',
     ].join('\n'),
     'utf8',
@@ -496,16 +517,25 @@ describe('external consumer', () => {
     expect(treeFiles(join(consumer, 'dist-min')).filter(file => /\.(vert|frag|wgsl)$/.test(file))).toStrictEqual([]);
   });
 
+  it('preserves API documentation and original sources without duplicating comments in JavaScript', () => {
+    for (const name of ['decoratorPlugin', 'shaderPlugin']) {
+      const source = readFileSync(join(packageDir, 'src', `${name}.ts`), 'utf8');
+      const declarations = readFileSync(join(installed, 'dist', 'esm', `${name}.d.ts`), 'utf8');
+      const javascript = readFileSync(join(installed, 'dist', 'esm', `${name}.js`), 'utf8');
+      const sourceMap = JSON.parse(readFileSync(join(installed, 'dist', 'esm', `${name}.js.map`), 'utf8')) as {
+        sourcesContent: string[];
+      };
+
+      expect(declarations).toContain('/**');
+      expect(javascript).not.toContain('/**');
+      expect(sourceMap.sourcesContent).toEqual([source]);
+    }
+  });
+
   it('stays a small tarball', () => {
-    // What this guards is the `files` allowlist: shipping `src/`, `test/` or a
-    // stray build directory adds hundreds of kilobytes, which no bound near the
-    // real size can miss. It is not a per-module budget: a module costs about
-    // 6 KiB three times over (the emitted `.js` keeps its JSDoc, the
-    // declarations carry it again, and the source map inlines the source
-    // because the package does not publish `src/`). Emitting without comments
-    // would halve that and is not done, because `removeComments` strips the
-    // declarations too, which is where a consumer reads the API. Typed asset
-    // imports alone are ten modules.
+    // Guard the files allowlist against shipping src/, test/, or stray build
+    // artifacts. API comments remain in declarations and embedded original
+    // sources, while emitted JavaScript omits the redundant comment copy.
     expect(tarballBytes).toBeLessThan(100 * 1024);
   });
 });

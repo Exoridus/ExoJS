@@ -1,3 +1,5 @@
+import { synchronizeNode } from '#core/nodeDemand';
+import { isNodeRange } from '#core/nodeRanges';
 import type { RenderNode } from '#rendering/RenderNode';
 
 import { Widget } from './Widget';
@@ -38,8 +40,9 @@ export class DockContainer extends Widget {
   public dock(child: RenderNode, region: DockRegion): this {
     this._regions.set(child, region);
     this.addChild(child);
+    this._invalidateLayout();
 
-    return this.layout();
+    return this;
   }
 
   /**
@@ -53,26 +56,37 @@ export class DockContainer extends Widget {
 
   /** Re-place children in their regions. */
   public layout(): this {
+    this._invalidateLayout();
+    synchronizeNode(this);
+
+    return this;
+  }
+
+  private _layoutNow(): void {
     if (this._flowing) {
-      return this;
+      return;
     }
 
     this._flowing = true;
 
     try {
+      let rounds = 0;
+
       do {
+        if (++rounds > 100) {
+          throw new Error('[ExoJS] Dock layout did not stabilize after 100 rounds.');
+        }
+
         this._childResized = false;
         this._flow();
       } while (this._childResized as boolean);
     } finally {
       this._flowing = false;
     }
-
-    return this;
   }
 
   protected override _onChildListChanged(): void {
-    this.layout();
+    this._invalidateLayout();
   }
 
   protected override _onChildResized(): void {
@@ -81,13 +95,13 @@ export class DockContainer extends Widget {
       // the bands measured after it, so the pass has to run again.
       this._childResized = true;
     } else {
-      this.layout();
+      this._invalidateLayout();
     }
   }
 
   protected override _relayout(): void {
     super._relayout();
-    this.layout();
+    this._layoutNow();
   }
 
   private _flow(): void {
@@ -99,6 +113,10 @@ export class DockContainer extends Widget {
     let height = this._uiHeight;
 
     for (const child of this.children) {
+      if (isNodeRange(child)) {
+        continue;
+      }
+
       const region = this._regions.get(child) ?? 'center';
 
       if (region === 'center') {

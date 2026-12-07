@@ -779,23 +779,35 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
       this._bindCustomUniforms(shader, draw.material, backend);
     }
 
-    const indexFormat = mesh._renderIndexFormat;
+    const geometry = mesh._renderGeometry;
+    // A scalar native draw still needs float tint uniforms, but its immutable
+    // geometry does not need the legacy stream just because it has no peers.
+    const native = mesh._autoBatchGeometry && draw.material !== null && this._analyticMaterialLeases.has(draw.material);
+    const entry = native && geometry?.usage === 'static' ? this._getOrCreateGeometryEntry(geometry, mesh, connection) : null;
+    const vao = entry === null ? connection.dynamicVao : this._getOrCreateStaticGeometryVao(entry, shader, connection.gl, null);
 
-    this._ensureVertexCapacity(mesh._renderVertexCount);
-    this._ensureIndexCapacity(mesh._renderIndexCount, indexFormat);
+    if (entry === null) {
+      const indexFormat = mesh._renderIndexFormat;
 
-    const indexScratch = this._indexScratch(indexFormat);
+      this._ensureVertexCapacity(mesh._renderVertexCount);
+      this._ensureIndexCapacity(mesh._renderIndexCount, indexFormat);
 
-    this._packVertices(mesh, 0);
-    this._packIndices(mesh, 0, indexScratch);
+      const indexScratch = this._indexScratch(indexFormat);
+
+      this._packVertices(mesh, 0);
+      this._packIndices(mesh, 0, indexScratch);
+      vao.setIndexType(glIndexType(indexFormat));
+      backend.bindVertexArrayObject(vao);
+      connection.dynamicVertexBuffer.upload(this._float32View, 0, mesh._renderVertexCount * vertexStrideWords);
+      connection.dynamicIndexBuffer.upload(indexScratch, 0, mesh._renderIndexCount);
+    } else if (backend._isRetainedCapturing) {
+      backend._poisonRetainedCaptures();
+    }
 
     shader.sync();
-    connection.dynamicVao.setIndexType(glIndexType(indexFormat));
-    backend.bindVertexArrayObject(connection.dynamicVao);
-    connection.dynamicVertexBuffer.upload(this._float32View, 0, mesh._renderVertexCount * vertexStrideWords);
-    connection.dynamicIndexBuffer.upload(indexScratch, 0, mesh._renderIndexCount);
+    backend.bindVertexArrayObject(vao);
     this._bindBaseTextureSampler(backend, draw.material);
-    connection.dynamicVao.draw(mesh._renderIndexCount, 0, RenderingPrimitives.Triangles);
+    vao.draw(mesh._renderIndexCount, 0, RenderingPrimitives.Triangles);
     this._unbindBaseTextureSampler(backend, draw.material);
     backend.setAttachmentBlendModes(null, draw.blendMode);
     backend.setDepthWrite(false);
@@ -1086,6 +1098,9 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
 
     if (existing !== undefined) {
       if (existing.version !== geometry.version) {
+        // Element-buffer uploads change the currently bound VAO. Never replace
+        // another immutable draw's element binding while warming this cache.
+        this.getBackend().bindVertexArrayObject(connection.dynamicVao);
         this._repackGeometryEntry(existing, mesh);
       }
 
@@ -1106,6 +1121,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     this._packIndices(mesh, 0, indexData);
 
     const accountant = this.getBackend().accountant;
+    this.getBackend().bindVertexArrayObject(connection.dynamicVao);
     // Non-static geometry is re-uploaded whenever its version moves, so the
     // driver is told to expect repeated writes to the same buffer object.
     const bufferUsage = geometry.usage === 'static' ? BufferUsage.StaticDraw : BufferUsage.DynamicDraw;
@@ -1201,7 +1217,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     entry: GeometryCacheEntry,
     shader: WebGl2Shader,
     gl: WebGL2RenderingContext,
-    nodeIndexBuffer: WebGl2RenderBuffer,
+    nodeIndexBuffer: WebGl2RenderBuffer | null,
     instances: InstanceDataView | null = null,
     instanceBuffer: WebGl2RenderBuffer | null = null,
     nodeIndexDivisor = 1,
@@ -1209,7 +1225,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     // The divisor-1 free-attribute layout is a property of the BATCH, not of the
     // geometry or the shader, so two batches sharing both still need separate
     // VAOs when their layouts differ - hence the second cache level.
-    const layoutKey = `${nodeIndexDivisor}:${instances?.layoutKey ?? ''}`;
+    const layoutKey = `${nodeIndexBuffer === null ? 'single' : nodeIndexDivisor}:${instances?.layoutKey ?? ''}`;
     let perLayout = entry.vaos.get(shader);
 
     if (perLayout === undefined) {
@@ -1229,9 +1245,8 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
       throw new Error('Could not create vertex array object.');
     }
 
-    // a_nodeIndex is mandatory - it is how any instanced draw reaches its
-    // transform, and _isInstancingCompatible already rejects a custom shader
-    // without it. The three geometry attributes are optional: GL strips
+    // Instanced draws require a_nodeIndex; scalar native draws retain their
+    // float transform/tint uniforms instead. Geometry attributes are optional: GL strips
     // declared-but-unread inputs at link time, so a custom batch shader that
     // ignores texcoords or vertex colors simply has no such attribute to bind.
     // Skipping those keeps the interleaved layout's offsets untouched.
@@ -1250,16 +1265,11 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
       }
     }
 
-    vao.addAttribute(
-      nodeIndexBuffer,
-      shader.getAttribute('a_nodeIndex'),
-      gl.UNSIGNED_INT,
-      false,
-      Uint32Array.BYTES_PER_ELEMENT,
-      0,
-      true,
-      nodeIndexDivisor,
-    );
+    if (nodeIndexBuffer !== null) {
+      const attribute = shader.getAttribute('a_nodeIndex');
+
+      vao.addAttribute(nodeIndexBuffer, attribute, gl.UNSIGNED_INT, false, Uint32Array.BYTES_PER_ELEMENT, 0, true, nodeIndexDivisor);
+    }
 
     if (instances !== null && instanceBuffer !== null) {
       const strideBytes = instances.strideFloats * Float32Array.BYTES_PER_ELEMENT;

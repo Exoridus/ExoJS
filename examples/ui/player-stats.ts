@@ -5,7 +5,6 @@ import {
   Color,
   FixedResolutionCanvasSizing,
   Label,
-  live,
   Observable,
   ProgressBar,
   Scene,
@@ -24,7 +23,8 @@ class PlayerStatsScene extends Scene {
   });
 
   override init(): void {
-    const { health: hp, stats } = this.player;
+    const player = this.player;
+    const { stats } = player;
     const hud = new Stack({ spacing: 12 });
     const level = new Label('', { fontSize: 26, fontWeight: '600' });
     const health = new ProgressBar({ width: 320, height: 14 });
@@ -32,38 +32,30 @@ class PlayerStatsScene extends Scene {
     const status = new Label('', { fontSize: 16 });
     const commands = new Stack({ direction: 'row', spacing: 8 });
 
-    bindProperty(level, 'text', live`${this.player.name} | Level ${stats.level}`);
-    bindProperty(
-      health,
-      'value',
-      hp.map(value => value / 100),
-    );
-    bindProperty(summary, 'text', live`${hp} HP | ${stats.ammo} Ammo`);
-    // A live template over both values changes whenever either does.
-    bindProperty(
-      status,
-      'text',
-      live`${hp} ${stats.ammo}`.map(() =>
-        hp.value === 0 ? 'Down: level up to recover' : stats.ammo.value === 0 ? 'Out of ammo: reload' : 'Ready',
-      ),
+    bindProperty(level, 'text', () => `${player.name} | Level ${stats.level}`);
+    bindProperty(health, 'value', () => player.health / 100);
+    bindProperty(summary, 'text', () => `${player.health} HP | ${stats.ammo} Ammo`);
+    // The reader tracks only the observable branches it actually reads.
+    bindProperty(status, 'text', () =>
+      player.health === 0 ? 'Down: level up to recover' : stats.ammo === 0 ? 'Out of ammo: reload' : 'Ready',
     );
 
     commands.addItem(
       this.command('Fire', () => {
-        if (stats.ammo.value > 0 && hp.value > 0) {
-          stats.ammo.value--;
+        if (stats.ammo > 0 && player.health > 0) {
+          stats.ammo--;
         }
       }),
     );
-    commands.addItem(this.command('Reload', () => (stats.ammo.value = 30)));
-    commands.addItem(this.command('Take hit', () => (hp.value = Math.max(0, hp.value - 15))));
-    // Several writes, one HUD update: every bound label is written once.
+    commands.addItem(this.command('Reload', () => (stats.ammo = 30)));
+    commands.addItem(this.command('Take hit', () => (player.health = Math.max(0, player.health - 15))));
+    // Public reactions share this batch; visual bindings coalesce until their next demand.
     commands.addItem(
       this.command('Level up', () =>
         Observable.batch(() => {
-          stats.level.value++;
-          stats.ammo.value = 30;
-          hp.value = 100;
+          stats.level++;
+          stats.ammo = 30;
+          player.health = 100;
         }),
       ),
     );

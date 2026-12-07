@@ -238,7 +238,15 @@ describe('typed asset imports in a real Vite build', () => {
 
   test('resolves claimed files to descriptors and leaves JSON, URL imports and the served files alone', async () => {
     project();
-    await viteBuild(exojs({ assetTypes: [quests, levels, levelStream] }));
+    const plugins = exojs({ assetTypes: [quests, levels, levelStream] });
+    expect(plugins.map(plugin => plugin.name)).toEqual([
+      'exojs-standard-decorators',
+      'exojs-shader-source',
+      'exojs-worklet-transform',
+      'exojs-worker-transform',
+      'exojs-asset-imports',
+    ]);
+    await viteBuild(plugins);
 
     const main = readFileSync(join(work, 'dist', 'main.js'), 'utf8');
 

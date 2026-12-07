@@ -1,15 +1,15 @@
 {
   "title": "Observable",
-  "description": "A mutable value that notifies its subscribers when it changes. ```ts const health = new Observable(100); const status = health.map(hp => (hp > 50 ? 'Healthy' : 'Wounded')); health.value -= 60; // status subscribers receive 'Wounded' ``` Assigning value notifies only when the new value differs by `Object.is`, so repeated equal assignments cost a comparison and nothing else. An object mutated in place keeps its identity and therefore needs markChanged or mutate to notify and to make derived values recompute. Primitive assignments allocate nothing; outside a batch, a listener throwing aborts the remaining listeners of that notification and propagates to the assignment.",
+  "description": "A mutable tracked cell. Replacements use Object.is; in-place mutation needs markChanged() or mutate(). Writes and internal invalidation are immediate; public subscriptions run after the outermost synchronous batch.",
   "symbol": "Observable",
   "kind": "class",
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 17,
+  "memberCount": 18,
   "counts": {
     "constructors": 1,
-    "methods": 14,
+    "methods": 15,
     "properties": 2,
     "events": 0
   },
@@ -19,10 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "A mutable value that notifies its subscribers when it changes.",
-        "```ts const health = new Observable(100); const status = health.map(hp => (hp > 50 ? 'Healthy' : 'Wounded'));",
-        "health.value -= 60; // status subscribers receive 'Wounded' ```",
-        "Assigning value notifies only when the new value differs by `Object.is`, so repeated equal assignments cost a comparison and nothing else. An object mutated in place keeps its identity and therefore needs markChanged or mutate to notify and to make derived values recompute. Primitive assignments allocate nothing; outside a batch, a listener throwing aborts the remaining listeners of that notification and propagates to the assignment."
+        "A mutable tracked cell. Replacements use Object.is; in-place mutation needs markChanged() or mutate(). Writes and internal invalidation are immediate; public subscriptions run after the outermost synchronous batch."
       ],
       "importLine": "import { Observable } from '@codexo/exojs'",
       "sourceLink": null
@@ -101,7 +98,7 @@
       "members": [
         {
           "name": "_connect",
-          "signature": "_connect(): void",
+          "signature": "_connect(_internal: boolean): void",
           "signatureTokens": [
             {
               "text": "_connect",
@@ -110,6 +107,18 @@
             {
               "text": "(",
               "kind": "punctuation"
+            },
+            {
+              "text": "_internal",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
             },
             {
               "text": ")",
@@ -124,9 +133,15 @@
               "kind": "keyword"
             }
           ],
-          "params": [],
+          "params": [
+            {
+              "name": "_internal",
+              "type": "boolean",
+              "optional": false
+            }
+          ],
           "returnType": "void",
-          "description": "Starts observing upstream sources; called when the first listener subscribes."
+          "description": ""
         },
         {
           "name": "_current",
@@ -155,7 +170,7 @@
           ],
           "params": [],
           "returnType": "T",
-          "description": "The value delivered to listeners."
+          "description": ""
         },
         {
           "name": "_disconnect",
@@ -184,7 +199,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Stops observing upstream sources; called after the last listener unsubscribed."
+          "description": ""
         },
         {
           "name": "_end",
@@ -213,7 +228,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Removes every listener and stops observing upstream sources. Later subscriptions are ignored."
+          "description": ""
         },
         {
           "name": "_enqueue",
@@ -245,6 +260,35 @@
           "description": ""
         },
         {
+          "name": "_invalidate",
+          "signature": "_invalidate(): void",
+          "signatureTokens": [
+            {
+              "text": "_invalidate",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Marks internal dependents before any public listener can run."
+        },
+        {
           "name": "_notify",
           "signature": "_notify(): void",
           "signatureTokens": [
@@ -271,7 +315,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Delivers now, or queues the delivery while a batch is open or being delivered."
+          "description": ""
         },
         {
           "name": "_refresh",
@@ -300,7 +344,7 @@
           ],
           "params": [],
           "returnType": "boolean",
-          "description": "Recomputes before a queued delivery; returns false when there is nothing to deliver."
+          "description": ""
         },
         {
           "name": "destroy",
@@ -329,7 +373,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Removes every subscriber. The value stays readable and assignable, but nothing is notified any more and later subscriptions are ignored. Values derived from it keep their own subscribers and stop receiving changes."
+          "description": "End observation; the value remains readable and writable."
         },
         {
           "name": "map",
@@ -408,7 +452,7 @@
             }
           ],
           "returnType": "ReadonlyObservable<U>",
-          "description": "A read-only value computed from this one by project, which must depend on its argument only. It subscribes to this value only while it has subscribers itself, and notifies only when the result differs from the last one it notified (Object.is), or when the result is a newly computed object, which may have been mutated in place. The result is computed lazily and reused while nothing it depends on changed, whether or not it has subscribers. Derived from writable Observables, each change computes every affected derived value at most once, also across chains and shared dependencies, and never from a mix of old and new values. Vectors, sizes and observables implemented outside the engine cannot report changes while unobserved: a value derived from one recomputes on every read while nothing observes the source."
+          "description": "Derive a cached value. Upstream observation lasts only while this result is observed."
         },
         {
           "name": "markChanged",
@@ -437,7 +481,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Notifies subscribers without assigning, for an object value that was changed in place. Derived values recompute on their next read."
+          "description": "Report a deliberate in-place mutation, including unchanged object identity."
         },
         {
           "name": "mutate",
@@ -504,7 +548,7 @@
             }
           ],
           "returnType": "void",
-          "description": "Calls mutate with the current value, then notifies subscribers once. When mutate throws, derived values still recompute on their next read, as the value may have been changed partway, but nothing is notified."
+          "description": "Mutate and notify once. If the callback throws, the version and internal invalidation still advance, but no public notification is delivered."
         },
         {
           "name": "subscribe",
@@ -571,7 +615,7 @@
             }
           ],
           "returnType": "() => void",
-          "description": "Calls listener after every change until the returned function is called. Listeners run in subscription order. Subscribing the same function again has no effect, and calling the returned function more than once is safe."
+          "description": "Listeners run synchronously in subscription order after the outermost batch."
         },
         {
           "name": "batch",
@@ -626,7 +670,7 @@
             }
           ],
           "returnType": "void",
-          "description": "Runs update with notifications deferred: every write takes effect immediately, and subscribers are notified once, after the outermost batch completes, with the final values. ts Observable.batch(() => { player.health.value = 100; player.stats.ammo.value = 30; player.stats.level.value++; });  - Reads inside the batch see the written values; derived values compute from the current sources. - Values are delivered in the order they first changed, and each derived value after everything it depends on. A derived value recomputes once and notifies only if its result changed, so a text built from several changed values is computed and applied once. - Batches nest; only the outermost one delivers. Changes made by listeners during the delivery are delivered in the same pass. - There is no rollback. When update throws, the writes made so far stay, their notifications are delivered, and the error is rethrown. A throwing listener stops the remaining listeners of that value, as outside a batch, but every other queued value is still delivered; the first error is rethrown afterwards. - Owner notifications of vectors and sizes, such as transform invalidation, are never deferred; only their subscribers are."
+          "description": "Batch public notifications synchronously. Reads and invalidation see each write immediately. Nested batches flush at the outer boundary, including on error; there is no rollback or asynchronous batch lifetime."
         },
         {
           "name": "struct",
@@ -685,7 +729,7 @@
             }
           ],
           "returnType": "ObservableStruct<T>",
-          "description": "Builds a frozen record with one observable per member of members: ts const player = Observable.struct({ name: 'Hero', health: 100, stats: Observable.struct({ ammo: 30, level: 1 }), }); player.health.value -= 10; player.stats.ammo.value--;  Each own enumerable member, string or symbol keyed, becomes an Observable holding that value; special names such as __proto__ are ordinary members. Members that already are observables (including derived values, vectors and sizes) or structs are kept as they are, by identity, so several structs can share them. Nothing is traversed: a nested object or array is stored as the value of one observable; nest structs explicitly instead. members itself is not modified. A struct owns nothing and has no teardown. The observables it created belong to whoever holds the struct and need no cleanup beyond dropping it; shared observables stay owned by their creator, and destroying one affects every struct that holds it."
+          "description": "Create a shallow, fixed-shape accessor object. Each enumerable own key reads and writes its value directly: stats.health -= 10. Ordinary nested objects and arrays are not deeply observed. Destructuring is a snapshot. Explicit handles stay handle-valued data; use them explicitly to share cells. Spreading or serializing a struct reads its current values."
         }
       ],
       "paragraphs": [],
@@ -715,7 +759,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Number of listeners currently subscribed."
+          "description": "Number of active public listeners and internal dependent observations."
         },
         {
           "name": "value",

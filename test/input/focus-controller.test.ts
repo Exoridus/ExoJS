@@ -1,4 +1,6 @@
 import type { Application } from '#core/Application';
+import { bindProperty } from '#core/bindProperty';
+import { Observable } from '#core/Observable';
 import { Scene } from '#core/scene/Scene';
 import { SceneState } from '#core/scene/SceneState';
 import { Signal } from '#core/Signal';
@@ -10,6 +12,7 @@ import type { InputSystem } from '#input/InputSystem';
 import type { KeyEvent } from '#input/KeyEvent';
 import { createScopeToken } from '#input/ScopeToken';
 import { ChannelSize, Keyboard } from '#input/types';
+import { Conditional } from '#jsx/Conditional';
 import { Container } from '#rendering/Container';
 import { Drawable } from '#rendering/Drawable';
 import { Widget } from '#ui/Widget';
@@ -51,6 +54,8 @@ const createFocusApp = (): {
   const channels = new Float32Array(ChannelSize.Container);
   const scene = new Scene();
   const app = {
+    width: 800,
+    height: 600,
     input: {
       onKeyDown,
       onKeyUp,
@@ -1022,5 +1027,80 @@ describe('FocusController directional navigation', () => {
     expect(focus.focused).toBe(alsoInModal);
 
     focus.popScope(token);
+  });
+});
+
+describe('reactive focus demand before rendering', () => {
+  test.each(['keydown', 'keyup'] as const)('%s observes a pending ancestor disable before routing', phase => {
+    const { scene, focus, onKeyDown, onKeyUp } = createFocusApp();
+    const parent = new TestWidget();
+    const child = focusableWidget();
+    const enabled = new Observable(true);
+    const handler = vi.fn();
+    scene.root.addChild(parent);
+    parent.addChild(child);
+    bindProperty(parent, 'enabled', enabled);
+    child[phase === 'keydown' ? 'onKeyDown' : 'onKeyUp'].add(handler);
+    focus.focus(child);
+
+    Observable.batch(() => {
+      enabled.value = false;
+      (phase === 'keydown' ? onKeyDown : onKeyUp).dispatch(Keyboard.Enter);
+      expect(handler).not.toHaveBeenCalled();
+      expect(focus.focused).toBeNull();
+    });
+
+    focus.destroy();
+    scene.root.destroy();
+  });
+
+  test.each(['keydown', 'keyup'] as const)('%s removes a pending conditional branch before routing', phase => {
+    const { scene, focus, onKeyDown, onKeyUp } = createFocusApp();
+    const child = focusableWidget();
+    const active = new Observable(true);
+    const handler = vi.fn();
+    const range = new Conditional({ when: active, render: () => child });
+    scene.root.addChild(range);
+    child[phase === 'keydown' ? 'onKeyDown' : 'onKeyUp'].add(handler);
+    focus.focus(child);
+
+    active.value = false;
+    (phase === 'keydown' ? onKeyDown : onKeyUp).dispatch(Keyboard.Enter);
+    expect(handler).not.toHaveBeenCalled();
+    expect(focus.focused).toBeNull();
+    expect(child.parent).toBeNull();
+
+    focus.destroy();
+    scene.root.destroy();
+    child.destroy();
+  });
+
+  test.each(['programmatic', 'next', 'previous', 'direction'] as const)('%s focus validates pending eligibility', action => {
+    const { scene, focus } = createFocusApp();
+    const child = focusableWidget();
+    const enabled = new Observable(true);
+    scene.root.addChild(child);
+    bindProperty(child, 'enabled', enabled);
+    enabled.value = false;
+    focus.navigation = 'always';
+
+    switch (action) {
+      case 'programmatic':
+        focus.focus(child);
+        break;
+      case 'next':
+        focus.focusNext();
+        break;
+      case 'previous':
+        focus.focusPrevious();
+        break;
+      case 'direction':
+        focus.focusInDirection('right');
+        break;
+    }
+
+    expect(focus.focused).toBeNull();
+    focus.destroy();
+    scene.root.destroy();
   });
 });

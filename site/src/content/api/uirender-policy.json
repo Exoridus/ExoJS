@@ -1,0 +1,71 @@
+{
+  "title": "UIRenderPolicy",
+  "description": "Whether Scene draws its UI automatically after the scene draw hook.",
+  "symbol": "UIRenderPolicy",
+  "kind": "type",
+  "subsystem": "ui",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Whether Scene draws its UI automatically after the scene draw hook."
+      ],
+      "importLine": "import { UIRenderPolicy } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "UIRenderPolicy",
+          "signature": "\"auto\" | \"manual\"",
+          "signatureTokens": [
+            {
+              "text": "\"auto\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"manual\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/ui/UIRoot.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/ui/UIRoot.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/ui/UIRoot.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/ui/UIRoot.ts"
+}

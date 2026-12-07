@@ -35,6 +35,8 @@ import { TRANSFORM_TEXTURE_GLSL_INCLUDE } from './transformTextureLayout';
  *   defined in device pixels and needs the projection, group matrix and viewport
  *   together.
  * - `vec2 exoInstanceOrigin(uint nodeIndex)` - the unsnapped origin before the group transform.
+ * - `mat3 exoInstanceTransform(uint nodeIndex)` - the unsnapped affine instance
+ *   matrix before the group transform and projection.
  * - `vec4 exoInstanceTint(uint nodeIndex)` - the instance's tint, to be passed
  *   through to the fragment stage.
  *
@@ -111,6 +113,17 @@ vec2 exoInstanceOrigin(uint nodeIndex) {
 vec4 exoInstanceTint(uint nodeIndex) {
     return texelFetch(u_tintTexture, exoTintTexel(int(nodeIndex)), 0);
 }
+
+mat3 exoInstanceTransform(uint nodeIndex) {
+    int row = int(nodeIndex);
+    vec4 m0 = texelFetch(u_transforms, exoTransformTexel(row, 0), 0);
+    vec4 m1 = texelFetch(u_transforms, exoTransformTexel(row, 1), 0);
+    return mat3(
+        m0.x, m0.z, 0.0,
+        m0.y, m0.w, 0.0,
+        m1.x, m1.y, 1.0
+    );
+}
 `;
 
 /**
@@ -124,6 +137,7 @@ vec4 exoInstanceTint(uint nodeIndex) {
  *
  * - `exoInstanceClipPosition(localPosition: vec2<f32>, nodeIndex: u32) -> vec2<f32>`
  * - `exoInstanceOrigin(nodeIndex: u32) -> vec2<f32>`
+ * - `exoInstanceTransform(nodeIndex: u32) -> mat3x3<f32>`
  * - `exoInstanceTint(nodeIndex: u32) -> vec4<f32>`
  *
  * The vertex entry point must take `@location(6) nodeIndex: u32` in its input
@@ -177,5 +191,14 @@ fn exoInstanceOrigin(nodeIndex: u32) -> vec2<f32> {
 
 fn exoInstanceTint(nodeIndex: u32) -> vec4<f32> {
     return unpack4x8unorm(exoTints[nodeIndex]);
+}
+
+fn exoInstanceTransform(nodeIndex: u32) -> mat3x3<f32> {
+    let slot = exoTransforms[nodeIndex];
+    return mat3x3<f32>(
+        vec3<f32>(slot.m0.x, slot.m0.z, 0.0),
+        vec3<f32>(slot.m0.y, slot.m0.w, 0.0),
+        vec3<f32>(slot.m1.xy, 1.0)
+    );
 }
 `;

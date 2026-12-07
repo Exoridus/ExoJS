@@ -1,6 +1,6 @@
 {
   "title": "BindableSource",
-  "description": "The observables a property of type `V` can be bound to: observables of `V`, and for a property of exactly type `string` also observables of numbers, which the binding converts with `String`. Nullable strings and restricted string types such as `'left' | 'right'` accept observables of `V` only; convert numbers for them explicitly with `map`.",
+  "description": "An explicit observable handle or a synchronously tracked value reader.",
   "symbol": "BindableSource",
   "kind": "type",
   "subsystem": "core",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "The observables a property of type `V` can be bound to: observables of `V`, and for a property of exactly type `string` also observables of numbers, which the binding converts with `String`. Nullable strings and restricted string types such as `'left' | 'right'` accept observables of `V` only; convert numbers for them explicitly with `map`."
+        "An explicit observable handle or a synchronously tracked value reader."
       ],
       "importLine": "import { BindableSource } from '@codexo/exojs'",
       "sourceLink": null
@@ -30,8 +30,24 @@
       "members": [
         {
           "name": "BindableSource",
-          "signature": "ReadonlyObservable<V> | string extends V ? [V] extends [string] ? ReadonlyObservable<number> : never : never",
+          "signature": "() => V | ReadonlyObservable<V> | string extends V ? [V] extends [string] ? () => number | ReadonlyObservable<number> : never : never",
           "signatureTokens": [
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "V",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
             {
               "text": "ReadonlyObservable",
               "kind": "type"
@@ -114,6 +130,22 @@
             },
             {
               "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
               "kind": "punctuation"
             },
             {

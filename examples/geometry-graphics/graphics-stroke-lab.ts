@@ -24,7 +24,7 @@ const ground = new Color(239, 242, 235);
 const ink = new Color(31, 57, 48);
 const muted = new Color(92, 111, 101);
 const palette = [new Color(43, 120, 94), new Color(215, 120, 58), new Color(80, 113, 143)];
-const experiments = ['Styles', 'Dash continuity', 'Width & zoom', 'Contours', 'Adaptive grid'] as const;
+const experiments = ['Styles', 'Dash continuity', 'Width & zoom', 'Contours', 'Transparency', 'Adaptive grid'] as const;
 const policies = ['Local', 'Screen', 'Local + minimum'] as const;
 const backends = ['Auto', 'WebGL2', 'WebGPU'] as const;
 const targets = [
@@ -276,6 +276,8 @@ class StrokeLab extends Scene {
       this.detail = `Full zoom ${zoom.toPrecision(4)}x; authored length changes to keep endpoints visible. Rows compare all three policies in independent clipped cells. Minimum = 2 target texels.`;
     } else if (settings.experiment === 'Contours') {
       this.contours(zoom);
+    } else if (settings.experiment === 'Transparency') {
+      this.transparency(zoom, phase);
     }
 
     if (this.compact) {
@@ -351,6 +353,46 @@ class StrokeLab extends Scene {
 
     this.label(4, this.compact ? 'Selection overlay' : 'Native selection overlay', 680, 504);
     this.detail = `Gradient outlines retain their authored color mapping. Closed curves and a simple concave contour use native adaptive geometry; blue dashes and handles are a screen-space selection overlay. Reference zoom ${scale.toFixed(2)}x (0.35-1.7x).`;
+  }
+
+  private transparency(zoom: number, phase: number): void {
+    const scale = Math.max(0.5, Math.min(1.5, zoom));
+    const transparent = new Color(43, 120, 94, 0.45);
+    const turn = Math.sin(phase) * 18;
+
+    for (let index = 0; index < 6; index++) {
+      const drawing = this.stroke(index, 180 + (index % 3) * 360, index < 3 ? 140 : 385, index === 5 ? 7 : 8);
+      drawing.lineColor = transparent;
+      drawing.setScale(scale).setRotation(turn);
+    }
+
+    const miter = this.drawings[0]!;
+    miter.strokeOptions = { ...miter.strokeOptions, miterLimit: 4 };
+    miter.drawShape(new GraphicsPath().moveTo(-85, 40).lineTo(0, -40).lineTo(85, 40));
+    this.label(0, 'One path / miter joins', 55, 245);
+
+    const bevel = this.drawings[1]!;
+    bevel.strokeOptions = { ...bevel.strokeOptions, join: 'bevel' };
+    bevel.setScale(scale, scale * 0.65);
+    bevel.drawShape(new GraphicsPath().moveTo(-85, 40).lineTo(0, -40).lineTo(85, 40));
+    this.label(1, 'One path / bevel + scale', 405, 245);
+
+    const closed = this.drawings[2]!;
+    closed.setScale(-scale, scale);
+    closed.drawRectangle(-70, -45, 140, 90);
+    this.label(2, 'Closed path / reflection', 770, 245);
+
+    this.drawings[3]!.drawLine(-75, -45, 75, 45).drawLine(-75, 45, 75, -45);
+    this.label(3, 'Two lines / overlap darkens', 40, 505);
+
+    this.drawings[4]!.drawShape(new GraphicsPath().moveTo(-75, -45).lineTo(75, 45).lineTo(-75, 45).lineTo(75, -45));
+    this.label(4, 'Self-crossing path', 455, 505);
+
+    const short = this.drawings[5]!;
+    short.strokeOptions = { ...short.strokeOptions, cap: 'round' };
+    short.drawLine(-65, 0, -65, 0).drawLine(-10, 0, -9.8, 0).drawLine(45, 0, 60, 0);
+    this.label(5, 'Dot / short round caps', 780, 505);
+    this.detail = `Alpha 0.45. Top-row simple paths should have uniform interiors through their joins. Independent crossings darken; the self-crossing contour retains its existing compositing. Reference zoom ${scale.toFixed(2)}x (0.5-1.5x).`;
   }
 
   private grid(zoom: number, phase: number): void {
@@ -484,6 +526,7 @@ class StrokeLab extends Scene {
       const shortLabel =
         settings.experiment === 'Styles' ||
         settings.experiment === 'Contours' ||
+        settings.experiment === 'Transparency' ||
         (settings.experiment === 'Dash continuity' && index < 3) ||
         index > 8;
       label.layout = { maxWidth: shortLabel ? 320 : 1000, maxHeight: 55, overflow: 'ellipsis' };

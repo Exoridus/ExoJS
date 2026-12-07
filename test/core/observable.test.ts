@@ -1,5 +1,7 @@
 import { isObservable, live, Observable, ObservableSize, ObservableVector, Rectangle, Size, Vector } from '@codexo/exojs';
 
+import { computed } from '#core/computed';
+
 describe('Observable', () => {
   test('notifies on change only, in subscription order, with the current value', () => {
     const health = new Observable(100);
@@ -343,7 +345,7 @@ describe('derived values', () => {
 });
 
 describe('Observable.struct', () => {
-  test('turns plain members into observables and keeps existing ones by identity', () => {
+  test('makes ordinary members accessor values and preserves explicitly supplied handles', () => {
     const shared = new Observable(5);
     const derived = shared.map(n => n * 2);
     const position = new ObservableVector(null, 0, 1, 2);
@@ -351,19 +353,19 @@ describe('Observable.struct', () => {
     const stats = Observable.struct({ ammo: 30, level: 1 });
     const player = Observable.struct({ name: 'Hero', health: 100, shared, derived, position, size, stats });
 
-    expect(player.name).toBeInstanceOf(Observable);
-    expect(player.name.value).toBe('Hero');
-    expect(player.health.value).toBe(100);
+    expect(typeof player.name).toBe('string');
+    expect(player.name).toBe('Hero');
+    expect(player.health).toBe(100);
     expect(player.shared).toBe(shared);
     expect(player.derived).toBe(derived);
     expect(player.position).toBe(position);
     expect(player.size).toBe(size);
     expect(player.stats).toBe(stats);
 
-    player.health.value -= 10;
-    player.stats.ammo.value--;
+    player.health -= 10;
+    player.stats.ammo--;
 
-    expect([player.health.value, stats.ammo.value]).toEqual([90, 29]);
+    expect([player.health, stats.ammo]).toEqual([90, 29]);
   });
 
   test('stores ordinary objects and arrays as single values, without traversing them', () => {
@@ -372,14 +374,14 @@ describe('Observable.struct', () => {
     const player = Observable.struct({ inventory, settings });
     const listener = vi.fn();
 
-    expect(player.inventory.value).toBe(inventory);
-    expect(player.settings.value).toBe(settings);
+    expect(player.inventory).toBe(inventory);
+    expect(player.settings).toBe(settings);
 
-    player.settings.subscribe(listener);
+    computed(() => player.settings).subscribe(listener);
     settings.volume = 1;
     expect(listener).not.toHaveBeenCalled();
 
-    player.settings.value = { volume: 1 };
+    player.settings = { volume: 1 };
     expect(listener).toHaveBeenCalledOnce();
   });
 
@@ -387,7 +389,7 @@ describe('Observable.struct', () => {
     const members = { health: 100 };
     const player = Observable.struct(members);
 
-    player.health.value = 1;
+    player.health = 1;
 
     expect(members).toEqual({ health: 100 });
     expect(Object.isFrozen(player)).toBe(true);
@@ -398,8 +400,8 @@ describe('Observable.struct', () => {
   test('reserves no member names', () => {
     const odd = Observable.struct({ value: 1, subscribe: () => undefined, map: 'world' });
 
-    expect(odd.value.value).toBe(1);
-    expect(odd.map.value).toBe('world');
+    expect(odd.value).toBe(1);
+    expect(odd.map).toBe('world');
     expect(isObservable(odd)).toBe(false);
   });
 
@@ -412,10 +414,10 @@ describe('Observable.struct', () => {
 
     const struct = Observable.struct(members);
 
-    expect(struct[id].value).toBe(7);
+    expect(struct[id]).toBe(7);
     expect(Object.getPrototypeOf(struct)).toBe(Object.prototype);
     expect(Object.hasOwn(struct, '__proto__')).toBe(true);
-    expect((Object.getOwnPropertyDescriptor(struct, '__proto__')!.value as Observable<string>).value).toBe('proto');
+    expect(struct.__proto__).toBe('proto');
     expect(Object.getOwnPropertySymbols(struct)).not.toContain(hidden);
     expect(Object.isFrozen(struct)).toBe(true);
 
@@ -475,18 +477,18 @@ describe('Observable.batch', () => {
   test('recomputes and applies a template over several changed sources once', () => {
     const player = Observable.struct({ health: 100, stats: Observable.struct({ ammo: 30, level: 1 }) });
     const compute = vi.fn((hp: number, ammo: number) => `HP: ${hp} | Ammo: ${ammo}`);
-    const text = live`HP: ${player.health} | Ammo: ${player.stats.ammo}`;
+    const text = computed(() => `HP: ${player.health} | Ammo: ${player.stats.ammo}`);
     const writes: string[] = [];
-    const counted = player.health.map(hp => compute(hp, player.stats.ammo.value));
+    const counted = computed(() => compute(player.health, player.stats.ammo));
 
     text.subscribe(next => writes.push(next));
     counted.subscribe(() => undefined);
     compute.mockClear();
 
     Observable.batch(() => {
-      player.health.value = 50;
-      player.stats.ammo.value = 10;
-      player.stats.level.value++;
+      player.health = 50;
+      player.stats.ammo = 10;
+      player.stats.level++;
     });
 
     expect(writes).toEqual(['HP: 50 | Ammo: 10']);
@@ -547,7 +549,7 @@ describe('Observable.batch', () => {
     expect(computes).toBe(1);
   });
 
-  test('preserves a spread copy of a struct like the struct itself', () => {
+  test('spreading a struct snapshots ordinary values', () => {
     const stats = Observable.struct({ ammo: 30 });
     const player = Observable.struct({ stats: { ...stats } });
 

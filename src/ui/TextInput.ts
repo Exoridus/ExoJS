@@ -1,4 +1,5 @@
 import type { Signal } from '#core/Signal';
+import { jsxFunctionProps } from '#jsx/jsxFunctionProps';
 
 import type { TextEditWidgetOptions } from './TextEditWidget';
 import { TextEditWidget } from './TextEditWidget';
@@ -42,6 +43,8 @@ export interface TextInputOptions extends TextEditWidgetOptions {
  * ```
  */
 export class TextInput extends TextEditWidget {
+  public static readonly [jsxFunctionProps] = ['filter'] as const;
+
   /** Fires when the user confirms the field with `Enter`. */
   public readonly onSubmit: Signal<[value: string]>;
 
@@ -99,7 +102,7 @@ export class TextInput extends TextEditWidget {
 
   public set maskChar(value: string | null) {
     this.model.maskChar = value;
-    this._invalidatePaint();
+    this._invalidateLayout();
     this._setHints(this._currentHints());
   }
 

@@ -18,6 +18,10 @@ npm install --save-exact @codexo/exojs@0.20 @codexo/exojs-react@0.20 react@19 re
 
 Core and the binding should use compatible minor versions. The binding supports React 18 and 19. Keep your React host's usual JSX configuration, with `jsx: "react-jsx"` and React as the import source. The `next` scaffolds set `jsxImportSource: "@codexo/exojs"` for [native JSX construction](/ExoJS/en/guide/runtime/jsx-construction/), which constructs engine objects once. React JSX produces React elements for reconciliation and hooks. If your engine build includes native JSX and you use both runtimes, put their components in separate files and select the runtime with separate TypeScript configs or a file-level `@jsxImportSource` pragma.
 
+One file uses one automatic JSX transform. It does not infer a runtime from whether a tag is a React component or an ExoJS class. A native file may return nodes to a Scene hosted through the existing React integration without adding another bridge.
+
+Native bindings belong to their nodes. When a React effect owns a native node or `DestroyScope`, create it inside setup and destroy it in cleanup. Repeated setup/cleanup, including development StrictMode replay, must create a fresh owner rather than reuse a destroyed node. `useSignal` still observes ordinary synchronous engine signals; reactive core changes do not implicitly schedule React renders.
+
 ## Two layers
 
 Choose the layer that matches how much DOM control you want.

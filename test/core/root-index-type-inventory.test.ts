@@ -10,7 +10,7 @@
  *   - root-index-snapshot        → the runtime-visible exports
  *   - root-index-type-inventory  → every TypeScript-level export (a superset)
  *
- * To update after an intentional export change:
+ * Review added and removed symbols before updating an intentional API change:
  *   pnpm exec vitest run --project=exojs test/core/root-index-type-inventory.test.ts --update
  */
 

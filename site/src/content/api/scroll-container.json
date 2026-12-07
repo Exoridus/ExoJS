@@ -288,7 +288,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Repaint without re-laying out - for a change that cannot move anything, such as a colour or a state flip. Applied immediately, not batched."
+          "description": "Repaint without re-laying out - for a change that cannot move anything, such as a colour change. Repeated invalidations coalesce until paint demand."
         },
         {
           "name": "_onChildListChanged",

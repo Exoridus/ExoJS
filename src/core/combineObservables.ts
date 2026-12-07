@@ -1,4 +1,5 @@
 import { derive, type ObservedValue, type ReadonlyObservable } from './Observable';
+import { runPureProjection } from './reactivity';
 
 type ObservableValues<Sources extends ReadonlyArray<ReadonlyObservable<unknown>>> = {
   -readonly [K in keyof Sources]: ObservedValue<Sources[K]>;
@@ -37,7 +38,7 @@ export const combineObservables = <const Sources extends ReadonlyArray<ReadonlyO
         values[index] = inputs[index]!.value;
       }
 
-      return project(...(values as ObservableValues<Sources>));
+      return runPureProjection(() => project(...(values as ObservableValues<Sources>)));
     } finally {
       // Reuse the argument buffer without retaining old source values while unobserved.
       values.fill(undefined);

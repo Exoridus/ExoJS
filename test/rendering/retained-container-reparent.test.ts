@@ -1,3 +1,5 @@
+import { bindProperty } from '#core/bindProperty';
+import { Observable } from '#core/Observable';
 import { Rectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
 import { Drawable } from '#rendering/Drawable';
@@ -304,6 +306,107 @@ describe('RetainedContainer reparenting: retained fragment invalidation', () => 
 });
 
 describe('RetainedContainer reparenting: escaped deep-barrier branch', () => {
+  test('tracks computed clip accessors on custom descendants', () => {
+    class CustomClip extends Container {
+      public enabled = true;
+
+      public override get clip(): boolean {
+        return this.enabled;
+      }
+    }
+
+    const group = new RetainedContainer().setPosition(40, 0);
+    const branch = new Container().setPosition(10, 0);
+    const effect = new CustomClip();
+    branch.addChild(effect);
+    group.addChild(branch);
+
+    expect(branch.getGlobalTransform().x).toBe(50);
+    effect.enabled = false;
+    effect.invalidateContent();
+    expect(branch.getGlobalTransform().x).toBe(10);
+    effect.enabled = true;
+    effect.invalidateContent();
+    expect(branch.getGlobalTransform().x).toBe(50);
+    group.destroy();
+  });
+
+  test('ordinary geometry replacement does not revisit sibling barriers', () => {
+    const group = new RetainedContainer();
+    const branch = new Container();
+    const sibling = new Container();
+    sibling.addChild(new LeafDrawable('sibling'));
+    group.addChild(branch, sibling);
+
+    expect(group._childEscapesTransformGroup(branch)).toBe(false);
+    const siblingChildren = vi.spyOn(sibling, 'children', 'get');
+
+    const first = new LeafDrawable('first');
+    branch.addChild(first);
+    expect(group._childEscapesTransformGroup(branch)).toBe(false);
+    first.destroy();
+    branch.addChild(new LeafDrawable('replacement'));
+    expect(group._childEscapesTransformGroup(branch)).toBe(false);
+    expect(siblingChildren).not.toHaveBeenCalled();
+
+    siblingChildren.mockRestore();
+    group.destroy();
+  });
+
+  test('a descendant transform read settles a bound barrier on its sibling', () => {
+    const group = new RetainedContainer().setPosition(40, 0);
+    const branch = new Container().setPosition(10, 0);
+    const leaf = new LeafDrawable('leaf');
+    const effect = new LeafDrawable('effect');
+    const clipped = new Observable(false);
+    branch.addChild(leaf, effect);
+    group.addChild(branch);
+    const dispose = bindProperty(effect, 'clip', clipped);
+
+    expect(leaf._resolveTransformGroupAnchor()).toBe(group);
+    clipped.value = true;
+    expect(leaf._resolveTransformGroupAnchor()).toBeNull();
+    expect(leaf.getGlobalTransform().x).toBe(50);
+    clipped.value = false;
+    expect(leaf._resolveTransformGroupAnchor()).toBe(group);
+    expect(leaf.getGlobalTransform().x).toBe(10);
+
+    dispose();
+    group.destroy();
+  });
+
+  test.each(['sibling', 'boundary', 'outside'] as const)(
+    'a descendant world transform follows a reparent during %s preparation',
+    location => {
+      const world = new Container();
+      const group = new RetainedContainer().setPosition(40, 0);
+      const outside = new Container().setPosition(100, 0);
+      const branch = new Container().setPosition(10, 0);
+      const leaf = new LeafDrawable('leaf').setPosition(1, 0);
+      const sibling = new LeafDrawable('sibling');
+      const move = new Observable(false);
+      branch.addChild(leaf, sibling);
+      group.addChild(branch);
+      world.addChild(group, outside);
+      const bindingTarget = { sibling, boundary: group, outside }[location]!;
+      const dispose = bindProperty(bindingTarget, 'clip', () => {
+        if (move.value) {
+          outside.addChild(leaf);
+        }
+
+        return false;
+      });
+
+      expect(leaf.getWorldTransform().x).toBe(51);
+      move.value = true;
+      expect(leaf.getWorldTransform().x).toBe(101);
+      expect(leaf.parent).toBe(outside);
+
+      dispose();
+      world.destroy();
+    },
+  );
+
   const makeDeepBarrierBranch = (): { branch: Container; deep: LeafDrawable } => {
     const branch = new Container();
     const deep = new LeafDrawable('deep');

@@ -247,17 +247,14 @@ export class RenderTarget {
   }
 
   public mapCoordsToPixel(point: Vector, view: View = this._view): Vector {
-    return this._mapCoordsToPixelInPlace(point.clone(), view);
+    const pixel = this._mapCoordsToPixelInPlace(point.clone(), view);
+
+    return pixel.set(pixel.x | 0, pixel.y | 0);
   }
 
   /**
-   * {@link mapCoordsToPixel} without the defensive copy: transforms `point` in
-   * place and returns it.
-   *
-   * The public method must not touch its argument, so it clones - and the clip
-   * path calls it twice per scissor push, i.e. twice per clipped or masked
-   * barrier per frame, always on a scratch vector the caller already owns and
-   * is about to overwrite. Callers that own their point use this instead.
+   * Projects into fractional target pixels. Scissors round their edges outward;
+   * truncating the projected maximum first can drop the last pixel of a clip.
    * @internal
    */
   public _mapCoordsToPixelInPlace(point: Vector, view: View = this._view): Vector {
@@ -265,10 +262,7 @@ export class RenderTarget {
 
     point.transform(view.getTransform());
 
-    return point.set(
-      (((point.x + 1) / 2) * viewport.width + viewport.left) | 0,
-      (((-point.y + 1) / 2) * viewport.height + viewport.top) | 0,
-    );
+    return point.set(((point.x + 1) / 2) * viewport.width + viewport.left, ((-point.y + 1) / 2) * viewport.height + viewport.top);
   }
 
   public destroy(): void {
