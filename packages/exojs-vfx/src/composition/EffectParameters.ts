@@ -7,7 +7,7 @@ import { EffectFormatError } from './EffectFormatError';
 export class EffectParameters<D extends EffectParameterDeclarations> {
   public readonly values: EffectParameterValues<D>;
   private readonly _values = new Map<string, EffectParameterValue>();
-  private readonly _colors = new Map<string, number>();
+  private readonly _colors = new Map<string, { rgb: number; alpha: number }>();
   private _revision = 0;
 
   public constructor(
@@ -17,7 +17,13 @@ export class EffectParameters<D extends EffectParameterDeclarations> {
     const values: Record<string, EffectParameterValue> = {};
 
     for (const [name, declaration] of Object.entries(_declarations)) {
-      this._values.set(name, declaration.type === 'color' ? Color.fromHex(declaration.default) : declaration.default);
+      const initial = declaration.type === 'color' ? Color.fromHex(declaration.default) : declaration.default;
+      this._values.set(name, initial);
+
+      if (initial instanceof Color) {
+        this._colors.set(name, { rgb: initial.toRgb(), alpha: initial.a });
+      }
+
       Object.defineProperty(values, name, {
         enumerable: true,
         get: () => this._values.get(name),
@@ -35,10 +41,12 @@ export class EffectParameters<D extends EffectParameterDeclarations> {
   public get revision(): number {
     for (const [name, value] of this._values) {
       if (value instanceof Color) {
-        const packed = value.toRgba8();
+        const snapshot = this._colors.get(name);
+        const rgb = value.toRgb();
 
-        if (this._colors.get(name) !== packed) {
-          this._colors.set(name, packed);
+        if (snapshot !== undefined && (snapshot.rgb !== rgb || snapshot.alpha !== value.a)) {
+          snapshot.rgb = rgb;
+          snapshot.alpha = value.a;
           this._revision++;
         }
       }
@@ -96,11 +104,19 @@ export class EffectParameters<D extends EffectParameterDeclarations> {
     for (const [name, value] of pending) {
       const previous = this._values.get(name);
 
-      if (previous instanceof Color && value instanceof Color ? previous.toRgba8() === value.toRgba8() : previous === value) {
+      if (previous instanceof Color && value instanceof Color ? previous.equals(value) : previous === value) {
         continue;
       }
 
       this._values.set(name, value);
+
+      const snapshot = this._colors.get(name);
+
+      if (value instanceof Color && snapshot !== undefined) {
+        snapshot.rgb = value.toRgb();
+        snapshot.alpha = value.a;
+      }
+
       this._revision++;
     }
   }

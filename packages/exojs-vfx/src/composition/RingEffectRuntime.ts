@@ -48,7 +48,7 @@ export class RingEffectRuntime implements EffectLayerRuntime {
 
   public set(property: EffectProperty, value: EffectParameterValue): void {
     if (property === 'tint' && value instanceof Color) {
-      if (this._color.toRgba8() !== value.toRgba8()) {
+      if (!this._color.equals(value)) {
         this._color.copy(value);
         this._dirty = true;
       }

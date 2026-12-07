@@ -92,6 +92,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
   private _baseRotation = 0;
   private _onReplay: (() => void) | undefined;
   private _onSettled: (() => void) | undefined;
+  private _beforeReplay: (() => void) | undefined;
   private _updating = false;
   private _destroying = false;
 
@@ -237,6 +238,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
   /** Fresh native resources, identical seed, preserved current parameters, independent completion. */
   public replay(): this {
     this._assertLive();
+    this._beforeReplay?.();
     const run = this._run;
     this.cancel();
 
@@ -363,6 +365,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
     this.cancel();
     this._onReplay = undefined;
     this._onSettled = undefined;
+    this._beforeReplay = undefined;
     this._attachment = null;
     this._attachmentMatrix.destroy();
     this._parentInverse.destroy();
@@ -370,9 +373,10 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
   }
 
   /** @internal - scheduling ownership, separate from scene/node ownership. */
-  public _bindOwner(onReplay: () => void, onSettled: () => void): void {
+  public _bindOwner(onReplay: () => void, onSettled: () => void, beforeReplay: () => void): void {
     this._onReplay = onReplay;
     this._onSettled = onSettled;
+    this._beforeReplay = beforeReplay;
   }
 
   private _newRun(): void {
@@ -606,15 +610,25 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
     this._settle({ status: 'completed', value: undefined });
   }
 
-  private _disposeLayers(): void {
-    const errors: unknown[] = [];
+  private _takeLayers(): ActiveLayer[] {
     const layers = [...this._layers.values()];
     this._layers.clear();
     this._dependencies.clear();
 
+    return layers;
+  }
+
+  private _disposeLayers(layers = this._takeLayers()): void {
+    const errors: unknown[] = [];
+
     for (const active of layers) {
       try {
         this.removeChild(active.runtime.node);
+      } catch (error) {
+        errors.push(error);
+      }
+
+      try {
         active.runtime.destroy();
       } catch (error) {
         errors.push(error);
@@ -637,12 +651,29 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
     this._outcome = outcome;
     this._state = outcome.status;
     this._pending = 0;
-    this._onSettled?.();
+    // Removing the native node can synchronously replay through Component hooks.
+    // Retire this run's ownership before that callback can create a new run.
+    const layers = this._takeLayers();
+    const errors: unknown[] = [];
 
     try {
-      this._disposeLayers();
+      this._onSettled?.();
     } catch (error) {
-      result = { status: 'failed', error };
+      errors.push(error);
+    }
+
+    try {
+      this._disposeLayers(layers);
+    } catch (error) {
+      errors.push(error);
+    }
+
+    if (errors.length > 0) {
+      if (outcome.status === 'failed') {
+        errors.unshift(outcome.error);
+      }
+
+      result = { status: 'failed', error: new AggregateError(errors, 'Visual effect settlement failed.') };
     }
 
     if (this._run === run) {

@@ -106,7 +106,7 @@ There is no second `layers` registration. Both forms are copied, validated and n
 
 Playback divides incoming elapsed time into steps of at most 1/60 second, including exact fractional overlap at layer boundaries. `maxStepsPerUpdate` defaults to 240 and bounds catch-up work. Remaining time is reported by `pendingTime`, retained for the next update, and limited to 86400 seconds. This is bounded integration, not a promise of bit-identical numerical trajectories for arbitrary frame partitions. `playbackRate` is finite in `[0,64]`; zero freezes time while still allowing parameter/attachment synchronization.
 
-The system reuses a snapshot array for dispatch. Newly played and replayed instances can prepare their time-zero output immediately, but receive no elapsed-time step from a dispatch already in progress. Recursive system or instance updates are ignored. Synchronous cancellation or replay from a custom `instantiate`, `set` or `advance` hook cannot continue using an old runtime. Each run has an independent completion promise.
+The system reuses a snapshot array for dispatch. Newly played and replayed instances can prepare their time-zero output immediately, but receive no elapsed-time step from a dispatch already in progress. Recursive system or instance updates are ignored. Synchronous cancellation or replay from a custom `instantiate`, `set` or `advance` hook cannot continue using an old runtime. Native component scene-membership callbacks may replay a settled instance; the previous run's resources are retired independently before invoking those callbacks. Each run has an independent completion promise.
 
 ## Lifecycle and ownership
 
@@ -127,13 +127,13 @@ The system reuses a snapshot array for dispatch. Newly played and replayed insta
 
 Instances own their layer nodes and custom runtime resources. They borrow textures, attachments and dependency runtimes. They never destroy the shared definition, an externally supplied texture or an attachment target. Keep the loader scope that supplied a textured definition alive for all its active instances. Destroy instances before releasing that scope.
 
-The system bounds concurrent active instances (`capacity`, default 1024). Settled instances are removed from its active set and scene tree; a caller may retain and replay the handle. Call `destroy()` on retained handles when they are no longer useful. Registry suspension stops system phases without cancelling effects. Registry detach cancels active resources. A destroyed system rejects replay through its old handles. A custom explicit `root` is borrowed and never destroyed by the system.
+The system bounds concurrent active instances (`capacity`, default 1024). Settled instances are removed from its active set and scene tree; a caller may retain and replay the handle. Call `destroy()` on retained handles when they are no longer useful. Registry suspension stops system phases without cancelling effects. Registry detach cancels active resources and rejects new playback or replay until all teardown callbacks have returned. An explicit-root system becomes available for manual playback again after detach completes. A destroyed system rejects replay through its old handles. System destruction attempts every owned instance before rethrowing native node/component teardown errors. A custom explicit `root` is borrowed and never destroyed by the system.
 
 Low-level usage stays valid. Create an ordinary `ParticleSystem`, `FluidField`, `EnergyBeam` or other native object without a `VisualEffect`. For manual composition use `new VisualEffectInstance(definition)`, add it to a native container and call `update(deltaSeconds)` yourself, or configure `new VisualEffectSystem({ root })`. Do not schedule one instance from two systems.
 
 ## Parameters and animation precedence
 
-Declarations support finite numbers with optional min/max, booleans and hex-authored colors. A batch validates every entry before applying any write, so an invalid batch leaves all parameters unchanged. Repeated changes coalesce before the next binding application. In-place changes to an instance's own `Color` are observed through the native packed color value.
+Declarations support finite numbers with optional min/max, booleans and hex-authored colors. A batch validates every entry before applying any write, so an invalid batch leaves all parameters unchanged. Repeated changes coalesce before the next binding application. In-place changes to an instance's own `Color` are observed through exact RGB and continuous alpha values; alpha updates smaller than one texture-byte step still reach native layer bindings. Each color keeps one reusable scalar snapshot for change detection.
 
 The precedence is explicit:
 

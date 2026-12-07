@@ -21,6 +21,7 @@ export class VisualEffectSystem {
   private readonly _capacity: number;
   private _root: Container | null;
   private _destroyed = false;
+  private _detaching = false;
   private _updating = false;
   private readonly _snapshot: VisualEffectInstance[] = [];
   private readonly _runs: number[] = [];
@@ -40,7 +41,7 @@ export class VisualEffectSystem {
   }
 
   public onAttach(context: SystemContext): void {
-    if (this._destroyed || (context.scene === null && this._configuredRoot === undefined)) {
+    if (this._destroyed || this._detaching || (context.scene === null && this._configuredRoot === undefined)) {
       throw new Error('VisualEffectSystem requires a scene registry or an explicit root.');
     }
 
@@ -49,8 +50,18 @@ export class VisualEffectSystem {
 
   /** Registry suspension only stops phases; detachment releases owned live instances. */
   public onDetach(): void {
-    this.cancelAll();
-    this._root = this._configuredRoot ?? null;
+    if (this._destroyed || this._detaching) {
+      return;
+    }
+
+    this._detaching = true;
+    this._root = null;
+
+    try {
+      this.cancelAll();
+    } finally {
+      this._finishDetach();
+    }
   }
 
   public play<D extends EffectParameterDeclarations>(
@@ -75,17 +86,23 @@ export class VisualEffectSystem {
       }
     };
 
-    instance._bindOwner(activate, () => {
-      this._instances.delete(erased);
-      instance.parent?.removeChild(instance);
-    });
+    instance._bindOwner(
+      activate,
+      () => {
+        this._instances.delete(erased);
+        instance.parent?.removeChild(instance);
+      },
+      () => {
+        this._requireRoot();
+      },
+    );
     activate();
 
     return instance;
   }
 
   public update(delta: Seconds): void {
-    if (this._destroyed || this._updating) {
+    if (this._destroyed || this._detaching || this._updating) {
       return;
     }
 
@@ -129,24 +146,47 @@ export class VisualEffectSystem {
     }
 
     this._destroyed = true;
+    const errors: unknown[] = [];
 
-    for (const instance of [...this._instances]) {
-      instance.destroy();
+    try {
+      for (const instance of [...this._instances]) {
+        try {
+          instance.destroy();
+        } catch (error) {
+          errors.push(error);
+        }
+      }
+    } finally {
+      this._instances.clear();
+      this._root = null;
     }
 
-    this._instances.clear();
-    this._root = null;
+    if (errors.length > 0) {
+      throw errors.length === 1 ? errors[0] : new AggregateError(errors, 'Visual effect system teardown failed.');
+    }
+  }
+
+  private _finishDetach(): void {
+    // A teardown hook may have permanently destroyed the system.
+    this._root = this._destroyed ? null : (this._configuredRoot ?? null);
+    this._detaching = false;
+  }
+
+  private _requireRoot(): Container {
+    if (this._destroyed || this._detaching || this._root === null || this._root.destroyed) {
+      throw new Error('Attach VisualEffectSystem to a live scene before playback.');
+    }
+
+    return this._root;
   }
 
   private _requireAvailable(): Container {
-    if (this._destroyed || this._root === null || this._root.destroyed) {
-      throw new Error('Attach VisualEffectSystem to a live scene before playback.');
-    }
+    const root = this._requireRoot();
 
     if (this._instances.size >= this._capacity) {
       throw new RangeError('VisualEffectSystem instance capacity is exhausted.');
     }
 
-    return this._root;
+    return root;
   }
 }

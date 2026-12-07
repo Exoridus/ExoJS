@@ -1,4 +1,4 @@
-import { Color, Container, Loader, type SystemContext, Time } from '@codexo/exojs';
+import { Color, Container, type Graphics, Loader, type SystemContext, Time } from '@codexo/exojs';
 import { ParticleSystem } from '@codexo/exojs/particles';
 import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 
@@ -157,6 +157,48 @@ describe('native reusable visual effect playback', () => {
     instance.update(0);
     expect(node.tint.a).toBeCloseTo(0.15);
     expect(node._storage.color[0]).toBe(particleColor);
+    instance.destroy();
+  });
+
+  test.each(['assignment', 'mutation'] as const)('preserves continuous color alpha through %s and both native layer bindings', change => {
+    const definition = new VisualEffect({
+      id: 'continuous-alpha',
+      parameters: { color: { type: 'color', default: '#ff2008' } },
+      timeline: [
+        {
+          id: 'particle',
+          at: 0,
+          duration: 1,
+          layer: { type: 'particles', simulation: 'cpu', capacity: 1, burst: 1, lifetime: 10 },
+          bindings: [{ parameter: 'color', property: 'tint' }],
+        },
+        { id: 'ring', at: 0, duration: 1, layer: { type: 'ring' }, bindings: [{ parameter: 'color', property: 'tint' }] },
+      ],
+    });
+    const initial = new Color(255, 32, 8, 0.5);
+    const instance = new VisualEffectInstance(definition, { parameters: { color: initial } });
+    instance.update(0);
+    const particle = instance.layer('particle') as ParticleSystem;
+    const ring = instance.layer('ring') as Graphics;
+    expect(particle.tint.a).toBe(0.5);
+    expect(ring.lineColor.a).toBe(0.5);
+
+    if (change === 'assignment') {
+      instance.parameters.color = new Color(255, 32, 8, 0.501);
+    } else {
+      instance.parameters.color.a = 0.501;
+    }
+
+    // Both alpha values pack to the same texture byte, but are distinct native colors.
+    expect(instance.parameters.color.toRgba8()).toBe(initial.toRgba8());
+    expect(instance.parameters.color.a).toBe(0.501);
+    instance.update(0);
+    expect(particle.tint.a).toBe(0.501);
+    expect(ring.lineColor.a).toBe(0.501);
+    const child = ring.children[0];
+    instance.update(0);
+    expect(ring.children[0]).toBe(child);
+    expect(initial.a).toBe(0.5);
     instance.destroy();
   });
 

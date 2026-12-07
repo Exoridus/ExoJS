@@ -1,9 +1,10 @@
-import { Container } from '@codexo/exojs';
-import { describe, expect, test } from 'vitest';
+import { type Application, Component, Container, Scene, SceneDirector, Signal, Time } from '@codexo/exojs';
+import { describe, expect, test, vi } from 'vitest';
 
 import type { EffectLayerType } from '../src/composition/EffectLayerType';
 import { VisualEffect } from '../src/composition/VisualEffect';
 import { VisualEffectInstance } from '../src/composition/VisualEffectInstance';
+import { VisualEffectSystem } from '../src/composition/VisualEffectSystem';
 
 interface Probe {
   readonly node: Container;
@@ -65,6 +66,42 @@ const fixture = (
   const instance = new VisualEffectInstance(definition);
 
   return { instance, probes };
+};
+
+const ownedDefinition = (onDestroy: () => void = () => {}) => {
+  const probes: Probe[] = [];
+  const type: EffectLayerType = {
+    type: 'custom:owned',
+    analytic: false,
+    validate: () => undefined,
+    instantiate() {
+      const probe: Probe = { node: new Container(), advances: 0, sets: 0, destroys: 0 };
+      probes.push(probe);
+
+      return {
+        node: probe.node,
+        complete: false,
+        advance() {
+          probe.advances++;
+        },
+        set() {
+          probe.sets++;
+        },
+        destroy() {
+          probe.destroys++;
+          probe.node.destroy();
+          onDestroy();
+        },
+      };
+    },
+  };
+  const definition = new VisualEffect({
+    id: 'owned',
+    timeline: [{ id: 'probe', at: 0, duration: 1, layer: { type: 'custom:owned', data: {} } }],
+    layerTypes: [type],
+  });
+
+  return { definition, probes };
 };
 
 describe('custom effect callback lifecycle boundaries', () => {
@@ -162,5 +199,128 @@ describe('custom effect callback lifecycle boundaries', () => {
     expect(probes[0]?.node.destroyed).toBe(true);
     instance.destroy();
     expect(probes[0]?.destroys).toBe(1);
+  });
+
+  test.each(['play', 'replay'] as const)('system detachment rejects %s from custom teardown even with an explicit root', async action => {
+    const root = new Container();
+    const system = new VisualEffectSystem({ root });
+    let armed = false;
+    const { definition, probes } = ownedDefinition(() => {
+      if (armed) {
+        armed = false;
+        system.onDetach();
+
+        if (action === 'play') {
+          system.play(definition);
+        } else {
+          owner.replay();
+        }
+      }
+    });
+    const owner = system.play(definition);
+    const other = system.play(definition);
+    const finished = owner.finished;
+    const run = owner._runId;
+    armed = true;
+    system.onDetach();
+    expect(system.activeCount).toBe(0);
+    expect(root.children).toHaveLength(0);
+    expect(probes).toHaveLength(2);
+    expect(probes.map(probe => probe.destroys)).toEqual([1, 1]);
+    expect(owner.finished).toBe(finished);
+    expect(owner._runId).toBe(run);
+    expect((await finished).status).toBe('failed');
+    expect((await other.finished).status).toBe('cancelled');
+    expect(root.destroyed).toBe(false);
+
+    // Explicit-root manual playback becomes available again only after teardown returns.
+    owner.replay();
+    expect(system.activeCount).toBe(1);
+    expect(probes).toHaveLength(3);
+    system.destroy();
+    other.destroy();
+    root.destroy();
+  });
+
+  test('native scene-removal callbacks may replay without replacing old resource ownership', async () => {
+    const errors: Error[] = [];
+    const onError = new Signal<[Error]>();
+    onError.add(error => errors.push(error));
+    const app = {
+      loader: { _releaseScope: vi.fn() },
+      interaction: { attachRoot: vi.fn(), detachRoot: vi.fn(), attachUIRoot: vi.fn(), detachUIRoot: vi.fn() },
+      onError,
+    } as unknown as Application;
+    class EffectScene extends Scene {}
+
+    const director = new SceneDirector(app, { main: EffectScene });
+    await director.change(EffectScene);
+    const scene = director.currentScene!;
+    const system = new VisualEffectSystem();
+    scene.systems.add(system);
+    const { definition, probes } = ownedDefinition();
+    const instance = system.play(definition);
+    let armed = false;
+
+    class ReplayOnRemoval extends Component<VisualEffectInstance> {
+      protected override onSceneChange(previous: Scene | null): void {
+        if (previous !== null && this.scene === null && armed) {
+          armed = false;
+          this.node.replay();
+        }
+      }
+    }
+
+    const observer = instance.addComponent(new ReplayOnRemoval());
+    expect(observer.scene).toBe(scene);
+    const previous = instance.finished;
+    armed = true;
+    instance.cancel();
+    expect(await previous).toEqual({ status: 'cancelled' });
+    expect(errors).toEqual([]);
+    expect(instance.finished).not.toBe(previous);
+    expect(instance.outcome).toBeUndefined();
+    expect(instance.parent).toBe(scene.root);
+    expect(observer.scene).toBe(scene);
+    expect(system.activeCount).toBe(1);
+    expect(probes).toHaveLength(2);
+    expect(probes[0]?.destroys).toBe(1);
+    expect(probes[1]?.destroys).toBe(0);
+    expect(instance.layer('probe')).toBe(probes[1]?.node);
+    expect(instance.children).toEqual([probes[1]?.node]);
+    const advances = probes[1]!.advances;
+    system.update(Time.seconds(1 / 60));
+    expect(probes[1]!.advances).toBeGreaterThan(advances);
+    system.destroy();
+    director.destroy();
+    expect(probes.map(probe => probe.destroys)).toEqual([1, 1]);
+  });
+
+  test('system destruction releases every instance before rethrowing a native component teardown failure', async () => {
+    const root = new Container();
+    const system = new VisualEffectSystem({ root });
+    const { definition, probes } = ownedDefinition();
+    const first = system.play(definition);
+    const second = system.play(definition);
+    const sentinel = new Error('native component teardown');
+
+    class ThrowOnDestroy extends Component {
+      protected override onDestroy(): void {
+        throw sentinel;
+      }
+    }
+
+    first.addComponent(new ThrowOnDestroy());
+    expect(() => system.destroy()).toThrow(sentinel);
+    expect(first.destroyed).toBe(true);
+    expect(second.destroyed).toBe(true);
+    expect(system.activeCount).toBe(0);
+    expect(root.children).toHaveLength(0);
+    expect(probes.map(probe => probe.destroys)).toEqual([1, 1]);
+    expect(await first.finished).toEqual({ status: 'cancelled' });
+    expect(await second.finished).toEqual({ status: 'cancelled' });
+    expect(() => system.destroy()).not.toThrow();
+    expect(root.destroyed).toBe(false);
+    root.destroy();
   });
 });

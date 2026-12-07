@@ -230,6 +230,24 @@ describe('versioned native VFX asset data', () => {
     expect(({} as Record<string, unknown>)['polluted']).toBeUndefined();
   });
 
+  test.each(['toString', 'valueOf', 'hasOwnProperty'])('texture reference %s requires an explicitly authored resource', async texture => {
+    const source = fixture();
+    const referenced = {
+      ...source,
+      timeline: source.timeline.map(entry => ({ ...entry, layer: { ...entry.layer, texture } })),
+    };
+    expect(() => VisualEffect.fromJSON(referenced)).toThrow('unknown texture resource');
+    const codec = new VisualEffectAssetType().codec;
+    await expect(Promise.resolve().then(() => codec.decode(JSON.stringify(referenced), {} as never))).rejects.toThrow(
+      'unknown texture resource',
+    );
+    const declared = { ...referenced, resources: { [texture]: { type: 'texture', source: 'fire.png' } } };
+    const effect = VisualEffect.fromJSON(declared);
+    expect(Object.hasOwn(effect.document.resources, texture)).toBe(true);
+    expect(effect.document.timeline[0]?.layer).toMatchObject({ texture });
+    expect(await codec.decode(JSON.stringify(declared), {} as never)).toEqual(effect.toJSON());
+  });
+
   test('loads and borrows referenced textures through native dependency ownership', async () => {
     const document = normalizeEffectDocument({ ...fixture(), resources: { fire: { type: 'texture', source: '../images/fire.png' } } });
     const texture = new Texture(window.document.createElement('canvas'));

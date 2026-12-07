@@ -453,7 +453,7 @@ export const normalizeEffectDocument = (value: unknown): VisualEffectDocument =>
     const position = effectRecord(item.position ?? { x: 0, y: 0 }, `${path}.position`);
     keys(position, ['x', 'y'], `${path}.position`);
 
-    if (definition.type === 'particles' && definition.texture !== undefined && resources[definition.texture] === undefined) {
+    if (definition.type === 'particles' && definition.texture !== undefined && !Object.hasOwn(resources, definition.texture)) {
       fail(`${path}.layer.texture`, 'unknown texture resource');
     }
 
