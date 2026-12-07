@@ -121,6 +121,19 @@ describe('GpuField resource contract', () => {
     }
   });
 
+  test('rejects sparse channel tuples from JavaScript callers', () => {
+    const channels: string[] = [];
+
+    channels.length = 4;
+    channels[0] = 'r';
+    channels[1] = 'g';
+    channels[3] = 'a';
+
+    expect(
+      () => new GpuField({ width: 16, height: 16, channels: channels as unknown as readonly [string, string, string, string] }),
+    ).toThrow('exactly four strings');
+  });
+
   test('initializes exactly once, swaps without allocation and never aliases its write surface', () => {
     const { backend, cleared, passes } = makeBackend();
     const field = new GpuField({ width: 16, height: 16 });

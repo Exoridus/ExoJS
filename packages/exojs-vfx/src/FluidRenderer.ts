@@ -84,11 +84,11 @@ export class FluidRenderer extends RenderPass {
     const color: readonly number[] = options.color ?? [0.28, 0.33, 0.4];
     const light: readonly number[] = options.lightDirection ?? [-0.6, -0.8];
 
-    if (color.length !== 3 || color.some(value => !Number.isFinite(value) || value < 0 || value > 64)) {
+    if (color.length !== 3 || !finiteComponentsInRange(color, 0, 64)) {
       throw new RangeError('FluidRenderer color channels must be finite and in [0, 64].');
     }
 
-    if (light.length !== 2 || light.some(value => !Number.isFinite(value) || Math.abs(value) > 10000)) {
+    if (light.length !== 2 || !finiteComponentsInRange(light, -10000, 10000)) {
       throw new RangeError('FluidRenderer light direction must contain two finite components in [-10000, 10000].');
     }
 
@@ -235,3 +235,13 @@ export class FluidRenderer extends RenderPass {
     }
   }
 }
+
+const finiteComponentsInRange = (values: readonly number[], minimum: number, maximum: number): boolean => {
+  for (const value of values) {
+    if (!Number.isFinite(value) || value < minimum || value > maximum) {
+      return false;
+    }
+  }
+
+  return true;
+};

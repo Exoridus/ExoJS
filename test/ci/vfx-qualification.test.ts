@@ -19,6 +19,18 @@ const device = (changes: Partial<AdapterIdentity> = {}): AdapterIdentity => ({
   ...changes,
 });
 
+const compileObserver = (): string =>
+  buildSync({
+    entryPoints: [fileURLToPath(new URL('../../scripts/qualification/vfx-performance-browser.ts', import.meta.url))],
+    bundle: true,
+    format: 'iife',
+    globalName: 'ExoVfxObserver',
+    platform: 'browser',
+    target: 'es2022',
+    keepNames: false,
+    write: false,
+  }).outputFiles[0].text;
+
 describe('native VFX hardware qualification policy', () => {
   test('qualifies only an explicit active-device target label', () => {
     expect(verifyVfxAdapter(device(), 'RTX 5070 Ti', false).verified).toBe(true);
@@ -62,16 +74,7 @@ describe('native VFX hardware qualification policy', () => {
   });
 
   test('compiled observer is closure-free and records completed, distinct native frames after initialization', () => {
-    const compiled = buildSync({
-      entryPoints: [fileURLToPath(new URL('../../scripts/qualification/vfx-performance-browser.ts', import.meta.url))],
-      bundle: true,
-      format: 'iife',
-      globalName: 'ExoVfxObserver',
-      platform: 'browser',
-      target: 'es2022',
-      keepNames: false,
-      write: false,
-    }).outputFiles[0].text;
+    const compiled = compileObserver();
     const callbacks: Array<(time: number) => void> = [];
     const target: { __VFX_QUALIFICATION__?: VfxBrowserObservation; __EXO_VFX_EXAMPLE__?: unknown } = {};
     const globals = {
@@ -162,5 +165,81 @@ describe('native VFX hardware qualification policy', () => {
     expect(observation.samples.map(sample => sample.cpuFrameMs)).toEqual([4, 5]);
     expect(observation.samples.map(sample => sample.latestAvailableGpuFrameMs)).toEqual([null, null]);
     expect(callbacks).toHaveLength(0);
+  });
+
+  test('retains the actual device loss reason after the generic application loss signal', async () => {
+    const loss = Promise.withResolvers<{ reason: string; message: string }>();
+    const target: { __VFX_QUALIFICATION__?: VfxBrowserObservation; __EXO_VFX_EXAMPLE__?: unknown } = {};
+    const globals = {
+      window: target,
+      navigator: { userAgent: 'test', hardwareConcurrency: 8 },
+      performance: { now: () => 10 },
+      requestAnimationFrame: () => 1,
+      setTimeout: () => 1,
+      clearTimeout: () => undefined,
+      document: { querySelector: () => ({ width: 1200, height: 720 }) },
+      innerWidth: 1200,
+      innerHeight: 720,
+      devicePixelRatio: 1,
+    };
+
+    runInNewContext(compileObserver(), globals);
+    const observer = (globals as unknown as { ExoVfxObserver: { installVfxObserver(options: VfxObserverOptions): void } }).ExoVfxObserver;
+
+    observer.installVfxObserver({ backend: 'webgpu', quality: 'Low', warmupFrames: 24, frames: 8, timeoutMs: 1000, sourceCount: null });
+    const values: Record<string, string> = {};
+    const stats = { frame: 27 };
+    let applicationLoss = (): void => undefined;
+
+    target.__EXO_VFX_EXAMPLE__ = {
+      mode: 'inferno',
+      app: {
+        backend: {
+          backendType: 'webgpu',
+          stats,
+          device: {
+            lost: loss.promise,
+            adapterInfo: { vendor: 'google', description: '', architecture: 'swiftshader', device: '', isFallbackAdapter: true },
+          },
+          setGpuTimingEnabled: () => true,
+        },
+        recentErrors: [],
+        onError: { add: () => undefined },
+        onBackendLost: {
+          add: (callback: () => void) => {
+            applicationLoss = callback;
+          },
+        },
+        onBackendRestored: { add: () => undefined },
+      },
+      scene: {
+        panel: {
+          values,
+          set: (key: string, value: string) => {
+            values[key] = value;
+          },
+        },
+        elapsed: 0,
+        fluid: null,
+        reset: () => undefined,
+        getQualificationMetrics: () => ({}),
+      },
+    };
+    const observation = target.__VFX_QUALIFICATION__!;
+
+    expect(observation.ready).toBe(true);
+    applicationLoss();
+    stats.frame = 0;
+    loss.resolve({ reason: 'unknown', message: 'Independent test device failure.' });
+    await loss.promise;
+    expect(observation.failure).toBe('Backend loss invalidated the measurement.');
+    expect(observation.metadata['deviceLoss']).toEqual({
+      reason: 'unknown',
+      message: 'Independent test device failure.',
+      observedAtMs: 10,
+      lastObservedEngineFrame: 27,
+    });
+    expect(observation.samples).toHaveLength(0);
+    expect(observation.done).toBe(true);
   });
 });
