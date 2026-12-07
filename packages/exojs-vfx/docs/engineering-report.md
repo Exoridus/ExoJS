@@ -2,7 +2,7 @@
 
 ## Integration boundary
 
-The implementation adds the optional `@codexo/exojs/vfx` runtime subpath. It is independently based on `next` at `4b3e6e0c2dae4d4666e885605e4ff333b03bccfb`, which includes Native Asset Integration #1262. It changes no existing package version and does not merge a particle candidate or any concurrent release work.
+The implementation adds the optional `@codexo/exojs/vfx` runtime subpath. It is independently based on published `next` at `bcd9e1b8a395a8dec6c26502048dbffbc8eb749b`, which includes Native Asset Integration #1262 and the subsequently landed Reactive UI #1261. The original qualification against `4b3e6e0c2dae4d4666e885605e4ff333b03bccfb` is preserved under its original source references; it is not relabeled as evidence for the later integration. It changes no existing package version and does not merge a particle candidate or any concurrent release work.
 
 The particle contracts reviewed were [#1274](https://github.com/Exoridus/ExoJS/pull/1274), qualified head `a887d3cf2613de55add10fc26048b20c7c5a0dee`: sampled morphing, bounded events, attribute inheritance, attached and distance-based emission, local/world simulation, swept trails and transfer batching. Those remain particle-owned capabilities. Dynamic borrowed GPU-field sampling is a separate future integration seam; this implementation neither duplicates those features nor pretends that the existing static texture-data particle binding already supports live render targets.
 
@@ -71,7 +71,9 @@ The [qualification guide](qualification.md) provides the maintained native perfo
 
 The execution environment provides Chromium with SwiftShader. It does not provide an RTX 5070 Ti or any verified physical GPU. Software results establish shader execution and reproducibility on that adapter, not hardware throughput. The local hardware procedure requires checking the adapter reported by the selected backend and refuses to label an unidentified or software adapter as the requested device.
 
-## Recorded qualification
+## Historical qualification before the published UI integration
+
+The results in this section were recorded on the original baseline. The archival branch `archive/vfx-v022-measured-93048e1` preserves the measured commits and their original report. Refreshed integration results are recorded separately.
 
 The runtime implementation was built and checked at `ed44a2223558625b44abf9ac2488c63783244cd9`, with source stamp `5fa39cdd0064f384755bc50b958a5092f5168a1f`. The final performance campaign used clean candidate `93048e1d19c40de1fc084387984fa6af5da2e561`, which adds explicit diagnostic launch tooling and documentation without changing the runtime or examples. Later report-only changes and the test-target-compatible deferred Promise fixture do not alter those measured production sources.
 
