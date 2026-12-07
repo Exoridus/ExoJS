@@ -201,6 +201,22 @@ const snapshot = ({ app, scene, errors }: ReactiveUiVisual, state: VisualState):
   context.drawImage(app.canvas, 0, 0, width, height);
   const pixels = context.getImageData(0, 0, width, height).data;
 
+  if (state === 'initial') {
+    for (const [id, { field }] of scene.rows) {
+      const { x, y, width: fieldWidth, height: fieldHeight } = field.getBounds();
+      const middleY = Math.floor(y + fieldHeight / 2);
+      const right = x + fieldWidth;
+      const firstX = Math.floor(right) - 2;
+      const border = [firstX, firstX + 1, firstX + 2].some(column => {
+        const offset = (middleY * width + column) * 4;
+
+        return pixels[offset] === 64 && pixels[offset + 1] === 84 && pixels[offset + 2] === 100;
+      });
+
+      expect(border, `${id}: right border at ${right}, ${middleY}`).toBe(true);
+    }
+  }
+
   for (const node of [scene.toggle, ...scene.range.rangeChildren]) {
     const bounds = node.getBounds();
     expect(bounds.x).toBeGreaterThanOrEqual(0);
