@@ -1,16 +1,14 @@
 {
   "stamps": {
     "chromium": {
-      "measuredAt": "2026-11-27",
-      "commit": "67fc46ff1",
-      "platform": "win32",
-      "release": "0.20.0"
+      "measuredAt": "2026-12-07",
+      "commit": "4f52d939e",
+      "platform": "win32"
     },
     "firefox": {
-      "measuredAt": "2026-11-27",
-      "commit": "67fc46ff1",
-      "platform": "win32",
-      "release": "0.20.0"
+      "measuredAt": "2026-12-07",
+      "commit": "4f52d939e",
+      "platform": "win32"
     },
     "webkit": {
       "measuredAt": "2026-09-22",
