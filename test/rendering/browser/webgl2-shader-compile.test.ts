@@ -92,6 +92,10 @@ const analyticProgramPairs = [...analyticGraphicsShaderSources, ...analyticGraph
   ({ name }): readonly [string, string] => [`${name}.vert`, `${name}.frag`],
 );
 const analyticStageNames = new Set(analyticProgramPairs.flat());
+const particleProgramPairs = particleGlShaderSources.map(({ name }): readonly [string, string] => [
+  `${name}.vert`,
+  'particle-simulate.frag',
+]);
 
 // Values for the `{{NAME}}` placeholders a source cannot state for itself,
 // keyed by file. Imported from the module that owns each value rather than
@@ -295,6 +299,8 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   ...analyticProgramPairs,
   ['particle.vert', 'particle.frag'],
   ['particle-simulate.vert', 'particle-simulate.frag'],
+  // Composed simulation variants share the transform-feedback fragment stage.
+  ...particleProgramPairs,
   ['ribbon.vert', 'ribbon.frag'],
   ['trail.vert', 'trail.frag'],
   ['text.vert', 'text-color.frag'],
@@ -347,6 +353,7 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
 const programLinkCases = [
   ...programPairs.map(([vertex, fragment]) => [vertex, fragment, 'as authored'] as const),
   ...analyticProgramPairs.map(([vertex, fragment]) => [vertex, fragment, 'stripped'] as const),
+  ...particleProgramPairs.map(([vertex, fragment]) => [vertex, fragment, 'stripped'] as const),
 ];
 
 const referencedShaderFiles = new Set(programPairs.flat());
