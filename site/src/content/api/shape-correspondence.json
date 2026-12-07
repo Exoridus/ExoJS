@@ -1,0 +1,253 @@
+{
+  "title": "ShapeCorrespondence",
+  "description": "A deterministic fixed-count pairing between two sampled shapes. Spatial ordering normalizes each shape's bounds and sorts 16-bit Morton keys in O(n log n), preserving nearby neighborhoods without a quadratic assignment matrix. It is a visual correspondence, not a globally minimal-distance match. Equal Morton keys retain source index order. Empty input produces an empty pairing. The resulting shapes own their data and can be shared by multiple systems.",
+  "symbol": "ShapeCorrespondence",
+  "kind": "class",
+  "subsystem": "particles",
+  "importPath": "@codexo/exojs/particles",
+  "tier": "stable",
+  "memberCount": 5,
+  "counts": {
+    "constructors": 1,
+    "methods": 0,
+    "properties": 4,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "A deterministic fixed-count pairing between two sampled shapes.",
+        "Spatial ordering normalizes each shape's bounds and sorts 16-bit Morton keys in O(n log n), preserving nearby neighborhoods without a quadratic assignment matrix. It is a visual correspondence, not a globally minimal-distance match. Equal Morton keys retain source index order. Empty input produces an empty pairing. The resulting shapes own their data and can be shared by multiple systems."
+      ],
+      "importLine": "import { ShapeCorrespondence } from '@codexo/exojs/particles'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(source: ParticleShape, target: ParticleShape, options?: ShapeCorrespondenceOptions): ShapeCorrespondence",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleShape",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "target",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleShape",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ShapeCorrespondenceOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ShapeCorrespondence",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "ParticleShape",
+              "optional": false
+            },
+            {
+              "name": "target",
+              "type": "ParticleShape",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "ShapeCorrespondenceOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "ShapeCorrespondence",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "count",
+          "signature": "count: number",
+          "signatureTokens": [
+            {
+              "text": "count",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "source",
+          "signature": "source: ParticleShape",
+          "signatureTokens": [
+            {
+              "text": "source",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleShape",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "strategy",
+          "signature": "strategy: \"index\" | \"shuffle\" | \"spatial\"",
+          "signatureTokens": [
+            {
+              "text": "strategy",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"index\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"shuffle\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"spatial\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "target",
+          "signature": "target: ParticleShape",
+          "signatureTokens": [
+            {
+              "text": "target",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleShape",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-particles/src/sampling/ShapeCorrespondence.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/sampling/ShapeCorrespondence.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-particles/src/sampling/ShapeCorrespondence.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/sampling/ShapeCorrespondence.ts"
+}

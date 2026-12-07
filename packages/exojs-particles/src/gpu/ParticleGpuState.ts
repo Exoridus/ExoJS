@@ -3,22 +3,19 @@
 import type { Rectangle } from '@codexo/exojs';
 import type { Texture } from '@codexo/exojs';
 import type { ComputeBindGroupEntry } from '@codexo/exojs/renderer-sdk';
-import {
-  fillShaderSource,
-  reflectComputeBindings,
-  WebGpuComputePipeline,
-  WebGpuStorageBuffer,
-  WebGpuUniformBuffer,
-} from '@codexo/exojs/renderer-sdk';
+import { reflectComputeBindings, WebGpuComputePipeline, WebGpuStorageBuffer, WebGpuUniformBuffer } from '@codexo/exojs/renderer-sdk';
 
 import { lookupSize, uploadParticleLookup } from '#modules/particleLookup';
+import type { ParticleTextureBinding } from '#modules/ParticleShaderContribution';
 import type { UpdateModule } from '#modules/UpdateModule';
-import type { WgslContribution, WgslUniformField } from '#modules/WgslContribution';
+import type { WgslContribution } from '#modules/WgslContribution';
 import { getWgslUniformByteSize } from '#modules/WgslContribution';
+import type { ParticleStorage } from '#ParticleStorage';
 import type { ParticleSystem } from '#ParticleSystem';
 
 import { ParticleModuleKeyCollisionError } from './ParticleModuleKeyCollisionError';
-import particleSimulateWgsl from './shaders/particle-simulate.wgsl';
+import { composeParticleWgslSource, particleWorkgroupSize as workgroupSize } from './particleWgslSource';
+import particleExpireWgsl from './shaders/particle-expire.wgsl';
 
 /**
  * GPU-side mirror of one {@link ParticleSystem}. Owns:
@@ -53,7 +50,8 @@ import particleSimulateWgsl from './shaders/particle-simulate.wgsl';
  * buffer directly as instanced vertex source - no readback.
  */
 
-const workgroupSize = 64;
+const uploadBatchSize = 256;
+const expiryBatchThreshold = 8;
 const instanceBytes = 40; // 5 x f32 + 1 x u32 + 4 x f32 (uvMin.xy, uvMax.xy)
 /** 8 x f32 (position, velocity, rotation, scale, elapsed) + 2 x u32 (color, slot). */
 const deathRecordBytes = 40;
@@ -102,6 +100,12 @@ interface ModuleSlot {
 export class ParticleGpuState {
   public readonly device: GPUDevice;
   public readonly capacity: number;
+  /** Buffer transfer and compute submission counts for the last update, excluding program creation and readbacks. */
+  public lastUploadBytes = 0;
+  public lastUploadCount = 0;
+  public lastDispatchCount = 0;
+  private _pendingUploadBytes = 0;
+  private _pendingUploadCount = 0;
 
   /** GPU buffer holding interleaved per-instance vertex data, written by compute, read as VERTEX by the renderer. */
   public readonly instanceBuffer: GPUBuffer;
@@ -113,6 +117,21 @@ export class ParticleGpuState {
   private readonly _timing: WebGpuStorageBuffer;
   private readonly _color: WebGpuStorageBuffer;
   private readonly _instanceStorageBuffer: WebGpuStorageBuffer;
+  private readonly _uploadCapacity: number;
+  private readonly _uploadPositions: Float32Array<ArrayBuffer>;
+  private readonly _uploadVelocities: Float32Array<ArrayBuffer>;
+  private readonly _uploadScales: Float32Array<ArrayBuffer>;
+  private readonly _uploadRotations: Float32Array<ArrayBuffer>;
+  private readonly _uploadTiming: Float32Array<ArrayBuffer>;
+  private readonly _uploadSeeds: Float32Array<ArrayBuffer>;
+  private readonly _uploadColors: Uint32Array<ArrayBuffer>;
+  private _expiryData = new Uint32Array(0);
+  private _expiryCount = 0;
+  private _expiryBuffer: WebGpuStorageBuffer | null = null;
+  private _expiryUniforms: WebGpuUniformBuffer | null = null;
+  private _expiryPipeline: WebGpuComputePipeline | null = null;
+  private _expiryBindGroup: GPUBindGroup | null = null;
+  private readonly _expiryUniformData = new Uint32Array(4);
 
   /**
    * Death records the compute shader appended, plus the atomic append counter
@@ -185,6 +204,14 @@ export class ParticleGpuState {
   ) {
     this.device = device;
     this.capacity = capacity;
+    this._uploadCapacity = Math.min(capacity, uploadBatchSize);
+    this._uploadPositions = new Float32Array(this._uploadCapacity * 2);
+    this._uploadVelocities = new Float32Array(this._uploadCapacity * 2);
+    this._uploadScales = new Float32Array(this._uploadCapacity * 2);
+    this._uploadRotations = new Float32Array(this._uploadCapacity * 4);
+    this._uploadTiming = new Float32Array(this._uploadCapacity * 2);
+    this._uploadSeeds = new Float32Array(this._uploadCapacity * 2);
+    this._uploadColors = new Uint32Array(this._uploadCapacity);
 
     this._frameCount = Math.max(1, frames.length);
     this._framesUniformData = new ArrayBuffer(this._frameCount * 16);
@@ -204,7 +231,7 @@ export class ParticleGpuState {
     // a separate frame-index buffer used to hold. Module bodies address
     // rotInfo[idx].x / .y exactly as before.
     this._rotInfo = new WebGpuStorageBuffer(device, vec4Bytes, 'particle-rotInfo');
-    this._timing = new WebGpuStorageBuffer(device, vec2Bytes, 'particle-timing');
+    this._timing = new WebGpuStorageBuffer(device, vec4Bytes, 'particle-timing');
     this._color = new WebGpuStorageBuffer(device, u32Bytes, 'particle-color');
 
     this._instanceStorageBuffer = new WebGpuStorageBuffer(
@@ -285,6 +312,8 @@ export class ParticleGpuState {
       }
 
       firstByKey.set(key, modules[i]!.constructor.name);
+
+      this._validateTextures(key, contributions[i]!.textures ?? []);
     }
 
     this._destroyProgram();
@@ -343,17 +372,17 @@ export class ParticleGpuState {
       for (const t of c.textures) {
         const tex = this.device.createTexture({
           label: `particle-tex-${c.key}-${t.name}`,
-          size: { width: lookupSize, height: 1, depthOrArrayLayers: 1 },
+          size: { width: t.width ?? lookupSize, height: t.height ?? 1, depthOrArrayLayers: 1 },
           format: t.format,
           usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
-          dimension: '1d',
+          dimension: t.height === undefined ? '1d' : '2d',
         });
 
         this._moduleTextures.set(`${c.key}_${t.name}`, tex);
       }
     }
 
-    const wgsl = this._buildShader(slots);
+    const wgsl = composeParticleWgslSource(contributions, this._frameCount, this._reportsDeaths);
 
     this._pipelineWrapper = WebGpuComputePipeline.create(this.device, {
       wgsl,
@@ -376,9 +405,11 @@ export class ParticleGpuState {
         for (const binding of slot.contribution.textures ?? []) {
           const bytes = data.get(binding.name);
 
-          if (bytes !== undefined) {
-            uploadParticleLookup(this.device, this._moduleTextures.get(`${slot.contribution.key}_${binding.name}`), bytes);
+          if (bytes === undefined) {
+            throw new Error(`Missing particle lookup texture: ${slot.contribution.key}.${binding.name}`);
           }
+
+          uploadParticleLookup(this.device, this._moduleTextures.get(`${slot.contribution.key}_${binding.name}`), bytes, binding);
         }
 
         continue;
@@ -399,6 +430,18 @@ export class ParticleGpuState {
       }
 
       slot.module.uploadTextures(this.device, moduleTextures);
+    }
+  }
+
+  private _validateTextures(key: string, textures: readonly ParticleTextureBinding[]): void {
+    for (const texture of textures) {
+      const width = texture.width ?? lookupSize;
+      const height = texture.height ?? 1;
+      const limit = this.device.limits?.[texture.height === undefined ? 'maxTextureDimension1D' : 'maxTextureDimension2D'] ?? 8192;
+
+      if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1 || width > limit || height > limit) {
+        throw new RangeError(`Particle lookup exceeds the device's texture dimensions: ${key}.${texture.name}`);
+      }
     }
   }
 
@@ -445,6 +488,11 @@ export class ParticleGpuState {
       return false;
     }
 
+    this.lastUploadBytes = this._pendingUploadBytes;
+    this.lastUploadCount = this._pendingUploadCount;
+    this.lastDispatchCount = 0;
+    this._pendingUploadBytes = 0;
+    this._pendingUploadCount = 0;
     const simulating = dispatchCount > 0;
     const reporting = pendingDeaths > 0 && this._reportsDeaths && this._deathBuffer !== null;
     // Stateful module clocks advance on empty CPU steps too.
@@ -464,14 +512,19 @@ export class ParticleGpuState {
     if (reporting && !this._deathBufferDirty) {
       this._deathCounterReset[0] = 0;
       this._deathBuffer!.write(this._deathCounterReset, 0);
+      this.lastUploadBytes += 4;
+      this.lastUploadCount++;
     }
 
     const encoder = this.device.createCommandEncoder({ label: 'particle-compute' });
+
+    this._flushExpiries(encoder);
 
     if (simulating) {
       const pass = encoder.beginComputePass({ label: 'particle-compute-pass' });
 
       pipeline.dispatch(pass, dispatchCount, [bindGroup0, bindGroup1]);
+      this.lastDispatchCount++;
 
       pass.end();
     }
@@ -655,6 +708,7 @@ export class ParticleGpuState {
   /** Discards the device backlog while submitted readbacks finish independently. */
   public discardDeaths(): void {
     this._deathBufferDirty = false;
+    this._expiryCount = 0;
   }
 
   public destroy(): void {
@@ -672,6 +726,14 @@ export class ParticleGpuState {
     this._framesUniformBuffer.destroy();
     this._deathBuffer?.destroy();
     this._deathBuffer = null;
+    this._expiryBuffer?.destroy();
+    this._expiryUniforms?.destroy();
+    this._expiryBuffer = null;
+    this._expiryUniforms = null;
+    this._expiryPipeline = null;
+    this._expiryBindGroup = null;
+    this._expiryCount = 0;
+    this._expiryData = new Uint32Array(0);
     this._releaseDeathStaging();
   }
 
@@ -731,71 +793,162 @@ export class ParticleGpuState {
   }
 
   /**
-   * Push the listed CPU SoA slots to the GPU. Called by `ParticleSystem`
-   * with newly-spawned slots before advancing their CPU elapsed time.
-   * Slots not in the dirty set are left alone - GPU keeps the integrated
-   * state from previous compute dispatches.
-   *
-   * Each dirty slot triggers 7 small writes (one per SoA channel, via
-   * {@link WebGpuStorageBuffer.write}). For typical spawn rates (≤200/s)
-   * this is negligible (≤1400 calls/s); contiguous-range batching is a
-   * future optimisation.
+   * Uploads only newly initialized slots. Adjacent runs share seven transfers;
+   * gaps are never filled from stale CPU copies of device-integrated state.
+   * The staging capacity is bounded independently of the particle capacity.
    */
   public uploadDirty(system: ParticleSystem, slots: Iterable<number>): void {
-    const scratch2 = this._dirtyScratchVec2;
-    const scratch4 = this._dirtyScratchVec4;
-    const scratch1 = this._dirtyScratchU32;
-    const storage = system._storage;
+    let first = -1;
+    let last = -1;
 
     for (const slot of slots) {
-      const byteOffset2 = slot * 8;
-      const byteOffset1 = slot * 4;
+      if (first < 0) {
+        first = slot;
+        last = slot;
+      } else if (last - first + 1 < this._uploadCapacity && (slot === last + 1 || slot === first - 1)) {
+        first = Math.min(first, slot);
+        last = Math.max(last, slot);
+      } else {
+        this._uploadRange(system._storage, first, last - first + 1);
+        first = slot;
+        last = slot;
+      }
+    }
 
-      scratch2[0] = storage.posX[slot]!;
-      scratch2[1] = storage.posY[slot]!;
-      this._positions.write(scratch2, byteOffset2);
-
-      scratch2[0] = storage.velX[slot]!;
-      scratch2[1] = storage.velY[slot]!;
-      this._velocities.write(scratch2, byteOffset2);
-
-      scratch2[0] = storage.scaleX[slot]!;
-      scratch2[1] = storage.scaleY[slot]!;
-      this._scales.write(scratch2, byteOffset2);
-
-      scratch4[0] = storage.rotations[slot]!;
-      scratch4[1] = storage.rotationSpeeds[slot]!;
-      scratch4[2] = storage.frame[slot]!;
-      scratch4[3] = 0;
-      this._rotInfo.write(scratch4, slot * 16);
-
-      scratch2[0] = storage.elapsed[slot]!;
-      scratch2[1] = storage.lifetime[slot]!;
-      this._timing.write(scratch2, byteOffset2);
-
-      scratch1[0] = storage.color[slot]!;
-      this._color.write(scratch1, byteOffset1);
+    if (first >= 0) {
+      this._uploadRange(system._storage, first, last - first + 1);
     }
   }
 
-  /**
-   * Marks a terminal step without overwriting integrated state or lifetime.
-   * The final module pass still reads the original lifetime before capture.
-   */
+  private _uploadRange(storage: ParticleStorage, first: number, count: number): void {
+    const positions = this._uploadPositions;
+    const velocities = this._uploadVelocities;
+    const scales = this._uploadScales;
+    const rotations = this._uploadRotations;
+    const timing = this._uploadTiming;
+    const seeds = this._uploadSeeds;
+    const colors = this._uploadColors;
+
+    for (let i = 0; i < count; i++) {
+      const slot = first + i;
+      const pair = i * 2;
+      const quad = i * 4;
+
+      positions[pair] = storage.posX[slot]!;
+      positions[pair + 1] = storage.posY[slot]!;
+      velocities[pair] = storage.velX[slot]!;
+      velocities[pair + 1] = storage.velY[slot]!;
+      scales[pair] = storage.scaleX[slot]!;
+      scales[pair + 1] = storage.scaleY[slot]!;
+      rotations[quad] = storage.rotations[slot]!;
+      rotations[quad + 1] = storage.rotationSpeeds[slot]!;
+      rotations[quad + 2] = storage.frame[slot]!;
+      rotations[quad + 3] = 0;
+      timing[pair] = storage.elapsed[slot]!;
+      timing[pair + 1] = storage.lifetime[slot]!;
+      const seed = storage.seed[slot]!;
+
+      // Two exactly representable numeric halves avoid NaN payload conversion,
+      // and the appended region preserves the public vec2 timing shader ABI.
+      seeds[pair] = seed & 0xffff;
+      seeds[pair + 1] = seed >>> 16;
+      colors[i] = storage.color[slot]!;
+    }
+
+    this._positions.write(positions, first * 8, count * 8);
+    this._velocities.write(velocities, first * 8, count * 8);
+    this._scales.write(scales, first * 8, count * 8);
+    this._rotInfo.write(rotations, first * 16, count * 16);
+    this._timing.write(timing, first * 8, count * 8);
+    this._timing.write(seeds, (this.capacity + first) * 8, count * 8);
+    this._color.write(colors, first * 4, count * 4);
+    this._pendingUploadBytes += count * 60;
+    this._pendingUploadCount += 7;
+  }
+
+  /** Queues a terminal step while retaining the device-integrated state and lifetime. */
   public uploadExpiry(slot: number, report = true): void {
-    this._expiryScratch[0] = report ? -1 : -3;
-    this._rotInfo.write(this._expiryScratch, slot * 16 + 12);
+    if (this._expiryCount * 2 === this._expiryData.length) {
+      const next = new Uint32Array(Math.min(this.capacity, Math.max(16, this._expiryCount * 2)) * 2);
+
+      next.set(this._expiryData);
+      this._expiryData = next;
+    }
+
+    this._expiryData[this._expiryCount * 2] = slot;
+    // WGSL receives integer command data: no float/NaN payload conversion.
+    this._expiryData[this._expiryCount * 2 + 1] = report ? 1 : 0;
+    this._expiryCount++;
+  }
+
+  private _flushExpiries(encoder: GPUCommandEncoder): void {
+    const count = this._expiryCount;
+
+    if (count === 0) {
+      return;
+    }
+
+    if (count < expiryBatchThreshold) {
+      for (let i = 0; i < count; i++) {
+        this._expiryScratch[0] = this._expiryData[i * 2 + 1] === 1 ? -1 : -3;
+        this._rotInfo.write(this._expiryScratch, this._expiryData[i * 2]! * 16 + 12);
+        this.lastUploadBytes += 4;
+        this.lastUploadCount++;
+      }
+    } else {
+      this._prepareExpiryPipeline();
+      this._expiryBuffer!.write(this._expiryData, 0, count * 8);
+      this._expiryUniformData[0] = count;
+      this._expiryUniforms!.write(this._expiryUniformData);
+      this.lastUploadBytes += count * 8 + 16;
+      this.lastUploadCount += 2;
+      const pass = encoder.beginComputePass({ label: 'particle-expiry-pass' });
+
+      this._expiryPipeline!.dispatch(pass, count, [this._expiryBindGroup!]);
+      this.lastDispatchCount++;
+      pass.end();
+    }
+
+    this._expiryCount = 0;
+  }
+
+  private _prepareExpiryPipeline(): void {
+    if (this._expiryPipeline === null) {
+      this._expiryUniforms = new WebGpuUniformBuffer(this.device, 16, 'particle-expiry-uniforms');
+      this._expiryPipeline = WebGpuComputePipeline.create(this.device, {
+        wgsl: particleExpireWgsl,
+        workgroupSize,
+        bindingGroups: reflectComputeBindings(particleExpireWgsl),
+        label: 'particle-expiry',
+      });
+    }
+
+    if (this._expiryBuffer !== null && this._expiryBuffer.byteLength >= this._expiryData.byteLength) {
+      return;
+    }
+
+    this._expiryBuffer?.destroy();
+    this._expiryBuffer = new WebGpuStorageBuffer(this.device, this._expiryData.byteLength, 'particle-expiry-commands');
+    this._expiryBindGroup = this._expiryPipeline.createBindGroup(
+      0,
+      [
+        { binding: 0, buffer: this._expiryUniforms!.buffer },
+        { binding: 1, buffer: this._expiryBuffer.buffer },
+        { binding: 2, buffer: this._rotInfo.buffer },
+      ],
+      'particle-expiry-bg',
+    );
   }
 
   private readonly _expiryScratch = new Float32Array(1);
-  private readonly _dirtyScratchVec2 = new Float32Array(2);
-  private readonly _dirtyScratchVec4 = new Float32Array(4);
-  private readonly _dirtyScratchU32 = new Uint32Array(1);
 
   private _writeSimUniforms(dt: number, liveCount: number): void {
     this._simUniformView.setFloat32(0, dt, true);
     this._simUniformView.setUint32(4, liveCount, true);
+    this._simUniformView.setUint32(8, this.capacity, true);
     this._simUniformBuffer.write(this._simUniformView);
+    this.lastUploadBytes += 16;
+    this.lastUploadCount++;
   }
 
   private _writeModuleUniforms(dt: number): void {
@@ -808,6 +961,8 @@ export class ParticleGpuState {
     }
 
     this._moduleUniformBuffer.write(this._moduleUniformView);
+    this.lastUploadBytes += this._moduleUniformData.byteLength;
+    this.lastUploadCount++;
   }
 
   /**
@@ -822,7 +977,7 @@ export class ParticleGpuState {
 
     for (const slot of slots) {
       for (const t of slot.contribution.textures ?? []) {
-        if (t.format === 'r32float') {
+        if (t.format !== 'rgba8unorm') {
           names.add(`u_${slot.contribution.key}_${t.name}`);
           names.add(`u_${slot.contribution.key}_${t.name}_sampler`);
         }
@@ -848,10 +1003,10 @@ export class ParticleGpuState {
     for (const slot of slots) {
       for (const t of slot.contribution.textures ?? []) {
         const tex = this._moduleTextures.get(`${slot.contribution.key}_${t.name}`)!;
-        const filterable = t.format !== 'r32float';
+        const filterable = t.format === 'rgba8unorm';
         const sampler = filterable ? this._samplerFiltering : this._samplerNonFiltering;
 
-        entries.push({ binding: textureBindingIndex++, textureView: tex.createView({ dimension: '1d' }) });
+        entries.push({ binding: textureBindingIndex++, textureView: tex.createView({ dimension: t.height === undefined ? '1d' : '2d' }) });
         entries.push({ binding: textureBindingIndex++, sampler });
       }
     }
@@ -876,163 +1031,5 @@ export class ParticleGpuState {
     }
 
     return entries;
-  }
-
-  private _buildShader(slots: readonly ModuleSlot[]): string {
-    const sections: string[] = [];
-
-    sections.push(`
-struct SimUniforms {
-    dt: f32,
-    liveCount: u32,
-    _pad0: u32,
-    _pad1: u32,
-}
-
-struct FrameUniforms {
-    frames: array<vec4<f32>, ${this._frameCount}>,
-}
-
-@group(0) @binding(0) var<uniform> sim: SimUniforms;
-@group(0) @binding(1) var<uniform> frameUv: FrameUniforms;
-        `);
-
-    const moduleStructFields: string[] = [];
-    // Emitted once per key, like the preludes below: a struct or a uniform-block
-    // member declared twice is invalid WGSL, and `setProgram` is the only place
-    // that can explain a repeat to the caller.
-    const seenStructKeys = new Set<string>();
-
-    for (const slot of slots) {
-      const c = slot.contribution;
-      const fields = c.uniforms ?? [];
-
-      if (fields.length === 0 || seenStructKeys.has(c.key)) {
-        continue;
-      }
-
-      seenStructKeys.add(c.key);
-      sections.push(this._renderModuleStruct(c.key, fields));
-      moduleStructFields.push(`@align(16) u_${c.key}: ${c.key}Uniforms,`);
-    }
-
-    if (moduleStructFields.length > 0) {
-      sections.push(`
-struct ModuleUniforms {
-${moduleStructFields.map(s => `    ${s}`).join('\n')}
-}
-
-@group(0) @binding(2) var<uniform> modules: ModuleUniforms;
-            `);
-    }
-
-    let textureBindingIndex = moduleStructFields.length > 0 ? 3 : 2;
-
-    const seenTextureNames = new Set<string>();
-
-    for (const slot of slots) {
-      for (const t of slot.contribution.textures ?? []) {
-        const name = `${slot.contribution.key}_${t.name}`;
-
-        if (seenTextureNames.has(name)) {
-          continue;
-        }
-
-        seenTextureNames.add(name);
-        sections.push(`
-@group(0) @binding(${textureBindingIndex++}) var u_${name}: texture_1d<f32>;
-@group(0) @binding(${textureBindingIndex++}) var u_${name}_sampler: sampler;
-                `);
-      }
-    }
-
-    sections.push(`
-@group(1) @binding(0) var<storage, read_write> positions: array<vec2<f32>>;
-@group(1) @binding(1) var<storage, read_write> velocities: array<vec2<f32>>;
-@group(1) @binding(2) var<storage, read_write> scales: array<vec2<f32>>;
-@group(1) @binding(3) var<storage, read_write> rotInfo: array<vec4<f32>>;
-@group(1) @binding(4) var<storage, read_write> timing: array<vec2<f32>>;
-@group(1) @binding(5) var<storage, read_write> color: array<u32>;
-@group(1) @binding(6) var<storage, read_write> instanceOutput: array<u32>;
-        `);
-
-    if (this._reportsDeaths) {
-      sections.push(`
-struct DeathRecord {
-    x: f32,
-    y: f32,
-    velocityX: f32,
-    velocityY: f32,
-    rotation: f32,
-    scaleX: f32,
-    scaleY: f32,
-    elapsed: f32,
-    color: u32,
-    slot: u32,
-}
-
-struct DeathBuffer {
-    count: atomic<u32>,
-    records: array<DeathRecord>,
-}
-
-@group(1) @binding(7) var<storage, read_write> deaths: DeathBuffer;
-            `);
-    }
-
-    // Module preludes (helper functions/constants). Concatenated in
-    // registration order; modules sharing the same key are emitted only
-    // once (the contribution body strings are still inlined per-instance,
-    // but the prelude function definitions can't be duplicated).
-    const seenPreludeKeys = new Set<string>();
-
-    for (const slot of slots) {
-      const prelude = slot.contribution.prelude;
-
-      if (prelude === undefined || prelude.trim() === '') {
-        continue;
-      }
-
-      if (seenPreludeKeys.has(slot.contribution.key)) {
-        continue;
-      }
-
-      seenPreludeKeys.add(slot.contribution.key);
-      sections.push(prelude);
-    }
-
-    const moduleBodies = slots.map(s => s.contribution.body).join('\n');
-
-    sections.push(`
-${fillShaderSource(particleSimulateWgsl, { workgroupSize, moduleBodies, frameCount: this._frameCount, deathReport: this._deathReportSource() })}        `);
-
-    return sections.join('\n\n');
-  }
-
-  /** Captures the terminal state after integration and all update modules. */
-  private _deathReportSource(): string {
-    if (!this._reportsDeaths) {
-      return '';
-    }
-
-    return `
-        let at = atomicAdd(&deaths.count, 1u);
-
-        deaths.records[at].x = positions[idx].x;
-        deaths.records[at].y = positions[idx].y;
-        deaths.records[at].velocityX = velocities[idx].x;
-        deaths.records[at].velocityY = velocities[idx].y;
-        deaths.records[at].rotation = rotInfo[idx].x;
-        deaths.records[at].scaleX = scales[idx].x;
-        deaths.records[at].scaleY = scales[idx].y;
-        deaths.records[at].elapsed = timing[idx].x;
-        deaths.records[at].color = color[idx];
-        deaths.records[at].slot = idx;`;
-  }
-
-  private _renderModuleStruct(key: string, fields: readonly WgslUniformField[]): string {
-    const lines = fields.map(f => `    ${f.name}: ${f.type},`).join('\n');
-
-    return `struct ${key}Uniforms {\n${lines}\n}`;
   }
 }

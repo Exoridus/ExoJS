@@ -832,7 +832,7 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
 
   private _writeUniformData(backend: WebGpuBackend, system: ParticleSystem, texture: Texture): void {
     const projection = backend.view.getTransform().toArray(false);
-    const transform = system.getGlobalTransform().toArray(false);
+    const transform = system.getParticleTransform().toArray(false);
     const shouldPremultiplySample = backend.shouldPremultiplyTextureSample(texture);
     const vertices = system.vertices;
     const texCoords = system.texCoords;

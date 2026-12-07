@@ -1,0 +1,200 @@
+{
+  "title": "ParticlePixelOptions",
+  "description": "Sampling controls for ParticleShape.fromPixels.",
+  "symbol": "ParticlePixelOptions",
+  "kind": "interface",
+  "subsystem": "particles",
+  "importPath": "@codexo/exojs/particles",
+  "tier": "stable",
+  "memberCount": 6,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 6,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Sampling controls for ParticleShape.fromPixels."
+      ],
+      "importLine": "import { ParticlePixelOptions } from '@codexo/exojs/particles'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "alphaThreshold",
+          "signature": "alphaThreshold?: number",
+          "signatureTokens": [
+            {
+              "text": "alphaThreshold",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Excludes alpha below this value in [0, 1], and always excludes transparent pixels. Default 0."
+        },
+        {
+          "name": "anchorX",
+          "signature": "anchorX?: number",
+          "signatureTokens": [
+            {
+              "text": "anchorX",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Normalized source anchor. Defaults to the image center."
+        },
+        {
+          "name": "anchorY",
+          "signature": "anchorY?: number",
+          "signatureTokens": [
+            {
+              "text": "anchorY",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "maxPoints",
+          "signature": "maxPoints?: number",
+          "signatureTokens": [
+            {
+              "text": "maxPoints",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Deterministically keeps evenly spaced accepted samples when the source exceeds this limit."
+        },
+        {
+          "name": "scale",
+          "signature": "scale?: number",
+          "signatureTokens": [
+            {
+              "text": "scale",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Local units per source pixel. Default 1."
+        },
+        {
+          "name": "step",
+          "signature": "step?: number",
+          "signatureTokens": [
+            {
+              "text": "step",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Pixel-grid spacing. Default 1."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-particles/src/sampling/ParticleShape.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/sampling/ParticleShape.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-particles/src/sampling/ParticleShape.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/sampling/ParticleShape.ts"
+}

@@ -3,6 +3,7 @@
 import type { Seconds } from '@codexo/exojs';
 import type { Signal } from '@codexo/exojs';
 import type { ReadonlyRectangle } from '@codexo/exojs';
+import { Matrix, type SceneNode } from '@codexo/exojs';
 import { Rectangle } from '@codexo/exojs';
 import { Drawable } from '@codexo/exojs';
 import { logger } from '@codexo/exojs';
@@ -12,6 +13,8 @@ import type { RendererBinding } from '@codexo/exojs/extensions';
 import type { RenderPlanBuilder } from '@codexo/exojs/renderer-sdk';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 
+import { ParticleEventDispatcher } from '#events/ParticleEventDispatcher';
+import type { ParticleEventModule } from '#events/ParticleEventModule';
 import { ParticleGlState } from '#gpu/ParticleGlState';
 import { ParticleGpuState } from '#gpu/ParticleGpuState';
 import type { DeathModule } from '#modules/DeathModule';
@@ -99,6 +102,15 @@ const getDefaultRenderMode = (): ParticleRenderMode => {
  * level (you can't pass both a texture and a spritesheet by accident).
  */
 export interface ParticleSystemOptions {
+  /**
+   * Coordinates of particle attributes and module parameters. Local follows the node, world stays fixed when it moves or is reparented.
+   * `emit()` writes directly in this space; `emitFrom()` and AttachedSpawn convert source-local positions and velocities explicitly.
+   */
+  readonly simulationSpace?: 'local' | 'world';
+  /** Maximum accepted event deliveries per update, including explicit events. Defaults to 256. */
+  readonly eventCapacity?: number;
+  /** Maximum sub-emitter event generations. Defaults to 4; ordinary emissions start at depth 0. */
+  readonly maxEventDepth?: number;
   /** `auto` selects an eligible GPU path after attachment. `cpu` always runs CPU simulation. */
   readonly simulation?: 'auto' | 'cpu';
   /** Maximum particle count. Fixed at construction. Default 4096. */
@@ -190,6 +202,9 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
 
   /** Maximum particle count this system will store. Fixed at construction. */
   public readonly capacity: number;
+  public readonly simulationSpace: 'local' | 'world';
+  private readonly _particleTransform = new Matrix();
+  private readonly _emissionTransform = new Matrix();
 
   /**
    * The simulation's channel storage. Handed to update modules and render modes
@@ -205,6 +220,9 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
   private readonly _spawnModules: SpawnModule[] = [];
   private readonly _updateModules: UpdateModule[] = [];
   private readonly _deathModules: DeathModule[] = [];
+  private _events: ParticleEventDispatcher | null = null;
+  private readonly _eventCapacity: number;
+  private readonly _maxEventDepth: number;
 
   private _backend: RenderBackend | null = null;
   private readonly _device: GPUDevice | null = null;
@@ -223,6 +241,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
   };
   private _gpuMode = false;
   private _compiled = false;
+  private _updating = false;
   private _spawnHint = 0; // round-robin pointer for first-dead lookup in GPU mode
   /**
    * In GPU mode, slots whose CPU SoA values need re-uploading to the GPU
@@ -312,6 +331,11 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     }
 
     this.capacity = capacity;
+    this.simulationSpace = options.simulationSpace ?? 'local';
+    const eventOptions = getEventOptions(options);
+
+    this._eventCapacity = eventOptions.capacity;
+    this._maxEventDepth = eventOptions.depth;
     this._storage = new ParticleStorage(capacity);
     this._writer = new ParticleSlotWriter(this._storage);
 
@@ -351,6 +375,73 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
    */
   public get renderMode(): ParticleRenderMode {
     return this._renderMode;
+  }
+
+  /** Native target of this emitting face. A bounded emitter may forward this reference without owning the system. */
+  public get particleSystem(): this {
+    return this;
+  }
+
+  /** Simulation-to-world transform for particle renderers, which do not consume shared transform-group records. Borrowed; do not mutate. */
+  public getParticleTransform(): Matrix {
+    return this.simulationSpace === 'local' ? this.getWorldTransform() : Matrix.identity;
+  }
+
+  /**
+   * Emits in a node's local coordinates, converting position and velocity into this system's simulation space.
+   * Scale and rotation remain authored in simulation units. The initializer must finish this writer before another emission.
+   * Returns false at capacity, after destruction, or when a local target transform is singular.
+   */
+  public emitFrom(source: SceneNode, initialize?: (particle: ParticleWriter) => void): boolean {
+    if (!this._sourceTransform(source, this._emissionTransform)) {
+      return false;
+    }
+
+    const particle = this.emit();
+    const generation = this._particleGeneration;
+
+    if (particle === null) {
+      return false;
+    }
+
+    initialize?.(particle);
+
+    if (generation !== this._particleGeneration || this.destroyed) {
+      return false;
+    }
+
+    const matrix = this._emissionTransform;
+    const x = particle.position.x;
+    const y = particle.position.y;
+    const vx = particle.velocity.x;
+    const vy = particle.velocity.y;
+
+    particle.position.set(x * matrix.a + y * matrix.b + matrix.x, x * matrix.c + y * matrix.d + matrix.y);
+    particle.velocity.set(vx * matrix.a + vy * matrix.b, vx * matrix.c + vy * matrix.d);
+
+    return true;
+  }
+
+  /** Resolves source-local to simulation coordinates for package-owned spawn modules. @internal */
+  public _sourceTransform(source: SceneNode, out: Matrix): boolean {
+    if (this.destroyed || source.destroyed) {
+      return false;
+    }
+
+    out.copy(source.getWorldTransform());
+
+    if (this.simulationSpace === 'local') {
+      const target = this.getWorldTransform();
+      const determinant = target.a * target.d - target.b * target.c;
+
+      if (determinant === 0 || !Number.isFinite(determinant)) {
+        return false;
+      }
+
+      out.combine(target.getInverse(this._particleTransform));
+    }
+
+    return true;
   }
 
   public get texture(): Texture {
@@ -462,6 +553,11 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     return this._gpuState;
   }
 
+  /** Epoch for cancelling stale package-owned emissions after a simulation step, clear or backend replacement. @internal */
+  public get _particleGeneration(): number {
+    return this._storageGeneration;
+  }
+
   /**
    * Upper bound of the slot range that can hold live particles.
    *
@@ -497,6 +593,64 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
 
   public get deathModules(): readonly DeathModule[] {
     return this._deathModules;
+  }
+
+  /** Buffer bytes uploaded by the last GPU update; excludes allocation, lookup tables and death downloads. */
+  public get lastUploadBytes(): number {
+    return this._simulationState?.lastUploadBytes ?? 0;
+  }
+
+  /** Buffer upload calls made by the last GPU update. */
+  public get lastUploadCount(): number {
+    return this._simulationState?.lastUploadCount ?? 0;
+  }
+
+  /** Compute or transform-feedback passes submitted by the last GPU update. */
+  public get lastDispatchCount(): number {
+    return this._simulationState?.lastDispatchCount ?? 0;
+  }
+
+  /** Total synchronous event deliveries dropped at the queue or recursion limit. */
+  public get droppedEvents(): number {
+    return this._events?.dropped ?? 0;
+  }
+
+  /** Synchronous event callbacks delivered in the most recent update. */
+  public get deliveredEvents(): number {
+    return this._events?.delivered ?? 0;
+  }
+
+  /**
+   * Registers an owned synchronous event module. Requires CPU simulation so snapshots and ordering are authoritative.
+   * Existing DeathModule callbacks retain their asynchronous GPU behavior when no event module is present.
+   */
+  public addEventModule(module: ParticleEventModule): this {
+    const events = this._events ?? new ParticleEventDispatcher(this, this._eventCapacity, this._maxEventDepth);
+
+    events.add(module);
+    this._events = events;
+    this._storage.reportCollision = (index, normalX, normalY) => this._events?.collision(index, normalX, normalY);
+    this._invalidateProgram();
+
+    return this;
+  }
+
+  /** Queues a named visual event in simulation coordinates. Callbacks may append to the current bounded delivery batch. */
+  public emitEvent(name: string, x = 0, y = 0): this {
+    if (!this.destroyed) {
+      this._events?.explicit(name, x, y);
+    }
+
+    return this;
+  }
+
+  public clearEventModules(): this {
+    this._events?.destroy();
+    this._events = null;
+    delete this._storage.reportCollision;
+    this._invalidateProgram();
+
+    return this;
   }
 
   public setTexture(texture: Texture): this {
@@ -689,6 +843,10 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
    * ```
    */
   public emit(): ParticleWriter | null {
+    if (this.destroyed) {
+      return null;
+    }
+
     const slot = this._spawnSlot();
 
     if (slot < 0) {
@@ -784,6 +942,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     this._gpuDirtySlots.clear();
     this._resetPendingDeaths();
     this._simulationState?.discardDeaths();
+    this._events?.clear();
     const storage = this._storage;
 
     storage.count = 0;
@@ -847,35 +1006,42 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     super.collect(builder, seq);
   }
 
-  /** Per-frame entry point. Routes to CPU or GPU pipeline based on auto-detection at first call. */
+  /** Per-frame entry point. Reentrant calls during a module or event callback do not start a second step. */
   public update(delta: Seconds): this {
-    if (this.destroyed) {
+    if (this.destroyed || this._updating) {
       return this;
     }
 
-    if (this._glState?.destroyed === true) {
-      this._releaseSimulation();
+    this._updating = true;
+    this._storageGeneration++;
+
+    try {
+      if (this._glState?.destroyed === true) {
+        this._releaseSimulation();
+      }
+
+      if (!this._compiled) {
+        this._compile();
+        this._compiled = true;
+      }
+
+      const dt = delta;
+
+      // 1. Emit (CPU writes storage in both modes).
+      for (let i = 0; i < this._spawnModules.length; i++) {
+        this._spawnModules[i]!.apply(this, dt);
+      }
+
+      if (this._gpuMode) {
+        this._updateGpu(dt);
+      } else {
+        this._updateCpu(dt);
+      }
+
+      return this;
+    } finally {
+      this._updating = false;
     }
-
-    if (!this._compiled) {
-      this._compile();
-      this._compiled = true;
-    }
-
-    const dt = delta;
-
-    // 1. Emit (CPU writes storage in both modes).
-    for (let i = 0; i < this._spawnModules.length; i++) {
-      this._spawnModules[i]!.apply(this, dt);
-    }
-
-    if (this._gpuMode) {
-      this._updateGpu(dt);
-    } else {
-      this._updateCpu(dt);
-    }
-
-    return this;
   }
 
   public override destroy(): void {
@@ -895,6 +1061,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     this.clearSpawnModules();
     this.clearUpdateModules();
     this.clearDeathModules();
+    this.clearEventModules();
 
     // Only a mode this system exclusively owns goes down with it. The shared
     // default is process-wide: destroying it here would tear the material,
@@ -922,6 +1089,8 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     this._storage.count = 0;
     this._storage.alive.fill(0);
     this._textureFrame.destroy();
+    this._particleTransform.destroy();
+    this._emissionTransform.destroy();
   }
 
   /**
@@ -943,7 +1112,10 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     }
 
     const eligible =
-      this._simulation !== 'cpu' && this._updateModules.every(m => typeof m.wgsl === 'function') && this._renderMode.gpuEligible;
+      this._simulation !== 'cpu' &&
+      this._events === null &&
+      this._updateModules.every(m => typeof m.wgsl === 'function') &&
+      this._renderMode.gpuEligible;
 
     // Already running on the GPU: keep the buffers the device has been
     // integrating and swap the program, or - when the change made the system
@@ -1001,6 +1173,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
   private _compileGl(gl: WebGL2RenderingContext): void {
     const eligible =
       this._simulation !== 'cpu' &&
+      this._events === null &&
       this._renderMode instanceof QuadParticles &&
       this._updateModules.every(m => typeof m.glsl === 'function');
 
@@ -1110,6 +1283,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     const storage = this._storage;
     const { posX, posY, velX, velY, rotations, rotationSpeeds, elapsed, lifetime, alive } = storage;
     const liveCount = storage.count;
+    this._events?.before();
 
     for (let i = 0; i < liveCount; i++) {
       posX[i] = posX[i]! + velX[i]! * dt;
@@ -1122,6 +1296,8 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
       this._updateModules[i]!.apply(storage, dt);
     }
 
+    this._events?.after();
+
     // Compact: forward pass, report deaths on expired, copy survivors down.
     const deathModules = this._deathModules;
     const generation = this._storageGeneration;
@@ -1129,6 +1305,8 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
 
     for (let readIndex = 0; readIndex < storage.count; readIndex++) {
       if (elapsed[readIndex]! >= lifetime[readIndex]!) {
+        this._events?.death(readIndex);
+
         if (deathModules.length > 0) {
           this._reportDeath(storage.snapshot(readIndex));
 
@@ -1143,6 +1321,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
 
       if (writeIndex !== readIndex) {
         storage.copySlot(readIndex, writeIndex);
+        this._events?.copySlot(readIndex, writeIndex);
         alive[writeIndex] = 1;
       }
 
@@ -1154,6 +1333,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     }
 
     storage.count = writeIndex;
+    this._events?.flush();
   }
 
   /** Hands one death snapshot to every registered death module, in registration order. */
@@ -1317,3 +1497,14 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     });
   }
 }
+
+const getEventOptions = (options: ParticleSystemOptions): { capacity: number; depth: number } => {
+  const capacity = options.eventCapacity ?? 256;
+  const depth = options.maxEventDepth ?? 4;
+
+  if (!Number.isSafeInteger(capacity) || capacity <= 0 || !Number.isInteger(depth) || depth < 1 || depth > 65535) {
+    throw new RangeError('Particle event capacity must be positive and maxEventDepth must be in 1..65535.');
+  }
+
+  return { capacity, depth };
+};

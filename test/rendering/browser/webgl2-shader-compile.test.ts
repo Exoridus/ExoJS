@@ -51,6 +51,7 @@ import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../..
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
 import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
+import { particleGlShaderSources } from '../particleShaderSources';
 
 // Core shaders plus the extension packages' own - the particle stage ships
 // from `@codexo/exojs-particles`, so a glob over `src/` alone would leave the
@@ -94,6 +95,10 @@ const analyticProgramPairs = [
   ...gpuGraphicsStrokeShaderSources,
 ].map(({ name }): readonly [string, string] => [`${name}.vert`, `${name}.frag`]);
 const analyticStageNames = new Set(analyticProgramPairs.flat());
+const particleProgramPairs = particleGlShaderSources.map(({ name }): readonly [string, string] => [
+  `${name}.vert`,
+  'particle-simulate.frag',
+]);
 
 // Values for the `{{NAME}}` placeholders a source cannot state for itself,
 // keyed by file. Imported from the module that owns each value rather than
@@ -248,6 +253,12 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
     };
   })
   .concat([
+    ...particleGlShaderSources.map(({ name, source }): ShaderEntry => ({
+      name: `${name}.vert`,
+      source,
+      runtimeSource: source,
+      stage: 'vertex',
+    })),
     {
       name: 'gallery-dissolve.frag',
       source: galleryDissolveShader.glsl!.fragment,
@@ -256,7 +267,7 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
         generateGlslUniformDeclarations(galleryDissolveShader.uniformSchema!),
       ),
       stage: 'fragment',
-    },
+    } satisfies ShaderEntry,
     ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources, ...gpuGraphicsStrokeShaderSources].flatMap(
       ({ name, glsl }): ShaderEntry[] => [
         {
@@ -293,6 +304,8 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   ...analyticProgramPairs,
   ['particle.vert', 'particle.frag'],
   ['particle-simulate.vert', 'particle-simulate.frag'],
+  // Composed simulation variants share the transform-feedback fragment stage.
+  ...particleProgramPairs,
   ['ribbon.vert', 'ribbon.frag'],
   ['trail.vert', 'trail.frag'],
   ['text.vert', 'text-color.frag'],
@@ -345,6 +358,7 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
 const programLinkCases = [
   ...programPairs.map(([vertex, fragment]) => [vertex, fragment, 'as authored'] as const),
   ...analyticProgramPairs.map(([vertex, fragment]) => [vertex, fragment, 'stripped'] as const),
+  ...particleProgramPairs.map(([vertex, fragment]) => [vertex, fragment, 'stripped'] as const),
 ];
 
 const referencedShaderFiles = new Set(programPairs.flat());
