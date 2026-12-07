@@ -37,7 +37,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { CHANGELOG_PATH, dateChangelogFile, hasCuttableChangelog, UNRELEASED_HEADING } from './changelog.ts';
-import { preflightMismatch, preflightReportPath, readPreflightReport, resolveClaimHead } from './evidence.ts';
+import { claimChain, preflightMismatch, preflightReportPath, readPreflightReport, resolveClaimHead } from './evidence.ts';
 import { generateChangelog } from './generate-changelog.ts';
 import {
   EVIDENCE_PATH,
@@ -121,10 +121,6 @@ const assertTagAbsent = (version: string): void => {
   }
 };
 
-/** The short claim head (`evidence.ts`) the parity stamps are compared against. */
-const resolveEvidenceHead = (): string =>
-  execSync(`git rev-parse --short ${resolveClaimHead(repoRoot)}`, { encoding: 'utf8', cwd: repoRoot }).trim();
-
 /**
  * The published parity matrix must describe the commit being released - it is
  * linked from the deployment and troubleshooting guides, and the release states
@@ -138,8 +134,9 @@ const resolveEvidenceHead = (): string =>
  * gets published, not to every push.
  */
 const assertEvidenceFresh = (doc: EvidenceDocument): void => {
-  const head = resolveEvidenceHead();
-  const stale = staleEvidenceReasons(doc, head);
+  const chain = claimChain(repoRoot);
+  const head = chain.at(-1)!.slice(0, 9);
+  const stale = staleEvidenceReasons(doc, chain);
 
   if (stale.length > 0) {
     die(

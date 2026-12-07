@@ -5,7 +5,8 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { preflightMismatch, type PreflightReport, resolveClaimHead } from '../../scripts/release/evidence';
+import { claimChain, preflightMismatch, type PreflightReport, resolveClaimHead } from '../../scripts/release/evidence';
+import { staleEvidenceReasons } from '../../scripts/release/parity-evidence';
 
 const report = (overrides: Partial<PreflightReport> = {}): PreflightReport => ({
   schema: 1,
@@ -75,6 +76,24 @@ describe('resolveClaimHead', () => {
     const next = commit('src/index.ts', 'two', 'fix: two');
 
     expect(resolveClaimHead(dir)).toBe(next);
+  });
+
+  it('accepts parity measured on any commit of the claim chain, so the changelog and parity may land in either order', () => {
+    const source = commit('src/index.ts', 'one', 'feat: one');
+    const changelog = commit('CHANGELOG.md', '# log', 'chore: changelog');
+    const parity = commit('test/rendering/parity/evidence.json', '{}', 'chore: parity');
+    const doc = (stamp: string) => ({
+      stamps: { chromium: { commit: stamp }, firefox: { commit: stamp } },
+      rows: [{ browser: 'chromium' }, { browser: 'firefox' }],
+    });
+
+    expect(claimChain(dir)).toEqual([parity, changelog, source]);
+    expect(staleEvidenceReasons(doc(changelog.slice(0, 9)), claimChain(dir))).toEqual([]);
+    expect(staleEvidenceReasons(doc(source.slice(0, 7)), claimChain(dir))).toEqual([]);
+
+    commit('src/index.ts', 'two', 'fix: two');
+
+    expect(staleEvidenceReasons(doc(source.slice(0, 7)), claimChain(dir))).toHaveLength(2);
   });
 
   it('stops at a commit that touches a claim file together with anything else', () => {

@@ -26,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { CHANGELOG_PATH, hasCuttableChangelog } from './changelog.ts';
 import { latestReleaseTag } from './changelogFromCommits.ts';
 import { type AsyncCommandRunner, createAsyncExecRunner } from './command-runner.ts';
-import { preflightMismatch, preflightReportPath, readPreflightReport, resolveClaimHead } from './evidence.ts';
+import { claimChain, preflightMismatch, preflightReportPath, readPreflightReport, resolveClaimHead } from './evidence.ts';
 import { generateChangelog } from './generate-changelog.ts';
 import { RUNTIME_MODULES } from './lockstep-packages.ts';
 import { integrityOf, type ReleaseManifest } from './manifest.ts';
@@ -572,7 +572,6 @@ export const gatherReleaseFacts = async (options: GatherOptions): Promise<Releas
     pendingEntries = 'unknown';
   }
 
-  const shortClaim = gitText(rootDir, ['rev-parse', '--short', claimHead]) ?? claimHead;
   const reportPath = preflightReportPath(rootDir, version);
   const report = readPreflightReport(reportPath);
   const mismatch = preflightMismatch(report, { version, claimHead, fingerprint: projection.fingerprint });
@@ -614,7 +613,7 @@ export const gatherReleaseFacts = async (options: GatherOptions): Promise<Releas
     subpaths,
     independent,
     changelog: { cuttable: hasCuttableChangelog(changelogText, version), pendingEntries },
-    parity: { stale: staleEvidenceReasons(readEvidence(rootDir), shortClaim) },
+    parity: { stale: staleEvidenceReasons(readEvidence(rootDir), claimChain(rootDir)) },
     preflight: { path: reportPath, ...(mismatch ? { mismatch } : {}), ...(report ? { finishedAt: report.finishedAt } : {}) },
     independentDispatch: /^\s+independent_package:/m.test(readFileSync(resolve(rootDir, '.github', 'workflows', 'release.yml'), 'utf8')),
     ...(artifacts ? { artifacts } : {}),

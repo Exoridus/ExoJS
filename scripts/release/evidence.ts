@@ -25,31 +25,37 @@ const git = (rootDir: string, args: readonly string[]): string =>
   execFileSync('git', args, { cwd: rootDir, encoding: 'utf8', stdio: 'pipe' }).trim();
 
 /**
- * The full SHA of the newest commit at or below `revision` whose change is not
- * confined to {@link CLAIM_PATHS}.
+ * The commits from `revision` down to its claim head: `revision` first, then
+ * every commit below it while the one above changed only {@link CLAIM_PATHS},
+ * ending with the newest commit whose change is not confined to them.
+ * Evidence measured on any of them describes the same source tree.
  */
-export const resolveClaimHead = (rootDir: string, revision = 'HEAD'): string => {
-  let head = git(rootDir, ['rev-parse', `${revision}^{commit}`]);
+export const claimChain = (rootDir: string, revision = 'HEAD'): string[] => {
+  const chain = [git(rootDir, ['rev-parse', `${revision}^{commit}`])];
 
   for (;;) {
+    const head = chain.at(-1)!;
     let parent: string;
 
     try {
       // `~1` rather than `^`: cmd.exe treats a trailing `^` as its escape character.
       parent = git(rootDir, ['rev-parse', `${head}~1`]);
     } catch {
-      return head;
+      return chain;
     }
 
     const changed = git(rootDir, ['diff', '--name-only', parent, head]).split('\n').filter(Boolean);
 
     if (changed.length === 0 || changed.some(path => !CLAIM_PATHS.includes(path))) {
-      return head;
+      return chain;
     }
 
-    head = parent;
+    chain.push(parent);
   }
 };
+
+/** The full SHA of the newest commit at or below `revision` whose change is not confined to {@link CLAIM_PATHS}. */
+export const resolveClaimHead = (rootDir: string, revision = 'HEAD'): string => claimChain(rootDir, revision).at(-1)!;
 
 export interface PreflightStep {
   readonly id: string;
