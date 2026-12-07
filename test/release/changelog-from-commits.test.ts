@@ -83,6 +83,14 @@ describe('renderUnreleasedEntries', () => {
 
     expect(renderUnreleasedEntries(entries, 'see (#1)', REPO)).toBe('');
   });
+
+  it('adds an entry without a pull request once, so a re-run of the cut finds nothing new', () => {
+    const entries = [classifyCommit(commit('fix(release): pack publishable workspace archives'))!];
+    const first = renderUnreleasedEntries(entries, '', REPO);
+
+    expect(first).toContain('- **Pack publishable workspace archives.**');
+    expect(renderUnreleasedEntries(entries, first, REPO)).toBe('');
+  });
 });
 
 describe('unreleased section helpers', () => {
