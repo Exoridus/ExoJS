@@ -1,5 +1,7 @@
 // @vitest-environment node
-import { expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+
+import { expect, it, vi } from 'vitest';
 
 import {
   exportProjectArchive,
@@ -7,7 +9,9 @@ import {
   importProjectArchive,
   importProjectFiles,
 } from '../../site/src/lib/project-archive';
+import { downloadProject } from '../../site/src/lib/project-export';
 import { createProject } from '../../site/src/lib/project-files';
+import { configureUrls } from '../../site/src/lib/url-builder';
 
 const fixture = (versionId = '0.20.0') =>
   createProject({
@@ -118,6 +122,34 @@ it('requires independent package provenance instead of assigning the engine vers
   const manifest = JSON.parse(strFromU8(files['package.json']));
   expect(manifest.dependencies['@codexo/exojs']).toBe('0.20.0');
   expect(manifest.dependencies['@codexo/exojs-demo-assets']).toBe('0.1.0');
+});
+
+it.each([
+  ['0.20.0', true],
+  ['0.21.0', true],
+  ['0.19.0', false],
+])('checks the bundled demo assets against a pinned ExoJS %s project', async (version, compatible) => {
+  const project = fixture(version);
+  project.engine.packageVersion = version;
+  project.files['src/value.ts'] = { kind: 'text', content: 'export { demoAssets } from "@codexo/exojs-demo-assets";' };
+  const manifest = JSON.parse(readFileSync(new URL('../../packages/exojs-demo-assets/package.json', import.meta.url), 'utf8'));
+  const path = 'vendor/project-packages/codexo-exojs-demo-assets.tgz';
+  const download = vi
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(
+      Response.json({ packages: { '@codexo/exojs-demo-assets': { path, engineRange: manifest.peerDependencies['@codexo/exojs'] } } }),
+    )
+    .mockResolvedValueOnce(new Response(null, { status: 404 }));
+  configureUrls({ baseUrl: 'https://example.test/ExoJS/' });
+  vi.stubGlobal('fetch', download);
+
+  try {
+    await expect(downloadProject(project)).rejects.toThrow(compatible ? 'Could not download @codexo/exojs-demo-assets' : 'requires ExoJS');
+    expect(download).toHaveBeenCalledTimes(compatible ? 2 : 1);
+  } finally {
+    vi.unstubAllGlobals();
+    configureUrls({ baseUrl: '' });
+  }
 });
 
 it('rejects traversal and oversized extraction before importing any project', async () => {

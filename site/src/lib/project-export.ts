@@ -39,10 +39,12 @@ export const downloadProject = async (project: PlaygroundProject, recoveryOnly =
       }
 
       if (project.engine.versionId !== 'current' && entry.engineRange) {
-        const line = /^(\d+)\.(\d+)\.x$/.exec(entry.engineRange);
-        const compatible = line
-          ? project.engine.packageVersion.startsWith(`${line[1]}.${line[2]}.`)
-          : entry.engineRange === project.engine.packageVersion;
+        const compatible = entry.engineRange.split('||').some(range => {
+          const requirement = range.trim();
+          const line = /^(\d+)\.(\d+)\.x$/.exec(requirement);
+
+          return line ? project.engine.packageVersion.startsWith(`${line[1]}.${line[2]}.`) : requirement === project.engine.packageVersion;
+        });
 
         if (!compatible) {
           throw new Error(

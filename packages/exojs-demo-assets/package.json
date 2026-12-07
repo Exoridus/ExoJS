@@ -58,7 +58,7 @@
     "test": "vitest run --root ../.. --project=exojs-demo-assets --project=exojs test/assets/demo-assets-loading.test.ts"
   },
   "peerDependencies": {
-    "@codexo/exojs": "0.20.x"
+    "@codexo/exojs": "0.20.x || 0.21.x"
   },
   "devDependencies": {
     "@codexo/exojs": "workspace:*",
