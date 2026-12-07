@@ -295,11 +295,13 @@ export class GraphicsMesh extends Mesh {
     vertices[5] = y + height;
     vertices[6] = x + width;
     vertices[7] = y + height;
+    this._factory = undefined;
     this._resetGeometry();
     this._internalEdit = true;
 
     try {
       this.recomputeLocalBounds();
+      this._setRenderBounds();
     } finally {
       this._internalEdit = false;
     }

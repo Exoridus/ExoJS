@@ -1,6 +1,7 @@
 import { synchronizeNode } from '#core/nodeDemand';
 import type { Container } from '#rendering/Container';
 import { Graphics } from '#rendering/primitives/Graphics';
+import type { RenderNode } from '#rendering/RenderNode';
 import type { AnimatedSpriteClipDefinition } from '#rendering/sprite/AnimatedSprite';
 import { AnimatedSprite } from '#rendering/sprite/AnimatedSprite';
 import type { NineSliceInsets, NineSliceModes } from '#rendering/sprite/nineSlice';
@@ -29,6 +30,8 @@ const sameInsets = (a: number | Partial<NineSliceInsets>, b: number | Partial<Ni
   (typeof a === 'number' ? a : (a.top ?? 0)) === (typeof b === 'number' ? b : (b.top ?? 0)) &&
   (typeof a === 'number' ? a : (a.right ?? 0)) === (typeof b === 'number' ? b : (b.right ?? 0)) &&
   (typeof a === 'number' ? a : (a.bottom ?? 0)) === (typeof b === 'number' ? b : (b.bottom ?? 0));
+
+const fillMeshRevision = (mesh: RenderNode): number => Math.max(mesh._contentRevision, mesh._structureRevision, mesh._transformRevision);
 
 const sides = ['top', 'right', 'bottom', 'left'] as const;
 const edgeMode = (modes: NineSliceModes | undefined, side: (typeof sides)[number]): string => modes?.[side] ?? modes?.edges ?? 'stretch';
@@ -175,6 +178,8 @@ export class WidgetBackground {
   private readonly _index: number;
   private _node: UIBackgroundNode | null = null;
   private _painted: BackgroundSnapshot | null = null;
+  private _fillMesh: RenderNode | null = null;
+  private _fillMeshRevision = -1;
   private _width = -1;
   private _height = -1;
   private _shown = true;
@@ -227,7 +232,7 @@ export class WidgetBackground {
     if (background.kind === 'none' || width <= 0 || height <= 0) {
       this._replaceNode(null);
     } else if (background.kind === 'fill') {
-      this._paintFill(background, width, height);
+      this._paintFill(background, width, height, same);
     } else if (background.kind === 'animated') {
       this._paintAnimated(background, width, height);
     } else if (background.kind === 'sprite') {
@@ -253,10 +258,23 @@ export class WidgetBackground {
     this._painted = null;
   }
 
-  private _paintFill(background: UIFillBackground, width: number, height: number): void {
+  private _paintFill(background: UIFillBackground, width: number, height: number, same: boolean): void {
     const graphics = this._node instanceof Graphics ? this._node : this._replaceNode(new Graphics());
     const borderWidth = Math.min(Math.max(0, background.borderWidth), width, height);
     const inset = borderWidth / 2;
+    const radius = Math.max(0, background.cornerRadius - inset);
+    const mesh = this._fillMesh;
+
+    if (
+      same &&
+      mesh !== null &&
+      fillMeshRevision(mesh) === this._fillMeshRevision &&
+      graphics._resizeSolidRoundedRectangle(mesh, width, height, radius)
+    ) {
+      this._fillMeshRevision = fillMeshRevision(mesh);
+
+      return;
+    }
 
     graphics.clear();
 
@@ -266,7 +284,9 @@ export class WidgetBackground {
     }
 
     graphics.fillColor = background.color;
-    graphics.drawRoundedRectangle(inset, inset, width - borderWidth, height - borderWidth, Math.max(0, background.cornerRadius - inset));
+    graphics.drawRoundedRectangle(inset, inset, width - borderWidth, height - borderWidth, radius);
+    this._fillMesh = borderWidth === 0 ? (graphics.children[0] ?? null) : null;
+    this._fillMeshRevision = this._fillMesh === null ? -1 : fillMeshRevision(this._fillMesh);
   }
 
   private _paintAnimated(background: UIAnimatedBackground, width: number, height: number): void {
@@ -335,6 +355,8 @@ export class WidgetBackground {
     if (previous !== null) {
       previous.destroy();
     }
+
+    this._fillMesh = null;
 
     if (next !== null) {
       this._owner.addChildAt(next, Math.min(this._index, this._owner.children.length));

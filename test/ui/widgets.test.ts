@@ -6,6 +6,7 @@ import { KeyEvent } from '#input/KeyEvent';
 import { Keyboard } from '#input/types';
 import { Rectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
+import type { Mesh } from '#rendering/mesh/Mesh';
 import { Graphics } from '#rendering/primitives/Graphics';
 import { NineSliceSprite } from '#rendering/sprite/NineSliceSprite';
 import { RepeatingSprite } from '#rendering/sprite/RepeatingSprite';
@@ -425,6 +426,22 @@ describe('Button', () => {
 });
 
 describe('ProgressBar', () => {
+  test.each([0, 4])('reuses the solid fill mesh when the value changes (radius %d)', cornerRadius => {
+    const bar = new ProgressBar({ width: 100, height: 12, value: 0.5, cornerRadius });
+    const fill = bar.barNode as Graphics;
+    const mesh = fill.children[0] as Mesh;
+    const widths: number[] = [];
+
+    mesh._retainRenderData(() => widths.push(mesh.getLocalBounds().width));
+    bar.value = 0.03;
+
+    expect(bar.barNode).toBe(fill);
+    expect(fill.children[0]).toBe(mesh);
+    expect(mesh.getLocalBounds().width).toBeCloseTo(3);
+    expect(widths).toEqual([50]);
+    bar.destroy();
+  });
+
   test('clamps value to [0, 1]', () => {
     const bar = new ProgressBar({ value: 0.5 });
 
