@@ -1,5 +1,7 @@
 # Native VFX software qualification evidence
 
+**Historical campaign before published next integration.** These measurements retain their original source heads and failures. The [refreshed 30-cell campaign](../integration-bcd9e1b8/performance/README.md) qualifies the integrated candidate at `5e6b6e691f4e3c44ac7d07bd514c4af0afc56d63`; no old measurements have been relabeled as current-head evidence.
+
 This directory retains **30 completed native scene profiles: 12 Inferno/Living Fog cells and 18 Shockwave source-count cells**, together with all original failures and diagnostic launch provenance. These are software-renderer observations, not physical GPU qualification or sustained performance estimates.
 
 ## Candidate and measurement scope
