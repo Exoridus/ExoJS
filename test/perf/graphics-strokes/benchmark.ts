@@ -237,6 +237,8 @@ try {
         ? await page.evaluate(options => window.strokeBenchmark.run(options as Parameters<typeof window.strokeBenchmark.run>[0]), {
             ...options,
             gpu: true,
+            // WebGL query results become visible after control returns to the browser event loop.
+            raf: kind === 'webgl2',
           })
         : null;
       const framePacing = measureRaf
