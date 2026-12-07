@@ -77,6 +77,20 @@ describe('tracked native binding dependencies', () => {
     second.destroy();
   });
 
+  test('a sealed node retains a usable accessor after unbinding', () => {
+    const node = new NumberNode();
+    const source = new Observable(3);
+    const stop = bindProperty(node, 'amount', source);
+    Object.seal(node);
+
+    stop();
+    source.value = 4;
+    expect(node.amount).toBe(3);
+    node.amount = 7;
+    expect(node.amount).toBe(7);
+    node.destroy();
+  });
+
   test('consumer-only demand synchronizes a source node in another root without eager writes', () => {
     const source = new Observable(1);
     const upstream = new NumberNode();

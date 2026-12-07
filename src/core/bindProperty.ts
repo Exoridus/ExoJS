@@ -370,14 +370,15 @@ const installReadSync = (target: SceneNode, key: PropertyKey, slot: PropertySlot
 
   slot.restore = (): void => {
     if (own === undefined) {
-      Reflect.deleteProperty(target, key);
+      if (Reflect.deleteProperty(target, key)) {
+        owners?.delete(key);
+      }
     } else if ('value' in own) {
       Object.defineProperty(target, key, { ...own, value });
     } else {
       Object.defineProperty(target, key, own);
     }
 
-    owners?.delete(key);
     slot.restore = null;
     removeNodeTeardown(target, end);
   };
