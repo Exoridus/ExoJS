@@ -28,7 +28,7 @@ import type { RenderNode } from '#rendering/RenderNode';
 
 import type { Component, ComponentClass, ComponentHostCheck } from './Component';
 import type { ComponentAnchor, ComponentRuntime } from './ComponentRuntime';
-import { releaseNodeDemand, reparentNodeDemand, synchronizeNode } from './nodeDemand';
+import { releaseNodeDemand, reparentNodeDemand, synchronizeNode, synchronizeNodeStructure } from './nodeDemand';
 import { detachedNodeDirtyIndex, DirtyChannel, type NodeDirtyIndex } from './nodeDirtyIndex';
 import { nextNodeRevision, NodeRevision } from './NodeRevision';
 import { runNodeTeardowns } from './nodeTeardown';
@@ -643,6 +643,11 @@ export class SceneNode implements Collidable {
     const parent = this._parentNode;
     const boundary = parent !== null && parent._isTransformGroupBoundary && !this._escapesTransformGroup();
     const parentTransform = parent !== null && !boundary ? parent.getGlobalTransform() : null;
+
+    if (parent !== this._parentNode) {
+      return this.getGlobalTransform();
+    }
+
     const parentVersion = parent !== null && !boundary ? parent._globalTransformVersion : NO_PARENT_VERSION;
     const stale = this.flags.hasMask(SceneNodeTransformFlags.GlobalTransform) || this._combinedParentVersion !== parentVersion;
 
@@ -736,21 +741,21 @@ export class SceneNode implements Collidable {
    * @internal
    */
   public _resolveTransformGroupAnchor(): SceneNode | null {
-    let node: SceneNode | null = this._parentNode;
-
-    if (node === null) {
-      return null;
-    }
-
-    if (node._isTransformGroupBoundary && !this._escapesTransformGroup()) {
-      return node;
-    }
-
-    let parent: SceneNode | null = node._parentNode;
+    let node: SceneNode | null = null;
+    let parent = this._parentNode;
 
     while (parent !== null) {
-      if (parent._isTransformGroupBoundary && !node._escapesTransformGroup()) {
-        return parent;
+      if (parent._isTransformGroupBoundary) {
+        // A binding elsewhere in the branch can change its render space or move this node.
+        if (synchronizeNodeStructure(node ?? this)) {
+          node = null;
+          parent = this._parentNode;
+          continue;
+        }
+
+        if (!(node ?? this)._escapesTransformGroup()) {
+          return parent;
+        }
       }
 
       node = parent;

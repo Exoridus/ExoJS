@@ -13,7 +13,7 @@ import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
 import { RetainedPlanCache } from '#rendering/plan/RetainedPlanCache';
 import { blendModeNeedsBackdrop } from '#rendering/types';
 
-import { type AssetScopeValidation, RenderNode } from './RenderNode';
+import { type AssetScopeValidation, type RenderBarrierFlags, RenderNode } from './RenderNode';
 
 /** Narrows {@link Container.find} and {@link Container.findAll} beyond the node type. */
 export interface FindNodeOptions<T extends RenderNode> {
@@ -61,6 +61,55 @@ export class Container extends RenderNode {
   private _childIndexView: ReadonlyMap<RenderNode, number> | null = null;
   private _anchor: ComponentAnchor | null = null;
   private _parentChangeListeners: Set<() => void> | null = null;
+
+  /** @internal */
+  protected _renderBarrierChildren: Set<RenderNode> | null = null;
+  /** @internal */
+  protected _renderBarrierRevision = 0;
+
+  /** @internal */
+  public override _hasPotentialRenderBarriers(): boolean {
+    return this._renderBarrierChildren !== null || super._hasPotentialRenderBarriers();
+  }
+
+  /** Update the sparse branch index after an applied effect or an effect-bearing branch moves. @internal */
+  public _updateChildRenderBarriers(child: RenderNode, present: boolean): void {
+    if (present) {
+      (this._renderBarrierChildren ??= new Set()).add(child);
+    } else if (!this._renderBarrierChildren?.delete(child)) {
+      return;
+    } else if (this._renderBarrierChildren.size === 0) {
+      this._renderBarrierChildren = null;
+    }
+
+    this._renderBarrierRevision++;
+    this.parent?._updateChildRenderBarriers(this, this._hasPotentialRenderBarriers());
+  }
+
+  /** Query only branches containing a possible barrier on the current destination. @internal */
+  public _hasDescendantRenderBarriers(mask: RenderBarrierFlags): boolean {
+    if (this._renderBarrierChildren !== null) {
+      for (const child of this._renderBarrierChildren) {
+        if ((child._renderBarrierFlags & mask) !== 0 || (child instanceof Container && child._hasDescendantRenderBarriers(mask))) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  /** @internal */
+  protected static _notifyBranchSpaceFlipped(node: RenderNode): void {
+    // Only the applied tree changed space. Demand here could mutate the branch mid-notification.
+    node._getStage()?.interaction._notifyBoundsInvalidated(node);
+
+    if (node instanceof Container) {
+      for (const child of node._childList) {
+        Container._notifyBranchSpaceFlipped(child);
+      }
+    }
+  }
 
   /** @internal - observe parent changes without walking the subtree. */
   public _addParentChangeListener(listener: () => void): void {

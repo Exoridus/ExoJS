@@ -6,11 +6,10 @@ import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
 import { RetainedGroupFragment } from '#rendering/plan/RetainedGroupFragment';
 import { reconcileRetainedTransformRows } from '#rendering/plan/retainedTransformRowPatch';
 import type { RenderBackend } from '#rendering/RenderBackend';
-import { blendModeNeedsBackdrop } from '#rendering/types';
 import type { View } from '#rendering/View';
 
 import { Container } from './Container';
-import type { RenderNode } from './RenderNode';
+import { RenderBarrierFlags, type RenderNode } from './RenderNode';
 
 /** Observation window for the retention diagnostic, in fragment builds (~frames). */
 const retainedDiagnosticWindow = 120;
@@ -185,11 +184,11 @@ export class RetainedContainer extends Container {
    * culling/hit-prefilter consumers of container bounds.
    */
   public override updateBounds(): this {
-    // Escape membership feeds the live-children split below; refresh it first
-    // (revision-keyed, O(1) when the subtree is unchanged).
-    this._refreshBranchEscapes();
-
     const world = this.getGlobalTransform();
+
+    // Escape membership feeds the live-children split below; refresh it first
+    // after any pending geometry or bindings have settled.
+    this._refreshBranchEscapes();
 
     // Single read each: `_contentRevision`/`_structureRevision`/`_transformRevision`
     // are side-effecting getters (they advance the dirty-walk epoch, see
@@ -561,8 +560,7 @@ export class RetainedContainer extends Container {
     this._devFragmentInvalidations = 0;
   }
 
-  private _escapeCheckContent = -1;
-  private _escapeCheckStructure = -1;
+  private _escapeCheckRevision = -1;
   /**
    * The destination coverage guarantee {@link _refreshBranchEscapes} last
    * observed, and the key the refresh is held to. `true` until a collect
@@ -616,14 +614,8 @@ export class RetainedContainer extends Container {
   }
 
   /**
-   * Sub-branch escape decision. Re-scans the subtree only when its
-   * content/structure revisions changed since the last check - every effect
-   * toggle and attach/detach bumps them, so the runtime-toggle path
-   * invalidates for free, and the scan cost lands only on frames that
-   * already pay an O(subtree) re-collect. The destination coverage guarantee is
-   * part of the key for the same reason: it is what decides whether a
-   * {@link BlendModes.Multiply} child is drawn
-   * through the backdrop compositor at all.
+   * Refresh escape membership when an effect-bearing branch changes or the
+   * destination coverage guarantee changes. Only indexed branches can escape.
    *
    * `builder` is the collect in progress. Without it - a transform resolution
    * or a world-space query calling in - the guarantee observed by the last
@@ -633,82 +625,54 @@ export class RetainedContainer extends Container {
   private _refreshBranchEscapes(builder?: RenderPlanBuilder): void {
     const destinationOpaque = builder === undefined ? this._escapeDestinationOpaque : builder._destinationOpaque();
 
-    if (
-      this._escapeCheckContent === this._contentRevision &&
-      this._escapeCheckStructure === this._structureRevision &&
-      this._escapeDestinationKey === destinationOpaque
-    ) {
+    if (this._escapeCheckRevision === this._renderBarrierRevision && this._escapeDestinationKey === destinationOpaque) {
       return;
     }
 
-    this._escapeCheckContent = this._contentRevision;
-    this._escapeCheckStructure = this._structureRevision;
+    this._escapeCheckRevision = this._renderBarrierRevision;
     this._escapeDestinationKey = destinationOpaque;
     this._escapeDestinationOpaque = destinationOpaque;
 
+    const backdropMask = RenderBarrierFlags.OpaqueBackdrop | (destinationOpaque ? 0 : RenderBarrierFlags.TransparentBackdrop);
+    const barrierMask = RenderBarrierFlags.Effect | backdropMask;
+    const branches = this._renderBarrierChildren;
     let changed = false;
-    let escapedCount = 0;
 
-    for (let index = 0; index < this._children.length; index++) {
-      const child = this._children[index]!;
-      // A direct barrier child escapes on its own (supported, world-space
-      // wholesale), so its subtree is skipped, and so is one already out of the
-      // group over this destination. Only Containers can hold a deep barrier.
-      const escapes =
-        !child._renderPlanHasBarrierEffects() &&
-        !this._needsBackdropCompositor(child, destinationOpaque) &&
-        child instanceof Container &&
-        this._scanForBarriers(child, destinationOpaque);
+    if (branches !== null) {
+      for (const child of branches) {
+        const flags = child._renderBarrierFlags;
+        const backdropEscapes = (flags & backdropMask) !== 0;
+        const deepEscapes = (flags & barrierMask) === 0 && child instanceof Container && child._hasDescendantRenderBarriers(barrierMask);
+        const backdropChanged = backdropEscapes !== this._backdropEscapedChildren.has(child);
+        const deepChanged = deepEscapes !== this._escapedBranches.has(child);
 
-      const backdropEscapes = this._needsBackdropCompositor(child, destinationOpaque);
-
-      if (backdropEscapes !== this._backdropEscapedChildren.has(child)) {
-        if (backdropEscapes) {
-          this._backdropEscapedChildren.add(child);
-        } else {
-          this._backdropEscapedChildren.delete(child);
+        if (backdropChanged) {
+          if (backdropEscapes) {
+            this._backdropEscapedChildren.add(child);
+          } else {
+            this._backdropEscapedChildren.delete(child);
+          }
         }
 
-        this._notifyBranchSpaceFlipped(child);
-        changed = true;
-      }
-
-      if (escapes) {
-        escapedCount++;
-
-        if (!this._escapedBranches.has(child)) {
-          this._escapedBranches.add(child);
-          this._notifyBranchSpaceFlipped(child);
-          changed = true;
+        if (deepChanged) {
+          if (deepEscapes) {
+            this._escapedBranches.add(child);
+          } else {
+            this._escapedBranches.delete(child);
+          }
         }
-      } else if (this._escapedBranches.delete(child)) {
-        this._notifyBranchSpaceFlipped(child);
-        changed = true;
-      }
-    }
 
-    // Drop members that are no longer children (the reparent/removal is what
-    // bumped the structure revision and got us here). Their new space is the
-    // new parent's business; the removal path already notified interaction.
-    if (this._escapedBranches.size > escapedCount) {
-      for (const branch of this._escapedBranches) {
-        if (branch.parent !== this) {
-          this._escapedBranches.delete(branch);
+        if (backdropChanged || deepChanged) {
+          RetainedContainer._notifyBranchSpaceFlipped(child);
           changed = true;
         }
       }
     }
 
-    // Same for the backdrop set, which has no count to compare against - its
-    // membership is a per-child test rather than a branch's subtree scan.
-    for (const child of this._backdropEscapedChildren) {
-      if (child.parent !== this) {
-        this._backdropEscapedChildren.delete(child);
-        changed = true;
-      }
-    }
+    const removedDeep = this._dropUnindexedEscapes(this._escapedBranches);
+    const removedBackdrop = this._dropUnindexedEscapes(this._backdropEscapedChildren);
 
-    if (!changed) {
+    if (!changed && !removedDeep && !removedBackdrop) {
       return;
     }
 
@@ -738,57 +702,21 @@ export class RetainedContainer extends Container {
     }
   }
 
-  /**
-   * An escape flip changes the transform SPACE of the whole branch without
-   * touching its bounds flags or revisions, so spatial-index consumers
-   * (InteractionSystem buckets nodes by group anchor) must be told per-node.
-   * The system filters to tracked interactive nodes (O(1) Set-miss for the
-   * rest); flips are rare and already pay an O(subtree) barrier scan, so the
-   * walk is in budget - and it is scoped to the flipped branch only,
-   * never the whole group.
-   */
-  private _notifyBranchSpaceFlipped(branch: RenderNode): void {
-    branch._getStage()?.interaction._notifyBoundsInvalidated(branch);
+  private _dropUnindexedEscapes(escapes: Set<RenderNode>): boolean {
+    let removed = false;
 
-    if (branch instanceof Container) {
-      this._notifySubtreeBoundsInvalidated(branch);
-    }
-  }
+    for (const child of escapes) {
+      if (!this._renderBarrierChildren?.has(child)) {
+        escapes.delete(child);
+        removed = true;
 
-  /** Depth-first bounds-invalidation notification for every descendant (see the flip comment above). */
-  private _notifySubtreeBoundsInvalidated(container: Container): void {
-    for (const child of container.children) {
-      child._getStage()?.interaction._notifyBoundsInvalidated(child);
-
-      if (child instanceof Container) {
-        this._notifySubtreeBoundsInvalidated(child);
-      }
-    }
-  }
-
-  private _scanForBarriers(container: Container, destinationOpaque: boolean): boolean {
-    // Uses the public `children` getter: protected `_children` of OTHER
-    // Container instances is not accessible from a subclass in TypeScript.
-    for (const child of container.children) {
-      if (child._renderPlanHasBarrierEffects() || this._needsBackdropCompositor(child, destinationOpaque)) {
-        return true;
-      }
-
-      if (child instanceof Container && this._scanForBarriers(child, destinationOpaque)) {
-        return true;
+        // The removal path already notified interaction for detached children.
+        if (child.parent === this) {
+          RetainedContainer._notifyBranchSpaceFlipped(child);
+        }
       }
     }
 
-    return false;
-  }
-
-  /**
-   * Whether `child` is drawn through the backdrop compositor rather than the
-   * fixed-function pipeline, because of what it is (a barrier effect) or where
-   * it is going (a destination that cannot prove full coverage under a
-   * {@link BlendModes.Multiply} equation).
-   */
-  private _needsBackdropCompositor(child: RenderNode, destinationOpaque: boolean): boolean {
-    return blendModeNeedsBackdrop(child._renderPlanGetBlendMode(), destinationOpaque);
+    return removed;
   }
 }

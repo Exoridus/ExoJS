@@ -285,12 +285,13 @@ export const synchronizeNode = (node: SceneNode, paint = false): void => {
   }
 };
 
-const prepareStructure = (node: SceneNode): void => {
+const prepareStructure = (node: SceneNode): boolean => {
   if (processing.has(node) || node.destroyed) {
-    return;
+    return false;
   }
 
   let rounds = 0;
+  let changed = false;
 
   while (((pending.get(node)?.mask ?? 0) & 1) !== 0) {
     if (++rounds > maxPreparationRounds) {
@@ -298,14 +299,15 @@ const prepareStructure = (node: SceneNode): void => {
     }
 
     if (runPhase(node, DemandPhase.Binding) === 0) {
-      return;
+      break;
     }
+
+    changed = true;
   }
+
+  return changed;
 };
 
 /** Child-list reads require structural bindings but need not measure or paint. @internal */
-export const synchronizeNodeStructure = (node: SceneNode): void => {
-  if (pendingWork[DemandPhase.Binding] > 0) {
-    prepareStructure(node);
-  }
-};
+export const synchronizeNodeStructure = (node: SceneNode): boolean =>
+  pendingWork[DemandPhase.Binding] > 0 && ((pending.get(node)?.mask ?? 0) & 1) !== 0 && prepareStructure(node);

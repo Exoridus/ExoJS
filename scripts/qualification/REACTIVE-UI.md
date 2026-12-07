@@ -51,6 +51,27 @@ interval and before the animation-frame yield. Drain waits measure time until
 submitted work completes from that point. They do not measure GPU execution
 time or the application's achievable frame rate.
 
+### CPU profiling
+
+Pass `--profile-dir <directory>` in a separate Chromium diagnostic run. It records
+one Chrome CPU profile per cell, sampled every 200 microseconds from the first
+measured update to the last GPU drain. Construction and warmup stay outside the
+profile. The capture includes renderer work and idle samples between updates.
+Use unprofiled runs for wall-clock comparisons.
+
+```sh
+node scripts/qualification/reactive-ui-bench.ts \
+  --base ../reactive-base --candidate . --backend webgl2 \
+  --objects 512 --mode imperative,observable \
+  --scenario fanout,fanout-independent,fanout-transform \
+  --profile-dir .workspace/reactive-ui/profiles \
+  --out .workspace/reactive-ui/profile.json
+```
+
+`fanout` writes one shared value in reactive modes. `fanout-independent` writes
+one separate source per widget. `fanout-transform` uses the same scene and shared
+source to update rotation without invalidating widget paint.
+
 ### Physical NVIDIA qualification
 
 On Windows, pass the NVIDIA PCI device ID to select the hardware launch path

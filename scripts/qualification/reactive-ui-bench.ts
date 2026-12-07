@@ -21,6 +21,7 @@ import { browserProfile } from '../ci/browser-profiles.ts';
 interface CellOptions {
   readonly countsOnly: boolean;
   readonly capture: boolean;
+  readonly profile: boolean;
   readonly runtime: 'browser' | 'node';
   readonly backend: 'webgl2' | 'webgpu' | 'none';
   readonly nvidiaDevice?: string;
@@ -40,6 +41,8 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
     runReactiveCell: (options: CellOptions) => Promise<Record<string, unknown>>;
     releaseReactiveCell?: () => { fixtureNodes: number; destroyedNodes: number };
     reactiveReady: boolean;
+    startReactiveProfile?: () => Promise<void>;
+    stopReactiveProfile?: () => Promise<void>;
   };
 
   host.runReactiveCell = async options => {
@@ -446,9 +449,10 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
         bar.setPosition((index % 32) * 22, Math.floor(index / 32) * 12);
         root.addChild(bar);
         bars.push(bar);
-        const source = options.scenario === 'fanout' ? shared : new exo.Observable(0.5);
+        const sharedSource = options.scenario === 'fanout' || options.scenario === 'fanout-transform';
+        const source = sharedSource ? shared : new exo.Observable(0.5);
         sources.push(source);
-        connect(bar, 'value', source, options.scenario === 'fanout');
+        connect(bar, options.scenario === 'fanout-transform' ? 'rotation' : 'value', source, sharedSource);
       }
     }
 
@@ -481,7 +485,11 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
 
     const change = (index: number, value: number): void => {
       if (options.mode === 'imperative') {
-        bars[index]!.value = value;
+        if (options.scenario === 'fanout-transform') {
+          bars[index]!.rotation = value;
+        } else {
+          bars[index]!.value = value;
+        }
       } else {
         sources[index]!.value = value;
       }
@@ -556,12 +564,12 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
         for (let write = 0; write < 100; write++) {
           change(0, (write + (step % 2)) / 101);
         }
-      } else if (options.scenario === 'fanout') {
+      } else if (options.scenario === 'fanout' || options.scenario === 'fanout-independent' || options.scenario === 'fanout-transform') {
         const value = step % 2 ? 0.7 : 0.3;
 
-        if (options.mode === 'imperative') {
-          for (const bar of bars) {
-            bar.value = value;
+        if (options.mode === 'imperative' || options.scenario === 'fanout-independent') {
+          for (let index = 0; index < bars.length; index++) {
+            change(index, value);
           }
         } else {
           shared.value = value;
@@ -814,6 +822,10 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
         'bufferUploadBytes',
       ] as const;
 
+      if (options.profile) {
+        await host.startReactiveProfile!();
+      }
+
       for (let sample = 0; sample < options.samples; sample++) {
         const counts = snapshot();
         const totals: Record<string, number> = Object.fromEntries(statsKeys.map(key => [key, 0]));
@@ -837,6 +849,10 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
           work,
           rendering: totals,
         });
+      }
+
+      if (options.profile) {
+        await host.stopReactiveProfile!();
       }
 
       validate(before);
@@ -943,6 +959,7 @@ const { values } = parseArgs({
     runtime: { type: 'string', default: 'browser' },
     'counts-only': { type: 'boolean', default: false },
     'evidence-dir': { type: 'string' },
+    'profile-dir': { type: 'string' },
     scenario: { type: 'string' },
     mode: { type: 'string' },
   },
@@ -981,6 +998,15 @@ for (const key of ['objects', 'samples', 'steps', 'warmup', 'port'] as const) {
 const output = resolve(values.out);
 await mkdir(dirname(output), { recursive: true });
 const evidenceDirectory = values['evidence-dir'] ? resolve(values['evidence-dir']) : null;
+const profileDirectory = values['profile-dir'] ? resolve(values['profile-dir']) : null;
+
+if (profileDirectory !== null) {
+  if (runtime !== 'browser' || values['nvidia-device'] !== undefined || evidenceDirectory !== null) {
+    throw new Error('--profile-dir requires a separate browser diagnostic run.');
+  }
+
+  await mkdir(profileDirectory, { recursive: true });
+}
 
 if (evidenceDirectory !== null) {
   if (runtime !== 'browser') {
@@ -1032,6 +1058,7 @@ const report: Record<string, unknown> = {
   inputs,
   runtime,
   countsOnly: values['counts-only'],
+  profiled: profileDirectory !== null,
   host: {
     platform: platform(),
     release: release(),
@@ -1069,6 +1096,8 @@ for (const scenario of scenarios) {
       'unchanged',
       'single-change-large',
       'fanout',
+      'fanout-independent',
+      'fanout-transform',
       'many-writes',
       'deep-layout',
       'toggle-states',
@@ -1087,6 +1116,9 @@ for (const mode of modes) {
   }
 }
 
+const baseHasReaders =
+  modes.some(mode => mode === 'reader' || mode === 'computed') &&
+  typeof (await import(pathToFileURL(paths.base).href)).ForEach === 'function';
 const backends =
   runtime === 'node'
     ? (['none'] as const)
@@ -1151,7 +1183,7 @@ const run = async (): Promise<void> => {
     for (const scenario of scenarios) {
       for (const mode of modes) {
         for (const variant of ['base', 'candidate'] as const) {
-          if (variant === 'base' && (mode === 'reader' || mode === 'computed')) {
+          if (variant === 'base' && !baseHasReaders && (mode === 'reader' || mode === 'computed')) {
             continue;
           }
 
@@ -1171,6 +1203,7 @@ const run = async (): Promise<void> => {
             runtime,
             countsOnly: values['counts-only'],
             capture: evidenceDirectory !== null,
+            profile: profileDirectory !== null,
             backend,
             nvidiaDevice: values['nvidia-device'],
             scenario,
@@ -1191,6 +1224,17 @@ const run = async (): Promise<void> => {
               };
               result = await fixture.runReactiveCell(options);
             } else {
+              if (profileDirectory !== null) {
+                const session = await page.context().newCDPSession(page);
+                await session.send('Profiler.enable');
+                await session.send('Profiler.setSamplingInterval', { interval: 200 });
+                await page.exposeFunction('startReactiveProfile', () => session.send('Profiler.start'));
+                await page.exposeFunction('stopReactiveProfile', async () => {
+                  const { profile } = await session.send('Profiler.stop');
+                  await writeFile(resolve(profileDirectory, `${evidenceStem}.cpuprofile`), JSON.stringify(profile));
+                });
+              }
+
               await page.goto(`http://127.0.0.1:${values.port}/?variant=${variant}`);
               await page.waitForFunction(() => (globalThis as typeof globalThis & { reactiveReady?: boolean }).reactiveReady === true);
               result = await page.evaluate(async options => {
