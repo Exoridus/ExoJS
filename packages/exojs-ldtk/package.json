@@ -1,6 +1,6 @@
 {
   "name": "@codexo/exojs-ldtk",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "description": "LDtk level format asset extension for ExoJS.",
   "repository": {
     "type": "git",
@@ -38,7 +38,7 @@
     "test": "vitest run --root ../.. --project=exojs-ldtk"
   },
   "peerDependencies": {
-    "@codexo/exojs": "0.20.x"
+    "@codexo/exojs": "0.21.x"
   },
   "devDependencies": {
     "@codexo/exojs": "workspace:*",
