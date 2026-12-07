@@ -280,6 +280,30 @@ describe('asset type classes as references', () => {
     loader.destroy();
   });
 
+  it('apply the same override rules to path-backed references naming them', async () => {
+    class OtherGizmoAssetType extends AssetType<string, Widget> {
+      public readonly id = 'test.gizmo';
+
+      public override unacquiredSource(): { readonly source: string } {
+        return { source: '' };
+      }
+
+      public createFactory(): AssetFactory<string, Widget> {
+        return { create: () => Promise.resolve(new Widget('other')) };
+      }
+    }
+
+    const compatible = createLoader(new ConfiguredAssetType('configured'));
+    const incompatible = createLoader(new OtherGizmoAssetType());
+
+    expect((await compatible.load(new AssetRef(GizmoAssetType, 'p.gizmo'))).name).toBe('gizmo:p.gizmo');
+    await expect(async () => incompatible.load(new AssetRef(GizmoAssetType, 'q.gizmo'))).rejects.toThrow(
+      'installed on this application as OtherGizmoAssetType, which neither extends GizmoAssetType',
+    );
+    compatible.destroy();
+    incompatible.destroy();
+  });
+
   it('defer to the type the application installed under the same id', async () => {
     const installed = new GizmoAssetType();
     const loader = createLoader(installed);
