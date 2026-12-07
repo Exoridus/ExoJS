@@ -51,6 +51,32 @@ class PointNode extends SceneNode {
 }
 
 describe('tracked native binding dependencies', () => {
+  test('reuses inherited binding accessors while keeping each receiver independent', () => {
+    const first = new NumberNode();
+    const second = new NumberNode();
+    const left = new Observable(1);
+    const right = new Observable(2);
+    const stop = bindProperty(first, 'amount', left);
+    bindProperty(second, 'amount', right);
+
+    const firstDescriptor = Object.getOwnPropertyDescriptor(first, 'amount');
+    const secondDescriptor = Object.getOwnPropertyDescriptor(second, 'amount');
+    expect(firstDescriptor?.get).toBe(secondDescriptor?.get);
+    expect(firstDescriptor?.set).toBe(secondDescriptor?.set);
+
+    left.value = 3;
+    second.amount = 7;
+    expect([first.amount, second.amount]).toEqual([3, 7]);
+    right.value = 4;
+    expect(second.amount).toBe(4);
+    stop();
+    left.value = 5;
+    expect(Object.hasOwn(first, 'amount')).toBe(false);
+    expect(first.amount).toBe(3);
+    first.destroy();
+    second.destroy();
+  });
+
   test('consumer-only demand synchronizes a source node in another root without eager writes', () => {
     const source = new Observable(1);
     const upstream = new NumberNode();

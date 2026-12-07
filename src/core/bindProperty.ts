@@ -221,7 +221,7 @@ export const unbindProperty = (target: object, key: PropertyKey): void => {
   slots.get(target)?.get(key)?.binding?.dispose();
 };
 
-const descriptorOf = (target: object, key: PropertyKey): PropertyDescriptor | undefined => {
+const descriptorOf = (target: object, key: PropertyKey): TypedPropertyDescriptor<unknown> | undefined => {
   for (let current: object | null = target; current !== null; current = Object.getPrototypeOf(current) as object | null) {
     const descriptor = Object.getOwnPropertyDescriptor(current, key);
 
@@ -231,6 +231,77 @@ const descriptorOf = (target: object, key: PropertyKey): PropertyDescriptor | un
   }
 
   return undefined;
+};
+
+const writeBoundProperty = (slot: PropertySlot, write: () => void): void => {
+  batchUpdates(() => {
+    write();
+
+    // Ordinary one-way bindings retain explicit target assignments until a
+    // later source change. Editable controls reject them in their setter.
+    if (slot.writing === 0) {
+      slot.binding?.acknowledge();
+      slot.changed();
+    }
+  });
+};
+
+interface SharedAccessors {
+  readonly read: NonNullable<TypedPropertyDescriptor<unknown>['get']>;
+  readonly write: NonNullable<TypedPropertyDescriptor<unknown>['set']>;
+  readonly get: (this: SceneNode) => unknown;
+  readonly set: (this: SceneNode, value: unknown) => void;
+}
+
+const sharedAccessors = new WeakMap<object, Map<PropertyKey, SharedAccessors>>();
+const sharedAccessorOwners = Symbol('sharedAccessorOwners');
+type SharedAccessorReceiver = SceneNode & { readonly [sharedAccessorOwners]?: Map<PropertyKey, SceneNode> };
+
+const inheritedAccessors = (
+  prototype: object,
+  key: PropertyKey,
+  read: SharedAccessors['read'],
+  write: SharedAccessors['write'],
+): SharedAccessors => {
+  let properties = sharedAccessors.get(prototype);
+
+  if (properties === undefined) {
+    properties = new Map();
+    sharedAccessors.set(prototype, properties);
+  }
+
+  let accessors = properties.get(key);
+
+  if (accessors?.read !== read || accessors.write !== write) {
+    accessors = {
+      read,
+      write,
+      get(this: SharedAccessorReceiver): unknown {
+        const owner = this?.[sharedAccessorOwners]?.get(key);
+
+        if (owner === undefined) {
+          throw new TypeError('Native binding accessor requires its node receiver.');
+        }
+
+        syncProperty(owner, key);
+
+        return read.call(owner);
+      },
+      set(this: SharedAccessorReceiver, value: unknown): void {
+        const owner = this?.[sharedAccessorOwners]?.get(key);
+        const slot = owner === undefined ? undefined : slots.get(owner)?.get(key);
+
+        if (slot === undefined) {
+          throw new TypeError('Native binding accessor requires its node receiver.');
+        }
+
+        writeBoundProperty(slot, () => write.call(owner, value));
+      },
+    };
+    properties.set(key, accessors);
+  }
+
+  return accessors;
 };
 
 /** Only bound native instances are instrumented; foreign objects keep their own descriptors. */
@@ -262,27 +333,38 @@ const installReadSync = (target: SceneNode, key: PropertyKey, slot: PropertySlot
           descriptor.set!.call(target, next);
         };
 
+  // Distinct own accessor functions can move otherwise identical nodes to
+  // dictionary properties and slow down unrelated hot reads on those nodes.
+  const inherited =
+    own === undefined && descriptor.get !== undefined && descriptor.set !== undefined
+      ? inheritedAccessors(Object.getPrototypeOf(target) as object, key, descriptor.get, descriptor.set)
+      : undefined;
+
+  let owners: Map<PropertyKey, SceneNode> | undefined;
+
+  if (inherited !== undefined) {
+    // A transparent wrapper must still synchronize and write to the node that owns this binding.
+    owners = (target as SharedAccessorReceiver)[sharedAccessorOwners];
+
+    if (!Object.hasOwn(target, sharedAccessorOwners) || owners === undefined) {
+      owners = new Map();
+      Object.defineProperty(target, sharedAccessorOwners, { value: owners });
+    }
+  }
+
   Object.defineProperty(target, key, {
     configurable: true,
     enumerable: descriptor.enumerable ?? false,
-    get(): unknown {
-      syncSlot(slot);
+    get:
+      inherited?.get ??
+      (() => {
+        syncSlot(slot);
 
-      return read();
-    },
-    set(next: unknown): void {
-      batchUpdates(() => {
-        write(next);
-
-        // Ordinary one-way bindings retain explicit target assignments until a
-        // later source change. Editable controls reject them in their setter.
-        if (slot.writing === 0) {
-          slot.binding?.acknowledge();
-          slot.changed();
-        }
-      });
-    },
+        return read();
+      }),
+    set: inherited?.set ?? ((next: unknown) => writeBoundProperty(slot, () => write(next))),
   });
+  owners?.set(key, target);
 
   const end = (): void => slot.end();
 
@@ -295,6 +377,7 @@ const installReadSync = (target: SceneNode, key: PropertyKey, slot: PropertySlot
       Object.defineProperty(target, key, own);
     }
 
+    owners?.delete(key);
     slot.restore = null;
     removeNodeTeardown(target, end);
   };

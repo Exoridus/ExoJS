@@ -226,6 +226,37 @@ describe('source-owned editable controls', () => {
     slider.destroy();
   });
 
+  test('a transparent wrapper preserves the bound slider owner', () => {
+    const slider = new Slider({ min: 0, max: 10, step: 1 });
+    const source = new Observable(2);
+    bindProperty(slider, 'value', source);
+    const wrapper = new Proxy(slider, {});
+
+    source.value = 4;
+    expect(wrapper.value).toBe(4);
+    expect(() => {
+      wrapper.value = 6;
+    }).toThrow(TypeError);
+    expect(slider.value).toBe(4);
+    slider.destroy();
+  });
+
+  test('a slider can bind directly after releasing a binding through a wrapper', () => {
+    const slider = new Slider({ min: 0, max: 10, step: 1 });
+    const wrapper = new Proxy(slider, {});
+    const stop = bindProperty(wrapper, 'value', new Observable(2));
+    stop();
+
+    const source = new Observable(3);
+    bindProperty(slider, 'value', source);
+    source.value = 4;
+    expect(slider.value).toBe(4);
+    expect(() => {
+      slider.value = 6;
+    }).toThrow(TypeError);
+    slider.destroy();
+  });
+
   test('selection proposals use selectedIndex and preserve the existing value/index change event', () => {
     const dropdown = new Dropdown({
       items: [
