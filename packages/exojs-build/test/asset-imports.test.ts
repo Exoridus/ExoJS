@@ -244,8 +244,11 @@ describe('typed asset imports in a real Vite build', () => {
 
     expect(main).toContain('import { questsType } from "quest-runtime";');
     expect(main).toContain('import { Level, LevelStream } from "level-runtime";');
-    // Only the generated modules are checked; the bundler's own comment for the `?url` module names its path.
-    expect(main.split('\n').filter(line => !line.includes('?url'))).not.toContainEqual(expect.stringContaining(work.replaceAll('\\', '/')));
+    // The bundler names each real module in a comment by a path relative to the output, which can climb through the
+    // build root; only generated code and generated module ids must stay free of it.
+    const generated = main.split('\n').filter(line => !line.startsWith('// ') || line.includes('\\0exojs-asset:'));
+    expect(generated).toContainEqual(expect.stringContaining('\\0exojs-asset:public/act1.quests.json'));
+    expect(generated).not.toContainEqual(expect.stringContaining(work.replaceAll('\\', '/')));
     expect(main).toMatch(/Object\.freeze\(\{\s*type: \w+,\s*source: "act1\.quests\.json"\s*\}\)/);
     expect(main).toMatch(/Object\.freeze\(\{\s*type: \w+,\s*source: "maps\/castle\.lvl"\s*\}\)/);
     expect(main).toContain('42');
