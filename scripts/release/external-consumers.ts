@@ -27,9 +27,8 @@
  * Every TypeScript check is `strict`, with `skipLibCheck: false` and no
  * `paths`: the shipped declarations have to stand on their own.
  *
- * Fully offline: the runtime modules ship inside the Core tarball, and the
- * adapters and shims only peer on Core, so `npm install --offline` of the set
- * resolves with no registry access.
+ * Consumer installs are offline. Verification of shims from an earlier Core
+ * line first obtains that line's exact published Core tarball.
  */
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
@@ -38,7 +37,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { LEGACY_SHIMS, type LegacyShim, LOCKSTEP_PACKAGES, RUNTIME_MODULES } from './lockstep-packages.ts';
+import { lineOf } from './legacy-shims.ts';
+import { LEGACY_SHIM_LINE, LEGACY_SHIMS, type LegacyShim, LOCKSTEP_PACKAGES, RUNTIME_MODULES } from './lockstep-packages.ts';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -131,6 +131,35 @@ export const createConsumerProject = (tarballs: readonly string[]): { dir: strin
       ...(ok ? {} : { detail: [errorCode, lastLines(install.output, 3)].filter(Boolean).join(' ') }),
     },
   };
+};
+
+/** Use the built Core on the shim peer line, or prove rejection before testing its published peer. */
+export const resolveLegacyShimCore = (coreDir: string, coreTarball: string, shims: readonly string[]): string => {
+  const { version } = JSON.parse(readFileSync(join(coreDir, 'package.json'), 'utf8')) as { version: string };
+
+  if (lineOf(version) === LEGACY_SHIM_LINE && !/^\d+\.\d+\.\d+-/.test(version)) {
+    return coreTarball;
+  }
+
+  const rejected = createConsumerProject([coreTarball, ...shims]);
+
+  try {
+    if (rejected.install.ok || !/^npm (?:error|ERR!) code ERESOLVE\b/.test(rejected.install.detail ?? '')) {
+      throw new Error(`Expected legacy shims to reject Core ${version} with ERESOLVE. ${rejected.install.detail ?? 'Install succeeded.'}`);
+    }
+  } finally {
+    rmSync(rejected.dir, { recursive: true, force: true });
+  }
+
+  const directory = dirname(coreTarball);
+  const compatibleVersion = `${LEGACY_SHIM_LINE}.0`;
+  const archived = run('npm', ['pack', `@codexo/exojs@${compatibleVersion}`, '--ignore-scripts', '--prefer-offline'], directory);
+
+  if (archived.code !== 0) {
+    throw new Error(`Could not pack the published compatible Core:\n${archived.output}`);
+  }
+
+  return join(directory, `codexo-exojs-${compatibleVersion}.tgz`);
 };
 
 /** Runs `source` as an ES module in the consumer project and expects it to print `marker`. */
@@ -890,28 +919,41 @@ export const verifyExternalConsumers = (tarballs: string[]): { ok: boolean; cons
 // CLI: pack the official packages into a temp dir and run the checks.
 if (import.meta.url.startsWith('file:') && fileURLToPath(import.meta.url) === resolve(process.argv[1] ?? '')) {
   const staging = mkdtempSync(join(tmpdir(), 'exo-cons-pack-'));
-  // Offline-smoke subset (excludes @codexo/exojs-react - its react peers are not
-  // resolvable offline). Derived from the single source of truth.
-  // The legacy shims are packed whatever their version: whether a release
-  // publishes them is a release decision, whether they forward correctly is not.
-  const smokeDirs = [...LOCKSTEP_PACKAGES.filter(p => p.inOfflineSmoke), ...LEGACY_SHIMS].map(p => p.dir);
-  let tarballs: string[];
 
   try {
-    tarballs = smokeDirs.map(dir => packPackage(dir === '.' ? repoRoot : resolve(repoRoot, dir), staging));
+    const tarballs = LOCKSTEP_PACKAGES.filter(p => p.inOfflineSmoke).map(p => packPackage(resolve(repoRoot, p.dir), staging));
+    const core = tarballs[0]!;
+    const shims = LEGACY_SHIMS.map(shim => packPackage(resolve(repoRoot, shim.dir), staging));
+    const shimCore = resolveLegacyShimCore(repoRoot, core, shims);
+    const { checks } = verifyExternalConsumers(shimCore === core ? [...tarballs, ...shims] : tarballs);
+
+    if (shimCore !== core) {
+      const { dir, install } = createConsumerProject([shimCore, ...shims]);
+
+      try {
+        checks.push(install);
+
+        if (install.ok) {
+          checks.push(...legacyShimChecks(dir));
+        }
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+
+    process.stdout.write('\n=== verify:external-consumers ===\n');
+
+    for (const check of checks) {
+      process.stdout.write(`  ${check.ok ? '✓' : '✗'} ${check.name}${check.detail ? ` — ${check.detail}` : ''}\n`);
+    }
+
+    const ok = checks.every(check => check.ok);
+    process.stdout.write(`\n${ok ? 'external consumers: all pass' : 'external consumers: FAILED'}\n`);
+    process.exitCode = ok ? 0 : 1;
   } catch (error) {
     process.stderr.write(`${(error as Error).message}\n`);
-    process.exit(1);
+    process.exitCode = 1;
+  } finally {
+    rmSync(staging, { recursive: true, force: true });
   }
-
-  process.stdout.write('\n=== verify:external-consumers ===\n');
-  const result = verifyExternalConsumers(tarballs);
-
-  for (const check of result.checks) {
-    process.stdout.write(`  ${check.ok ? '✓' : '✗'} ${check.name}${check.detail ? ` — ${check.detail}` : ''}\n`);
-  }
-
-  rmSync(staging, { recursive: true, force: true });
-  process.stdout.write(`\n${result.ok ? 'external consumers: all pass' : 'external consumers: FAILED'}\n`);
-  process.exit(result.ok ? 0 : 1);
 }
