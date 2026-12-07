@@ -121,10 +121,15 @@ export const createConsumerProject = (tarballs: readonly string[]): { dir: strin
   // `--no-save` keeps package.json clean; tarballs are passed positionally.
   const install = run('npm', ['install', '--no-audit', '--no-fund', '--offline', '--no-save', ...tarballs], dir);
   const ok = install.code === 0 && existsSync(join(dir, 'node_modules', '@codexo', 'exojs'));
+  const errorCode = install.output.match(/^npm (?:error|ERR!) code \w+/m)?.[0];
 
   return {
     dir,
-    install: { name: `install (offline, ${tarballs.length} tarballs)`, ok, ...(ok ? {} : { detail: lastLines(install.output, 3) }) },
+    install: {
+      name: `install (offline, ${tarballs.length} tarballs)`,
+      ok,
+      ...(ok ? {} : { detail: [errorCode, lastLines(install.output, 3)].filter(Boolean).join(' ') }),
+    },
   };
 };
 

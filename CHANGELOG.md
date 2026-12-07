@@ -73,6 +73,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Migration
 
+- Use the `@codexo/exojs` subpath imports for the runtime modules consolidated in v0.20. The legacy forwarding packages continue serving Core 0.20.x. [Runtime migration guide](https://exoridus.github.io/ExoJS/en/guide/getting-started/migration-v020/)
 - Rename Tiled's `TileMapAssetType` to `TiledTileMapAssetType`. Register the corresponding adapter explicitly when loading bare `.tmj` or `.ldtk` paths by suffix. Use a string-wide collection type for editable tables that may drop declared names. [Typed asset contents](https://exoridus.github.io/ExoJS/en/guide/assets/typed-asset-contents/)
 - Select `jsx: 'react-jsx'` and `jsxImportSource: '@codexo/exojs'` for native scene JSX. Keep React's JSX runtime in React host files. Use file-level `@jsxImportSource` or separate TypeScript projects when an application uses both. Lower standard decorators with `exojs()` or TypeScript. [Native JSX guide](https://exoridus.github.io/ExoJS/en/guide/runtime/jsx-construction/)
 - Move two-way control writes from `onChange` to `onInput`. Write to the source while it owns the control value. Remove the binding before assigning the control value directly. Model-to-view commits are silent. [Native JSX guide](https://exoridus.github.io/ExoJS/en/guide/runtime/jsx-construction/)
