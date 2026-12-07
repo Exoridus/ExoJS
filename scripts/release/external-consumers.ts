@@ -194,6 +194,7 @@ import { TileColliderStreamer } from '@codexo/exojs/tilemap-physics';
 import { Lighting, LitMaterial, PointLight } from '@codexo/exojs/lighting';
 import { GridSpace, Pathfinder, WaypointGraph } from '@codexo/exojs/pathfinding';
 import { Skeleton, SkeletonData, skeletonExtension } from '@codexo/exojs/skeleton';
+import { GpuField } from '@codexo/exojs/vfx';
 
 export class DemoScene extends Scene {}
 
@@ -240,6 +241,7 @@ export function bootstrap(): { app: Application; system: typeof ParticleSystem; 
     void Skeleton;
     void SkeletonData;
     void skeletonExtension;
+    void GpuField;
     return { app, system: ParticleSystem, tiles: TileMap, map: TiledMap };
 }
 `;
@@ -277,6 +279,7 @@ import * as tilemapPhysics from '@codexo/exojs/tilemap-physics';
 import * as lighting from '@codexo/exojs/lighting';
 import * as pathfinding from '@codexo/exojs/pathfinding';
 import * as skeleton from '@codexo/exojs/skeleton';
+import * as vfx from '@codexo/exojs/vfx';
 
 const checks = [
   ['@codexo/exojs Application', typeof exo.Application === 'function'],
@@ -310,6 +313,7 @@ const checks = [
   ['@codexo/exojs/skeleton Skeleton', typeof skeleton.Skeleton === 'function'],
   ['@codexo/exojs/skeleton SkeletonData', typeof skeleton.SkeletonData === 'function'],
   ['@codexo/exojs/skeleton skeletonExtension', skeleton.skeletonExtension != null],
+  ['@codexo/exojs/vfx GpuField', typeof vfx.GpuField === 'function'],
 ];
 const failed = checks.filter(([, ok]) => !ok).map(([name]) => name);
 if (failed.length > 0) {

@@ -91,6 +91,7 @@ const RUNTIME_PACKAGES = [
   'exojs-pathfinding',
   'exojs-cli',
   'exojs-skeleton',
+  'exojs-vfx',
 ];
 
 /**

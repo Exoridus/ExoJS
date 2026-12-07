@@ -1,0 +1,90 @@
+# Native fields and visual effects: engineering report
+
+## Integration boundary
+
+The implementation adds the optional `@codexo/exojs/vfx` runtime subpath. It is independently based on `next` at `4b3e6e0c2dae4d4666e885605e4ff333b03bccfb`, which includes Native Asset Integration #1262. It changes no existing package version and does not merge a particle candidate or any concurrent release work.
+
+The particle contracts reviewed were [#1274](https://github.com/Exoridus/ExoJS/pull/1274), qualified head `a887d3cf2613de55add10fc26048b20c7c5a0dee`: sampled morphing, bounded events, attribute inheritance, attached and distance-based emission, local/world simulation, swept trails and transfer batching. Those remain particle-owned capabilities. Dynamic borrowed GPU-field sampling is a separate future integration seam; this implementation neither duplicates those features nor pretends that the existing static texture-data particle binding already supports live render targets.
+
+The new module uses the renderer's existing texture classes, shader filters, passes, camera transforms, target coordination, HDR output and scene ownership. Core acquires no import of the optional module. Build, public subpath declarations, installed-consumer identity, shader inventories and Playground preview import maps include the new module. The package is private source for the shipped Core subpath, not a separately published graphics engine.
+
+## Delivered capabilities
+
+| Area                 | Implemented behavior                                                                                                                                       | Boundary                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Shared distortion    | Signed analytic lens, swirl, wave, noise and directional contributions; one live centered vector/scalar map; source caching; one field pass                | One full-domain field shader, at most 128 analytic records; no automatic sparse-region binning     |
+| Refraction           | One selected background capture and one resolve per explicit painter boundary; rotated/zoomed cameras, DPR-independent units, fractional viewport rounding | No implicit canvas snapshot or arbitrary layer reordering                                          |
+| Optical presentation | Procedural accretion, portal and shield surfaces; bounded simultaneous impacts; native HDR and Bloom composition                                           | Artistic screen-space optics, not geodesics, thick-glass rays or a 3D light solver                 |
+| Fluid simulation     | Packed MAC velocity, density, temperature and dye; semi-Lagrangian advection; buoyancy, wind, vorticity confinement, damped Jacobi pressure                | Bounded approximate pressure, dissipative transport, same fragment implementation on both backends |
+| Interaction          | Persistent sources, snapshotted impulses, radial/spin forces, moving circle/box obstacles, independently placed shared emitters                            | Visual interaction; no authoritative gameplay or per-sprite automatic fluid obstacle               |
+| Fluid rendering      | Smoke/fog extinction, temperature-driven emissive fire, directional density lighting, detail noise, explicit diagnostics                                   | Layered 2D presentation, not volumetric 3D                                                         |
+| Shared fields        | Live borrowed numeric textures, domain/units/layout, publication revision, invalidation generation, explicit GPU writes and projection                     | One backend and producer order; no atomic multi-writer arbitration                                 |
+| Persistent history   | Exact constant-source decay integral, bounded fixed steps, signed numeric history, centered or MAC velocity advection                                      | Generic history has no obstacle mask or camera reprojection                                        |
+
+The public classes and ordinary workflows are in the [module overview](../README.md). Their detailed contracts are [distortion](distortion.md), [solver](solver.md), [fields](fields.md) and [feedback](feedback.md).
+
+## Why these choices fit a 2D engine
+
+### A field is separate from the captured image
+
+The existing isolated displacement filter already supplies the basic texture offset operation. What was missing was a common signed field, spatial units, publication/lifetime metadata and a useful boundary around scene acquisition. The new implementation adds those capabilities without replacing ordinary rendering.
+
+Compatible analytic sources sum in one field before scene sampling. They can cancel or reinforce one another without acquiring the background individually. This removes per-source color captures by construction; it does not make the arithmetic cost independent of source count. A source-rich field still evaluates more kernels at each texel. Distortion timing must include field production, the selected scene capture, resolve and final composition.
+
+Some layers require different backgrounds or sequential warps. Their passes stay distinct. Simultaneously adding offsets cannot reproduce sequential evaluation through previously refracted content, and combining all scene effects into a single global field would silently change painter order. Explicit boundaries preserve this distinction and permit two cameras to share simulation data while keeping independent captures.
+
+Screen-space effects cannot sample scene content that was never captured. Transparent and clamp edge modes define that limitation instead of hiding it with off-screen guesses. The field is numeric; the captured image remains linear premultiplied color. Chromatic separation preserves central coverage, and HDR survives through float scene targets to the existing output transform.
+
+### Compatible pressure operators precede extra detail
+
+The solver uses a compact staggered representation: horizontal velocity on each cell's right face and vertical velocity on its bottom face. The backward divergence and forward pressure gradient compose to the exact five-point operator that pressure iteration approximates. A collocated centered-difference divergence/gradient combined with an unrelated nearest-neighbor Poisson solve would leave a different numerical problem, including missed checkerboard modes.
+
+The same native fragment passes work in WebGL2 and WebGPU, which avoids maintaining a second algorithm before the shared representation is qualified. WebGPU compute may later fuse work or improve pressure iteration, but no compute speedup is claimed. Semi-Lagrangian transport gives a practical bounded gas baseline; higher-order error correction needs additional fields, passes, limiters and obstacle treatment. It remains deferred until measured visual benefit justifies that cost.
+
+Finite Jacobi iteration is an explicit limitation. It damps high-frequency divergence faster than broad pressure modes. The qualification deliberately includes a smooth mode with substantial residual after a small iteration count. A finite residual is reported as such, rather than weakening a test until every velocity field appears incompressible. Half-float stores also round after every pass; a float64 CPU oracle is a reference, not an expectation of bit-identical state.
+
+### Float support and bounded work are visible contracts
+
+Signed velocity, pressure and displacement require floating-point numeric targets. An unsigned eight-bit fallback would change range, signs and error accumulation, so unsupported hardware receives a capability failure. Manual interpolation avoids making float32 filtering a requirement. The native ShaderFilter path still requires renderable/blendable half-float storage.
+
+Texture dimensions, pressure iterations, source/impulse/obstacle capacities and catch-up steps are bounded. Excess simulation time is recorded as dropped time. Textures are persistent and reused; small control descriptors are uploaded but field contents are never read back during effects. World-domain history survives camera movement and resets on resize, changed domain or backend recovery. Recovery pauses ordinary rendering, while direct advanced field preparation remains strict.
+
+## Independent correctness evidence
+
+`packages/exojs-vfx/test/fluidReference.ts` constructs a cell/face incidence matrix, forms the dense pressure normal equation and solves it by pivoted Gaussian elimination. It does not reuse the production Jacobi update. Its manufactured cosine-gradient fixture has an independently known discrete Neumann eigenvalue. Other fixtures include anisotropic spacing, obstacles and disconnected fluid regions with separate pressure gauges.
+
+The shared browser suite runs actual native shader passes on both backends. It checks signed half-float publication; additive overlapping sources and unchanged-field reuse; live temperature gradients; a billion-unit translation; HDR and premultiplied coverage; capture density; rotated cameras and rounded viewports; foreground exclusion; masked capture and resize; pressure error against the dense reference; a slow mode with honest residual; affine scalar transport along evaluated MAC characteristics; source placement; exponential density/heat/dye decay; single application of impulses; solid boundaries; bounded stepping; analytic feedback integration; and live MAC feedback advection. A separate WebGL test exercises actual context loss and restoration.
+
+The manufactured high-frequency pressure case uses 128 iterations on a 16 by 16 anisotropic grid. It requires a divergence norm ratio below 0.025 and maximum face-velocity error below 0.015 against the independent solve. These absolute limits account for half-float pressure storage and subtraction; they do not establish the same residual for every field or resolution. Affine transport checks use an exact interpolation property away from boundaries, with 0.003-0.004 absolute allowance for half-float stores. The slow pressure case must retain a nonzero, bounded residual.
+
+Resource tests use stubs to isolate contracts such as backend identity, camera sharing, capacity, invalid-input retry, live texture rebinding, destruction and restoration epochs. They are separate from GPU execution evidence. Throwing destroy listeners do not prevent remaining owned resources from being released. Borrowed cameras, inputs, backgrounds and simulations remain alive.
+
+All six new shader pairs are included in the repository's authored/stripped GLSL program inventory and WGSL browser/Naga inventories. Validation never substitutes a shortened shader for production source. The build and browser suites load the same assembled native filter shader used by the runtime.
+
+## Visual evidence and reproduction
+
+Seven native examples cover Black Hole, Inferno, Living Fog, Arcane Portal, Shockwave & Impact Lab, Energy Shield and Fluid Playground. Their geometry and fields are procedural, and controls use native ExoJS UI. No external fluid implementation, DOM visualization or generated substitute image is involved. Numerical field displays are selectable separately from the polished presentation.
+
+The primary captures show actual rendered scene refraction and evolving fluid state. Fixed-step videos must identify their simulated step count and playback rate; they do not represent measured real-time playback on a physical GPU. Still images establish a rendered state, while motion and interaction claims require the corresponding sequences and recorded actions. Images and videos are review artifacts rather than committed source assets.
+
+The [qualification guide](qualification.md) provides the maintained native performance runner and local hardware procedure. Raw records distinguish browser/backend/adapter, software classification, startup, CPU submission, actual GPU timer availability, frame pacing, pass counts, logical owned surfaces and measured backend memory. A logical allocation count is not presented as an instrumented driver-allocation count. Simulation-only prewarming is excluded from a complete-effect timing claim.
+
+The execution environment provides Chromium with SwiftShader. It does not provide an RTX 5070 Ti or any verified physical GPU. Software results establish shader execution and reproducibility on that adapter, not hardware throughput. The local hardware procedure requires checking the adapter reported by the selected backend and refuses to label an unidentified or software adapter as the requested device.
+
+## Deferred capabilities and integration requirements
+
+- General particle dynamic-field bindings, GPU event queues, GPU-resident trail history and particle scatter into shared fields remain with the particle architecture assignment. The new field contract supports a later native adapter without mandatory readback.
+- Higher-order advection, multilevel pressure, viscosity/diffusion, open fluid boundaries, distance-field obstacles and automatic tilemap raster adapters are deferred. Circle/box solids are the implemented obstacle representation.
+- Automatic adaptive quality, per-source conservative screen tiles, pooled multi-domain scheduling and WebGPU compute fusion are deferred. Current quality is explicit and bounded; no unmeasured optimization is advertised as a speedup.
+- Geometry-driven custom fields can be produced using native shader/target APIs; there is no automatic conversion of arbitrary scene geometry into a distortion contributor.
+- A new metaball renderer and a general multilayer VFX graph are deferred to keep the primary distortion/fluid slices coherent. Numeric density and feedback fields are reusable foundations, not claims that those additional renderers already exist.
+- Physical GPU qualification, required exact-head CI and human visual acceptance remain independent integration gates. The implementation is intended for a Draft v0.22 PR and does not authorize a release, version change or merge.
+
+## Primary technique references
+
+- [Stam, Stable Fluids](https://www.research.autodesk.com/publications/stable-fluids/) and [Harris, GPU Gems chapter 38](https://developer.nvidia.com/gpugems/gpugems/part-vi-beyond-triangles/chapter-38-fast-fluid-dynamics-simulation-gpu): practical GPU field simulation and split stepping.
+- [Bridson and Mueller-Fischer, Fluid Simulation course](https://www.cs.ubc.ca/~rbridson/fluidsimulation/): MAC placement, pressure solves and dissipative transport comparisons.
+- [Fedkiw, Stam and Jensen, Visual Simulation of Smoke](https://www.graphics.stanford.edu/papers/smoke/): buoyancy, moving obstacles and vorticity confinement for visually useful coarse gas grids.
+- [Crane, Llamas and Tariq, GPU Gems 3 chapter 30](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-30-real-time-simulation-and-rendering-3d-fluids): obstacle-aware real-time simulation and the cost/quality tradeoffs of higher-order advection. Its 3D rendering pipeline is not imported into this 2D implementation.
+- [Epic, Pixel Normal Offset refraction](https://dev.epicgames.com/documentation/en-us/unreal-engine/refraction-using-pixel-normal-offset-in-unreal-engine): useful nonphysical offsets and scene-color sampling limits.
+- [Khronos, EXT_color_buffer_float](https://registry.khronos.org/webgl/extensions/EXT_color_buffer_float/) and [W3C WebGPU](https://www.w3.org/TR/webgpu/): attachment, filtering and binding capability boundaries.

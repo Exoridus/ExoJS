@@ -50,6 +50,7 @@ const aliasConfig = [
   { find: '@codexo/exojs/physics', replacement: fileURLToPath(new URL('./packages/exojs-physics/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/lighting', replacement: fileURLToPath(new URL('./packages/exojs-lighting/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/pathfinding', replacement: fileURLToPath(new URL('./packages/exojs-pathfinding/src/index.ts', import.meta.url)) },
+  { find: '@codexo/exojs/vfx', replacement: fileURLToPath(new URL('./packages/exojs-vfx/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/skeleton/spine', replacement: fileURLToPath(new URL('./packages/exojs-skeleton/src/spine.ts', import.meta.url)) },
   {
     find: '@codexo/exojs/skeleton/formats',
@@ -294,6 +295,7 @@ export default defineConfig({
         'packages/exojs-tilemap-physics/src/**/*.ts',
         'packages/exojs-lighting/src/**/*.ts',
         'packages/exojs-pathfinding/src/**/*.ts',
+        'packages/exojs-vfx/src/**/*.ts',
         'packages/exojs-tiled/src/**/*.ts',
         'packages/exojs-physics/src/**/*.ts',
         'packages/exojs-audio-fx/src/**/*.ts',
@@ -432,6 +434,10 @@ export default defineConfig({
       createJsdomTestProject({
         name: 'exojs-pathfinding',
         include: ['packages/exojs-pathfinding/test/**/*.test.ts'],
+      }),
+      createJsdomTestProject({
+        name: 'exojs-vfx',
+        include: ['packages/exojs-vfx/test/**/*.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-audio-fx',

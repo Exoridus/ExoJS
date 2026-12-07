@@ -44,7 +44,7 @@ const MIME: Readonly<Record<string, string>> = {
   '.d.ts': 'text/plain',
 };
 
-const SUBPATHS = ['tilemap', 'particles', 'audio-fx', 'physics', 'tilemap-physics', 'lighting', 'pathfinding'] as const;
+const SUBPATHS = ['tilemap', 'particles', 'audio-fx', 'physics', 'tilemap-physics', 'lighting', 'pathfinding', 'vfx'] as const;
 
 const importMap = Object.fromEntries([
   ['@codexo/exojs', '/esm/index.js'],

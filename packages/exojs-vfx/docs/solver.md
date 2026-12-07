@@ -1,0 +1,99 @@
+# Fluid solver contract and numerical qualification
+
+`FluidField` is a bounded two-dimensional gas simulation implemented through ExoJS render textures and native shader passes. It transports smoke density, temperature and colored dye, responds to localized injection and analytic solids, and provides velocity to other GPU consumers. Presentation is a separate `FluidRenderer`. The simulation is a visual approximation, not authoritative gameplay physics, a liquid free-surface solver or volumetric 3D rendering.
+
+## Representation
+
+Every simulation resource uses two persistent, nearest-sampled RGBA16F render textures. No sRGB transfer, premultiplication, mip generation or CPU simulation readback is involved. Both shaders implement the same manual interpolation and store half precision after each pass. GLSL declares both arithmetic and sampler precision explicitly as `highp`; storage still rounds to half precision. Float renderability is required; an unsupported device reports the field capability failure rather than substituting an unsigned 8-bit pressure or velocity texture.
+
+| Resource           | Channels                                                                       | Sample placement                                       |
+| ------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| `velocity`         | R horizontal velocity, G vertical velocity, B unused, A one                    | R at the right face, G at the bottom face of each cell |
+| `scalars`          | R smoke density, G temperature, B unused, A one                                | Cell centers                                           |
+| `dye`              | RGB linear color multiplied by transported density, A one                      | Cell centers                                           |
+| `pressure`         | R normalized pressure potential, GB unused, A one                              | Cell centers                                           |
+| `diagnosticsField` | R physical divergence, G curl, B unused, A one                                 | Cell centers                                           |
+| `obstacleField`    | R solid occupancy, G horizontal wall velocity, B vertical wall velocity, A one | Cell centers; supplies adjacent normal face velocities |
+
+Coordinates run right and down in an axis-aligned domain rectangle. Velocity is in domain units per second; density and temperature are dimensionless visual quantities. Numeric textures remain GPU-resident. A consumer resolves `field.texture` after its producer completes, because the published surface rotates. The field identity and domain metadata remain stable. `GpuField.orientation` maps the top-left domain to backend storage; direct RG sampling of a staggered velocity texture is not a centered vector sample.
+
+For a point with cell coordinates `g = (point - bounds.origin) / cellSize`, bilinear horizontal velocity uses index coordinates `g - (1, 0.5)` and vertical velocity uses `g - (0.5, 1)`. Centered quantities use `g - (0.5, 0.5)`. Shader arithmetic uses coordinates relative to the field origin; input positions are translated on the CPU before the small control upload, preventing a small field far from the origin from losing cell spacing during float32 subtraction. Camera position, camera zoom and DPR do not change simulation coordinates or resolution.
+
+## One fixed step
+
+1. Semi-Lagrangian self-advection transports the two face velocities independently, followed by exponential velocity decay.
+2. A centered curl pass supports vorticity confinement.
+3. Wind, buoyancy, smoke weight, confinement and circular source impulses modify face velocities. Heat acts upwards in the y-down domain. Source velocity values describe velocity change per second for persistent emitters and one-time changes for impulses.
+4. Compatible discrete divergence and pressure-gradient operators perform bounded pressure projection.
+5. The projected velocity advects density/temperature and dye. Each scalar uses exponential decay; heat injected in this step contributes to buoyancy in the next step.
+6. Diagnostic divergence and curl refer to the projected velocity.
+
+Sources use a compact smooth kernel, `(1 - squaredDistance / radiusSquared)^2` inside the source radius and zero outside. Multiple sources contribute to the same fields. Temperature/density/dye are bounded to 32 per stored channel. Pressure potential is bounded to +/-2048; physical velocity is limited by `maxVelocity` and by a two-cell-per-step characteristic bound. These are explicit visual-simulation stability limits, not conservation laws.
+
+The velocity cap and four-segment backtrace prevent transport through a complete one-cell-thick wall along the traced path. Bilinear scalar sampling omits solid donors and renormalizes the remaining weights. An all-solid donor neighborhood returns zero. This is a conservative raster obstacle treatment, with stair-step boundaries and corner approximations; it is not cut-cell geometry. Density and heat are zero inside solids. Outer walls are closed and stationary; obstacle faces use the supplied normal wall velocity with tangential free slip. Moving obstacles must be given both their current position and velocity. Automatically inferring wall velocity from frame deltas would make behavior depend on how often a camera renders the field.
+
+Velocity interpolation extends tangential components evenly across outer walls, omits face donors wholly inside an obstacle, and renormalizes the remaining weights. A face between a fluid and solid cell retains the prescribed normal wall velocity. Curl derivatives use the adjacent fluid value for tangential ghosts at both outer and obstacle walls. Setting those ghosts to zero would manufacture curl from uniform tangential flow and allow confinement to amplify alternating rows. These sampling and curl boundary rules leave the normal-face divergence and pressure-gradient operators unchanged.
+
+## Why the pressure operators agree
+
+The packed MAC representation places each velocity component between its two adjacent pressure cells. Let `hx`, `hy` be cell extents. At cell `(i,j)`, the discrete divergence is:
+
+```text
+D(v) = (u(i,j) - u(i-1,j)) / hx + (v(i,j) - v(i,j-1)) / hy
+```
+
+The pressure correction on the right face uses `(p(i+1,j) - p(i,j)) / hx`; the bottom face uses `(p(i,j+1) - p(i,j)) / hy`. Their composition is the same five-point Laplacian solved by the pressure passes. Using centered differences for both velocity divergence and pressure gradient with a nearest-neighbor Poisson solve would violate that identity and leave checkerboard pressure modes undetected.
+
+The implementation normalizes pressure to keep half-float storage practical. With `h0 = min(hx,hy)` and bounded speed `s`, the neighbor coefficients are `(h0/hx)^2` and `(h0/hy)^2`, and the right-hand side is `D(v) * h0 / s`. Gradient subtraction multiplies the normalized pressure differences by `s * h0 / cellSize`. This normalization changes storage units, not the physical projection.
+
+Only fluid neighbors contribute to a pressure row and its diagonal. A solid face imposes the wall normal velocity and the corresponding Neumann pressure boundary. A fluid cell with no fluid neighbors uses zero pressure, avoiding division by zero. Every pressure solve starts at zero. Damped Jacobi uses relaxation `2/3` to suppress the alternating error of an undamped all-Neumann grid.
+
+### Bounded projection is approximate
+
+The public range is 4 through 128 pressure iterations, with 32 by default. This is a quality/performance control, not a convergence guarantee. Jacobi removes short spatial modes much faster than long ones. For a square periodic grid and equal frequency `k` in both axes, the exact damped-Jacobi error factor after `m` iterations is:
+
+```text
+(1 - (2/3) * (1 - cos(2*pi*k/N)))^m
+```
+
+As an algorithm analysis, 40 iterations on a 128-square grid retain approximately 96.84% of the `k=1` mode but 12.45% of the `k=8` mode. These numbers are derived from the discrete operator, not GPU benchmarks. Closed boundaries change the eigenmodes; the conclusion about slow global pressure correction remains. Qualification must therefore report residual divergence and include smooth manufactured fields, not just show a visually plausible local impulse. No supported configuration is advertised as an exact incompressible solve. Multilevel pressure is a future quality improvement, not an implemented capability.
+
+Choose a grid aspect ratio that gives approximately square domain cells. Non-square cells use the correct anisotropic coefficients, but extreme cell aspect ratios make the pressure problem poorly conditioned and can require a normalized potential beyond the explicit half-float storage bound. Dimension/domain validation protects finite resource and shader inputs; it is not a pressure-accuracy guarantee for every allowed aspect ratio.
+
+`project(backend)` is the narrow integration point for an external GPU velocity producer: prepare the live velocity field, render into its write surface and publish it, then call projection. This operation updates obstacles, solves pressure and refreshes diagnostics without source injection, scalar transport or consumption of queued simulation time. It uses exactly the projection routine that regular simulation uses.
+
+## Time, limits and ownership
+
+`update(seconds)` accumulates time. `execute(backend)` consumes at most `maxSubsteps` fixed steps, once across any number of renderers or cameras. The defaults are `1/60` second and four substeps; supported fixed steps range from `1/240` to `1/20` and substeps from one to eight. Catch-up beyond the bounded accumulator is dropped explicitly and recorded in `stats.droppedTime`. Pausing does not accumulate wall-clock time. An impulse is snapshotted when queued and applied only in the first executed substep, even when an update triggers several substeps.
+
+Resolution is 16 through 512 cells independently on each axis. There are at most 32 persistent sources, 32 pending impulses and 16 analytic circle/box obstacles. Queue overflow is visible: `impulse` returns false, while exceeding persistent-source or obstacle capacity throws. Persistent source/obstacle objects are borrowed and mutable; removing them does not destroy them. Field destruction releases its owned textures, filters and device listeners.
+
+Reset, resize and domain replacement discard all simulation history and pending impulses. Persistent source and obstacle registrations remain. Context/device loss invalidates all field surfaces; recovery clears them before sampling. World-anchored fields remain intact when a camera moves. Rendering history belonging to a screen-space temporal effect needs its own camera-change policy.
+
+## Cost model and measurement
+
+The six field pairs occupy `width * height * 96` logical texture bytes. Source and obstacle descriptor textures add 4,608 bytes. This is approximately 1.50 MiB at 128-square, 6.00 MiB at 256-square and 24.00 MiB at 512-square, before backend framebuffer/pipeline overhead. The twelve render textures are allocated once and resized only on explicit request. Descriptor uploads are small bounded user input, never a copy of simulation fields.
+
+A regular fixed step uses `pressureIterations + 10` shader passes, plus one obstacle raster pass per execution batch. A stand-alone projection uses `pressureIterations + 6`, including obstacle rasterization. Initializing or recovering the field clears twelve surfaces. `stats.lastPasses` includes these logical clear passes; backend draw counts can therefore differ. `stats.cpuSubmissionMs` measures CPU submission elapsed time only; it is not GPU duration or a physical-hardware performance claim. Full effect measurements must include scalar colorization, compositing, glow/distortion, source upload and final display as well as simulation.
+
+The current solver uses the same fragment-pass implementation on WebGL2 and WebGPU. A compute implementation is not claimed. A large number of pressure passes can be CPU submission-bound even at modest resolutions; the present API leaves room for a different internal pressure solver without changing field sampling contracts.
+
+## Independent qualification
+
+`test/fluidReference.ts` builds a cell/face incidence matrix, forms its dense normal equation and solves it using pivoted Gaussian elimination. This is deliberately separate from the production Jacobi and shader code. It supports non-square cell extents, static obstacle masks and disconnected fluid regions with independent pressure gauges. The manufactured cosine-gradient fixture checks the analytic discrete Neumann eigenvalue; its exact projection should vanish to float64 tolerance. General projections must reduce divergence, not increase kinetic energy, and be idempotent once converged.
+
+The CPU-reference tests establish those properties independently. Resource/scheduling tests exercise bounded catch-up, single application of impulses, camera sharing, GPU read/write separation, reuse, resize, lifecycle and the projection seam. Browser regressions also check that a manufactured curl-free MAC gradient does not acquire wall curl, tangential advection preserves a constant field next to outer and raster obstacle walls, and the density diagnostic presents the raw field independently of display grain and animation time. A half-float store has about one part in 2,048 relative rounding error for normal values; pressure subtraction and long iteration chains magnify that error. Backend comparisons must use measured residuals and justified absolute/relative tolerances rather than demand bit equality or hide residuals behind visually chosen thresholds.
+
+Additional useful browser fixtures are constant-field advection, translation of an affine scalar away from boundaries, exact exponential density/heat decay, positive dye transport without new extrema, zero scalar inside obstacles, manufactured pressure gradients on anisotropic cells, closed-wall normal velocities and field resize/recovery. Semi-Lagrangian advection is dissipative and is not mass-conserving. MacCormack/BFECC detail recovery, diffusion, open boundaries, obstacle distance fields and a multilevel pressure solve are evaluated follow-ups, not current runtime capabilities.
+
+## Primary technical references
+
+- [Jos Stam, Stable Fluids (1999), Autodesk Research](https://www.research.autodesk.com/publications/stable-fluids/): stable semi-Lagrangian flow integration.
+- [Mark Harris, GPU Gems chapter 38](https://developer.nvidia.com/gpugems/gpugems/part-vi-beyond-triangles/chapter-38-fast-fluid-dynamics-simulation-gpu): fragment-pass field simulation, ping-pong resources and pressure iteration. Its collocated pedagogical stencils are not copied as the projection contract here.
+- [Robert Bridson and Matthias Mueller-Fischer, Fluid Simulation course notes](https://www.cs.ubc.ca/~rbridson/fluidsimulation/): MAC pressure/velocity discretization, boundary handling and independent pressure references.
+- [Fedkiw, Stam and Jensen, Visual Simulation of Smoke (2001)](https://www.graphics.stanford.edu/papers/smoke/): gas motion, moving obstacles and vorticity confinement.
+- [Crane, Llamas and Tariq, GPU Gems 3 chapter 30](https://developer.nvidia.com/gpugems/gpugems3/part-v-physics-simulation/chapter-30-real-time-simulation-and-rendering-3d-fluids): obstacle-aware real-time simulation and the detail/limiter tradeoffs of higher-order advection.
+- [Selle et al., An Unconditionally Stable MacCormack Method](https://andyselle.com/papers/7/): error-corrected advection compared with BFECC; a possible later quality mode.
+- [Khronos EXT_color_buffer_float](https://registry.khronos.org/webgl/extensions/EXT_color_buffer_float/) and [EXT_color_buffer_half_float](https://registry.khronos.org/webgl/extensions/EXT_color_buffer_half_float/): floating-point attachment capability boundaries.
+- [Khronos OpenGL ES Shading Language 3.00 specification](https://registry.khronos.org/OpenGL/specs/es/3.0/GLSL_ES_Specification_3.00.pdf): sampler precision and texture lookup result precision.
+- [W3C WebGPU specification](https://www.w3.org/TR/webgpu/): format capabilities and texture binding rules.
