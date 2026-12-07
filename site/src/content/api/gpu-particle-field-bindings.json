@@ -1,6 +1,6 @@
 {
   "title": "GpuParticleFieldBindings",
-  "description": "Device-local sampling in the particle population's simulation coordinates. All field resources remain borrowed.",
+  "description": "Device-local sampling in the particle population's simulation coordinates. All field resources remain borrowed. This strategy uploads absolute Float32 origins: domain endpoints must remain finite and distinguishable, and extents must be normal positive Float32 values (at least 2**-126) for shader division. Rebase a narrow domain and its particle coordinates before sampling at very large world translations. Camera-relative consumers of the same generic field may have a different precision contract.",
   "symbol": "GpuParticleFieldBindings",
   "kind": "interface",
   "subsystem": "particles",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Device-local sampling in the particle population's simulation coordinates. All field resources remain borrowed."
+        "Device-local sampling in the particle population's simulation coordinates. All field resources remain borrowed. This strategy uploads absolute Float32 origins: domain endpoints must remain finite and distinguishable, and extents must be normal positive Float32 values (at least 2**-126) for shader division. Rebase a narrow domain and its particle coordinates before sampling at very large world translations. Camera-relative consumers of the same generic field may have a different precision contract."
       ],
       "importLine": "import { GpuParticleFieldBindings } from '@codexo/exojs/vfx'",
       "sourceLink": null
