@@ -134,11 +134,46 @@ All scene-scoped bindings are cleaned up when the scene's `destroy` hook runs �
 
 ## When input callbacks run
 
-Key, binding, gamepad, wheel and pointer callbacks do not run inside the browser's event handlers. Input is collected as it arrives and published once per frame, at the start of the frame, before any `fixedUpdate` or `update`. All input state — channels, bindings, action maps — is brought up to date first, so every callback, whatever its kind, reads any binding or action at the same frame's state; that includes a binding's own `value` and `active`, while the callback's argument carries the value of the one transition it reports. A key tapped twice in one frame reaches `onStart`/`onStop` and `onKeyDown`/`onKeyUp` twice, while an action's `pressed` and `released` sum up the frame. Because action maps are already sampled when callbacks run, a scope pushed or a scene paused from a callback takes effect for action maps on the next frame, and input a callback raises itself (a virtual button pressing a key) reaches bindings and action maps on the next frame too.
+Key, binding, gamepad, wheel and pointer frame callbacks do not run inside the browser's event handlers. Input is collected as it arrives and published once per frame, at the start of the frame, before any `fixedUpdate` or `update`. All input state — channels, bindings, action maps — is brought up to date first, so every frame callback, whatever its kind, reads any binding or action at the same frame's state; that includes a binding's own `value` and `active`, while the callback's argument carries the value of the one transition it reports. A key tapped twice in one frame reaches `onStart`/`onStop` and `onKeyDown`/`onKeyUp` twice, while an action's `pressed` and `released` sum up the frame. Because action maps are already sampled when frame callbacks run, a scope pushed or a scene paused from one takes effect for action maps on the next frame, and input a callback raises itself (a virtual button pressing a key) reaches bindings and action maps on the next frame too. The opt-in `onCapture` signal described below instead observes accepted raw changes during receipt, before this frame sampling and publication.
 
 Within a frame, notifications arrive by category — gamepad buttons and axes, bindings, keys, the wheel, then pointer events and context-menu requests in the order they happened — not in one global order across devices. Gamepad connect and disconnect are reported while the pads are polled, canvas focus and pointer-lock changes as soon as the browser reports them.
 
 A callback that throws stops neither the other callbacks nor the rest of the frame's input, and no event is delivered a second time on a later frame. Pointer events still reach the scene graph in that frame. The exception then reaches `app.onError` — several exceptions from one frame together as one `AggregateError` — and the rest of that frame is skipped, as for any other error in a frame. An exception from an `onCanvasFocusChange` listener raised outside the frame's input stage goes to `app.onError` right away and does not fail a frame.
+
+## Capture time and delivery time
+
+Timing-sensitive input can subscribe to `app.input.onCapture`. It fires synchronously after an accepted source event has written its atomic channel batch and native journals, including any synchronous text-edit command. The ordinary frame callbacks and action sampling still run in their existing phases. A capture listener sees raw accepted changes and can retain the record; reading an action there does not advance it, and reading `tick` does not consume any fixed-step occurrence.
+
+Each `InputCapture` carries an increasing `sequence`, `channels`, `device`, `capturedAt`, `receivedAt`, `timestampSource` and `synthetic`. The sequence is the native batch order within this input system, including interleaved devices; it continues across frames and does not sort by timestamp. Modifier-side and aggregate channels stay in one batch. Mouse, touch and pen use `device: 'pointer'`; every changed pointer slot stays atomic. Gamepad records describe all changes accepted by one poll, after native mapping and deadzones. Unchanged values, ignored keys, auto-repeat and untracked pointer events produce no capture. Wheel and context-menu notifications do not write these channel batches and have no capture record.
+
+| Time or identity | Meaning |
+| --- | --- |
+| `capturedAt` | Source capture time, normalized onto the owning platform's monotonic millisecond timeline. With the default browser adapter, this is its window's `performance.now()` timeline. |
+| `receivedAt` | JavaScript event receipt or gamepad-poll observation on that same timeline. A blocked handler may receive an event long after its capture timestamp. |
+| Frame callback time | When the application actually receives its frame notification. Read `app.platform.now()` there if the consumer needs this separate measurement. |
+| `action.tick.step` and counts | Which fixed simulation step owns the action occurrences. These are native simulation identities and counts, not absolute device timestamps. |
+| AudioContext time | The audio context's clock in seconds. A source playhead offset is also in seconds but has a different origin; neither can be compared directly with capture milliseconds. |
+
+`timestampSource: 'platform'` means the platform supplied a usable stamp. `observed` means `capturedAt === receivedAt`: the original capture instant is unavailable. Gamepads are always observed; polling cannot recover the physical switch time. Missing, negative, non-finite, future or unmappable event stamps also fall back to observed time. Zero is a valid origin-relative stamp. `synthetic: true` identifies the engine's keyboard releases on focus loss; they use observed time. A gamepad disconnect or reassignment is observed slot state, not a physical button release timestamp.
+
+The engine owns no capture history, and creates no capture snapshot without a subscriber. Retained records and channel entries are separate from the native journal and remain unchanged by later input. A consumer that queues them owns its capacity, overflow policy, expiry and actual drain time. Capture metadata does not remove delivery delay, and the frame/tick APIs continue to report their existing numeric arguments and counts rather than attaching per-capture timestamps to them. Keep the saved capture when that distinction matters to the application.
+
+This synthetic timing-control example has one keyboard scoring route and one native gamepad press route. It updates consumer-owned held keys even while scoring is disabled, so focus-reset releases cannot leave stale keys. `canScore` is the application's decision about active play, scene availability, menus and other routing; the keyboard route also excludes native text editing. A scene may own the instance with `this.track(controls)`; another host calls `controls.destroy()` during its own teardown.
+
+<SourceSnippet
+  source="examples/guides/keyboard-and-actions/capture-timing.ts"
+  region="capture-timing"
+  language="ts"
+  title="examples/guides/keyboard-and-actions/capture-timing.ts"
+/>
+
+Use the keyboard callback's `capture.capturedAt` for a capture-based judgment and `capture.receivedAt` for receipt diagnostics. The gamepad callback deliberately reports the time its existing native button-down handler ran. A raw analog transition from `0.4` to `0.7` is still held, so gamepad `onCapture` records must not also score presses in this route. When migrating, replace the previous keyboard scoring callback instead of registering both. Remapping, Escape/Start, text input and menu routing remain separate application decisions.
+
+`onCapture` is application-wide: pausing or suspending a scene does not unsubscribe it, enable its action map, or replay its input on restoration. Subscribe with the existing `Signal.subscribe` ownership pattern and apply availability deliberately. Listener failures follow the normal input error policy: outside the input frame they reach `app.onError` immediately; during a gamepad poll they are reported after that frame's input publication. Other observers and native input delivery continue. If an observer synchronously raises another platform event, its native journal is written immediately and its capture follows the current capture for every observer.
+
+### Forwarding source timestamps
+
+Keyboard and pointer platform events accept optional `timeStamp` and `timeOrigin` metadata. A relative stamp normally shares `PlatformAdapter.now()`'s origin. An epoch stamp can be normalized when the adapter exposes its epoch-millisecond `timeOrigin`; custom clocks without that mapping should omit it and send stamps already on their own timeline. For a forwarded event from another window or a worker, include the sending realm's `performance.timeOrigin` with its relative `timeStamp`. `BrowserPlatform` and `OffscreenPlatform` expose their own receiving origins. An explicit event `timeOrigin: 0` denotes an epoch stamp. If the mapping is unavailable or lands outside `[0, receivedAt]`, the record honestly falls back to observed time. No raw DOM event is retained.
 
 ## Fixed steps and the tick view
 
@@ -189,11 +224,7 @@ The callback receives the sampled value (0..1 for buttons, -1..1 for bipolar axe
 
 ### Combined keyboard and gamepad
 
-Per-pad bindings on `Gamepad` (`pad.onTrigger`, `pad.onActive`, etc.) coexist with scene-scoped keyboard bindings. The typical pattern is to set up both in `init`, track the input state in simple variables, and let `update` consume whichever device is active:
-
-<Callout type="pitfall" title="Per-pad bindings don't auto-dispose">
-Scene-scoped bindings from `this.inputs` are cleaned up when the scene unloads, but `pad.onTrigger`/`pad.onActive` bindings live on the long-lived `Gamepad` and are not. Keep their `InputBinding` handles and call `unbind()` in `destroy`, or they stack up across scene changes.
-</Callout>
+Give the player one movement action with two bindings. Read the vector once per frame and scale it by speed and elapsed seconds:
 
 <SourceSnippet
   source="examples/guides/keyboard-and-actions/player-scene.ts"
@@ -202,11 +233,11 @@ Scene-scoped bindings from `this.inputs` are cleaned up when the scene unloads, 
   title="examples/guides/keyboard-and-actions/player-scene.ts"
 />
 
-The "best input wins" logic — `Math.abs(this.stick.x) > Math.abs(keyX)` — picks whichever device is being used more actively at any given moment. A player can transition from keyboard to gamepad mid-frame without any state discontinuity.
+Hold D and push the stick slightly upward. The full keyboard vector wins; releasing D hands control to the stick. Each binding contributes a whole vector. For a runnable version with a canvas and arena boundaries, see [the first movement checkpoint](/ExoJS/en/guide/recipes/build-orb-dodge/#what-you-need).
 
 ### Structuring input in production scenes
 
-A clean pattern for larger projects is to centralise input state in a small plain object and let each device category write into it:
+Put the device choices in an action map and leave the gameplay decision with the player. Here the player supplies its grounded state and jump operation. The fixed step that receives the press decides whether jumping is allowed:
 
 <SourceSnippet
   source="examples/guides/keyboard-and-actions/movement.ts"
@@ -215,7 +246,7 @@ A clean pattern for larger projects is to centralise input state in a small plai
   title="examples/guides/keyboard-and-actions/movement.ts"
 />
 
-This keeps input handling in one location, makes it easy to add a third device (touch controls, arcade stick), and avoids scattered `onTrigger` callbacks that directly call game logic.
+A controller press and a keyboard press follow the same jump rule. To change the rule, edit the grounded check. To change which control requests a jump, edit the binding.
 
 ### Per-pad cleanup
 
@@ -243,7 +274,7 @@ Attaching through `this.inputs` ties the map to the scene: it is detached when t
 
 ### Which input object to use
 
-Inside a scene, reach for `this.inputs` for everything — action maps, scopes, per-channel bindings, and the gamepad slots (`this.inputs.gamepads`, `this.inputs.connectedGamepads`, `this.inputs.getGamepad(0)`). Everything it creates dies with the scene, which is what you want for gameplay.
+Inside a scene, reach for `this.inputs` for everything - action maps, scopes, per-channel bindings, and the gamepad slots (`this.inputs.gamepads`, `this.inputs.connectedGamepads`, `this.inputs.getGamepad(0)`). Bindings and maps registered through this facade follow the scene. The gamepad accessors return application-lifetime slots: a listener you register directly on a returned pad still needs the [per-pad cleanup](#per-pad-cleanup) above.
 
 `app.input` is the application-lifetime surface. Use it for input that must outlive any single scene — a debug overlay's hotkeys, a global pause key, a device-configuration screen that watches every pad — via `app.input.attach(map)`. Nothing there is scoped to a scene, and nothing there takes part in a scene's scope stack.
 
@@ -266,7 +297,7 @@ An action's `threshold` is its own, separate from a gamepad's device-level deadz
 
 ### When you still want raw bindings
 
-The listener-based API below is still the right tool when you need a callback at the exact moment an edge happens rather than a value polled in `update()`, or when you are reacting to a channel that is not part of a named control scheme.
+Choose a listener when an edge should call a handler during the input phase, before `update()`, or when a shortcut needs only one channel. Use a named action when several devices or bindings should drive the same gameplay rule.
 
 ## Examples
 

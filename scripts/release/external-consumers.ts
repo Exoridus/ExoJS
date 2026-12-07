@@ -32,7 +32,7 @@
  * resolves with no registry access.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -57,7 +57,14 @@ export interface ConsumerCheck {
 }
 
 /** The Core subpaths a consumer can import, beyond the root entry. */
-export const CORE_SUBPATHS: readonly string[] = [...RUNTIME_MODULES.map(module => module.subpath), 'debug', 'renderer-sdk'];
+export const CORE_SUBPATHS: readonly string[] = [
+  ...RUNTIME_MODULES.map(module => module.subpath),
+  'debug',
+  'renderer-sdk',
+  'jsx',
+  'jsx-runtime',
+  'jsx-dev-runtime',
+];
 
 export const run = (command: string, args: string[], cwd: string): { code: number; output: string } => {
   try {
@@ -186,6 +193,7 @@ import { LdtkMap, ldtkExtension } from '@codexo/exojs-ldtk';
 import { TileColliderStreamer } from '@codexo/exojs/tilemap-physics';
 import { Lighting, LitMaterial, PointLight } from '@codexo/exojs/lighting';
 import { GridSpace, Pathfinder, WaypointGraph } from '@codexo/exojs/pathfinding';
+import { Skeleton, SkeletonData, skeletonExtension } from '@codexo/exojs/skeleton';
 
 export class DemoScene extends Scene {}
 
@@ -229,6 +237,9 @@ export function bootstrap(): { app: Application; system: typeof ParticleSystem; 
     void GridSpace;
     void Pathfinder;
     void WaypointGraph;
+    void Skeleton;
+    void SkeletonData;
+    void skeletonExtension;
     return { app, system: ParticleSystem, tiles: TileMap, map: TiledMap };
 }
 `;
@@ -265,6 +276,7 @@ import * as ldtk from '@codexo/exojs-ldtk';
 import * as tilemapPhysics from '@codexo/exojs/tilemap-physics';
 import * as lighting from '@codexo/exojs/lighting';
 import * as pathfinding from '@codexo/exojs/pathfinding';
+import * as skeleton from '@codexo/exojs/skeleton';
 
 const checks = [
   ['@codexo/exojs Application', typeof exo.Application === 'function'],
@@ -295,6 +307,9 @@ const checks = [
   ['@codexo/exojs/pathfinding Pathfinder', typeof pathfinding.Pathfinder === 'function'],
   ['@codexo/exojs/pathfinding GridSpace', typeof pathfinding.GridSpace === 'function'],
   ['@codexo/exojs/pathfinding WaypointGraph', typeof pathfinding.WaypointGraph === 'function'],
+  ['@codexo/exojs/skeleton Skeleton', typeof skeleton.Skeleton === 'function'],
+  ['@codexo/exojs/skeleton SkeletonData', typeof skeleton.SkeletonData === 'function'],
+  ['@codexo/exojs/skeleton skeletonExtension', skeleton.skeletonExtension != null],
 ];
 const failed = checks.filter(([, ok]) => !ok).map(([name]) => name);
 if (failed.length > 0) {
@@ -455,6 +470,334 @@ export const legacyShimConsumerSource = (shims: readonly LegacyShim[]): string =
   return lines.join('\n');
 };
 
+const JSX_ELEMENTS = `import { Container } from '@codexo/exojs';
+import type { JSX } from '@codexo/exojs/jsx';
+
+export class Tile extends Container {
+  public readonly size: number;
+
+  public constructor(options: { readonly size?: number } = {}) {
+    super();
+    this.size = options.size ?? 16;
+  }
+}
+
+interface RowProps {
+  readonly count: number;
+  readonly children?: JSX.Element;
+}
+
+export function Row(props: RowProps): JSX.Element {
+  return (
+    <Container name="row">
+      {Array.from({ length: props.count }, (_, index) => <Tile size={index} x={index * 16} />)}
+      {props.children}
+    </Container>
+  );
+}
+`;
+
+/** Element misuse a consumer compiler must reject, on top of {@link JSX_ELEMENTS}. */
+const JSX_TYPE_SOURCE = `${JSX_ELEMENTS}
+import { bindProperty, combineObservables, Dropdown, type DropdownItem, Observable, type ReadonlyObservable } from '@codexo/exojs';
+
+const equipment = new Observable<ReadonlyArray<DropdownItem<number>>>([{ label: 'Sword', value: 1 }]);
+const dropdown = new Dropdown({ items: equipment.value });
+const NumericDropdown = Dropdown<number>;
+dropdown.items = equipment.value;
+export const unbindEquipment: () => void = bindProperty(dropdown, 'items', equipment);
+export const equipmentMenu = <NumericDropdown items={equipment} selectedIndex={0} onChange={value => void value.toFixed()} />;
+export const equipmentRef = <NumericDropdown items={equipment} ref={node => { const selected: number | null = node.selectedValue; void selected; }} />;
+// @ts-expect-error a numeric dropdown rejects string-valued entries
+dropdown.items = [{ label: 'Sword', value: 'sword' }];
+// @ts-expect-error JSX bindings preserve the item value type
+export const invalidEquipment = <NumericDropdown items={new Observable([{ label: 'Sword', value: 'sword' }])} />;
+// @ts-expect-error ordinary JSX entries retain the specialized value type
+export const invalidPlainEquipment = <NumericDropdown items={[{ label: 'Sword', value: 'sword' }]} />;
+const health = new Observable(80);
+const maximum = new Observable(100);
+const caption = new Observable('HP');
+export const combined: ReadonlyObservable<string> = combineObservables([health, maximum, caption], (hp, max, label) => {
+  const amount: number = hp;
+  const limit: number = max;
+  const text: string = label;
+  // @ts-expect-error a numeric source does not become any
+  hp.toUpperCase();
+  // @ts-expect-error a text source does not become any
+  label.toFixed();
+  return text + ' ' + amount.toFixed() + '/' + limit.toFixed();
+});
+export const combinedHud = <Container name={combined} visible={combineObservables([health, maximum], (hp, max) => hp < max)} />;
+// @ts-expect-error a combined result is read-only
+combined.value = 'Changed';
+// @ts-expect-error every source must implement the observable contract
+combineObservables([health, 100], () => 0);
+// @ts-expect-error a numeric source cannot be projected as a string
+combineObservables([health], (hp: string) => hp.toUpperCase());
+
+export const valid: JSX.Element = <Row count={2}><Tile onPointerDown={event => void event.target} /></Row>;
+// @ts-expect-error no such prop
+export const unknownProp = <Tile sizee={1} />;
+// @ts-expect-error text is not a scene node child
+export const textChild = <Container>text</Container>;
+// @ts-expect-error the handler does not match the signal's arguments
+export const badHandler = <Tile onPointerDown={(value: number) => value} />;
+`;
+
+/** A program that builds a tree through the compiled runtime and checks its shape in Node. */
+const JSX_RUN_SOURCE = `${JSX_ELEMENTS}
+import { combineObservables, Observable, type ReadonlyObservable } from '@codexo/exojs';
+
+const current = new Observable(3);
+const maximum = new Observable(10);
+// The existing manual derivation remains valid and should produce the same result.
+const manualFraction = new Observable(current.value / maximum.value);
+const updateManual = (): void => { manualFraction.value = current.value / maximum.value; };
+const stopCurrent = current.subscribe(updateManual);
+const stopMaximum = maximum.subscribe(updateManual);
+const previousHud = (<Container x={manualFraction} />) as Container;
+const fraction = combineObservables([current, maximum], (amount, limit) => amount / limit);
+const hud = (<Container x={fraction} visible={combineObservables([current, maximum], (amount, limit) => amount < limit)} />) as Container;
+const initialFraction = hud.x;
+const initialEquivalent = previousHud.x === hud.x;
+Observable.batch(() => {
+  current.value = 8;
+  maximum.value = 20;
+});
+const changedFraction = hud.x;
+const combinedVisible = hud.visible;
+const changedEquivalent = previousHud.x === hud.x;
+hud.destroy();
+const manualStillObserves = current.subscriberCount === 1 && maximum.subscriberCount === 1;
+previousHud.destroy();
+stopCurrent();
+stopMaximum();
+manualFraction.destroy();
+const combinedReleased = current.subscriberCount === 0 && maximum.subscriberCount === 0;
+let reusedValue: number | undefined;
+const stopReuse = current.subscribe(value => { reusedValue = value; });
+current.value = 4;
+const sourceStillReusable = current.value === 4 && reusedValue === 4;
+stopReuse();
+const reuseReleased = current.subscriberCount === 0;
+
+const externalLeft = new Observable(1);
+const externalBacking = new Observable(10);
+let synchronizeExternal = false;
+const external: ReadonlyObservable<number> = {
+  get value() {
+    if (synchronizeExternal) {
+      synchronizeExternal = false;
+      externalLeft.value = 2;
+    }
+    return externalBacking.value;
+  },
+  subscribe: listener => externalBacking.subscribe(listener),
+  map: project => externalBacking.map(project),
+};
+const externalSum = combineObservables([externalLeft, external], (left, right) => left + right);
+const reentrantValues: number[] = [];
+const stopExternal = externalSum.subscribe(value => reentrantValues.push(value));
+synchronizeExternal = true;
+externalBacking.value = 11;
+const reentryPreserved = reentrantValues.length > 0 && reentrantValues.every(Number.isFinite) && externalSum.value === 13;
+stopExternal();
+const reentryReleased = externalLeft.subscriberCount === 0 && externalBacking.subscriberCount === 0;
+
+const existing = new Tile({ size: 99 });
+let pressed = 0;
+const tree = (
+  <Container name="root">
+    <Row count={3}>{existing}</Row>
+    <>
+      <Tile onPointerDown={() => (pressed += 1)} />
+    </>
+  </Container>
+) as Container;
+
+const row = tree.children[0] as Container;
+const tile = tree.children[1] as Tile;
+tile.onPointerDown.dispatch(null as never);
+
+const problems = [
+  row.name === 'row' || 'row name',
+  row.children.length === 4 || 'row children',
+  row.children[3] === existing || 'existing instance adopted',
+  (row.children[2] as Tile).size === 2 || 'constructor options',
+  row.children[1]!.x === 16 || 'node props',
+  tree.children.length === 2 || 'fragment flattened',
+  pressed === 1 || 'signal handler',
+  initialFraction === 0.3 || 'combined initial value',
+  changedFraction === 0.4 || 'combined batched value',
+  combinedVisible || 'combined visibility',
+  initialEquivalent && changedEquivalent || 'manual and combined derivation agree',
+  manualStillObserves || 'shared source subscriptions survive HUD destruction',
+  combinedReleased || 'combined subscriptions released',
+  sourceStillReusable || 'combined inputs support fresh subscriptions after cleanup',
+  reuseReleased || 'reuse subscription released',
+  reentryPreserved || 'reentrant external getter preserves numeric projection arguments',
+  reentryReleased || 'reentrant external subscriptions released',
+].filter(result => result !== true);
+
+console.log(problems.length === 0 ? 'JSX_RUN_OK' : 'JSX_RUN_BAD ' + problems.join(','));
+`;
+
+const jsxTsconfig = (resolution: ConsumerResolution, jsx: 'react-jsx' | 'react-jsxdev', file: string, outDir: string | null): string =>
+  JSON.stringify(
+    {
+      compilerOptions: {
+        module: resolution === 'bundler' ? 'esnext' : 'nodenext',
+        moduleResolution: resolution,
+        target: 'es2022',
+        lib: ['es2022', 'dom', 'dom.iterable'],
+        strict: true,
+        skipLibCheck: false,
+        types: [],
+        jsx,
+        jsxImportSource: '@codexo/exojs',
+        ...(outDir === null ? { noEmit: true } : { outDir }),
+      },
+      include: [file],
+    },
+    null,
+    2,
+  );
+
+/**
+ * The JSX contract as a consumer meets it: the automatic transform resolves
+ * \`@codexo/exojs/jsx-runtime\` (and the dev variant) through the package
+ * manifest, the shipped declarations accept valid elements and reject misuse,
+ * and the compiled output builds a working tree in Node.
+ */
+export const jsxConsumerChecks = (consumerDir: string): ConsumerCheck[] => {
+  const checks: ConsumerCheck[] = [];
+  writeFileSync(join(consumerDir, 'jsx-types.tsx'), JSX_TYPE_SOURCE);
+  writeFileSync(join(consumerDir, 'jsx-run.tsx'), JSX_RUN_SOURCE);
+
+  for (const resolution of ['bundler', 'nodenext'] as const) {
+    const config = `tsconfig.jsx-types-${resolution}.json`;
+    writeFileSync(join(consumerDir, config), jsxTsconfig(resolution, 'react-jsx', 'jsx-types.tsx', null));
+    const tsc = run('node', [consumerTscBin, '-p', config], consumerDir);
+    checks.push({
+      name: `TypeScript JSX elements (${resolution}) type-check`,
+      ok: tsc.code === 0,
+      ...(tsc.code === 0 ? {} : { detail: lastLines(tsc.output, 5) }),
+    });
+  }
+
+  for (const jsx of ['react-jsx', 'react-jsxdev'] as const) {
+    const outDir = `jsx-out-${jsx}`;
+    const config = `tsconfig.${outDir}.json`;
+    writeFileSync(join(consumerDir, config), jsxTsconfig('bundler', jsx, 'jsx-run.tsx', outDir));
+    const tsc = run('node', [consumerTscBin, '-p', config], consumerDir);
+
+    if (tsc.code !== 0) {
+      checks.push({ name: `JSX (${jsx}) compiles and builds a tree in Node`, ok: false, detail: lastLines(tsc.output, 5) });
+      continue;
+    }
+
+    // The emitted file sits beside node_modules' parent, so its bare specifiers resolve through the installed manifest.
+    writeFileSync(join(consumerDir, outDir, 'package.json'), JSON.stringify({ type: 'module' }));
+    const node = run('node', [join(outDir, 'jsx-run.js')], consumerDir);
+    const ok = node.code === 0 && node.output.includes('JSX_RUN_OK');
+    checks.push({ name: `JSX (${jsx}) compiles and builds a tree in Node`, ok, ...(ok ? {} : { detail: lastLines(node.output, 5) }) });
+  }
+
+  return checks;
+};
+
+const REACT_COEXISTENCE_EXO = `import { Container, live, Observable } from '@codexo/exojs';
+
+export const health = new Observable(100);
+export const buildHud = (): Container => (<Container name={live\`HP \${health}\`} x={health} />) as Container;
+// @ts-expect-error ExoJS has no intrinsic elements; React's are not visible in this file
+export const intrinsic = (): unknown => <div />;
+`;
+
+const REACT_COEXISTENCE_REACT = `/** @jsxImportSource react */
+import type { ReactElement } from 'react';
+
+export const Badge = (props: { readonly label: string }): ReactElement => <span className="badge">{props.label}</span>;
+export const panel = (): ReactElement => (
+  <section>
+    <Badge label="ExoJS" />
+  </section>
+);
+`;
+
+const REACT_COEXISTENCE_MAIN = `import { buildHud, health } from './react-coexistence-exo.js';
+import { panel } from './react-coexistence-react.js';
+
+const element = panel();
+const hud = buildHud();
+health.value = 75;
+
+const problems = [
+  element.type === 'section' || 'react element',
+  hud.x === 75 || 'exojs binding',
+  hud.name === 'HP 75' || 'exojs live text',
+].filter(result => result !== true);
+
+console.log(problems.length === 0 ? 'REACT_COEXISTENCE_OK' : 'REACT_COEXISTENCE_BAD ' + problems.join(','));
+`;
+
+/**
+ * Copies the workspace's own React and its type packages into the consumer
+ * project, since the offline install cannot fetch them.
+ */
+const installWorkspaceReact = (consumerDir: string): void => {
+  const reactAdapter = join(repoRoot, 'packages', 'exojs-react');
+  const resolveFrom = createRequire(join(reactAdapter, 'package.json'));
+  const reactTypes = dirname(resolveFrom.resolve('@types/react/package.json'));
+  const packages: Array<[name: string, dir: string]> = [
+    ['react', dirname(resolveFrom.resolve('react/package.json'))],
+    ['@types/react', reactTypes],
+    ['csstype', dirname(createRequire(join(realpathSync(reactTypes), 'package.json')).resolve('csstype/package.json'))],
+  ];
+
+  for (const [name, dir] of packages) {
+    cpSync(realpathSync(dir), join(consumerDir, 'node_modules', name), { recursive: true, dereference: true });
+  }
+};
+
+/**
+ * A project that mixes React and ExoJS JSX: the tsconfig points the automatic
+ * transform at ExoJS, a React file opts out with a per-file
+ * `@jsxImportSource react` pragma, both type-check in one program, and the
+ * compiled output builds a React element and a bound ExoJS node side by side.
+ */
+export const reactCoexistenceChecks = (consumerDir: string): ConsumerCheck[] => {
+  const name = 'React and ExoJS JSX coexist in one program';
+
+  try {
+    installWorkspaceReact(consumerDir);
+  } catch (error) {
+    return [{ name, ok: false, detail: `React from the workspace could not be installed: ${String(error)}` }];
+  }
+
+  writeFileSync(join(consumerDir, 'react-coexistence-exo.tsx'), REACT_COEXISTENCE_EXO);
+  writeFileSync(join(consumerDir, 'react-coexistence-react.tsx'), REACT_COEXISTENCE_REACT);
+  writeFileSync(join(consumerDir, 'react-coexistence.ts'), REACT_COEXISTENCE_MAIN);
+
+  const outDir = 'react-coexistence-out';
+  const config = JSON.parse(jsxTsconfig('bundler', 'react-jsx', 'react-coexistence.ts', outDir)) as { include: string[] };
+  config.include = ['react-coexistence.ts', 'react-coexistence-exo.tsx', 'react-coexistence-react.tsx'];
+  writeFileSync(join(consumerDir, 'tsconfig.react-coexistence.json'), JSON.stringify(config, null, 2));
+
+  const tsc = run('node', [consumerTscBin, '-p', 'tsconfig.react-coexistence.json'], consumerDir);
+
+  if (tsc.code !== 0) {
+    return [{ name, ok: false, detail: lastLines(tsc.output, 5) }];
+  }
+
+  writeFileSync(join(consumerDir, outDir, 'package.json'), JSON.stringify({ type: 'module' }));
+  const node = run('node', [join(outDir, 'react-coexistence.js')], consumerDir);
+  const ok = node.code === 0 && node.output.includes('REACT_COEXISTENCE_OK');
+  const firstError = node.output.split('\n').find(line => /Error|BAD/.test(line)) ?? lastLines(node.output, 5);
+
+  return [{ name, ok, ...(ok ? {} : { detail: firstError.trim() }) }];
+};
+
 /** The legacy shims among the installed packages of a consumer project. */
 const installedShims = (consumerDir: string): LegacyShim[] =>
   LEGACY_SHIMS.filter(shim => existsSync(join(consumerDir, 'node_modules', ...shim.name.split('/'), 'package.json')));
@@ -529,6 +872,8 @@ export const verifyExternalConsumers = (tarballs: string[]): { ok: boolean; cons
       }
     }
 
+    checks.push(...jsxConsumerChecks(consumerDir));
+    checks.push(...reactCoexistenceChecks(consumerDir));
     checks.push(...legacyShimChecks(consumerDir));
 
     return { ok: checks.every(c => c.ok), consumerDir, checks };

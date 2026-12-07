@@ -306,6 +306,8 @@ interface RetainedCaptureFrame {
    * finalizes - context loss - leaves them unstamped and the set invalid).
    */
   readonly instructions: RetainedBatchInstruction[];
+  /** Set by {@link WebGl2Backend._poisonRetainedCaptures}: the set can never validate, so capture end skips the finalize. */
+  poisoned: boolean;
 }
 
 // Scratch texture unit used to sync a RenderTexture target's color texture
@@ -464,8 +466,8 @@ export class WebGl2Backend implements RenderBackend {
   /** Reused per-bind scratch for the colour-attachment handles and the draw-buffer list. */
   private readonly _attachmentHandleScratch: WebGLTexture[] = [];
   private readonly _drawBufferScratch: number[] = [];
-  /** The application's `canvas.pixelRatio`, sanitized once - see {@link surfacePixelRatio}. */
-  private readonly _surfacePixelRatio: number;
+  /** Starts at the application's `canvas.pixelRatio` - see {@link surfacePixelRatio}. */
+  private _surfacePixelRatio: number;
   private _renderTarget: RenderTarget;
   // Device-pixel viewport rect last handed to `gl.viewport` (x, y, width,
   // height). Cached at the bind seam so the vertex shaders can map a drawable's
@@ -644,7 +646,7 @@ export class WebGl2Backend implements RenderBackend {
    *
    * Derived rather than stored: the root target carries the LOGICAL size while
    * the canvas backing store carries whatever the active sizing policy committed
-   * (the base geometry's `logical x pixelRatio` when there is none), so the
+   * (`logical x pixelRatio` while the render resolution equals the logical view), so the
    * ratio between them is always current - including after a `resize()` that
    * changes only one of the two.
    */
@@ -655,18 +657,15 @@ export class WebGl2Backend implements RenderBackend {
   }
 
   /**
-   * The application's configured `canvas.pixelRatio`.
-   *
-   * Deliberately NOT {@link rootResolution}, even though the two agree while
-   * the logical view and the render resolution are the same size. This is the
-   * number a rasterizer keys a cache on, and it has to be stable and quantized
-   * to be safe there: a sizing policy that holds the logical view while the
-   * backing store follows the host makes `rootResolution` an arbitrary float
-   * that moves on every window resize, and keying a glyph atlas on it would
-   * mint a fresh set of pages per resize step.
+   * The raster density a cache keyed on the canvas root uses for content that
+   * inherits it - see {@link RenderBackend.surfacePixelRatio}.
    */
   public get surfacePixelRatio(): number {
     return this._surfacePixelRatio;
+  }
+
+  public set surfacePixelRatio(ratio: number) {
+    this._surfacePixelRatio = sanitizeSurfacePixelRatio(ratio);
   }
 
   public get maxTextureSize(): number {
@@ -2491,7 +2490,7 @@ export class WebGl2Backend implements RenderBackend {
     }
 
     bundle._beginCapture();
-    this._retainedCaptures.push({ set, bundle, payloads: [], instructions: [] });
+    this._retainedCaptures.push({ set, bundle, payloads: [], instructions: [], poisoned: false });
   }
 
   /**
@@ -2520,7 +2519,9 @@ export class WebGl2Backend implements RenderBackend {
     // In-bounds: found above.
     const frame = this._retainedCaptures.splice(index, 1)[0]!;
 
-    if (frame.payloads.length === 0) {
+    // A poisoned set never validates and re-records on its next frame, so
+    // uploading its instance bytes would be pure waste (WebGPU parity).
+    if (frame.payloads.length === 0 || frame.poisoned) {
       return;
     }
 
@@ -2689,6 +2690,7 @@ export class WebGl2Backend implements RenderBackend {
    */
   public _poisonRetainedCaptures(): void {
     for (const frame of this._retainedCaptures) {
+      frame.poisoned = true;
       frame.set.append(this._createPoisonInstruction(frame.bundle));
     }
   }
@@ -2710,9 +2712,9 @@ export class WebGl2Backend implements RenderBackend {
    * every recorded batch's textures must still have their record-time size
    * and flipY orientation. The per-instance UV words baked into the group
    * instance buffer are normalized against the record-time texture size
-   * (with the flipY swap applied at pack time), and a texture resize bumps
-   * only the texture VERSION - never a node revision - so the fragment stays
-   * clean and replaying would sample a stale region. A failed check also
+   * (with the flipY swap applied at pack time). Source updates invalidate
+   * consumers, but orientation changes can leave a fragment clean and would
+   * replay stale UVs without this check. A failed check also
    * DROPS the recording (`set.invalidate()`, the sanctioned drop-&-re-record
    * mode), so the group entry-replays live and re-records on this same
    * frame. Same-size content updates pass: textures are re-bound and
@@ -3313,7 +3315,7 @@ export class WebGl2Backend implements RenderBackend {
 
     if (texture instanceof Texture) {
       this._subscribeToRelease(texture, this._textureReleaseHandlers, () => {
-        this._evictTexture(texture, false);
+        this._evictTexture(texture);
       });
     }
 
@@ -3486,18 +3488,14 @@ export class WebGl2Backend implements RenderBackend {
   }
 
   /**
-   * Free a texture's GPU-side state. `unsubscribeDestroy` is `false` only
-   * when called from a {@link Texture.releaseGpu} listener: the handle isn't
-   * actually destroyed there, so the destroy subscription must survive for a
-   * real, later `destroy()`. The release subscription is always dropped -
-   * `_getTextureState` re-subscribes it fresh if the handle is bound again.
+   * Free GPU state and both subscriptions so an unloaded handle cannot retain
+   * this backend or be retained by it. A later bind re-subscribes both through
+   * `_getTextureState` before the handle owns GPU state again.
    */
-  private _evictTexture(texture: Texture | RenderTexture, unsubscribeDestroy = true): void {
+  private _evictTexture(texture: Texture | RenderTexture): void {
     const state = this._textureStates.get(texture);
 
-    if (unsubscribeDestroy) {
-      this._unsubscribeFromDestroy(texture, this._textureDestroyHandlers);
-    }
+    this._unsubscribeFromDestroy(texture, this._textureDestroyHandlers);
 
     if (texture instanceof Texture) {
       this._unsubscribeFromRelease(texture, this._textureReleaseHandlers);

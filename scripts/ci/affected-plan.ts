@@ -124,7 +124,8 @@ export const parseAffectedVitestOptions = (args: readonly string[]): ReturnType<
 const main = async (): Promise<void> => {
   const options = parseAffectedPlanOptions(process.argv.slice(2));
   const native = parseAffectedVitestOptions(options.vitestArgs);
-  const rangeOptions = { base: options.base, root: resolve(native.options.root ?? process.cwd()), committed: options.committed };
+  const root = realpathSync.native(resolve(native.options.root ?? process.cwd()));
+  const rangeOptions = { base: options.base, root, committed: options.committed };
   const range = readAffectedRange(rangeOptions);
 
   const assertUnchanged = (discovery = false): void => {
@@ -152,7 +153,7 @@ const main = async (): Promise<void> => {
       return;
     }
 
-    if (realpathSync(context.config.root) !== realpathSync(rangeOptions.root)) {
+    if (realpathSync.native(context.config.root) !== root) {
       throw new Error('The Vitest root differs from the pinned checkout. Pass its root explicitly.');
     }
 

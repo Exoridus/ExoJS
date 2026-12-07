@@ -9,6 +9,7 @@ import {
   RenderTexture,
   Signal,
   Sprite,
+  SystemRegistry,
   Texture,
   TextureFormat,
 } from '@codexo/exojs';
@@ -537,10 +538,16 @@ describe('Lighting', () => {
     expect((lighting.backend as ForwardBackend).maxLights).toBe(7);
   });
 
-  test('a filter chain with no application to run in is refused rather than ignored', () => {
+  test('a filter chain without a host gets its renderer from the registry it is added to', () => {
     const post: readonly Filter[] = [new ColorMatrixFilter()];
+    const lighting = new ForwardLighting({ post });
+    const app = fakeApp();
 
-    expect(() => new ForwardLighting({ post } as never)).toThrow(/post/);
+    expect(() => lighting.backend).toThrow(/not registered with app\.systems/);
+
+    new SystemRegistry({ app, scene: null, reportError: () => {} } as never).add(lighting);
+
+    expect(app.framePasses.size).toBe(1);
   });
 
   test('a filter chain installs one pass, in either renderer, and takes it out again', () => {
@@ -563,6 +570,25 @@ describe('Lighting', () => {
 
     expect(forwardApp.framePasses.size).toBe(0);
     expect(lightmapApp.framePasses.size).toBe(0);
+  });
+
+  test('the shaded frame a filter chain reads carries the frame density in its view', () => {
+    const app = fakeApp();
+
+    // A frame rasterized at twice the logical 64x64 view.
+    app.frameTexture.setSize(128, 128);
+    app.frameTexture.view.resize(64, 64).setCenter(32, 32);
+
+    const lighting = new LightmapLighting(app, { post: [new ColorMatrixFilter()] });
+
+    (app.onResize as unknown as Signal<[number, number]>).dispatch(64, 64);
+
+    const shaded = (lighting.backend as unknown as { _shaded: RenderTexture })._shaded;
+
+    expect([shaded.width, shaded.height]).toEqual([128, 128]);
+    expect([shaded.view.width, shaded.view.height]).toEqual([64, 64]);
+
+    lighting.destroy();
   });
 
   test('a source may hand a drawable over only while the renderer rasterises occluders', () => {
@@ -703,6 +729,23 @@ describe('Lighting', () => {
     lighting.destroy();
 
     expect(lighting.surfaces).toHaveLength(0);
+  });
+
+  test('a lit material accepts only representable receiver elevations', () => {
+    const lighting = new ForwardLighting();
+    const material = new LitMaterial({ lighting, receiverElevation: -16 });
+
+    try {
+      expect(material.receiverElevation).toBe(-16);
+      expect(() => {
+        material.receiverElevation = Number.NaN;
+      }).toThrow(RangeError);
+      expect(material.receiverElevation).toBe(-16);
+      expect(() => new LitMaterial({ lighting, receiverElevation: 2 ** 25 })).toThrow(RangeError);
+    } finally {
+      material.destroy();
+      lighting.destroy();
+    }
   });
 
   test('a lit material refuses a renderer whose light texture it cannot read', () => {

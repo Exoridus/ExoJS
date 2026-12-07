@@ -24,6 +24,7 @@ import { Color } from '#core/Color';
 import { Container } from '#rendering/Container';
 import { Geometry } from '#rendering/geometry/Geometry';
 import { Mesh } from '#rendering/mesh/Mesh';
+import { Graphics } from '#rendering/primitives/Graphics';
 import { RenderingContext } from '#rendering/RenderingContext';
 import type { RenderNode } from '#rendering/RenderNode';
 import { Sprite } from '#rendering/sprite/Sprite';
@@ -478,6 +479,61 @@ describe('WebGPU single-submit frame', () => {
       mesh.destroy();
       sprite.destroy();
       spriteTexture.destroy();
+      backend.destroy();
+    }
+  });
+
+  test('automatic Graphics packs share a pass across sprite flushes and survive source clear', async ctx => {
+    const backend = await setupBackend();
+    const texture = createSolidTexture('#0000ff');
+    const first = new Graphics();
+    const second = new Graphics();
+
+    first.fillColor = Color.red;
+    first.drawCircle(8, 16, 6).drawCircle(24, 16, 6);
+    second.fillColor = Color.green;
+    second.drawCircle(40, 16, 6).drawCircle(56, 16, 6);
+    const between = new Sprite(texture).setPosition(20, 12);
+    const trailing = new Sprite(texture).setPosition(0, 0);
+
+    const draw = (clearSource = false): void => {
+      first.render(backend);
+      between.render(backend);
+
+      if (clearSource) {
+        first.clear();
+      }
+
+      second.render(backend);
+      trailing.render(backend);
+    };
+
+    try {
+      // Initial buffer growth is a valid pass boundary.
+      for (let frame = 0; frame < 3; frame++) {
+        if (!(await drawWebGpuEncoded(ctx, backend, draw))) {
+          return;
+        }
+      }
+
+      if (!(await drawWebGpuEncoded(ctx, backend, () => draw(true)))) {
+        return;
+      }
+
+      const pixel = readWebGpuPixels(backend, canvasSize);
+
+      expectPixelNear(pixel(8, 16), [255, 0, 0, 255]);
+      expectPixelNear(pixel(24, 16), [0, 0, 255, 255]);
+      expectPixelNear(pixel(40, 16), [0, 255, 0, 255]);
+      expectPixelNear(pixel(56, 16), [0, 255, 0, 255]);
+      expect(backend.stats.drawCalls).toBe(4);
+      expect(backend.stats.renderPasses).toBe(1);
+    } finally {
+      first.destroy();
+      second.destroy();
+      between.destroy();
+      trailing.destroy();
+      texture.destroy();
       backend.destroy();
     }
   });

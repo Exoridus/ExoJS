@@ -1,16 +1,16 @@
 {
   "title": "Light",
-  "description": "Base class for every light: a scene node that emits rather than draws. Being a node is the point. A light parents to whatever carries it - a torch to the player, a headlight to the car - and follows that thing's transform with no per-frame bookkeeping, and every field is an ordinary property, so the engine's tweens animate a light without any lighting-specific animation concept: ```ts player.addChild(torch); app.tweens.to(torch, { intensity: 1.6 }, seconds(0.4)); ``` A light draws nothing itself and has no bounds, so it is never culled, batched or captured; what it costs is one row in the lighting system's data for as long as it is registered. Registration is explicit (Lighting.add), because a package has no business scanning a scene tree it does not own. Destroying a registered light unregisters it.",
+  "description": "Base class for every light: a scene node that emits rather than draws. Being a node is the point. A light parents to whatever carries it - a torch to the player, a headlight to the car - and follows that thing's transform with no per-frame bookkeeping, and every field is an ordinary property, so the engine's tweens animate a light without any lighting-specific animation concept: ```ts player.addChild(torch); app.tweens.to(torch, { intensity: 1.6 }, seconds(0.4)); ``` A light draws nothing itself and has no bounds, so it is never culled, batched or captured; what it costs is one row in the lighting system's data for as long as it is registered. A light in a scene registers itself: while it is in an active scene, it joins that scene's lighting system - the only Lighting in `scene.systems`, or else the only one in `app.systems` - and leaves it when it leaves the scene. That is done by a component every light carries, so it follows the scene's own rules for membership, retention and teardown. With several lighting systems to choose from it joins none on its own; register it with Lighting.add, which is never undone by scene membership. Destroying a registered light unregisters it.",
   "symbol": "Light",
   "kind": "class",
   "subsystem": "lighting",
   "importPath": "@codexo/exojs/lighting",
   "tier": "stable",
-  "memberCount": 91,
+  "memberCount": 92,
   "counts": {
     "constructors": 1,
     "methods": 39,
-    "properties": 37,
+    "properties": 38,
     "events": 14
   },
   "sections": [
@@ -23,7 +23,7 @@
         "Being a node is the point. A light parents to whatever carries it - a torch to the player, a headlight to the car - and follows that thing's transform with no per-frame bookkeeping, and every field is an ordinary property, so the engine's tweens animate a light without any lighting-specific animation concept:",
         "```ts player.addChild(torch); app.tweens.to(torch, { intensity: 1.6 }, seconds(0.4)); ```",
         "A light draws nothing itself and has no bounds, so it is never culled, batched or captured; what it costs is one row in the lighting system's data for as long as it is registered.",
-        "Registration is explicit (Lighting.add), because a package has no business scanning a scene tree it does not own. Destroying a registered light unregisters it."
+        "A light in a scene registers itself: while it is in an active scene, it joins that scene's lighting system - the only Lighting in `scene.systems`, or else the only one in `app.systems` - and leaves it when it leaves the scene. That is done by a component every light carries, so it follows the scene's own rules for membership, retention and teardown. With several lighting systems to choose from it joins none on its own; register it with Lighting.add, which is never undone by scene membership. Destroying a registered light unregisters it."
       ],
       "importLine": "import { Light } from '@codexo/exojs/lighting'",
       "sourceLink": null
@@ -34,7 +34,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: LightOptions): Light",
+          "signature": "new(options?: LightOptions): Light",
           "signatureTokens": [
             {
               "text": "new",
@@ -47,6 +47,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -73,7 +77,7 @@
             {
               "name": "options",
               "type": "LightOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Light",
@@ -1262,7 +1266,7 @@
         },
         {
           "name": "project",
-          "signature": "project(axis: Vector, result: Interval): Interval",
+          "signature": "project(axis: Vector, result?: Interval): Interval",
           "signatureTokens": [
             {
               "text": "project",
@@ -1291,6 +1295,10 @@
             {
               "text": "result",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1322,7 +1330,7 @@
             {
               "name": "result",
               "type": "Interval",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Interval",
@@ -1656,7 +1664,7 @@
         },
         {
           "name": "setOrigin",
-          "signature": "setOrigin(x: number, y: number): this",
+          "signature": "setOrigin(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setOrigin",
@@ -1687,6 +1695,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1716,7 +1728,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1724,7 +1736,7 @@
         },
         {
           "name": "setPosition",
-          "signature": "setPosition(x: number, y: number): this",
+          "signature": "setPosition(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setPosition",
@@ -1755,6 +1767,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1784,7 +1800,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1839,7 +1855,7 @@
         },
         {
           "name": "setScale",
-          "signature": "setScale(x: number, y: number): this",
+          "signature": "setScale(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setScale",
@@ -1870,6 +1886,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1899,7 +1919,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1907,7 +1927,7 @@
         },
         {
           "name": "setSkew",
-          "signature": "setSkew(x: number, y: number): this",
+          "signature": "setSkew(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setSkew",
@@ -1938,6 +1958,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1967,7 +1991,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -2377,6 +2401,43 @@
           "params": [],
           "returnType": null,
           "description": "Tab-traversal order among focusable nodes in the same focus scope. Lower values are visited first; equal values keep document (tree) order."
+        },
+        {
+          "name": "serializerBinding",
+          "signature": "serializerBinding?: SerializerBinding<SceneNode>",
+          "signatureTokens": [
+            {
+              "text": "serializerBinding",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SerializerBinding",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SceneNode",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The scene serializer this class brings with it. A serialization registry adopts it the first time it writes an instance, so the type round-trips without an extension. Reading a document before any instance was written needs app.serializers.register(NodeClass) first. Declare it as an own static whose target is the class itself; inherited values are ignored."
         },
         {
           "name": "cacheAsTexture",

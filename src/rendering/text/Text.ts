@@ -1,3 +1,7 @@
+import { synchronizeNode } from '#core/nodeDemand';
+import { jsxConstruct } from '#jsx/jsxConstruct';
+import type { JsxAdapterProps } from '#jsx/types';
+
 import { AbstractText } from './AbstractText';
 import type { AtlasMode, AtlasPage } from './GlyphAtlas';
 import type { GlyphAtlas } from './GlyphAtlas';
@@ -21,6 +25,14 @@ import { mergeHint, TextStyle } from './TextStyle';
 import type { TextLayoutResult, TextPageQuads, TextSize } from './types';
 
 export type { TextPageQuads };
+
+/**
+ * Em size, in device pixels, below which an inherited raster density is
+ * doubled. A distance field built from fewer texels rounds thin strokes into
+ * blobs and smears glyph spacing; from this size up, doubling showed no
+ * measurable gain against native canvas text.
+ */
+const SMALL_TEXT_EM = 16;
 
 /**
  * Reject a raster density that cannot mean anything - `0`, negative, `NaN`,
@@ -84,15 +96,18 @@ export interface TextOptions extends TextStyleOptions, LayoutOptions {
    * Device pixels per logical pixel this node's glyphs are RASTERIZED at.
    *
    * Omit it and the node inherits the `pixelRatio` of the {@link Application}
-   * it is drawn by - which is the deterministic default, and the only thing that
-   * ever happens without an explicit opt-in. Nothing in the text stack reads
-   * `window.devicePixelRatio`; there is no silent supersampling.
+   * it is drawn by, doubled for distance-field text whose em would span fewer
+   * than 16 device pixels, because a distance field built from fewer texels
+   * rounds thin strokes into blobs and smears glyph spacing. Colour glyphs keep
+   * the inherited ratio. Nothing in the text stack reads
+   * `window.devicePixelRatio`.
    *
    * Set it to decouple this node's glyph raster from the surface:
    *
    * ```ts
    * const app = new Application({ canvas: { pixelRatio: 2 } });
    *
+   * new Text('7px label', { fontSize: 7 });                 // rasterized at 4 (2 x 2)
    * new Text('9px label', { fontSize: 9 });                 // rasterized at 2
    * new Text('9px label', { fontSize: 9, pixelRatio: 3 });  // rasterized at 3
    * ```
@@ -105,8 +120,8 @@ export interface TextOptions extends TextStyleOptions, LayoutOptions {
    * resolution the distance field is built from, so the quality floor it hits
    * depends on the glyph - size, thinnest stroke, SDF radius, outline - rather
    * than on the ratio alone, and small text reaches that floor first. Raising it
-   * costs roughly the square of the ratio, and bought no visible sharpness for
-   * unscaled screen text when measured on hardware.
+   * beyond the inherited value costs roughly the square of the ratio in atlas
+   * memory and glyph generation time.
    *
    * Raise it for content whose ON-SCREEN density exceeds the surface ratio - a
    * node scaled up at runtime, or one drawn through a zoomed camera; lower it to
@@ -149,8 +164,8 @@ export interface TextOptions extends TextStyleOptions, LayoutOptions {
  * Enable colour-glyph (emoji) mode via `colorGlyphs: true` in the constructor
  * options. Colour-glyph nodes use the `text-color` shader instead of `text-sdf`.
  *
- * Glyphs are rasterized at the {@link Application}'s `pixelRatio`, so text is
- * crisp on a HiDPI surface without any opt-in. {@link TextOptions.pixelRatio}
+ * Glyphs are rasterized at the {@link Application}'s `pixelRatio`, oversampled for
+ * small text, so text is crisp on a HiDPI surface without any opt-in. {@link TextOptions.pixelRatio}
  * decouples one node's glyph raster from the surface without changing its
  * layout by so much as a line break.
  * @stable
@@ -198,6 +213,16 @@ export class Text extends AbstractText {
    */
   private _surfacePixelRatio = 1;
   private _surfaceMaxTextureSize: number | undefined;
+
+  /** Constructs a text node from JSX: `<Text text="Score" fontSize={24} />`. */
+  public static [jsxConstruct](
+    this: new (text: string, options?: TextOptions) => Text,
+    props: JsxAdapterProps<TextOptions & { readonly text: string }>,
+  ): Text {
+    const { text, ...options } = props;
+
+    return new this(text, options);
+  }
 
   public constructor(text: string, options: TextOptions = {}) {
     super(text, new TextStyle(options), options);
@@ -254,6 +279,8 @@ export class Text extends AbstractText {
   }
 
   public get style(): TextStyle {
+    synchronizeNode(this);
+
     return this._style;
   }
 
@@ -313,16 +340,19 @@ export class Text extends AbstractText {
 
     // The preview uses the real raster density and layout. Simple glyphs
     // populate the shared atlas the widget will use when the theme commits.
+    // An inherited density depends on the incoming font size, so the preview
+    // inherits the same surface instead of copying this node's resolved ratio.
     const preview = new Text(this._text, {
       ...this._layout,
       colorGlyphs: this._colorGlyphs,
-      pixelRatio: this.rasterPixelRatio,
+      ...(this._pixelRatio > 0 && { pixelRatio: this._pixelRatio }),
       sdfRadius: reach,
     });
     preview._surfaceMaxTextureSize = this._surfaceMaxTextureSize;
 
     try {
       preview._replaceStyle(style);
+      preview._setSurfacePixelRatio(this._surfacePixelRatio);
       preview._runLayout('font');
     } finally {
       preview.destroy();
@@ -408,10 +438,17 @@ export class Text extends AbstractText {
   /**
    * The resolved raster density - the explicit {@link pixelRatio} when there is
    * one, otherwise the `pixelRatio` of the surface this node was last collected
-   * for (1 until it has been collected once).
+   * for (1 until it has been collected once), doubled for distance-field text
+   * whose em spans fewer than 16 device pixels. Colour glyphs are never doubled.
    */
   public override get rasterPixelRatio(): number {
-    return this._pixelRatio > 0 ? this._pixelRatio : this._surfacePixelRatio;
+    if (this._pixelRatio > 0) {
+      return this._pixelRatio;
+    }
+
+    const surface = this._surfacePixelRatio;
+
+    return !this._colorGlyphs && this._style.fontSize * surface < SMALL_TEXT_EM ? surface * 2 : surface;
   }
 
   /**
@@ -567,9 +604,11 @@ export class Text extends AbstractText {
 
     // Only a 'font' change can invalidate which atlas this node draws from;
     // a re-flow reuses the one already resolved.
+    // A font-size change can also move the inherited raster density across an oversampling step.
+    const pixelRatio = this.rasterPixelRatio;
     const atlas =
-      hint === 'font' || this._atlas === null
-        ? Text._acquireAtlas(this._style, this._colorGlyphs, this._sdfRadius, this.rasterPixelRatio)
+      hint === 'font' || this._atlas?.pixelRatio !== pixelRatio
+        ? Text._acquireAtlas(this._style, this._colorGlyphs, this._sdfRadius, pixelRatio)
         : this._atlas;
 
     if (atlas !== this._atlas) {

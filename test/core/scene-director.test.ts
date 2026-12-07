@@ -203,6 +203,100 @@ class FakeTransition extends SceneTransition {
   }
 }
 
+describe('SceneDirector current scene', () => {
+  test('exposes the active scene before and during a pause', async () => {
+    class First extends Scene {}
+    class Second extends Scene {}
+    const director = new SceneDirector(createApplicationStub(), { first: First, second: Second });
+
+    expect('current' in director).toBe(false);
+    expect(director.currentScene).toBeNull();
+    await director.change(First);
+    expect(director.currentScene).toBeInstanceOf(First);
+    director.pause();
+    expect(director.currentScene?.state).toBe(SceneState.Active);
+    await director._dispose();
+    expect(director.currentScene).toBeNull();
+  });
+
+  test('exposes a data-bearing scene as its original instance', async () => {
+    class Level extends Scene<{ number: number }> {
+      public number = 0;
+
+      public override init(data: Readonly<{ number: number }>): void {
+        this.number = data.number;
+      }
+    }
+    class Bonus extends Level {}
+    const director = new SceneDirector(createApplicationStub(), { level: Level, bonus: { scene: Bonus } });
+
+    await director.change(Bonus, { data: { number: 7 } });
+    const scene = director.currentScene;
+
+    expect(scene).toBeInstanceOf(Bonus);
+    expect(scene instanceof Level && scene.number).toBe(7);
+    director.destroy();
+  });
+
+  test('does not discover preloaded or retained instances until they become current', async () => {
+    class First extends Scene {}
+    class Second extends Scene {}
+    const director = new SceneDirector(createApplicationStub(), { first: First, second: Second });
+
+    await director.preload(First);
+    expect(director.currentScene).toBeNull();
+    await director.change(First);
+    const retained = director.currentScene;
+
+    await director.change(Second, { suspendCurrent: true });
+    expect(director.currentScene).toBeInstanceOf(Second);
+    await director.restore(First);
+    expect(director.currentScene).toBe(retained);
+    director.destroy();
+  });
+
+  test('keeps queries local to the owning application', async () => {
+    class Level extends Scene {}
+    const first = new SceneDirector(createApplicationStub(), { level: Level });
+    const second = new SceneDirector(createApplicationStub(), { level: Level });
+
+    await first.change(Level);
+    await second.change(Level);
+    expect(first.currentScene).toBeInstanceOf(Level);
+    expect(second.currentScene).toBeInstanceOf(Level);
+    expect(first.currentScene).not.toBe(second.currentScene);
+    first.destroy();
+    expect(second.currentScene).toBeInstanceOf(Level);
+    second.destroy();
+  });
+
+  test('keeps the existing current scene while a new load is pending or fails', async () => {
+    let finish!: () => void;
+    const pending = new Promise<void>(resolve => {
+      finish = resolve;
+    });
+    class First extends Scene {}
+    class Failing extends Scene {
+      public override async load(): Promise<void> {
+        await pending;
+
+        throw new Error('load failed');
+      }
+    }
+    const director = new SceneDirector(createApplicationStub(), { first: First, failing: Failing });
+
+    await director.change(First);
+    const first = director.currentScene;
+    const navigation = director.change(Failing);
+
+    expect(director.currentScene).toBe(first);
+    finish();
+    await expect(navigation).rejects.toThrow('load failed');
+    expect(director.currentScene).toBe(first);
+    director.destroy();
+  });
+});
+
 describe('SceneDirector', () => {
   test('keeps scene unset and cleans up when load() fails, without calling unload()', async () => {
     const unload = vi.fn(async () => {});
@@ -783,7 +877,7 @@ describe('SceneDirector — retention', () => {
     let tween!: Tween;
     const FirstScene = makeSceneClass({
       init() {
-        tween = this.tweens.create(target, { when: SceneAvailability.Active }).to({ x: 100 }, 1).start();
+        tween = this.tweens.create(target, { when: SceneAvailability.Active }).to({ x: 100 }, 1).play();
       },
     });
     const SecondScene = makeSceneClass();

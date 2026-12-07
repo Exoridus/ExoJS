@@ -4,6 +4,8 @@ import { join } from 'node:path';
 
 import { vi } from 'vitest';
 
+vi.mock('../src/shared/benchmarkLock', () => ({ withBenchmarkLock: (run: () => Promise<void>) => run() }));
+
 const mocks = vi.hoisted(() => ({
   runMatrix: vi.fn(),
 }));

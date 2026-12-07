@@ -101,7 +101,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Device pixels per logical unit of the textures this pass runs on, passed to every filter. Filters express their parameters in logical units, so a chain on targets allocated at twice the logical size needs 2 here or every effect comes out half as wide. The default is 1 because the textures are the caller's and nothing about them states a density - the same reason Filter.apply documents 1 as the honest answer for a hand-rolled chain."
+          "description": "Device pixels per logical unit of the textures this pass runs on, passed to every filter. Filters express their parameters in logical units, so a chain on targets allocated at twice the logical size needs 2 here or every effect comes out half as wide. Omitted, it is read from the source on every execute: its texel width over the width of its view. That is 1 for a texture whose view matches its size, and the frame's own density for Application.frameTexture, which follows the backing store through every resize. A source drawn through a zoomed or custom view states no density that way; pass the resolution for it explicitly."
         },
         {
           "name": "target",

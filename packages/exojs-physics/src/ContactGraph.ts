@@ -26,6 +26,8 @@ export interface ContactRecord {
   readonly ownerB: Collider;
   readonly isSensor: boolean;
   touching: boolean;
+  /** Whether this discrete manifold began touching on the current detection pass. */
+  began: boolean;
   seen: boolean;
   /**
    * Per-step solver participation. Re-derived to `true` for every touching solid
@@ -111,7 +113,7 @@ export class ContactGraph {
   // Live solver contacts per authored collider pair. Only pairs whose records
   // are engine-owned proxies appear here; everything else emits directly.
   private readonly _authoredPairs = new Map<number, number>();
-  private readonly _modifierContext = new MutableContactModifierContext();
+  private _modifierContext = new MutableContactModifierContext();
   // How much of each removal buffer is already sorted; see sealRemovalEnds.
   private _sealedCollisionEnds = 0;
   private _sealedSensorExits = 0;
@@ -179,6 +181,7 @@ export class ContactGraph {
 
       if (touching) {
         record.seen = true;
+        record.began = !record.touching;
 
         if (existing === undefined) {
           this._records.set(key, record);
@@ -300,6 +303,12 @@ export class ContactGraph {
   public clear(): void {
     this._records.clear();
     this._authoredPairs.clear();
+    this._modifierContext = new MutableContactModifierContext();
+    this.collisionStart.length = 0;
+    this.collisionEnd.length = 0;
+    this.sensorEnter.length = 0;
+    this.sensorExit.length = 0;
+    this.solidContacts.length = 0;
     this.clearRemovalEnds();
   }
 
@@ -426,6 +435,7 @@ const createRecord = (a: Collider, b: Collider, ownerA: Collider, ownerB: Collid
   ownerB,
   isSensor,
   touching: false,
+  began: false,
   seen: true,
   enabled: true,
   friction: 0,

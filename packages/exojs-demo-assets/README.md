@@ -6,8 +6,10 @@ This package is data and descriptors, not the Core asset system. Importing it or
 
 ## Install
 
+The Playground includes this package in runnable projects that use the demo catalog. To install it separately, extract the Full ZIP and copy the tarball from `site/vendor/project-packages/` into your project.
+
 ```sh
-npm install @codexo/exojs @codexo/exojs-demo-assets
+npm install @codexo/exojs ./codexo-exojs-demo-assets.tgz
 ```
 
 ## Usage

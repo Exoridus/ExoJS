@@ -32,7 +32,7 @@
       "members": [
         {
           "name": "DeepReadonly",
-          "signature": "T extends (args: never[]) => unknown ? T : T extends ReadonlyMap<Key, Value> ? ReadonlyMap<DeepReadonly<Key>, DeepReadonly<Value>> : T extends ReadonlySet<Value> ? ReadonlySet<DeepReadonly<Value>> : mapped",
+          "signature": "T extends (...args: never[]) => unknown ? T : T extends ReadonlyMap<Key, Value> ? ReadonlyMap<DeepReadonly<Key>, DeepReadonly<Value>> : T extends ReadonlySet<Value> ? ReadonlySet<DeepReadonly<Value>> : mapped",
           "signatureTokens": [
             {
               "text": "T",
@@ -52,6 +52,10 @@
             },
             {
               "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {

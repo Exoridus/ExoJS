@@ -1,16 +1,16 @@
 {
   "title": "Graphics",
-  "description": "Immediate-mode 2D shape API backed by Mesh children. Each draw call (e.g. `drawCircle`, `drawRectangle`, `drawLine`) appends a new Mesh child painted with the active fill or stroke style. A style is either a solid Color or a Gradient, assigned through fillStyle / strokeStyle. The fillColor / lineColor accessors are color-only conveniences over those styles. The active `lineWidth` controls stroke thickness for path and outline draws. Path commands (`moveTo`, `lineTo`, `quadraticCurveTo`, etc.) track a cursor point and flush a Mesh on each segment. Fill and stroke are both opt-in: a shape is filled only once a fill color/style is set (the fill defaults to transparent), and stroked only while `lineWidth > 0`. The explicit stroke methods (`drawLine`, `drawPath`) use the current line style and do not check the fill. An outline-only shape therefore needs just `lineColor` + `lineWidth`, with no fill bleeding underneath. Gradient styles are rasterized once to a DataTexture via Gradient.toTexture and sampled across each shape's local bounding box, so LinearGradient and RadialGradient render through the same texture path as a textured Mesh. The textures are owned by the Graphics and released on clear / destroy. Call clear to remove all child meshes and reset pen state. Because each shape is a separate Mesh, `Graphics` inherits full filter, blend, tint, and mask support from Container.",
+  "description": "Immediate-mode 2D shape API backed by Mesh children. Each draw call (e.g. `drawCircle`, `drawRectangle`, `drawLine`) appends a new Mesh child painted with the active fill or stroke style. A style is either a solid Color or a Gradient, assigned through fillStyle / strokeStyle. The fillColor / lineColor accessors are color-only conveniences over those styles. The active `lineWidth` controls stroke thickness for path and outline draws. Path commands (`moveTo`, `lineTo`, `quadraticCurveTo`, etc.) track a cursor point and flush a Mesh on each segment. Fill and stroke are both opt-in: a shape is filled only once a fill color/style is set (the fill defaults to transparent), and stroked only while `lineWidth > 0`. The explicit stroke methods (`drawLine`, `drawPath`) use the current line style and do not check the fill. An outline-only shape therefore needs just `lineColor` + `lineWidth`, with no fill bleeding underneath. Gradient styles are rasterized once to a DataTexture via Gradient.toTexture and sampled across each shape's local bounding box, so LinearGradient and RadialGradient render through the same texture path as a textured Mesh. The textures are owned by the Graphics and released on clear / destroy. Call clear to remove all child meshes and reset pen state. Because each shape is a separate Mesh, its tint and blend mode remain independent. The Graphics group inherits transforms, filters and masks from Container.",
   "symbol": "Graphics",
   "kind": "class",
   "subsystem": "rendering",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 127,
+  "memberCount": 131,
   "counts": {
     "constructors": 1,
-    "methods": 67,
-    "properties": 45,
+    "methods": 69,
+    "properties": 47,
     "events": 14
   },
   "sections": [
@@ -23,7 +23,7 @@
         "Each draw call (e.g. `drawCircle`, `drawRectangle`, `drawLine`) appends a new Mesh child painted with the active fill or stroke style. A style is either a solid Color or a Gradient, assigned through fillStyle / strokeStyle. The fillColor / lineColor accessors are color-only conveniences over those styles. The active `lineWidth` controls stroke thickness for path and outline draws. Path commands (`moveTo`, `lineTo`, `quadraticCurveTo`, etc.) track a cursor point and flush a Mesh on each segment.",
         "Fill and stroke are both opt-in: a shape is filled only once a fill color/style is set (the fill defaults to transparent), and stroked only while `lineWidth > 0`. The explicit stroke methods (`drawLine`, `drawPath`) use the current line style and do not check the fill. An outline-only shape therefore needs just `lineColor` + `lineWidth`, with no fill bleeding underneath.",
         "Gradient styles are rasterized once to a DataTexture via Gradient.toTexture and sampled across each shape's local bounding box, so LinearGradient and RadialGradient render through the same texture path as a textured Mesh. The textures are owned by the Graphics and released on clear / destroy.",
-        "Call clear to remove all child meshes and reset pen state. Because each shape is a separate Mesh, `Graphics` inherits full filter, blend, tint, and mask support from Container."
+        "Call clear to remove all child meshes and reset pen state. Because each shape is a separate Mesh, its tint and blend mode remain independent. The Graphics group inherits transforms, filters and masks from Container."
       ],
       "importLine": "import { Graphics } from '@codexo/exojs'",
       "sourceLink": null
@@ -34,7 +34,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: GraphicsAppearancePatch): Graphics",
+          "signature": "new(options?: GraphicsAppearancePatch): Graphics",
           "signatureTokens": [
             {
               "text": "new",
@@ -47,6 +47,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -73,7 +77,7 @@
             {
               "name": "options",
               "type": "GraphicsAppearancePatch",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Graphics",
@@ -444,7 +448,7 @@
         },
         {
           "name": "addShape",
-          "signature": "addShape(source: GraphicsShapeSource, options: GraphicsAppearancePatch): GraphicsShape",
+          "signature": "addShape(source: GraphicsShapeSource, options?: GraphicsAppearancePatch): GraphicsShape",
           "signatureTokens": [
             {
               "text": "addShape",
@@ -473,6 +477,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -504,7 +512,7 @@
             {
               "name": "options",
               "type": "GraphicsAppearancePatch",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "GraphicsShape",
@@ -1106,7 +1114,7 @@
         },
         {
           "name": "drawArc",
-          "signature": "drawArc(x: number, y: number, radius: number, startAngle: number, endAngle: number, anticlockwise: boolean): this",
+          "signature": "drawArc(x: number, y: number, radius: number, startAngle: number, endAngle: number, anticlockwise?: boolean): this",
           "signatureTokens": [
             {
               "text": "drawArc",
@@ -1201,6 +1209,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1250,7 +1262,7 @@
             {
               "name": "anticlockwise",
               "type": "boolean",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1978,11 +1990,11 @@
             }
           ],
           "returnType": "this",
-          "description": "Fill a GraphicsPath and optionally stroke it if lineWidth > 0, the retained counterpart to this class's immediate moveTo/lineTo cursor. Every subpath becomes one mesh, so segments join instead of overlapping as separate quads. Filling closes each subpath implicitly, the way a canvas fill does, so an unclosed subpath is still filled against the straight line back to its start; stroking follows what the subpath actually declares, and only a subpath closed with closePath is stroked all the way round. Subpaths of fewer than three points are stroked but not filled. tolerance is forwarded to GraphicsPath.contours: pass the size of one path unit in device pixels when the node is scaled, so curves stay smooth when magnified and stay cheap when shrunk."
+          "description": "Fill a GraphicsPath and optionally stroke it if lineWidth > 0, the retained counterpart to this class's immediate moveTo/lineTo cursor. Every subpath becomes one mesh, so segments join instead of overlapping as separate quads. Filling closes each subpath implicitly, the way a canvas fill does, so an unclosed subpath is still filled against the straight line back to its start; stroking follows what the subpath actually declares, and only a subpath closed with closePath is stroked all the way round. Subpaths of fewer than three points are stroked but not filled. Without tolerance, native rendering adapts a snapshot of the commands to the projected device-pixel scale. An explicit tolerance is a fixed error in local path units, forwarded to GraphicsPath.contours."
         },
         {
           "name": "drawStar",
-          "signature": "drawStar(centerX: number, centerY: number, points: number, radius: number, innerRadius: number, rotation: number): this",
+          "signature": "drawStar(centerX: number, centerY: number, points: number, radius: number, innerRadius?: number, rotation?: number): this",
           "signatureTokens": [
             {
               "text": "drawStar",
@@ -2061,6 +2073,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -2075,6 +2091,10 @@
             {
               "text": "rotation",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -2121,16 +2141,252 @@
             {
               "name": "innerRadius",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "rotation",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
           "description": "Fill a regular star polygon and optionally stroke its outline. innerRadius defaults to half of radius."
+        },
+        {
+          "name": "find",
+          "signature": "find(type: (...args: never[]) => T, options?: FindNodeOptions<T>): T | null",
+          "signatureTokens": [
+            {
+              "text": "find",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "type",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
+              "kind": "punctuation"
+            },
+            {
+              "text": "args",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FindNodeOptions",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "type",
+              "type": "(...args: never[]) => T",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "FindNodeOptions<T>",
+              "optional": true
+            }
+          ],
+          "returnType": "T | null",
+          "description": "The first descendant that is an instance of type (subclasses included) and matches options, or null. The search walks the subtree depth-first in child-list order, visiting a node before its children, and never matches this container itself; paint order and zIndex play no part. Names need not be unique: the first match in that order wins. The walk reads the hierarchy live and keeps no index, so it costs one visit per descendant. A where callback must not add or remove nodes. ts const player = scene.root.find(Sprite, { name: 'player' }); "
+        },
+        {
+          "name": "findAll",
+          "signature": "findAll(type: (...args: never[]) => T, options?: FindNodeOptions<T>): T[]",
+          "signatureTokens": [
+            {
+              "text": "findAll",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "type",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
+              "kind": "punctuation"
+            },
+            {
+              "text": "args",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FindNodeOptions",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "type",
+              "type": "(...args: never[]) => T",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "FindNodeOptions<T>",
+              "optional": true
+            }
+          ],
+          "returnType": "T[]",
+          "description": "Every descendant that is an instance of type (subclasses included) and matches options, in the order find visits them. Returns a new array each call; an empty one when nothing matches. ts const enemies = scene.root.findAll(Sprite, { name: 'enemy', where: sprite => sprite.hasComponent(Health) }); "
         },
         {
           "name": "focus",
@@ -2982,7 +3238,7 @@
         },
         {
           "name": "project",
-          "signature": "project(axis: Vector, result: Interval): Interval",
+          "signature": "project(axis: Vector, result?: Interval): Interval",
           "signatureTokens": [
             {
               "text": "project",
@@ -3011,6 +3267,10 @@
             {
               "text": "result",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -3042,7 +3302,7 @@
             {
               "name": "result",
               "type": "Interval",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Interval",
@@ -3254,7 +3514,7 @@
         },
         {
           "name": "removeChildren",
-          "signature": "removeChildren(begin: number, end: number): this",
+          "signature": "removeChildren(begin?: number, end?: number): this",
           "signatureTokens": [
             {
               "text": "removeChildren",
@@ -3267,6 +3527,10 @@
             {
               "text": "begin",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -3283,6 +3547,10 @@
             {
               "text": "end",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -3309,12 +3577,12 @@
             {
               "name": "begin",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "end",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -3763,7 +4031,7 @@
         },
         {
           "name": "setOrigin",
-          "signature": "setOrigin(x: number, y: number): this",
+          "signature": "setOrigin(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setOrigin",
@@ -3794,6 +4062,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -3823,7 +4095,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -3831,7 +4103,7 @@
         },
         {
           "name": "setPosition",
-          "signature": "setPosition(x: number, y: number): this",
+          "signature": "setPosition(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setPosition",
@@ -3862,6 +4134,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -3891,7 +4167,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -3946,7 +4222,7 @@
         },
         {
           "name": "setScale",
-          "signature": "setScale(x: number, y: number): this",
+          "signature": "setScale(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setScale",
@@ -3977,6 +4253,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -4006,7 +4286,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -4014,7 +4294,7 @@
         },
         {
           "name": "setSkew",
-          "signature": "setSkew(x: number, y: number): this",
+          "signature": "setSkew(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setSkew",
@@ -4045,6 +4325,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -4074,7 +4358,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -4439,6 +4723,43 @@
           "params": [],
           "returnType": null,
           "description": "Tab-traversal order among focusable nodes in the same focus scope. Lower values are visited first; equal values keep document (tree) order."
+        },
+        {
+          "name": "serializerBinding",
+          "signature": "serializerBinding?: SerializerBinding<SceneNode>",
+          "signatureTokens": [
+            {
+              "text": "serializerBinding",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SerializerBinding",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SceneNode",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The scene serializer this class brings with it. A serialization registry adopts it the first time it writes an instance, so the type round-trips without an extension. Reading a document before any instance was written needs app.serializers.register(NodeClass) first. Declare it as an own static whose target is the class itself; inherited values are ignored."
         },
         {
           "name": "bottom",
@@ -5157,6 +5478,51 @@
           "params": [],
           "returnType": null,
           "description": "Vertical skew angle in degrees. Shears the node along the Y axis (positive values lean the left edge downward). Combines correctly with rotation and scale."
+        },
+        {
+          "name": "strokeOptions",
+          "signature": "strokeOptions: Readonly<Required<GraphicsStrokeOptions>>",
+          "signatureTokens": [
+            {
+              "text": "strokeOptions",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Required",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GraphicsStrokeOptions",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Stroke geometry for subsequent draws, copied and frozen on assignment. widthSpace: 'local' keeps the existing transform-scaled width; 'screen' uses logical canvas pixels (one texel on an explicit RenderTexture). minScreenWidth adds a directional projected-width floor. Caps, joins, dashes and alignment share this snapshot; paint remains in strokeStyle. Inside/outside alignment requires a simple closed contour."
         },
         {
           "name": "strokeStyle",

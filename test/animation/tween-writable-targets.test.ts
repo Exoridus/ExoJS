@@ -47,7 +47,7 @@ describe('tween targets must be writable', () => {
       }
     }
     const node = new Node();
-    const tween = new Tween(node).to({ x: 10, alpha: 0 }, 1).start();
+    const tween = new Tween(node).to({ x: 10, alpha: 0 }, 1).play();
 
     tween.update(0.5);
 
@@ -63,7 +63,7 @@ describe('tween targets must be writable', () => {
 
     expect(() => (tween as unknown as Tween<{ x: number; y: number }>).to({ x: 5, y: 1 }, 1)).toThrow(/"y" is read-only/);
 
-    tween.start().update(1);
+    tween.play().update(1);
 
     expect(target.x).toBe(10);
   });

@@ -24,11 +24,17 @@ import { PolylineOccluder } from './PolylineOccluder';
  * instead of freezing on whichever frame was showing at construction. What
  * runs every rendered frame is a comparison and the transform.
  *
- * That leaves two cases with no outline rather than a wrong one, both reported
- * on the `AlphaOccluder` log source in a development build. A render target
- * has no pixels this side of the GPU and can never be traced. A texture that
- * is not readable yet - still loading, or tainted by a cross-origin image - is
- * retried on the next frame rather than cached.
+ * A GPU mask samples a drawable's current texture directly, with its threshold
+ * applied before casters are combined. This supports live render targets and
+ * keeps the caller's tint and material separate from the shadow silhouette.
+ * GPU masks follow the offered node's visibility, like a native draw; an
+ * explicitly registered CPU outline stays active until its source is removed.
+ *
+ * CPU tracing leaves two cases with no outline, both reported on the
+ * `AlphaOccluder` log source in a development build. A render target has no
+ * pixels this side of the GPU and cannot be traced. A texture that is not
+ * readable yet - still loading, or tainted by a cross-origin image - is
+ * retried on the next collection rather than cached.
  *
  * The outline follows the art, which is not always the shadow you want - a
  * tree casts the shadow of its trunk, not of its canopy. Reach for

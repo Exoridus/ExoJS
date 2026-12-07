@@ -7,7 +7,7 @@ const repoRoot = '/repo';
 
 /**
  * Default registry answer: `npm view <name> name` fails, which is what npm
- * does for a name it has never seen (E404). Every other call succeeds; `npm
+ * does for a name it has never seen (E404). Every other call succeeds; `pnpm
  * pack` prints the tarball it wrote.
  */
 const respondNewPackage =
@@ -17,8 +17,8 @@ const respondNewPackage =
       return fail('E404 Not found');
     }
 
-    if (invocation.command === 'npm' && invocation.args[0] === 'pack') {
-      return ok(`npm notice\n${packed}\n`);
+    if (invocation.command === 'pnpm' && invocation.args[0] === 'pack') {
+      return ok(`Tarball Details\n${packed}\n`);
     }
 
     return ok();
@@ -66,7 +66,8 @@ describe('bootstrapPublish', () => {
 
     expect(report.ok).toBe(true);
     expect(report.version).toBe('0.1.0');
-    expect(runner.invocations.map(i => `${i.command} ${i.args[0]}`)).toEqual(['npm view', 'pnpm --filter', 'npm pack', 'npm publish']);
+    expect(runner.invocations.map(i => `${i.command} ${i.args[0]}`)).toEqual(['npm view', 'pnpm --filter', 'pnpm pack', 'npm publish']);
+    expect(runner.invocations.find(i => i.args[0] === 'pack')?.args).toEqual(['pack', '--config.ignore-scripts=true']);
   });
 
   it('never passes --provenance, because the name has no trusted publisher yet', () => {
@@ -125,7 +126,7 @@ describe('bootstrapPublish', () => {
     expect(report.ok).toBe(false);
     expect(report.failedStep).toBe('build');
     expect(report.reason).toBe('tsc exited 2');
-    expect(npmCalls(buildFails.invocations, 'pack')).toHaveLength(0);
+    expect(buildFails.invocations.some(i => i.args[0] === 'pack')).toBe(false);
   });
 
   it('reports a pack that produced no tarball rather than publishing something unnamed', () => {
@@ -134,8 +135,8 @@ describe('bootstrapPublish', () => {
         return fail('E404');
       }
 
-      if (invocation.command === 'npm' && invocation.args[0] === 'pack') {
-        return ok('npm notice nothing here\n');
+      if (invocation.command === 'pnpm' && invocation.args[0] === 'pack') {
+        return ok('Tarball Details\n');
       }
 
       return ok();
@@ -152,7 +153,7 @@ describe('bootstrapPublish', () => {
 
     bootstrapPublish('@codexo/eslint-plugin-exojs', { dryRun: true, skipBuild: true }, runner, repoRoot);
 
-    expect(runner.invocations.filter(i => i.command === 'pnpm')).toHaveLength(0);
+    expect(runner.invocations.some(i => i.args[0] === '--filter')).toBe(false);
   });
 
   it('packs and publishes from the package directory, not the repo root', () => {
@@ -160,7 +161,7 @@ describe('bootstrapPublish', () => {
 
     bootstrapPublish('@codexo/eslint-plugin-exojs', { dryRun: true, skipBuild: false }, runner, repoRoot);
 
-    expect(npmCalls(runner.invocations, 'pack')[0]?.cwd).toBe('/repo/packages/eslint-plugin-exojs');
+    expect(runner.invocations.find(i => i.args[0] === 'pack')?.cwd).toBe('/repo/packages/eslint-plugin-exojs');
     expect(npmCalls(runner.invocations, 'publish')[0]?.cwd).toBe('/repo/packages/eslint-plugin-exojs');
   });
 
@@ -193,7 +194,7 @@ describe('bootstrapPublish - release mode, for the packages off the lockstep lin
         return published.includes(version) ? ok(`${version}\n`) : fail('E404');
       }
 
-      if (invocation.command === 'npm' && invocation.args[0] === 'pack') {
+      if (invocation.command === 'pnpm' && invocation.args[0] === 'pack') {
         return ok('codexo-eslint-plugin-exojs-0.1.0.tgz\n');
       }
 

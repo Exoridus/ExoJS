@@ -1,7 +1,173 @@
+import { invariant } from '#core/dev';
 import { clamp } from '#math/utils';
 
 import { BaseVoice, type BaseVoiceInit } from './BaseVoice';
 import type { Loopable, Pausable, RatePitched, Seekable } from './Playable';
+
+const RATE_TIME_CONSTANT = 0.01;
+// Every finite float32 target curve has rounded to its target by this point,
+// including zero/subnormal targets. Native engines may converge earlier;
+// this bounds bookkeeping without retaining an automation event history.
+const RATE_SETTLE_SECONDS = 2;
+
+/** Integrates the k-rate samples consumed by one native buffer source. */
+class SoundPlaybackClock {
+  private readonly _quantum: number;
+  private _at = 0;
+  private _startsAt = 0;
+  private _position = 0;
+  private _rate = 1;
+  private _rateTarget = 1;
+  private _detune = 0;
+  private _detuneTarget = 0;
+  private _sampledSpeed = 1;
+
+  public constructor(context: AudioContext) {
+    // ExoJS creates default contexts (128 frames). Newer implementations also
+    // expose the actual quantum size; account for it when available.
+    const exposed = (context as AudioContext & { readonly renderQuantumSize?: number }).renderQuantumSize;
+    const frames = exposed !== undefined && Number.isFinite(exposed) && exposed > 0 ? exposed : 128;
+
+    this._quantum = frames / context.sampleRate;
+
+    invariant(Number.isFinite(this._quantum) && this._quantum > 0, 'SoundVoice requires a finite, positive audio render quantum.');
+  }
+
+  public reset(now: number, position: number, rate: number, detune: number, startsAt: number): void {
+    this._at = now;
+    this._startsAt = startsAt;
+    this._position = position;
+    this._rate = this._rateTarget = Math.fround(rate);
+    this._detune = this._detuneTarget = Math.fround(detune);
+    this._sampledSpeed = this._targetSpeed;
+  }
+
+  public automationTime(now: number): number {
+    // A scheduled source first consumes k-rate parameters in its onset block.
+    // Stamp both native targets and bookkeeping there instead of depending on
+    // the browser's handling of automation submitted before first processing.
+    return Math.max(now, this._blockAt(this._startsAt));
+  }
+
+  public setRate(now: number, target: number): void {
+    this.read(now);
+    this._rateTarget = Math.fround(target);
+  }
+
+  public setDetune(now: number, target: number): void {
+    this.read(now);
+    this._detuneTarget = Math.fround(target);
+  }
+
+  public read(now: number): number {
+    if (now <= this._at) {
+      return this._position;
+    }
+
+    const next = this._blockAt(this._at) + this._quantum;
+
+    // A write inside a synthetic/rounded partial block cannot change the
+    // value the native source already sampled at that block's beginning.
+    // Parameter sampling begins in the onset block, but source position only
+    // advances from the exact deadline, which can fall inside that block.
+    this._position += Math.max(0, Math.min(now, next) - Math.max(this._at, this._startsAt)) * this._sampledSpeed;
+
+    let cursor = next;
+    const limit = Math.min(now, this._at + RATE_SETTLE_SECONDS);
+
+    if (!this._steady) {
+      for (let i = 0, count = Math.ceil(RATE_SETTLE_SECONDS / this._quantum) + 1; cursor < limit && i < count; i++) {
+        const end = Math.min(now, cursor + this._quantum);
+
+        this._position += Math.max(0, end - Math.max(cursor, this._startsAt)) * this._speedAt(cursor);
+        cursor = end;
+      }
+    }
+
+    if (cursor < now) {
+      this._position += Math.max(0, now - Math.max(cursor, this._startsAt)) * this._targetSpeed;
+    }
+
+    const last = this._blockAt(now);
+
+    if (last >= this._at) {
+      this._sampledSpeed = this._speedAt(last);
+    }
+
+    const decay = Math.exp(-(now - this._at) / RATE_TIME_CONSTANT);
+
+    this._rate = this._rateTarget + (this._rate - this._rateTarget) * decay;
+    this._detune = this._detuneTarget + (this._detune - this._detuneTarget) * decay;
+    this._at = now;
+
+    return this._position;
+  }
+
+  public remaining(now: number, end: number): number {
+    let left = Math.max(0, end - this.read(now));
+    const start = Math.max(now, this._startsAt);
+    const delay = start - now;
+
+    if (left === 0) {
+      return delay;
+    }
+
+    const block = this._blockAt(start);
+    let cursor = block + this._quantum;
+    const first = cursor - start;
+    const firstSpeed = block <= this._at ? this._sampledSpeed : this._speedAt(block);
+
+    if (left <= first * firstSpeed) {
+      return delay + left / firstSpeed;
+    }
+
+    left -= first * firstSpeed;
+
+    if (!this._steady) {
+      for (let i = 0, count = Math.ceil(RATE_SETTLE_SECONDS / this._quantum) + 1; i < count; i++) {
+        // A waiting source's target anchor can still be in the future.
+        if (cursor - this._at >= RATE_SETTLE_SECONDS) {
+          break;
+        }
+
+        const speed = this._speedAt(cursor);
+
+        if (left <= this._quantum * speed) {
+          return cursor - now + left / speed;
+        }
+
+        left -= this._quantum * speed;
+        cursor += this._quantum;
+      }
+    }
+
+    return cursor - now + left / this._targetSpeed;
+  }
+
+  private get _steady(): boolean {
+    return Math.fround(this._rate) === this._rateTarget && Math.fround(this._detune) === this._detuneTarget;
+  }
+
+  private get _targetSpeed(): number {
+    return this._rateTarget * 2 ** (this._detuneTarget / 1200);
+  }
+
+  private _speedAt(time: number): number {
+    const decay = Math.exp(-(time - this._at) / RATE_TIME_CONSTANT);
+    const rate = Math.fround(this._rateTarget + (this._rate - this._rateTarget) * decay);
+    const detune = Math.fround(this._detuneTarget + (this._detune - this._detuneTarget) * decay);
+
+    return rate * 2 ** (detune / 1200);
+  }
+
+  private _blockAt(time: number): number {
+    // currentTime comes from frame/sampleRate division. Repair only its
+    // floating-point boundary noise, not meaningful fractional-block time.
+    const block = time / this._quantum;
+
+    return Math.floor(block + Number.EPSILON * Math.max(1, block) * 4) * this._quantum;
+  }
+}
 
 /** Playback window within the buffer for a {@link SoundVoice}. */
 export interface SoundVoiceWindow {
@@ -23,6 +189,10 @@ export interface SoundVoiceInit extends BaseVoiceInit {
   detune: number;
   /** Buffer offset (seconds) to start playback at. */
   offset: number;
+  /** Absolute AudioContext start time (seconds). Omit to start immediately. */
+  startAt?: number;
+  /** @internal Recheck the requested deadline when prepared playback actually starts. */
+  skipLate?: boolean;
   window: SoundVoiceWindow;
 }
 
@@ -38,7 +208,8 @@ export interface SoundVoiceInit extends BaseVoiceInit {
  *
  * **Pause is a stop-and-restart, not a freeze.** `pause()` reads the playhead
  * and throws the source away; `resume()` starts a fresh one at that offset. The
- * offset is sample-exact, but the restart is not phase-continuous: the new
+ * offset follows the source's sampled rate automation, but control/render
+ * scheduling can differ by a render quantum. The restart is not phase-continuous: the new
  * source begins a new render quantum, so on sustained tonal material the seam
  * can be audible as a small click or phase step. Percussive and ambient
  * material hides it; a held pad may not.
@@ -52,13 +223,14 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
   private _loop: boolean;
   private _playbackRate: number;
   private _detune: number;
-  /** Buffer offset the current source was started at. */
-  private _offsetAtStart: number;
-  /** `audioContext.currentTime` when the current source started. */
-  private _startedAt: number;
+  private readonly _clock: SoundPlaybackClock;
+  /** Effective native onset; replacements retain it until playback begins. */
+  private _startAt = 0;
+  /** Context delay retained by a caller pause or owner hold before onset. */
+  private _remainingDelay = 0;
   /**
-   * `true` while the voice is actually silent - paused by its caller or held
-   * by its owner (see {@link BaseVoice._setHeld}). While
+   * `true` while the voice is paused by its caller or held by its owner
+   * (see {@link BaseVoice._setHeld}). Waiting for onset alone is not a halt. While
    * set there is NO live source: `_source` still points at the retired node so
    * the field can stay non-nullable, but nothing may be scheduled on it and
    * nothing may start a replacement until `resume()`.
@@ -66,6 +238,8 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
   private _halted = false;
   /** Buffer offset (absolute seconds) the paused playhead sits at. */
   private _pausedAt = 0;
+  private readonly _preparedStartAt: number;
+  private readonly _skipLate: boolean;
 
   public constructor(init: SoundVoiceInit) {
     super(init);
@@ -75,9 +249,36 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
     this._loop = init.loop;
     this._playbackRate = init.playbackRate;
     this._detune = init.detune;
-    this._offsetAtStart = init.offset;
-    this._startedAt = this._audioContext.currentTime;
-    this._source = this._startSource(init.offset);
+    this._clock = new SoundPlaybackClock(this._audioContext);
+    this._preparedStartAt = init.startAt ?? 0;
+    this._skipLate = init.skipLate ?? false;
+
+    if (this._preparing) {
+      this._source = this._audioContext.createBufferSource();
+      this._halted = true;
+      this._pausedAt = init.offset;
+    } else {
+      this._source = this._startSource(init.offset, init.startAt ?? 0);
+    }
+  }
+
+  /** @internal The deadline is absolute even while effects are being prepared. */
+  public override _startPrepared(): void {
+    if (!this._preparing || this._ended) {
+      return;
+    }
+
+    const now = this._audioContext.currentTime;
+
+    if (this._skipLate && this._preparedStartAt < now) {
+      this._finish();
+
+      return;
+    }
+
+    this._remainingDelay = Math.max(0, this._preparedStartAt - now);
+    this._source.disconnect();
+    super._startPrepared();
   }
 
   // -------------------------------------------------------------------------
@@ -94,15 +295,21 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
       return 0;
     }
 
-    const span = this.duration;
-
     // Paused: the context clock keeps running, the playhead does not.
     if (this._halted) {
-      return clamp(this._pausedAt - this._window.base, 0, span);
+      return clamp(this._pausedAt - this._window.base, 0, this.duration);
     }
 
-    const elapsed = (this._audioContext.currentTime - this._startedAt) * this._speed;
-    let pos = this._offsetAtStart - this._window.base + elapsed;
+    return this._timeAt(this._audioContext.currentTime);
+  }
+
+  public set time(value: number) {
+    this.seek(value);
+  }
+
+  private _timeAt(now: number): number {
+    const span = this.duration;
+    let pos = this._clock.read(now) - this._window.base;
 
     if (this._loop && span > 0) {
       pos %= span;
@@ -113,10 +320,6 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
     }
 
     return clamp(pos, 0, span);
-  }
-
-  public set time(value: number) {
-    this.seek(value);
   }
 
   public seek(t: number): void {
@@ -148,11 +351,11 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
    * finish the voice - and {@link SoundVoice.resume} starts a fresh one at the
    * remembered offset.
    *
-   * The offset is sample-exact but the restart is not phase-continuous: on
+   * The offset accounts for sampled automation, but control/render scheduling
+   * can differ by a quantum. The restart is not phase-continuous: on
    * sustained tonal material the seam can be audible.
    *
-   * A voice whose source has already played out ends here instead of pausing -
-   * see {@link SoundVoice._reachedWindowEnd}.
+   * A voice whose source has already played out ends here instead of pausing.
    */
   public pause(): void {
     if (this._ended) {
@@ -179,7 +382,7 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
 
     this._pauseRequested = false;
 
-    if (!this._held) {
+    if (!this._held && !this._preparing) {
       this._unhalt();
     }
   }
@@ -189,9 +392,9 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
   }
 
   /**
-   * Whether the voice is actually silent - paused by its caller or held by
-   * its owner. What pool eviction protects, since a held voice is as idle as
-   * a paused one.
+   * Whether the voice is paused by its caller or held by its owner. What pool
+   * eviction protects, since a held voice is as idle as a paused one. Merely
+   * waiting for a future onset does not protect a voice from eviction.
    * @internal
    */
   public get _isHalted(): boolean {
@@ -199,22 +402,29 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
   }
 
   /**
-   * Seconds of wall-clock time until the voice plays out, or `Infinity` while
+   * Seconds of context time until the voice plays out, or `Infinity` while
    * it loops. Follows the current playhead, playback rate and detune; a
    * halted voice reports the time it would need once resumed.
    * @internal
    */
   public get _remainingTime(): number {
-    return this._loop ? Infinity : (this.duration - this.time) / this._speed;
+    if (this._loop) {
+      return Infinity;
+    }
+
+    // A fresh source discards automation and Doppler when it resumes.
+    return this._halted
+      ? this._remainingDelay + (this.duration - this.time) / this._speed
+      : this._clock.remaining(this._audioContext.currentTime, this._window.end);
   }
 
   /** Playhead speed in buffer seconds per context second. */
   private get _speed(): number {
-    return this._playbackRate * 2 ** (this._detune / 1200);
+    return Math.fround(this._playbackRate) * 2 ** (Math.fround(this._detune) / 1200);
   }
 
   protected override _applyHold(): void {
-    if (this._held) {
+    if (this._held || this._preparing) {
       this._halt();
     } else if (!this._pauseRequested) {
       this._unhalt();
@@ -226,49 +436,41 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
       return;
     }
 
+    // Sample once: the audio render thread can advance currentTime between
+    // reads. End detection and the saved offset must describe one playhead.
+    const now = this._audioContext.currentTime;
+    const position = this._timeAt(now);
+    const delay = Math.max(0, this._startAt - now);
+
     // `onended` is an asynchronous task in a real browser, so a source can be
     // past its window end while the callback is still in flight. Retiring it
     // clears that callback, so pausing here would strand the voice as
     // permanently paused-but-not-ended: holding its pool slot, its entry in the
     // system's voice registry, and its owner's hold, with nothing left that
     // could ever finish it. It is over - end it properly.
-    if (this._reachedWindowEnd()) {
+    if (!this._loop && delay === 0 && position >= this.duration) {
       this._finish();
 
       return;
     }
 
-    // Read the playhead before the flag flips - `time` reports the frozen
-    // value once `_halted` is set.
-    this._pausedAt = this._window.base + this.time;
+    this._pausedAt = this._window.base + position;
+    this._remainingDelay = delay;
     this._halted = true;
     this._retireSource();
   }
 
-  /**
-   * Whether the running source has already played past the end of its window.
-   * Only meaningful for a non-looping voice - a looping source is bounded by
-   * nothing and wraps forever.
-   */
-  private _reachedWindowEnd(): boolean {
-    if (this._loop) {
-      return false;
-    }
-
-    const elapsed = (this._audioContext.currentTime - this._startedAt) * this._speed;
-
-    return this._offsetAtStart + elapsed >= this._window.end;
-  }
-
   private _unhalt(): void {
-    if (this._ended || !this._halted) {
+    if (this._ended || this._preparing || !this._halted) {
       return;
     }
 
+    const now = this._audioContext.currentTime;
+    const when = this._remainingDelay > 0 ? now + this._remainingDelay : 0;
+
     this._halted = false;
-    this._source = this._startSource(this._pausedAt);
-    this._offsetAtStart = this._pausedAt;
-    this._startedAt = this._audioContext.currentTime;
+    this._remainingDelay = 0;
+    this._source = this._startSource(this._pausedAt, when, now);
   }
 
   // -------------------------------------------------------------------------
@@ -291,7 +493,8 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
 
     // Read the playhead before the flag flips - `time` wraps modulo the span
     // while looping, and the value needed below is the pre-change position.
-    const position = this.time;
+    const now = this._audioContext.currentTime;
+    const position = this._timeAt(now);
 
     this._loop = value;
 
@@ -313,7 +516,7 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
     // therefore immune to later rate changes and to the per-frame Doppler
     // modulation, and the restart rebases the playhead so `time` keeps
     // reporting correctly across the switch.
-    this._restartSourceAt(this._window.base + position);
+    this._restartSourceAt(this._window.base + position, now);
   }
 
   // -------------------------------------------------------------------------
@@ -335,12 +538,12 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
       return;
     }
 
-    // Re-base the playhead so `time` stays consistent across the rate change.
-    const pos = this.time;
     this._playbackRate = rate;
-    this._offsetAtStart = this._window.base + pos;
-    this._startedAt = this._audioContext.currentTime;
-    this._source.playbackRate.setTargetAtTime(rate, this._audioContext.currentTime, 0.01);
+
+    const now = this._clock.automationTime(this._audioContext.currentTime);
+
+    this._source.playbackRate.setTargetAtTime(rate, now, RATE_TIME_CONSTANT);
+    this._clock.setRate(now, rate);
   }
 
   public get detune(): number {
@@ -348,16 +551,13 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
   }
 
   public set detune(value: number) {
-    if (!this._ended && !this._halted) {
-      // Re-base so the playhead keeps the speed it had up to now.
-      this._offsetAtStart = this._window.base + this.time;
-      this._startedAt = this._audioContext.currentTime;
-    }
-
     this._detune = value;
 
     if (!this._ended && !this._halted) {
-      this._source.detune.setTargetAtTime(value, this._audioContext.currentTime, 0.01);
+      const now = this._clock.automationTime(this._audioContext.currentTime);
+
+      this._source.detune.setTargetAtTime(value, now, RATE_TIME_CONSTANT);
+      this._clock.setDetune(now, value);
     }
   }
 
@@ -373,7 +573,11 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
       return;
     }
 
-    this._source.playbackRate.setTargetAtTime(this._playbackRate * ratio, this._audioContext.currentTime, 0.01);
+    const now = this._clock.automationTime(this._audioContext.currentTime);
+    const target = this._playbackRate * ratio;
+
+    this._source.playbackRate.setTargetAtTime(target, now, RATE_TIME_CONSTANT);
+    this._clock.setRate(now, target);
   }
 
   protected override _routeThroughPanner(panner: PannerNode): void {
@@ -415,16 +619,15 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
    * sources can be neither repositioned nor re-bounded in place, so this is
    * the only way to change where playback sits or where it must end.
    */
-  private _restartSourceAt(offset: number): void {
+  private _restartSourceAt(offset: number, now = this._audioContext.currentTime): void {
+    const when = this._startAt > now ? this._startAt : 0;
     this._retireSource();
 
-    this._source = this._startSource(offset);
-    this._offsetAtStart = offset;
-    this._startedAt = this._audioContext.currentTime;
+    this._source = this._startSource(offset, when, now);
   }
 
   /** Create, connect, and start a buffer source at `offset` seconds. */
-  private _startSource(offset: number): AudioBufferSourceNode {
+  private _startSource(offset: number, when: number, now = this._audioContext.currentTime): AudioBufferSourceNode {
     const ctx = this._audioContext;
     const source = ctx.createBufferSource();
     source.buffer = this._buffer;
@@ -439,16 +642,24 @@ export class SoundVoice extends BaseVoice implements Seekable, Loopable, RatePit
     source.loopEnd = this._window.loopEnd;
 
     source.connect(this._panner ?? this._output);
-    source.onended = (): void => this._finish();
+
+    source.onended = (): void => {
+      if (this._source === source && !this._halted) {
+        this._finish();
+      }
+    };
+
+    this._startAt = Math.max(now, when);
+    this._clock.reset(now, offset, this._playbackRate, this._detune, this._startAt);
 
     if (this._loop) {
-      source.start(0, offset);
+      source.start(when, offset);
     } else {
       // Always capped, including when nothing is left to play: `seek()` clamps
       // inclusively, so an offset exactly at the window end must render silence
       // and end the voice rather than fall through to an uncapped start that
       // would spill into the rest of the atlas buffer.
-      source.start(0, offset, Math.max(0, this._window.end - offset));
+      source.start(when, offset, Math.max(0, this._window.end - offset));
     }
 
     return source;

@@ -37,7 +37,11 @@ export const hookOwnerName = (owner: object, fallback: string): string => {
  * this function.
  */
 export const requireSynchronousHook = (result: unknown, subject: string, remedy: string): void => {
-  if (result === null || typeof result !== 'object' || typeof (result as PromiseLike<unknown>).then !== 'function') {
+  if (
+    result === null ||
+    (typeof result !== 'object' && typeof result !== 'function') ||
+    typeof (result as PromiseLike<unknown>).then !== 'function'
+  ) {
     return;
   }
 

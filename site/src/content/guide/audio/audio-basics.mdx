@@ -39,6 +39,8 @@ Preload both sources with `this.assets.load()`, then start scene-owned playback 
 
 A `Sound` is a data descriptor that holds a decoded buffer; each `app.audio.play(sound)` creates an independent pooled `Voice`, so overlapping concurrent playback is just multiple voices. A `Music` track has one `HTMLAudioElement` and therefore one playhead — playing it again stops the previous voice and returns a fresh one. Loading the same track twice returns the same `Music`.
 
+The button and Space binding subscribe the same one-shot handler to `onUnlock`. An already unlocked context runs it on a microtask. If the first click is still unlocking audio, that click is heard when the context is ready. Suspending, pausing, or closing the scene cancels a pending sound.
+
 ## Live streams
 
 An `AudioStream` is ready as soon as it can play; a live source never finishes downloading. Its `connection` reports `'connected'`, `'buffering'`, `'reconnecting'` or `'disconnected'` separately from playback. When a URL-backed stream loses its connection, through a network error or the server ending a live response, it reopens the URL with exponential backoff and resumes a voice that was playing. After the configured attempts it reports `'disconnected'` and dispatches `onError`; `reconnect()` starts a new round. Pass `reconnect: false` to disable it. A stream is never cached: with the network disallowed its load fails.
@@ -54,7 +56,7 @@ HLS playlists and WebRTC sources are not `AudioStream` sources; use a dedicated 
 
 ## AudioContext auto-unlock
 
-Browsers require a user gesture before Web Audio starts. ExoJS handles this automatically: the `AudioContext` is created on first use and resumed (un-suspended) on the first pointer press or release, `mousedown`, `touchstart`, `touchend` or `keydown` observed on `document`. The listeners run in the capture phase, so a click on the application's canvas unlocks audio even though the input system consumes the press there.
+Browsers require a user gesture before Web Audio starts. ExoJS handles this automatically: the `AudioContext` is created on first use and resumed (un-suspended) on the first pointer press or release, `mousedown`, `touchstart`, `touchend` or `keydown`. Capture listeners observe canvas pointer gestures, and `Application` observes keyboard gestures before its input system consumes bound keys. Both paths can unlock audio again after a later suspension. The application's keyboard listener is released when the application is destroyed, including when its platform belongs to the caller.
 
 `app.audio.play(asset, ...)` always returns a `Voice` immediately, even while audio is still locked — but what that voice does depends on the asset:
 
@@ -147,13 +149,36 @@ if ('seek' in soundVoice) {
 }
 ```
 
-<Callout type="note" title="Pausing a Sound is a restart, not a freeze">
-A `Sound` plays through an `AudioBufferSourceNode`, which can be neither repositioned nor halted in place. `pause()` therefore reads the playhead and throws the source away; `resume()` starts a fresh one at exactly that offset. The offset is sample-exact, but the restart is not phase-continuous — on sustained tonal material (a held pad, a synth drone) the seam can be audible as a small click. Percussive and ambient material hides it. `Music` and `AudioStream` have no such caveat: the media element really does freeze.
+<Callout type="info" title="Pausing a Sound is a restart, not a freeze">
+A `Sound` plays through an `AudioBufferSourceNode`, which can be neither repositioned nor halted in place. `pause()` therefore reads the playhead and throws the source away; `resume()` starts a fresh one at the remembered offset. The playhead accounts for smoothed playback rate, detune and Doppler, sampled once per audio render quantum. Native rounding and control/render scheduling make it an estimate rather than a sample-exact position. The restart is not phase-continuous: on sustained tonal material (a held pad, a synth drone), the seam can be audible as a small click. Percussive and ambient material hides it. `Music` and `AudioStream` pause their media element instead.
+
+Rate and detune writes retain their 10 ms exponential smoothing; assigning a new target does not instantly change how much source audio has played. Seeking, changing loop mode or resuming creates a fresh source at the current requested rate and detune, without carrying over the retired source's ramp. Spatial updates apply Doppler again on their next tick. These source-replacement rules also apply to sound sprites, whose playhead stays relative to their clip window.
 </Callout>
 
 Because `SoundVoice` is `Pausable`, `scene.audio` freezes buffer sounds along with everything else: a voice registered with `when: SceneAvailability.Active` is silent while the scene is paused, one registered with `when: SceneAvailability.Paused` only while it is, and scene retention silences every tracked voice until the scene is restored. The policy applies from the moment the voice starts, and the scene holds a voice rather than pausing it: `voice.paused` keeps reporting your own `pause()`/`resume()` calls, so a voice you paused yourself stays paused when the scene lets it play again. A voice that cannot pause keeps playing whatever its policy, and a development build warns when you give it one.
 
 For "one voice at a time" scenarios like voice-over lines, `Sound`'s play options also accept a `replace` flag (`app.audio.play(sound, { replace: true })`) that stops all other pooled voices of that sound before starting this one.
+
+### Scheduling decoded sounds
+
+A ready `Sound` accepts `startAt`, an absolute time in seconds on the native `AudioContext` clock. `time` remains the offset within the sound or sound sprite; `SceneAvailability` remains the scene's availability policy. Scheduling creates the native source immediately and lets Web Audio start it at the deadline, without waiting for an engine frame or a Sequencer callback.
+
+<SourceSnippet
+  source="examples/guides/audio-basics/scheduled-sound.ts"
+  region="scheduled-sound"
+  language="ts"
+  title="examples/guides/audio-basics/scheduled-sound.ts"
+/>
+
+Click the button or press Space to schedule three synthesized cues half a second apart; Escape cancels them. The scene owns the decoded `Sound` and every voice. The 100 ms lead gives the control thread time to submit the starts; it is an application choice, not an engine timing policy. Use `new AudioOutputClock().context.currentTime` to choose a context-relative deadline. Its correlation methods can also relate that deadline to input or presentation timestamps; output latency and display latency still need to be interpreted separately.
+
+`startAt` must be finite and nonnegative. A strictly past deadline starts immediately at the requested source offset by default. Pass `late: 'skip'` to return an ended voice instead. An already missed cue does not evict another voice or apply `replace`. If a pool eviction callback advances the clock past a still-future deadline, the cue is skipped after that callback returns; an already stopped victim stays stopped. The late policy does nothing when no deadline is supplied. Scheduling requires decoded data and unlocked audio, just like an immediate `Sound`: it does not load an asset or create an unlock backlog. `Music`, `AudioStream` and `AudioGenerator` do not acquire this decoded-source scheduling contract.
+
+A future voice holds one pool slot and reports its source offset until onset. Seeking or changing loop mode before onset keeps its deadline. Pausing the voice, or a scene hold, freezes the remaining context delay; resuming starts a fresh source after that remaining delay. The caller's `paused` flag and the scene's hold remain independent. Source replacement follows the rate, detune and Doppler rules above. `stop()` cancels a future start and releases the voice; scene destruction cancels every owned voice. Fades still run on the audio clock from the fade call, so a fade may finish before a scheduled source begins.
+
+Rate, detune and Doppler targets written before onset begin their 10 ms smoothing in the render quantum that contains the start time. Repeated writes while waiting replace the pending target. The source still begins at the exact requested context time, including when that time falls inside a render quantum.
+
+This schedules rendered audio against Web Audio time. It does not promise a particular device output latency, a sample-exact seek estimate, or frame-perfect visual synchronization.
 
 ### Scene-owned deferred playback
 
@@ -162,6 +187,8 @@ For "one voice at a time" scenarios like voice-over lines, `Sound`'s play option
 Sends supplied through the play options already appear in `voice.sends`, and `addSend()` returns an `AudioSend` handle immediately. Pending level changes and removals are preserved; surviving sends keep their identity when attached to the real voice. A saved reference to `voice.sends` remains a live view through that handoff and later changes. Cancellation destroys the voice's sends before `onEnd` fires. Effects keep their insertion order and remain caller-owned: the voice never destroys them. Ensure an effect's `ready` promise has resolved before it is replayed onto the real voice.
 
 Activation while audio is locked still skips a pending `Sound` or `AudioGenerator` and ends its handle. A pending `Music` or `AudioStream` voice keeps waiting for unlock. It then creates the real voice with buffered controls and the scene's current availability policy applied before media playback begins. Suspending the scene before unlock keeps it pending until restoration; cancellation or permanent teardown prevents that deferred start. These scene gates apply to pending scene playback; direct `app.audio.play()` retains the unlock behavior described above.
+
+A pending `Sound` keeps an absolute `startAt` unchanged until activation creates its real voice. If the deadline has passed by then, its `late` policy decides whether to start at the requested source offset or skip. This differs from holding an already-created future voice, which freezes its remaining delay. A caller pause buffered before activation begins freezing that delay when the native voice is created.
 
 <Callout type="warning" title="Breaking change: pending voice output">
 Reading `voice.output` on a pending scene voice now throws until a real voice has been created. This includes an unlocked but still-dormant scene, and a cancelled voice that never created real playback. An early read never creates a context or placeholder node. After successful materialization, the getter returns the real voice's stable output node.
@@ -187,7 +214,7 @@ voice.stop(Time.seconds(0.8));
 voice.fade(0.7, Time.seconds(0.5));
 ```
 
-The `crossFade` utility fades one playing voice down while fading another up, in parallel:
+Keep a handle for each playing track. The `crossFade` utility ramps one down and the other up in parallel. Pass the current scene-owned music voice and keep the returned voice for the next switch. Both voices stop with the scene even if it closes during the fade:
 
 <SourceSnippet
   source="examples/guides/audio-basics/cross-fade.ts"
@@ -309,12 +336,16 @@ Four loaded `Sound` pads, played from on-screen buttons or the keys 1-4, routed 
 <a id="crossfade-tracks"></a>
 <ExamplePreview chapter="audio-basics" slug="crossfade-tracks" />
 
-Two looping `Music` tracks crossfading back and forth with `crossFade()`.
+Start the tracks, then crossfade. Listen to the overlap during the ramp: the outgoing track should recede as the other comes forward. A zero-volume looping voice can keep its playhead advancing if you will fade back to it.
 
 <TryIt
   examples={['audio-basics/play-sound', 'audio-basics/crossfade-tracks']}
   api={['sound', 'music', 'audio-stream', 'audio-system']}
 />
+
+## Source effects, emitters and recording
+
+A `Sound` can keep reusable `effects` defaults; each accepted playback snapshots their settings and creates its own instances. `AudioEmitterComponent` binds these plays to a scene node and owns their lifetime. Recordings return ordinary caller-owned Sounds. See [Audio composition and recording](/ExoJS/en/guide/audio/audio-composition/) for effect selection, explicit preparation, microphone ownership and raw versus processed capture.
 
 ## Where to go next
 

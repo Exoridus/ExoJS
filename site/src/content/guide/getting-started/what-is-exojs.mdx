@@ -7,7 +7,7 @@ import NextStep from '../../../components/NextStep.astro';
 
 # What is ExoJS?
 
-ExoJS is a TypeScript-first 2D runtime for browser games and interactive applications. It provides rendering, scenes, input, audio, UI, and asset loading; optional packages add systems such as physics, tilemaps, particles, lighting, and pathfinding.
+ExoJS is a TypeScript-first 2D runtime for browser games and interactive applications. It provides rendering, scenes, input, audio, UI, and asset loading. Physics, tilemaps, particles, lighting, and pathfinding are optional Core subpath imports, such as `@codexo/exojs/physics`; format adapters and React integration are separately installed packages.
 
 Use it for a canvas-based game, visualization, tool, or interactive surface. It is code-first, not a visual game editor. A mostly DOM-based application can keep its existing UI framework and let ExoJS own only the canvas. The [React integration](/ExoJS/en/guide/integrations/react/) provides that boundary for React applications.
 
@@ -15,7 +15,7 @@ Use it for a canvas-based game, visualization, tool, or interactive surface. It 
 
 An [`Application`](/ExoJS/en/api/application/) owns the canvas, rendering backend, frame loop, and application-level services. A [`Scene`](/ExoJS/en/api/scene/) organizes one screen or activity: it loads resources, sets up objects, updates state, and chooses what to draw.
 
-The scene's `root` is a hierarchy of drawable objects. Adding a child establishes hierarchy; `draw(context)` explicitly renders it. The separate `scene.ui` layer is a screen-fixed overlay and is rendered automatically. Scene-scoped services follow the scene's lifetime; application-scoped services can be shared across scenes.
+The scene's `root` is a hierarchy of drawable objects. Adding a child makes it part of the default scene draw; override `draw(context)` when you need to choose views, subtrees, or render targets. The separate `scene.ui` layer is a screen-fixed overlay and is rendered automatically. Scene-scoped services follow the scene's lifetime; application-scoped services can be shared across scenes.
 
 You do not need custom renderers, an entity-component framework, or an extension to draw your first object. Begin with one application and one scene, then add structure when the project needs it.
 
@@ -45,7 +45,7 @@ Automatic backend selection tries WebGPU and falls back to WebGL2. A shared scen
 | Install an optional package and understand its constraints | Its package README |
 | Understand a measured comparison | [Benchmarks](/ExoJS/en/benchmarks/) |
 
-Read Getting Started and the scene lifecycle first. After that, use the topic shortcuts instead of reading every advanced chapter in order.
+Read Getting Started and the scene lifecycle first. After that, choose a [learning path](/ExoJS/en/guide/#path) for your goal: adopting ExoJS, building UI, making a 2D game, or extending rendering. Tutorials build a result in order, concepts explain decisions, and recipes solve a particular task. Advanced reference chapters are available when a contract matters to your project.
 
 <NextStep href="/ExoJS/en/guide/getting-started/setup/" label="Create a project">
 Run a typed starter and locate the files you will edit.

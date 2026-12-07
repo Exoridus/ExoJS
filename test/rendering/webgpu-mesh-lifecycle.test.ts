@@ -1,3 +1,4 @@
+import { Geometry } from '#rendering/geometry/Geometry';
 import { Mesh } from '#rendering/mesh/Mesh';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { ScaleModes, TextureFormat } from '#rendering/types';
@@ -26,9 +27,15 @@ test.each(['texture validation', 'pass ending'] as const)('mesh disconnect relea
     });
 
     const texture = new RenderTexture(2, 2, { format: TextureFormat.Rgba32F, scaleMode: ScaleModes.Nearest });
-    const mesh = new Mesh({ vertices: new Float32Array([0, 0, 2, 0, 0, 2]), texture });
+    const geometry = new Geometry({
+      attributes: [{ name: 'a_position', size: 2, type: 'f32', normalized: false, offset: 0 }],
+      vertexData: new Float32Array([0, 0, 2, 0, 0, 2]),
+      stride: 8,
+    });
+    const mesh = new Mesh({ geometry, texture });
 
     renderer.connect(backend);
+    renderer.drawInstancedBatch(mesh, 0, 1);
     renderer.render(mesh);
     renderer.flush();
 
@@ -84,6 +91,7 @@ test.each(['texture validation', 'pass ending'] as const)('mesh disconnect relea
 
     backend.destroy();
     mesh.destroy();
+    geometry.destroy();
     texture.destroy();
   } finally {
     vi.restoreAllMocks();

@@ -1,3 +1,5 @@
+import { registerLayoutRoot, synchronizeNode } from '#core/nodeDemand';
+import { isNodeRange } from '#core/nodeRanges';
 import type { RenderNode } from '#rendering/RenderNode';
 
 import { Widget } from './Widget';
@@ -20,8 +22,8 @@ export interface StackOptions {
 
 /** The extents a child had before the stack grew or stretched it. */
 interface NaturalSize {
-  readonly width?: number;
-  readonly height?: number;
+  readonly width: number;
+  readonly height: number;
 }
 
 /**
@@ -47,6 +49,11 @@ export class Stack extends Widget {
   private _explicitSize = false;
   private _flowing = false;
   private _childResized = false;
+  private _naturalChanged = false;
+  private _imposedChild: Widget | null = null;
+  private _imposedWidth = 0;
+  private _imposedHeight = 0;
+  private _imposedConsumed = false;
 
   public constructor(options: StackOptions = {}) {
     super();
@@ -55,6 +62,7 @@ export class Stack extends Widget {
     this._spacing = options.spacing ?? 8;
     this._padding = options.padding ?? 0;
     this._align = options.align ?? 'start';
+    registerLayoutRoot(this);
   }
 
   /** Flow direction (`'row'` or `'column'`). */
@@ -65,7 +73,7 @@ export class Stack extends Widget {
   public set direction(direction: StackDirection) {
     if (this._direction !== direction) {
       this._direction = direction;
-      this.layout();
+      this._invalidateLayout();
     }
   }
 
@@ -77,7 +85,7 @@ export class Stack extends Widget {
   public set spacing(spacing: number) {
     if (this._spacing !== spacing) {
       this._spacing = spacing;
-      this.layout();
+      this._invalidateLayout();
     }
   }
 
@@ -89,7 +97,7 @@ export class Stack extends Widget {
   public set padding(padding: number) {
     if (this._padding !== padding) {
       this._padding = padding;
-      this.layout();
+      this._invalidateLayout();
     }
   }
 
@@ -104,7 +112,7 @@ export class Stack extends Widget {
   public set align(align: StackAlign) {
     if (this._align !== align) {
       this._align = align;
-      this.layout();
+      this._invalidateLayout();
     }
   }
 
@@ -125,7 +133,9 @@ export class Stack extends Widget {
       this._grow.set(child, grow);
     }
 
-    return this.layout();
+    this._invalidateLayout();
+
+    return this;
   }
 
   /** The grow factor `child` carries, or `0` when it does not grow. */
@@ -156,31 +166,45 @@ export class Stack extends Widget {
     this._explicitSize = true;
     super.setSize(width, height);
 
-    return this.layout();
+    this._invalidateLayout();
+
+    return this;
   }
 
   /** Re-flow children along the stack direction. */
   public layout(): this {
+    this._invalidateLayout();
+    synchronizeNode(this);
+
+    return this;
+  }
+
+  private _layoutNow(): void {
     if (this._flowing) {
-      return this;
+      return;
     }
 
     this._flowing = true;
 
     try {
+      let rounds = 0;
+
       do {
+        if (++rounds > 100) {
+          throw new Error('[ExoJS] Stack layout did not stabilize after 100 rounds.');
+        }
+
         this._childResized = false;
+        this._naturalChanged = false;
         this._flow();
       } while (this._childResized as boolean);
     } finally {
       this._flowing = false;
     }
-
-    return this;
   }
 
   protected override _onChildListChanged(): void {
-    this.layout();
+    this._invalidateLayout();
   }
 
   protected override _onChildResized(): void {
@@ -188,19 +212,60 @@ export class Stack extends Widget {
       // Releasing a constraint can resize a nested stack after this pass measured it.
       this._childResized = true;
     } else {
-      this.layout();
+      this._invalidateLayout();
+    }
+  }
+
+  protected override _onChildSizeRequested(child: Widget, width: number, height: number, changed: boolean): void {
+    if (this._imposedChild === child && !this._imposedConsumed && this._imposedWidth === width && this._imposedHeight === height) {
+      this._imposedConsumed = true;
+
+      return;
+    }
+
+    if (child.parent !== this) {
+      return;
+    }
+
+    const previous = this._natural.get(child);
+    const naturalChanged = previous !== undefined && (previous.width !== width || previous.height !== height);
+
+    if (naturalChanged) {
+      this._natural.set(child, { width, height });
+      this._onChildResized();
+    }
+
+    if (this._flowing && (changed || naturalChanged)) {
+      // Another child can request a new intrinsic size while this pass is
+      // arranging an earlier one. Do not overwrite that request with a stale measurement.
+      this._naturalChanged = true;
+    }
+  }
+
+  protected override _onChildDetached(child: Widget): void {
+    const natural = this._natural.get(child);
+    this._natural.delete(child);
+
+    if (natural === undefined || child.destroyed) {
+      return;
+    }
+
+    if (child instanceof Stack) {
+      child._setParentSize(natural.width, natural.height);
+    } else {
+      child.setSize(natural.width, natural.height);
     }
   }
 
   protected override _relayout(): void {
     super._relayout();
-    this.layout();
+    this._layoutNow();
   }
 
   private _flow(): void {
     const isRow = this._direction === 'row';
     const sized = this._explicitSize || (this.parent instanceof Stack && this.parent._natural.has(this));
-    const children = this.children;
+    const children = this.children.filter(child => !isNodeRange(child));
     const stretching = this._align === 'stretch';
     const natural = new Map<RenderNode, { main: number; cross: number }>();
 
@@ -217,6 +282,10 @@ export class Stack extends Widget {
       contentCross = Math.max(contentCross, size.cross);
       growTotal += this.growOf(child);
       first = false;
+    }
+
+    if (this._naturalChanged) {
+      return;
     }
 
     const innerMain = sized ? Math.max(0, (isRow ? this._uiWidth : this._uiHeight) - this._padding * 2) : contentMain;
@@ -239,6 +308,12 @@ export class Stack extends Widget {
       leading = false;
 
       this._applySize(child, size, mainSize, crossSize);
+
+      // The child's setter can change the flag reentrantly after the check above.
+      if (this._naturalChanged as boolean) {
+        return;
+      }
+
       child.setPosition(
         isRow ? main : this._padding + this._crossOffset(innerCross, crossSize),
         isRow ? this._padding + this._crossOffset(innerCross, crossSize) : main,
@@ -246,11 +321,19 @@ export class Stack extends Widget {
       main += mainSize;
     }
 
-    if (!sized) {
-      const along = contentMain + this._padding * 2;
-      const across = contentCross + this._padding * 2;
+    this._commitNaturalSize(contentMain, contentCross, sized);
+  }
 
-      super.setSize(isRow ? along : across, isRow ? across : along);
+  private _commitNaturalSize(main: number, cross: number, sized: boolean): void {
+    const along = main + this._padding * 2;
+    const across = cross + this._padding * 2;
+    const width = this._direction === 'row' ? along : across;
+    const height = this._direction === 'row' ? across : along;
+
+    if (!sized) {
+      this._commitLayoutSize(width, height);
+    } else if (!this._explicitSize && this.parent instanceof Stack) {
+      this.parent._onChildSizeRequested(this, width, height, false);
     }
   }
 
@@ -310,18 +393,38 @@ export class Stack extends Widget {
     const height = isRow ? crossSize : mainSize;
 
     if (child.uiWidth !== width || child.uiHeight !== height) {
+      this._imposeSize(child, width, height);
+    }
+  }
+
+  private _imposeSize(child: Widget, width: number, height: number): void {
+    const previousChild = this._imposedChild;
+    const previousWidth = this._imposedWidth;
+    const previousHeight = this._imposedHeight;
+    const previousConsumed = this._imposedConsumed;
+    this._imposedChild = child;
+    this._imposedWidth = width;
+    this._imposedHeight = height;
+    this._imposedConsumed = false;
+
+    try {
       if (child instanceof Stack) {
         child._setParentSize(width, height);
       } else {
         child.setSize(width, height);
       }
+    } finally {
+      this._imposedChild = previousChild;
+      this._imposedWidth = previousWidth;
+      this._imposedHeight = previousHeight;
+      this._imposedConsumed = previousConsumed;
     }
   }
 
   private _setParentSize(width: number, height: number): void {
     // A parent constraint must not become the caller's permanent explicit box.
     super.setSize(width, height);
-    this.layout();
+    this._invalidateLayout();
   }
 
   /** A child's layout extent: a widget's explicit size, or a drawn node's bounds. */

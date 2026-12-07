@@ -1,5 +1,7 @@
 import type { LoaderScope } from '#assets/LoaderScope';
 import { invariant } from '#core/dev';
+import { jsxConstruct } from '#jsx/jsxConstruct';
+import type { JsxAdapterProps } from '#jsx/types';
 import { Interval } from '#math/Interval';
 import { Rectangle } from '#math/Rectangle';
 import { Vector } from '#math/Vector';
@@ -53,11 +55,24 @@ export class Sprite extends Drawable {
   declare private _claimedScope: LoaderScope | null | undefined;
   declare private _claimedAsset: object | null | undefined;
   private _textureClaimRevision = 0;
-  private readonly _onDynamicTextureUpdate = (texture: Texture): void => {
-    if (texture._getFrameSource() !== null && !this.destroyed) {
-      // A retained subtree can skip collecting this sprite entirely. Its
-      // texture's new pixels must therefore dirty the node proactively.
-      this.invalidateContent();
+  private readonly _onTextureUpdate = (texture: Texture, pixelsOnly: boolean): void => {
+    // Pending static fills are announced through readiness; failure and
+    // retirement payloads must invalidate consumers immediately.
+    if (
+      texture === this._texture &&
+      !this.destroyed &&
+      (texture.ready || texture.loadState === 'failed' || texture._getFrameSource() !== null)
+    ) {
+      // Keep the selected pixel-space frame, but refresh its normalized UVs.
+      this.flags.addMask(SpriteFlags.TextureCoords);
+
+      if (pixelsOnly) {
+        this._invalidateTexturePixels();
+      } else {
+        // A retained subtree can skip collection, so changed source geometry
+        // or interpretation must invalidate its recorded data proactively.
+        this.invalidateContent();
+      }
     }
   };
   private _textureFrame: Rectangle = new Rectangle();
@@ -94,6 +109,14 @@ export class Sprite extends Drawable {
   // SceneNode.getBounds()'s _boundsBuiltAtVersion.
   private _verticesBuiltAtVersion = -1;
   private _normalsBuiltAtVersion = -1;
+
+  /** Constructs a sprite from JSX: `<Sprite texture={texture} />`. */
+  public static [jsxConstruct](
+    this: new (texture?: Texture | RenderTexture | string | null) => Sprite,
+    props: JsxAdapterProps<{ readonly texture?: Texture | RenderTexture | string | null }>,
+  ): Sprite {
+    return new this(props.texture ?? null);
+  }
 
   /**
    * Create a sprite for `texture` or an asset path, or an empty one when the argument is omitted
@@ -324,11 +347,11 @@ export class Sprite extends Drawable {
       }
 
       if (previous instanceof Texture) {
-        previous._removeUpdateListener(this._onDynamicTextureUpdate);
+        previous._removeUpdateListener(this._onTextureUpdate);
       }
 
       if (texture instanceof Texture) {
-        texture._addUpdateListener(this._onDynamicTextureUpdate);
+        texture._addUpdateListener(this._onTextureUpdate);
       }
 
       if (texture !== null) {
@@ -678,7 +701,7 @@ export class Sprite extends Drawable {
     this._textureClaimRevision++;
 
     if (this._texture instanceof Texture) {
-      this._texture._removeUpdateListener(this._onDynamicTextureUpdate);
+      this._texture._removeUpdateListener(this._onTextureUpdate);
     }
 
     super.destroy();

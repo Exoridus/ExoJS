@@ -3,7 +3,7 @@ import type { CollectionEntry } from 'astro:content';
 import { getCollection } from 'astro:content';
 
 import DocsLayout from '../../layouts/DocsLayout.astro';
-import { GUIDE_LEARNING_PATH, GUIDE_PARTS, GUIDE_TOPICS } from '../../lib/guide-structure';
+import { GUIDE_KIND_LABEL, GUIDE_LEARNING_PATHS, GUIDE_PARTS, GUIDE_TOPICS } from '../../lib/guide-structure';
 import DocsSidebar from '../DocsSidebar.astro';
 import EnglishFallbackNotice from '../EnglishFallbackNotice.astro';
 
@@ -14,7 +14,7 @@ interface Props {
 const { locale } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const guideHref = (path: string): string => `${base}${locale}/guide/${path}/`;
-const playgroundHref = (example: string): string => `${base}${locale}/playground/?example=${example}`;
+const playgroundHref = (example: string): string => `${base}${locale}/playground/?version=current&example=${example}`;
 
 const guideEntries = await getCollection('guide');
 const dataByPath = new Map<string, CollectionEntry<'guide'>['data']>(
@@ -25,7 +25,6 @@ const descriptionOf = (path: string): string => dataByPath.get(path)?.descriptio
 
 const chapterCount = GUIDE_PARTS.reduce((sum, part) => sum + part.chapters.length, 0);
 
-const learningPath = GUIDE_LEARNING_PATH;
 const topics = GUIDE_TOPICS;
 
 const getFirstChapterHref = (part: (typeof GUIDE_PARTS)[number]) => {
@@ -60,7 +59,7 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
         </a>
       </li>
       <li>
-        <a href="#path">Learning path</a>
+        <a href="#path">Learning paths</a>
       </li>
       <li>
         <a href="#topics">Browse by topic</a>
@@ -108,32 +107,45 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 
     <section class="guide-section" id="path" aria-labelledby="path-title">
       <h2 class="guide-section__title" id="path-title">
-        Recommended learning path
+        Choose a learning path
       </h2>
       <p class="guide-section__lead">
-        Follow the core path to understand the runtime, then choose a gameplay or integration topic. Advanced chapters are task references,
-        not prerequisites for every project.
+        Start from your goal and experience. Each path uses the same maintained chapters; prerequisites on a chapter help you fill a gap
+        without reading the entire Guide. Basic TypeScript and browser development are assumed.
       </p>
-      <ol class="path">
-        {learningPath.map((step, index) => (
-          <li class="path__step">
-            <span class="path__num" aria-hidden="true">
-              {index + 1}
-            </span>
-            <div class="path__body">
-              <a class="path__title" href={guideHref(step.path)}>
-                {titleOf(step.path)}
-              </a>
-              <p class="path__goal">{step.goal}</p>
-              {step.example && (
-                <a class="path__example" href={playgroundHref(step.example)}>
-                  Open example ↗
-                </a>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
+      {GUIDE_LEARNING_PATHS.map(path => (
+        <details class="learning-path" id={`path-${path.id}`}>
+          <summary>{path.title}</summary>
+          <p class="learning-path__intro">{path.description}</p>
+          <ol class="path">
+            {path.steps.map((step, index) => (
+              <li class="path__step">
+                <span class="path__num" aria-hidden="true">
+                  {index + 1}
+                </span>
+                <div class="path__body">
+                  <a class="path__title" href={guideHref(step.path)}>
+                    {titleOf(step.path)}
+                  </a>
+                  <p class="path__goal">{step.goal}</p>
+                  {step.example && (
+                    <a class="path__example" href={playgroundHref(step.example)}>
+                      Open example ↗
+                    </a>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p class="learning-path__outcome">
+            <strong>After this path:</strong> {path.outcome}
+          </p>
+        </details>
+      ))}
+      <p class="guide-section__lead">
+        Examples open with the Engine and source snapshot that accompany this Guide. Use Stable documentation for an installed release; Next
+        documentation can include merged features that have not been released yet.
+      </p>
     </section>
 
     <section class="guide-section" id="topics" aria-labelledby="topics-title">
@@ -152,8 +164,26 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 
     <section class="guide-section orient" aria-labelledby="orient-title">
       <h2 class="guide-section__title" id="orient-title">
-        Guides, Playground, and API
+        Choose the right kind of help
       </h2>
+      <dl class="guide-kinds">
+        <div>
+          <dt>Tutorial</dt>
+          <dd>Build a working result in order, starting with the stated prerequisites.</dd>
+        </div>
+        <div>
+          <dt>Concept</dt>
+          <dd>Understand a feature, its ownership, and the decisions it helps you make.</dd>
+        </div>
+        <div>
+          <dt>Recipe</dt>
+          <dd>Solve a particular task in an existing project, then adapt the example.</dd>
+        </div>
+        <div>
+          <dt>Reference</dt>
+          <dd>Look up a migration or integration contract. The generated API gives exact symbols and signatures.</dd>
+        </div>
+      </dl>
       <div class="orient-grid">
         <div class="orient-card">
           <p class="orient-card__k">Guides</p>
@@ -192,6 +222,7 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
           <div class="chapter-grid">
             {part.chapters.map(chapter => (
               <a class="chapter-card" href={guideHref(chapter.path)}>
+                <span class="chapter-card__kind">{GUIDE_KIND_LABEL[chapter.kind]}</span>
                 <h4>{titleOf(chapter.path)}</h4>
                 <p>{descriptionOf(chapter.path)}</p>
               </a>
@@ -206,6 +237,59 @@ const sidebarParts = GUIDE_PARTS.map(part => ({
 <style>
   .guide-index-prose {
     max-width: none;
+  }
+
+  .learning-path {
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-3);
+    margin: var(--s-3) 0;
+    padding: var(--s-4);
+  }
+
+  .learning-path summary {
+    cursor: pointer;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+
+  .learning-path summary:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 4px;
+  }
+
+  .learning-path__intro,
+  .learning-path__outcome {
+    color: var(--fg-muted);
+    line-height: 1.6;
+  }
+
+  .learning-path__outcome {
+    border-top: 1px solid var(--line-soft);
+    padding-top: var(--s-3);
+    margin-bottom: 0;
+  }
+
+  .guide-kinds {
+    display: grid;
+    gap: var(--s-4);
+    margin: 0 0 var(--s-6);
+  }
+
+  .guide-kinds dt {
+    font-weight: 600;
+  }
+
+  .guide-kinds dd {
+    margin: var(--s-1) 0 0;
+    color: var(--fg-muted);
+  }
+
+  .chapter-card__kind {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    color: var(--fg-faint);
+    text-transform: uppercase;
   }
 
   .guide-hero {

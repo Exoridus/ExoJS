@@ -1,6 +1,6 @@
 ---
 title: 'Animation'
-description: 'Animate transforms and values with tweens and frame updates.'
+description: 'Animate transforms and values with tweens, frame updates and animation controllers.'
 ---
 
 import ExamplePreview from '../../../components/ExamplePreview.astro';
@@ -26,7 +26,7 @@ Install `@codexo/exojs-demo-assets` alongside Core to run this program. Click or
 
 ## Tweens
 
-A [`Tween`](/ExoJS/en/api/tween/) interpolates numeric properties on any target object from their current value to configured end values over a duration in seconds. Create one through `app.tweens.create(target)`, configure it fluently, and call `start()`:
+A [`Tween`](/ExoJS/en/api/tween/) interpolates numeric properties on any target object from their current value to configured end values over a duration in seconds. For a scene object, use `this.tweens.create(target, { when: SceneAvailability.Active })`. Gameplay pause withholds time, retention freezes the tween and permanent teardown stops it. The default scene policy also runs during gameplay pause, useful for animating the pause menu. Use `app.tweens` for motion with an application-wide lifetime.
 
 <SourceSnippet
   source="examples/guides/animation/tween-scene.ts"
@@ -35,7 +35,27 @@ A [`Tween`](/ExoJS/en/api/tween/) interpolates numeric properties on any target 
   title="examples/guides/animation/tween-scene.ts"
 />
 
-Start values are captured lazily on the first update after `start()`, so you can configure a tween in `init` and mutate the target between construction and `start()` without affecting the baseline.
+`.play()` starts playback and returns the tween. The scene stores it so a later input can stop or retarget the movement. The tween captures its starting values when interpolation begins, after any delay. If the sprite moves during the delay, it starts from that new position.
+
+Use `.start()` when an action depends on the outcome of this particular playback. For example, a panel should disappear only if its exit animation reaches the end. Call this function from an active scene's dismissal handler:
+
+```ts
+import { type Scene, SceneAvailability, type Sprite } from '@codexo/exojs';
+
+const dismissPanel = async (scene: Scene, panel: Sprite): Promise<void> => {
+    const slide = scene.tweens.create(panel.position, { when: SceneAvailability.Active })
+        .to({ x: -panel.width }, 0.3);
+    const run = slide.start();
+    const outcome = await run.done;
+
+    if (outcome.status === 'completed') panel.visible = false;
+    if (outcome.status === 'failed') throw outcome.error;
+};
+```
+
+The returned `TweenRun` represents one execution. Its `outcome` is `undefined` while pending, including during pause. Its `done` promise resolves with the terminal outcome. Finishing every cycle yields `completed`; stopping the tween, calling `run.cancel()`, starting it again, or ending its owning scene yields `cancelled`. A failure during interpolation, such as a throwing easing function, yields `failed` with the original error. Cancelling an old run after a restart leaves the replacement running.
+
+Stable v0.20 returns the tween from `.start()` and uses lifecycle callbacks for completion. On the current development version, change fluent assignments such as `const move = tween.start()` to `const move = tween.play()` when later code calls `move.pause()` or `move.stop()`.
 
 ### Tween lifecycle
 
@@ -46,13 +66,14 @@ Start values are captured lazily on the first update after `start()`, so you can
 | `.easing(fn)` | Easing function. Default `Ease.linear`. |
 | `.repeat(count)` | Extra cycles after the first. `-1` = infinite. |
 | `.yoyo(enabled)` | Reverse direction on each repeat. |
-| `.start()` | Begin playback. |
+| `.start()` | Start or restart playback and return its `TweenRun`. |
+| `.play()` | Start or restart playback and return the tween for fluent control. |
 | `.pause()` | Freeze at current position. |
 | `.resume()` | Continue from where it paused. |
 | `.stop()` | Halt without finishing. `onComplete` does not fire. |
 | `.chain(nextTween)` | Automatically start `nextTween` when this one completes. |
 
-State is readable at `tween.state`: `'idle'`, `'active'`, `'paused'`, `'stopped'`, or `'complete'`. Progress is readable at `tween.progress` (0–1, already eased).
+State is readable at `tween.state`: `'idle'`, `'active'`, `'paused'`, `'stopped'`, or `'complete'`. Progress is readable at `tween.progress` (already eased, so an overshooting easing can go outside 0 to 1).
 
 ### Callbacks
 
@@ -64,7 +85,7 @@ State is readable at `tween.state`: `'idle'`, `'active'`, `'paused'`, `'stopped'
 />
 
 - `onStart` fires once when interpolation begins (after any delay).
-- `onUpdate` fires every active frame, receiving the eased progress 0–1.
+- `onUpdate` fires every active frame, receiving eased progress.
 - `onRepeat` fires at each repeat cycle boundary.
 - `onComplete` fires when all cycles finish naturally. Does not fire on `stop()`.
 
@@ -72,21 +93,7 @@ State is readable at `tween.state`: `'idle'`, `'active'`, `'paused'`, `'stopped'
 
 `Ease` provides 31 standard Penner easing functions (including `linear`). All accept normalized time `t` in [0, 1] and return an eased value that starts at 0 and ends at 1:
 
-```ts no-check -- listing of the Ease members, not runnable code
-import { Ease } from '@codexo/exojs';
-
-Ease.linear
-Ease.quadIn     Ease.quadOut     Ease.quadInOut
-Ease.cubicIn    Ease.cubicOut    Ease.cubicInOut
-Ease.quartIn    Ease.quartOut    Ease.quartInOut
-Ease.quintIn    Ease.quintOut    Ease.quintInOut
-Ease.sineIn     Ease.sineOut     Ease.sineInOut
-Ease.expoIn     Ease.expoOut     Ease.expoInOut
-Ease.circIn     Ease.circOut     Ease.circInOut
-Ease.backIn     Ease.backOut     Ease.backInOut
-Ease.bounceIn   Ease.bounceOut   Ease.bounceInOut
-Ease.elasticIn  Ease.elasticOut  Ease.elasticInOut
-```
+For example, `Ease.cubicOut` decelerates a panel into place. `Ease.backOut` overshoots its target before settling. For an opacity you must keep in range, choose an easing without overshoot.
 
 `In` variants start slow and accelerate. `Out` variants start fast and decelerate. `InOut` combines both — slow at both ends, fast in the middle.
 
@@ -109,36 +116,15 @@ const moveDown = application.tweens.create(sprite.position)
     .easing(Ease.cubicOut);
 
 const fadeOut = application.tweens.create(sprite.tint)
-    .to({ a: 0 }, 0.5);
+    .to({ a: 0 }, 0.5)
+    .onUpdate(() => sprite.invalidateContent());
 
 moveRight.chain(moveDown);
 moveDown.chain(fadeOut);
-moveRight.start();
+moveRight.play();
 ```
 
-Because `chain()` returns the next tween, keep a reference to the first tween and start that first tween:
-
-```ts
-import { type Application, Sprite } from '@codexo/exojs';
-
-declare const application: Application;
-declare const sprite: Sprite;
-
-const first = application.tweens.create(sprite.position)
-    .to({ x: 700 }, 1.0)
-
-const second = application.tweens.create(sprite.position)
-    .to({ y: 500 }, 0.8);
-
-const third = application.tweens.create(sprite.tint)
-    .to({ a: 0 }, 0.5);
-
-first.chain(second);
-second.chain(third);
-first.start();
-```
-
-Only the first tween in the chain needs a `start()` call — each chained tween automatically starts when its predecessor completes.
+The fade mutates the alpha component of the existing tint. Its update callback marks the changed pixels for rendering; assigning a whole tint with `setTint` does that automatically. Start only the first tween. `chain(next)` returns the successor, so `first.chain(second).play()` would start the second tween immediately. Create each link through the same scene facade with the same availability policy if the whole chain must pause together.
 
 ### Sequencing with TweenSequencer
 
@@ -151,7 +137,8 @@ declare const application: Application;
 declare const sprite: Sprite;
 
 const fadeIn = application.tweens.create(sprite.tint)
-    .to({ a: 1 }, 0.4);
+    .to({ a: 1 }, 0.4)
+    .onUpdate(() => sprite.invalidateContent());
 
 const moveLeft = application.tweens.create(sprite.position)
     .to({ x: 200 }, 0.6)
@@ -162,7 +149,8 @@ const scaleUp = application.tweens.create(sprite.scale)
     .easing(Ease.cubicOut);
 
 const fadeOut = application.tweens.create(sprite.tint)
-    .to({ a: 0 }, 0.4);
+    .to({ a: 0 }, 0.4)
+    .onUpdate(() => sprite.invalidateContent());
 
 application.tweens.createSequencer()
     .then(fadeIn)
@@ -179,9 +167,11 @@ The sequencer also has lifecycle controls of its own, independent of any individ
 
 Reach for `.chain()` when you already have two tween references and just need one to follow the other. Reach for `TweenSequencer` when a step in the sequence involves multiple simultaneous tweens, needs a timed gap, or the sequence itself needs repeat/yoyo/callback control.
 
+Stable v0.20 includes `TweenSequencer` for tween-only stages. On the current development version, a generator script can wait for a tween alongside input or dialogue. Pass the run to `yield* context.waitFor(run)` to observe it. If the script owns the motion, use `yield* context.waitFor(tween.start(), { cancelOnExit: true })` so leaving that wait also cancels the unfinished run. A cancelled run raises `SequenceCancelledError` at the wait. Use the same scene availability policy for the tween and the script so they pause together. See [Cinematics](/ExoJS/en/guide/recipes/cinematics/) for a complete sequence.
+
 ### Interruption and replacement
 
-Calling `start()` on an active tween restarts it from zero. To replace a running animation cleanly, stop the old tween and start a new one on the same target:
+Calling `start()` or `play()` on an active tween restarts its clock and cancels the previous run. The example accepts a new destination on each call. It stops the previous tween before creating the replacement so both cannot write the same position on the next frame.
 
 <SourceSnippet
   source="examples/guides/animation/tween-scene.ts"
@@ -219,7 +209,7 @@ player.addClip('walk', {
 });
 ```
 
-`repeat` counts full cycles through every frame: `-1` (the default when omitted) loops indefinitely, `1` plays the clip once and stops on its last frame, and any other positive integer plays exactly that many cycles before `onComplete` fires. This is the same `-1` = infinite convention [`Tween.repeat()`](#tweens) uses above — `AnimatedSprite.repeat` now agrees with `Tween` on what "loop forever" means.
+`repeat` counts full cycles through every frame: `-1` (the default when omitted) loops indefinitely, `1` plays the clip once and stops on its last frame, and any other positive integer plays exactly that many cycles before `onComplete` fires. Finite counts differ: clip `repeat: 1` plays once, while `tween.repeat(1)` adds one repeat and plays twice.
 
 Multiple clips can be registered on the same `AnimatedSprite`:
 
@@ -275,7 +265,7 @@ player.resume();   // continue
 player.stop();     // stop and rewind to frame 0
 ```
 
-The `onFrame` signal fires on every frame advance; `onComplete` fires when the clip completes its final `repeat` cycle:
+Call `play` when the state changes. Calling `play('walk')` from every update resets the clip to frame zero. A long update can cross several clip frames before the screen is drawn. The `onFrame` signal fires on restart and for each crossed frame; `onComplete` fires when the clip completes its final `repeat` cycle:
 
 ```ts
 import { AnimatedSprite } from '@codexo/exojs';
@@ -332,9 +322,505 @@ The spritesheet's `animations` map — ordered lists of frame names — becomes 
 
 Use `AnimatedSprite` when you have frame strips from a texture atlas and want clip-based playback with names, speeds, and repeat counts. Use manual `sprite.setTextureFrame()` calls in `update` when you need per-frame logic beyond simple clip playback — responsive frame selection based on game state, for example.
 
+## Choosing an animation tool
+
+| Tool | Use it for |
+| --- | --- |
+| `Tween` / `TweenSequencer` | One property moving from here to there: UI, camera pans, scripted one-shots. |
+| `AnimatedSprite` | A single frame strip per clip with play, pause and repeat counts, nothing more. |
+| `Sequencer` | Gameplay scripts that wait for time, signals and completions, including animation playbacks. |
+| `AnimationController` | A character or object with named states, parameter-driven transitions, cross-fades, layers and timeline events. |
+| `@codexo/exojs/skeleton` | Cutout and skeletal characters, bone-attached nodes, IK and weighted meshes, driven by an `AnimationController`. |
+
+## Animation controller
+
+An `AnimationController` plays immutable, shareable `AnimationClip`s on one target and switches between named states. It is a component: attach it to a node and that node becomes the target, advanced once per frame by the application.
+
+### Clips
+
+A clip is plain data. Tracks map a channel path to keys of `[time, value, interpolation?]`; numeric tracks interpolate, any other value type holds until the next key. On an ordinary node a path is a property path (`'x'`, `'scale.y'`, `'tint.a'`), and `'frame'` is a sprite's texture frame.
+
+```ts
+import { AnimationClip, Rectangle } from '@codexo/exojs';
+
+const bob = new AnimationClip({
+  loop: true,
+  tracks: {
+    y: [
+      [0, 0],
+      [0.5, -8, 'sineInOut'],
+      [1, 0],
+    ],
+    rotation: [
+      [0, -3, 'stepped'],
+      [0.5, 3],
+    ],
+  },
+  events: [{ time: 0.5, name: 'peak' }],
+});
+
+const walk = AnimationClip.frames([new Rectangle(0, 0, 32, 32), new Rectangle(32, 0, 32, 32)], { fps: 8 });
+
+console.log(bob.duration, walk.loop);
+```
+
+Interpolations are `'linear'` (default), `'stepped'`, any `Ease` name or an easing function, applied to the segment that starts at the key. A track holds its first and last value outside its keys. Rotations interpolate as authored, so keys at 0 and 720 spin twice; blending between states takes the shortest arc. `AnimationClip.fromSpritesheet(sheet, 'walk')` turns a spritesheet animation into a frame clip.
+
+### States, parameters and transitions
+
+```ts
+import { AnimationClip, AnimationController, Rectangle, Sprite, Texture } from '@codexo/exojs';
+
+declare const sheet: Texture;
+
+const frames = (x: number): Rectangle[] => [new Rectangle(x, 0, 32, 32), new Rectangle(x + 32, 0, 32, 32)];
+const hero = new Sprite(sheet);
+const anim = hero.addComponent(
+  new AnimationController({
+    parameters: { speed: 0, grounded: true },
+    states: {
+      idle: AnimationClip.frames(frames(0), { fps: 4 }),
+      run: { clip: AnimationClip.frames(frames(64), { fps: 10 }), speed: p => Math.max(0.5, p.speed / 200) },
+      jump: AnimationClip.frames(frames(128), { loop: false }),
+      attack: { clip: AnimationClip.frames(frames(192), { fps: 12, loop: false }), next: 'idle', priority: 1 },
+    },
+    transitions: [
+      { from: ['idle', 'run'], to: 'jump', when: p => !p.grounded },
+      { from: 'jump', to: 'idle', when: p => p.grounded },
+      { from: 'idle', to: 'run', when: p => p.speed > 10 },
+      { from: 'run', to: 'idle', when: p => p.speed <= 10 },
+      { from: ['idle', 'run'], to: 'attack', trigger: 'attack' },
+    ],
+  }),
+);
+
+anim.set('speed', 120);
+anim.trigger('attack');
+```
+
+- **Parameters** are declared once with their initial values; `set()` rejects unknown names and wrong types. Conditions receive the parameters and the current state's `time`, `progress`, `completed` and `loops`.
+- **Transitions** are checked once per update in declaration order; the first that applies wins. Omitting `from` means any state.
+- **Triggers** are one-shot: `trigger('attack')` stays pending until the next update's transitions have been checked, and the transition that names it consumes it.
+- **`next`** follows a non-looping state when it completes, carrying the leftover time so a long frame does not stall the chain.
+- **Priorities** protect running one-shots: a request is refused unless the target state has a higher priority, or an equal one while the running state is `interruptible`. A completed state never blocks. `play(state, { force: true })` overrides.
+- Requesting the state that is already playing returns its playback; `{ restart: true }` starts it over.
+
+State names are typed: `play('jupm')` and a transition to an undeclared state are compile errors.
+
+### Cross-fades, layers and masks
+
+`fade` (seconds) on the controller, a state, a transition or a `play()` call cross-fades numeric channels. Interrupting a fade with a third state keeps the blended pose continuous: the older states shrink proportionally while the new one fades in. Discrete channels such as frames and attachments switch to the new state at once, so a frame animation should use `fade: 0`. Channels that the new state does not animate return to their rest value, read from the target when the controller first runs.
+
+Layers evaluate on top of the base layer. A `mask` limits a layer to some channels (path prefixes, or a function returning a weight); `blend: 'additive'` adds a layer's values as offsets, for recoil or breathing authored as deltas.
+
+```ts
+import { AnimationClip, AnimationController, Container } from '@codexo/exojs';
+
+declare const walk: AnimationClip;
+declare const shoot: AnimationClip;
+declare const recoil: AnimationClip;
+
+const soldier = new Container();
+const anim = soldier.addComponent(
+  new AnimationController({
+    states: { walk },
+    layers: {
+      upper: { states: { shoot }, mask: ['torso', 'arms'] },
+      kick: { states: { recoil }, blend: 'additive' },
+    },
+    fade: 0.12,
+  }),
+);
+
+anim.play('shoot', { fade: 0.08 });
+anim.stop('upper', 0.2);
+anim.setLayerWeight('kick', 0.5);
+```
+
+State names are unique across layers, so `play('shoot')` finds its layer by itself. Upper layers start idle unless they name an `initial` state.
+
+### Events and gameplay timing
+
+Timeline events fire once each when playback crosses them, also across loop boundaries and large frame steps. They are dispatched after the pass's poses and sockets are finalized, so a handler reading a bone or a node position sees the evaluated pose. Automatic `next` transitions preserve the events crossed in every state, including an end marker when one step crosses several short states. Fading-out states do not emit new events. An accepted `play()`, restart or `stop()` invalidates undelivered events from the interrupted chain on that layer; other layers keep their events. Calling `evaluate()` from a handler does not replay the notification currently being delivered.
+
+By default the controller runs in the application's pre-frame animation pass, before fixed steps. All fixed steps within a render frame then observe the same pose. For simulation-authoritative gameplay, use `clock: 'fixed'` in the controller options (or in the `Skeleton` options for a rig). Fixed-clock controllers evaluate once before each fixed step, and dispatch timeline events after writing the pose and before physics. Rendering uses the last evaluated pose, without interpolating animation time. Parameters and triggers set during `update()` take effect at the next evaluation. `seek()` moves without dispatching skipped events; `evaluate()` writes the current pose immediately.
+
+`onStateEnter`, `onStateExit` and `onStateComplete` report state changes on the same schedule.
+
+### Typed events from authored rigs
+
+Declare the complete event union at the authoring boundary. `AnimationClipDefinition<Event>`, `AnimationClip<Event>` and procedural `AnimationSource<Event>` carry it into `AnimationController<Parameters, States, Event>.onEvent`. `FrameAnimationOptions<Event>`, `AnimationClip.frames()` and `AnimationClip.fromSpritesheet()` preserve it for frame clips too. The default remains `AnimationEvent`, whose `data` is `unknown`.
+
+For a skeletal rig, put the union on `SkeletonDefinition<Event>` or `SkeletonData<Event>`. Compilation preserves it in every clip returned by `data.animation(name)`. This complete program mounts an asset-free training rig, attaches its controller through `Skeleton.animate()`, and uses the fixed clock for both the rig and controller:
+
+<SourceSnippet source="examples/guides/animation/typed-events.ts" region="typed-events" language="ts" title="A mounted fixed-clock rig with typed markers" />
+
+The hit-open branch reads `window` and `damageScale` after narrowing `event.name`; it needs no payload assertion. The rig also emits footsteps and both payload-bearing and payload-free recovery markers, so the recovery branch checks `event.data`. Include all markers authored by the rig in its union, even if a particular gameplay listener ignores some of them. State and attack identity checks remain gameplay policy.
+
+`Skeleton.animate()` attaches the controller as a component. Adding the skeleton to the scene root is what brings both into native scheduling. The controller inherits the rig's clock when omitted and rejects an explicit mismatch. A fixed-clock marker is delivered after the pose and sockets are finalized and before the scene's fixed systems; the controller ends when its skeleton or scene is destroyed. The red square in this example is a marker visualization, not a physics collider. Use the [bone-following sensor recipe](#attaching-nodes-to-bones) for contact detection in that same fixed step.
+
+When all sources share an authored event schema, omit the generic arguments and inference retains that schema along with parameter and state names. If you supply parameter and state type arguments, supply the third event argument too: omitted trailing type arguments use their defaults. For independently typed sources, declare their union on the controller or `AnimationControllerOptions<Parameters, States, Event>`. Existing heterogeneous state/layer calls without a shared schema remain accepted with untyped events. Adding an untyped imported source also keeps payloads `unknown`; it never silently certifies those events as part of a narrower union.
+
+### Checking imported payloads
+
+Types do not validate serialized data. The skeleton loader and Spine importer return untyped definitions or clips. Their format checks validate rig structure, track channels and marker timing, not a game's payload schema. Giving unchecked data a type assertion or passing `JSON.parse()`'s `any` to a generic constructor bypasses that distinction.
+
+After decoding the animation structure, check the event schema at that boundary. This adapter accepts only hit-open markers with a non-negative integer window and a finite damage scale, then builds the existing native clip. A real rig's adapter should cover every variant of its full union.
+
+```ts
+import { AnimationClip, type AnimationClipDefinition, type AnimationEvent } from '@codexo/exojs';
+
+type CheckedHit = { name: 'hit-open'; time: number; data: { window: number; damageScale: number } };
+
+const isCheckedHit = (event: AnimationEvent): event is CheckedHit => {
+    const data = event.data;
+
+    return event.name === 'hit-open'
+        && typeof data === 'object' && data !== null
+        && 'window' in data && typeof data.window === 'number'
+        && Number.isInteger(data.window) && data.window >= 0
+        && 'damageScale' in data && typeof data.damageScale === 'number'
+        && Number.isFinite(data.damageScale);
+};
+
+const compileCheckedHitClip = (definition: AnimationClipDefinition): AnimationClip<CheckedHit> => {
+    const events: CheckedHit[] = [];
+
+    for (const event of definition.events ?? []) {
+        if (!isCheckedHit(event)) {
+            throw new Error(`Invalid hit marker: ${event.name}`);
+        }
+
+        events.push(event);
+    }
+
+    return new AnimationClip({ ...definition, events });
+};
+```
+
+This check runs once when accepting external data. Playback uses the same event shape, ordering and sampler as an untyped clip. Keeping the definition untyped until the check also lets the compiler reject an attempt to use it directly as `AnimationClip<CheckedHit>`.
+
+### Completion and sequences
+
+`play()` returns an `AnimationPlayback`, a `Completion`. A non-looping run completes after the update that crosses its end successfully applies and finalizes the controller pose, before system timeline notifications are delivered. It is cancelled when the layer moves on before the endpoint, when priority refuses the request, when its handle is cancelled, or when the controller is destroyed before completion. An automatic `next` transition can advance through several states in one update; the resulting pose is finalized once, without sampling every predecessor's terminal pose separately. Sequences wait for it like any other completion:
+
+```ts
+import { AnimationController, type SequenceContext, type SequenceGenerator } from '@codexo/exojs';
+
+declare const boss: AnimationController<{ enraged: boolean }, 'idle' | 'roar' | 'slam'>;
+
+const intro = function* (context: SequenceContext): SequenceGenerator {
+  yield* context.waitFor(boss.play('roar'));
+  boss.set('enraged', true);
+  yield* context.wait(0.4);
+  yield* context.waitFor(boss.play('slam'));
+};
+
+void intro;
+```
+
+`playback.done` resolves with the same terminal outcome, including failure; it does not reject. A source binding, sample or channel-write exception fails the affected controller's still-pending runs. A shared pose-finalizer exception fails the still-pending runs of every contributing controller. The original exception is also thrown synchronously from the native update. Writes already made to the target are not rolled back. A persistent controller keeps its existing retry and queued-event behavior: its owner can continue it, restart to obtain a new run, or destroy it. The old failed outcome stays terminal.
+
+After successful finalization, all eligible runs settle before the system dispatches any controller's timeline listeners. A throwing listener therefore cannot leave another completed run pending. Notification errors retain the existing queue-drain behavior. A user-defined finalizer can call `evaluate()` or advance a nested system pass, applying poses and delivering notifications immediately while its enclosing execution still owns the pending outcome. If an exception escapes that enclosing finalizer, its contributing pending runs fail, including automatic predecessors whose notifications were already delivered.
+
+### Procedural sources
+
+A state can play anything that implements `AnimationSource`. A source binds once per controller and contributes values while sampling:
+
+```ts
+import { AnimationController, type AnimationSource, Container } from '@codexo/exojs';
+
+const sway: AnimationSource = {
+  duration: Infinity,
+  loop: true,
+  events: [],
+  bind(pose) {
+    const rotation = pose.channel('rotation');
+
+    return { sample: (time, weight) => pose.add(rotation, Math.sin(time * 3) * 12, weight) };
+  },
+};
+
+new Container().addComponent(new AnimationController({ states: { sway } }));
+```
+
+### Migrating from AnimatedSprite
+
+`AnimatedSprite` keeps working unchanged. Move to a controller when the per-frame `if` chain that picks clips grows: each `addClip` definition becomes `AnimationClip.frames(frames, { fps, durations, loop })`, each `play()` decision becomes a transition, and `onComplete` handlers become `next` states or playback completions. A controller can drive a plain `Sprite`; do not run an `AnimatedSprite`'s own clips and a controller on the same sprite at once.
+
+## Skeletal and cutout animation
+
+`@codexo/exojs/skeleton` adds native rigs on top of the controller: hierarchical bones, slots that show rigid images or weighted meshes, sockets that let any node follow a bone, and IK. It ships inside Core and needs no extension; import it from the subpath.
+
+### A rig in code
+
+A `SkeletonData` is a validated, immutable rig built from a JSON-compatible `SkeletonDefinition`. Bones are positioned relative to their parent, in pixels and degrees (counter-clockwise on screen, like `SceneNode.rotation`). Slots draw in declaration order and show one attachment at a time. Build the data once and create any number of `Skeleton` instances from it.
+
+```ts
+import { Texture } from '@codexo/exojs';
+import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
+
+declare const parts: Texture;
+
+const rig = new SkeletonData(
+  {
+    bones: [
+      { name: 'hip' },
+      { name: 'torso', parent: 'hip', y: -40 },
+      { name: 'arm', parent: 'torso', x: 14, y: -30, rotation: -80, length: 36 },
+      { name: 'hand', parent: 'arm', x: 36 },
+    ],
+    slots: [
+      { name: 'torso', bone: 'torso', attachment: 'torso' },
+      { name: 'arm', bone: 'arm', attachment: 'arm' },
+      { name: 'weapon', bone: 'hand', attachment: null },
+    ],
+    skins: {
+      default: {
+        torso: { torso: { y: -20 } },
+        arm: { arm: { x: 18 } },
+        weapon: { sword: { x: 24, rotation: 90, pivotX: 0.1 } },
+      },
+    },
+    animations: {
+      wave: {
+        loop: true,
+        tracks: {
+          'arm/rotation': [
+            [0, -80, 'sineInOut'],
+            [0.5, 20, 'sineInOut'],
+            [1, -80],
+          ],
+        },
+      },
+    },
+  },
+  { regions: { torso: parts, arm: parts, sword: parts } },
+);
+
+const knight = new Skeleton(rig);
+const anim = knight.animate({ states: { idle: rig.animation('wave') } });
+
+knight.slot('weapon').setAttachment('sword');
+anim.play('idle');
+```
+
+`regions` maps region names to textures, `{ texture, frame }` pairs, or a `Spritesheet` (frame names). Rig clips address skeleton channels: `'<bone>/x|y|rotation|scaleX|scaleY'`, `'<slot>/attachment|red|green|blue|alpha|order'` and `'<constraint>/mix'`. Malformed rigs fail with a `SkeletonFormatError` naming the offending entry, for example `bones[3].parent: unknown bone "spine"` or a parent cycle.
+
+### Loading skeleton files
+
+Load `.skeleton.json` files by class with `{ type: SkeletonData, source }`; the file is the same `SkeletonDefinition` with an `images` map from region names to image paths. Images resolve against the file's location and are owned by the loaded `SkeletonData`.
+
+```ts
+import { Application, Scene } from '@codexo/exojs';
+import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
+
+class Arena extends Scene {
+  override async load(): Promise<void> {
+    const rig = await this.loader.load({ type: SkeletonData, source: 'rigs/titan.skeleton.json' });
+
+    this.root.addChild(new Skeleton(rig));
+  }
+}
+
+const app = new Application({ scenes: { Arena } });
+
+await app.start(Arena);
+```
+
+### Cutout characters
+
+Region attachments place one image on a bone with an offset, rotation, scale, display size and pivot. Mirroring is a negative scale: flip a whole character with `skeleton.scale.x = -1`, or reuse one painted part for both sides with `scaleX: -1` on an attachment. Slot `order` sets the draw order and can be animated.
+
+Every slot with an attachment renders as an ordinary `Sprite` (or `Mesh`) child of the skeleton, so batching, tints, filters and masks behave as usual; bones without attachments cost only typed-array math. To swap equipment or damage states, call `slot.setAttachment(name)`, assign any attachment created at runtime to `slot.attachment`, or switch `skeleton.skin`. Setting an attachment to `null` hides a part without touching the rest of the rig.
+
+### Attaching nodes to bones
+
+`skeleton.attach(bone, node, options)` puts `node` into a `BoneSocket` that follows the bone's final pose: weapons, point lights, particle systems, sensors, gameplay markers.
+
+```ts
+import { Container } from '@codexo/exojs';
+import { PointLight } from '@codexo/exojs/lighting';
+import type { Skeleton } from '@codexo/exojs/skeleton';
+
+declare const titan: Skeleton;
+
+const eye = titan.attach('head', new PointLight({ radius: 200 }), { y: -30, inheritScale: false });
+const muzzle = titan.attach('cannon', new Container(), { x: 160 });
+
+muzzle.destroy();
+console.log(eye.bone.name);
+```
+
+Destroying a socket, or removing it from the skeleton, detaches everything in it while the skeleton keeps animating. Box attachments describe hit areas as data: `skeleton.getBoxPolygon('headHit')` returns the polygon in skeleton space for the current pose.
+
+**Physics.** For a sensor or hit box that follows a bone, use a kinematic body and set its transform from `socket.getWorldTransform()` before the physics system's `fixedUpdate`. The socket's `x` and `y` are local to the skeleton; world coordinates include the character's parents. Construct the rig with `new Skeleton(data, { clock: 'fixed' })` so its poses, sockets and events advance before each physics step. On the default frame clock every fixed step in a render frame sees the same pose. Dynamic bodies stay under the solver; a bone that must react to a dynamic body reads the body instead.
+
+Keep a `PhysicsBodyComponent` on a separate node so its body remains that node's transform authority. For a short hit window, leave the component active and change the collider's collision mask: re-enabling a component during a frame takes effect at the next frame boundary. In this example, enemy hurt boxes use collision category `0x0002`, and the fixed-clock rig has a `hand` bone.
+
+```ts
+import { AnimationClip, Container, type Scene, SystemOrder } from '@codexo/exojs';
+import { CircleShape, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
+import type { Skeleton } from '@codexo/exojs/skeleton';
+
+declare const scene: Scene;
+declare const rig: Skeleton; // Constructed with { clock: 'fixed' } and added to this scene.
+
+const world = scene.systems.add(new PhysicsWorld({ fixedDelta: scene.app.fixedTimeStep }), { order: SystemOrder.Physics });
+const socket = rig.attach('hand');
+const hitNode = new Container();
+const physics = hitNode.addComponent(new PhysicsBodyComponent(world, {
+  type: 'kinematic',
+  colliders: [{ shape: new CircleShape(8), isSensor: true, filter: { mask: 0 } }],
+}));
+scene.addChild(hitNode);
+const hit = physics.body.colliders[0]!;
+const attack = new AnimationClip({
+  duration: 0.1,
+  tracks: { 'hand/rotation': [[0, -30], [0.1, 30]] },
+  events: [{ time: 0.025, name: 'open' }, { time: 0.045, name: 'close' }],
+});
+const controller = rig.animate({ states: { attack: { clip: attack, loop: false } } });
+controller.onEvent.add(event => {
+  if (event.name === 'open') hit.filter.mask = 0x0002;
+  if (event.name === 'close') hit.filter.mask = 0;
+});
+scene.systems.add({
+  fixedUpdate() {
+    if (!physics.active) return;
+    const pose = socket.getWorldTransform();
+    physics.body.setTransform(pose, Math.atan2(pose.c, pose.a));
+  },
+}, { before: [world] });
+world.onSensorEnter.add(event => {
+  if (event.sensor === hit) console.log('Hit', event.other.body);
+});
+```
+
+At a 60 Hz fixed step, the window opens for the step at about 0.033 seconds and closes before the step at 0.05 seconds, whether a render frame contains zero, one or several fixed steps. The mask change and sampled world pose reach contact detection in that same step. A paused scene preserves the current window and stops its animation and physics; scene teardown destroys the component and body. The collider radius stays in world units, so resizing the rig does not resize the hit shape. Clear the mask when gameplay interrupts an attack before its closing event.
+
+### Procedural bones and constraints
+
+Bones expose their local pose (`x`, `y`, `rotation`, `scaleX`, `scaleY`) and their skeleton-space result (`skeletonX`, `skeletonRotation`, ...). Adjust them in `onPose`, which runs after the controller wrote the frame's pose and before constraints, so procedural offsets compose with authored animation instead of accumulating. Bone writes outside evaluation author persistent local values; writes inside `onPose` change only that evaluation. Local reads at the beginning of `onPose` see the authored or animated pose, while skeleton-space reads still see the previous computed transforms until recomputed. Constraints operate on the evaluated pose; a free-root chain retains its own trailing solver history.
+
+```ts
+import type { Skeleton } from '@codexo/exojs/skeleton';
+
+declare const turret: Skeleton;
+declare const target: { x: number; y: number };
+
+turret.onPose.add(skeleton => {
+  skeleton.bone('aim').setGlobalPosition(target.x, target.y);
+  skeleton.bone('head').rotation += 4;
+});
+```
+
+Constraints run after `onPose`, in order. An `ik` constraint aims one bone or solves a two-bone limb analytically toward a target bone (`bend` picks the elbow side; an unreachable target straightens the limb toward it). A `chain` constraint solves longer chains with FABRIK; `fixedRoot: false` lets the whole chain trail its tip, which turns a list of bones into a body that follows its head. Each constraint has a `mix` (0..1) that blends between the animated pose and the solution and can be animated as `'<constraint>/mix'`. Push your own `SkeletonConstraint` onto `skeleton.constraints` for other solvers.
+
+### Weighted meshes
+
+A `mesh` attachment is a textured triangle mesh. Without `weights` its vertices live in the slot bone's space and move rigidly; with `weights` the vertices are given in skeleton space in the setup pose, and each blends the transforms of the bones that influence it (linear blend skinning). Skinning runs on the CPU into an ordinary `Mesh`, identical on WebGL2 and WebGPU.
+
+### Mesh shapes
+
+A mesh can carry named `shapes` (blend shapes): one `x, y` offset per vertex, in the same space as its `vertices`. The slot channel `'<slot>/shape:<name>'` weights a shape like any other numeric channel, so shapes cross-fade, layer and blend additively with the rest of the pose; `slot.setShapeWeight()` sets a weight procedurally, for example in `onPose`. Every pose rebuilds the mesh from its setup geometry plus the weighted offsets, so nothing accumulates, and a weight no animation owns returns to 0 when the slot is reset with `setToSetupPose()`. Weights are not clamped: a negative `squash` stretches. On a weighted mesh the offsets are in setup skeleton space and then follow the influencing bones.
+
+```ts
+import { AnimationClip } from '@codexo/exojs';
+import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
+import type { SkeletonRegion } from '@codexo/exojs/skeleton';
+
+declare const face: SkeletonRegion;
+
+const rig = new SkeletonData(
+  {
+    bones: [{ name: 'root' }, { name: 'head', parent: 'root', y: -60 }],
+    slots: [{ name: 'face', bone: 'head', attachment: 'face' }],
+    skins: {
+      default: {
+        face: {
+          face: {
+            type: 'mesh',
+            vertices: [-20, -10, 20, -10, 20, 10, -20, 10],
+            uvs: [0, 0, 1, 0, 1, 1, 0, 1],
+            triangles: [0, 1, 2, 0, 2, 3],
+            shapes: { smile: [0, 0, 0, 0, 0, -4, 0, -4] },
+          },
+        },
+      },
+    },
+  },
+  { regions: { face } },
+);
+const hero = new Skeleton(rig);
+const grin = new AnimationClip({ duration: 0.5, tracks: { 'face/shape:smile': [[0, 0], [0.5, 1, 'sineOut']] } });
+
+hero.animate({ states: { grin } });
+```
+
+
+
+### Clipping
+
+A `clip` attachment is a polygon in its slot bone's space. While its slot shows it, every slot drawn after it, up to and including its `end` slot, renders through a stencil clip to the polygon; the polygon itself is invisible and may be concave. Clipped slots follow draw-order changes, attachment switches and the polygon's bone every pose, on both renderers, through Core's `RenderNode.clipShape`. A clip that starts inside another clip's range has no effect, and sockets are never clipped. The clip boundary is a render barrier, so batching stops at it.
+
+```ts
+import type { SkeletonDefinition } from '@codexo/exojs/skeleton';
+
+export const framedView: SkeletonDefinition = {
+  bones: [{ name: 'root' }, { name: 'frame', parent: 'root', y: -80 }],
+  slots: [
+    { name: 'mask', bone: 'frame', attachment: 'opening' },
+    { name: 'scene', bone: 'root', attachment: 'scene' },
+  ],
+  skins: {
+    default: {
+      mask: { opening: { type: 'clip', vertices: [-40, -30, 40, -30, 40, 30, -40, 30], end: 'scene' } },
+      scene: { scene: {} },
+    },
+  },
+};
+```
+
+### Importing Spine data
+
+The importer is its own entry, `@codexo/exojs/skeleton/spine`, so it costs nothing unless imported. `convertSpineSkeleton()` reads Spine skeleton JSON and returns a native `SkeletonDefinition` plus a list of warnings for everything it dropped; `parseSpineAtlas()` and `spineAtlasRegions()` turn a Spine `.atlas` file and its page textures into the `regions` option. The converted rig plays on the native runtime; no Spine runtime code is involved.
+
+```ts
+import type { Texture } from '@codexo/exojs';
+import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
+import { convertSpineSkeleton, parseSpineAtlas, spineAtlasRegions } from '@codexo/exojs/skeleton/spine';
+
+declare const spineJson: unknown;
+declare const atlasText: string;
+declare const page: Texture;
+
+const { definition, warnings } = convertSpineSkeleton(spineJson);
+const regions = spineAtlasRegions(parseSpineAtlas(atlasText), { 'hero.png': page });
+const hero = new Skeleton(new SkeletonData(definition, { regions }));
+
+for (const warning of warnings) {
+  console.warn(warning);
+}
+
+console.log(hero.bones.length);
+```
+
+The importer reads the JSON layouts of Spine 3.8 through 4.2. The external qualification harness uses pinned Spineboy Essential and Pro exports from 3.8.55, 4.1.17 and 4.2.22, plus Goblins Pro 4.2.22 with both skins. Its conversion, timeline and renderer checks are documented in `scripts/qualification/SPINE.md`; vendor evaluation assets remain outside the repository. Supported: bones with every Spine transform mode, each mapped to the native `BoneInherit` of the same name (`onlyTranslation` becomes `'translation'`), slot colors, setup attachments, draw order and blend modes, skins (3.8 object and 4.x array form), region, rigid and weighted mesh, linked mesh, bounding box and clipping attachments, IK constraints, and animations with bone rotate/translate/scale, slot attachment and color, draw order, IK mix, event and deform timelines with linear, stepped and Bezier curves. Each deform key becomes a mesh shape whose weight cross-fades to its neighbours; a weighted vertex whose influences move differently receives their weight-blended offset, with a warning. Dropped with a warning: shear, unknown transform modes, blend modes other than normal, additive, multiply and screen, two-color tint, path and point attachments, transform and path constraints, sequence timelines and IK softness, stretch and compress. Atlas regions may be rotated by quarter turns and trimmed: the original dimensions, offsets, sprite pivots and mesh UVs are preserved using native region metadata. Both legacy `xy`/`size`/`orig`/`offset` and modern `bounds`/`offsets` atlas layouts are read. Indexed atlas sequences with duplicate region names are not supported. Spine is y-up: positions are mirrored into the engine's y-down space and rotations keep their sign, so the on-screen result matches. Converted timelines with a delayed first key hold setup values until that key; they do not reproduce Spine lower-track passthrough during that interval. Dropped attachment keys show an empty slot and produce a diagnostic. Native weighted meshes reconstruct a shared bind position from the exported influence coordinates, so successful playback does not guarantee exact Spine deformation fidelity. This is not complete Spine compatibility; check the warnings for every rig and inspect the rendered result. Authoring Spine data requires a Spine Editor license.
+
+### Update order
+
+Once per frame by default (or once per fixed step for a fixed-clock rig): all animation evaluators write their channels, each target is finalized once, and then controller notifications dispatch. A skeleton finalizes by running `onPose` handlers and constraints, computing skeleton-space transforms, and moving slots and sockets onto them. Frame-clock poses are shared across the frame's physics steps; fixed-clock poses and events precede each corresponding physics step. Code that changes bones during `update()` and needs the result before the next frame calls `skeleton.updatePose()`.
+
+Standalone procedural rigs freeze when their scene is paused on either clock. A controller with an explicit `SceneAvailability.Always` or `SceneAvailability.Paused` policy still finalizes its target when that policy allows playback. Direct `evaluate()` and `updatePose()` calls remain immediate.
+
+### Performance
+
+Clips, rigs and textures are shared; each instance owns its pose arrays and one sprite per visible slot. Sampling, blending and constraints reuse caches and typed arrays instead of creating objects per bone each frame. Slot and socket updates still call scene-node transform setters, so measure allocations for the complete character, including its attachments. Weighted meshes cost one blend per influence per vertex every frame; keep influences per vertex low (two is usually enough) and prefer rigid slots where the art allows.
+
 ## Standing tween vs. frame-loop animation
 
-Tweens are driven by the `TweenSystem` on every frame via `app.tweens.update(delta)`, which happens automatically. You never call `update` on individual tweens unless you created them standalone (without a system).
+The application advances registered tweens each frame. You never call `update` on individual tweens unless you created them standalone (without a system).
 
 Frame-loop animation — the `update(delta)` pattern where you read `delta` and multiply transforms — is the right choice for continuous motion that doesn't have a defined endpoint: character movement, physics, any state that evolves based on input or simulation. Tweens are the right choice for motion with a clear start and end: UI transitions, camera pans, scripted sequences, one-shot effects.
 
@@ -349,6 +835,26 @@ Click or tap a target to move the sprite. Select Roundtrip from Mode to return t
 <ExamplePreview chapter="tweens-animation" slug="frame-animation" />
 
 Compare fixed and adjustable clip FPS, pause both clips, or advance the same 0.1 seconds of clip time. The immediate-mode sprites are advanced explicitly together.
+
+<a id="action-character"></a>
+<ExamplePreview chapter="tweens-animation" slug="action-character" />
+
+One controller graph drives both a cutout skeleton and a frame-animated sprite; press Tab to swap the look and watch the state name follow the physics character controller.
+
+<a id="mech-titan"></a>
+<ExamplePreview chapter="tweens-animation" slug="mech-titan" />
+
+A masked attack layer, an additive recoil layer, IK aiming and bone sockets for lights, particles and hit boxes. Click parts to damage them.
+
+<a id="mech-serpent"></a>
+<ExamplePreview chapter="tweens-animation" slug="mech-serpent" />
+
+A free-root FABRIK chain makes the body follow its head; generated clips add fins and jaw on top.
+
+<a id="weighted-deformation"></a>
+<ExamplePreview chapter="tweens-animation" slug="weighted-deformation" />
+
+The same rig and clip with a rigid cutout skin and a weighted mesh skin.
 
 ## Where to go next
 

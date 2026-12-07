@@ -11,7 +11,7 @@ export type { TiledBuildInfo } from './tiledBuildInfo';
 export { tiledBuildInfo } from './tiledBuildInfo';
 export { tiledExtension } from './tiledExtension';
 export { TiledSourceAssetType, tiledSourceType } from './tiledSourceType';
-export { TileMapAssetType, tileMapType } from './tileMapType';
+export { TiledTileMapAssetType, tileMapType } from './tileMapType';
 export type {
   ChunkCoord,
   EllipseObject,
@@ -136,16 +136,16 @@ import type { TileMap } from '@codexo/exojs/tilemap';
 
 import type { TiledMap } from './TiledMap';
 
+// No `.tmj` entry in ExtensionKindMap: importing this package installs nothing,
+// so typing a bare `.tmj` path as a TileMap would claim a decoder the
+// application may not have. Name the map with `{ type: TiledTileMapAssetType, source }`, or
+// opt the suffix in with `tiledExtension` and declare it in the application.
 declare module '@codexo/exojs' {
-  interface ExtensionKindMap {
-    /** `.tmj` bare-path loads resolve to the generic runtime `tileMap` type ({@link TileMap}). */
-    tmj: 'tileMap';
-  }
   interface AssetDefinitions {
     tileMap: {
       resource: TileMap;
       config: { source: string; format?: 'tiled' };
-      // `tileMapType` keeps the default leaf, so its catalog handle is an
+      // `TiledTileMapAssetType` keeps the default leaf, so its catalog handle is an
       // `AssetRef<TileMap>` rather than the map itself.
       isValue: true;
     };

@@ -3,15 +3,18 @@ import { Signal } from '#core/Signal';
 import type { Seconds } from '#core/units';
 
 import { AudioBus } from './AudioBus';
-import { getAudioContext, isAudioContextReady, onAudioContextReady } from './audioContext';
+import { getAudioContext, isAudioContextReady, onAudioContextReady, onUserInteraction } from './audioContext';
 import type { AudioGenerator } from './AudioGenerator';
 import type { AudioInput } from './AudioInput';
 import { AudioListener } from './AudioListener';
-import type { SpatialVoice } from './BaseVoice';
-import { InputVoice } from './InputVoice';
+import { BaseVoice, type SpatialVoice } from './BaseVoice';
+import { type InputPlayOptions, InputVoice } from './InputVoice';
 import type { MediaAudio } from './MediaAudio';
 import type { Loopable, Pausable, Playable, PlayOptions, RatePitched, Seekable, Voice } from './Playable';
+import { installVoiceEffects, snapshotEffects, snapshotPlayOptions } from './playbackEffects';
+import { type PlaybackPreparationOptions, PreparedPlayback } from './PreparedPlayback';
 import type { Sound, SoundPlayOptions } from './Sound';
+import { seedVoiceFromPlayOptions, seedVoiceSends } from './spatialOptions';
 import { createSpatialSmoothingSettings, type SpatialSmoothingSettings } from './spatialSmoothing';
 import { SpatialZones } from './SpatialZones';
 
@@ -397,7 +400,41 @@ export class AudioSystem {
   public play(source: Playable, options?: PlayOptions): Voice {
     this._assertLive('play');
 
-    return source.createVoice(this, options ?? {});
+    return source.createVoice(this, snapshotPlayOptions(source, options ?? {}));
+  }
+
+  /**
+   * Build a silent voice and its actual insert graph. Await the handle's ready
+   * promise, then call start(). Unlike waiting for a definition, this prepares
+   * precisely the instances that will process the first sample.
+   */
+  public prepare(
+    source: Sound,
+    options?: SoundPlayOptions & PlaybackPreparationOptions,
+  ): PreparedPlayback<Voice | (Voice & Seekable & Pausable & Loopable & RatePitched)>;
+  public prepare(
+    source: MediaAudio,
+    options?: PlayOptions & PlaybackPreparationOptions,
+  ): PreparedPlayback<Voice & Seekable & Pausable & Loopable & RatePitched>;
+  public prepare(
+    source: AudioGenerator,
+    options?: PlayOptions & PlaybackPreparationOptions,
+  ): PreparedPlayback<Voice | (Voice & Pausable & RatePitched)>;
+  public prepare(source: Sound | MediaAudio | AudioGenerator, options: PlayOptions & PlaybackPreparationOptions = {}): PreparedPlayback {
+    this._assertLive('prepare');
+    options.signal?.throwIfAborted();
+
+    if (!isAudioContextReady()) {
+      throw new Error('Audio must be unlocked before preparing playback.');
+    }
+
+    const voice = source.createVoice(this, snapshotPlayOptions(source, { ...options, _prepare: true }));
+
+    if (!(voice instanceof BaseVoice) || voice.ended) {
+      throw new Error('The source could not create a prepared voice. Load it and check its playback window and pool first.');
+    }
+
+    return new PreparedPlayback(voice, voice, options);
   }
 
   /**
@@ -412,22 +449,28 @@ export class AudioSystem {
    * input.analyse(analyser);
    * ```
    */
-  public open(input: AudioInput): InputVoice {
+  public open(input: AudioInput, options: InputPlayOptions = {}): InputVoice {
     this._assertLive('open');
-
+    const definitions = snapshotEffects(options.effects ?? input.effects ?? []);
     const audioContext = getAudioContext();
     const sourceNode = audioContext.createMediaStreamSource(input.stream);
     const output = audioContext.createGain();
 
-    return new InputVoice({
+    const voice = new InputVoice({
       audioContext,
       output,
-      bus: this.sound,
+      bus: options.bus ?? this.sound,
       system: this,
-      volume: 1,
+      volume: options.muted ? 0 : (options.volume ?? 1),
       sourceNode,
       stream: input.stream,
+      input,
     });
+    installVoiceEffects(voice, { ...options, _effectDefinitions: definitions });
+    seedVoiceFromPlayOptions(voice, options);
+    seedVoiceSends(voice, options);
+
+    return voice;
   }
 
   /** {@link SystemMethods.preFrame} phase, at {@link SystemOrder.CoreAudio}. The frame delta is unused here (hence `_delta`). */
@@ -525,6 +568,13 @@ export class AudioSystem {
     }
   }
 
+  /** @internal - called by Application before its input system consumes a key. */
+  public _handleUserGesture(): void {
+    if (!this._destroyed && typeof AudioContext !== 'undefined' && !isAudioContextReady()) {
+      onUserInteraction();
+    }
+  }
+
   /**
    * Register a user-constructed {@link AudioBus} so it can be looked up by
    * name via {@link AudioSystem.getBus}. Throws if a bus with the same
@@ -593,7 +643,7 @@ export class AudioSystem {
    */
   public destroy(): void {
     this._destroy(error => {
-      logger.error('AudioSystem.destroy(): a voice threw while being stopped.', {
+      logger.error('AudioSystem.destroy(): an audio resource threw during teardown.', {
         source: 'AudioSystem',
         ...(error instanceof Error && { error }),
       });
@@ -601,7 +651,7 @@ export class AudioSystem {
   }
 
   /**
-   * @internal {@link AudioSystem.destroy}, handing each voice's failure to
+   * @internal {@link AudioSystem.destroy}, handing each resource's failure to
    * `onFailure` instead of logging it - for an owner that reports teardown
    * failures through its own error pipeline.
    */
@@ -655,8 +705,13 @@ export class AudioSystem {
     this._spatial.clear();
 
     for (const bus of this._registered.values()) {
-      // Note: destroying built-ins too - AudioSystem is destroyed only when app shuts down.
-      bus.destroy();
+      // A caller's bus listener must not prevent the remaining routes from
+      // being released, including the built-in buses after master.
+      try {
+        bus.destroy();
+      } catch (error) {
+        failures.push(error);
+      }
     }
 
     this._registered.clear();

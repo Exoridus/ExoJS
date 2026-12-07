@@ -1,6 +1,6 @@
 # @codexo/exojs-build
 
-Build-time Vite and Rollup plugins that let you author shaders as real `.vert`/`.frag`/`.wgsl` files, and AudioWorklet processors and Web Workers as real TypeScript modules, then consume all of them as plain source strings.
+Build-time Vite and Rollup plugins that let you author shaders as real `.vert`/`.frag`/`.wgsl` files, and AudioWorklet processors and Web Workers as real TypeScript modules, then consume all of them as plain source strings. The preset also lowers standard TypeScript decorators for runtimes that cannot execute decorator syntax. An optional Vite integration reloads local assets during development.
 
 No shader in a template literal. No hand-written JavaScript in one either. No separate shader, worklet or worker asset. No extra request at runtime.
 
@@ -8,7 +8,13 @@ No shader in a template literal. No hand-written JavaScript in one either. No se
 npm install --save-dev @codexo/exojs-build
 ```
 
-This package is build-time tooling. Nothing it produces depends on it at runtime, and ExoJS itself does not depend on it - keep it in `devDependencies`.
+Keep this package in `devDependencies`. The source transforms produce self-contained strings, and the optional asset reload client belongs inside Vite's `import.meta.hot` guard so production builds remove it. ExoJS itself does not depend on this package.
+
+## Standard decorators
+
+`exojs()` includes a standard-decorator transform. It lowers candidate `.ts`/`.tsx` modules using the existing esbuild dependency, keeps modern decorator contexts and auto-accessor initialization, and preserves JSX for the application's chosen automatic JSX transform. It does not enable legacy `experimentalDecorators` or `emitDecoratorMetadata`. A conservative token scan selects candidates; an `@` annotation in a comment may also cause TypeScript syntax lowering. Modules without a possible decorator token and `?raw`/`?url`/`?worker`/`?worklet` inputs stay with their existing pipeline.
+
+Use `createDecoratorPlugin()` alone if the application needs decorator lowering without shader/worker tooling. A standard TypeScript compilation step is another supported choice. Uncompiled standard decorator syntax is not assumed to run natively in browsers; the checked Vite/OXC version leaves that syntax intact without this step. No ExoJS-specific JSX expression rewriting is performed.
 
 ## Setup
 
@@ -49,6 +55,78 @@ Add the published ambient declarations so the shader imports and the import quer
   }
 }
 ```
+
+## Live asset changes in Vite
+
+This integration requires a Core version that provides `Loader.reload()`.
+
+Add the development-only watcher explicitly alongside the source plugins:
+
+```ts
+import { defineConfig } from 'vite';
+
+import { assetReloadPlugin, exojs } from '@codexo/exojs-build';
+
+export default defineConfig({
+  plugins: [exojs(), assetReloadPlugin()],
+});
+```
+
+Connect the loader with the same plain descriptors your application loads. Native `load()` accepts a flat named group or array of entries. The original descriptors, including their options, are passed to `Loader.reload()`:
+
+```ts
+import { connectAssetReload } from '@codexo/exojs-build/asset-reload';
+
+const assets = {
+  hero: { type: 'texture', source: '/assets/hero.png' },
+  level: { type: 'json', source: '/assets/level.json' },
+} as const;
+
+await loader.load(assets);
+
+if (import.meta.hot) {
+  connectAssetReload(loader, assets, import.meta.hot);
+}
+```
+
+Watcher registration also accepts nested collections. Load each flat group separately, then register their containing object with `connectAssetReload(loader, { sprites, data }, import.meta.hot)` inside the same guard. This nesting organizes notifications; it does not change the native loading contract.
+
+Use the browser-safe `asset-reload` subpath for the client and the package root for the Vite config. The `if (import.meta.hot)` guard lets Vite remove the client from production output. The watcher has `apply: 'serve'` and is not included in the `exojs()` preset.
+
+The watcher observes additions, changes and removals in Vite's `publicDir`, as well as assets under the project root. Root assets include Vite's recognized asset formats and common data formats such as JSON, text, atlas, font metadata and `.exoa` containers. Add other root formats through Vite's `assetsInclude`. File notifications are debounced for 50 ms by default; `assetReloadPlugin({ debounceMs: 100 })` adjusts this interval. Notifications use browser URL paths, with the public directory removed and Vite's `base` included. Normal JavaScript HMR and page reload handling continue to work.
+
+The client uses `Loader.identify()` to match the selected variant and loader base path. It reloads only registered, same-origin URL assets; direct values, data URLs and remote assets are ignored. Descriptors resolving to the same resource are deduplicated. Configure the loader's base path and variants before connecting, and reconnect if those settings or the descriptor group change.
+
+The runtime's reload contract applies: assets must already be resident and owned. Static textures preserve their existing object identity and accept replacements with matching dimensions and layout. Value assets update `AssetRef.value`; raw values returned from loading remain snapshots. Unsupported asset types report a reload error.
+
+Edits during an active reload queue one more reload after it completes. A failed reload logs the asset locator and original error, and the next file change retries it. The returned function unsubscribes; Vite's module disposal calls it automatically. Disposal cancels queued work while allowing an active `Loader.reload()` to finish.
+
+## Typed asset imports
+
+List asset formats and files of those formats import as typed descriptors: frozen `{ type, source }` objects whose loaded resource is typed with the names in the file. Importing one loads nothing; the application's loader does.
+
+```ts
+// vite.config.ts
+import { asepriteSheetImport } from '@codexo/exojs-aseprite/formats';
+import { exojs } from '@codexo/exojs-build';
+import { tileMapImport } from '@codexo/exojs-tiled/formats';
+import { defineConfig } from 'vite';
+
+export default defineConfig({ plugins: exojs({ assetTypes: [tileMapImport, asepriteSheetImport] }) });
+```
+
+```ts
+import hero from '../public/sprites/hero.aseprite.json';
+import world from '../public/maps/world.tmj';
+
+const assets = await scene.assets.load({ world, hero });
+assets.world.getTileLayer('Ground'); // a layer the map lacks is a compile error
+```
+
+- Descriptor sources are relative to the asset root, Vite's `publicDir` by default (`assetRoot` under Rollup), which is served and copied as is: multi-file formats keep their relative references, and nothing is inlined or hashed. A claimed import outside the root fails the build.
+- Only listed formats claim files, each suffix has one default export, and ordinary `.json`, `?url` and `?raw` imports are untouched. A second interpretation of a file is a named export, such as `project` for a streaming LDtk project.
+- The plugin writes a declaration beside each asset (`world.d.tmj.ts`), keeps it current in builds and dev servers, and strips it from the output. Enable `allowArbitraryExtensions` in `tsconfig.json`. Commit the declarations, or generate them before `tsc` with `exo assets types <root> --declarations`; `assetDeclarations: 'check'` fails a build on stale ones.
+- Project formats implement `AssetImportFormat` from `@codexo/exojs/formats`: an id, suffixes, the runtime type a descriptor names, and optionally an analyzer that types the content.
 
 ## Shaders as files
 
@@ -150,16 +228,20 @@ The emitted source is classic-script compatible, so a plain `new Worker(url)` wo
 
 ## API
 
-| Export                  | Purpose                                            |
-| ----------------------- | -------------------------------------------------- |
-| `exojs(options?)`       | All three plugins at once. The normal entry point. |
-| `createShaderPlugin()`  | Only the `.vert`/`.frag`/`.wgsl` loader.           |
-| `createWorkletPlugin()` | Only the `?worklet` transform.                     |
-| `createWorkerPlugin()`  | Only the `?worker` transform.                      |
+| Export                    | Purpose                                                                  |
+| ------------------------- | ------------------------------------------------------------------------ |
+| `exojs(options?)`         | Decorator lowering and all three source plugins. The normal entry point. |
+| `createDecoratorPlugin()` | Standard decorator lowering; preserves JSX for the normal transform.     |
+| `createShaderPlugin()`    | Only the `.vert`/`.frag`/`.wgsl` loader.                                 |
+| `createWorkletPlugin()`   | Only the `?worklet` transform.                                           |
+| `createWorkerPlugin()`    | Only the `?worker` transform.                                            |
+| `assetReloadPlugin()`     | Opt-in Vite development asset notifications.                             |
 
-All of them take `{ minify?: boolean }`, off by default so the inlined source stays readable in dev servers and stack traces. There is no automatic production detection: Rollup has no mode of its own, and inferring one would make the same config behave differently in the two supported bundlers.
+The source plugins take `{ minify?: boolean }`, off by default so the inlined source stays readable in dev servers and stack traces. There is no automatic production detection for those transforms: Rollup has no mode of its own, and inferring one would make the same config behave differently in the two supported bundlers. `assetReloadPlugin()` is Vite-only and takes `{ debounceMs?: number }`.
 
 `@codexo/exojs-build/shader-strip` exports `stripShaderSource`, the exact transform `minify` applies. Use it on shader text you build at runtime rather than import from a file, so both halves ship on the same terms.
+
+`@codexo/exojs-build/asset-reload` exports `connectAssetReload(loader, descriptors, hot)` and its structural TypeScript contracts. It has no runtime imports or dependency on Core, Vite or Node.
 
 ## What the transforms guarantee
 

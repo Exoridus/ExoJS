@@ -35,7 +35,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: CoroutineSystemOptions): CoroutineSystem",
+          "signature": "new(options?: CoroutineSystemOptions): CoroutineSystem",
           "signatureTokens": [
             {
               "text": "new",
@@ -48,6 +48,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -74,7 +78,7 @@
             {
               "name": "options",
               "type": "CoroutineSystemOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "CoroutineSystem",
@@ -116,7 +120,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Cancel currently queued work. Work queued by cancellation cleanup runs in a later frame."
+          "description": "Cancel every currently queued coroutine before rethrowing the first error propagated by Coroutine.cancel, if any. Work queued by cancellation cleanup runs in a later frame."
         },
         {
           "name": "destroy",
@@ -217,7 +221,7 @@
         },
         {
           "name": "queue",
-          "signature": "queue(body: CoroutineBody<T, P> | Iterator<P, T, undefined>, options: CoroutineOptions): Coroutine<T, P>",
+          "signature": "queue(body: CoroutineBody<T, P> | Iterator<P, T, undefined>, options?: CoroutineOptions): Coroutine<T, P>",
           "signatureTokens": [
             {
               "text": "queue",
@@ -304,6 +308,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -353,7 +361,7 @@
             {
               "name": "options",
               "type": "CoroutineOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Coroutine<T, P>",

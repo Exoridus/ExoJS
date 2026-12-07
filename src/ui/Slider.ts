@@ -1,11 +1,14 @@
+import { assertPropertyWritable, isBindingCommit, syncProperty } from '#core/bindProperty';
 import { Signal } from '#core/Signal';
 import type { Stage } from '#core/Stage';
 import type { InteractionEvent } from '#input/InteractionEvent';
 import type { KeyEvent } from '#input/KeyEvent';
 import type { Pointer } from '#input/Pointer';
+import { registerPointerDragTermination } from '#input/pointerDragTermination';
 import { Keyboard } from '#input/types';
 import { clamp } from '#math/utils';
 
+import { recordControlAssignment, requestControlInput } from './controlInput';
 import type { UIWidgetState } from './theme';
 import { Widget } from './Widget';
 import { type UIBackgroundNode, WidgetBackground } from './WidgetBackground';
@@ -50,7 +53,10 @@ export interface SliderOptions {
  * ```
  */
 export class Slider extends Widget {
-  /** Fires with the new value whenever it changes, however it changed. */
+  /** Synchronous, quantized user proposal; a live binding decides the accepted value. */
+  public readonly onInput = new Signal<[value: number, slider: Slider]>();
+
+  /** Fires for imperative assignments and accepted user changes. Binding updates are silent. */
   public readonly onChange = new Signal<[value: number, slider: Slider]>();
 
   private readonly _track = new WidgetBackground(this, 0);
@@ -64,6 +70,7 @@ export class Slider extends Widget {
   private _value: number;
   private _pointerInside = false;
   private _dragging = false;
+  private _dragTermination: (() => void) | null = null;
   /**
    * The contact that started the current drag. The drag follows the
    * application's pointer signals, which carry every contact, so a second
@@ -127,15 +134,26 @@ export class Slider extends Widget {
 
   /** Current value, clamped into `[min, max]` and rounded to {@link step}. */
   public get value(): number {
+    syncProperty(this, 'value');
+
     return this._value;
   }
 
   public set value(next: number) {
+    assertPropertyWritable(this, 'value');
+    recordControlAssignment(this, 'value');
+    const previous = this._value;
     this._applyValue(next);
+
+    if (previous !== this._value && !isBindingCommit(this, 'value')) {
+      this.onChange.dispatch(this._value, this);
+    }
   }
 
   /** The value as a fraction of the range, in `[0, 1]`. */
   public get fraction(): number {
+    syncProperty(this, 'value');
+
     return this._max === this._min ? 0 : (this._value - this._min) / (this._max - this._min);
   }
 
@@ -205,6 +223,7 @@ export class Slider extends Widget {
 
   public override destroy(): void {
     this._endDrag();
+    this.onInput.destroy();
     this.onChange.destroy();
     this._track.destroy();
     this._fill.destroy();
@@ -223,15 +242,26 @@ export class Slider extends Widget {
     return clamp(this._min + Math.round((clamped - this._min) / this._step) * this._step, this._min, this._max);
   }
 
-  /** Apply a candidate value, announcing it only when it actually moved. */
+  /** Apply silently; the caller owns the change cause. */
   private _applyValue(next: number): void {
     const value = this._quantize(next);
 
     if (value !== this._value) {
       this._value = value;
       this._invalidatePaint();
-      this.onChange.dispatch(value, this);
     }
+  }
+
+  private _requestValue(next: number): void {
+    requestControlInput(
+      this,
+      'value',
+      this._quantize(next),
+      () => this._value,
+      value => this._applyValue(value),
+      value => this.onInput.dispatch(value, this),
+      value => this.onChange.dispatch(value, this),
+    );
   }
 
   /**
@@ -254,7 +284,7 @@ export class Slider extends Widget {
 
     const fraction = clamp((local.x - this._thumbSize / 2) / travel, 0, 1);
 
-    this._applyValue(this._min + fraction * (this._max - this._min));
+    this._requestValue(this._min + fraction * (this._max - this._min));
   }
 
   private readonly _onPointerOver = (): void => {
@@ -274,6 +304,8 @@ export class Slider extends Widget {
 
     this._dragging = true;
     this._dragPointerId = event.pointer.id;
+    this._dragTermination?.();
+    this._dragTermination = registerPointerDragTermination(event.pointer, this._onGlobalPointerUp);
     this._setSkinState('pressed');
     this._subscribeDrag(true);
     this._seekTo(event.x, event.y);
@@ -291,13 +323,13 @@ export class Slider extends Widget {
     // intentionally compared against the Keyboard enum constants - see KeyEvent docs.
     /* eslint-disable @typescript-eslint/no-unsafe-enum-comparison -- widening casts are redundant here, so the suppression is the only honest option */
     if (channel === Keyboard.Left || channel === Keyboard.Down) {
-      this._applyValue(this._value - stepSize);
+      this._requestValue(this.value - stepSize);
     } else if (channel === Keyboard.Right || channel === Keyboard.Up) {
-      this._applyValue(this._value + stepSize);
+      this._requestValue(this.value + stepSize);
     } else if (channel === Keyboard.Home) {
-      this._applyValue(this._min);
+      this._requestValue(this._min);
     } else if (channel === Keyboard.End) {
-      this._applyValue(this._max);
+      this._requestValue(this._max);
     } else {
       return;
     }
@@ -325,6 +357,11 @@ export class Slider extends Widget {
    * which stop the moment the pointer leaves it.
    */
   private _subscribeDrag(active: boolean): void {
+    if (!active) {
+      this._dragTermination?.();
+      this._dragTermination = null;
+    }
+
     const input = this._stage?.app?.input;
 
     if (input === undefined) {

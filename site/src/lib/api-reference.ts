@@ -20,6 +20,8 @@ export const API_SUBSYSTEM_ORDER = [
   'tilemap-physics',
   'lighting',
   'pathfinding',
+  'skeleton',
+  'skeleton-spine',
   'aseprite',
   'ldtk',
 ] as const;
@@ -102,6 +104,15 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   pathfinding: {
     label: 'Pathfinding (Core subpath)',
     description: 'The @codexo/exojs/pathfinding subpath: deterministic A* and jump-point search over weighted grids and waypoint graphs.',
+  },
+  skeleton: {
+    label: 'Skeleton (Core subpath)',
+    description:
+      'The @codexo/exojs/skeleton subpath: native skeletal and cutout rigs, bone sockets, IK and chain constraints, and weighted meshes.',
+  },
+  'skeleton-spine': {
+    label: 'Spine import (Core subpath)',
+    description: 'The @codexo/exojs/skeleton/spine subpath: convert Spine JSON skeletons and atlases into native skeleton rigs.',
   },
 };
 

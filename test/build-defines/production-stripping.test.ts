@@ -81,7 +81,7 @@ const read = (rel: string): string => {
 /** Extracts the real invariant message from Container.addChild's scene-graph cycle guard. */
 const extractContainerCycleMessage = (): string => {
   const source = readFileSync(resolve(rootDir, 'src/rendering/Container.ts'), 'utf8');
-  const match = /invariant\(\s*ancestor !== child,\s*'([^']+)'/.exec(source);
+  const match = /invariant\(\s*!hasStructuralAncestor\(this, child\),\s*'([^']+)'/.exec(source);
   expect(match).not.toBeNull();
 
   return match![1]!;

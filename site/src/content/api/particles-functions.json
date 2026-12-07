@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "createParticlesExtension",
-          "signature": "createParticlesExtension(options: ParticlesExtensionOptions): Extension",
+          "signature": "createParticlesExtension(options?: ParticlesExtensionOptions): Extension",
           "signatureTokens": [
             {
               "text": "createParticlesExtension",
@@ -43,6 +43,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -69,11 +73,11 @@
             {
               "name": "options",
               "type": "ParticlesExtensionOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Extension",
-          "description": "Create a Particles extension with custom configuration. Returns an application-local descriptor - safe to pass to one Application only. For shared use, prefer particlesExtension."
+          "description": "Create a Particles extension with custom renderer configuration, overriding the renderers ParticleSystem would otherwise create on first draw. Returns an application-local descriptor - safe to pass to one Application only."
         },
         {
           "name": "getWgslFieldLayout",
@@ -262,7 +266,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Default immutable Particles extension descriptor. Pass it to the application that should have it via ApplicationOptions.extensions."
+          "description": "Particles extension descriptor with the default renderer configuration. Not needed for ordinary use: ParticleSystem brings its renderers itself and every application creates them on first draw. Listing this descriptor only creates them eagerly at construction."
         }
       ],
       "paragraphs": [],

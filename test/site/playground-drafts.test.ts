@@ -49,6 +49,18 @@ it('keeps independent snapshots instead of retaining mutable caller objects', ()
   expect(store.load('a')?.entry).toBe('entry');
 });
 
+it('snapshots current in-memory drafts for migration without clearing newer edits', () => {
+  const store = createDraftStore(() => {
+    throw new Error('storage denied');
+  });
+  store.save('a', draft);
+  const snapshot = store.entries();
+  store.save('a', { entry: 'newer edit', helpers: {} });
+  snapshot[0]![1].entry = 'changed snapshot';
+  expect(store.load('a')?.entry).toBe('newer edit');
+  expect(store.entries()[0]?.[1].entry).toBe('newer edit');
+});
+
 it('retains drafts in memory and reports that reload recovery is unavailable when storage throws', () => {
   const store = createDraftStore(() => {
     throw new Error('storage denied');

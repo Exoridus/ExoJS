@@ -6,11 +6,11 @@
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 26,
+  "memberCount": 27,
   "counts": {
     "constructors": 0,
     "methods": 20,
-    "properties": 6,
+    "properties": 7,
     "events": 0
   },
   "sections": [
@@ -1253,6 +1253,31 @@
           "params": [],
           "returnType": null,
           "description": "Whether a text transport this adapter created currently holds host keyboard focus - a focused text field, whose transport necessarily takes focus away from the drawing surface. Host focus on anything else, including a foreign element of the embedding page, is not this. The input pipeline reads it to tell \"focus moved inside the application\" from \"focus left it\", so an adapter that reports it too liberally makes the application swallow keys meant for the page. Optional: an adapter without a text transport never lends focus away and can leave it undefined."
+        },
+        {
+          "name": "timeOrigin",
+          "signature": "timeOrigin?: number",
+          "signatureTokens": [
+            {
+              "text": "timeOrigin",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Epoch-millisecond origin of now(), when known. Used only to map epoch or cross-realm input timestamps onto this adapter's monotonic timeline. Omit for a clock with no such mapping; relative input stamps may still share its now() timeline directly."
         }
       ],
       "paragraphs": [],

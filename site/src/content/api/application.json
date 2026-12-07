@@ -6,11 +6,11 @@
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 59,
+  "memberCount": 60,
   "counts": {
     "constructors": 1,
     "methods": 10,
-    "properties": 40,
+    "properties": 41,
     "events": 8
   },
   "sections": [
@@ -35,7 +35,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(appSettings: ApplicationOptions<Registry>): Application<Registry>",
+          "signature": "new(appSettings?: ApplicationOptions<Registry>): Application<Registry>",
           "signatureTokens": [
             {
               "text": "new",
@@ -48,6 +48,10 @@
             {
               "text": "appSettings",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -98,7 +102,7 @@
             {
               "name": "appSettings",
               "type": "ApplicationOptions<Registry>",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Application<Registry>",
@@ -484,7 +488,7 @@
         },
         {
           "name": "start",
-          "signature": "start(target: K, args: ChangeSceneArgs<InferSceneData<Registry[K]>>): Promise<Application<Registry>>",
+          "signature": "start(target: K, ...args: ChangeSceneArgs<InferSceneData<Registry[K]>>): Promise<Application<Registry>>",
           "signatureTokens": [
             {
               "text": "start",
@@ -508,6 +512,10 @@
             },
             {
               "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
@@ -612,7 +620,7 @@
         },
         {
           "name": "start",
-          "signature": "start(target: C, args: ChangeSceneArgs<InferSceneData<C>>): Promise<Application<Registry>>",
+          "signature": "start(target: C, ...args: ChangeSceneArgs<InferSceneData<C>>): Promise<Application<Registry>>",
           "signatureTokens": [
             {
               "text": "start",
@@ -636,6 +644,10 @@
             },
             {
               "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
@@ -757,7 +769,7 @@
         },
         {
           "name": "update",
-          "signature": "update(timestamp: number): this",
+          "signature": "update(timestamp?: number): this",
           "signatureTokens": [
             {
               "text": "update",
@@ -770,6 +782,10 @@
             {
               "text": "timestamp",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -796,7 +812,7 @@
             {
               "name": "timestamp",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1521,7 +1537,28 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "The off-screen target the frame is drawn into while framePasses holds passes - the source a frame pass reads. Sized to the logical surface times pixelRatio in texels, with a view in logical units, so the frame is rasterized at the density the canvas is and a pass sees the coordinates the scene was drawn in. It follows every resize, so a pass built once against it stays valid for the application's life. Reading this allocates it. An application that never adds a frame pass never pays for it."
+          "description": "The off-screen target the frame is drawn into while framePasses holds passes - the source a frame pass reads. Sized to the canvas backing store in texels, with a view in logical units, so the frame is rasterized at the density the canvas is and a pass sees the coordinates the scene was drawn in. It follows every resize, so a pass built once against it stays valid for the application's life. Reading this allocates it. An application that never adds a frame pass never pays for it."
+        },
+        {
+          "name": "frameTime",
+          "signature": "frameTime: FrameTime",
+          "signatureTokens": [
+            {
+              "text": "frameTime",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FrameTime",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Stable timing view of the latest begun frame. Raw and capped deltas are published before preFrame; completed fixed steps accumulate as dispatches finish. Copy fields when retaining history. This does not change clock, pause or catch-up policy; frameAlpha remains the interpolation view."
         },
         {
           "name": "height",
@@ -1796,7 +1833,7 @@
         },
         {
           "name": "onCanvasFocusChange",
-          "signature": "onCanvasFocusChange: Signal<[focused]>",
+          "signature": "onCanvasFocusChange: Signal<[focused: boolean]>",
           "signatureTokens": [
             {
               "text": "onCanvasFocusChange",
@@ -1820,7 +1857,15 @@
             },
             {
               "text": "focused",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -1837,7 +1882,7 @@
         },
         {
           "name": "onError",
-          "signature": "onError: Signal<[error]>",
+          "signature": "onError: Signal<[error: Error]>",
           "signatureTokens": [
             {
               "text": "onError",
@@ -1861,6 +1906,14 @@
             },
             {
               "text": "error",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Error",
               "kind": "type"
             },
             {
@@ -2029,7 +2082,7 @@
         },
         {
           "name": "onVisibilityChange",
-          "signature": "onVisibilityChange: Signal<[visible]>",
+          "signature": "onVisibilityChange: Signal<[visible: boolean]>",
           "signatureTokens": [
             {
               "text": "onVisibilityChange",
@@ -2053,7 +2106,15 @@
             },
             {
               "text": "visible",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
             },
             {
               "text": "]",

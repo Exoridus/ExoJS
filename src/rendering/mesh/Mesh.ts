@@ -2,7 +2,7 @@ import { Drawable } from '#rendering/Drawable';
 import type { Geometry } from '#rendering/geometry/Geometry';
 import type { GeometryAttribute } from '#rendering/geometry/GeometryAttribute';
 import type { AnyMeshMaterial } from '#rendering/material/MeshMaterial';
-import { invalidateOnTextureLoad } from '#rendering/texture/deferredTexture';
+import { observeTextureChanges } from '#rendering/texture/deferredTexture';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { Texture } from '#rendering/texture/Texture';
 
@@ -136,7 +136,80 @@ export class Mesh extends Drawable {
     return this._geometry;
   }
 
+  /** Whether native Graphics owns immutable data eligible for automatic packing. @internal */
+  // eslint-disable-next-line @typescript-eslint/class-literal-property-style -- native Graphics computes this; a readonly field cannot be overridden by an accessor
+  public get _autoBatchGeometry(): boolean {
+    return false;
+  }
+
+  /** Internal render data; native Graphics can keep its authored arrays independent. @internal */
+  public get _renderVertices(): Float32Array {
+    return this.vertices;
+  }
+
+  /** @internal */
+  public get _renderIndices(): MeshIndexArray | null {
+    return this.indices;
+  }
+
+  /** @internal */
+  public get _renderUvs(): Float32Array | null {
+    return this.uvs;
+  }
+
+  /** @internal */
+  public get _renderColors(): Uint32Array | null {
+    return this.colors;
+  }
+
+  /** @internal */
+  public get _renderGeometry(): Geometry | null {
+    return this.geometry;
+  }
+
+  /** @internal */
+  public get _renderMaterial(): AnyMeshMaterial | null {
+    return this.material;
+  }
+
+  /** @internal */
+  public get _renderVertexCount(): number {
+    return this.vertexCount;
+  }
+
+  /** @internal */
+  public get _renderIndexCount(): number {
+    return this.indexCount;
+  }
+
+  /** @internal */
+  public get _renderIndexFormat(): MeshIndexFormat {
+    return this.indexFormat;
+  }
+
+  /** Changes when native Graphics replaces render data before a queued draw flushes. @internal */
+  // eslint-disable-next-line @typescript-eslint/class-literal-property-style -- native Graphics computes this transition; ordinary Mesh has no alternate representation
+  public get _renderDataRevision(): number {
+    return 0;
+  }
+
+  /** Native Graphics retains a renderer until its queued representation is consumed. @internal */
+  public _retainRenderData(_flush: () => void): void {
+    // Ordinary Mesh arrays retain their existing live-mutation behavior.
+  }
+
+  /** @internal */
+  public _releaseRenderData(_flush: () => void): void {
+    // Only native Graphics owns replaceable render representations.
+  }
+
+  /** Consume pending native Graphics draws before changing their representation. @internal */
+  public _flushRenderData(): void {
+    // Ordinary Mesh has no internal representation to release.
+  }
+
   private _texture: Texture | RenderTexture | null;
+  private _stopTextureChanges: (() => void) | undefined;
 
   public constructor(options: MeshOptions) {
     super();
@@ -215,7 +288,7 @@ export class Mesh extends Drawable {
     this._texture = texture;
 
     if (texture !== null) {
-      invalidateOnTextureLoad(this, texture as Texture);
+      this._stopTextureChanges = observeTextureChanges(this, texture as Texture);
     }
 
     this.recomputeLocalBounds();
@@ -236,15 +309,23 @@ export class Mesh extends Drawable {
   }
 
   public set texture(texture: Texture | RenderTexture | null) {
-    const changed = this._texture !== texture;
-
-    this._texture = texture;
-
-    if (changed && texture !== null) {
-      invalidateOnTextureLoad(this, texture as Texture);
+    if (this._texture !== texture) {
+      this._stopTextureChanges?.();
+      this._texture = texture;
+      this._stopTextureChanges = texture === null ? undefined : observeTextureChanges(this, texture as Texture);
     }
 
     this.invalidateCache();
+  }
+
+  public override destroy(): void {
+    if (this.destroyed) {
+      return;
+    }
+
+    this._stopTextureChanges?.();
+    this._stopTextureChanges = undefined;
+    super.destroy();
   }
 
   /**

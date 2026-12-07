@@ -10,7 +10,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { isShimDue, planShimCut, shimPeerRange, syncLegacyShims } from '../../scripts/release/legacy-shims';
-import { LEGACY_SHIM_LINE, LEGACY_SHIMS, releasesWithEveryCut, RUNTIME_MODULES } from '../../scripts/release/lockstep-packages';
+import { LEGACY_SHIM_LINE, LEGACY_SHIMS, releasesWithEveryCut, RETIRED_RUNTIME_MODULES } from '../../scripts/release/lockstep-packages';
 import { repoRoot } from '../support/hybrid-runtime-package';
 
 interface ShimManifest {
@@ -30,7 +30,7 @@ const readShimManifest = (dir: string): ShimManifest =>
 
 describe('legacy shims: the release matrix', () => {
   it('keeps one shim per runtime module under its retired name', () => {
-    expect(LEGACY_SHIMS.map(shim => shim.name)).toEqual(RUNTIME_MODULES.map(module => module.legacyName));
+    expect(LEGACY_SHIMS.map(shim => shim.name)).toEqual(RETIRED_RUNTIME_MODULES.map(module => module.legacyName));
     expect(LEGACY_SHIMS.every(shim => shim.role === 'legacy-shim' && shim.line === LEGACY_SHIM_LINE)).toBe(true);
     expect(LEGACY_SHIMS.some(releasesWithEveryCut)).toBe(false);
   });

@@ -441,6 +441,7 @@ export interface CellSpec {
    * shader-compile/texture-upload/JIT settling cost.
    */
   readonly warmupFrames: number;
+  readonly rawSamples?: boolean;
 }
 
 /** Draw-call and state-change counters gathered for a single cell. */
@@ -480,6 +481,8 @@ export interface CellResult extends BaseCellResult<CellSpec> {
   readonly cpuMsMedian: number;
   /** 95th-percentile per-frame CPU time in milliseconds. */
   readonly cpuMsP95: number;
+  readonly cpuSamplesMs?: readonly number[];
+  readonly cpuMsP99?: number;
   /** Median of the declared frameTimeSource, or null when unavailable. Legacy values may be rAF cadence. */
   readonly frameMsMedian: number | null;
   /** 95th percentile of the declared frameTimeSource, or null when unavailable. */

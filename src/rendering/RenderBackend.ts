@@ -74,13 +74,29 @@ export interface RenderBackend {
    * Device pixels per logical unit of the canvas root target - the
    * application's effective `pixelRatio`.
    *
-   * The root target is sized in LOGICAL units while the canvas backing store is
-   * `logical x pixelRatio`, so this is the ratio between them. It is the
+   * The root target is sized in LOGICAL units while the canvas backing store
+   * carries whatever the sizing policy committed (`logical x pixelRatio` when
+   * the render resolution equals the logical view), so this is the ratio
+   * between them. It is the
    * resolution an effect or cache target inherits when nothing overrides it (see
    * {@link TargetResolution}); without it an internal target would be pinned at
    * 1 and rasterize at `1/pixelRatio` of the detail it is sampled over.
    */
   readonly rootResolution: number;
+
+  /**
+   * Raster density, in device pixels per logical unit, that a cache keyed on
+   * the canvas root - a glyph atlas - uses for content that inherits it.
+   *
+   * Starts at the application's `canvas.pixelRatio`, and the application moves
+   * it on every geometry commit (see {@link resolveSurfacePixelRatio}). Not
+   * {@link rootResolution} itself: that is an arbitrary float under a policy
+   * that holds the logical view while the backing store follows the host, and a
+   * cache keyed on it would mint a fresh entry for every backing size a resize
+   * passes through.
+   * @internal
+   */
+  surfacePixelRatio: number;
 
   /**
    * Largest texture extent, in texels, this device accepts on either axis
@@ -386,3 +402,34 @@ export interface RenderBackend {
  */
 export const sanitizeSurfacePixelRatio = (pixelRatio: number | undefined): number =>
   pixelRatio !== undefined && Number.isFinite(pixelRatio) && pixelRatio > 0 ? pixelRatio : 1;
+
+/**
+ * The {@link RenderBackend.surfacePixelRatio} for a committed geometry: the
+ * root target's device pixels per logical unit, rounded up to the next quarter.
+ *
+ * `pixelRatio` is returned unchanged while the backing store is `logical x
+ * pixelRatio` up to its integer rounding, which is the case whenever the render
+ * resolution equals the logical view. Otherwise the sizing policy has moved the
+ * backing store away from it, and the quantization keeps a cache from minting a
+ * fresh entry for every backing size a resize passes through. Rounding up means
+ * a glyph is never magnified by more than the quantization step.
+ * @internal
+ */
+export const resolveSurfacePixelRatio = (backingWidth: number, logicalWidth: number, pixelRatio: number): number => {
+  if (!(backingWidth > 0 && logicalWidth > 0)) {
+    return pixelRatio;
+  }
+
+  const rootResolution = backingWidth / logicalWidth;
+  // A backing store is a whole number of pixels, so it can sit up to half a
+  // pixel away from the size its resolution was asked for.
+  const rounding = 0.5 / logicalWidth + 1e-9;
+
+  if (Math.abs(rootResolution - pixelRatio) <= rounding) {
+    return pixelRatio;
+  }
+
+  // Within half a percent of a step counts as that step: magnifying a distance
+  // field by 1.005 is invisible, and an atlas at the next step is not.
+  return Math.max(0.25, Math.ceil(rootResolution * 4 * 0.995) / 4);
+};

@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { expect, it } from 'vitest';
 
+import { configureModelIndentation, editorOptions } from '../../site/src/components/editor-layout';
 import { isEditableSharedFile } from '../../site/src/lib/preview-modules';
 
 const file = ts.createSourceFile(
@@ -58,8 +59,8 @@ const compiled = ts.transpileModule(
 ).outputText;
 
 const fixture = (readOnly = false) => {
-  const entry = { name: 'entry' };
-  const helper = { name: 'helper' };
+  const entry = { name: 'entry', updateOptions() {} };
+  const helper = { name: 'helper', updateOptions() {} };
   const state = { model: entry, readOnly: false, readOnlyAtModelChange: false };
   const disposable = { dispose() {} };
   const editor = {
@@ -76,10 +77,16 @@ const fixture = (readOnly = false) => {
     },
     onDidChangeCursorSelection: () => disposable,
     onDidChangeModelContent: () => disposable,
+    setScrollPosition() {},
     addCommand() {},
   };
   const context = {
     readOnly,
+    compact: false,
+    wordWrap: false,
+    configureModelIndentation,
+    editorOptions,
+    setMountedEditor() {},
     selectedVersionId: 'current',
     playgroundDraftKey: () => 'entry',
     playgroundDrafts: { load: () => null, hasUnpersistedChanges: () => false },

@@ -1,6 +1,7 @@
 import type { AudioBus } from '#audio/AudioBus';
 import { isAudioContextReady, onAudioContextReady } from '#audio/audioContext';
 import type { AudioEffect } from '#audio/AudioEffect';
+import { AudioEffectChain } from '#audio/AudioEffectChain';
 import type { AudioGenerator } from '#audio/AudioGenerator';
 import { AudioSend } from '#audio/AudioSend';
 import type { MediaAudio } from '#audio/MediaAudio';
@@ -17,7 +18,8 @@ import type {
   Voice,
   VoiceProfile,
 } from '#audio/Playable';
-import type { Sound } from '#audio/Sound';
+import { snapshotPlayOptions } from '#audio/playbackEffects';
+import type { Sound, SoundPlayOptions } from '#audio/Sound';
 import type { Application } from '#core/Application';
 import { logger } from '#core/Logger';
 import { SceneAvailability, sceneAvailabilityAllows } from '#core/scene/SceneAvailability';
@@ -99,7 +101,38 @@ const copyPoint = (target: Vector | null, value: Vector | SpatialPoint | null): 
 };
 
 /** The capability members a flushed real voice may or may not carry. */
-type CapabilityVoice = Voice & Partial<Seekable & Pausable & Loopable & RatePitched>;
+type CapabilityVoice = Voice &
+  Partial<Seekable & Pausable & Loopable & RatePitched> & {
+    _cancelImmediately?(): void;
+    readonly _effectsInstalled?: boolean;
+  };
+
+/** A retained readonly list follows the real voice when deferred ownership is handed over. */
+const forwardingList = <T>(target: T[], read: () => readonly T[]): readonly T[] =>
+  new Proxy(target, {
+    get: (_target, key, receiver): unknown => Reflect.get(read(), key, receiver),
+    has: (_target, key) => Reflect.has(read(), key),
+    ownKeys: () => Reflect.ownKeys(read()),
+    getOwnPropertyDescriptor: (_target, key) => {
+      const descriptor = Reflect.getOwnPropertyDescriptor(read(), key);
+
+      if (descriptor !== undefined) {
+        // A custom voice may expose a frozen array. Its descriptors cannot
+        // freeze properties on this independently owned forwarding view.
+        if (key === 'length') {
+          descriptor.writable = true;
+        } else {
+          descriptor.configurable = true;
+        }
+      }
+
+      return descriptor;
+    },
+    set: () => false,
+    deleteProperty: () => false,
+    defineProperty: () => false,
+    preventExtensions: () => false,
+  });
 
 /**
  * Stand-in {@link Voice} returned by {@link SceneAudio.play} while the owning
@@ -128,7 +161,7 @@ class PendingVoice implements Voice {
     },
     duration: {
       get(this: PendingVoice): number {
-        return this._real === null ? (this._describe().duration ?? 0) : (this._real.duration ?? 0);
+        return this._real === null ? (this._profile.duration ?? 0) : (this._real.duration ?? 0);
       },
     },
     seek: {
@@ -159,7 +192,7 @@ class PendingVoice implements Voice {
   private static readonly _loopableMembers: PropertyDescriptorMap = {
     loop: {
       get(this: PendingVoice): boolean {
-        return this._real === null ? (this._loop ?? this._describe().loop ?? false) : (this._real.loop ?? false);
+        return this._real === null ? (this._loop ?? this._profile.loop ?? false) : (this._real.loop ?? false);
       },
       set(this: PendingVoice, value: boolean): void {
         const real = this._real;
@@ -176,7 +209,7 @@ class PendingVoice implements Voice {
   private static readonly _ratePitchedMembers: PropertyDescriptorMap = {
     playbackRate: {
       get(this: PendingVoice): number {
-        return this._real === null ? (this._playbackRate ?? this._describe().playbackRate ?? 1) : (this._real.playbackRate ?? 1);
+        return this._real === null ? (this._playbackRate ?? this._profile.playbackRate ?? 1) : (this._real.playbackRate ?? 1);
       },
       set(this: PendingVoice, value: number): void {
         const real = this._real;
@@ -190,7 +223,7 @@ class PendingVoice implements Voice {
     },
     detune: {
       get(this: PendingVoice): number {
-        return this._real === null ? (this._detune ?? this._describe().detune ?? 0) : (this._real.detune ?? 0);
+        return this._real === null ? (this._detune ?? this._profile.detune ?? 0) : (this._real.detune ?? 0);
       },
       set(this: PendingVoice, value: number): void {
         const real = this._real;
@@ -218,6 +251,19 @@ class PendingVoice implements Voice {
   private _playbackRate: number | undefined;
   private _detune: number | undefined;
   private readonly _pendingEffects: AudioEffect[] = [];
+  private _effectsFlushed = false;
+  private _effectView: readonly AudioEffect[] | null = null;
+  private _effectsReady: Promise<void> | null = null;
+  private _effectsSettled = false;
+  private _effectsFailure: Error | null = null;
+  private _resolveEffects: (() => void) | null = null;
+  private _rejectEffects: ((error: Error) => void) | null = null;
+  public readonly onEffectError = new Signal<[effect: AudioEffect, error: Error]>();
+  private readonly _onEffectError = (effect: AudioEffect, error: Error): void => {
+    if (!this.ended) {
+      this.onEffectError.dispatch(effect, error);
+    }
+  };
   /** Unbound sends owned here until the real voice adopts them. */
   private readonly _sendList: AudioSend[] = [];
   private _sendView: readonly AudioSend[] | null = null;
@@ -238,19 +284,18 @@ class PendingVoice implements Voice {
   /**
    * @param _createReal - Starts the real voice from the given options.
    * @param _options - The options of the originating play call.
-   * @param _describe - Reports the source's {@link VoiceProfile}. Read once here to
-   * fix the capability surface, and again for every pre-flush read so source
-   * defaults changed before activation are reported as the real voice will see them.
+   * @param _profile - The source's {@link VoiceProfile} captured when requested,
+   * fixing both its capability surface and the defaults reported before flush.
    */
   public constructor(
     private readonly _createReal: (options: PlayOptions) => Voice,
     private readonly _options: SceneAudioPlayOptions,
-    private readonly _describe: () => VoiceProfile,
+    private readonly _profile: VoiceProfile,
   ) {
-    this._volume = _options.volume ?? 1;
+    this._volume = _options.muted ? 0 : (_options.volume ?? 1);
     this._bus = _options.bus;
     this.when = _options.when ?? SceneAvailability.Always;
-    const profile = _describe();
+    const profile = _profile;
     this.waitForUnlock = profile.waitForUnlock ?? false;
 
     for (const send of _options.sends ?? []) {
@@ -286,6 +331,73 @@ class PendingVoice implements Voice {
     return this._real.output;
   }
 
+  public get processedOutput(): AudioNode {
+    if (this._real === null) {
+      throw new Error(
+        'A deferred voice has no processed output before real playback is created. Activate the scene and unlock audio first.',
+      );
+    }
+
+    return this._real.processedOutput;
+  }
+
+  public get effects(): readonly AudioEffect[] {
+    this._effectView ??= forwardingList(this._pendingEffects, () => this._real?.effects ?? this._pendingEffects);
+
+    return this._effectView;
+  }
+
+  /** @internal Recheck the materialized graph after awaiting {@link effectsReady}. */
+  public get _effectsInstalled(): boolean {
+    if (this._real === null || this._flushing || this.ended) {
+      return false;
+    }
+
+    return this._real._effectsInstalled ?? this._real.effects.every(effect => effect._isInitialized);
+  }
+
+  public get effectsReady(): Promise<void> {
+    if (this._real !== null && !this._flushing) {
+      return this._real.effectsReady;
+    }
+
+    if (this._effectsReady === null) {
+      this._effectsReady = new Promise<void>((resolve, reject) => {
+        if (this._effectsSettled) {
+          if (this._effectsFailure === null) {
+            resolve();
+          } else {
+            reject(this._effectsFailure);
+          }
+        } else {
+          this._resolveEffects = resolve;
+          this._rejectEffects = reject;
+        }
+      });
+      void this._effectsReady.catch(() => {});
+    }
+
+    return this._effectsReady;
+  }
+
+  private _settleEffects(error: Error | null = null): void {
+    if (this._effectsSettled) {
+      return;
+    }
+
+    this._effectsSettled = true;
+    this._effectsFailure = error;
+
+    if (error === null) {
+      this._resolveEffects?.();
+    } else {
+      this._rejectEffects?.(error);
+    }
+
+    this._resolveEffects = null;
+    this._rejectEffects = null;
+  }
+
   public get volume(): number {
     return this._real?.volume ?? this._volume;
   }
@@ -300,7 +412,7 @@ class PendingVoice implements Voice {
   }
 
   public get bus(): AudioBus {
-    return this._real?.bus ?? this._bus ?? this._describe().bus;
+    return this._real?.bus ?? this._bus ?? this._profile.bus;
   }
 
   public set bus(value: AudioBus) {
@@ -358,6 +470,12 @@ class PendingVoice implements Voice {
   private _abortReal(): void {
     const real = this._real;
 
+    if (real?._cancelImmediately !== undefined) {
+      real._cancelImmediately();
+
+      return;
+    }
+
     try {
       // An aborted flush must not leave a generator's envelope release or a
       // requested fade playing. Halting first makes its subsequent stop final.
@@ -369,6 +487,25 @@ class PendingVoice implements Voice {
     }
   }
 
+  /** End an owner's playback without leaving a fade or envelope release alive. @internal */
+  public _cancelImmediately(): void {
+    if (this._cancelled || this._stopping) {
+      return;
+    }
+
+    this._stopping = true;
+
+    try {
+      this._abortReal();
+    } finally {
+      try {
+        this._finish();
+      } finally {
+        this._stopping = false;
+      }
+    }
+  }
+
   private _finish(): void {
     if (this._cancelled) {
       return;
@@ -376,14 +513,22 @@ class PendingVoice implements Voice {
 
     this._cancelled = true;
 
+    for (const effect of this._pendingEffects) {
+      AudioEffectChain.release(effect);
+    }
+
+    this._pendingEffects.length = 0;
+
     for (const send of this._sendList) {
       send.destroy();
     }
 
     this._sendList.length = 0;
-    this._pendingEffects.length = 0;
     this._followTarget = null;
     this._releasePoints();
+    this._settleEffects(new DOMException('The deferred voice ended before its effects were installed.', 'AbortError'));
+    this._real?.onEffectError?.remove(this._onEffectError);
+    this.onEffectError.destroy();
 
     try {
       this.onEnd.dispatch();
@@ -429,9 +574,10 @@ class PendingVoice implements Voice {
       return this;
     }
 
-    if (this._real && !this._flushing) {
+    if (this._real && this._effectsFlushed) {
       this._real.addEffect(effect);
     } else {
+      AudioEffectChain.reserve(effect);
       this._pendingEffects.push(effect);
     }
 
@@ -443,6 +589,7 @@ class PendingVoice implements Voice {
 
     if (index !== -1) {
       this._pendingEffects.splice(index, 1);
+      AudioEffectChain.release(effect);
     }
 
     if (this._real) {
@@ -471,6 +618,10 @@ class PendingVoice implements Voice {
   }
 
   public follow(node: SceneNode | null): void {
+    if (this.ended) {
+      return;
+    }
+
     this._followTarget = node;
 
     if (this._real) {
@@ -626,30 +777,7 @@ class PendingVoice implements Voice {
     // A caller may retain this view before activation. Forward reads instead
     // of replacing or copying the array: zones also change the real voice's
     // sends without going through this wrapper.
-    this._sendView ??= new Proxy(this._sendList, {
-      get: (_target, key, receiver): unknown => Reflect.get(this._currentSends(), key, receiver),
-      has: (_target, key) => Reflect.has(this._currentSends(), key),
-      ownKeys: () => Reflect.ownKeys(this._currentSends()),
-      getOwnPropertyDescriptor: (_target, key) => {
-        const descriptor = Reflect.getOwnPropertyDescriptor(this._currentSends(), key);
-
-        if (descriptor !== undefined) {
-          // A custom voice may expose a frozen array; its descriptors cannot
-          // freeze properties on this independently owned forwarding view.
-          if (key === 'length') {
-            descriptor.writable = true;
-          } else {
-            descriptor.configurable = true;
-          }
-        }
-
-        return descriptor;
-      },
-      set: () => false,
-      deleteProperty: () => false,
-      defineProperty: () => false,
-      preventExtensions: () => false,
-    });
+    this._sendView ??= forwardingList(this._sendList, () => this._currentSends());
 
     return this._sendView;
   }
@@ -771,6 +899,7 @@ class PendingVoice implements Voice {
       }
 
       real.onEnd.add((): void => this._finish());
+      real.onEffectError?.add(this._onEffectError);
 
       if (this._fadeFrom === null) {
         real.volume = this._volume;
@@ -785,10 +914,13 @@ class PendingVoice implements Voice {
       }
 
       while (this._pendingEffects.length > 0 && !this.ended) {
-        real.addEffect(this._pendingEffects.shift()!);
+        const effect = this._pendingEffects.shift()!;
+        AudioEffectChain.release(effect);
+        real.addEffect(effect);
       }
 
-      this._pendingEffects.length = 0;
+      // Later capability and send replay callbacks can add effects to the live chain.
+      this._effectsFlushed = true;
 
       if (!this.ended) {
         this._replaySpatial(real);
@@ -819,10 +951,19 @@ class PendingVoice implements Voice {
         this._finish();
       } else {
         this._sendList.length = 0;
+
+        if (this._effectsReady !== null) {
+          void Promise.resolve(real.effectsReady).then(
+            () => this._settleEffects(),
+            (error: unknown) => this._settleEffects(error instanceof Error ? error : new Error(String(error))),
+          );
+        }
       }
 
       return real;
     } catch (error) {
+      this._settleEffects(error instanceof Error ? error : new Error(String(error)));
+
       try {
         this._abortReal();
       } catch {
@@ -967,6 +1108,18 @@ class PendingVoice implements Voice {
  * throws until the real voice exists, even if audio has already unlocked;
  * afterwards it returns that voice's stable output. No placeholder node is
  * provided. A voice cancelled before materialization never gains an output.
+ * Source identity, playback defaults, spatial option values and effect
+ * definitions are captured when requested. Later changes affect subsequent
+ * plays only. A followed node is read at activation and on each audio frame,
+ * so a deferred emitter starts at the node's current world position.
+ *
+ * Before activation, `effects` exposes only caller-owned inserts buffered with
+ * `addEffect`; requested definitions become independent runtime instances when
+ * the voice is created. A pending `effectsReady` waits for that runtime chain
+ * to be installed and rejects with `AbortError` if cancelled first. After
+ * activation, readiness follows the real voice's current inserts. Errors are
+ * forwarded through `onEffectError`; `processedOutput` throws until playback
+ * exists, just like `output`.
  *
  * Sends, including those supplied in the play options, are immediately usable
  * handles whose levels and removal state survive activation. Their nodes are
@@ -1069,7 +1222,10 @@ export class SceneAudio implements Destroyable {
    * {@link AudioGenerator} voice is narrowed with a capability check because
    * the play call may yield an already-ended voice without them.
    */
-  public play(source: Sound, options?: SceneAudioPlayOptions): Voice | (Voice & Seekable & Pausable & Loopable & RatePitched);
+  public play(
+    source: Sound,
+    options?: SceneAudioPlayOptions & SoundPlayOptions,
+  ): Voice | (Voice & Seekable & Pausable & Loopable & RatePitched);
   public play(source: MediaAudio, options?: SceneAudioPlayOptions): Voice & Seekable & Pausable & Loopable & RatePitched;
   public play(source: AudioGenerator, options?: SceneAudioPlayOptions): Voice | (Voice & Pausable & RatePitched);
   public play(source: Playable, options?: SceneAudioPlayOptions): Voice;
@@ -1087,11 +1243,10 @@ export class SceneAudio implements Destroyable {
     }
 
     if (state !== SceneState.Active) {
-      const pending = new PendingVoice(
-        startOptions => this._app.audio.play(source, startOptions),
-        options,
-        () => this._profile(source, options),
-      );
+      const captured = snapshotPlayOptions(source, options);
+      const pending = new PendingVoice(startOptions => this._app.audio.play(source, startOptions), captured, {
+        ...this._profile(source, captured),
+      });
 
       this._pending.add(pending);
       this._tracked.set(pending, pending.when);
@@ -1134,14 +1289,15 @@ export class SceneAudio implements Destroyable {
    * never flushed) - inert, but shaped like the voice the source would have
    * started, so calling code that doesn't dev-guard its `play()` calls doesn't
    * crash mid-teardown.
+   * @internal Also used by a disabled emitter to return a native ended handle.
    */
-  private _createDeadVoice(source: Playable, options: SceneAudioPlayOptions): Voice {
+  public _createDeadVoice(source: Playable, options: SceneAudioPlayOptions): Voice {
     const dead = new PendingVoice(
       () => {
         throw new Error('SceneAudio: a dead voice (created during Destroying/Destroyed) must never be flushed.');
       },
       options,
-      () => this._profile(source, options),
+      { ...this._profile(source, options) },
     );
 
     dead.stop();

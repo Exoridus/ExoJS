@@ -470,7 +470,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Default immutable LDtk extension descriptor. Installs two asset types: - ldtkMapType - loader.load({ type: ldtkMapType, source: 'world.ldtk' }) reads the .ldtk document, loads all referenced tileset images, and returns a fully assembled LdtkMap with one runtime import('@codexo/exojs-tilemap').TileMap per level. - ldtkProjectType - loader.load({ type: ldtkProjectType, source: 'world.ldtk' }) returns the world layout and tileset atlases only, for games that load levels on demand. Depends on tilemapExtension so that snapshot construction always materialises the generic tilemap runtime before the LDtk adapter. Pass it to the application that should have it via ApplicationOptions.extensions."
+          "description": "LDtk extension descriptor: the opt-in for bare .ldtk paths. Loading by class needs no extension - { type: LdtkMap, source } or { type: LdtkProject, source } installs the type on first use. List this descriptor only when the application should also resolve a bare 'world.ldtk' to an LdtkMap; to type such literal paths, add interface ExtensionKindMap { ldtk: 'ldtkMap' } to a declare module '@codexo/exojs' block in the application. Installs two asset types: - ldtkMapType - loader.load({ type: ldtkMapType, source: 'world.ldtk' }) reads the .ldtk document, loads all referenced tileset images, and returns a fully assembled LdtkMap with one runtime import('@codexo/exojs-tilemap').TileMap per level. - ldtkProjectType - loader.load({ type: ldtkProjectType, source: 'world.ldtk' }) returns the world layout and tileset atlases only, for games that load levels on demand. Depends on tilemapExtension so that snapshot construction always materialises the generic tilemap runtime before the LDtk adapter. Pass it to the application that should have it via ApplicationOptions.extensions."
         },
         {
           "name": "ldtkIntGridCsvProperty",
@@ -533,7 +533,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "The eager LDtk world asset type. Install it through ldtkExtension."
+          "description": "The eager LDtk world asset type, installed on first use through LdtkMap.assetType."
         },
         {
           "name": "ldtkProjectType",
@@ -554,7 +554,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "The streaming LDtk project asset type. Install it through ldtkExtension."
+          "description": "The streaming LDtk project asset type, installed on first use through LdtkProject.assetType."
         }
       ],
       "paragraphs": [],

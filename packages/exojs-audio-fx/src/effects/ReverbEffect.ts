@@ -1,4 +1,4 @@
-import { AudioEffect } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs';
 
 /** Construction options for {@link ReverbEffect}. */
 export interface ReverbEffectOptions {
@@ -35,6 +35,20 @@ export class ReverbEffect extends AudioEffect {
     this._decay = Math.max(0.5, Math.min(10, options.decay ?? 2));
     this._wet = Math.max(0, Math.min(1, options.wet ?? 0.4));
     this._deferSetup(context => this._setupNodes(context));
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== ReverbEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      durationSeconds: this._duration,
+      decay: this._decay,
+      wet: this._wet,
+    };
+
+    return { instantiate: () => new ReverbEffect(options) };
   }
 
   public get inputNode(): AudioNode {

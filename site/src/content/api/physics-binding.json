@@ -1,16 +1,16 @@
 {
   "title": "PhysicsBinding",
-  "description": "A link between a PhysicsBody and a SceneNode. The body's world position **and rotation** are written onto the node, so the node renders exactly where the body's colliders are. The node must be world-space-rooted; runtime scale is ignored and non-zero skew is rejected at bind time. The two angles have opposite signs: a body angle turns clockwise on the Y-down screen, a `SceneNode.rotation` counter-clockwise, so a body at `+30°` (in radians) shows as a node rotation of `-30°`. By default the node snaps to the latest fixed-step state after each step. With `PhysicsWorld`'s interpolation enabled the node is instead placed between the body's previous and current fixed states, which smooths motion when the fixed rate is below the frame rate. Either way this is presentation: nothing written onto the node is read back into the simulation.",
+  "description": "A link between a PhysicsBody and a SceneNode. By default the body's world position **and rotation** are written onto the node, so the node renders at the simulation pose. Translated and rotated parents are supported. Node scale is visual. Skew, reflection and non-rigid parent transforms are rejected on bind. If introduced later, sync reports the problem once and skips presentation until the transform is supported again. The two angles have opposite signs: a body angle turns clockwise on the Y-down screen, a `SceneNode.rotation` counter-clockwise, so a body at `+30°` (in radians) shows as a node rotation of `-30°`. By default the node snaps to the latest fixed-step state after each step. With `PhysicsWorld`'s interpolation enabled the node is instead placed between the body's previous and current fixed states, which smooths motion when the fixed rate is below the frame rate. Either way this is presentation: nothing written onto the node is read back into the simulation. With node authority, the world reads the node's pivot and world X-axis orientation before contact detection. The body must be kinematic with only sensor colliders, zero velocity and no active movement controller or CCD. This synchronizes overlap at the sampled pose. Use explicit shape queries for sweeps and the existing kinematic movement APIs for solid motion.",
   "symbol": "PhysicsBinding",
   "kind": "class",
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics",
   "tier": "stable",
-  "memberCount": 5,
+  "memberCount": 6,
   "counts": {
     "constructors": 1,
     "methods": 2,
-    "properties": 2,
+    "properties": 3,
     "events": 0
   },
   "sections": [
@@ -19,9 +19,10 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "A link between a PhysicsBody and a SceneNode. The body's world position **and rotation** are written onto the node, so the node renders exactly where the body's colliders are. The node must be world-space-rooted; runtime scale is ignored and non-zero skew is rejected at bind time.",
+        "A link between a PhysicsBody and a SceneNode. By default the body's world position **and rotation** are written onto the node, so the node renders at the simulation pose. Translated and rotated parents are supported. Node scale is visual. Skew, reflection and non-rigid parent transforms are rejected on bind. If introduced later, sync reports the problem once and skips presentation until the transform is supported again.",
         "The two angles have opposite signs: a body angle turns clockwise on the Y-down screen, a `SceneNode.rotation` counter-clockwise, so a body at `+30°` (in radians) shows as a node rotation of `-30°`.",
-        "By default the node snaps to the latest fixed-step state after each step. With `PhysicsWorld`'s interpolation enabled the node is instead placed between the body's previous and current fixed states, which smooths motion when the fixed rate is below the frame rate. Either way this is presentation: nothing written onto the node is read back into the simulation."
+        "By default the node snaps to the latest fixed-step state after each step. With `PhysicsWorld`'s interpolation enabled the node is instead placed between the body's previous and current fixed states, which smooths motion when the fixed rate is below the frame rate. Either way this is presentation: nothing written onto the node is read back into the simulation.",
+        "With node authority, the world reads the node's pivot and world X-axis orientation before contact detection. The body must be kinematic with only sensor colliders, zero velocity and no active movement controller or CCD. This synchronizes overlap at the sampled pose. Use explicit shape queries for sweeps and the existing kinematic movement APIs for solid motion."
       ],
       "importLine": "import { PhysicsBinding } from '@codexo/exojs/physics'",
       "sourceLink": null
@@ -32,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(body: PhysicsBody, node: SceneNode): PhysicsBinding",
+          "signature": "new(body: PhysicsBody, node: SceneNode, options?: PhysicsBindingOptions): PhysicsBinding",
           "signatureTokens": [
             {
               "text": "new",
@@ -71,6 +72,26 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsBindingOptions",
+              "kind": "type"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -93,6 +114,11 @@
               "name": "node",
               "type": "SceneNode",
               "optional": false
+            },
+            {
+              "name": "options",
+              "type": "PhysicsBindingOptions",
+              "optional": true
             }
           ],
           "returnType": "PhysicsBinding",
@@ -134,7 +160,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Write the body's current transform (position + rotation) onto the bound node."
+          "description": "Synchronize the current pose in the direction selected by authority."
         },
         {
           "name": "syncInterpolated",
@@ -181,7 +207,7 @@
             }
           ],
           "returnType": "void",
-          "description": "Place the node alpha of the way from the body's previous fixed state to its current one. alpha is the host's leftover sub-step fraction, so 0 renders the state the last fixed step started from and values approaching 1 render the state it produced. A plain lerp is correct for the angle too: body angles are continuous and unbounded, never wrapped into a range, so there is no shortest-arc case to resolve."
+          "description": "Place the node alpha of the way from the body's previous fixed state to its current one. alpha is the host's leftover sub-step fraction, so 0 renders the state the last fixed step started from and values approaching 1 render the state it produced. A plain lerp is correct for the angle too: body angles are continuous and unbounded, never wrapped into a range, so there is no shortest-arc case to resolve. A node-authoritative link does not interpolate."
         }
       ],
       "paragraphs": [],
@@ -192,6 +218,55 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "authority",
+          "signature": "authority: NonNullable<\"body\" | \"node\" | undefined>",
+          "signatureTokens": [
+            {
+              "text": "authority",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NonNullable",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"body\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"node\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The side that supplies the linked pose."
+        },
         {
           "name": "body",
           "signature": "body: PhysicsBody",

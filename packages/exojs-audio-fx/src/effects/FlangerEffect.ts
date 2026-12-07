@@ -1,4 +1,4 @@
-import { AudioEffect } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs';
 
 /** Construction options for {@link FlangerEffect}. */
 export interface FlangerEffectOptions {
@@ -86,6 +86,22 @@ export class FlangerEffect extends AudioEffect {
     this._feedback = Math.max(0, Math.min(0.95, options.feedback ?? 0.5));
     this._wet = Math.max(0, Math.min(1, options.wet ?? 0.5));
     this._deferSetup(context => this._setupNodes(context));
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== FlangerEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      delayMs: this._delayMs,
+      depthMs: this._depthMs,
+      rateHz: this._rateHz,
+      feedback: this._feedback,
+      wet: this._wet,
+    };
+
+    return { instantiate: () => new FlangerEffect(options) };
   }
 
   /**

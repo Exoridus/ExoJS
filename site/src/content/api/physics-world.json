@@ -6,12 +6,12 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics",
   "tier": "stable",
-  "memberCount": 41,
+  "memberCount": 45,
   "counts": {
     "constructors": 1,
-    "methods": 20,
-    "properties": 16,
-    "events": 4
+    "methods": 22,
+    "properties": 17,
+    "events": 5
   },
   "sections": [
     {
@@ -32,7 +32,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: PhysicsWorldOptions): PhysicsWorld",
+          "signature": "new(options?: PhysicsWorldOptions): PhysicsWorld",
           "signatureTokens": [
             {
               "text": "new",
@@ -45,6 +45,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -71,7 +75,7 @@
             {
               "name": "options",
               "type": "PhysicsWorldOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "PhysicsWorld",
@@ -250,7 +254,7 @@
         },
         {
           "name": "bind",
-          "signature": "bind(body: PhysicsBody, node: SceneNode): PhysicsBinding",
+          "signature": "bind(body: PhysicsBody, node: SceneNode, options?: PhysicsBindingOptions): PhysicsBinding",
           "signatureTokens": [
             {
               "text": "bind",
@@ -289,6 +293,26 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsBindingOptions",
+              "kind": "type"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -311,10 +335,15 @@
               "name": "node",
               "type": "SceneNode",
               "optional": false
+            },
+            {
+              "name": "options",
+              "type": "PhysicsBindingOptions",
+              "optional": true
             }
           ],
           "returnType": "PhysicsBinding",
-          "description": "Link a body to a scene node; the node tracks the body after each step. Destroying the node is enough to end the link - the next step drops it rather than writing into the node's released transform, so an explicit unbind is only needed to stop tracking a node that stays alive."
+          "description": "Link a body to a scene node. The default writes the simulated pose to the node after stepping. With node authority, the world samples a kinematic sensor's node before contact detection instead. Destroying the node is enough to end the link - the next step drops it rather than writing into the node's released transform, so an explicit unbind is only needed to stop tracking a node that stays alive. Translated and rotated parents are supported. See PhysicsBinding for the transform contract."
         },
         {
           "name": "destroy",
@@ -343,7 +372,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Release every body, collider, binding and backend resource. Changes queued from an event callback are applied first; if one of them throws, the world is still fully released and the first such error is rethrown afterwards."
+          "description": "Release every body, collider, binding and backend resource. Changes queued from an event callback are applied first; if one of them throws, the world is still fully released and the first such error is rethrown afterwards. If registered as a system, the destroyed world is removed from its registry."
         },
         {
           "name": "destroyBody",
@@ -484,7 +513,7 @@
             }
           ],
           "returnType": "void",
-          "description": "Advance by exactly one fixed step on the host's clock. Called by the system registry the world is registered with (scene.systems or app.systems), once per host fixed step; the world's own accumulator is not involved. step must equal this world's PhysicsWorldOptions.fixedDelta: construct a hosted world with fixedDelta: app.fixedTimeStep. A step that differs by more than 1e-9 relative to fixedDelta, or is not a positive finite number, throws before anything in the world changes - no body, controller, contact or queued command is touched - because simulating fixedDelta per host step would run the world faster or slower than its host."
+          "description": "Advance by exactly one fixed step on the host's clock. Called by the system registry the world is registered with (scene.systems or app.systems), once per host fixed step; the world's own accumulator is not involved. step must equal this world's PhysicsWorldOptions.fixedDelta: construct a hosted world with fixedDelta: app.fixedTimeStep. A step that differs by more than 1e-9 relative to fixedDelta, or is not a positive finite number, throws before anything in the world changes - no body, controller, contact or queued command is touched - because simulating fixedDelta per host step would run the world faster or slower than its host. Like step, rejects nested advancement during event dispatch."
         },
         {
           "name": "forEachAabbHit",
@@ -662,6 +691,82 @@
           ],
           "returnType": "void",
           "description": "Invoke callback for each collider whose AABB overlaps bounds. Allocation-free."
+        },
+        {
+          "name": "onAttach",
+          "signature": "onAttach(context: SystemContext): void",
+          "signatureTokens": [
+            {
+              "text": "onAttach",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "context",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SystemContext",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "context",
+              "type": "SystemContext",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Records the registry that owns this world's stepping and teardown."
+        },
+        {
+          "name": "onDetach",
+          "signature": "onDetach(): void",
+          "signatureTokens": [
+            {
+              "text": "onDetach",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Releases automatically resolved bodies when the registry lets go of this world."
         },
         {
           "name": "overlapShape",
@@ -1925,7 +2030,7 @@
             }
           ],
           "returnType": "void",
-          "description": "Advance the world by frameDeltaSeconds on its own clock. Accumulates into fixed steps of PhysicsWorldOptions.fixedDelta; each fixed step runs detection once, then a TGS-Soft sub-step loop (integrate gravity, solve contacts with a soft bias, integrate positions, relax) and a restitution pass, then writes the accumulated motion into each body. Finally dispatches events and presents bound nodes. **In a scene, prefer registering the world as the scene's system instead** (this.systems.add(world, { order: SystemOrder.Physics })), so fixedUpdate steps it on the application's fixed-step clock. step is the manual path for a world with no host: pass any delta and the accumulator converts it into 0, 1 or several fixed steps, at most PhysicsWorldOptions.maxSubSteps, dropping the backlog beyond that. A world is driven one way or the other; a registered world that is also stepped by hand advances twice, which development builds report. The same sequence of deltas replays identically. timeStepper.alpha ([0, 1)) is the leftover fraction of a step after this call, which an interpolating world uses by default to place bound nodes."
+          "description": "Advance the world by frameDeltaSeconds on its own clock. Accumulates into fixed steps of PhysicsWorldOptions.fixedDelta; each fixed step runs detection once, then a TGS-Soft sub-step loop (integrate gravity, solve contacts with a soft bias, integrate positions, relax) and a restitution pass, then writes the accumulated motion into each body. Finally dispatches events and presents bound nodes. **In a scene, prefer registering the world as the scene's system instead** (this.systems.add(world, { order: SystemOrder.Physics })), so fixedUpdate steps it on the application's fixed-step clock. step is the manual path for a world with no host: pass any delta and the accumulator converts it into 0, 1 or several fixed steps, at most PhysicsWorldOptions.maxSubSteps, dropping the backlog beyond that. A world is driven one way or the other; a registered world that is also stepped by hand advances twice, which development builds report. The same sequence of deltas replays identically. timeStepper.alpha ([0, 1)) is the leftover fraction of a step after this call, which an interpolating world uses by default to place bound nodes. Calling step or fixedUpdate during event dispatch throws before changing the clock or simulation; callbacks may queue existing world commands."
         },
         {
           "name": "unbind",
@@ -2386,6 +2491,27 @@
           "description": "Live colliders (read-only view)."
         },
         {
+          "name": "destroyed",
+          "signature": "destroyed: boolean",
+          "signatureTokens": [
+            {
+              "text": "destroyed",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Whether this world has released its simulation resources."
+        },
+        {
           "name": "joints",
           "signature": "joints: readonly Joint[]",
           "signatureTokens": [
@@ -2508,6 +2634,47 @@
           "params": [],
           "returnType": null,
           "description": "Fires when two solid colliders begin touching. Argument is an immutable snapshot."
+        },
+        {
+          "name": "onContactSolved",
+          "signature": "onContactSolved: Signal<[ContactSolvedEvent]>",
+          "signatureTokens": [
+            {
+              "text": "onContactSolved",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Signal",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ContactSolvedEvent",
+              "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Observes solved discrete manifolds after collision/sensor events. Snapshots are captured only when subscribed at the end of the solve. Delivery uses current Signal membership: a listener added during collision dispatch can receive snapshots already captured for another observer. Removal commands use the same deferral as collision callbacks. Destroying the world stops remaining notifications. See ContactSolvedEvent for sampling phases, chain identity, exclusions and the per-substep impulse meaning."
         },
         {
           "name": "onSensorEnter",

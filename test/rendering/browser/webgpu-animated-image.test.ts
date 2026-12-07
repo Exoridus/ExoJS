@@ -17,31 +17,24 @@ describeAnimatedImageRendering({
   name: 'WebGPU',
   create: async () => {
     const backend = await createWebGpuTestBackend(canvasSize);
-    const proto = GPUQueue.prototype;
-    const original = proto.copyExternalImageToTexture;
-    let uploads = 0;
     let read: ReturnType<typeof readWebGpuPixels> | null = null;
-
-    proto.copyExternalImageToTexture = function (this: GPUQueue, ...args: Parameters<GPUQueue['copyExternalImageToTexture']>) {
-      uploads++;
-
-      return original.apply(this, args);
-    };
+    let uploadedBytes = 0;
 
     return {
       render: async (ctx, root: RenderNode) => {
         const rendered = await renderWebGpuOnce(ctx, backend, root);
+
+        if (rendered) {
+          uploadedBytes += backend.stats.textureUploadBytes;
+        }
 
         read = rendered ? readWebGpuPixels(backend, canvasSize) : null;
 
         return rendered;
       },
       pixel: (x, y) => read!(x, y),
-      uploads: () => uploads,
-      destroy: () => {
-        proto.copyExternalImageToTexture = original;
-        backend.destroy();
-      },
+      uploads: bytesPerHandle => uploadedBytes / bytesPerHandle,
+      destroy: () => backend.destroy(),
     };
   },
 });

@@ -23,7 +23,7 @@ import { dirname, join, relative as relativePath, resolve as resolvePath } from 
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { codecovRollupPlugin } from '@codecov/rollup-plugin';
-import { createShaderPlugin, createWorkletPlugin } from '@codexo/exojs-build';
+import { createShaderPlugin, createWorkerPlugin, createWorkletPlugin } from '@codexo/exojs-build';
 import { createBuildDefinesFromRepo } from '@codexo/exojs-config/build-defines';
 import { createRuntimeModuleBuildOptions, createShippedExternalsPlugin, type RuntimeModule } from '@codexo/exojs-config/rolldown';
 import { runTypeScriptCompiler } from '@codexo/exojs-config/typescript/compiler';
@@ -31,6 +31,7 @@ import { build as buildWorker } from 'esbuild';
 import { type OutputOptions, type Plugin, type PreRenderedChunk, rolldown, type RolldownOptions, watch } from 'rolldown';
 
 import { rewriteModuleSpecifiers } from './lib/module-specifiers.ts';
+import { copyNativeBasisNotices, verifyNativeBasisArtifacts, verifyNativeBasisBuildImports } from './lib/native-basis-artifacts.ts';
 import {
   createShippedLayout,
   moduleOfShipped,
@@ -117,7 +118,11 @@ const codecovBundlePlugin = (bundleName: string): Plugin[] =>
 // minification never descends into a string literal - so the outputs that
 // minify get the comment-stripped variant and the readable ones keep the
 // source as authored.
-const shaderAndWorkletPlugins = (minify: boolean): Plugin[] => [createShaderPlugin({ minify }), createWorkletPlugin({ minify })];
+const shaderAndWorkletPlugins = (minify: boolean): Plugin[] => [
+  createShaderPlugin({ minify }),
+  createWorkletPlugin({ minify }),
+  createWorkerPlugin({ minify }),
+];
 
 // No `pure_funcs`-equivalent config needed here: once `__DEV__` is replaced by
 // `false`, Rolldown's own dead-code elimination already removes calls to the
@@ -144,7 +149,7 @@ const basisWorkerUrls = (): Plugin => ({
       // `import.meta.url` is correct for every v0.20 ESM consumer, including
       // module scripts; the former script-tag variant that derived the URL
       // from `document.currentScript` left with the IIFE bundles.
-      code: code.replace('basis/ktx2.worker.ts', 'basis/ktx2.worker.js'),
+      code: code.replace('basis/native/ktx2Native.worker.ts', 'basis/ktx2.worker.js'),
       map: {
         version: 3,
         sources: [id],
@@ -157,29 +162,32 @@ const basisWorkerUrls = (): Plugin => ({
 });
 
 const emitBasisRuntime = async (): Promise<void> => {
-  const source = resolvePath(rootDir, 'src/assets/factories/basis');
+  const source = resolvePath(rootDir, 'src/assets/factories/basis/native');
   const targets = ['dist/basis', 'dist/esm/assets/factories/basis'];
-  await buildWorker({
-    entryPoints: [resolvePath(source, 'ktx2.worker.ts')],
+  const worker = await buildWorker({
+    entryPoints: [resolvePath(source, 'ktx2Native.worker.ts')],
     outfile: resolvePath(rootDir, targets[0], 'ktx2.worker.js'),
     bundle: true,
     format: 'esm',
     platform: 'browser',
     target: 'es2022',
     minify: true,
-    external: ['fs'],
-    logOverride: { 'commonjs-variable-in-esm': 'silent' },
+    metafile: true,
+    conditions: ['@codexo/exojs-source'],
+    define: { __DEV__: 'false' },
   });
+  verifyNativeBasisBuildImports(worker.metafile.outputs);
 
   for (const target of targets) {
     const destination = resolvePath(rootDir, target);
     mkdirSync(destination, { recursive: true });
-    cpSync(resolvePath(source, 'basis_transcoder.wasm'), resolvePath(destination, 'basis_transcoder.wasm'));
-    cpSync(resolvePath(source, 'LICENSE'), resolvePath(destination, 'LICENSE'));
+    copyNativeBasisNotices(source, destination, resolvePath(rootDir, 'LICENSE'));
 
     if (target !== targets[0]) {
       cpSync(resolvePath(rootDir, targets[0], 'ktx2.worker.js'), resolvePath(destination, 'ktx2.worker.js'));
     }
+
+    verifyNativeBasisArtifacts(destination);
   }
 };
 
@@ -238,7 +246,15 @@ const modules = (): RolldownOptions => ({
   // types, so bundling it produced an empty chunk. Its declaration still comes
   // from the separate `tsc --emitDeclarationOnly` pass, which is all the
   // `./extensions` subpath resolves to.
-  input: ['src/index.ts', 'src/debug/index.ts', 'src/renderer-sdk.ts'],
+  input: [
+    'src/index.ts',
+    'src/debug/index.ts',
+    'src/renderer-sdk.ts',
+    'src/formats.ts',
+    'src/jsx/index.ts',
+    'src/jsx/runtime.ts',
+    'src/jsx/devRuntime.ts',
+  ],
   resolve: { conditionNames: sourceConditions, mainFields: ['module', 'browser', 'main'] },
   plugins: [runtimeModuleBoundary, basisWorkerUrls(), ...shaderAndWorkletPlugins(false), ...codecovBundlePlugin('exo-esm-modules')],
   output: {

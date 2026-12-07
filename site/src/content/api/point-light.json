@@ -6,11 +6,11 @@
   "subsystem": "lighting",
   "importPath": "@codexo/exojs/lighting",
   "tier": "stable",
-  "memberCount": 93,
+  "memberCount": 94,
   "counts": {
     "constructors": 1,
     "methods": 39,
-    "properties": 39,
+    "properties": 40,
     "events": 14
   },
   "sections": [
@@ -31,7 +31,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: PointLightOptions): PointLight",
+          "signature": "new(options?: PointLightOptions): PointLight",
           "signatureTokens": [
             {
               "text": "new",
@@ -44,6 +44,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -70,7 +74,7 @@
             {
               "name": "options",
               "type": "PointLightOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "PointLight",
@@ -1259,7 +1263,7 @@
         },
         {
           "name": "project",
-          "signature": "project(axis: Vector, result: Interval): Interval",
+          "signature": "project(axis: Vector, result?: Interval): Interval",
           "signatureTokens": [
             {
               "text": "project",
@@ -1288,6 +1292,10 @@
             {
               "text": "result",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1319,7 +1327,7 @@
             {
               "name": "result",
               "type": "Interval",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Interval",
@@ -1653,7 +1661,7 @@
         },
         {
           "name": "setOrigin",
-          "signature": "setOrigin(x: number, y: number): this",
+          "signature": "setOrigin(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setOrigin",
@@ -1684,6 +1692,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1713,7 +1725,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1721,7 +1733,7 @@
         },
         {
           "name": "setPosition",
-          "signature": "setPosition(x: number, y: number): this",
+          "signature": "setPosition(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setPosition",
@@ -1752,6 +1764,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1781,7 +1797,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1836,7 +1852,7 @@
         },
         {
           "name": "setScale",
-          "signature": "setScale(x: number, y: number): this",
+          "signature": "setScale(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setScale",
@@ -1867,6 +1883,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1896,7 +1916,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1904,7 +1924,7 @@
         },
         {
           "name": "setSkew",
-          "signature": "setSkew(x: number, y: number): this",
+          "signature": "setSkew(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setSkew",
@@ -1935,6 +1955,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1964,7 +1988,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -2416,6 +2440,43 @@
           "params": [],
           "returnType": null,
           "description": "Tab-traversal order among focusable nodes in the same focus scope. Lower values are visited first; equal values keep document (tree) order."
+        },
+        {
+          "name": "serializerBinding",
+          "signature": "serializerBinding?: SerializerBinding<SceneNode>",
+          "signatureTokens": [
+            {
+              "text": "serializerBinding",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SerializerBinding",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SceneNode",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The scene serializer this class brings with it. A serialization registry adopts it the first time it writes an instance, so the type round-trips without an extension. Reading a document before any instance was written needs app.serializers.register(NodeClass) first. Declare it as an own static whose target is the class itself; inherited values are ignored."
         },
         {
           "name": "cacheAsTexture",

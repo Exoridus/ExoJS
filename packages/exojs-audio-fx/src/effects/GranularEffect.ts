@@ -1,4 +1,4 @@
-import { WorkletEffect } from '@codexo/exojs';
+import { type AudioEffectDefinition, WorkletEffect } from '@codexo/exojs';
 
 import granularWorkletSource from '../worklets/granular.worklet.ts?worklet';
 
@@ -67,6 +67,25 @@ export class GranularEffect extends WorkletEffect {
     this._bufferSeconds = bufferSeconds;
     this._normalizeGain = options.normalizeGain ?? false;
     this.wet = options.wet ?? 1;
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== GranularEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      grainSize: this._grainSize,
+      density: this._density,
+      spread: this._spread,
+      pitchMin: this._pitchMin,
+      pitchMax: this._pitchMax,
+      wet: this._wet,
+      bufferSeconds: this._bufferSeconds,
+      normalizeGain: this._normalizeGain,
+    };
+
+    return { instantiate: () => new GranularEffect(options) };
   }
 
   protected get _workletName(): string {

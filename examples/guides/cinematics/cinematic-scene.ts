@@ -11,6 +11,7 @@ import {
   View,
   type Voice,
 } from '@codexo/exojs';
+import { demoAssets } from '@codexo/exojs-demo-assets';
 
 // #region guide:cinematic-scene
 const TITLE = 'VOID EMPEROR';
@@ -28,12 +29,9 @@ class CinematicScene extends Scene {
   private titleText!: Text;
 
   override async load(): Promise<void> {
-    // Music has no bare-path form, so use a `{ type, source }` descriptor - and since
-    // `get({ type: 'music', source })` isn't supported, keep the loaded
-    // instances as direct references instead of looking them up later.
     [this.bossTexture, this.trackStream] = await Promise.all([
-      this.loader.load('image/boss.png'),
-      this.loader.load({ type: 'music', source: 'audio/track.ogg' }),
+      this.loader.load(demoAssets.spaceBossRed),
+      this.loader.load(demoAssets.musicLoopA),
     ]);
   }
 
@@ -57,13 +55,13 @@ class CinematicScene extends Scene {
     // Shutter bars - open at the very start
     this.barSize = { v: 70 };
     this.bars = this.track(new Graphics());
-    this.sequenceTweens.push(this.tweens.create(this.barSize).to({ v: 0 }, 0.6).start());
+    this.sequenceTweens.push(this.tweens.create(this.barSize).to({ v: 0 }, 0.6).play());
 
     // Camera pan - 2 seconds, starts immediately
-    this.sequenceTweens.push(this.tweens.create(this.view.center).to({ x: 520, y: 300 }, 2).start());
+    this.sequenceTweens.push(this.tweens.create(this.view.center).to({ x: 520, y: 300 }, 2).play());
 
     // Boss scale-in - 1.8 seconds, starts after 1.1s delay
-    this.sequenceTweens.push(this.tweens.create(this.boss.scale).to({ x: 2.1, y: 2.1 }, 1.8).delay(1.1).start());
+    this.sequenceTweens.push(this.tweens.create(this.boss.scale).to({ x: 2.1, y: 2.1 }, 1.8).delay(1.1).play());
 
     // Title reveal - 1 second, starts after 1.6s delay
     this.titleState = { count: 0 };
@@ -78,11 +76,11 @@ class CinematicScene extends Scene {
         .onUpdate(() => {
           this.titleText.text = TITLE.slice(0, this.titleState.count | 0);
         })
-        .start(),
+        .play(),
     );
 
     // Music fade - the Voice's volume is a plain get/set, so tween it directly.
-    this.sequenceTweens.push(this.tweens.create(this.musicVoice).to({ volume: 0.85 }, 2).start());
+    this.sequenceTweens.push(this.tweens.create(this.musicVoice).to({ volume: 0.85 }, 2).play());
   }
 
   protected stopAndSnap(): void {

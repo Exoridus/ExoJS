@@ -144,6 +144,13 @@ const createCastProxy = (): CastProxy => ({
   worldNormals: [],
 });
 
+const clearCastProxy = (proxy: CastProxy): void => {
+  // Like a newly created proxy, it is only readable after the next fill.
+  proxy.shape = null as unknown as SolverShape;
+  proxy.worldVertices.length = 0;
+  proxy.worldNormals.length = 0;
+};
+
 /**
  * Spatial queries over the world's live collider set. The engine holds a
  * reference to the world's collider array (kept world-synchronised on every
@@ -185,6 +192,19 @@ export class QueryEngine {
   public constructor(colliders: readonly Collider[], spatialIndex?: SpatialIndex) {
     this._colliders = colliders;
     this._spatialIndex = spatialIndex;
+  }
+
+  /** Release retained candidates and cast geometry when their world is destroyed. */
+  public clear(): void {
+    this._scratchHits.length = 0;
+    this._scratchHitsForEach.length = 0;
+    this._scratchSeenForEach.length = 0;
+    this._castCandidates.length = 0;
+    this._castState.target = null;
+    clearCastProxy(this._castStart);
+    clearCastProxy(this._castEnd);
+    clearCastProxy(this._castShifted);
+    clearCastProxy(this._castNudged);
   }
 
   /**

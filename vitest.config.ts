@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { createShaderPlugin } from '@codexo/exojs-build';
+import { createDecoratorPlugin, createShaderPlugin } from '@codexo/exojs-build';
 import { createJsdomTestProject, srcConditions, workerTransformPlugin, workletTransformPlugin } from '@codexo/exojs-config/vitest';
 import { playwright } from '@vitest/browser-playwright';
 import { webdriverio } from '@vitest/browser-webdriverio';
@@ -23,7 +23,11 @@ import { resetParityEvidence, writeParityEvidence } from './test/rendering/parit
 const aliasConfig = [
   { find: '@codexo/exojs/extensions', replacement: fileURLToPath(new URL('./src/extensions/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/renderer-sdk', replacement: fileURLToPath(new URL('./src/renderer-sdk.ts', import.meta.url)) },
+  { find: '@codexo/exojs/formats', replacement: fileURLToPath(new URL('./src/formats.ts', import.meta.url)) },
   { find: '@codexo/exojs/debug', replacement: fileURLToPath(new URL('./src/debug/index.ts', import.meta.url)) },
+  { find: '@codexo/exojs/jsx-runtime', replacement: fileURLToPath(new URL('./src/jsx/runtime.ts', import.meta.url)) },
+  { find: '@codexo/exojs/jsx-dev-runtime', replacement: fileURLToPath(new URL('./src/jsx/devRuntime.ts', import.meta.url)) },
+  { find: '@codexo/exojs/jsx', replacement: fileURLToPath(new URL('./src/jsx/index.ts', import.meta.url)) },
   // The demo-assets package is data plus factories; alias it to source like the
   // other content packages. The subpath must come before the root alias.
   {
@@ -46,9 +50,21 @@ const aliasConfig = [
   { find: '@codexo/exojs/physics', replacement: fileURLToPath(new URL('./packages/exojs-physics/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/lighting', replacement: fileURLToPath(new URL('./packages/exojs-lighting/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs/pathfinding', replacement: fileURLToPath(new URL('./packages/exojs-pathfinding/src/index.ts', import.meta.url)) },
+  { find: '@codexo/exojs/skeleton/spine', replacement: fileURLToPath(new URL('./packages/exojs-skeleton/src/spine.ts', import.meta.url)) },
+  {
+    find: '@codexo/exojs/skeleton/formats',
+    replacement: fileURLToPath(new URL('./packages/exojs-skeleton/src/formats.ts', import.meta.url)),
+  },
+  { find: '@codexo/exojs/skeleton', replacement: fileURLToPath(new URL('./packages/exojs-skeleton/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs', replacement: fileURLToPath(new URL('./src/index.ts', import.meta.url)) },
   // The adapters publish no `@codexo/exojs-source` condition, so they are
   // aliased to source for in-repo tests too.
+  { find: '@codexo/exojs-tiled/formats', replacement: fileURLToPath(new URL('./packages/exojs-tiled/src/formats.ts', import.meta.url)) },
+  {
+    find: '@codexo/exojs-aseprite/formats',
+    replacement: fileURLToPath(new URL('./packages/exojs-aseprite/src/formats.ts', import.meta.url)),
+  },
+  { find: '@codexo/exojs-ldtk/formats', replacement: fileURLToPath(new URL('./packages/exojs-ldtk/src/formats.ts', import.meta.url)) },
   { find: '@codexo/exojs-tiled', replacement: fileURLToPath(new URL('./packages/exojs-tiled/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs-aseprite', replacement: fileURLToPath(new URL('./packages/exojs-aseprite/src/index.ts', import.meta.url)) },
   { find: '@codexo/exojs-ldtk', replacement: fileURLToPath(new URL('./packages/exojs-ldtk/src/index.ts', import.meta.url)) },
@@ -128,7 +144,7 @@ const realShaderPlugin = createShaderPlugin();
 const sharedViteOptions = {
   resolve: { alias: aliasConfig, conditions: srcConditions },
   ssr: { resolve: { conditions: srcConditions } },
-  plugins: [realShaderPlugin, workletTransformPlugin, workerTransformPlugin, fileProgressReporterPlugin()],
+  plugins: [createDecoratorPlugin(), realShaderPlugin, workletTransformPlugin, workerTransformPlugin, fileProgressReporterPlugin()],
   define: {
     __DEV__: JSON.stringify(true),
     __VERSION__: JSON.stringify('0.0.0'),
@@ -143,7 +159,9 @@ const sharedViteOptions = {
 // themselves, or needs none of them) opts out of the whole declaring config, so it
 // restates the root test options it relies on.
 const standaloneProject = { extends: false as const };
-const standaloneTestOptions = { clearMocks: true };
+// Standalone projects do not inherit the root worker cap. Vitest requires one
+// worker limit per sequence group.
+const standaloneTestOptions = { clearMocks: true, sequence: { groupOrder: 1 } };
 
 // Per-project browser headedness:
 //  - WebGL2 Chromium: new headless. EXOJS_BROWSER_HEADED=1 only for local headed debug.
@@ -280,6 +298,7 @@ export default defineConfig({
         'packages/exojs-physics/src/**/*.ts',
         'packages/exojs-audio-fx/src/**/*.ts',
         'packages/exojs-aseprite/src/**/*.ts',
+        'packages/exojs-skeleton/src/**/*.ts',
         'packages/exojs-ldtk/src/**/*.ts',
         'packages/exojs-react/src/**/*.tsx',
         'packages/exojs-react/src/**/*.ts',
@@ -321,7 +340,7 @@ export default defineConfig({
       // structural check instead.
       createJsdomTestProject({
         name: 'exojs',
-        include: ['test/**/*.test.ts'],
+        include: ['test/**/*.test.ts', 'test/**/*.test.tsx'],
         // The parity matrix runs in `browser-webgpu`: its runner imports the
         // browser context module, which throws on import under jsdom. The
         // WebGPU allocation cell is the same story one project further down
@@ -337,6 +356,8 @@ export default defineConfig({
           // `InlineWorker` needs a real Worker and a real object URL, neither
           // of which jsdom has; browser-core-chromium runs this suite.
           'test/core/browser/**/*.test.ts',
+          // Source progress needs actual k-rate rendering, not the jsdom audio mock.
+          'test/audio/browser/**/*.test.ts',
           ...releaseDistTests,
         ],
       }),
@@ -370,6 +391,12 @@ export default defineConfig({
       createJsdomTestProject({
         name: 'exojs-aseprite',
         include: ['packages/exojs-aseprite/test/**/*.test.ts'],
+      }),
+      createJsdomTestProject({
+        name: 'exojs-skeleton',
+        include: ['packages/exojs-skeleton/test/**/*.test.ts'],
+        // Allocation is measured without coverage in the rendering-alloc project.
+        exclude: ['packages/exojs-skeleton/test/allocation.test.ts'],
       }),
       createJsdomTestProject({
         name: 'exojs-ldtk',
@@ -522,18 +549,23 @@ export default defineConfig({
       }),
 
       // ── rendering-alloc - the steady-state allocation gate ───────────────
-      // Same harness as `rendering-perf`, separate project for exactly one
-      // reason: this gate must never run under coverage instrumentation.
+      // Allocation measurements must never run under coverage instrumentation.
       // Istanbul rewrites every statement, which defeats V8's escape analysis,
       // and the numbers stop describing the code we ship - `mesh/1000` reads
       // 71 KB/frame instrumented against 0.65 KB/frame plain, a 100x gap on one
       // machine with one Node build. Kept out of `test:coverage` and run by
-      // `test:alloc` instead; the suite itself refuses to assert when it detects
-      // instrumentation, so this split cannot be undone silently.
-      createJsdomTestProject({
-        name: 'rendering-alloc',
-        include: ['test/perf/rendering/allocation.test.ts'],
-      }),
+      // `test:alloc` instead; both suites reject instrumented source, so this
+      // split cannot be undone silently.
+      {
+        test: {
+          ...createJsdomTestProject({
+            name: 'rendering-alloc',
+            include: ['test/perf/rendering/allocation.test.ts', 'packages/exojs-skeleton/test/allocation.test.ts'],
+          }).test,
+          // The allocation samplers must not compete with one another.
+          fileParallelism: false,
+        },
+      },
 
       // ── browser-webgl-chromium - WebGL2 via Chromium headless ────────────
       {
@@ -867,17 +899,15 @@ export default defineConfig({
       },
 
       // ── browser-audio-chromium - real OfflineAudioContext + AudioWorklet ──
-      // Renders the audio-fx worklet effects through a real Web Audio engine in
-      // headless Chromium (the jsdom AudioContext mock cannot render). This is
-      // the acoustic-contract layer for our own DSP (PitchShift/Vocoder/Granular)
-      // - exactly where the shipped pitch/gain bugs lived. Path-gated in CI so it
-      // only runs when audio-fx changes.
+      // Native source progress and audio-fx DSP need real Web Audio rendering;
+      // jsdom audio mocks cannot establish either contract. Selected in CI for
+      // core audio, audio-fx, their tests, or shared configuration changes.
       {
         test: {
           name: 'browser-audio-chromium',
           globals: true,
           setupFiles: browserSetupFiles,
-          include: ['packages/exojs-audio-fx/test/browser/**/*.test.ts'],
+          include: ['packages/exojs-audio-fx/test/browser/**/*.test.ts', 'test/audio/browser/**/*.test.ts'],
           browser: {
             ...browserDefaults,
             enabled: true,

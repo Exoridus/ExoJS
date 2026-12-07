@@ -1,0 +1,206 @@
+---
+title: 'Typed asset contents'
+description: 'Type the names inside assets - sound sprites, animation clips, map layers, object properties, skeleton bones - from inline data, from typed asset imports or from a generated module.'
+---
+
+import Callout from '../../../components/Callout.astro';
+
+# Typed asset contents
+
+Most asset lookups are by name: a sound sprite, an animation tag, a map layer, an object type, a skeleton bone. ExoJS types those names when it can see them, so a misspelled `'atack'` is a compile error instead of an `undefined` at runtime. The names come from data written inline in TypeScript, or from the authored files, read at build time.
+
+## Five ways to name an asset
+
+Every form below loads through the same loader, with the same caching, ownership and release. They differ in what they type and where the names come from.
+
+| Form | Example | Typed names |
+| --- | --- | --- |
+| Ordinary path | `load('textures/hero.png')` | The resource type, from the suffix |
+| Path-backed resource | `new Texture('hero.png')`, `new Sound('ui.ogg', { sprites })` | Inline sprite names |
+| Reference by class | `new AssetRef(AsepriteSheet, 'hero.aseprite.json')`, `new AssetRef(TiledTileMapAssetType, 'world.tmj')` | None, unless a schema is supplied |
+| Descriptor | `{ type: AsepriteSheet, source: 'hero.aseprite.json' }`, `{ type: TiledTileMapAssetType, source: 'world.tmj' }` | None, unless a schema is supplied |
+| Typed import or generated module | `import hero from './hero.aseprite.json'` | Every name in the file |
+
+A path-backed resource exists before it is loaded and fills in place; only textures and sounds have such an empty state. A reference by class is the form for resources that do not: it resolves to the resource once loaded, and like every path-backed handle it belongs to the first application that loads it. A descriptor is a plain object that any number of applications can load, each into its own resource.
+
+A descriptor's `type` names the resource class when that class declares its asset type (`AsepriteSheet`, `SkeletonData`, `Spritesheet`), and the format's asset type class when the resource is format-neutral (`TiledTileMapAssetType` produces a `TileMap`). Either installs the type in the loading application on first use. A registered id such as `'tileMap'` works once an extension installed the type. Asset type instances such as `tileMapType` remain for extension lists and for types that take constructor arguments.
+
+## Names from inline data
+
+When the names are written in code, nothing extra is needed. Sound sprites, spritesheet frames and animations, and animated-sprite clips infer their names from the literals:
+
+```ts
+import { AnimatedSprite, type Rectangle, Sound, Spritesheet, type Texture } from '@codexo/exojs';
+
+declare const texture: Texture;
+declare const frames: Rectangle[];
+
+const ui = new Sound('audio/ui.ogg', {
+  sprites: { click: { start: 0, end: 0.15 }, hover: { start: 0.2, end: 0.4 } },
+});
+ui.sprite('click'); // ok; ui.sprite('clik') is a compile error
+
+const frame = (x: number) => ({ frame: { x, y: 0, w: 16, h: 16 } });
+const sheet = new Spritesheet(texture, {
+  frames: { idle_0: frame(0), idle_1: frame(16) },
+  animations: { idle: ['idle_0', 'idle_1'] },
+});
+sheet.getAnimationFrameNames('idle');
+
+const hero = new AnimatedSprite(texture, { idle: { frames }, attack: { frames, repeat: 1 } });
+hero.play('attack');
+```
+
+Data whose names are not statically known - a table read at runtime, a `SpritesheetData` from JSON - keeps accepting any string.
+
+The declared names stay true: names added at runtime are not among them, a declared name cannot be removed (`hero.removeClip('attack')` is a compile error), and a replacement table must keep every declared name. Type a collection whose table changes wholesale with plain strings, such as `const sheet: Spritesheet = new Spritesheet(...)`.
+
+In JSX, an element's instance type comes from its class, so typed clip names come from a subclass: `class Hero extends AnimatedSprite<'idle' | 'run'> {}`, used as `<Hero clips={clips} ref={hero => hero.play('run')} />`.
+
+## Typed asset imports
+
+With `@codexo/exojs-build`, files of the formats you list import as typed descriptors:
+
+```ts no-check -- the imports resolve to files and declarations of a consumer project
+import dungeon, { project } from '../public/maps/dungeon.ldtk';
+import hero from '../public/sprites/hero.aseprite.json';
+import world from '../public/maps/world.tmj';
+
+const assets = await this.assets.load({ world, hero, dungeon, project });
+
+assets.world.getTileLayer('Ground');
+assets.hero.createAnimatedSprite().play('attack');
+assets.project.worlds;
+```
+
+List the formats in the bundler config. Each format package exports its definitions from a `/formats` entry that loads in Node without a browser, an application or a renderer:
+
+```ts no-check -- a Vite config of a consumer project
+import { soundSpritesImport, spritesheetImport } from '@codexo/exojs/formats';
+import { skeletonImport } from '@codexo/exojs/skeleton/formats';
+import { asepriteSheetImport } from '@codexo/exojs-aseprite/formats';
+import { exojs } from '@codexo/exojs-build';
+import { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs-ldtk/formats';
+import { tileMapImport } from '@codexo/exojs-tiled/formats';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  plugins: exojs({
+    assetTypes: [tileMapImport, asepriteSheetImport, ldtkMapImport, ldtkProjectImport, skeletonImport, spritesheetImport, soundSpritesImport],
+  }),
+});
+```
+
+| Format | Suffix | Typed names |
+| --- | --- | --- |
+| `tileMapImport` | `.tmj` | Tile, image and object layers, tilesets, and each object type's properties |
+| `ldtkMapImport`, `ldtkProjectImport` | `.ldtk` | Worlds, levels, layers, tilesets, and each entity's fields |
+| `asepriteSheetImport` | `.aseprite.json` | Frame tags, layers and slices |
+| `skeletonImport` | `.skeleton.json` | Bones, slots, skins, attachments, constraints and animations |
+| `spritesheetImport` | `.spritesheet.json` | Frame and animation names (hash or array frames) |
+| `soundSpritesImport` | `.sprites.json` beside `<name>.ogg` (or `.mp3`, `.wav`, `.m4a`, `.aac`) | Sound sprite names |
+
+What an import is, and is not:
+
+- **A descriptor, not a resource.** An import is a frozen `{ type, source }` object. Importing it fetches nothing and creates no handle; the loader you pass it to acquires, caches and releases the asset. Several applications can load one descriptor, each into its own resource.
+- **One meaning per import.** Only the listed formats claim files, and each suffix has one default export, so an import's type never depends on which application loads it. A second interpretation is a named export: an `.ldtk` file is an eager `LdtkMap` by default and a streaming `LdtkProject` as `project`. An application that installs its own type under a format's id must keep producing the same resource class; a type that would not is rejected when the descriptor loads.
+- **Ordinary imports keep their meaning.** Plain `.json` files, and imports with a query such as `?url` or `?raw`, behave as without the plugin. A format may not claim a bare module or data suffix such as `json`; it claims a compound suffix such as `quests.json`.
+
+### Where the assets live
+
+A descriptor's `source` is the file's path relative to the asset root, the same source you would write by hand, so imported and handwritten requests share one resource. The asset root defaults to Vite's `publicDir`, which Vite serves and copies as is: nothing is hashed, relocated or inlined into the bundle, and the relative references inside multi-file formats - external tilesets and templates, LDtk level files, sheet images, sprite sidecars - keep working. Point the loader's `basePath` at the root's public URL, for example `import.meta.env.BASE_URL` for a deployment under a base path. An import of a claimed file outside the root fails the build. Under Rollup, set `assetRoot` and deploy that directory as is.
+
+### Declarations and type checking
+
+The plugin writes a declaration beside each asset - `world.d.tmj.ts`, `hero.aseprite.d.json.ts` - and keeps them current at build start and on every change in a dev server; renamed and removed assets drop their declarations. TypeScript finds them through `allowArbitraryExtensions`, also for compound `.json` suffixes, where a declaration beside the file takes precedence over the JSON itself:
+
+```json
+{ "compilerOptions": { "allowArbitraryExtensions": true, "resolveJsonModule": true } }
+```
+
+The declarations are stripped from the build output. To type-check before the bundler runs - `tsc && vite build` on a clean checkout - either commit them, or generate them first with the same format list:
+
+```sh
+npx exo assets types public --declarations --formats asset-formats.ts
+npx exo assets types public --declarations --formats asset-formats.ts --check   # in CI
+```
+
+Here `asset-formats.ts` default-exports the list the bundler config passes to `exojs()`. Without `--formats`, the CLI uses the formats of the installed ExoJS packages. Set `assetDeclarations: 'check'` to make a build fail instead of rewriting stale declarations.
+
+### Project-defined formats
+
+A format needs an id, its suffixes and the runtime type a descriptor names. Content analysis is optional; without it a descriptor is typed by its runtime type alone. The runtime module must resolve from the project, for example through a `#` subpath import:
+
+```ts no-check -- uses a consumer project's own runtime type
+import type { AssetImportFormat } from '@codexo/exojs/formats';
+
+export const questsImport: AssetImportFormat = {
+  id: 'com.example.quests',
+  extensions: ['quests.json'],
+  runtime: { module: '#quests', name: 'QuestsAssetType' },
+  resource: { imports: [{ module: '#quests', name: 'QuestBook' }], type: schema => `QuestBook<${schema}>` },
+  analyze(context) {
+    const data = context.json() as { quests?: Array<{ id: string }> };
+
+    if (!Array.isArray(data.quests)) {
+      return context.fail('expected a "quests" array');
+    }
+
+    return { schema: { members: [{ name: 'quests', type: { literals: data.quests.map(quest => quest.id) } }] } };
+  },
+};
+```
+
+Analysis reads files as data through the context, which records every file read as a dependency of the analyzed one.
+
+## A generated module, without a bundler plugin
+
+Projects without `@codexo/exojs-build` generate one module of schema types and descriptor constants instead:
+
+```sh
+npx exo assets types public --out src/assets.generated.ts
+```
+
+For each file the module exports a schema and a descriptor named after the file's path relative to the root: `sprites/hero.aseprite.json` becomes `spritesHero` with the schema `SpritesHeroAsepriteSheet`. Two files that would share a name get their format appended (`heroAsepriteSheet`, `heroSkeleton`); a name that still collides is an error that asks you to rename a file. An excerpt:
+
+```ts no-check -- an excerpt of a generated module
+import type { TypedAssetDescriptor } from '@codexo/exojs';
+import type { TileMap } from '@codexo/exojs/tilemap';
+import { TiledTileMapAssetType } from '@codexo/exojs-tiled';
+
+export interface MapsWorldTileMap {
+  readonly tileLayers: 'Collision' | 'Ground';
+  readonly imageLayers: never;
+  readonly tilesets: 'terrain';
+  readonly objectLayers: {
+    readonly Enemies: {
+      readonly goblin: {
+        readonly hp: number;
+        readonly speed?: number;
+      };
+    };
+  };
+}
+
+export const mapsWorld: TypedAssetDescriptor<
+  { readonly type: typeof TiledTileMapAssetType; readonly source: 'maps/world.tmj' },
+  TileMap<MapsWorldTileMap>
+> = { type: TiledTileMapAssetType, source: 'maps/world.tmj' };
+```
+
+`TypedAssetDescriptor` narrows the loaded resource to a schema-typed form of what the descriptor's type produces, and only to a subtype of it; the same narrowing is available on references, as in `new AssetRef<TileMap<WorldSchema>>(TiledTileMapAssetType, 'world.tmj')`. The module holds only types and plain objects, so importing it loads nothing. `--watch` regenerates after every change, including changes to files referenced from outside the root such as a shared tileset; `--check` fails when the committed module is missing or stale.
+
+## What the names follow
+
+The names follow what the runtime produces, not the raw file: Tiled group layers flatten into their child layers, an object's type is its class (Tiled 1.9 `class` or `type`), template instances inherit their template's class and properties, and an object property that only some objects of a type carry is optional. LDtk names come from the project definitions, so externalized levels are covered; enum fields become unions of their values and a nullable field is optional. A property type the analysis does not know becomes `TilePropertyValue`, never `any`.
+
+## Limits
+
+<Callout type="pitfall" title="Typed names describe the authored files">
+A schema is a promise about the files as they were analyzed, not a runtime check. Lookups keep their runtime validation: a name the current file lacks still returns `undefined` or throws.
+</Callout>
+
+- Dynamic paths stay untyped: a source built at runtime has no file to read.
+- Tiled XML files (`.tmx`, `.tsx`, `.tx`) are reported, as they are at runtime. Tiled custom enum properties are typed by their storage type (`string` or `number`), because the enum values live in the Tiled project file rather than the map.
+- Clearing a typed spritesheet or editing its public maps directly is not reflected in its type.
+- Duplicate names collapse into one union member; lookups stay first-match at runtime.

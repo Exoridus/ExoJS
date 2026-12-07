@@ -63,21 +63,27 @@ export class RenderTarget {
   public _opaqueContent = false;
 
   /**
-   * Samples per pixel this target's colour attachment is rendered at. `1`
-   * everywhere except an engine-owned working target an antialias request was
-   * honored for - see `RenderingApplicationOptions.webglAttributes`.
+   * Samples per pixel this target's colour attachment is rendered at.
+   * Defaults to `1`. The application selects a supported count for its working
+   * target when antialiasing is requested; callers may also select a supported
+   * count on their own RenderTexture. See
+   * `RenderingApplicationOptions.webglAttributes` and
+   * `RenderBackend.getColorFormatCapabilities`.
    *
-   * A value above `1` makes the backend allocate multisample storage in place
-   * of the colour texture and keep the texture as the single-sample resolve
+   * A value above `1` makes the backend allocate multisample render storage
+   * and keep the colour texture as the single-sample resolve
    * destination, so everything that samples the target reads the resolved
-   * frame and needs no resolve of its own. Nothing is resolved until
-   * `RenderBackend.resolveRenderTarget` is called, so a caller that sets this
-   * itself must resolve before reading the target back.
+   * frame and needs no resolve of its own. Call
+   * `RenderBackend.resolveRenderTarget` before sampling when setting this
+   * yourself. WebGPU also resolves at every completed render pass; WebGL2
+   * publishes the color texture when explicitly resolved or read back.
    *
    * Ignored on a target that opted into a sampleable depth attachment
    * ({@link depthTexture}): a multisample attachment cannot be sampled, so such
-   * a target stays single-sample. The root target is always single-sample - the
-   * browser owns its multisampling.
+   * a target stays single-sample. MultiRenderTarget stays single-sample too.
+   * This field is ignored on the root target: the browser owns its storage.
+   * WebGL2 context attributes control canvas multisampling; a WebGPU canvas
+   * stays single-sample.
    */
   public sampleCount = 1;
 
@@ -241,17 +247,14 @@ export class RenderTarget {
   }
 
   public mapCoordsToPixel(point: Vector, view: View = this._view): Vector {
-    return this._mapCoordsToPixelInPlace(point.clone(), view);
+    const pixel = this._mapCoordsToPixelInPlace(point.clone(), view);
+
+    return pixel.set(pixel.x | 0, pixel.y | 0);
   }
 
   /**
-   * {@link mapCoordsToPixel} without the defensive copy: transforms `point` in
-   * place and returns it.
-   *
-   * The public method must not touch its argument, so it clones - and the clip
-   * path calls it twice per scissor push, i.e. twice per clipped or masked
-   * barrier per frame, always on a scratch vector the caller already owns and
-   * is about to overwrite. Callers that own their point use this instead.
+   * Projects into fractional target pixels. Scissors round their edges outward;
+   * truncating the projected maximum first can drop the last pixel of a clip.
    * @internal
    */
   public _mapCoordsToPixelInPlace(point: Vector, view: View = this._view): Vector {
@@ -259,10 +262,7 @@ export class RenderTarget {
 
     point.transform(view.getTransform());
 
-    return point.set(
-      (((point.x + 1) / 2) * viewport.width + viewport.left) | 0,
-      (((-point.y + 1) / 2) * viewport.height + viewport.top) | 0,
-    );
+    return point.set(((point.x + 1) / 2) * viewport.width + viewport.left, ((-point.y + 1) / 2) * viewport.height + viewport.top);
   }
 
   public destroy(): void {

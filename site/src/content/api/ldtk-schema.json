@@ -1,0 +1,113 @@
+{
+  "title": "LdtkSchema",
+  "description": "The statically known names of an LDtk project: its worlds, its levels, and the layer, tileset and entity names its levels share (LDtk defines layers project-wide, so every level map has the same TileMapSchema). Entity layers are object layers whose ObjectSchema maps each entity identifier to its field types. Generated asset types supply it from the project file; each member defaults to the unconstrained form.",
+  "symbol": "LdtkSchema",
+  "kind": "interface",
+  "subsystem": "ldtk",
+  "importPath": "@codexo/exojs-ldtk",
+  "tier": "stable",
+  "memberCount": 3,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 3,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "The statically known names of an LDtk project: its worlds, its levels, and the layer, tileset and entity names its levels share (LDtk defines layers project-wide, so every level map has the same TileMapSchema). Entity layers are object layers whose ObjectSchema maps each entity identifier to its field types. Generated asset types supply it from the project file; each member defaults to the unconstrained form."
+      ],
+      "importLine": "import { LdtkSchema } from '@codexo/exojs-ldtk'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "layers",
+          "signature": "layers: TileMapSchema",
+          "signatureTokens": [
+            {
+              "text": "layers",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TileMapSchema",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "levels",
+          "signature": "levels: string",
+          "signatureTokens": [
+            {
+              "text": "levels",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "worlds",
+          "signature": "worlds: string",
+          "signatureTokens": [
+            {
+              "text": "worlds",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-ldtk/src/LdtkMap.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-ldtk/src/LdtkMap.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-ldtk/src/LdtkMap.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-ldtk/src/LdtkMap.ts"
+}

@@ -63,15 +63,35 @@ export class SceneAnimations implements Destroyable {
     return sprite;
   }
 
-  /** Stop every tracked sprite, except one another scene has since taken over. */
+  /** Stop and unbind every owned sprite, then rethrow the first callback failure, if any. */
   public destroy(): void {
+    let failed = false;
+    let failure: unknown;
+
     for (const [sprite, available] of this._tracked) {
       if (!sprite.destroyed && sprite._isBoundTo(available)) {
-        sprite.stop();
-        sprite._setAvailability(null);
+        try {
+          sprite.stop();
+        } catch (error) {
+          if (!failed) {
+            failed = true;
+            failure = error;
+          }
+        } finally {
+          // Rewind listeners may replace this facade's binding or transfer ownership.
+          const current = this._tracked.get(sprite);
+
+          if (current !== undefined && sprite._isBoundTo(current)) {
+            sprite._setAvailability(null);
+          }
+        }
       }
     }
 
     this._tracked.clear();
+
+    if (failed) {
+      throw failure;
+    }
   }
 }

@@ -1,16 +1,16 @@
 {
   "title": "AnimatedSprite",
-  "description": "A Sprite that advances through a sequence of texture-frame Rectangles over time to produce frame-based animation. Multiple named clips can be registered via addClip or the constructor. Call play to start a clip. Playback then advances by itself: a playing sprite attached to an Application's scene tree registers with that application's AnimationSystem and is ticked once per frame, with no `update()` call of your own. A sprite that is never attached to a tree - one drawn immediate-mode via `context.render(sprite)`, say - has no owning application to reach, so drive it by calling update with the frame delta in **seconds** yourself. The `onFrame` signal fires on every frame advance and `onComplete` fires when a clip completes its final AnimatedSpriteClipDefinition.repeat cycle. Use AnimatedSprite.fromSpritesheet to create an instance directly from a Spritesheet's named animations.",
+  "description": "A Sprite that advances through a sequence of texture-frame Rectangles over time to produce frame-based animation. Multiple named clips can be registered via addClip or the constructor. Call play to start a clip. Playback then advances by itself: a playing sprite attached to an Application's scene tree registers with that application's AnimationSystem and is ticked once per frame, with no `update()` call of your own. A sprite that is never attached to a tree - one drawn immediate-mode via `context.render(sprite)`, say - has no owning application to reach, so drive it by calling update with the frame delta in **seconds** yourself. The `onFrame` signal fires on every frame advance and `onComplete` fires when a clip completes its final AnimatedSpriteClipDefinition.repeat cycle. Use AnimatedSprite.fromSpritesheet to create an instance directly from a Spritesheet's named animations. `Clips` names the clips the sprite was constructed with, so play, currentClip and the clip argument of onFrame and onComplete carry the declared names. Clips added at runtime with addClip are not among them, and the declared clips stay present: removeClip rejects a declared name and setClips must define every declared clip. play still validates at runtime.",
   "symbol": "AnimatedSprite",
   "kind": "class",
   "subsystem": "rendering",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 117,
+  "memberCount": 120,
   "counts": {
     "constructors": 1,
-    "methods": 53,
-    "properties": 47,
+    "methods": 54,
+    "properties": 49,
     "events": 16
   },
   "sections": [
@@ -22,7 +22,8 @@
         "A Sprite that advances through a sequence of texture-frame Rectangles over time to produce frame-based animation.",
         "Multiple named clips can be registered via addClip or the constructor. Call play to start a clip. Playback then advances by itself: a playing sprite attached to an Application's scene tree registers with that application's AnimationSystem and is ticked once per frame, with no `update()` call of your own. A sprite that is never attached to a tree - one drawn immediate-mode via `context.render(sprite)`, say - has no owning application to reach, so drive it by calling update with the frame delta in **seconds** yourself.",
         "The `onFrame` signal fires on every frame advance and `onComplete` fires when a clip completes its final AnimatedSpriteClipDefinition.repeat cycle.",
-        "Use AnimatedSprite.fromSpritesheet to create an instance directly from a Spritesheet's named animations."
+        "Use AnimatedSprite.fromSpritesheet to create an instance directly from a Spritesheet's named animations.",
+        "`Clips` names the clips the sprite was constructed with, so play, currentClip and the clip argument of onFrame and onComplete carry the declared names. Clips added at runtime with addClip are not among them, and the declared clips stay present: removeClip rejects a declared name and setClips must define every declared clip. play still validates at runtime."
       ],
       "importLine": "import { AnimatedSprite } from '@codexo/exojs'",
       "sourceLink": null
@@ -33,7 +34,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(texture: RenderTexture | Texture | null, clips?: Readonly<Record<string, AnimatedSpriteClipDefinition>>): AnimatedSprite",
+          "signature": "new(texture: RenderTexture | Texture | null, clips?: Readonly<Record<Clips, AnimatedSpriteClipDefinition>>): AnimatedSprite<Clips>",
           "signatureTokens": [
             {
               "text": "new",
@@ -104,8 +105,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
+              "text": "Clips",
+              "kind": "type"
             },
             {
               "text": ", ",
@@ -134,6 +135,18 @@
             {
               "text": "AnimatedSprite",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Clips",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [
@@ -144,11 +157,11 @@
             },
             {
               "name": "clips",
-              "type": "Readonly<Record<string, AnimatedSpriteClipDefinition>>",
+              "type": "Readonly<Record<Clips, AnimatedSpriteClipDefinition>>",
               "optional": true
             }
           ],
-          "returnType": "AnimatedSprite",
+          "returnType": "AnimatedSprite<Clips>",
           "description": ""
         }
       ],
@@ -259,7 +272,7 @@
         },
         {
           "name": "addComponent",
-          "signature": "addComponent(component: C & ComponentHostCheck<AnimatedSprite, C>): C",
+          "signature": "addComponent(component: C & ComponentHostCheck<AnimatedSprite<Clips>, C>): C",
           "signatureTokens": [
             {
               "text": "addComponent",
@@ -298,6 +311,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Clips",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ", ",
               "kind": "punctuation"
             },
@@ -325,7 +350,7 @@
           "params": [
             {
               "name": "component",
-              "type": "C & ComponentHostCheck<AnimatedSprite, C>",
+              "type": "C & ComponentHostCheck<AnimatedSprite<Clips>, C>",
               "optional": false
             }
           ],
@@ -1255,7 +1280,7 @@
         },
         {
           "name": "play",
-          "signature": "play(name: string, options: AnimatedSpritePlayOptions): this",
+          "signature": "play(name: Clips, options?: AnimatedSpritePlayOptions): this",
           "signatureTokens": [
             {
               "text": "play",
@@ -1274,8 +1299,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
+              "text": "Clips",
+              "kind": "type"
             },
             {
               "text": ", ",
@@ -1284,6 +1309,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1309,13 +1338,13 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Clips",
               "optional": false
             },
             {
               "name": "options",
               "type": "AnimatedSpritePlayOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1323,7 +1352,7 @@
         },
         {
           "name": "project",
-          "signature": "project(axis: Vector, result: Interval): Interval",
+          "signature": "project(axis: Vector, result?: Interval): Interval",
           "signatureTokens": [
             {
               "text": "project",
@@ -1352,6 +1381,10 @@
             {
               "text": "result",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1383,7 +1416,7 @@
             {
               "name": "result",
               "type": "Interval",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Interval",
@@ -1391,7 +1424,7 @@
         },
         {
           "name": "removeClip",
-          "signature": "removeClip(name: string): this",
+          "signature": "removeClip(name: UndeclaredName<Clips, Name>): this",
           "signatureTokens": [
             {
               "text": "removeClip",
@@ -1410,8 +1443,28 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
+              "text": "UndeclaredName",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Clips",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Name",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -1429,12 +1482,12 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "UndeclaredName<Clips, Name>",
               "optional": false
             }
           ],
           "returnType": "this",
-          "description": "Remove a registered clip by name. Stops playback first if the clip is currently active."
+          "description": "Remove a registered clip by name. Stops playback first if the clip is currently active. On a sprite typed with clip names, a declared clip cannot be removed; see UndeclaredName."
         },
         {
           "name": "removeComponent",
@@ -1712,7 +1765,7 @@
         },
         {
           "name": "setAnchor",
-          "signature": "setAnchor(x: number, y: number): this",
+          "signature": "setAnchor(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setAnchor",
@@ -1741,6 +1794,10 @@
             {
               "text": "y",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1772,7 +1829,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1827,7 +1884,7 @@
         },
         {
           "name": "setClips",
-          "signature": "setClips(clips: Readonly<Record<string, AnimatedSpriteClipDefinition>>): this",
+          "signature": "setClips(clips: Readonly<Record<Clips, AnimatedSpriteClipDefinition>> & Readonly<Record<string, AnimatedSpriteClipDefinition>>): this",
           "signatureTokens": [
             {
               "text": "setClips",
@@ -1843,6 +1900,46 @@
             },
             {
               "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Record",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Clips",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimatedSpriteClipDefinition",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
               "kind": "punctuation"
             },
             {
@@ -1897,12 +1994,12 @@
           "params": [
             {
               "name": "clips",
-              "type": "Readonly<Record<string, AnimatedSpriteClipDefinition>>",
+              "type": "Readonly<Record<Clips, AnimatedSpriteClipDefinition>> & Readonly<Record<string, AnimatedSpriteClipDefinition>>",
               "optional": false
             }
           ],
           "returnType": "this",
-          "description": "Replace all registered clips with the provided map. Clears any previously registered clips first."
+          "description": "Replace all registered clips with the provided map. Clears any previously registered clips first. On a sprite typed with clip names, the map must define every declared clip."
         },
         {
           "name": "setLocalBounds",
@@ -2016,7 +2113,7 @@
         },
         {
           "name": "setOrigin",
-          "signature": "setOrigin(x: number, y: number): this",
+          "signature": "setOrigin(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setOrigin",
@@ -2047,6 +2144,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -2076,7 +2177,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -2084,7 +2185,7 @@
         },
         {
           "name": "setPosition",
-          "signature": "setPosition(x: number, y: number): this",
+          "signature": "setPosition(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setPosition",
@@ -2115,6 +2216,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -2144,7 +2249,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -2199,7 +2304,7 @@
         },
         {
           "name": "setScale",
-          "signature": "setScale(x: number, y: number): this",
+          "signature": "setScale(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setScale",
@@ -2230,6 +2335,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -2259,7 +2368,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -2267,7 +2376,7 @@
         },
         {
           "name": "setSkew",
-          "signature": "setSkew(x: number, y: number): this",
+          "signature": "setSkew(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setSkew",
@@ -2298,6 +2407,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -2327,7 +2440,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -2398,7 +2511,7 @@
         },
         {
           "name": "setTextureFrame",
-          "signature": "setTextureFrame(frame: Rectangle, resetSize: boolean): this",
+          "signature": "setTextureFrame(frame: Rectangle, resetSize?: boolean): this",
           "signatureTokens": [
             {
               "text": "setTextureFrame",
@@ -2427,6 +2540,10 @@
             {
               "text": "resetSize",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -2458,7 +2575,7 @@
             {
               "name": "resetSize",
               "type": "boolean",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -2704,8 +2821,155 @@
           "description": ""
         },
         {
+          "name": "[jsxConstruct]",
+          "signature": "[jsxConstruct](props: JsxAdapterProps<{ clips?: Readonly<Record<string, AnimatedSpriteClipDefinition>>; texture?: RenderTexture | Texture | null }>): AnimatedSprite",
+          "signatureTokens": [
+            {
+              "text": "[jsxConstruct]",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "props",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "JsxAdapterProps",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "clips",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Record",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimatedSpriteClipDefinition",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "texture",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Texture",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimatedSprite",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "props",
+              "type": "JsxAdapterProps<{ clips?: Readonly<Record<string, AnimatedSpriteClipDefinition>>; texture?: RenderTexture | Texture | null }>",
+              "optional": false
+            }
+          ],
+          "returnType": "AnimatedSprite",
+          "description": "Constructs an animated sprite, or the subclass the element names, from JSX: <AnimatedSprite texture={sheet} clips={clips} />. An element's instance type comes from its class, so typed clip names in JSX come from a subclass such as class Hero extends AnimatedSprite<'idle' | 'run'>."
+        },
+        {
           "name": "fromSpritesheet",
-          "signature": "fromSpritesheet(spritesheet: Spritesheet): AnimatedSprite",
+          "signature": "fromSpritesheet(spritesheet: Spritesheet<string, Animations>): AnimatedSprite<Animations>",
           "signatureTokens": [
             {
               "text": "fromSpritesheet",
@@ -2728,6 +2992,26 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Animations",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -2738,16 +3022,28 @@
             {
               "text": "AnimatedSprite",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Animations",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [
             {
               "name": "spritesheet",
-              "type": "Spritesheet",
+              "type": "Spritesheet<string, Animations>",
               "optional": false
             }
           ],
-          "returnType": "AnimatedSprite",
+          "returnType": "AnimatedSprite<Animations>",
           "description": "Construct an AnimatedSprite from the named animations defined on a Spritesheet. Each animation becomes an indefinitely-looping clip whose frames are the spritesheet frame rectangles in declaration order."
         }
       ],
@@ -2954,6 +3250,80 @@
           "params": [],
           "returnType": null,
           "description": "Tab-traversal order among focusable nodes in the same focus scope. Lower values are visited first; equal values keep document (tree) order."
+        },
+        {
+          "name": "rendererBinding",
+          "signature": "rendererBinding?: RendererBinding<Drawable>",
+          "signatureTokens": [
+            {
+              "text": "rendererBinding",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RendererBinding",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Drawable",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The renderer this class brings with it, so an application can draw its instances without registering anything first. Each backend creates the renderer once, the first time it draws an instance of the class (or of a subclass without a binding of its own), and owns it from then on: recovery, teardown and per-application isolation are the same as for a renderer an extension registers. A renderer registered explicitly for the class before that first draw wins. Declare it as an own static of the class it renders; inherited values are ignored."
+        },
+        {
+          "name": "serializerBinding",
+          "signature": "serializerBinding?: SerializerBinding<SceneNode>",
+          "signatureTokens": [
+            {
+              "text": "serializerBinding",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SerializerBinding",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SceneNode",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The scene serializer this class brings with it. A serialization registry adopts it the first time it writes an instance, so the type round-trips without an extension. Reading a document before any instance was written needs app.serializers.register(NodeClass) first. Declare it as an own static whose target is the class itself; inherited values are ignored."
         },
         {
           "name": "anchor",
@@ -3194,7 +3564,7 @@
         },
         {
           "name": "currentClip",
-          "signature": "currentClip: null | string",
+          "signature": "currentClip: Clips | null",
           "signatureTokens": [
             {
               "text": "currentClip",
@@ -3205,15 +3575,15 @@
               "kind": "punctuation"
             },
             {
-              "text": "null",
-              "kind": "keyword"
+              "text": "Clips",
+              "kind": "type"
             },
             {
               "text": " | ",
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "null",
               "kind": "keyword"
             }
           ],
@@ -3885,7 +4255,7 @@
       "members": [
         {
           "name": "onComplete",
-          "signature": "onComplete: Signal<[clip]>",
+          "signature": "onComplete: Signal<[clip: Clips]>",
           "signatureTokens": [
             {
               "text": "onComplete",
@@ -3909,6 +4279,14 @@
             },
             {
               "text": "clip",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Clips",
               "kind": "type"
             },
             {
@@ -3926,7 +4304,7 @@
         },
         {
           "name": "onFrame",
-          "signature": "onFrame: Signal<[clip, frame]>",
+          "signature": "onFrame: Signal<[clip: Clips, frame: number]>",
           "signatureTokens": [
             {
               "text": "onFrame",
@@ -3950,6 +4328,14 @@
             },
             {
               "text": "clip",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Clips",
               "kind": "type"
             },
             {
@@ -3958,7 +4344,15 @@
             },
             {
               "text": "frame",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",

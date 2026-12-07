@@ -11,7 +11,7 @@ import Callout from '../../../components/Callout.astro';
 
 ExoJS provides a geometry-based collision system built on shape primitives and the Separating Axis Theorem (SAT). Every shape implements the `Collidable` interface, giving you three levels of collision query: boolean overlap (`intersectsWith`), penetration response (`collidesWith`), and point containment (`contains`). A [`Quadtree`](/ExoJS/en/api/quadtree/) provides spatial partitioning for broad-phase culling when you have many objects.
 
-These Core geometry queries do not simulate rigid bodies, friction, or constraints. The optional `@codexo/exojs/physics` subpath provides those simulation features. It answers "are these two things touching?" and "how far do I push them apart?" You build physics, overlap triggers, and hit detection on top.
+These Core geometry queries do not simulate rigid bodies, friction, or constraints. Use them to ask whether a pickup overlaps the player, or how far to move two shapes apart. For velocity, contact events and constraints, use the optional `@codexo/exojs/physics` subpath.
 
 ## Enemies and physics sensors
 
@@ -132,7 +132,7 @@ The push-out is exact (the shapes touch afterwards, even when one contains the o
   title="examples/guides/gameplay-collision/hitbox-tracking.ts"
 />
 
-A `Sprite`'s `contains()` works on the rotated quad — fast AABB check when rotation is a multiple of 90°, exact dot-product test for arbitrary angles.
+A sprite with world-aligned bounds uses a fast AABB test. For a rotated or skewed sprite, `contains` transforms the point into local coordinates and tests the actual rectangle.
 
 ## Scene-node collision
 
@@ -174,7 +174,9 @@ For scenes with many objects, pair-wise collision checks against every other obj
 
 `Quadtree.insert(item)` auto-subdivides when a quadrant exceeds `maxItems` (default 8). `queryRect(rect)` returns all items whose bounds overlap the query rectangle. `queryPoint(x, y)` returns items containing the point. The `maxDepth` parameter (default 5) limits subdivision depth.
 
-The engine's hit-test system uses a quadtree internally. You can visualise the quadtree partitions through the [`HitTestLayer`](/ExoJS/en/api/hit-test-layer/) debug overlay — quadrant boundaries are drawn as faint gray lines.
+The optional results array is appended to, so clear its length before each query. Static level geometry can stay indexed until it changes. Moving bounds must be reindexed so the tree visits their current quadrant. For one player checking a handful of pickups, a single array scan, as in [Collect & Survive](/ExoJS/en/guide/recipes/build-orb-dodge/#collision-and-scoring), often involves less work.
+
+The [`HitTestLayer`](/ExoJS/en/api/hit-test-layer/) debug overlay shows the interaction system's own dynamic AABB tree. It does not inspect a gameplay quadtree you create here.
 
 ## Swept (continuous) collision detection
 
@@ -196,7 +198,7 @@ Import the `Sweep` namespace from `@codexo/exojs` as shown in the movement examp
 |----------|-------------|--------|-------|
 | `Sweep.rectangle` | Rectangle | Rectangle | Slab method, exact |
 | `Sweep.circleVsCircle` | Circle | Circle | Quadratic, exact |
-| `Sweep.circleVsRectangle` | Circle | Rectangle | Minkowski expansion (V1 — slightly over-collides at corners) |
+| `Sweep.circleVsRectangle` | Circle | Rectangle | Exact for translation: tests flat faces and rounded corner arcs |
 | `Sweep.rectangleAgainst` | Rectangle | Rectangle[] | Batch — returns earliest hit across all targets |
 | `Sweep.circleAgainst` | Circle | Circle[] | Batch — returns earliest hit across all targets |
 | `Sweep.substep` | any | any | Generator of evenly-spaced snapshots for arbitrary pair discrete-step fallback |
@@ -234,7 +236,7 @@ if (hit !== null) {
 }
 ```
 
-`Sweep.rectangle` handles the already-overlapping case: it returns `t = 0` with the deepest-penetration-axis normal so you can resolve immediately without a separate discrete check.
+`Sweep.rectangle` reports an initial overlap at `t = 0` with the shortest separating axis as its normal. The hit position is the starting position in this case. Use a penetration response to move an embedded player out. The slide above assumes one stationary wall and an untransformed parent; in a corridor, sweep the remaining slide against the other obstacles too.
 
 The batch helpers (`Sweep.rectangleAgainst`, `Sweep.circleAgainst`) include a swept-AABB broadphase skip — they skip targets whose bounds do not overlap the swept path at all before running the precise test. Use them when you have a list of static tiles or obstacles.
 
@@ -269,7 +271,7 @@ ExoJS collision is the right choice for:
 - Tile-grid or quadtree-spatial broad-phase narrowing
 - Fast-moving objects where tunneling is a concern (use the sweep functions)
 
-It is not a replacement for a full physics engine. If you need joints, rigid-body simulation, constraint chains, or restitution, integrate a dedicated physics library and feed ExoJS drawable transforms from the physics step.
+For joints, gravity, friction, and restitution, the [scene-owned physics world](/ExoJS/en/guide/physics/physics-basics/) can advance bodies and present their transforms on scene nodes.
 
 ## Examples
 

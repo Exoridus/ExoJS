@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(font: FontVariantKey, pageSize: number, mode: AtlasMode, sdfRadius: number, pixelRatio: number, metrics?: GlyphMetrics): GlyphAtlas",
+          "signature": "new(font: FontVariantKey, pageSize?: number, mode?: AtlasMode, sdfRadius?: number, pixelRatio?: number, metrics?: GlyphMetrics): GlyphAtlas",
           "signatureTokens": [
             {
               "text": "new",
@@ -64,6 +64,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -78,6 +82,10 @@
             {
               "text": "mode",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -96,6 +104,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -110,6 +122,10 @@
             {
               "text": "pixelRatio",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -161,22 +177,22 @@
             {
               "name": "pageSize",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "mode",
               "type": "AtlasMode",
-              "optional": false
+              "optional": true
             },
             {
               "name": "sdfRadius",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "pixelRatio",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "metrics",
@@ -640,7 +656,7 @@
         },
         {
           "name": "onPageAdded",
-          "signature": "onPageAdded: Signal<[pageIndex]>",
+          "signature": "onPageAdded: Signal<[pageIndex: number]>",
           "signatureTokens": [
             {
               "text": "onPageAdded",
@@ -664,7 +680,15 @@
             },
             {
               "text": "pageIndex",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",

@@ -42,6 +42,25 @@ export type ComponentHostCheck<H, C extends Component> = H extends C[typeof comp
   ? unknown
   : ComponentHost<C[typeof componentHost]>;
 
+/**
+ * Any component a node of type `H` accepts: one whose declared host type is
+ * `H` or a supertype of it, the rule {@link SceneNode.addComponent} applies.
+ * Types a list of components for one kind of node, such as the JSX
+ * `components` prop, where each element is checked on its own. The check
+ * also holds for consumers that compile without `strictFunctionTypes`.
+ *
+ * It has the public members of {@link Component} but no declared host type,
+ * so `addComponent` does not accept a value of this type; keep the
+ * component's own type for that.
+ */
+// `in H`: two ComponentFor types compare by their host types alone, never structurally, where the
+// branded parameters below would also match in the unsound direction.
+export interface ComponentFor<in H> extends Omit<Component, typeof componentHost | typeof componentHostSink> {
+  // The host is intersected with a ComponentHost no value carries, so even a bivariant parameter
+  // comparison with a component's carrier holds in one direction only: H must extend its host type.
+  readonly [componentHostSink]: { readonly accept: (host: H & ComponentHost<H>) => void };
+}
+
 /** Errors raised by teardown steps that must not stop the steps after them. */
 const rethrowFirst = (errors: readonly unknown[]): void => {
   if (errors.length > 0) {
@@ -69,6 +88,9 @@ const rethrowFirst = (errors: readonly unknown[]): void => {
  *   when any of that stops being true - the component is disabled, its node
  *   leaves the scene, the scene is retained or ends. Pausing the scene is not
  *   one of them: a paused scene's components stay enabled.
+ * - {@link onSceneChange} whenever the node enters or leaves a scene, including
+ *   while dormant. This notification runs immediately after ownership changes,
+ *   so resources queued before activation can be released when the node leaves.
  * - {@link onDestroy} once, after {@link destroy}.
  *
  * Every hook must be synchronous, exactly like {@link Scene.update}.
@@ -90,6 +112,9 @@ const rethrowFirst = (errors: readonly unknown[]): void => {
 export abstract class Component<N extends SceneNode = SceneNode> {
   /** Type-only carrier of the accepted host type, read by {@link ComponentHostCheck}. Never present at runtime. */
   declare public readonly [componentHost]: N;
+  /** Type-only carrier of the accepted host type, read by {@link ComponentFor}. Never present at runtime. */
+  // A method, whose parameter compares bivariantly, so this carrier leaves Component covariant in N.
+  declare public readonly [componentHostSink]: { accept(host: N): void };
 
   private _node: N | null = null;
   private _enabled = true;
@@ -106,6 +131,8 @@ export abstract class Component<N extends SceneNode = SceneNode> {
   public _member = false;
   /** Monotonic stamp of the publication; iterations started earlier skip it. @internal */
   public _joinStamp = 0;
+  /** Stamp of the last {@link markChanged} in {@link _runtime}'s clock, or `0`. @internal */
+  public _changeStamp = 0;
   /** Whether a frame dispatch list may call this component this frame. @internal */
   public _ticking = false;
   /**
@@ -181,6 +208,20 @@ export abstract class Component<N extends SceneNode = SceneNode> {
   }
 
   /**
+   * Report that this component's state changed, so every change observer
+   * ({@link ComponentQuery.changed}) over a query that matches it lists its
+   * node once in its next pass. Nothing is tracked automatically: call it after
+   * the writes other code should react to.
+   *
+   * Cheap and idempotent within a pass: it stores one number, whatever the
+   * number of observers. A component outside any scene has nothing to report
+   * to; joining a scene counts as a change on its own.
+   */
+  public markChanged(): void {
+    this._runtime?.markChanged(this);
+  }
+
+  /**
    * End the component for good: disable it if active, detach it from its node
    * if attached, then run {@link onDestroy}. Idempotent. Destroying a node
    * destroys every component still attached to it.
@@ -234,6 +275,15 @@ export abstract class Component<N extends SceneNode = SceneNode> {
     // Override in subclass.
   }
 
+  /**
+   * Called after {@link scene} changes, including while inactive. `previous`
+   * is the scene just left, or `null` on entry. Runs during the ownership
+   * change itself; a hook that moves the node can trigger another notification.
+   */
+  protected onSceneChange(_previous: Scene | null): Synchronous {
+    // Override in subclass.
+  }
+
   /** Called once, at the end of {@link destroy}. */
   protected onDestroy(): Synchronous {
     // Override in subclass.
@@ -277,6 +327,17 @@ export abstract class Component<N extends SceneNode = SceneNode> {
     this._active = false;
     requireSynchronousComponentHook(this, 'onDisable', this.onDisable());
   }
+
+  /** Change scene ownership and notify even a dormant component. @internal */
+  public _setRuntime(runtime: ComponentRuntime | null): void {
+    const previous = this.scene;
+
+    this._runtime = runtime;
+
+    if (previous !== this.scene) {
+      requireSynchronousComponentHook(this, 'onSceneChange', this.onSceneChange(previous));
+    }
+  }
 }
 
 /**
@@ -285,6 +346,9 @@ export abstract class Component<N extends SceneNode = SceneNode> {
  * object only satisfies a component type by actually being one.
  */
 declare const componentHost: unique symbol;
+
+/** Key of {@link Component}'s parameter-position host carrier; not exported for the same reason. */
+declare const componentHostSink: unique symbol;
 
 /** Key of {@link ComponentHost}; never carried by any value. */
 declare const componentHostRequirement: unique symbol;

@@ -1,5 +1,7 @@
-import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 
+import { searchExamples } from '../lib/example-search';
+import { hasVisibleModal, isGlobalSearchShortcut } from '../lib/search-shortcuts';
 import styles from './GlobalSearch.module.scss';
 import { css, useClientValue } from './react-utils';
 
@@ -22,12 +24,17 @@ interface PagefindModule {
   search: (query: string) => Promise<{ results: Array<PagefindResult> }>;
 }
 
-let pagefindModule: Promise<PagefindModule | null> | null = null;
+const pagefindModules = new Map<string, Promise<PagefindModule | null>>();
 
 const loadPagefind = (baseUrl: string): Promise<PagefindModule | null> => {
-  pagefindModule ??= import(/* @vite-ignore */ `${baseUrl}pagefind/pagefind.js`).then(module => module as PagefindModule).catch(() => null);
+  let pending = pagefindModules.get(baseUrl);
 
-  return pagefindModule;
+  if (!pending) {
+    pending = import(/* @vite-ignore */ `${baseUrl}pagefind/pagefind.js`).then(module => module as PagefindModule).catch(() => null);
+    pagefindModules.set(baseUrl, pending);
+  }
+
+  return pending;
 };
 
 // Pagefind resolves result URLs against its own bundle location, so they
@@ -66,6 +73,7 @@ interface SearchHit {
   title: string;
   excerpt: string;
   group: string;
+  marked?: boolean;
 }
 
 type SearchStatus = 'idle' | 'searching' | 'done' | 'unavailable';
@@ -87,6 +95,7 @@ const NO_RESULT: SearchResult = { query: '', hits: NO_HITS, status: 'done' };
 
 const useGlobalSearch = (
   baseUrl: string,
+  locale: 'en' | 'de',
 ): { query: string; setQuery: (value: string) => void; hits: ReadonlyArray<SearchHit>; status: SearchStatus } => {
   const [query, setQuery] = useState('');
   const [result, setResult] = useState<SearchResult>(NO_RESULT);
@@ -105,45 +114,43 @@ const useGlobalSearch = (
     const id = ++requestIdRef.current;
     const timer = window.setTimeout(() => {
       void (async () => {
-        const pagefind = await loadPagefind(baseUrl);
+        const [pagefind, examples] = await Promise.all([loadPagefind(baseUrl), searchExamples(baseUrl, locale, trimmed)]);
 
         if (id !== requestIdRef.current) {
           return;
         }
 
-        if (!pagefind) {
-          setResult({ query: trimmed, hits: NO_HITS, status: 'unavailable' });
-
-          return;
-        }
-
-        const response = await pagefind.search(trimmed);
-
-        if (id !== requestIdRef.current) {
-          return;
-        }
-
-        const data = await Promise.all(response.results.slice(0, MAX_HITS).map(entry => entry.data()));
+        const data = pagefind
+          ? await pagefind
+              .search(trimmed)
+              .then(response => Promise.all(response.results.slice(0, MAX_HITS).map(entry => entry.data())))
+              .catch(() => null)
+          : null;
 
         if (id !== requestIdRef.current) {
           return;
         }
 
+        const documentation = (data ?? []).map(entry => ({
+          href: toHref(baseUrl, entry.url),
+          title: entry.meta.title ?? entry.url,
+          excerpt: entry.excerpt,
+          group: groupForUrl(entry.url),
+          marked: true,
+        }));
+        const exampleHits = examples ?? [];
+        const combined = [...exampleHits.slice(0, 6), ...documentation, ...exampleHits.slice(6)];
+        const unique = [...new Map(combined.map(hit => [hit.href, hit])).values()];
         setResult({
           query: trimmed,
-          hits: data.map(entry => ({
-            href: toHref(baseUrl, entry.url),
-            title: entry.meta.title ?? entry.url,
-            excerpt: entry.excerpt,
-            group: groupForUrl(entry.url),
-          })),
-          status: 'done',
+          hits: unique.slice(0, MAX_HITS),
+          status: data === null && examples === null ? 'unavailable' : 'done',
         });
       })();
     }, DEBOUNCE_MS);
 
     return () => window.clearTimeout(timer);
-  }, [trimmed, baseUrl]);
+  }, [trimmed, baseUrl, locale]);
 
   // Everything the UI needs falls out of comparing the live query to the one
   // the last settled result was computed for - no state writes in the effect.
@@ -217,10 +224,12 @@ const renderExcerpt = (excerpt: string): ReactNode[] => {
 export interface GlobalSearchPanelProps {
   baseUrl: string;
   onNavigate?: () => void;
+  locale?: 'en' | 'de';
 }
 
-export const GlobalSearchPanel = ({ baseUrl, onNavigate }: GlobalSearchPanelProps): JSX.Element => {
-  const { query, setQuery, hits, status } = useGlobalSearch(baseUrl);
+export const GlobalSearchPanel = ({ baseUrl, locale = 'en', onNavigate }: GlobalSearchPanelProps): JSX.Element => {
+  const { query, setQuery, hits, status } = useGlobalSearch(baseUrl, locale);
+  const resultsId = useId();
   const [activeIndex, setActiveIndex] = useState(0);
   const [indexedHits, setIndexedHits] = useState(hits);
   const listRef = useRef<HTMLUListElement>(null);
@@ -271,13 +280,16 @@ export const GlobalSearchPanel = ({ baseUrl, onNavigate }: GlobalSearchPanelProp
           <path d="M12.8 12.8L17 17" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
         <input
+          data-modal-initial-focus
           className={css(styles, 'input')}
           type="search"
           role="combobox"
           aria-expanded={hits.length > 0}
-          aria-controls="global-search-results"
-          aria-label="Search docs"
-          placeholder="Search guide, API, playground..."
+          aria-controls={resultsId}
+          aria-activedescendant={hits.length > 0 ? `${resultsId}-${activeIndex}` : undefined}
+          aria-autocomplete="list"
+          aria-label="Search site"
+          placeholder="Search guide, API, examples…"
           autoComplete="off"
           spellCheck={false}
           value={query}
@@ -285,16 +297,12 @@ export const GlobalSearchPanel = ({ baseUrl, onNavigate }: GlobalSearchPanelProp
           onKeyDown={onKeyDown}
         />
       </div>
-      {status === 'unavailable' && (
-        <p className={css(styles, 'status')}>
-          The search index is generated at build time — run a full build to enable search in this environment.
-        </p>
-      )}
+      {status === 'unavailable' && <p className={css(styles, 'status')}>Search is temporarily unavailable. Please try again.</p>}
       {status === 'done' && hits.length === 0 && <p className={css(styles, 'status')}>No results for “{query.trim()}”.</p>}
       {hits.length > 0 && (
-        <ul className={css(styles, 'results')} id="global-search-results" ref={listRef} role="listbox">
+        <ul className={css(styles, 'results')} id={resultsId} ref={listRef} role="listbox">
           {hits.map((hit, index) => (
-            <li key={hit.href} role="option" aria-selected={index === activeIndex}>
+            <li key={hit.href} id={`${resultsId}-${index}`} role="option" aria-selected={index === activeIndex}>
               <a
                 className={css(styles, 'hit')}
                 href={hit.href}
@@ -306,7 +314,7 @@ export const GlobalSearchPanel = ({ baseUrl, onNavigate }: GlobalSearchPanelProp
                   <span className={css(styles, 'hit-title')}>{hit.title}</span>
                   <span className={css(styles, 'hit-group')}>{hit.group}</span>
                 </span>
-                <span className={css(styles, 'hit-excerpt')}>{renderExcerpt(hit.excerpt)}</span>
+                <span className={css(styles, 'hit-excerpt')}>{hit.marked ? renderExcerpt(hit.excerpt) : hit.excerpt}</span>
               </a>
             </li>
           ))}
@@ -318,11 +326,12 @@ export const GlobalSearchPanel = ({ baseUrl, onNavigate }: GlobalSearchPanelProp
 
 export interface GlobalSearchProps {
   baseUrl: string;
+  locale?: 'en' | 'de';
 }
 
 const getIsMac = (): boolean => /Mac|iP(ad|hone|od)/.test(window.navigator.platform);
 
-export const GlobalSearch = ({ baseUrl }: GlobalSearchProps): JSX.Element => {
+export const GlobalSearch = ({ baseUrl, locale = 'en' }: GlobalSearchProps): JSX.Element => {
   const [open, setOpen] = useState(false);
   // The platform never changes after load - a read, not state.
   const isMac = useClientValue(getIsMac, false);
@@ -337,7 +346,7 @@ export const GlobalSearch = ({ baseUrl }: GlobalSearchProps): JSX.Element => {
         return;
       }
 
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if (isGlobalSearchShortcut(event) && (!hasVisibleModal() || dialogRef.current?.open)) {
         event.preventDefault();
         setOpen(current => !current);
       }
@@ -384,8 +393,14 @@ export const GlobalSearch = ({ baseUrl }: GlobalSearchProps): JSX.Element => {
       <dialog
         className={css(styles, 'dialog')}
         ref={dialogRef}
-        aria-label="Search docs"
+        aria-label="Search site"
         onClose={() => setOpen(false)}
+        onKeyDown={event => {
+          if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            setOpen(false);
+          }
+        }}
         onClick={event => {
           // Native <dialog>: a click on the backdrop targets the dialog
           // element itself; clicks inside land on children.
@@ -394,7 +409,7 @@ export const GlobalSearch = ({ baseUrl }: GlobalSearchProps): JSX.Element => {
           }
         }}
       >
-        {open && <GlobalSearchPanel baseUrl={baseUrl} onNavigate={() => setOpen(false)} />}
+        {open && <GlobalSearchPanel baseUrl={baseUrl} locale={locale} onNavigate={() => setOpen(false)} />}
         <div className={css(styles, 'footer')}>
           <span>
             <kbd>↑</kbd>

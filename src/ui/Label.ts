@@ -1,6 +1,11 @@
+import { syncProperty } from '#core/bindProperty';
+import { synchronizeNode } from '#core/nodeDemand';
+import { jsxConstruct } from '#jsx/jsxConstruct';
+import type { JsxAdapterProps } from '#jsx/types';
 import { Text } from '#rendering/text/Text';
 import type { TextStyleOptions } from '#rendering/text/TextStyle';
 
+import { sameTextStyleInputs, snapshotTextStyleInputs } from './textStyleInputs';
 import { assertSkinSetTextEffects, themeSkinSet, type UITheme } from './theme';
 import { Widget } from './Widget';
 
@@ -15,33 +20,44 @@ import { Widget } from './Widget';
 export class Label extends Widget {
   private readonly _text: Text;
   private _textStyle: Readonly<TextStyleOptions> | null;
-  /** The skin text object last pushed into the text node, for a cheap identity check per layout. */
   private _appliedText: TextStyleOptions;
+
+  /** Constructs a label from JSX: `<Label text="Paused" style={{ fontSize: 32 }} />`. */
+  public static [jsxConstruct](
+    this: new (text?: string, style?: TextStyleOptions) => Label,
+    props: JsxAdapterProps<{ readonly text?: string; readonly style?: TextStyleOptions }>,
+  ): Label {
+    return new this(props.text, props.style);
+  }
 
   public constructor(text = '', style: TextStyleOptions = {}) {
     super();
 
     this._textStyle = Object.keys(style).length > 0 ? Object.freeze({ ...style }) : null;
-    this._appliedText = this._skin('label').text;
-    this._text = new Text(text, { ...this._appliedText, ...this._textStyle });
+    this._appliedText = snapshotTextStyleInputs(this._skin('label').text, this._textStyle);
+    this._text = new Text(text, this._appliedText);
     this._text._onLayout = this._syncSize;
     this.addChild(this._text);
     this._text.syncDirty();
   }
 
   public get text(): string {
+    syncProperty(this, 'text');
+
     return this._text.text;
   }
 
   public set text(value: string) {
     if (this._text.text !== value) {
       this._text.text = value;
-      this._text.syncDirty();
+      this._invalidateLayout();
     }
   }
 
   /** The underlying {@link Text} node, for advanced styling. */
   public get textNode(): Text {
+    synchronizeNode(this, true);
+
     return this._text;
   }
 
@@ -61,7 +77,7 @@ export class Label extends Widget {
     assertSkinSetTextEffects(themeSkinSet(this.theme, 'label'), next, this._text);
 
     this._textStyle = next;
-    this._applyTextStyle(true);
+    this._invalidateLayout();
 
     return this;
   }
@@ -71,25 +87,25 @@ export class Label extends Widget {
   }
 
   protected override _relayout(): void {
-    this._applyTextStyle(false);
+    this._applyTextStyle();
+    this._text.syncDirty();
     super._relayout();
   }
 
   /**
    * Push the skin's text style into the text node and resize to the new
-   * measurement. Skips the work when the skin hands out the same style object
-   * as last time, unless `force` says this label's own overrides changed.
+   * measurement. An equal effective style needs neither a new TextStyle nor
+   * another measurement, even when a skin descriptor was replaced.
    */
-  private _applyTextStyle(force: boolean): void {
+  private _applyTextStyle(): void {
     const skinText = this._skin('label').text;
 
-    if (skinText === this._appliedText && !force) {
+    if (sameTextStyleInputs(this._appliedText, skinText, this._textStyle)) {
       return;
     }
 
-    this._appliedText = skinText;
-    this._text.style = { ...skinText, ...this._textStyle };
-    this._text.syncDirty();
+    this._appliedText = snapshotTextStyleInputs(skinText, this._textStyle);
+    this._text.style = this._appliedText;
   }
 
   private readonly _syncSize = (): void => {

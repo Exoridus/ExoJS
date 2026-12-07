@@ -2,9 +2,17 @@
 export type GuideLevel = 'intro' | 'intermediate' | 'advanced';
 export const GUIDE_LEVELS: ReadonlyArray<GuideLevel> = ['intro', 'intermediate', 'advanced'];
 export const GUIDE_LEVEL_LABEL: Record<GuideLevel, string> = { intro: 'Intro', intermediate: 'Intermediate', advanced: 'Advanced' };
+export type GuideKind = 'tutorial' | 'concept' | 'recipe' | 'reference';
+export const GUIDE_KIND_LABEL: Record<GuideKind, string> = {
+  tutorial: 'Tutorial',
+  concept: 'Concept',
+  recipe: 'Recipe',
+  reference: 'Reference',
+};
 interface RawChapter {
   path: string;
   level: GuideLevel;
+  kind: GuideKind;
   learningGoals: ReadonlyArray<string>;
   prerequisites: ReadonlyArray<string>;
   examples: ReadonlyArray<string>;
@@ -24,6 +32,7 @@ export interface GuideChapterMeta {
   slug: string;
   path: string;
   level: GuideLevel;
+  kind: GuideKind;
   learningGoals: ReadonlyArray<string>;
   prerequisites: ReadonlyArray<string>;
   examples: ReadonlyArray<string>;
@@ -45,6 +54,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
     chapters: [
       {
         path: 'getting-started/what-is-exojs',
+        kind: 'concept',
         level: 'intro',
         learningGoals: [
           'Decide whether a code-first canvas runtime fits the project',
@@ -56,6 +66,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'getting-started/setup',
+        kind: 'tutorial',
         level: 'intro',
         learningGoals: [
           'Run a starter and choose among the current templates',
@@ -67,10 +78,11 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'getting-started/your-first-scene',
+        kind: 'tutorial',
         level: 'intro',
         learningGoals: [
           'Draw a visible object without external assets',
-          'Separate scene setup, time-based updates, and explicit world rendering',
+          'Separate scene setup, time-based updates, and the default world draw',
         ],
         prerequisites: ['getting-started/setup'],
         examples: ['getting-started/hello-world'],
@@ -78,6 +90,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'getting-started/resize-dpr-and-canvas',
+        kind: 'concept',
         level: 'intro',
         learningGoals: [
           'Distinguish logical canvas size from CSS and backing pixels',
@@ -89,6 +102,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'getting-started/migration-v020',
+        kind: 'reference',
         level: 'intermediate',
         learningGoals: [
           'Replace the retired runtime package names with Core subpaths',
@@ -107,6 +121,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
     chapters: [
       {
         path: 'runtime/application',
+        kind: 'concept',
         level: 'intro',
         learningGoals: [
           'Give the canvas and application services a clear host lifetime',
@@ -118,6 +133,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'runtime/scenes-and-lifecycle',
+        kind: 'concept',
         level: 'intro',
         learningGoals: [
           'Place asynchronous loading and synchronous updates in the correct hooks',
@@ -129,6 +145,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'runtime/scene-graph',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Compose local transforms through a parent hierarchy',
@@ -140,6 +157,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'runtime/components',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Attach state and per-frame behaviour to scene nodes with component classes',
@@ -150,7 +168,20 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         apiLinks: ['component', 'behavior-component', 'component-query'],
       },
       {
+        path: 'runtime/observable-values',
+        kind: 'concept',
+        level: 'intermediate',
+        learningGoals: [
+          'Hold game and UI state in observable values and derive read-only values from them',
+          'Observe vectors and sizes and build live text without per-frame polling',
+        ],
+        prerequisites: ['runtime/scene-graph'],
+        examples: ['ui/observable-counter', 'ui/player-stats', 'ui/debug-inspector'],
+        apiLinks: ['observable', 'observable-struct', 'readonly-observable', 'observable-vector', 'observable-size'],
+      },
+      {
         path: 'runtime/coordinates-and-views',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Convert between local, world, and logical canvas coordinates',
@@ -166,6 +197,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'input/keyboard-and-actions',
+        kind: 'concept',
         level: 'intro',
         learningGoals: [
           'Bind physical controls to named gameplay actions',
@@ -177,6 +209,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'input/mouse-and-pointer',
+        kind: 'concept',
         level: 'intro',
         learningGoals: [
           'Convert pointer coordinates through the intended view',
@@ -188,6 +221,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'input/gamepad',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: ['Assign a connected controller and bind its controls', 'Handle disconnection, analog values, and optional haptics'],
         prerequisites: ['input/keyboard-and-actions'],
@@ -196,6 +230,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'input/chords-and-sequences',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Choose simultaneous chords or ordered input sequences',
@@ -207,6 +242,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'runtime/ui-and-widgets',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Build a screen-fixed HUD using owned widgets',
@@ -215,6 +251,18 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         prerequisites: ['runtime/scenes-and-lifecycle', 'input/keyboard-and-actions'],
         examples: ['ui/hud-and-widgets', 'ui/settings-menu', 'ui/text-entry-and-scrolling'],
         apiLinks: ['uiroot', 'widget', 'button', 'panel', 'label', 'progress-bar', 'interaction-system'],
+      },
+      {
+        path: 'runtime/jsx-construction',
+        kind: 'concept',
+        level: 'intermediate',
+        learningGoals: [
+          'Configure TypeScript and Vite for the ExoJS JSX runtime',
+          'Compose menus and scene graphs from constructors, existing instances and typed element functions',
+        ],
+        prerequisites: ['runtime/scene-graph', 'runtime/ui-and-widgets'],
+        examples: [],
+        apiLinks: ['container', 'sprite', 'panel', 'button', 'prefab'],
       },
     ],
   },
@@ -225,6 +273,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
     chapters: [
       {
         path: 'assets/loading-and-resources',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Choose awaited loading or a deliberate placeholder',
@@ -236,10 +285,11 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'assets/migrating-to-model-b-plus',
+        kind: 'recipe',
         level: 'intermediate',
         learningGoals: [
           'Replace descriptor and await boilerplate with path-backed Sprite, Texture and Sound',
-          'Preload with app.load, register custom asset types, and know which loader APIs still fit',
+          'Preload with assets.load, register custom asset types, and know which loader APIs still fit',
         ],
         prerequisites: ['assets/loading-and-resources'],
         examples: ['getting-started/game-loop', 'application-scenes/loading-screen'],
@@ -247,6 +297,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'assets/asset-catalogs',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Compose named asset definitions without eagerly fetching them',
@@ -258,6 +309,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'assets/device-variants',
+        kind: 'concept',
         level: 'advanced',
         learningGoals: [
           'Select an asset source using actual capabilities',
@@ -269,6 +321,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'assets/offline',
+        kind: 'concept',
         level: 'advanced',
         learningGoals: [
           'Separate resident resources from persistent source caching',
@@ -279,7 +332,20 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         apiLinks: ['loader', 'connectivity', 'asset-cache', 'connectivity-policy-resolver'],
       },
       {
+        path: 'assets/typed-asset-contents',
+        kind: 'concept',
+        level: 'intermediate',
+        learningGoals: [
+          'Get compile-time names from inline sprite, frame and clip data',
+          'Generate, load and keep current typed descriptors for authored asset files',
+        ],
+        prerequisites: ['assets/loading-and-resources'],
+        examples: [],
+        apiLinks: ['sound', 'spritesheet', 'animated-sprite', 'tile-map'],
+      },
+      {
         path: 'assets/aseprite',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Load an Aseprite export and choose an authored animation tag',
@@ -291,6 +357,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'assets/tiled-maps',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Load and render a Tiled JSON map through the generic tilemap runtime',
@@ -302,6 +369,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'assets/ldtk',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Choose eager map loading or project-driven level loading',
@@ -313,6 +381,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'assets/worlds-and-spawning',
+        kind: 'concept',
         level: 'advanced',
         learningGoals: [
           'Spawn owned game objects from authored level data',
@@ -332,6 +401,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'rendering/infinite-maps',
+        kind: 'concept',
         level: 'advanced',
         learningGoals: [
           'Separate a map source from resident rendered chunks',
@@ -350,6 +420,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
     chapters: [
       {
         path: 'rendering/graphics',
+        kind: 'concept',
         level: 'intro',
         learningGoals: [
           'Create reusable geometry in local coordinates',
@@ -361,6 +432,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'rendering/sprites',
+        kind: 'concept',
         level: 'intro',
         learningGoals: [
           'Place a texture-backed drawable with intentional anchor and sampling',
@@ -378,6 +450,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'rendering/text',
+        kind: 'concept',
         level: 'intro',
         learningGoals: [
           'Choose text rendering and load the required font',
@@ -389,6 +462,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'rendering/pixel-snapping',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Choose position or geometry snapping for the intended image',
@@ -400,6 +474,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'rendering/render-targets',
+        kind: 'concept',
         level: 'advanced',
         learningGoals: [
           'Render into an owned texture with scoped target state',
@@ -411,6 +486,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'rendering/color-pipeline',
+        kind: 'concept',
         level: 'advanced',
         learningGoals: [
           'Tell colour from numeric data and declare each at its source',
@@ -422,6 +498,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'rendering/retained-containers',
+        kind: 'concept',
         level: 'advanced',
         learningGoals: [
           'Choose retained recording instead of texture caching for the right workload',
@@ -433,6 +510,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'rendering/immediate-mode',
+        kind: 'concept',
         level: 'advanced',
         learningGoals: [
           'Submit procedural drawing through a reusable immediate-mode path',
@@ -451,6 +529,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
     chapters: [
       {
         path: 'rendering/animation',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Choose frame animation or property interpolation',
@@ -462,11 +541,26 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
           'tweens-animation/frame-animation',
           'tweens-animation/tween-basics',
           'tweens-animation/tween-chains',
+          'tweens-animation/action-character',
+          'tweens-animation/mech-titan',
+          'tweens-animation/mech-serpent',
+          'tweens-animation/weighted-deformation',
+          'tweens-animation/mesh-shapes',
         ],
-        apiLinks: ['tween', 'tween-system', 'animated-sprite'],
+        apiLinks: [
+          'tween',
+          'tween-system',
+          'animated-sprite',
+          'animation-controller',
+          'animation-clip',
+          'animation-playback',
+          'skeleton',
+          'skeleton-data',
+        ],
       },
       {
         path: 'effects/filters',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Choose a node, group, or frame effect boundary',
@@ -484,6 +578,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'effects/post-processing',
+        kind: 'concept',
         level: 'advanced',
         learningGoals: [
           'Compose frame passes and filters in an explicit order',
@@ -500,6 +595,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'effects/particles',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Build a bounded scene-owned emitter in local space',
@@ -518,6 +614,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'effects/lighting',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Choose a lighting model rather than an assumed quality tier',
@@ -529,6 +626,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'effects/custom-mesh-shaders',
+        kind: 'concept',
         level: 'advanced',
         learningGoals: [
           'Use material schemas and backend shader counterparts',
@@ -547,6 +645,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
     chapters: [
       {
         path: 'audio/audio-basics',
+        kind: 'concept',
         level: 'intro',
         learningGoals: ['Distinguish a loaded audio asset from a playing voice', 'Unlock playback and choose the voice and bus lifetime'],
         prerequisites: ['assets/loading-and-resources'],
@@ -561,6 +660,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'audio/spatial-audio',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Map world positions into a consistent audio space',
@@ -572,6 +672,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'audio/audio-effects',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Route an effect chain without duplicating the dry signal accidentally',
@@ -582,7 +683,21 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         apiLinks: ['audio-bus', 'audio-effect'],
       },
       {
+        path: 'audio/audio-composition',
+        kind: 'concept',
+        level: 'intermediate',
+        learningGoals: [
+          'Select reusable source, emitter and per-play effects without sharing runtime state',
+          'Prepare the actual playback graph and own component or recording lifetimes',
+          'Choose raw input or processed PCM recording and reuse the resulting Sound',
+        ],
+        prerequisites: ['audio/audio-basics', 'audio/audio-effects', 'audio/spatial-audio'],
+        examples: ['audio-fx/source-effects-and-emitters', 'audio-fx/record-and-replay'],
+        apiLinks: ['audio-emitter-component', 'audio-effect', 'prepared-playback', 'audio-recording', 'input-voice'],
+      },
+      {
         path: 'audio/beat-detection',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Tap live audio and distinguish acquisition from a locked estimate',
@@ -594,6 +709,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'audio/audio-reactive-visualization',
+        kind: 'tutorial',
         level: 'intermediate',
         learningGoals: [
           'Map one live analysis stream into bounded visual changes',
@@ -612,6 +728,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
     chapters: [
       {
         path: 'recipes/gameplay-collision',
+        kind: 'recipe',
         level: 'advanced',
         learningGoals: [
           'Choose hit tests, overlaps, sweeps, or a physics world',
@@ -623,6 +740,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'physics/physics-basics',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Bind visible nodes to a scene-owned physics world',
@@ -634,6 +752,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'physics/joints-and-dynamics',
+        kind: 'concept',
         level: 'advanced',
         learningGoals: [
           'Choose a joint or contact policy for the intended motion',
@@ -654,6 +773,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'physics/character-movement',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Layer a character over a body and its kinematic movement with one movement authority',
@@ -671,6 +791,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'pathfinding/grid-pathfinding',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Build a weighted navigation grid and interpret query results',
@@ -682,6 +803,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'pathfinding/waypoint-graphs',
+        kind: 'concept',
         level: 'advanced',
         learningGoals: [
           'Represent authored routes and directed traversal edges',
@@ -693,6 +815,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'pathfinding/navigation-agents',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Move kinematic bodies with collision-aware movement and route them with navigation agents',
@@ -711,6 +834,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'runtime/serialization-and-prefabs',
+        kind: 'concept',
         level: 'advanced',
         learningGoals: [
           'Separate persistent state from a live scene graph',
@@ -729,6 +853,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
     chapters: [
       {
         path: 'recipes/camera-follow-and-parallax',
+        kind: 'recipe',
         level: 'intermediate',
         learningGoals: [
           'Smooth a world-space camera target without frame-dependent overshoot',
@@ -740,6 +865,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'recipes/pause-menu',
+        kind: 'recipe',
         level: 'intermediate',
         learningGoals: [
           'Pause gameplay while keeping the intended controls usable',
@@ -751,6 +877,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'recipes/game-feel',
+        kind: 'recipe',
         level: 'intermediate',
         learningGoals: [
           'Combine bounded visual and audio feedback for a gameplay event',
@@ -762,6 +889,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'recipes/ui-patterns',
+        kind: 'recipe',
         level: 'intermediate',
         learningGoals: [
           'Implement dialogue reveal and deliberate advance behavior',
@@ -773,6 +901,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'recipes/cinematics',
+        kind: 'recipe',
         level: 'intermediate',
         learningGoals: [
           'Coordinate a skippable sequence with one terminal state',
@@ -784,6 +913,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'recipes/build-orb-dodge',
+        kind: 'tutorial',
         level: 'intermediate',
         learningGoals: [
           'Connect input, spawning, overlap checks, and score into a complete game',
@@ -802,6 +932,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
     chapters: [
       {
         path: 'shipping/troubleshooting',
+        kind: 'recipe',
         level: 'intro',
         learningGoals: [
           'Trace a visible failure to its first observable cause',
@@ -813,6 +944,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'debugging/debugging-and-inspection',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: ['Inspect drawing, interaction, and filter structure', 'Distinguish diagnostic estimates from GPU measurements'],
         prerequisites: ['getting-started/your-first-scene'],
@@ -821,6 +953,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'debugging/performance',
+        kind: 'concept',
         level: 'intermediate',
         learningGoals: [
           'Separate simulation, submission, pixel work, and memory',
@@ -832,6 +965,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'debugging/backend-comparison',
+        kind: 'reference',
         level: 'advanced',
         learningGoals: [
           'Understand automatic selection and explicit backend requirements',
@@ -843,6 +977,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'shipping/deployment',
+        kind: 'recipe',
         level: 'intermediate',
         learningGoals: [
           'Build and host static output with the correct asset base',
@@ -854,6 +989,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'shipping/typed-worklets-and-workers',
+        kind: 'recipe',
         level: 'advanced',
         learningGoals: [
           'Keep worker and worklet code in the correct execution environment',
@@ -865,6 +1001,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'shipping/typed-shaders',
+        kind: 'recipe',
         level: 'advanced',
         learningGoals: [
           'Import shader files through the build pipeline',
@@ -883,6 +1020,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
     chapters: [
       {
         path: 'integrations/react',
+        kind: 'recipe',
         level: 'intermediate',
         learningGoals: [
           'Let React own the host and ExoJS own the canvas runtime',
@@ -894,6 +1032,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'debugging/authoring-extensions',
+        kind: 'concept',
         level: 'advanced',
         learningGoals: [
           'Package explicit renderer, asset, and serializer contributions',
@@ -905,6 +1044,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'debugging/custom-renderers',
+        kind: 'concept',
         level: 'advanced',
         learningGoals: [
           'Choose the smallest rendering extension point that fits',
@@ -916,6 +1056,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'debugging/renderer-sdk-contract',
+        kind: 'reference',
         level: 'advanced',
         learningGoals: [
           'Implement recording and recovery against the supported renderer SDK',
@@ -927,6 +1068,7 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
       },
       {
         path: 'runtime/writing-your-own-transition',
+        kind: 'recipe',
         level: 'advanced',
         learningGoals: [
           'Separate a reusable transition definition from per-navigation state',
@@ -1034,6 +1176,105 @@ export const GUIDE_LEARNING_PATH: ReadonlyArray<LearningPathStep> = [
     goal: 'Build and verify the hosted production application.',
   },
 ];
+export interface GuideLearningPath {
+  id: string;
+  title: string;
+  description: string;
+  outcome: string;
+  steps: ReadonlyArray<LearningPathStep>;
+}
+
+export const GUIDE_LEARNING_PATHS: ReadonlyArray<GuideLearningPath> = [
+  {
+    id: 'first-scene',
+    title: 'Your first interactive scene',
+    description: 'For developers who know basic TypeScript and are new to ExoJS. Start with visible output, then add input and resources.',
+    outcome: 'A running scene you can control, inspect, and build for the web.',
+    steps: GUIDE_LEARNING_PATH,
+  },
+  {
+    id: 'adopting-exojs',
+    title: 'Bring your game-engine experience',
+    description: 'Translate familiar concepts into ExoJS ownership, scheduling, scene graphs, and optional systems.',
+    outcome: 'An explicit plan for porting one gameplay feature without importing assumptions from another engine.',
+    steps: [
+      { path: 'runtime/scenes-and-lifecycle', goal: 'Separate preparation, activation, pause, retention, and teardown.' },
+      { path: 'runtime/scene-graph', goal: 'Place nodes in local space and choose sibling render order.' },
+      { path: 'runtime/components', goal: 'Choose per-object behaviours or reusable queries and scene-owned systems.' },
+      { path: 'assets/loading-and-resources', goal: 'Acquire assets through the lifetime that actually needs them.' },
+      { path: 'physics/physics-basics', goal: 'Connect simulated bodies to nodes and let the registered world step once.' },
+      { path: 'runtime/coordinates-and-views', goal: 'Keep simulation independent of cameras and split-screen rendering.' },
+      { path: 'getting-started/migration-v020', goal: 'Use the current package entries when bringing older ExoJS code forward.' },
+    ],
+  },
+  {
+    id: 'ui-apps',
+    title: 'Build a UI or application',
+    description: 'For canvas tools, menus, visualizations, and framework hosts. Use imperative construction or native JSX as appropriate.',
+    outcome: 'An owned canvas interface with deliberate state updates, focus, and host cleanup.',
+    steps: [
+      { path: 'runtime/application', goal: 'Give the canvas one host lifetime and await startup and shutdown.' },
+      {
+        path: 'runtime/ui-and-widgets',
+        goal: 'Build a screen-fixed interface and exercise keyboard focus.',
+        example: 'ui/hud-and-widgets',
+      },
+      { path: 'runtime/observable-values', goal: 'Update displayed state when it changes and own subscriptions.' },
+      { path: 'runtime/jsx-construction', goal: 'Optionally express the same native node tree in TSX.' },
+      { path: 'recipes/ui-patterns', goal: 'Compose a dialogue with choices and deliberate input ownership.' },
+      { path: 'integrations/react', goal: 'Let React own the host and ExoJS own its scene; keep their JSX runtimes distinct.' },
+      { path: 'shipping/deployment', goal: 'Check asset URLs and the built application on its deployment base.' },
+    ],
+  },
+  {
+    id: '2d-games',
+    title: 'Build and extend a small 2D game',
+    description: 'Follow Collect & Survive, then add media and more specialized movement without replacing its working game loop.',
+    outcome: 'A playable game with input, collision, score, feedback, and a restart flow, plus a route to authored levels.',
+    steps: [
+      {
+        path: 'recipes/build-orb-dodge',
+        goal: 'Build movement, spawning, collision, a HUD, and scene transitions together.',
+        example: 'showcase/collect-survive',
+      },
+      { path: 'assets/loading-and-resources', goal: 'Load player art and sound through the scene that needs them.' },
+      {
+        path: 'rendering/animation',
+        goal: 'Add sprite or tween feedback with an intentional pause policy.',
+        example: 'tweens-animation/frame-animation',
+      },
+      {
+        path: 'audio/audio-basics',
+        goal: 'Play feedback after a user gesture and release voices with the scene.',
+        example: 'audio-basics/play-sound',
+      },
+      { path: 'recipes/pause-menu', goal: 'Keep the menu interactive while gameplay waits.', example: 'showcase/pause-blur' },
+      { path: 'physics/character-movement', goal: 'Use a kinematic character when grounded motion and slide response are needed.' },
+      { path: 'assets/tiled-maps', goal: 'Replace a hand-built arena with authored tiles and object data.' },
+      { path: 'assets/worlds-and-spawning', goal: 'Give streamed levels and spawned entities independent lifetimes.' },
+      { path: 'shipping/deployment', goal: 'Build, host, and verify the finished game.' },
+    ],
+  },
+  {
+    id: 'rendering-extensions',
+    title: 'Extend rendering and the Engine',
+    description:
+      'For experienced developers who need a custom effect, renderer, or reusable extension. Start from the narrowest public boundary.',
+    outcome: 'A scoped extension with explicit resource ownership and WebGL2/WebGPU expectations.',
+    steps: [
+      { path: 'rendering/color-pipeline', goal: 'Distinguish color, numeric data, and alpha association.' },
+      { path: 'rendering/render-targets', goal: 'Own offscreen textures and avoid reading from the active output.' },
+      { path: 'effects/filters', goal: 'Try a filter before implementing a new renderer.' },
+      { path: 'effects/custom-mesh-shaders', goal: 'Share uniforms and typed material inputs across shader backends.' },
+      { path: 'effects/post-processing', goal: 'Compose frame passes with explicit activation and cleanup.' },
+      { path: 'debugging/backend-comparison', goal: 'Verify capabilities and choose useful parity checks.' },
+      { path: 'debugging/custom-renderers', goal: 'Use the public renderer boundary for a genuinely new primitive.' },
+      { path: 'debugging/authoring-extensions', goal: 'Package registrations with installation, rollback, and disposal.' },
+      { path: 'debugging/renderer-sdk-contract', goal: 'Check the exact contract when implementing a backend adapter.' },
+    ],
+  },
+];
+
 export const GUIDE_TOPICS: ReadonlyArray<GuideTopic> = [
   {
     title: 'Understand scene ownership',
@@ -1042,7 +1283,7 @@ export const GUIDE_TOPICS: ReadonlyArray<GuideTopic> = [
   },
   {
     title: 'Build a complete game',
-    description: 'Combine input, spawning, collision, and score in the maintained Orb Dodge example.',
+    description: 'Combine input, spawning, collision, and score in the maintained Collect & Survive example.',
     path: 'recipes/build-orb-dodge',
   },
   {

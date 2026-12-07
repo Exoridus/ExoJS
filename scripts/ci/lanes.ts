@@ -100,7 +100,9 @@ const webgl2Row = (coverage: boolean): QualifiedRow => ({
   name: 'Chromium / WebGL2 Core',
   preflight: 'chromium-webgl2',
   requires: ['webgl2'],
-  timeoutMinutes: 10,
+  // Istanbul instrumentation stretches a healthy run of this sequential suite
+  // from 270-370 s to 470-700 s, depending on the runner it lands on.
+  timeoutMinutes: coverage ? 15 : 10,
   command: `node scripts/ci/affected-run.ts --project=browser-webgl-chromium ${junit('webgl')}${coverage ? ` ${coverageFlags}` : ''}`,
 });
 
@@ -160,7 +162,8 @@ export const LANES: readonly Lane[] = [
     local: 'browser',
     junit: true,
     affectedProjects: ['browser-webgl-chromium', 'browser-build-chromium', 'browser-assets-chromium', 'browser-core-chromium'],
-    timeoutMinutes: 30,
+    // Above the coverage run's rows (15 + 3 x 6), so a row deadline fires first.
+    timeoutMinutes: 35,
   },
   {
     id: 'webgpu',

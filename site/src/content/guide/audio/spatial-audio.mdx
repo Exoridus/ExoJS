@@ -84,7 +84,7 @@ Three attenuation curves control how volume drops with distance:
 
 | Model | Behavior |
 |-------|----------|
-| `'linear'` | Full volume at `refDistance`, linear falloff to silence at `maxDistance`. Simplest to reason about. |
+| `'linear'` | Full volume at `refDistance`, linear falloff to silence at `maxDistance` with the default rolloff of 1. Simplest to reason about. |
 | `'inverse'` | Full volume at `refDistance`, inverse-proportional falloff beyond. Natural-sounding drop-off. |
 | `'exponential'` | Full volume at `refDistance`, exponential falloff beyond. Sharpest near-field drop-off. |
 
@@ -223,7 +223,7 @@ The same explicit-or-derived rule applies symmetrically to the listener: set `ap
 
 ## Practical use
 
-The most common pattern is to set the listener's target to the camera or player once in `init`, then pass a `position` in `PlayOptions` right before each one-shot play:
+Let the active scene pick the listener target. The listener belongs to the application, so release the target on suspension or teardown if this scene still owns that choice. Call `collect` once from the pickup event. It reads world coordinates, so an item under a transformed parent still pans from the right place:
 
 <SourceSnippet
   source="examples/guides/spatial-audio/positional-scene.ts"
@@ -233,7 +233,7 @@ The most common pattern is to set the listener's target to the camera or player 
 />
 
 <Callout type="hint" title="Only spatialise the sounds that need it">
-A voice played without a `position` plays non-spatially — full volume in both channels, ignoring the listener. Pass `position` only for sources that live in the world, and set a live voice's `position` back to `null` to drop it out of the pan field again.
+A voice played without a `position` starts without listener-relative panning or distance attenuation; its ordinary volume and bus mix still apply. Pass `position` only for sources that live in the world, and set a live voice's `position` back to `null` to drop it out of the pan field again.
 </Callout>
 
 For ambient sounds that should follow the listener's general area but not overlap, set a large `refDistance`:
@@ -361,7 +361,7 @@ The Web Audio `PannerNode` maps to 3D space with +Y as up. ExoJS lays the world 
 
 `AudioContext.listener`, though, is a property of the process-wide `AudioContext`: there is exactly one, shared by every `Application`. ExoJS therefore pins it at the origin and pans each voice by its offset from *its own* application's `app.audio.listener` — so two applications in one page each keep their own viewpoint instead of overwriting one another every frame. Distance, attenuation and the distance model are unaffected; the only observable difference is that `app.audio.spatial.teleportThreshold` is measured on the source-to-listener offset, so warping the listener snaps every spatial voice rather than snapping one listener.
 
-ExoJS uses the panner's `equalpower` model for 2D spatialisation. If you need deterministic non-spatial left/right balance, keep sounds non-spatial (`position = null`) and use bus-level `pan` instead.
+ExoJS defaults to the panner's `equalpower` model for 2D spatialisation. If you need deterministic non-spatial left/right balance, keep sounds non-spatial (`position = null`) and use bus-level `pan` instead.
 
 ## Examples
 
@@ -372,6 +372,10 @@ A sound source can be dragged or set to orbit a fixed listener. Select linear, i
 
 <a id="falloff-curves"></a>
 The same example lets you switch distance models without restarting its voice.
+
+## Node-owned emitters
+
+Attach an `AudioEmitterComponent` to a node when its sounds should end with that component. It follows the node through the existing world-transform update, supports overlapping plays and snapshots source, emitter or per-call effects for each request. Disabling, removing, moving out of the scene or destroying the component cancels its pending and active voices. For a sound that should outlive the node, use scene audio with an explicit position. See [Audio composition and recording](/ExoJS/en/guide/audio/audio-composition/) for the executable emitter example and lifecycle details.
 
 ## Where to go next
 

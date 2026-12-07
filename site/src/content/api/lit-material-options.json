@@ -6,11 +6,11 @@
   "subsystem": "lighting",
   "importPath": "@codexo/exojs/lighting",
   "tier": "stable",
-  "memberCount": 5,
+  "memberCount": 6,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 5,
+    "properties": 6,
     "events": 0
   },
   "sections": [
@@ -123,6 +123,31 @@
           "params": [],
           "returnType": null,
           "description": "Where the surface normals come from. Omitted, the surface is flat and lit as a plane - which is the point: a scene with no authored normal maps is lit rather than black, and normals are an upgrade instead of an entry fee."
+        },
+        {
+          "name": "receiverElevation",
+          "signature": "receiverElevation?: number",
+          "signatureTokens": [
+            {
+              "text": "receiverElevation",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "World elevation shared by sprites using this material, in the same units and frame as the lights' height. Defaults to zero. This changes the direction of incidence while keeping radius falloff in the XY plane. Finite values from -16777216 to 16777216 are accepted."
         },
         {
           "name": "sampler",

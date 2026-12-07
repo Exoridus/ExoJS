@@ -49,14 +49,16 @@ export interface ChannelEvent {
  * log from earlier, unrelated activity) apart from one that arrived after -
  * see {@link ActionOwnership.arm}.
  *
- * `timestamp` is the monotonic (`performance.now()`-based) real-world time
- * the underlying source event occurred - NOT the later, unrelated moment a
+ * `timestamp` is the monotonic (`performance.now()`-based) time the source
+ * event or gamepad poll was recorded - NOT the later, unrelated moment a
  * consumer happens to replay this batch. A binding or action that measured
  * its tap/trigger window against replay time instead would see an
  * arbitrarily short (or long) elapsed time whenever several batches queued
  * up and get replayed together in one synchronous call, since replaying two
  * batches back-to-back always takes microseconds regardless of how far
- * apart the real source events were.
+ * apart their JavaScript handlers ran. This preserves the action timing
+ * contract; {@link InputCapture.capturedAt} separately exposes a platform
+ * capture timestamp when one is available.
  *
  * @internal
  */

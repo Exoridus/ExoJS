@@ -1,3 +1,4 @@
+import { synchronizeNode } from '#core/nodeDemand';
 /*
  * eslint-disable-next-line is not enough for `max-lines`: the rule reports the
  * file, not a line. The builder is the one place that owns the frame's scope
@@ -20,6 +21,7 @@ import {
   materialKeyForcesFlush,
 } from '#rendering/material/MaterialKey';
 import type { RenderBackend } from '#rendering/RenderBackend';
+import { RenderBackendType } from '#rendering/RenderBackendType';
 import type { RenderNode } from '#rendering/RenderNode';
 import type { RenderTarget } from '#rendering/RenderTarget';
 import { blendModeNeedsBackdrop, BlendModes } from '#rendering/types';
@@ -47,6 +49,7 @@ import type { RetainedFragmentEntry, RetainedFragmentGroup, RetainedGroupFragmen
 import type { RetainedInstructionSet } from './RetainedInstructionSet';
 import type { RetainedDrawData } from './RetainedRecordPool';
 import type { RetainedRootRepresentation } from './RetainedRootRepresentation';
+import { inheritedScreenProjection, type ScreenProjection } from './screenProjection';
 import { SourceRederivation } from './SourceRederivation';
 import { type SourceDeltaTargets, SourceStructureDelta } from './SourceStructureDelta';
 import { clampResolutionToTextureSize, resolveBarrierResolution } from './targetResolution';
@@ -244,6 +247,8 @@ export class RenderPlanBuilder {
   /** Coverage guarantee of the target this build collects into, read once per build. */
   private _rootDestinationOpaque = false;
   private _captureNode: RenderNode | null = null;
+  private readonly _screenProjectionValue: ScreenProjection = { a: 1, b: 0, c: 0, d: 1 };
+  private _screenProjectionReady = false;
   private readonly _captureMaterials = new WeakMap<Drawable, CaptureMaterialKey>();
   /**
    * Shared across every barrier. Barriers nest, but a barrier reads its four
@@ -367,8 +372,10 @@ export class RenderPlanBuilder {
 
   /** @internal */
   public build(root: RenderNode, backend: RenderBackend): RenderPlan {
+    synchronizeNode(root, true);
     this.backend = backend;
     this._view = null;
+    this._screenProjectionReady = false;
     this._resolutionStack.length = 0;
     this._opaqueDestinationStack.length = 0;
     // Read through a local so a backend stand-in that reports no target at all
@@ -404,6 +411,11 @@ export class RenderPlanBuilder {
     const rootScope = this._acquireGroupScope(false);
 
     this._pushScope(rootScope);
+
+    if (root._viewGeometryNodes > 0) {
+      this._prepareNodeViewGeometry(root);
+    }
+
     root.collect(this);
     this._popScope();
 
@@ -477,7 +489,98 @@ export class RenderPlanBuilder {
   /**
    * Effective resolution of the target being collected into - the innermost
    * enclosing barrier's, or the canvas root's when there is none.
+   * @internal
    */
+  public get _targetResolution(): number {
+    return this._currentTargetResolution();
+  }
+
+  /** Whether content is being rasterized in world-space bounds of an effect. @internal */
+  public get _isOffscreenCapture(): boolean {
+    return this._captureNode !== null;
+  }
+
+  /** World-to-logical-screen metric shared by ordinary draws and captures. @internal */
+  public get _screenProjection(): Readonly<ScreenProjection> {
+    if (!this._screenProjectionReady) {
+      this._updateScreenProjection();
+      this._screenProjectionReady = true;
+    }
+
+    return this._screenProjectionValue;
+  }
+
+  private _updateScreenProjection(): void {
+    const inherited = inheritedScreenProjection(this.backend);
+    const output = this._screenProjectionValue;
+
+    if (inherited !== undefined) {
+      output.a = inherited.a;
+      output.b = inherited.b;
+      output.c = inherited.c;
+      output.d = inherited.d;
+
+      return;
+    }
+
+    const target = this.backend.renderTarget;
+    const view = this._viewUnobserved();
+    // This metric belongs to the enclosing surface, even when its first
+    // producer is visited after a lower-density capture has been pushed.
+    const rootResolution = this.backend.rootResolution;
+    const resolution = target.root && Number.isFinite(rootResolution) && rootResolution > 0 ? rootResolution : 1;
+    const width = Math.round(Math.round(target.width * view.viewport.width) * resolution) / (2 * resolution);
+    const height = Math.round(Math.round(target.height * view.viewport.height) * resolution) / (2 * resolution);
+    const projection = view.getTransform();
+    output.a = projection.a * width;
+    output.b = projection.b * width;
+    output.c = projection.c * height;
+    output.d = projection.d * height;
+  }
+
+  /** Prepare each producer in the raster density it will actually use, before ancestor bounds are consumed. @internal */
+  public _prepareNodeViewGeometry(node: RenderNode): void {
+    if (node.destroyed || !node.visible || node._viewGeometryNodes === 0) {
+      return;
+    }
+
+    const previousCapture = this._captureNode;
+    const previousDepth = this._resolutionStack.length;
+    const mask = node.mask;
+    const needsCapture =
+      node.cacheAsTexture ||
+      node.filters.length > 0 ||
+      (mask !== null && !(mask instanceof Rectangle)) ||
+      this._needsBackdropCompositor(node);
+
+    if (needsCapture) {
+      let resolution = resolveBarrierResolution(this._currentTargetResolution(), {
+        cacheAsTexture: node.cacheAsTexture,
+        cacheResolution: node.cacheResolution,
+        filters: node.filters,
+      });
+
+      if (this._effectBounds.resolve(node._getRenderBounds(), node.filters)) {
+        resolution = clampResolutionToTextureSize(
+          resolution,
+          this._effectBounds.width,
+          this._effectBounds.height,
+          this.backend.maxTextureSize,
+        );
+      }
+
+      this._resolutionStack.push(resolution);
+      this._captureNode = node;
+    }
+
+    try {
+      node._prepareViewGeometry(this);
+    } finally {
+      this._captureNode = previousCapture;
+      this._resolutionStack.length = previousDepth;
+    }
+  }
+
   private _currentTargetResolution(): number {
     const depth = this._resolutionStack.length;
 
@@ -558,7 +661,7 @@ export class RenderPlanBuilder {
         // and the composite placement all read it from here, so both backends
         // consume one calculation (see `effectBounds.ts`). `false` means there
         // is nothing to capture, an empty drawable included.
-        if (!this._effectBounds.resolve(node.getBounds(), effect.filters)) {
+        if (!this._effectBounds.resolve(node._getRenderBounds(), effect.filters)) {
           return;
         }
 
@@ -593,7 +696,20 @@ export class RenderPlanBuilder {
 
       this._pushBarrierEntry(reservedSeq, reservedZ, barrierScope);
 
-      if (childPlan !== null) {
+      if (childPlan === null && this.backend.backendType === RenderBackendType.WebGpu) {
+        const drawable = node._renderPlanGetCacheDrawable();
+
+        if (drawable !== null && effect.clip === ClipKind.None && effect.maskSource === null && !effect.needsBackdropBlend) {
+          // Give the quad its own row so WebGPU can encode it without ending
+          // the pass to recycle a nested draw's transform storage.
+          const replay = this._acquireGroupScope(true);
+
+          this._pushScope(replay);
+          this.emitDraw(drawable);
+          this._popScope();
+          barrierScope.cacheReplay = replay;
+        }
+      } else if (childPlan !== null) {
         this._pushScope(childPlan);
         this._resolutionStack.push(resolution);
         this._opaqueDestinationStack.push(false);
@@ -1597,7 +1713,7 @@ export class RenderPlanBuilder {
       return;
     }
 
-    tracked.noteKept(node.cullArea ?? node.getBounds());
+    tracked.noteKept(node.cullArea ?? node._getRenderBounds());
   }
 
   private _materialForDraw(drawable: Drawable): MaterialKey {
@@ -1663,14 +1779,14 @@ export class RenderPlanBuilder {
       // nodeIndex, no transform row, no material key - the cut-1 invariant.
       // Bounds are read because they ARE the item's payload, and they are a
       // cache hit for an unmoved node.
-      const bounds = drawable.getBounds();
+      const bounds = drawable._getRenderBounds();
 
       scope.items.push(drawable, placementSeq, placementZ, bounds.left, bounds.top, bounds.right, bounds.bottom);
 
       return;
     }
 
-    const bounds = drawable.getBounds();
+    const bounds = drawable._getRenderBounds();
 
     const command = this._acquireDrawCommand();
 
@@ -2256,11 +2372,13 @@ export class RenderPlanBuilder {
       node,
       effect,
       childPlan,
+      cacheReplay: null,
       left,
       top,
       width,
       height,
       resolution,
+      screenProjection: { a: 1, b: 0, c: 0, d: 1 },
     });
 
     this._barrierScopePoolCursor++;
@@ -2268,11 +2386,17 @@ export class RenderPlanBuilder {
     scope.node = node;
     scope.effect = effect;
     scope.childPlan = childPlan;
+    scope.cacheReplay = null;
     scope.left = left;
     scope.top = top;
     scope.width = width;
     scope.height = height;
     scope.resolution = resolution;
+    const projection = scope.screenProjection!;
+    projection.a = this._screenProjection.a;
+    projection.b = this._screenProjection.b;
+    projection.c = this._screenProjection.c;
+    projection.d = this._screenProjection.d;
 
     return scope;
   }

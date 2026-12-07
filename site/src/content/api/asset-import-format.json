@@ -1,0 +1,285 @@
+{
+  "title": "AssetImportFormat",
+  "description": "How build tooling turns files of one format into typed asset descriptors: which suffixes it claims, which runtime type a descriptor names, and, optionally, how the file's content refines the loaded resource's type. Only AssetFormat and runtime are required. Without analyze, a descriptor is typed by its runtime type alone. Analysis reads authored files as data and never loads them through an application.",
+  "symbol": "AssetImportFormat",
+  "kind": "interface",
+  "subsystem": "assets",
+  "importPath": "@codexo/exojs/formats",
+  "tier": "stable",
+  "memberCount": 6,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 6,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "How build tooling turns files of one format into typed asset descriptors: which suffixes it claims, which runtime type a descriptor names, and, optionally, how the file's content refines the loaded resource's type.",
+        "Only AssetFormat and runtime are required. Without analyze, a descriptor is typed by its runtime type alone. Analysis reads authored files as data and never loads them through an application."
+      ],
+      "importLine": "import { AssetImportFormat } from '@codexo/exojs/formats'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "analyze",
+          "signature": "analyze?: (context: AssetAnalysisContext) => AssetAnalysis",
+          "signatureTokens": [
+            {
+              "text": "analyze",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "context",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetAnalysisContext",
+              "kind": "type"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetAnalysis",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Reads one file and describes its content; reject a malformed file through AssetAnalysisContext.fail."
+        },
+        {
+          "name": "exportName",
+          "signature": "exportName?: string",
+          "signatureTokens": [
+            {
+              "text": "exportName",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Contribute a named export instead of the default one, for a second interpretation of files another format claims. A streaming LDtk project beside the eager map is the built-in case."
+        },
+        {
+          "name": "extensions",
+          "signature": "extensions: readonly string[]",
+          "signatureTokens": [
+            {
+              "text": "extensions",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "id",
+          "signature": "id: string",
+          "signatureTokens": [
+            {
+              "text": "id",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "resource",
+          "signature": "resource?: { imports: readonly AssetModuleExport[]; type: (schema: string) => string }",
+          "signatureTokens": [
+            {
+              "text": "resource",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "imports",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetModuleExport",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "type",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "schema",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The resource type a descriptor narrows to once its content is analyzed, given the generated schema type's name. It must be a subtype of what runtime produces."
+        },
+        {
+          "name": "runtime",
+          "signature": "runtime: AssetModuleExport",
+          "signatureTokens": [
+            {
+              "text": "runtime",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetModuleExport",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The value a descriptor's type holds: an AssetType class constructible without arguments, an instance, or a resource class that declares its type."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/assets/formats/contract.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/formats/contract.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/assets/formats/contract.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/formats/contract.ts"
+}

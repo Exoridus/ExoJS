@@ -42,6 +42,20 @@ export interface CacheAcquisition<T> {
   report(error: AssetCacheError): void;
 }
 
+interface SourceWriteState {
+  pending: number;
+  revision: number;
+  accepted: number;
+  writing: Promise<void> | undefined;
+}
+
+interface SourceWriteLease {
+  readonly state: SourceWriteState;
+  accept(): boolean;
+  enqueue(operation: () => Promise<void>): Promise<void>;
+  close(): void;
+}
+
 /**
  * The application's caching configuration: which stores exist, which asset
  * types use which of them, and in what order the cache and the network are
@@ -91,6 +105,7 @@ export class AssetCache {
    * so the scan is paid once per type rather than once per asset.
    */
   private readonly _resolved = new Map<string, CacheRoute>();
+  private _writes?: Map<string, SourceWriteState>;
 
   public constructor(options: AssetCacheOptions = {}) {
     const { routes = [], ...defaults } = options;
@@ -124,13 +139,152 @@ export class AssetCache {
    * Resolve one acquisition through the route that governs its namespace.
    * @internal
    */
-  public resolve<T>(acquisition: CacheAcquisition<T>): Promise<T> {
+  public async resolve<T>(acquisition: CacheAcquisition<T>): Promise<T> {
     const route = this.routeFor(acquisition.namespace);
     // Resolved here and nowhere else: one acquisition, one policy, decided
     // before any of it runs, from facts the acquisition brought with it.
     const policy = route.policyFor({ namespace: acquisition.namespace, sourceKey: acquisition.sourceKey, network: acquisition.network });
+    const lease = this._reserve(acquisition);
 
-    return policy.resolve(new RoutedCacheContext(route, acquisition));
+    try {
+      return await policy.resolve(new RoutedCacheContext(route, acquisition, lease));
+    } finally {
+      lease.close();
+    }
+  }
+
+  /**
+   * Acquire a fresh candidate without replacing the last validated cache entry.
+   * The selected policy still decides whether network access and persistence
+   * are allowed. Its reads see a miss; writes are staged until publication.
+   * @internal
+   */
+  public async _refresh<T>(
+    acquisition: CacheAcquisition<T>,
+  ): Promise<{ value: T; readonly persist: () => Promise<void>; readonly discard: () => void }> {
+    const route = this.routeFor(acquisition.namespace);
+    const policy = route.policyFor({ namespace: acquisition.namespace, sourceKey: acquisition.sourceKey, network: acquisition.network });
+    const lease = this._reserve(acquisition);
+    const context = new RoutedCacheContext(route, acquisition, lease);
+    let closed = false;
+
+    const discard = (): void => {
+      if (closed) {
+        return;
+      }
+
+      closed = true;
+      lease.close();
+    };
+
+    let write: { value: T } | undefined;
+    let value: T;
+
+    try {
+      value = await policy.resolve<T>({
+        namespace: acquisition.namespace,
+        sourceKey: acquisition.sourceKey,
+        signal: acquisition.signal,
+        read: () => Promise.resolve(cacheMiss),
+        fetch: () => context.fetch(),
+        write: candidate => {
+          write = { value: candidate };
+
+          return Promise.resolve();
+        },
+      });
+    } catch (error) {
+      discard();
+
+      throw error;
+    }
+
+    return {
+      value,
+      discard,
+      persist: async () => {
+        if (closed) {
+          return;
+        }
+
+        const pending = write;
+        write = undefined;
+
+        // Publication accepts the source before persistence can wait on an
+        // older store write. Acquisition or validation alone never does.
+        if (!lease.accept() || pending === undefined) {
+          discard();
+
+          return;
+        }
+
+        try {
+          await context.write(pending.value);
+        } finally {
+          discard();
+        }
+      },
+    };
+  }
+
+  /** Reserve source ordering before any acquisition awaits; retain it only while work is pending. */
+  private _reserve<T>(acquisition: CacheAcquisition<T>): SourceWriteLease {
+    const key = serializeCacheRecordKey({
+      namespace: acquisition.namespace,
+      source: acquisition.sourceKey,
+      version: acquisition.layout.version,
+      record: '',
+    });
+    const writes = (this._writes ??= new Map());
+    let state = writes.get(key);
+
+    if (state === undefined) {
+      state = { pending: 0, revision: 0, accepted: 0, writing: undefined };
+      writes.set(key, state);
+    }
+
+    const current = state;
+    const revision = ++current.revision;
+    current.pending++;
+    let closed = false;
+
+    const cleanup = (): void => {
+      if (current.pending === 0 && current.writing === undefined && writes.get(key) === current) {
+        writes.delete(key);
+      }
+    };
+
+    return {
+      state: current,
+      accept: () => {
+        current.accepted = Math.max(current.accepted, revision);
+
+        return revision === current.accepted;
+      },
+      enqueue: operation => {
+        const writing = (current.writing ?? Promise.resolve()).catch(() => undefined).then(operation);
+        current.writing = writing;
+
+        const settled = (): void => {
+          if (current.writing === writing) {
+            current.writing = undefined;
+          }
+
+          cleanup();
+        };
+
+        void writing.then(settled, settled);
+
+        return writing;
+      },
+      close: () => {
+        if (!closed) {
+          closed = true;
+          current.pending--;
+          cleanup();
+        }
+      },
+    };
   }
 
   /**
@@ -197,14 +351,16 @@ class RoutedCacheContext<T> implements CacheContext<T> {
   private readonly _route: CacheRoute;
   private readonly _acquisition: CacheAcquisition<T>;
   private readonly _layoutContext: CacheLayoutContext;
+  private readonly _writes: SourceWriteLease;
 
-  public constructor(route: CacheRoute, acquisition: CacheAcquisition<T>) {
+  public constructor(route: CacheRoute, acquisition: CacheAcquisition<T>, writes: SourceWriteLease) {
     this.namespace = acquisition.namespace;
     this.sourceKey = acquisition.sourceKey;
     this.signal = acquisition.signal;
 
     this._route = route;
     this._acquisition = acquisition;
+    this._writes = writes;
     this._layoutContext = {
       read: record => this._readRecord(record),
       write: (record, value) => this._writeRecord(record, value),
@@ -228,7 +384,13 @@ class RoutedCacheContext<T> implements CacheContext<T> {
       return Promise.resolve();
     }
 
-    return this._acquisition.layout.write(value, this._layoutContext);
+    // One layout may write several records or read its existing metadata.
+    // Queue the complete layout, keeping its inner record operations direct.
+    return this._writes.enqueue(async () => {
+      if (this.signal?.aborted !== true && this._writes.accept()) {
+        await this._acquisition.layout.write(value, this._layoutContext);
+      }
+    });
   }
 
   private _key(record: string): CacheRecordKey {
@@ -247,6 +409,8 @@ class RoutedCacheContext<T> implements CacheContext<T> {
    */
   private async _readRecord(record: string): Promise<CacheReadResult> {
     const key = this._key(record);
+    const state = this._writes.state;
+    const promotion = state.writing === undefined ? state.accepted : undefined;
     let failure: AssetCacheError | null = null;
 
     for (const [index, store] of this._route.readStores.entries()) {
@@ -261,7 +425,7 @@ class RoutedCacheContext<T> implements CacheContext<T> {
       }
 
       if (result.hit) {
-        await this._promote(index, key, result.value);
+        await this._promote(index, key, result.value, promotion);
 
         return result;
       }
@@ -306,22 +470,33 @@ class RoutedCacheContext<T> implements CacheContext<T> {
    * promotion never fails the read it came from: it is an optimisation, and the
    * value is already in hand.
    */
-  private async _promote(hitIndex: number, key: CacheRecordKey, value: unknown): Promise<void> {
-    if (!this._route.promote || hitIndex === 0) {
+  private async _promote(hitIndex: number, key: CacheRecordKey, value: unknown, revision: number | undefined): Promise<void> {
+    const state = this._writes.state;
+
+    if (!this._route.promote || hitIndex === 0 || revision === undefined || revision !== state.accepted || state.writing !== undefined) {
       return;
     }
 
-    for (const store of this._route.readStores.slice(0, hitIndex)) {
-      if (!this._route.writeStores.includes(store)) {
-        continue;
+    // Reads remain available during persistence. A hit observed across a new
+    // accepted write must not later copy old data over that source. Reads from
+    // inside layout.write skip promotion rather than queue behind themselves.
+    await this._writes.enqueue(async () => {
+      if (revision !== this._writes.state.accepted || this.signal?.aborted === true) {
+        return;
       }
 
-      try {
-        await store.set(key, value);
-      } catch (error: unknown) {
-        this._report(error, 'write', key);
+      for (const store of this._route.readStores.slice(0, hitIndex)) {
+        if (!this._route.writeStores.includes(store)) {
+          continue;
+        }
+
+        try {
+          await store.set(key, value);
+        } catch (error: unknown) {
+          this._report(error, 'write', key);
+        }
       }
-    }
+    });
   }
 
   /** Hand one store failure to the acquisition's diagnostics, and give back the typed error to raise. */

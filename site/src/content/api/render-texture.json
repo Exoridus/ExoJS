@@ -305,7 +305,7 @@
         },
         {
           "name": "getViewport",
-          "signature": "getViewport(view: View): Rectangle",
+          "signature": "getViewport(view?: View): Rectangle",
           "signatureTokens": [
             {
               "text": "getViewport",
@@ -318,6 +318,10 @@
             {
               "text": "view",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -344,7 +348,7 @@
             {
               "name": "view",
               "type": "View",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Rectangle",
@@ -352,7 +356,7 @@
         },
         {
           "name": "mapCoordsToPixel",
-          "signature": "mapCoordsToPixel(point: Vector, view: View): Vector",
+          "signature": "mapCoordsToPixel(point: Vector, view?: View): Vector",
           "signatureTokens": [
             {
               "text": "mapCoordsToPixel",
@@ -383,6 +387,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -412,7 +420,7 @@
             {
               "name": "view",
               "type": "View",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Vector",
@@ -420,7 +428,7 @@
         },
         {
           "name": "mapPixelToCoords",
-          "signature": "mapPixelToCoords(point: Vector, view: View): Vector",
+          "signature": "mapPixelToCoords(point: Vector, view?: View): Vector",
           "signatureTokens": [
             {
               "text": "mapPixelToCoords",
@@ -451,6 +459,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -480,7 +492,7 @@
             {
               "name": "view",
               "type": "View",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Vector",
@@ -1115,7 +1127,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Samples per pixel this target's colour attachment is rendered at. 1 everywhere except an engine-owned working target an antialias request was honored for - see RenderingApplicationOptions.webglAttributes. A value above 1 makes the backend allocate multisample storage in place of the colour texture and keep the texture as the single-sample resolve destination, so everything that samples the target reads the resolved frame and needs no resolve of its own. Nothing is resolved until RenderBackend.resolveRenderTarget is called, so a caller that sets this itself must resolve before reading the target back. Ignored on a target that opted into a sampleable depth attachment (depthTexture): a multisample attachment cannot be sampled, so such a target stays single-sample. The root target is always single-sample - the browser owns its multisampling."
+          "description": "Samples per pixel this target's colour attachment is rendered at. Defaults to 1. The application selects a supported count for its working target when antialiasing is requested; callers may also select a supported count on their own RenderTexture. See RenderingApplicationOptions.webglAttributes and RenderBackend.getColorFormatCapabilities. A value above 1 makes the backend allocate multisample render storage and keep the colour texture as the single-sample resolve destination, so everything that samples the target reads the resolved frame and needs no resolve of its own. Call RenderBackend.resolveRenderTarget before sampling when setting this yourself. WebGPU also resolves at every completed render pass; WebGL2 publishes the color texture when explicitly resolved or read back. Ignored on a target that opted into a sampleable depth attachment (depthTexture): a multisample attachment cannot be sampled, so such a target stays single-sample. MultiRenderTarget stays single-sample too. This field is ignored on the root target: the browser owns its storage. WebGL2 context attributes control canvas multisampling; a WebGPU canvas stays single-sample."
         },
         {
           "name": "defaultOptions",

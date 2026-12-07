@@ -1,13 +1,16 @@
 import { _stampMeta } from '#assets/assetMeta';
+import type { UndeclaredName } from '#core/declaredNames';
 import { LoadState, type LoadStateValue } from '#core/LoadState';
 import { logger } from '#core/Logger';
 import { clamp } from '#math/utils';
 
 import type { AudioBus } from './AudioBus';
 import { getAudioContext, isAudioContextReady } from './audioContext';
+import type { AudioEffect } from './AudioEffect';
 import type { AudioSystem } from './AudioSystem';
 import { NoopVoice } from './NoopVoice';
 import type { Playable, PlayOptions, Voice, VoiceProfile } from './Playable';
+import { installVoiceEffects, snapshotPlayOptions } from './playbackEffects';
 import { SoundVoice, type SoundVoiceWindow } from './SoundVoice';
 import { seedVoiceFromPlayOptions, seedVoiceSends } from './spatialOptions';
 
@@ -49,8 +52,14 @@ export interface AudioSpriteClip {
   loop?: boolean;
 }
 
-/** Construction options for {@link Sound}. */
-export interface SoundOptions {
+/**
+ * Construction options for {@link Sound}. `Sprites` is inferred from an inline
+ * `sprites` table, so {@link Sound.sprite} rejects names the table does not
+ * declare.
+ */
+export interface SoundOptions<Sprites extends string = string> {
+  /** Reusable insert defaults. Values are captured once for each play request. */
+  effects?: readonly AudioEffect[];
   poolSize?: number;
   poolStrategy?: SoundPoolStrategy;
   priority?: number;
@@ -59,7 +68,7 @@ export interface SoundOptions {
    * validates these clips when it loads. For a sound constructed without a
    * buffer or path, add clips through {@link Sound.setSprites} once it has a buffer.
    */
-  sprites?: Readonly<Record<string, AudioSpriteClip>>;
+  sprites?: Readonly<Record<Sprites, AudioSpriteClip>>;
   /** Default volume for voices created from this sound. Range [0, 1]. Default: 1. */
   volume?: number;
   /** Default loop setting. Default: false. */
@@ -70,12 +79,43 @@ export interface SoundOptions {
   muted?: boolean;
 }
 
+/**
+ * Construction options for a path-backed {@link Sound}. `sprites` may also be
+ * the path of a sprite-sheet JSON file, loaded and validated together with the
+ * audio. Its names are only known statically when they are supplied, for
+ * example from generated asset types: `new Sound<UiSprites>('ui.ogg', { sprites: 'ui.json' })`.
+ */
+export interface PathSoundOptions<Sprites extends string = string> extends Omit<SoundOptions<Sprites>, 'sprites'> {
+  sprites?: Readonly<Record<Sprites, AudioSpriteClip>> | string;
+}
+
 /** Per-call overrides for {@link AudioSystem.play}. */
 export interface SoundPlayOptions extends PlayOptions {
   /**
+   * Absolute AudioContext time (seconds) at which the decoded source starts.
+   * Must be finite and nonnegative. Omit for immediate playback. The source
+   * offset remains {@link PlayOptions.time}; waiting does not advance it.
+   *
+   * A created voice reserves a pool slot while waiting. Pausing or holding it
+   * before onset freezes the remaining delay; resuming shifts the deadline.
+   * Rate, detune and Doppler targets written while waiting begin smoothing
+   * in the render quantum containing onset; the latest target wins.
+   * Locked audio still skips the sound rather than queuing it for unlock.
+   */
+  startAt?: number;
+  /**
+   * Policy when {@link SoundPlayOptions.startAt} is already past when the voice
+   * is created. `'start-now'` (default) starts at the requested source offset;
+   * `'skip'` returns an ended voice without starting a source. Does nothing
+   * when `startAt` is omitted.
+   */
+  late?: 'start-now' | 'skip';
+  /**
    * When `true`, all currently-playing instances of this sound are stopped
    * before the new one starts (singleton-replace mode). Useful for
-   * non-overlapping playback such as UI confirmation chimes.
+   * non-overlapping playback such as UI confirmation chimes. If an end
+   * callback starts another voice of this sound, that later play supersedes
+   * this request, which returns an ended voice.
    *
    * Default: `false` (multi-instance / pooled mode).
    */
@@ -102,8 +142,23 @@ interface PooledVoice {
  *
  * Use {@link AudioStream} for long-form streaming audio (single source, decoded
  * lazily) - `Sound` is best for short, frequently-triggered clips.
+ *
+ * `Sprites` names the sprites the sound was constructed with. Sprites added at
+ * runtime with {@link addSprite} are not among them, and the declared sprites
+ * stay present: {@link removeSprite} rejects a declared name and
+ * {@link setSprites} must define every declared sprite. {@link sprite} still
+ * validates when it is called.
+ *
+ * @example
+ * ```ts
+ * const ui = new Sound('ui.ogg', { sprites: { click: { start: 0, end: 0.15 }, error: { start: 0.8, end: 1.2 } } });
+ *
+ * await scene.assets.load(ui);
+ * app.audio.play(ui.sprite('click'));
+ * // ui.sprite('unknown'); // compile error
+ * ```
  */
-export class Sound implements Playable {
+export class Sound<const Sprites extends string = string> implements Playable {
   private _audioBuffer: AudioBuffer | null;
   /**
    * The sound this one is a sub-window of ({@link Sound.clip} /
@@ -146,6 +201,8 @@ export class Sound implements Playable {
   public playbackRate: number;
   /** Default muted flag applied to new voices. */
   public muted: boolean;
+  /** Reusable insert definitions, borrowed from the caller. Runtime voices own independent instances. */
+  public effects: readonly AudioEffect[];
 
   private _poolSize: number;
   private _poolStrategy: SoundPoolStrategy;
@@ -276,7 +333,9 @@ export class Sound implements Playable {
   }
 
   /** A path creates an idle handle. An owning loader fills it when the sound is needed. */
-  public constructor(source: AudioBuffer | string | null = null, options: SoundOptions = {}) {
+  public constructor(source: string, options?: PathSoundOptions<Sprites>);
+  public constructor(source?: AudioBuffer | null, options?: SoundOptions<Sprites>);
+  public constructor(source: AudioBuffer | string | null = null, options: PathSoundOptions<Sprites> = {}) {
     this._audioBuffer = typeof source === 'string' ? null : source;
 
     const { poolSize, poolStrategy, priority, sprites, volume, loop, playbackRate, muted } = options;
@@ -285,6 +344,7 @@ export class Sound implements Playable {
     this.loop = loop ?? false;
     this.playbackRate = clamp(playbackRate ?? 1, 0.1, 20);
     this.muted = muted ?? false;
+    this.effects = options.effects ?? [];
 
     this._poolSize = Math.max(1, Math.floor(poolSize ?? 8));
     this._poolStrategy = poolStrategy ?? SoundPoolStrategy.FirstInFirstOut;
@@ -294,6 +354,8 @@ export class Sound implements Playable {
       this._loadState.markIdle();
       const playbackOptions = { volume, loop, playbackRate, muted };
       _stampMeta(this, { kind: 'sound', src: source, opts: { playbackOptions, poolSize, sprites } });
+    } else if (typeof sprites === 'string') {
+      throw new TypeError('A sprite-sheet path needs a path-backed Sound; pass a sprite table for a Sound built from an AudioBuffer.');
     } else if (sprites) {
       this.setSprites(sprites);
     }
@@ -323,8 +385,14 @@ export class Sound implements Playable {
    * out by {@link Sound.sprite} stops its voices and is forgotten - the
    * definitions they were derived from are gone, so keeping them would keep
    * stale windows playing. The next lookup returns a fresh sub-Sound.
+   *
+   * On a sound typed with sprite names, the table must define every declared sprite.
    */
-  public setSprites(sprites: Readonly<Record<string, AudioSpriteClip>>): this {
+  public setSprites(sprites: Readonly<Record<Sprites, AudioSpriteClip>> & Readonly<Record<string, AudioSpriteClip>>): this {
+    return this._replaceSprites(sprites);
+  }
+
+  private _replaceSprites(sprites: Readonly<Record<string, AudioSpriteClip>>): this {
     this._sprites.clear();
     this._releaseSpriteSounds();
 
@@ -383,8 +451,10 @@ export class Sound implements Playable {
    * Remove a sprite definition and forget the sub-{@link Sound}
    * {@link Sound.sprite} memoized for it, stopping anything it still had
    * playing.
+   *
+   * On a sound typed with sprite names, a declared sprite cannot be removed; see {@link UndeclaredName}.
    */
-  public removeSprite(name: string): this {
+  public removeSprite<const Name extends string>(name: UndeclaredName<Sprites, Name>): this {
     this._sprites.delete(name);
     this._dropSpriteSound(name);
 
@@ -409,7 +479,7 @@ export class Sound implements Playable {
    * app.audio.play(sound.sprite('impact'));
    * ```
    */
-  public sprite(name: string): Sound {
+  public sprite(name: Sprites): Sound {
     const memoized = this._spriteSounds.get(name);
 
     if (memoized !== undefined) {
@@ -463,6 +533,7 @@ export class Sound implements Playable {
   private _subSound(start: number, end: number, loop: boolean): Sound {
     const sub = new Sound(null, {
       volume: this.volume,
+      effects: [...this.effects],
       loop,
       playbackRate: this.playbackRate,
       muted: this.muted,
@@ -559,7 +630,7 @@ export class Sound implements Playable {
     }
 
     this._setBuffer(buffer);
-    this.setSprites(Object.fromEntries(donor._sprites));
+    this._replaceSprites(Object.fromEntries(donor._sprites));
   }
 
   /**
@@ -581,20 +652,26 @@ export class Sound implements Playable {
    * Pool limits are enforced: if the pool is full the configured eviction
    * strategy picks a victim to stop before the new voice starts.
    * If an `onEnd` callback destroys this sound or its parent while stopping a
-   * previous voice, this call returns an already-ended voice.
+   * previous voice, this call returns an already-ended voice. The same applies
+   * if a callback fills the pool, or starts another voice during `replace`:
+   * callback-created playback keeps its ownership rather than being evicted
+   * repeatedly by this older request.
    */
   public createVoice(system: AudioSystem, options: SoundPlayOptions): Voice {
+    options = snapshotPlayOptions(this, options);
+
     if (this.destroyed) {
       throw new Error('Cannot play a destroyed Sound. Load the asset again to obtain a playable sound.');
     }
 
+    const startAt = options.startAt;
+    this._validateStartAt(startAt);
+
     const bus = options.bus ?? system.sound;
 
-    // A suspended context's `currentTime` stands still, so `source.start(0, ...)`
-    // - which `SoundVoice` issues from its own constructor - pins every voice
-    // started before the unlock gesture to the same instant, and the whole
-    // backlog then fires at once. A buffer sound cannot be deferred honestly:
-    // skip it, like `AudioGenerator` does.
+    // A suspended context's `currentTime` stands still. Immediate starts would
+    // pile up at unlock, and a deadline does not authorize an unlock backlog
+    // either: decoded sounds retain their skip policy, like AudioGenerator.
     if (!isAudioContextReady()) {
       system._warnPlaybackWhileLocked('sound');
 
@@ -619,16 +696,25 @@ export class Sound implements Playable {
       return new NoopVoice(bus);
     }
 
-    return this._buildVoice(system, options, buffer, offset, {
-      base,
-      end,
-      loopStart: base,
-      loopEnd: end,
-    });
+    return this._buildVoice(system, options, buffer, offset, { base, end, loopStart: base, loopEnd: end }, startAt);
+  }
+
+  /** @internal Capture playback defaults without allocating a voice. */
+  public _snapshotOptions(options: SoundPlayOptions): SoundPlayOptions {
+    return {
+      ...options,
+      volume: options.muted ? 0 : (options.volume ?? (this.muted ? 0 : this.volume)),
+      muted: false,
+      loop: options.loop ?? this.loop,
+      playbackRate: options.playbackRate ?? this.playbackRate,
+    };
   }
 
   /** Implements {@link Playable._profileVoice}. @internal */
   public _profileVoice(system: AudioSystem, options: SoundPlayOptions): VoiceProfile {
+    // Dormant scene playback validates now without allocating an audio graph.
+    this._validateStartAt(options.startAt);
+
     return {
       bus: options.bus ?? system.sound,
       pausable: true,
@@ -637,6 +723,12 @@ export class Sound implements Playable {
       playbackRate: clamp(options.playbackRate ?? this.playbackRate, 0.1, 20),
       detune: options.detune ?? 0,
     };
+  }
+
+  private _validateStartAt(startAt: number | undefined): void {
+    if (startAt !== undefined && (!Number.isFinite(startAt) || startAt < 0)) {
+      throw new RangeError('Sound startAt must be finite, nonnegative AudioContext seconds.');
+    }
   }
 
   /**
@@ -684,40 +776,29 @@ export class Sound implements Playable {
     buffer: AudioBuffer,
     offset: number,
     window: SoundVoiceWindow,
+    startAt: number | undefined,
   ): Voice {
     const loop = options.loop ?? this.loop;
     const playbackRate = clamp(options.playbackRate ?? this.playbackRate, 0.1, 20);
     const detune = options.detune ?? 0;
     const volume = clamp(options.muted ? 0 : (options.volume ?? (this.muted ? 0 : this.volume)), 0, 1);
     const bus = options.bus ?? system.sound;
+    const audioContext = getAudioContext();
+    const skipLate = options.late === 'skip';
 
-    if (options.replace === true) {
-      // Singleton-replace mode: every other active voice of this sound is
-      // stopped so the new one plays alone, bypassing pool eviction policy
-      // entirely (there is nothing left in the pool to evict against).
-      this._stopAllVoices();
-    } else {
-      // Pool eviction: stop the victim voice if we're at capacity.
-      this._pruneEndedVoices();
-
-      if (this._activeVoices.length >= this._poolSize) {
-        const victimIndex = this._pickEvictionVictim();
-        const victim = this._activeVoices[victimIndex];
-
-        if (victim) {
-          this._activeVoices.splice(victimIndex, 1);
-          victim.voice.stop();
-        }
-      }
-    }
-
-    // Stopping a victim dispatches onEnd after createVoice captured the buffer.
-    // The callback may have made this sound or its parent terminal.
-    if (this.destroyed) {
+    // An already missed cue must not evict another voice or apply replace.
+    if (skipLate && startAt !== undefined && startAt < audioContext.currentTime) {
       return new NoopVoice(bus);
     }
 
-    const audioContext = getAudioContext();
+    const admitted = this._preparePool(options.replace === true);
+
+    // Stopping a victim dispatches onEnd after createVoice captured the buffer.
+    // The callback may have made this sound or its parent terminal.
+    if (!admitted || this.destroyed || (skipLate && startAt !== undefined && startAt < audioContext.currentTime)) {
+      return new NoopVoice(bus);
+    }
+
     const output = audioContext.createGain();
 
     const voice = new SoundVoice({
@@ -732,8 +813,12 @@ export class Sound implements Playable {
       detune,
       offset,
       window,
+      startAt: startAt ?? 0,
+      prepare: options._prepare ?? false,
+      skipLate: skipLate && startAt !== undefined,
     });
 
+    installVoiceEffects(voice, options);
     seedVoiceFromPlayOptions(voice, options);
     seedVoiceSends(voice, options);
 
@@ -750,6 +835,32 @@ export class Sound implements Playable {
     this._activeVoices.push(pooledVoice);
 
     return voice;
+  }
+
+  private _preparePool(replace: boolean): boolean {
+    if (replace) {
+      // Singleton-replace mode stops the existing voices without selecting a
+      // pool victim. A later play from an end callback retains its ownership.
+      this._stopAllVoices();
+    } else {
+      this._pruneEndedVoices();
+
+      if (this._activeVoices.length >= this._poolSize) {
+        const victimIndex = this._pickEvictionVictim();
+        const victim = this._activeVoices[victimIndex];
+
+        if (victim) {
+          this._activeVoices.splice(victimIndex, 1);
+          victim.voice.stop();
+        }
+      }
+    }
+
+    // A victim's onEnd can refill or resize the pool. Preserve those later
+    // plays; repeatedly evicting them could recurse through replay handlers.
+    this._pruneEndedVoices();
+
+    return this._activeVoices.length < this._poolSize && (!replace || this._activeVoices.length === 0);
   }
 
   /** @internal - stop all currently active voices (e.g. for replace mode). */

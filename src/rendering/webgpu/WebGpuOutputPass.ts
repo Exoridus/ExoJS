@@ -12,6 +12,7 @@ import outputFragmentModule from '#rendering/shaders/output.wgsl';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 
 import { type WebGpuBackend, webgpuColorTextureFormat } from './WebGpuBackend';
+import { WebGpuPipelineVariantCache } from './WebGpuPipelineVariantCache';
 
 /**
  * Interleaved position+UV fullscreen TRIANGLE_STRIP quad, WebGPU's top-down
@@ -34,7 +35,7 @@ interface WebGpuOutputConnection {
   readonly sourceBindGroupLayout: GPUBindGroupLayout;
   readonly uniformBindGroupLayout: GPUBindGroupLayout;
   readonly sampler: GPUSampler;
-  readonly pipelines: Map<GPUTextureFormat, GPURenderPipeline>;
+  readonly pipelines: WebGpuPipelineVariantCache<GPURenderPipeline>;
 }
 
 /**
@@ -56,6 +57,7 @@ export class WebGpuOutputPass {
   private _sourceBindGroup: GPUBindGroup | null = null;
   private _sourceBindGroupView: GPUTextureView | null = null;
   private _targetFormat: GPUTextureFormat = 'rgba8unorm';
+  private _targetSampleCount = 1;
 
   /**
    * Sample `source` through the output transform and write the result to
@@ -72,6 +74,11 @@ export class WebGpuOutputPass {
   ): void {
     const gpu = backend as WebGpuBackend;
 
+    // Recovery clears device resources before execute() can apply its guard.
+    if (gpu.deviceLost) {
+      return;
+    }
+
     // The pass samples with a filtering sampler; a 32-bit float source can only be bound that way on a
     // device with `float32-filterable`, and without it the failure would surface as a late validation error.
     if (gpu.isNonFilterableTexture(source)) {
@@ -84,7 +91,8 @@ export class WebGpuOutputPass {
     }
 
     this._targetFormat = target !== undefined ? webgpuColorTextureFormat(target.format) : gpu.format;
-    this._ensureConnected(gpu, this._targetFormat);
+    this._targetSampleCount = target !== undefined ? gpu.getRenderTargetSampleCount(target) : 1;
+    this._ensureConnected(gpu, this._targetFormat, this._targetSampleCount);
 
     this._source = source;
     matte.writeLinear(this._matteScratch);
@@ -141,7 +149,7 @@ export class WebGpuOutputPass {
 
     const pass = gpu.passCoordinator.acquirePass().pass;
 
-    pass.setPipeline(conn.pipelines.get(this._targetFormat)!);
+    pass.setPipeline(conn.pipelines.get(this._targetFormat, this._targetSampleCount)!);
     pass.setVertexBuffer(0, conn.vertexBuffer);
     pass.setBindGroup(0, this._sourceBindGroup);
     pass.setBindGroup(1, conn.uniformBindGroup);
@@ -153,15 +161,19 @@ export class WebGpuOutputPass {
     gpu.passCoordinator.endPass();
   }
 
-  private _ensureConnected(backend: WebGpuBackend, targetFormat: GPUTextureFormat): void {
+  private _ensureConnected(backend: WebGpuBackend, targetFormat: GPUTextureFormat, sampleCount: number): void {
     // A replaced device leaves the buffers, bind groups and pipelines of the old one unusable.
     if (this._connection !== null && this._connection.device !== backend.device) {
       this.destroy();
     }
 
     if (this._connection !== null) {
-      if (!this._connection.pipelines.has(targetFormat)) {
-        this._connection.pipelines.set(targetFormat, this._createPipeline(backend, this._connection, targetFormat));
+      if (!this._connection.pipelines.has(targetFormat, sampleCount)) {
+        this._connection.pipelines.set(
+          targetFormat,
+          sampleCount,
+          this._createPipeline(backend, this._connection, targetFormat, sampleCount),
+        );
       }
 
       return;
@@ -205,12 +217,17 @@ export class WebGpuOutputPass {
       sourceBindGroupLayout,
       uniformBindGroupLayout,
       sampler,
-      pipelines: new Map<GPUTextureFormat, GPURenderPipeline>(),
+      pipelines: new WebGpuPipelineVariantCache<GPURenderPipeline>(),
     };
-    this._connection.pipelines.set(targetFormat, this._createPipeline(backend, this._connection, targetFormat));
+    this._connection.pipelines.set(targetFormat, sampleCount, this._createPipeline(backend, this._connection, targetFormat, sampleCount));
   }
 
-  private _createPipeline(backend: WebGpuBackend, connection: WebGpuOutputConnection, targetFormat: GPUTextureFormat): GPURenderPipeline {
+  private _createPipeline(
+    backend: WebGpuBackend,
+    connection: WebGpuOutputConnection,
+    targetFormat: GPUTextureFormat,
+    sampleCount: number,
+  ): GPURenderPipeline {
     const device = backend.device;
     const module = device.createShaderModule({ code: outputPassShaderSource });
     const pipelineLayout = device.createPipelineLayout({
@@ -219,6 +236,7 @@ export class WebGpuOutputPass {
 
     return device.createRenderPipeline({
       layout: pipelineLayout,
+      multisample: { count: sampleCount },
       vertex: {
         module,
         entryPoint: 'vertexMain',

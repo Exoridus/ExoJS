@@ -1,0 +1,79 @@
+{
+  "title": "Cancelable",
+  "description": "Stops work owned by the caller. Cancelling settled work has no effect.",
+  "symbol": "Cancelable",
+  "kind": "interface",
+  "subsystem": "core",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 1,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Stops work owned by the caller. Cancelling settled work has no effect."
+      ],
+      "importLine": "import { Cancelable } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "cancel",
+          "signature": "cancel(): void",
+          "signatureTokens": [
+            {
+              "text": "cancel",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/core/Completion.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/core/Completion.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/core/Completion.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/core/Completion.ts"
+}

@@ -25,9 +25,10 @@ struct VertexOutput {
     // Half the emitting segment, in falloff radii. Zero for every shape that
     // emits from a point.
     @location(7) @interpolate(flat) half: f32,
+    @location(8) @interpolate(flat) transmissionOrigin: vec2<f32>,
 };
 
-// One row per shadowed light, two texels per angular bin: where the occluders
+// One row per shadowed light: where the occluders
 // in it are, as fractions of the light's radius, and which part of the bin each
 // covers (see `buildShadowRow`). A row index below zero means this light sees
 // no occluder at all.
@@ -41,6 +42,8 @@ struct VertexOutput {
 // bounding square. Opaque white for a batch whose lights carry none.
 @group(2) @binding(5) var u_cookie: texture_2d<f32>;
 @group(2) @binding(6) var u_cookieSampler: sampler;
+@group(2) @binding(7) var u_transmission: texture_2d<f32>;
+@group(2) @binding(8) var u_transmissionSampler: sampler;
 
 const PI: f32 = 3.14159265359;
 /** Widest kernel, as a half-width in bins, and the fetch budget. See `light-quad.frag`. */
@@ -50,11 +53,17 @@ const MAX_PENUMBRA: f32 = 0.03;
 /** Steps a partial span's ends are stored in; see `buildShadowRow`. */
 const SPAN_STEPS: f32 = 4095.0;
 
+fn shadowRowShift() -> u32 {
+    return select(1u, 0u, uniforms.u_shadowDepthLowScale > 0.0);
+}
+
 /** Texel `part` (0 or 1) of bin `bin`; see `buildShadowRow`. The row is polar, so the index wraps. */
 fn binAt(bin: i32, part: i32, bins: i32, row: i32) -> vec4<f32> {
     let slot = bin - bins * i32(floor(f32(bin) / f32(bins)));
 
-    return textureLoad(u_shadow, vec2<i32>(slot * 2 + part, row), 0);
+    let texel = textureLoad(u_shadow, vec2<i32>((slot << shadowRowShift()) + part, row), 0);
+
+    return vec4<f32>(texel.rg, texel.ba + vec2<f32>(texel.r * uniforms.u_shadowDepthLowScale));
 }
 
 /** The share of the unit-area tent around `center` that falls in `span`; nothing where it is empty. */
@@ -175,7 +184,7 @@ fn binTerm(bin: i32, low: f32, texel: vec4<f32>, bins: i32, row: i32, threshold:
 
 /** The shadow filter and its penumbra width. See `shadowTerm` in `light-quad.frag`. */
 fn shadowTerm(local: vec2<f32>, threshold: f32, shadowRow: f32, softness: f32, footprint: f32) -> f32 {
-    let bins = i32(textureDimensions(u_shadow, 0).x) / 2;
+    let bins = i32(textureDimensions(u_shadow, 0).x) >> shadowRowShift();
     let row = i32(shadowRow);
     let narrowest = clamp(0.5 * footprint * f32(bins) / (2.0 * PI), 0.02, f32(MAX_HALF));
     let widest = clamp(narrowest + max(0.0, softness) * f32(bins) * MAX_PENUMBRA, narrowest, f32(MAX_HALF));
@@ -265,7 +274,7 @@ fn shadowTerm(local: vec2<f32>, threshold: f32, shadowRow: f32, softness: f32, f
  * unregistered drawable lit exactly as it was before the prepass existed - the
  * flat normal's own `N dot L` would darken it by the grazing factor instead.
  */
-fn surfaceTerm(fragment: vec2<f32>, local: vec2<f32>, surface: vec4<f32>) -> f32 {
+fn surfaceTerm(fragment: vec2<f32>, toSegment: vec2<f32>, surface: vec4<f32>) -> f32 {
     let uv = fragment / vec2<f32>(textureDimensions(u_normal, 0));
     let encoded = textureSample(u_normal, u_normalSampler, uv);
 
@@ -276,12 +285,12 @@ fn surfaceTerm(fragment: vec2<f32>, local: vec2<f32>, surface: vec4<f32>) -> f32
     // Stored premultiplied by coverage, so the encoding comes back by dividing
     // it out again.
     let normal = normalize((encoded.rgb / encoded.a) * 2.0 - 1.0);
-    // `local` is in the light's own frame; the prepass wrote world-space
-    // normals, so the offset has to be turned back by the light's axis.
+    // Rotate the nearest-emitter offset to the world space of the prepass normals.
     let axis = surface.zw;
-    let world = vec2<f32>(axis.x * local.x - axis.y * local.y, axis.y * local.x + axis.x * local.y);
+    let world = vec2<f32>(axis.x * toSegment.x - axis.y * toSegment.y, axis.y * toSegment.x + axis.x * toSegment.y);
 
-    return max(dot(normal, normalize(vec3<f32>(-world * surface.x, surface.y))), 0.0);
+    let offset = vec3<f32>(-world * surface.x, surface.y);
+    return max(dot(normal, offset) * inverseSqrt(max(dot(offset, offset), 1e-12)), 0.0);
 }
 
 @vertex
@@ -299,8 +308,35 @@ fn vertexMain(input: VertexInput) -> VertexOutput {
     output.shadowRow = input.shadow.x;
     output.softness = input.shadow.y;
     output.surface = input.surface;
+    output.transmissionOrigin = exoInstanceOrigin(input.nodeIndex);
 
     return output;
+}
+
+fn cross2(a: vec2<f32>, b: vec2<f32>) -> f32 {
+    return a.x * b.y - a.y * b.x;
+}
+
+fn transmissionTerm(input: VertexOutput) -> vec3<f32> {
+    let axis = input.surface.zw;
+    let ray = vec2<f32>(axis.x * input.local.x - axis.y * input.local.y, axis.y * input.local.x + axis.x * input.local.y) * input.surface.x;
+    var transmission = vec3<f32>(1.0);
+
+    for (var i = 0; i < uniforms.u_transmissionCount; i++) {
+        let sheet = textureLoad(u_transmission, vec2<i32>(0, i), 0);
+        let edge = sheet.zw - sheet.xy;
+        let denominator = cross2(ray, edge);
+        if (abs(denominator) < 1e-8) { continue; }
+
+        let offset = sheet.xy - input.transmissionOrigin;
+        let t = cross2(offset, edge) / denominator;
+        let u = cross2(offset, ray) / denominator;
+        if (t > 0.0 && t < 1.0 && u >= 0.0 && u < 1.0) {
+            transmission *= textureLoad(u_transmission, vec2<i32>(1, i), 0).rgb;
+        }
+    }
+
+    return transmission;
 }
 
 @fragment
@@ -309,9 +345,6 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {
     // How far the radial distance runs across this fragment; see
     // `light-quad.frag`. Taken first, while control flow is still uniform.
     let clearance = uniforms.u_shadowClearance * fwidth(radial);
-    // Rounding of the stored distance, divided out of the fragment's side once;
-    // see `light-quad.frag`.
-    let rounding = 1.0 + uniforms.u_shadowPrecision;
     // The fragment's span in the light's frame; see `light-quad.frag`. Also
     // taken while control flow is uniform, before the per-sample loop.
     let pixelSpan = max(length(dpdx(input.local)), length(dpdy(input.local)));
@@ -356,20 +389,25 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {
             let rayLength = length(ray);
             let weight = 1.0 / (1.0 + rayLength * rayLength);
 
-            shadow += weight * shadowTerm(ray, (rayLength / reach - rowClearance) / rounding, input.shadowRow + f32(i), input.softness, pixelSpan / max(rayLength, 1e-6));
+            shadow += weight * shadowTerm(ray, rayLength / reach - rowClearance, input.shadowRow + f32(i), input.softness, pixelSpan / max(rayLength, 1e-6));
             weights += weight;
         }
 
         shadow /= weights;
     } else if (input.shadowRow >= 0.0) {
-        shadow = shadowTerm(input.local, (radial - clearance) / rounding, input.shadowRow, input.softness, pixelSpan / max(length(input.local), 1e-6));
+        shadow = shadowTerm(input.local, radial - clearance, input.shadowRow, input.softness, pixelSpan / max(length(input.local), 1e-6));
     }
 
-    let surface = surfaceTerm(input.position.xy, input.local, input.surface);
+    let surface = surfaceTerm(input.position.xy, toSegment, input.surface);
     // The quad spans -1..1 in the light's own frame, which is the cookie's 0..1
     // exactly - so the pattern turns and scales with the light for free, and a
     // premultiplied texel that is transparent contributes nothing.
     let cookie = textureSample(u_cookie, u_cookieSampler, vec2<f32>(input.local.x / (input.half + 1.0), input.local.y) * 0.5 + vec2<f32>(0.5)).rgb;
 
-    return vec4<f32>(input.tint.rgb * cookie * (falloff * falloff * coneTerm * input.intensity * shadow * surface), 1.0);
+    var incident = input.tint.rgb * cookie;
+    if (uniforms.u_transmissionCount != 0 && input.half == 0.0 && falloff > 0.0 && shadow > 0.0) {
+        incident *= transmissionTerm(input);
+    }
+
+    return vec4<f32>(incident * (falloff * falloff * coneTerm * input.intensity * shadow * surface), 1.0);
 }

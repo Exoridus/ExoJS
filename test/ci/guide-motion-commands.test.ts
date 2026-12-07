@@ -140,6 +140,37 @@ describe('focused guide motion capture', () => {
     expect(await stopGuideMotion(capture.context, [], 'failed')).toBeNull();
   });
 
+  it('records the confirmed reactive UI states through the same bounded wall-clock pipeline', async () => {
+    const capture = fixture(root);
+    const observations = [
+      { label: 'initial', timestamp: 100 },
+      { label: 'accepted-reordered', timestamp: 100.2 },
+      { label: 'rejected', timestamp: 100.4 },
+    ];
+
+    expect(await startGuideMotion(capture.context, 'reactive-native-ui')).toBe(true);
+
+    for (const { timestamp } of observations) {
+      capture.emit(timestamp);
+    }
+
+    vi.setSystemTime(100_900);
+    const path = await stopGuideMotion(capture.context, observations, 'completed');
+    const directory = resolve(root, '.workspace/visual-review/current/guide-reactive-native-ui-webgl2-chromium-motion');
+    const manifest = JSON.parse(readFileSync(resolve(directory, 'capture.json'), 'utf8'));
+
+    expect(path).toBe(resolve(directory, 'clip.webm'));
+    expect(capture.locator).toHaveBeenCalledWith('canvas[data-guide-motion="reactive-native-ui"]');
+    expect(manifest.guide).toBe('reactive-native-ui');
+    expect(manifest.timing).toBe('wall-clock observation, not deterministic simulation frames');
+    expect(manifest.observations).toEqual(observations);
+    expect(manifest.outcome).toBe('completed');
+    expect(manifest.sourceHead).toBe('source-head');
+    expect(manifest.frames).toHaveLength(3);
+    expect(capture.session.detach).toHaveBeenCalledOnce();
+    expect(execFileSync).toHaveBeenCalledOnce();
+  });
+
   it.each([
     ['deviceWidth', 800],
     ['deviceHeight', 450],

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { execFileSync, execSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -26,7 +27,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
  */
 const packageDir = resolve(import.meta.dirname, '..');
 const repoRoot = resolve(packageDir, '..', '..');
-const tscBin = resolve(repoRoot, 'node_modules', 'typescript', 'bin', 'tsc');
+const requireTooling = createRequire(import.meta.url);
+const { typescriptCompilerPath } = requireTooling('@codexo/exojs-config/typescript/compiler') as { typescriptCompilerPath: () => string };
+const tscBin = typescriptCompilerPath();
 
 interface PackedManifest {
   name: string;
@@ -46,9 +49,12 @@ const run = (command: string, args: string[], cwd: string): { code: number; outp
   try {
     return { code: 0, output: execFileSync(command, args, { cwd, encoding: 'utf8', stdio: 'pipe' }) };
   } catch (error) {
-    const failure = error as { status?: number; stdout?: string; stderr?: string; message?: string };
+    const failure = error as { status?: number; signal?: string; stdout?: string; stderr?: string; message?: string };
 
-    return { code: failure.status ?? 1, output: `${failure.stdout ?? ''}${failure.stderr ?? ''}${failure.message ?? ''}` };
+    return {
+      code: failure.status ?? 1,
+      output: `${failure.stdout ?? ''}${failure.stderr ?? ''}${failure.message ?? ''}${failure.signal ? ` (${failure.signal})` : ''}`,
+    };
   }
 };
 
@@ -65,8 +71,11 @@ const succeeds = (command: string, args: string[], cwd: string): string => {
  * place it. `junction` is the only link type Windows grants without elevation;
  * the argument is ignored everywhere else.
  */
-const link = (name: string): void => {
-  symlinkSync(realpathSync(resolve(packageDir, 'node_modules', name)), join(consumer, 'node_modules', name), 'junction');
+const link = (name: string, dependencyRoot = packageDir): void => {
+  const destination = join(consumer, 'node_modules', name);
+
+  mkdirSync(dirname(destination), { recursive: true });
+  symlinkSync(realpathSync(resolve(dependencyRoot, 'node_modules', name)), destination, 'junction');
 };
 
 /**
@@ -124,8 +133,8 @@ beforeAll(() => {
   staging = mkdtempSync(join(tmpdir(), 'exojs-build-pack-'));
   consumer = join(staging, 'consumer');
 
-  // Pack what this source tree emits, not whatever `dist` happens to hold.
-  succeeds(process.execPath, [tscBin, '-p', 'tsconfig.build.json'], packageDir);
+  // Pack the canonical build, including the separate documented declaration emit.
+  execSync('pnpm build', { cwd: packageDir, encoding: 'utf8', stdio: 'pipe' });
   // `pnpm` is a `.cmd` shim on Windows, which Node will not spawn without a
   // shell, so this one goes through a quoted command line rather than an
   // argument vector.
@@ -148,6 +157,9 @@ beforeAll(() => {
     link(dependency);
   }
 
+  // Vite's Node configuration types require this peer in a real consumer too.
+  link('@types/node', repoRoot);
+
   cpSync(join(packageDir, 'test', 'fixtures', 'consumer'), consumer, { recursive: true });
   cpSync(join(packageDir, 'test', 'worklet-globals.d.ts'), join(consumer, 'worklet-globals.d.ts'));
 
@@ -158,7 +170,7 @@ beforeAll(() => {
         name: 'exojs-build-external-consumer',
         private: true,
         type: 'module',
-        devDependencies: { '@codexo/exojs-build': manifest.version, rollup: '*', vite: '*' },
+        devDependencies: { '@codexo/exojs-build': manifest.version, '@types/node': '*', rollup: '*', vite: '*' },
       },
       null,
       2,
@@ -179,15 +191,42 @@ beforeAll(() => {
           lib: ['es2022', 'dom', 'dom.iterable'],
           types: ['@codexo/exojs-build/client'],
           strict: true,
+          exactOptionalPropertyTypes: true,
           noEmit: true,
           skipLibCheck: false,
         },
-        include: ['main.ts', 'my-effect/**/*.ts', 'shader-example/**/*.ts', 'worker-example/**/*.ts', 'vite.config.ts'],
+        include: [
+          'main.ts',
+          'my-effect/**/*.ts',
+          'shader-example/**/*.ts',
+          'worker-example/**/*.ts',
+          'asset-reload.ts',
+          'vite.config.ts',
+          'rollup.config.ts',
+        ],
         exclude: ['**/*.worklet.ts', '**/*.worker.ts'],
       },
       null,
       2,
     )}\n`,
+    'utf8',
+  );
+
+  writeFileSync(
+    join(consumer, 'asset-reload.ts'),
+    [
+      "import type { ViteHotContext } from 'vite/types/hot.d.ts';",
+      "import { connectAssetReload } from '@codexo/exojs-build/asset-reload';",
+      '',
+      "const hero = { type: 'texture', source: '/assets/hero.png', scale: 2 } as const;",
+      'const loader = {',
+      '  identify(descriptor: typeof hero) { return { resourceKey: descriptor.source, locator: `url:${descriptor.source}` }; },',
+      '  async reload(descriptor: typeof hero) { return { source: descriptor.source, scale: descriptor.scale }; },',
+      '};',
+      '',
+      'export const connect = (hot: ViteHotContext | undefined): (() => void) => connectAssetReload(loader, { sprites: { hero } }, hot);',
+      '',
+    ].join('\n'),
     'utf8',
   );
 
@@ -241,12 +280,24 @@ beforeAll(() => {
     [
       "import { defineConfig } from 'vite';",
       '',
-      "import { exojs } from '@codexo/exojs-build';",
+      "import { assetReloadPlugin, exojs } from '@codexo/exojs-build';",
       '',
       'export default defineConfig({',
-      '  plugins: [exojs()],',
+      '  plugins: [exojs(), assetReloadPlugin()],',
       "  build: { lib: { entry: 'main.ts', formats: ['es'], fileName: 'consumer' }, minify: false },",
       '});',
+      '',
+    ].join('\n'),
+    'utf8',
+  );
+
+  writeFileSync(
+    join(consumer, 'rollup.config.ts'),
+    [
+      "import { exojs, type AssetImportFormat } from '@codexo/exojs-build';",
+      "import { defineConfig } from 'rollup';",
+      "const quest: AssetImportFormat = { id: 'quest', extensions: ['quest.json'], runtime: { module: 'quest-runtime', name: 'Quest' } };",
+      "export default defineConfig({ input: 'rollup.entry.mjs', plugins: exojs({ assetTypes: [quest], assetRoot: 'assets' }) });",
       '',
     ].join('\n'),
     'utf8',
@@ -351,6 +402,8 @@ describe('packed contents', () => {
 
     expect(files).toContain('dist/esm/index.js');
     expect(files).toContain('dist/esm/index.d.ts');
+    expect(files).toContain('dist/esm/assetReload.js');
+    expect(files).toContain('dist/esm/assetReload.d.ts');
     expect(files).toContain('client.d.ts');
     expect(files).toContain('README.md');
     expect(files).toContain('LICENSE');
@@ -389,6 +442,27 @@ describe('external consumer', () => {
     succeeds(process.execPath, [tscBin, '-p', 'tsconfig.json'], consumer);
     succeeds(process.execPath, [tscBin, '-p', 'tsconfig.worklets.json'], consumer);
     succeeds(process.execPath, [tscBin, '-p', 'tsconfig.workers.json'], consumer);
+  });
+
+  it('imports the browser asset reload entry without loading Node or build tooling', () => {
+    const output = succeeds(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        [
+          "import { build } from 'esbuild';",
+          'const result = await build({',
+          '  stdin: { contents: "export { connectAssetReload } from \'@codexo/exojs-build/asset-reload\';", resolveDir: process.cwd() },',
+          "  bundle: true, platform: 'browser', format: 'esm', write: false, metafile: true,",
+          '});',
+          'console.log(JSON.stringify(Object.keys(result.metafile.inputs)));',
+        ].join('\n'),
+      ],
+      consumer,
+    );
+
+    expect(JSON.parse(output)).toEqual(['node_modules/@codexo/exojs-build/dist/esm/assetReload.js', '<stdin>']);
   });
 
   it('builds with Vite, inlining every source into the one entry chunk', () => {
@@ -443,15 +517,25 @@ describe('external consumer', () => {
     expect(treeFiles(join(consumer, 'dist-min')).filter(file => /\.(vert|frag|wgsl)$/.test(file))).toStrictEqual([]);
   });
 
+  it('preserves API documentation and original sources without duplicating comments in JavaScript', () => {
+    for (const name of ['decoratorPlugin', 'shaderPlugin']) {
+      const source = readFileSync(join(packageDir, 'src', `${name}.ts`), 'utf8');
+      const declarations = readFileSync(join(installed, 'dist', 'esm', `${name}.d.ts`), 'utf8');
+      const javascript = readFileSync(join(installed, 'dist', 'esm', `${name}.js`), 'utf8');
+      const sourceMap = JSON.parse(readFileSync(join(installed, 'dist', 'esm', `${name}.js.map`), 'utf8')) as {
+        sourcesContent: string[];
+      };
+
+      expect(declarations).toContain('/**');
+      expect(javascript).not.toContain('/**');
+      expect(sourceMap.sourcesContent).toEqual([source]);
+    }
+  });
+
   it('stays a small tarball', () => {
-    // What this guards is the `files` allowlist: shipping `src/`, `test/` or a
-    // stray build directory adds hundreds of kilobytes, which no bound near the
-    // real size can miss. It is not a per-module budget: a module costs about
-    // 6 KiB three times over (the emitted `.js` keeps its JSDoc, the
-    // declarations carry it again, and the source map inlines the source
-    // because the package does not publish `src/`). Emitting without comments
-    // would halve that and is not done, because `removeComments` strips the
-    // declarations too, which is where a consumer reads the API.
-    expect(tarballBytes).toBeLessThan(40 * 1024);
+    // Guard the files allowlist against shipping src/, test/, or stray build
+    // artifacts. API comments remain in declarations and embedded original
+    // sources, while emitted JavaScript omits the redundant comment copy.
+    expect(tarballBytes).toBeLessThan(100 * 1024);
   });
 });

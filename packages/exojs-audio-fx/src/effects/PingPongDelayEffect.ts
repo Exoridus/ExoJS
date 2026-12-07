@@ -1,4 +1,4 @@
-import { AudioEffect } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs';
 
 /** Construction options for {@link PingPongDelayEffect}. */
 export interface PingPongDelayEffectOptions {
@@ -67,6 +67,20 @@ export class PingPongDelayEffect extends AudioEffect {
     this._feedback = Math.max(0, Math.min(0.9, options.feedback ?? 0.4));
     this._wet = Math.max(0, Math.min(1, options.wet ?? 0.4));
     this._deferSetup(context => this._setupNodes(context));
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== PingPongDelayEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      delayTime: this._delayTime,
+      feedback: this._feedback,
+      wet: this._wet,
+    };
+
+    return { instantiate: () => new PingPongDelayEffect(options) };
   }
 
   /**

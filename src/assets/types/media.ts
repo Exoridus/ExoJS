@@ -6,6 +6,7 @@ import { type MediaAssetOptions, type MediaAssetSource } from '#assets/factories
 import { type AudioStreamAssetOptions, AudioStreamFactory, type MusicAssetOptions, MusicFactory } from '#assets/factories/MusicFactory';
 import { type SoundAssetOptions, SoundFactory } from '#assets/factories/SoundFactory';
 import { type VideoAssetOptions, VideoFactory } from '#assets/factories/VideoFactory';
+import { soundFormat } from '#assets/formats/soundFormat';
 import { stableJson } from '#assets/portableData';
 import { soundSeamlessAdapter } from '#assets/seamless';
 import { AudioStream } from '#audio/AudioStream';
@@ -191,8 +192,8 @@ export const videoType = new VideoAssetType();
 
 /** Short audio clips, fully decoded for low-latency playback. */
 export class SoundAssetType extends AssetType<ArrayBuffer, Sound, SoundAssetOptions> {
-  public readonly id = 'sound';
-  public override readonly extensions = ['ogg', 'mp3', 'wav', 'm4a', 'aac'];
+  public readonly id = soundFormat.id;
+  public override readonly extensions = soundFormat.extensions;
   public override readonly leaf = soundSeamlessAdapter;
   public override readonly _token: AssetConstructor = Sound;
   public override readonly codec: AssetSourceCodec<ArrayBuffer> = binarySourceCodec;

@@ -30,7 +30,7 @@ export interface VitestJsonReport {
   }>;
 }
 
-const TIMEOUT_FAILURE = /^(?:Error: )?(?:Test|Hook) timed out in \d+ms/;
+const TIMEOUT_FAILURE = /^(?:(?:Error|TestTimeoutError|HookTimeoutError): )?(?:Test|Hook) timed out in \d+ms/;
 
 /** Vitest's banner for errors raised outside any test; they belong to no file and cannot be rerun. */
 const UNHANDLED_ERRORS = /Unhandled (?:Errors?|Rejections?)|error during close|close timed out|\[affected-run\] ERROR:/;

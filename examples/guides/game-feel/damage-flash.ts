@@ -1,28 +1,29 @@
-import { Color, Ease, Scene, Signal, Sprite } from '@codexo/exojs';
+import { Color, Ease, Keyboard, Scene, SceneAvailability, Sprite, type Texture } from '@codexo/exojs';
+import { demoAssets } from '@codexo/exojs-demo-assets';
 
 class DamageScene extends Scene {
-  private player!: Sprite;
-  private flashColor!: Color;
-  private onDamage!: Signal;
+  private texture!: Texture;
+
+  override async load(): Promise<void> {
+    this.texture = await this.loader.load(demoAssets.spaceBossRed);
+  }
 
   // #region guide:damage-flash
   override init(): void {
-    this.player = new Sprite(this.loader.get('image/hero.png'));
-    this.flashColor = Color.white.clone();
+    const player = new Sprite(this.texture).setAnchor(0.5).setPosition(this.app.width / 2, this.app.height / 2);
+    const flash = Color.white.clone();
+    const recover = this.tweens
+      .create(flash, { when: SceneAvailability.Active })
+      .to({ r: 255, g: 255, b: 255 }, 0.2)
+      .onUpdate(() => player.setTint(flash));
 
-    this.onDamage = new Signal();
-    this.onDamage.add(() => {
-      // Flash red instantly
-      this.flashColor.set(255, 80, 80, 1);
-      // Tween back to white over 200ms
-      this.app.tweens.create(this.flashColor).to({ r: 255, g: 255, b: 255 }, 0.2).start();
+    this.root.addChild(player);
+    this.inputs.onStart(Keyboard.Space, () => {
+      recover.stop();
+      flash.set(255, 80, 80, 1);
+      player.setTint(flash);
+      recover.play();
     });
-  }
-
-  override update(): void {
-    // The tween moves the Color; handing it to setTint is what tells the
-    // renderer about it - mutating a live Color in place notifies nobody.
-    this.player.setTint(this.flashColor);
   }
   // #endregion guide:damage-flash
 }
@@ -33,15 +34,20 @@ class PunchScene extends Scene {
 
   private punch(): void {
     // #region guide:tween-punch
-    // Scale punch - grow on hit, settle back
-    this.app.tweens.create(this.sprite.scale).to({ x: 1.4, y: 1.4 }, 0.08).yoyo().repeat(1).easing(Ease.cubicOut).start();
+    // Scale up and return to the starting scale.
+    this.tweens.create(this.sprite.scale).to({ x: 1.4, y: 1.4 }, 0.08).yoyo().repeat(1).easing(Ease.cubicOut).play();
 
-    // Tilt wobble - oscillate rotation
-    this.app.tweens.create(this.sprite).to({ rotation: 8 }, 0.06).easing(Ease.cubicOut).yoyo().repeat(2).start();
+    // Tilt and return to the starting rotation.
+    this.tweens.create(this.sprite).to({ rotation: 8 }, 0.06).easing(Ease.cubicOut).yoyo().repeat(1).play();
 
-    // Fade flash - full white overlay that fades out
-    this.overlay.tint.a = 1;
-    this.app.tweens.create(this.overlay.tint).to({ a: 0 }, 0.3).start();
+    // Fade an overlay and notify the renderer on every tint change.
+    const tint = Color.white.clone();
+    this.overlay.setTint(tint);
+    this.tweens
+      .create(tint)
+      .to({ a: 0 }, 0.3)
+      .onUpdate(() => this.overlay.setTint(tint))
+      .play();
     // #endregion guide:tween-punch
   }
 }

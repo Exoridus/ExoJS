@@ -6,10 +6,10 @@
   "subsystem": "math",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 23,
+  "memberCount": 24,
   "counts": {
     "constructors": 0,
-    "methods": 18,
+    "methods": 19,
     "properties": 5,
     "events": 0
   },
@@ -31,7 +31,7 @@
       "members": [
         {
           "name": "add",
-          "signature": "add(x: number, y: number): this",
+          "signature": "add(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "add",
@@ -60,6 +60,10 @@
             {
               "text": "y",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -91,7 +95,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -222,7 +226,7 @@
         },
         {
           "name": "divide",
-          "signature": "divide(x: number, y: number): this",
+          "signature": "divide(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "divide",
@@ -251,6 +255,10 @@
             {
               "text": "y",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -282,7 +290,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -358,7 +366,7 @@
         },
         {
           "name": "equals",
-          "signature": "equals(__namedParameters: Partial<T>): boolean",
+          "signature": "equals(__namedParameters?: Partial<T>): boolean",
           "signatureTokens": [
             {
               "text": "equals",
@@ -371,6 +379,10 @@
             {
               "text": "__namedParameters",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -409,7 +421,7 @@
             {
               "name": "__namedParameters",
               "type": "Partial<T>",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "boolean",
@@ -504,7 +516,7 @@
         },
         {
           "name": "multiply",
-          "signature": "multiply(x: number, y: number): this",
+          "signature": "multiply(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "multiply",
@@ -533,6 +545,10 @@
             {
               "text": "y",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -564,7 +580,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -659,7 +675,7 @@
         },
         {
           "name": "set",
-          "signature": "set(x: number, y: number): this",
+          "signature": "set(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "set",
@@ -690,6 +706,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -719,7 +739,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -727,7 +747,7 @@
         },
         {
           "name": "subtract",
-          "signature": "subtract(x: number, y: number): this",
+          "signature": "subtract(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "subtract",
@@ -758,6 +778,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -787,11 +811,40 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
           "description": "Subtract (x, y) from this vector. When y is omitted it defaults to x. Mutates in place and returns this for chaining."
+        },
+        {
+          "name": "toString",
+          "signature": "toString(): string",
+          "signatureTokens": [
+            {
+              "text": "toString",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "string",
+          "description": "The components as \"x, y\", for example \"120, 80\", without rounding."
         },
         {
           "name": "transform",

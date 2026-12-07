@@ -58,6 +58,8 @@ A plain component is never called per frame. Behaviour that must run every frame
 
 The type parameter is the node type the component needs: `BehaviorComponent<Sprite>` gives `this.node` the type `Sprite`, and attaching it to a node that is not a sprite is a compile error.
 
+In native JSX, pass an instance in `components={[spin]}`. A reusable list for a sprite can be typed `ComponentFor<Sprite>[]`. Keep the concrete component reference for imperative calls to `sprite.addComponent(spin)`. JSX attaches the list in order after the children and before the `ref`. If the `ref` throws, JSX detaches components from the list and leaves them available for reuse. See [JSX construction](/ExoJS/en/guide/runtime/jsx-construction/#components).
+
 The scene calls behaviours inside its own frame phases, between the scene's hook and its systems:
 
 ```text
@@ -92,7 +94,7 @@ Acquire in `onEnable()` what you release in `onDisable()`. Components on a scene
 Pausing a scene stops behaviours from being called, nothing more. Components stay enabled, stay attached, and stay in query results; no `onDisable()` runs. Retaining a scene for later disables its components and restoring it enables them again — with their state intact.
 </Callout>
 
-`component.enabled = false` switches one component off without detaching it: an active component is disabled and a behaviour stops ticking, but it stays on its node and in queries. Changes made during a frame — a component attached, enabled, or a node added to the scene — take effect from the next frame; removing, disabling or destroying takes effect at once, so a component is never called again later in the same frame.
+`component.enabled = false` switches one component off without detaching it: an active component is disabled and a behaviour stops ticking, but it stays on its node and in queries. New query membership, activation hooks and behaviour dispatch caused by attaching or enabling during a frame take effect at the next frame boundary. The `enabled` flag itself changes immediately, so an `.enabled()` query can select an already published member in the current frame; the pooling recipe below uses this distinction. Removing, disabling or destroying takes effect at once, so a behaviour is never called again later in the same frame.
 
 ## Querying many nodes at once
 
@@ -105,9 +107,29 @@ Pausing a scene stops behaviours from being called, nothing more. Components sta
   title="examples/guides/components/components.ts"
 />
 
-Iterate with `for...of` for `[node, ...components]` rows, or with `forEach()`, which passes the components as arguments and allocates no row per match. Rows are typed in the order you listed the classes and never contain `null`. A query looks candidates up in an index per component class and starts from the rarest class you asked for, so its cost follows the number of matching nodes, not the size of the scene.
+Iterate with `for...of` for `[node, ...components]` rows, or with `forEach()`, which passes the components as arguments and allocates no row per match. Rows are typed in the order you listed the classes and never contain `null`. A query looks candidates up in an index per component class and starts from the rarest class you asked for, so it visits candidates from that class rather than walking the whole scene. Additional classes and filters are checked on those candidates.
 
 Members a running iteration did not start with are not visited, and members removed meanwhile are skipped. Finish a `for...of` loop within the frame it started in, and never keep one open across an `await`.
+
+### Filters and changed state
+
+A base query includes disabled components. Choose the filter that matches the work:
+
+| Query | Use it for |
+|---|---|
+| `scene.query(Velocity).active()` | Movement that should affect only components enabled in an active scene. Scene pause still controls whether the system runs. |
+| `scene.query(Health).enabled()` | Work that excludes explicitly disabled components, even during preparation. |
+| `scene.query(Health).without(Invulnerable)` | Nodes without an exact component class. |
+| `scene.query(Health).where((_node, health) => health.current > 0)` | A game-specific predicate. Create this derived query once; the predicate runs on each pass. |
+| `scene.query(Health).changed()` | A consumer that needs the first snapshot and subsequent reported changes, such as redrawing health bars. |
+
+`Health.damage()` above calls `markChanged()` after an actual change. Writing a field alone does not notify a changed query. Keep one `.changed()` query per consumer, outside `update()`: each has an independent cursor. Completing `forEach()` or a full `for...of` pass consumes its changes; leaving a loop with `break` does not. Filters select what is returned, but a completed pass consumes changes for excluded candidates too. Mark a component changed when re-entering a filtered selection should trigger a refresh.
+
+### Systems receive their owner
+
+`onAttach({ scene, app, systems })` receives the registry's context, so the movement system can acquire its query when registered. `scene` is `null` for `app.systems`; this system deliberately requires a scene. `onAttach()` can run during scene preparation. Acquire resources that require an active scene in `onEnable()` and release them in `onDisable()`; clear references in `onDetach()`. A retained scene disables its systems and re-enables them on restore, while pause only gates frame work.
+
+The registry calls `destroy()` for systems still registered when it is destroyed. Removing a system detaches it; it does not call its `destroy()` method. See the [`System`](/ExoJS/en/api/system/) contract for phase order and registration during a frame.
 
 ## Putting it together
 
@@ -117,6 +139,61 @@ Members a running iteration did not start with are not visited, and members remo
   language="ts"
   title="examples/guides/components/components.ts"
 />
+
+Start the scene from the same module:
+
+<SourceSnippet source="examples/guides/components/components.ts" region="bootstrap" language="ts" title="Run the component example" />
+
+The white sprite spins inside a moving container; the yellow ring is a separate component-owned visual. Try `this.heroHealth.damage(80)` at the end of `init()`: the next update removes the ring while movement and spinning continue. Damage the remaining health to destroy the whole node and all its components. Keep shared asset textures owned by their asset scope; a component should only destroy resources it created or acquired for itself.
+
+## Pooling components already attached to a scene
+
+For repeated short-lived objects, reserve native nodes and components during scene setup, then reuse them by changing their state. Keep simulation in a cached native query. The pool below owns only availability and node lifetime; it is application code in the example, with projectile-specific reset fields and an explicit capacity.
+
+The complete recipe consists of `projectile-pool.ts` and `pooled-projectiles.ts`. Each listing links to its full source. Copy both files together and call `startPooledProjectileExample()` from your browser entry point to run the asset-free scene. Its capacity of 256 is an example workload choice; choose your own bound from the largest population and retained memory your game can afford.
+
+### Reserve before the frame boundary
+
+`reserve(count)` creates enough disabled, invisible Sprite/Projectile pairs to reach the requested total. Call it in `init()`, or during an explicitly quiescent interval before the next native frame. It never flushes component publication. `acquire(spawn)` takes only an already reserved slot; saturation returns `null` and increments `overflow`, without expanding the pool or evicting a live projectile.
+
+A component attached during a display frame joins queries at the next frame boundary. A reserved component whose membership was already published remains in the query index while disabled, so `.enabled()` can see it as soon as its `enabled` flag changes, including in each of several fixed steps in one display frame. Activation hooks, `.active()` and BehaviorComponent dispatch still follow their normal frame-boundary rules. This recipe uses a plain data component and a scene-owned system; it does not rely on `onEnable()` running before the current fixed step's query.
+
+<SourceSnippet source="examples/guides/components/pooled-projectiles.ts" region="projectile-scene" language="ts" title="Reserve during initialization and spawn before simulation" />
+
+The scene's fixed hook spawns before the motion system's pass. Query filters are evaluated as candidates are visited: releasing and reacquiring an already published component during a pass does not create a new structural join. A candidate whose turn is still ahead can be visited with its new state; a candidate already visited is not revisited. Spawn before the pass when every new checkout must receive exactly one complete simulation update.
+
+<SourceSnippet source="examples/guides/components/pooled-projectiles.ts" region="projectile-motion" language="ts" title="Simulate through the cached native enabled query" />
+
+### Reset and checkout ownership
+
+The projectile reset covers position and previous position, velocity, age, lifetime, hit identities, rotation, tint and scale. Add every game-specific field that belongs to one lifetime. Reset runs synchronously while the sprite is disabled and hidden; the pool enables and shows the item only after it succeeds. Reset must leave those lifecycle switches to the pool.
+
+<SourceSnippet source="examples/guides/components/projectile-pool.ts" region="pooled-projectile" language="ts" title="State and cleanup belonging to one projectile lifetime" />
+
+`pendingCleanup` is optional synchronous cleanup for work this checkout owns, such as cancelling its own pending callback. Release hides and disables first, invalidates `generation`, clears the cleanup reference, and then calls it. Do not cancel shared controller, audio or asset work through this hook. Cancellation code can also run while a node is being destroyed; do not read `item.node` after the component has detached.
+
+When asynchronous work cannot be cancelled, capture the numeric `generation` before starting it and compare it again before applying a result. Also check `destroyed`. Reusing the same component object does not make an old callback belong to its new lifetime. No lease object is allocated by acquire; asynchronous work created by game code has its own allocation and lifetime costs.
+
+<SourceSnippet source="examples/guides/components/projectile-pool.ts" region="pool-acquire-release" language="ts" title="Track actual checkouts independently of component.enabled" />
+
+The complete pool implementation also handles reservation and teardown. Its contracts are:
+
+| Operation or state | Behavior |
+|---|---|
+| `capacity` | Explicit positive safe-integer bound. |
+| `reserved` / `inUse` | Live owned slots / actual checkouts. Temporarily disabling a checkout does not return it to the pool. |
+| `created` / `overflow` | Cumulative constructed Sprite/Projectile pairs / rejected acquisitions. These are object and workload counters, not heap or GPU memory measurements. |
+| Duplicate / foreign release | Releasing an already returned owned item is harmless; releasing an item from another pool throws. |
+| Throwing reset or cleanup | The affected slot is destroyed and cannot reenter circulation. A later quiescent reserve can replace it. |
+| Reentrant hook calls | Reserve, acquire and release reject reentry. Destroy is allowed and cannot resurrect an item when the hook returns. |
+| External node destruction | The component's native destruction hook retires its slot and cancels checkout-owned work. |
+| Scene end | `scene.track(pool)` destroys every remaining owned node, including disabled checkouts; teardown attempts all slots even if one cleanup throws. |
+
+The parent and texture are borrowed. Destroying this pool leaves both alone; the example uses shared `Texture.white`. Keep loaded textures with their loader scope, and separately own any texture your game creates. Do not transfer a pooled component or its node to another owner while it belongs to this pool.
+
+Use `forEach()` to avoid a query row allocation for each projectile. Pooling keeps these Sprite/Projectile instances and their slots reusable; it does not make arbitrary resets, native query passes, scene activation, spawning data or rendering allocation-free. Measure the complete native fixed-step workload and retained resources for your game before claiming a frame-rate or memory improvement.
+
+<SourceSnippet source="examples/guides/components/pooled-projectiles.ts" region="projectile-bootstrap" language="ts" title="Run the pooled projectile scene at 120 fixed steps per second" />
 
 ## Saving scenes with components
 

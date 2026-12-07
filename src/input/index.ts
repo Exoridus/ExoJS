@@ -29,6 +29,7 @@ export {
 } from './gamepadMappings';
 export * from './GamepadPromptLayouts';
 export * from './InputBinding';
+export { type CapturedChannelChange, InputCapture } from './InputCapture';
 export type { GamepadSlotStrategy } from './InputSystem';
 export { InputSystem } from './InputSystem';
 export type { InputToken } from './InputToken';

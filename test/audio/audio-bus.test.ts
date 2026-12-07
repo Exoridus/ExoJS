@@ -93,7 +93,6 @@ const spyOnBusCreation = (): BusSpy => {
 class StubFilter extends AudioEffect {
   public readonly inputNode: AudioNode;
   public readonly outputNode: AudioNode;
-  public destroyed = false;
 
   public constructor() {
     super();
@@ -104,7 +103,7 @@ class StubFilter extends AudioEffect {
   }
 
   public override destroy(): void {
-    this.destroyed = true;
+    this._teardown();
   }
 }
 
@@ -116,7 +115,6 @@ class StubFilter extends AudioEffect {
 class WiredFilter extends AudioEffect {
   public readonly inputNode: AudioNode;
   public readonly outputNode: AudioNode;
-  public destroyed = false;
 
   /** Records whether anything cut the edges leaving this effect's input. */
   public readonly inputDisconnect: MockInstance;
@@ -134,7 +132,7 @@ class WiredFilter extends AudioEffect {
   }
 
   public override destroy(): void {
-    this.destroyed = true;
+    this._teardown();
   }
 }
 
@@ -242,6 +240,7 @@ describe('AudioBus', () => {
     gain.cancelAndHoldAtTime = vi.fn();
     const bus = new AudioBus('replace-volume');
     const now = getAudioContext().currentTime;
+    gain.setValueAtTime.mockClear();
 
     bus.volume = 0;
     gain.value = 0.35;
@@ -250,7 +249,8 @@ describe('AudioBus', () => {
     });
     bus.volume = 0.6;
 
-    expect(gain.setValueAtTime).toHaveBeenLastCalledWith(0.35, now);
+    expect(gain.setValueAtTime).not.toHaveBeenCalled();
+    expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(0.6, now, 0.02);
     expect(gain.cancelAndHoldAtTime).toHaveBeenCalledTimes(2);
     expect(gain.cancelAndHoldAtTime).toHaveBeenLastCalledWith(now);
     expect(gain.linearRampToValueAtTime).toHaveBeenLastCalledWith(0.6, expect.any(Number));
@@ -363,6 +363,7 @@ describe('AudioBus', () => {
     const spy = spyOnBusCreation();
     const bus = new AudioBus('interrupted-fade');
     const gain = spy.outputNode.gain;
+    gain.setValueAtTime.mockClear();
     gain.value = 0.35;
     const cancel = vi.fn(() => {
       gain.value = 1;
@@ -377,7 +378,14 @@ describe('AudioBus', () => {
     bus.fadeOut(Time.seconds(0.05), { stopAfter: false });
 
     expect(cancel).toHaveBeenCalledWith(getAudioContext().currentTime);
-    expect(gain.setValueAtTime).toHaveBeenLastCalledWith(0.35, getAudioContext().currentTime);
+
+    if (nativeHold) {
+      expect(gain.setValueAtTime).not.toHaveBeenCalled();
+      expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(0, getAudioContext().currentTime, 0.05);
+    } else {
+      expect(gain.setValueAtTime).toHaveBeenLastCalledWith(0.35, getAudioContext().currentTime);
+    }
+
     expect(gain.linearRampToValueAtTime).toHaveBeenLastCalledWith(0, getAudioContext().currentTime + 0.05);
     spy.restore();
     bus.destroy();
@@ -641,7 +649,7 @@ describe('AudioBus', () => {
     bus.addEffect(new StubFilter());
     bus.addEffect(new StubFilter());
 
-    expect((bus as unknown as { _effects: AudioEffect[] })._effects.length).toBe(0);
+    expect(bus.effects.length).toBe(0);
 
     spy.restore();
   });

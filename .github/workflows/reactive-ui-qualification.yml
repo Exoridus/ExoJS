@@ -1,0 +1,165 @@
+name: Reactive UI qualification
+
+on:
+  pull_request:
+    branches: [next]
+    paths:
+      - '.github/workflows/reactive-ui-qualification.yml'
+      - '.github/actions/setup/action.yml'
+      - '.nvmrc'
+      - 'scripts/ci/browser-profiles.ts'
+      - 'scripts/qualification/reactive-ui-bench.ts'
+      - 'scripts/qualification/REACTIVE-UI.md'
+      - 'src/core/**'
+      - 'src/jsx/**'
+      - 'src/ui/**'
+      - 'src/input/**'
+      - 'src/rendering/**'
+      - 'src/math/Observable*.ts'
+      - 'src/index.ts'
+      - 'packages/exojs-build/**'
+      - 'packages/exojs-config/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+  workflow_dispatch:
+    inputs:
+      base_ref:
+        description: Baseline branch, tag, or commit
+        type: string
+        required: true
+        default: next
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reactive-ui-qualification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  BASE_REF: ${{ github.event.pull_request.base.sha || inputs.base_ref || 'next' }}
+  EXOJS_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+  EXOJS_WEBGPU_CI_HEADED: '1'
+
+jobs:
+  compare:
+    name: Reactive UI release-bundle comparison
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+        with:
+          browser: chromium
+          apt: xvfb
+
+      - name: Pin the isolated baseline and verify toolchain pins
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          git diff --exit-code HEAD --
+          if [[ ! "$BASE_REF" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]]; then
+            printf '%s\n' 'Baseline must be a branch, tag, or commit without refspec/options syntax.' >&2
+            exit 1
+          fi
+          git fetch --no-tags --depth=1 -- origin "$BASE_REF"
+          base_sha="$(git rev-parse --verify 'FETCH_HEAD^{commit}')"
+          git worktree add --detach .worktrees/reactive-base "$base_sha"
+          printf 'BASE_SHA=%s\n' "$base_sha" >> "$GITHUB_ENV"
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const pins = directory => ({
+            node: readFileSync(`${directory}/.nvmrc`, 'utf8').trim(),
+            pnpm: JSON.parse(readFileSync(`${directory}/package.json`, 'utf8')).packageManager,
+          });
+          const candidate = pins('.');
+          const base = pins('.worktrees/reactive-base');
+          if (JSON.stringify(candidate) !== JSON.stringify(base)) {
+            throw new Error(`Equivalent toolchain pins required: ${JSON.stringify({ candidate, base })}`);
+          }
+          NODE
+
+      - name: Build the candidate release bundle
+        run: pnpm build
+
+      - name: Install and build the baseline release bundle
+        working-directory: .worktrees/reactive-base
+        env:
+          EXOJS_REVISION: ${{ env.BASE_SHA }}
+        run: pnpm bootstrap && pnpm build
+
+      - name: Record clean revisions, exact toolchain, and input lockfiles
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
+          import { createHash } from 'node:crypto';
+          import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+          import { createRequire } from 'node:module';
+          import { resolve } from 'node:path';
+          const inputs = {};
+          for (const [label, directory, expected] of [
+            ['candidate', '.', process.env.CANDIDATE_SHA],
+            ['base', '.worktrees/reactive-base', process.env.BASE_SHA],
+          ]) {
+            const cwd = resolve(directory);
+            const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+            const sha = git('rev-parse', 'HEAD');
+            if (sha !== expected || git('status', '--porcelain', '--untracked-files=no')) {
+              throw new Error(`${label} must remain a clean checkout of ${expected}`);
+            }
+            const require = createRequire(resolve(cwd, 'package.json'));
+            inputs[label] = {
+              sha,
+              tree: git('rev-parse', 'HEAD^{tree}'),
+              typescript: require('typescript/package.json').version,
+              lockfileSha256: createHash('sha256').update(readFileSync(resolve(cwd, 'pnpm-lock.yaml'))).digest('hex'),
+            };
+          }
+          if (inputs.base.typescript !== inputs.candidate.typescript) {
+            throw new Error(`Equivalent installed TypeScript versions required: ${JSON.stringify(inputs)}`);
+          }
+          const output = '.workspace/reactive-ui/remote';
+          mkdirSync(output, { recursive: true });
+          writeFileSync(`${output}/provenance.json`, JSON.stringify({
+            inputs,
+            node: process.version,
+            pnpm: execFileSync('pnpm', ['--version'], { encoding: 'utf8' }).trim(),
+            baselineRef: process.env.BASE_REF,
+          }, null, 2) + '\n');
+          NODE
+
+      - name: Compare deterministic work counters on both backends
+        run: >-
+          xvfb-run -a pnpm qualify
+          --row 'Reactive UI / Work counters' --preflight chromium-webgpu --requires webgpu-device --timeout 15 --
+          node scripts/qualification/reactive-ui-bench.ts
+          --base .worktrees/reactive-base --candidate . --backend both --counts-only
+          --objects 512 --samples 1 --steps 8 --warmup 4
+          --out .workspace/reactive-ui/remote/counts512.json
+
+      - name: Compare CPU samples on both backends
+        run: >-
+          xvfb-run -a pnpm qualify
+          --row 'Reactive UI / CPU samples' --preflight chromium-webgpu --requires webgpu-device --timeout 15 --
+          node scripts/qualification/reactive-ui-bench.ts
+          --base .worktrees/reactive-base --candidate . --backend both
+          --objects 512 --samples 7 --steps 5 --warmup 10
+          --out .workspace/reactive-ui/remote/cpu512.json
+
+      - name: Keep raw comparison reports and captured release bundles
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: reactive-ui-qualification-${{ env.CANDIDATE_SHA }}
+          path: |
+            .workspace/reactive-ui/remote/
+            .workspace/logs/
+            test-results/qualification/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

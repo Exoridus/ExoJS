@@ -50,7 +50,7 @@ import { isDomCanvas, type RenderSurface } from '#platform/RenderSurface';
 import { BackendTargetPass } from '#rendering/BackendTargetPass';
 import { buildCoreRendererBindings } from '#rendering/coreRendererBindings';
 import { OutputTransform, validateWorkingColorFormatSupport, workingColorTextureFormat } from '#rendering/OutputTransform';
-import type { RenderBackend } from '#rendering/RenderBackend';
+import { type RenderBackend, resolveSurfacePixelRatio } from '#rendering/RenderBackend';
 import { type CaptureOptions, RenderingContext } from '#rendering/RenderingContext';
 import { type RenderNode } from '#rendering/RenderNode';
 import { RenderPipeline } from '#rendering/RenderPipeline';
@@ -58,12 +58,14 @@ import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
 import type { TextureFormat } from '#rendering/types';
 
+import { ApplicationState } from './ApplicationState';
 import { Capabilities } from './Capabilities';
 import { Color } from './Color';
 import { Connectivity } from './Connectivity';
 import { DestroyScope } from './DestroyScope';
 import { assert, invariant } from './dev';
 import type { FrameBudget } from './FrameBudget';
+import type { FrameTime } from './FrameTime';
 import { hello, logger } from './Logger';
 import { detachedNodeDirtyIndex, NodeDirtyIndex } from './nodeDirtyIndex';
 import { Perf } from './Perf';
@@ -74,32 +76,7 @@ import { SystemRegistry } from './SystemRegistry';
 import { type Seconds, seconds } from './units';
 import { canvasSourceToDataUrl } from './utils';
 
-/**
- * Lifecycle state of an {@link Application}, in the same vocabulary
- * {@link SceneState} uses for a scene.
- *
- * | State | Meaning |
- * |---|---|
- * | `Stopped` | Constructed, or halted again - no frame loop, still reusable |
- * | `Loading` | {@link Application.start} is running: backend, scene navigation |
- * | `Running` | Frame loop live |
- * | `Halting` | {@link Application.stop} or {@link Application.destroy} is taking the loop down |
- * | `Destroying` | {@link Application.destroy}'s asynchronous teardown is in flight |
- * | `Destroyed` | Teardown finished - the instance is permanently unusable |
- *
- * `Destroying` and `Destroyed` are distinct because teardown is asynchronous:
- * `destroy()` returns a Promise, and everything between that call and its
- * fulfilment is `Destroying`. Both are terminal in the sense that
- * {@link Application.start} rejects from either.
- */
-export enum ApplicationState {
-  Loading = 'loading',
-  Running = 'running',
-  Halting = 'halting',
-  Stopped = 'stopped',
-  Destroying = 'destroying',
-  Destroyed = 'destroyed',
-}
+export { ApplicationState } from './ApplicationState';
 
 /**
  * How the teardown {@link Application.destroy} ran ended.
@@ -280,7 +257,7 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
    * `order` is available; see {@link SystemOrder} for common reference
    * points. Scene-scoped systems live on `scenes.systems`.
    */
-  public readonly systems = new SystemRegistry();
+  public readonly systems = new SystemRegistry({ app: this, scene: null, reportError: error => this._reportSystemError(error) });
   /**
    * App-scoped serializer registry, chained to the global
    * {@link defaultSerializationRegistry}. Extension serializers materialise here
@@ -438,6 +415,7 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
    */
   private readonly _ownsCanvas: boolean;
   private _visibilitySubscription: PlatformSubscription | null = null;
+  private _audioGestureSubscription: PlatformSubscription | null = null;
   private _geometry!: ApplicationSizing;
   private readonly _audio: AudioSystem = new AudioSystem();
 
@@ -480,7 +458,9 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
           this._onGeometryCommit(logicalWidth, logicalHeight);
         },
         onPixelRatioChange: () => {
-          this.resize(this._geometry.baseWidth, this._geometry.baseHeight);
+          // The backing store follows on its own once the change settles; what
+          // mirrors the ratio here has to report the new one straight away.
+          this.options.canvas = { ...this.options.canvas, pixelRatio: this._geometry.pixelRatio };
         },
       },
     });
@@ -629,6 +609,9 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
       // over a half-built application is a live leak rather than an inert one.
       this._geometry.attachPolicy(canvasOptions.sizing ?? null);
       this._geometry.watchPixelRatio(this.platform);
+      // Input consumes bound keys at Window, before document audio monitoring.
+      // Keep this listener ahead of input through later audio suspensions too.
+      this._audioGestureSubscription = this.platform.onWindowEvent('keydown', () => this._audio._handleUserGesture(), { capture: true });
       this.input = constructed.track(new InputSystem(this));
       this.interaction = constructed.track(new InteractionSystem(this));
       this.scenes = constructed.track(new SceneDirector<Registry>(this, appSettings.scenes));
@@ -698,12 +681,12 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
    * construction order. The field-initialised members are handled directly:
    * they run before the constructor body and take no arguments, so they are
    * either fully built or the constructor never started - there is nothing
-   * partial for a scope to track. Two more cannot be scope entries at all,
-   * because neither is a `Destroyable`, and both are held from outside:
+   * partial for a scope to track. Host subscriptions are not `Destroyable`
+   * entries and are held from outside:
    * The sizing host's `ResizeObserver` is held by the parent DOM node it
-   * observes, and {@link Application._visibilitySubscription} is a plain
-   * function held by the platform adapter - which, when *injected*, is not
-   * ours to destroy and would keep that subscription, and through it this
+   * observes, and the visibility and keyboard subscriptions are plain
+   * functions held by the platform adapter - which, when *injected*, is not
+   * ours to destroy and would keep those subscriptions, and through them this
    * dead application, alive.
    *
    * One entry is only synchronous on the surface: {@link SceneDirector}'s
@@ -881,6 +864,16 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
   }
 
   /**
+   * Stable timing view of the latest begun frame. Raw and capped deltas are
+   * published before preFrame; completed fixed steps accumulate as dispatches
+   * finish. Copy fields when retaining history. This does not change clock,
+   * pause or catch-up policy; {@link frameAlpha} remains the interpolation view.
+   */
+  public get frameTime(): FrameTime {
+    return this._scheduler.frameTime;
+  }
+
+  /**
    * Bounded (20 entries) list of recent engine errors, newest last. Populated
    * by the frame guard and by asynchronous backend render errors; feeds the
    * debug dump. See {@link Application.onError} for live notification.
@@ -954,9 +947,9 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
    * The off-screen target the frame is drawn into while {@link framePasses}
    * holds passes - the source a frame pass reads.
    *
-   * Sized to the logical surface times {@link pixelRatio} in texels, with a view
-   * in logical units, so the frame is rasterized at the density the canvas is
-   * and a pass sees the coordinates the scene was drawn in. It follows every
+   * Sized to the canvas backing store in texels, with a view in logical units,
+   * so the frame is rasterized at the density the canvas is and a pass sees the
+   * coordinates the scene was drawn in. It follows every
    * resize, so a pass built once against it stays valid for the application's
    * life.
    *
@@ -1424,7 +1417,7 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
       let completed = false;
 
       try {
-        const { rawDeltaMs, frameDelta, fixedSteps } = this._scheduler.beginFrame(timestamp);
+        const { frameIndex, rawDeltaMs, frameDelta, fixedSteps } = this._scheduler.beginFrame(timestamp);
         const frameStart = this.platform.now();
 
         this._frameStart = frameStart;
@@ -1457,6 +1450,7 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
           this.systems._fixedUpdate(this._scheduler.stepSeconds);
           this.scenes.fixedUpdate(this._scheduler.stepSeconds);
           this.onFixedFrame.dispatch(this._scheduler.stepSeconds);
+          this._scheduler.completeFixedStep(frameIndex);
         }
 
         this._inputTickClock.close();
@@ -1790,9 +1784,11 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
 
     const logicalWidth = Math.max(1, geometry.width);
     const logicalHeight = Math.max(1, geometry.height);
-    const ratio = geometry.pixelRatio;
 
-    texture.setSize(Math.max(1, Math.round(logicalWidth * ratio)), Math.max(1, Math.round(logicalHeight * ratio)));
+    // The backing store, not `logical x pixelRatio`: a policy that holds the
+    // logical view while the render resolution follows the host would otherwise
+    // have the frame resampled once more on its way to the canvas.
+    texture.setSize(Math.max(1, geometry.backingWidth), Math.max(1, geometry.backingHeight));
     texture.view.resize(logicalWidth, logicalHeight);
     texture.view.setCenter(logicalWidth / 2, logicalHeight / 2);
   }
@@ -1809,18 +1805,28 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
       return;
     }
 
-    this._backend.resize(logicalWidth, logicalHeight);
-    this._rendering.resize(logicalWidth, logicalHeight);
+    this._resizeRenderRoot();
     this._resizeFrameTexture();
     this._resizeOutputTexture();
     this._framePasses?.resize(logicalWidth, logicalHeight);
     this.onResize.dispatch(logicalWidth, logicalHeight, this);
   }
 
+  /** Bring the backend's root target, its raster density and the rendering views onto the committed geometry. */
+  private _resizeRenderRoot(): void {
+    const geometry = this._geometry;
+
+    this._backend.resize(geometry.width, geometry.height);
+    this._backend.surfacePixelRatio = resolveSurfacePixelRatio(geometry.backingWidth, geometry.width, geometry.pixelRatio);
+    this._rendering.resize(geometry.width, geometry.height);
+  }
+
   /** Undo the host subscriptions held directly rather than through a destroy scope. */
   private _releasePlatformSubscriptions(): void {
     this._visibilitySubscription?.();
     this._visibilitySubscription = null;
+    this._audioGestureSubscription?.();
+    this._audioGestureSubscription = null;
     this._geometry.destroy();
   }
 
@@ -2125,6 +2131,20 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
     this._dispatchErrorIsolated(normalized);
   }
 
+  /** A system lifecycle hook failed: a teardown failure while destroying, otherwise logged and forwarded to {@link Application.onError}. */
+  private _reportSystemError(error: unknown): void {
+    if (this._teardownFailures !== null) {
+      this._reportTeardownError(error);
+
+      return;
+    }
+
+    const normalized = error instanceof Error ? error : new Error(String(error));
+
+    logger.error('A system lifecycle hook failed.', { source: 'Application', error: normalized });
+    this._dispatchErrorIsolated(normalized);
+  }
+
   private _dispatchErrorIsolated(error: Error): void {
     this.onError.dispatchIsolated(listenerError => {
       logger.error('An Application.onError listener threw while a teardown failure was reported.', {
@@ -2243,8 +2263,7 @@ export class Application<Registry extends SceneRegistryShape<Registry> = {}> {
       // where a sizing policy may have taken the logical view by now - and the
       // surface it is about to configure already carries that policy's backing
       // store.
-      this._backend.resize(this._geometry.width, this._geometry.height);
-      this._rendering.resize(this._geometry.width, this._geometry.height);
+      this._resizeRenderRoot();
 
       await this._backend.initialize();
       const formats = await imageFormats;

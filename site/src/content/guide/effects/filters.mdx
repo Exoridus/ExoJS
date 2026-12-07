@@ -13,8 +13,8 @@ A [`Filter`](/ExoJS/en/api/filter/) is a post-render effect applied to a single 
 
 Filters are the right tool for per-node visual effects: soften an avatar with blur, tint a background container, apply a CRT shader to a whole scene layer. They are not screen-wide post-processing — that belongs to [Post-processing](/ExoJS/en/guide/effects/post-processing/), which combines `RenderTexture` targets with filter chains. The relationship: a filter is the building block; post-processing is the composition technique.
 
-<Callout type="info" title="Every filter is another render pass">
-Each filter you attach re-renders that node's output once more per frame — a three-filter chain is three extra passes. Treat filters like draw calls and keep the stack short.
+<Callout type="info" title="Budget the capture and the effect">
+Filtering a node first captures its pixels. A colour matrix draws once, while a separable blur sweeps horizontally and vertically and bloom builds a chain of intermediate images. The number of filters alone cannot tell you the GPU cost.
 </Callout>
 
 ## Attaching filters
@@ -24,7 +24,7 @@ Filters go on the drawable. The array is processed in order — filter 0 receive
 ```ts
 import { BlurFilter, Color, ColorMatrixFilter, Sprite } from '@codexo/exojs';
 
-let sprite: Sprite;
+declare const sprite: Sprite;
 
 const blur = new BlurFilter({ strength: 3 });
 const tint = new ColorMatrixFilter().tint(new Color(140, 210, 255));
@@ -37,7 +37,7 @@ Set `filters` to an empty array to clear the chain. Assigning a new array replac
 The [Render pipeline debugging](/ExoJS/en/guide/debugging/debugging-and-inspection/) chapter covers pass-count inspection and reduction strategies.
 
 <Callout type="debug" title="Find which node is spending passes">
-The `RenderPassInspector` counts the live passes each frame. When your frame budget slips, it points straight at the node whose filter stack is responsible.
+The `RenderPassInspector` groups filters and masks by node. Find the owning node there, bypass one effect, and compare draw-call counts or a GPU frame capture. A filter entry can issue several draws internally.
 </Callout>
 
 <Callout type="hint" title="Bake static filtered subtrees with `cacheAsTexture`">
@@ -176,10 +176,12 @@ Maps every pixel through a Look-Up Table texture. Two modes:
 - **RGB 1D LUT** (`'rgb1d'`): `N×1` texture holding three independent per-channel curves — red graded through the LUT's red channel, green through green, blue through blue. Levels/curves-style grading, color ramps, posterisation.
 - **3D LUT** (color grading): `N²×N` unwrapped cube texture with trilinear interpolation. Cinematic color grading, film stock emulation, tone mapping.
 
-```ts no-check -- the LUT image and the sprite are the reader's own
-import { LutFilter } from '@codexo/exojs';
+```ts
+import { LutFilter, type Sprite, type Texture } from '@codexo/exojs';
 
-// From a DaVinci/OBS/Photoshop-exported PNG strip
+declare const myPngImage: HTMLImageElement; // loaded 289 x 17 LUT strip
+declare const differentLutTexture: Texture; // second numeric LUT of the same size
+declare const sprite: Sprite;
 const lutTexture = LutFilter.fromImage(myPngImage);
 const filter = new LutFilter({ mode: '3d', size: 17 }).setLut(lutTexture);
 sprite.filters = [filter];
@@ -194,11 +196,12 @@ filter.setLut(differentLutTexture);
 
 Warps the filtered node by a direction read out of a texture — heat haze, water refraction, glass, shockwaves. The map's red channel drives the horizontal direction and its green channel the vertical, both decoded from `[0, 1]` to `[-1, 1]`, so a flat `(0.5, 0.5)` grey displaces nothing:
 
-```ts no-check -- the ripple map is the reader's own texture
+```ts
 import { DisplacementFilter, Sprite, Texture } from '@codexo/exojs';
 
 declare const water: Sprite;
-declare const rippleMap: Texture;
+declare const rippleMap: Texture; // loaded with colorSpace: 'none'
+declare const delta: number; // seconds since the last update
 
 const haze = new DisplacementFilter({ map: rippleMap, scale: 24 });
 
@@ -223,7 +226,7 @@ The map is sampled as numeric data, so it must resolve to exactly `colorSpace: '
   title="examples/guides/filters/wave-filter.ts"
 />
 
-Both sources are optional on their own, but a filter is only portable when it carries both: `backend: 'auto'` decides which backend an application ends up on, and a filter missing that backend's language throws `ShaderFilterBackendError` the moment it is attached — before it compiles anything. Ask `filter.supports(backendType)` if you want to check first.
+The stripes are built once. Only the time uniform changes during playback. Both fragment shaders multiply the vertical sample offset by `uOrientation` so that the wave moves the same way on screen. Both sources are optional on their own, but a filter is only portable when it carries both: `backend: 'auto'` decides which backend an application ends up on, and a filter missing that backend's language throws `ShaderFilterBackendError` the moment it is attached — before it compiles anything. Ask `filter.supports(backendType)` if you want to check first.
 
 The WGSL side is one module. Name the fragment entry point `fragmentMain`; a module without a `@vertex` stage gets the default fullscreen-quad vertex stage (`vertexMain`) prepended, and one that declares its own must name it `vertexMain` and emit `@location(0) vUv: vec2<f32>`.
 
@@ -302,7 +305,7 @@ The edges move independently, so an effect that only reaches one way — a drop 
 
 The bounds are always in **logical units**, never device pixels. Rendering the same chain on a `pixelRatio: 2` surface allocates twice the texels on each axis; the blur's 12-unit reach is still 12 units.
 
-<Callout type="note" title="A clip still cuts">
+<Callout type="info" title="A clip still cuts">
 Effects expand what a drawable looks like; `clip` is how you take that back. A node with `clip = true` confines its final, filtered output to its clip region, blur tail included. That is intentional, not a bug — reach for it when a filtered node has to stay inside a panel.
 </Callout>
 

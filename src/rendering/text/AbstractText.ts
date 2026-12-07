@@ -1,3 +1,4 @@
+import { synchronizeNode } from '#core/nodeDemand';
 import { pickLayoutOptions } from '#core/serialization/serializerHelpers';
 import type { ReadonlyRectangle } from '#math/Rectangle';
 import { Drawable } from '#rendering/Drawable';
@@ -201,6 +202,8 @@ export abstract class AbstractText extends Drawable {
    * its own, so manual calls are rarely needed.
    */
   public syncDirty(): void {
+    synchronizeNode(this);
+
     if (this.destroyed) {
       return;
     }

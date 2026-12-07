@@ -1,0 +1,217 @@
+{
+  "width": 2,
+  "height": 2,
+  "tilewidth": 16,
+  "tileheight": 16,
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "type": "map",
+  "version": "1.10",
+  "infinite": false,
+  "layers": [
+    {
+      "id": 1,
+      "name": "Terrain",
+      "type": "group",
+      "visible": true,
+      "opacity": 1,
+      "x": 0,
+      "y": 0,
+      "layers": [
+        {
+          "id": 2,
+          "name": "Ground",
+          "type": "tilelayer",
+          "visible": true,
+          "opacity": 1,
+          "x": 0,
+          "y": 0,
+          "width": 2,
+          "height": 2,
+          "data": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "id": 3,
+          "name": "Collision",
+          "type": "tilelayer",
+          "visible": true,
+          "opacity": 1,
+          "x": 0,
+          "y": 0,
+          "width": 2,
+          "height": 2,
+          "data": [
+            0,
+            5,
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Sky",
+      "type": "imagelayer",
+      "visible": true,
+      "opacity": 1,
+      "x": 0,
+      "y": 0,
+      "image": "sky.png"
+    },
+    {
+      "id": 5,
+      "name": "Enemies",
+      "type": "objectgroup",
+      "visible": true,
+      "opacity": 1,
+      "x": 0,
+      "y": 0,
+      "draworder": "topdown",
+      "objects": [
+        {
+          "id": 1,
+          "name": "g1",
+          "type": "goblin",
+          "x": 0,
+          "y": 0,
+          "width": 16,
+          "height": 16,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "hp",
+              "type": "int",
+              "value": 3
+            },
+            {
+              "name": "speed",
+              "type": "float",
+              "value": 1.5
+            },
+            {
+              "name": "target",
+              "type": "object",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "name": "g2",
+          "class": "goblin",
+          "type": "",
+          "x": 16,
+          "y": 0,
+          "width": 16,
+          "height": 16,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "hp",
+              "type": "int",
+              "value": 5
+            },
+            {
+              "name": "angry",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "name": "boss",
+          "type": "ogre",
+          "x": 0,
+          "y": 16,
+          "width": 16,
+          "height": 16,
+          "rotation": 0,
+          "visible": true,
+          "properties": [
+            {
+              "name": "loot",
+              "type": "class",
+              "propertytype": "Loot",
+              "value": {
+                "gold": 10,
+                "item": "axe",
+                "rare": {
+                  "chance": 0.1
+                }
+              }
+            },
+            {
+              "name": "tint",
+              "type": "color",
+              "value": "#ffff0000"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Props",
+      "type": "objectgroup",
+      "visible": true,
+      "opacity": 1,
+      "x": 0,
+      "y": 0,
+      "draworder": "topdown",
+      "objects": [
+        {
+          "id": 4,
+          "template": "chest.tj",
+          "x": 32,
+          "y": 0,
+          "properties": [
+            {
+              "name": "locked",
+              "type": "bool",
+              "value": true
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "name": "marker",
+          "x": 8,
+          "y": 8,
+          "point": true,
+          "rotation": 0,
+          "visible": true,
+          "width": 0,
+          "height": 0
+        }
+      ]
+    }
+  ],
+  "tilesets": [
+    {
+      "firstgid": 1,
+      "name": "terrain",
+      "tilewidth": 16,
+      "tileheight": 16,
+      "tilecount": 4,
+      "columns": 2,
+      "spacing": 0,
+      "margin": 0,
+      "image": "terrain.png",
+      "imagewidth": 32,
+      "imageheight": 32
+    },
+    {
+      "firstgid": 5,
+      "source": "props.tsj"
+    }
+  ]
+}

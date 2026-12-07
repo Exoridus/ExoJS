@@ -301,11 +301,37 @@ export const ALLOCATION_ARCHETYPES: readonly AllocationArchetype[] = [
 ];
 
 /**
- * Measured and reported, but deliberately NOT gated - they fail criterion 3
- * above. Kept here so the standalone launcher still covers them and so the
- * reason they are ungated is recorded next to the scene rather than lost.
+ * Measured and reported without a gating budget. Each rationale records why
+ * the scene stays outside the gate; fresh-process probes keep its allocation
+ * and CPU evidence available without choosing a threshold from one run.
  */
 export const ALLOCATION_REPORT_ONLY: readonly AllocationArchetype[] = [
+  {
+    id: 'sprite/1000 fractional transforms',
+    rationale:
+      'Fractional position, scale and skew changes exercise numeric field storage that the integer-only moving cases do not. ' +
+      'This is a fresh-process diagnostic until its cross-run and in-suite allocation variability has a measured gating budget.',
+    build: () => {
+      const { root, sprites } = buildSpriteScene({ count: 1000, textures: makeTextures(1), viewW: VIEW.w, viewH: VIEW.h });
+      let frame = 0;
+
+      return {
+        root,
+        beforeFrame: () => {
+          const direction = ++frame % 2 === 0 ? 1 : -1;
+
+          for (let index = 0; index < sprites.length; index++) {
+            const sprite = sprites[index]!;
+
+            sprite.position.set((index % 40) * 18 + direction * 0.25, Math.floor(index / 40) * 18 + direction * 0.125);
+            sprite.scale.set(1 + direction / 16, 1 - direction / 32);
+            sprite.setSkew(direction * 2.5, direction * 0.75);
+          }
+        },
+        teardown: () => root.destroy(),
+      };
+    },
+  },
   {
     id: 'scrolling-world/10000',
     rationale:

@@ -11,8 +11,10 @@ import {
 
 import type { ExampleRendererStatus } from '../../../examples/shared/runtime';
 import type { Capability } from '../lib/examples-catalog';
+import { type PlaygroundExecutionProject, projectModuleSpecifier } from '../lib/playground-compiler';
 import type { ConsoleWindow, PreviewConsole } from '../lib/preview-console';
-import { serializePreviewModules } from '../lib/preview-modules';
+import { isPreviewEditingTarget } from '../lib/preview-keyboard';
+import { serializePreviewModules, stagePreviewProject } from '../lib/preview-modules';
 import { readRendererStatus } from '../lib/preview-renderer';
 import { detectRuntimeSupport, getMissingCapabilities } from '../lib/runtime-support';
 import type { Example, PreviewErrorEntry, UrlParams } from '../lib/types';
@@ -57,6 +59,7 @@ export interface EditorPreviewProps {
   selectedVersionId: string;
   sourceCode: string | null;
   executionModules?: Readonly<Record<string, string>>;
+  executionProject?: PlaygroundExecutionProject | null;
   /**
    * Receives the preview's console output and uncaught errors. Each iframe load
    * starts a new generation of it; without one, errors only blank the preview.
@@ -68,15 +71,20 @@ export interface EditorPreviewProps {
   onRendererStatus?(status: ExampleRendererStatus | null): void;
   onExecutionStatus?(status: 'updated' | 'error'): void;
   onAssets?(sources: readonly string[] | null): void;
+  onInteraction?(): void;
+  onEscape?(): void;
 }
 
 export const EditorPreview = ({
   exampleMeta,
   executionModules,
+  executionProject,
   onCanvasSize,
   onRendererStatus,
   onExecutionStatus,
   onAssets,
+  onInteraction,
+  onEscape,
   output,
   ref,
   runId = 0,
@@ -87,22 +95,32 @@ export const EditorPreview = ({
     id: number;
     modules: string | null;
     modulesKey?: string;
+    project: PlaygroundExecutionProject | null;
+    projectKey?: string;
+    releaseProject?: () => void;
     error: string | null;
-  }>({ id: 0, modules: null, error: null });
+  }>({ id: 0, modules: null, project: null, error: null });
   const requestRef = useRef(previewRequest);
   const rendererStatusRef = useRef(onRendererStatus);
   const executionStatusRef = useRef(onExecutionStatus);
   const assetsRef = useRef(onAssets);
+  const interactionRef = useRef(onInteraction);
+  const escapeRef = useRef(onEscape);
   const rendererCleanupRef = useRef<(() => void) | null>(null);
   useEffect(() => {
     rendererStatusRef.current = onRendererStatus;
     executionStatusRef.current = onExecutionStatus;
     assetsRef.current = onAssets;
+    interactionRef.current = onInteraction;
+    escapeRef.current = onEscape;
   });
   useEffect(() => () => rendererCleanupRef.current?.(), []);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
-  const sourceRef = useRef<string | null>(sourceCode);
+  const executionSource = executionProject
+    ? `await import(${JSON.stringify(projectModuleSpecifier(executionProject.entryPath))});`
+    : sourceCode;
+  const sourceRef = useRef<string | null>(executionSource);
   const exampleRef = useRef<Example | null>(exampleMeta);
   const versionRef = useRef(selectedVersionId);
   const outputRef = useRef<PreviewConsole | undefined>(output);
@@ -118,7 +136,7 @@ export const EditorPreview = ({
   // they change. Written from an effect rather than during render: a
   // render-phase write is unsafe once a render can be discarded.
   useEffect(() => {
-    sourceRef.current = sourceCode;
+    sourceRef.current = executionSource;
     exampleRef.current = exampleMeta;
     versionRef.current = selectedVersionId;
     outputRef.current = output;
@@ -127,20 +145,38 @@ export const EditorPreview = ({
   useEffect(() => {
     let modules: string | null = null;
     let modulesKey: string | undefined;
+    let projectKey: string | undefined;
+    let releaseProject: (() => void) | undefined;
     let error: string | null = null;
 
     try {
-      modules = serializePreviewModules(executionModules);
+      modules = executionProject ? null : serializePreviewModules(executionModules);
+
+      if (executionProject) {
+        const staged = stagePreviewProject(executionProject);
+        releaseProject = staged.release;
+        projectKey = `exo-preview-project:${Date.now()}:${Math.random().toString(36).slice(2)}`;
+        window.sessionStorage.setItem(projectKey, staged.snapshot);
+      }
 
       if (modules !== null) {
         modulesKey = `exo-preview-modules:${Date.now()}:${Math.random().toString(36).slice(2)}`;
         window.sessionStorage.setItem(modulesKey, modules);
       }
     } catch (cause) {
-      error = `Could not prepare edited helper modules. ${createPreviewErrorEntry(cause).summary}`;
+      releaseProject?.();
+      error = `Could not prepare ${executionProject ? 'the project preview' : 'edited helper modules'}. ${createPreviewErrorEntry(cause).summary}`;
     }
 
-    const request = { id: requestRef.current.id + 1, modules, modulesKey, error };
+    const request = {
+      id: requestRef.current.id + 1,
+      modules,
+      modulesKey,
+      project: executionProject ?? null,
+      projectKey,
+      releaseProject,
+      error,
+    };
     requestRef.current = request;
     // eslint-disable-next-line @eslint-react/set-state-in-effect -- start a fresh document after staging its helper snapshot
     setPreviewRequest(request);
@@ -160,17 +196,22 @@ export const EditorPreview = ({
     cancelAnimationFrame(canvasMeasureFrameRef.current);
     canvasMeasureRef.current = null;
     currentCanvasRef.current = { width: 0, height: 0, zoom: 1, resolutionWidth: 0, resolutionHeight: 0 };
-    // Give responsive phone scenes a useful portrait host. A fixed-world
-    // sizing policy reports its fitted canvas below and keeps its own aspect.
-    const stage = measureStageSize(rootRef.current);
-    stageSizeRef.current = stage;
-    const zoom = measureFillZoom(rootRef.current, stage.width, stage.height);
-    rootRef.current?.style.setProperty('--canvas-w', `${stage.width}px`);
-    rootRef.current?.style.setProperty('--canvas-h', `${stage.height}px`);
-    rootRef.current?.style.setProperty('--preview-zoom', String(zoom));
+    // The iframe viewport is its displayed CSS box. Canvas sizing policies
+    // own the logical coordinates, backing-store density and fitted aspect.
+    stageSizeRef.current = measureStageSize(rootRef.current);
     onCanvasSize?.({ width: 0, height: 0, zoom: 1 });
 
     return () => {
+      releaseProject?.();
+
+      if (projectKey) {
+        try {
+          window.sessionStorage.removeItem(projectKey);
+        } catch {
+          // Storage access can be revoked before the outgoing frame is cleaned up.
+        }
+      }
+
       if (modulesKey) {
         try {
           window.sessionStorage.removeItem(modulesKey);
@@ -179,59 +220,17 @@ export const EditorPreview = ({
         }
       }
     };
-  }, [onCanvasSize, sourceCode, executionModules, runId, selectedVersionId, exampleMeta?.path]);
+  }, [onCanvasSize, sourceCode, executionModules, executionProject, runId, selectedVersionId, exampleMeta?.path]);
 
   useEffect(() => {
-    let settleFrame = 0;
     let resizeFrame = 0;
-    let wasVisible = false;
 
-    const recalculateZoom = (): void => {
-      if (!rootRef.current?.getClientRects().length) {
-        wasVisible = false;
-
-        return;
-      }
-
-      const becameVisible = !wasVisible;
-      wasVisible = true;
-      const stage = measureStageSize(rootRef.current);
-
-      if (becameVisible || stage.width !== stageSizeRef.current.width || stage.height !== stageSizeRef.current.height) {
-        stageSizeRef.current = stage;
-        const zoom = measureFillZoom(rootRef.current, stage.width, stage.height);
-        currentCanvasRef.current = { ...currentCanvasRef.current, ...stage, zoom };
-        rootRef.current?.style.setProperty('--canvas-w', `${stage.width}px`);
-        rootRef.current?.style.setProperty('--canvas-h', `${stage.height}px`);
-        rootRef.current?.style.setProperty('--preview-zoom', String(zoom));
-        // A Run can finish while the Demo tab is hidden. Restore its intended
-        // host on reveal, then let the sizing policy settle before adopting
-        // the canvas, including fixed canvases whose attributes stay equal.
-        cancelAnimationFrame(settleFrame);
-        settleFrame = requestAnimationFrame(() => {
-          settleFrame = requestAnimationFrame(() => canvasMeasureRef.current?.());
-        });
-
-        return;
-      }
-
-      const { width, height, resolutionWidth, resolutionHeight } = currentCanvasRef.current;
-
-      if (!width) {
-        rootRef.current?.style.setProperty('--preview-zoom', String(measureFillZoom(rootRef.current, stage.width, stage.height)));
-
-        return;
-      }
-
-      const zoom = measureFillZoom(rootRef.current, width, height);
-      currentCanvasRef.current = { width, height, zoom, resolutionWidth, resolutionHeight };
-      rootRef.current?.style.setProperty('--preview-zoom', String(zoom));
-      onCanvasSize?.({ width: resolutionWidth, height: resolutionHeight, zoom });
-    };
-
-    const scheduleZoom = (): void => {
+    const scheduleMeasure = (): void => {
       cancelAnimationFrame(resizeFrame);
-      resizeFrame = requestAnimationFrame(recalculateZoom);
+      resizeFrame = requestAnimationFrame(() => {
+        stageSizeRef.current = measureStageSize(rootRef.current);
+        canvasMeasureRef.current?.();
+      });
     };
 
     const preventScroll = (event: KeyboardEvent): void => {
@@ -246,21 +245,20 @@ export const EditorPreview = ({
 
     // Responsive layout can settle after window.resize has measured an intermediate width.
     const surface = rootRef.current?.closest<HTMLElement>('[data-preview-surface]');
-    const surfaceObserver = new ResizeObserver(scheduleZoom);
+    const surfaceObserver = new ResizeObserver(scheduleMeasure);
 
     if (surface) {
       surfaceObserver.observe(surface);
     }
 
-    window.addEventListener('resize', scheduleZoom);
+    window.addEventListener('resize', scheduleMeasure);
     window.addEventListener('keydown', preventScroll);
 
     return () => {
-      cancelAnimationFrame(settleFrame);
       cancelAnimationFrame(resizeFrame);
       cancelAnimationFrame(canvasMeasureFrameRef.current);
       surfaceObserver.disconnect();
-      window.removeEventListener('resize', scheduleZoom);
+      window.removeEventListener('resize', scheduleMeasure);
       window.removeEventListener('keydown', preventScroll);
       disconnectCanvasObservers(canvasMutationObserverRef, canvasAttributeObserverRef);
       canvasMeasureRef.current = null;
@@ -284,7 +282,9 @@ export const EditorPreview = ({
         const storageKey = `exo-preview-source:${Date.now()}:${Math.random().toString(36).slice(2)}`;
         const modules = requestRef.current.modules;
         const modulesKey = modules === null ? undefined : `${storageKey}:modules`;
-        const target = buildPreviewUrl({ noCache: Date.now(), sourceKey: storageKey, modulesKey }, versionRef.current);
+        const project = requestRef.current.project;
+        const projectKey = project ? `${storageKey}:project` : undefined;
+        const target = buildPreviewUrl({ noCache: Date.now(), sourceKey: storageKey, modulesKey, projectKey }, versionRef.current);
         const preview = window.open('about:blank', '_blank');
 
         if (!preview) {
@@ -293,9 +293,16 @@ export const EditorPreview = ({
 
         // A noopener tab does not inherit sessionStorage; seed its own storage before navigating.
         preview.opener = null;
+        let releaseProject: (() => void) | undefined;
 
         try {
           preview.sessionStorage.setItem(storageKey, source);
+
+          if (project && projectKey) {
+            const staged = stagePreviewProject(project);
+            releaseProject = staged.release;
+            preview.sessionStorage.setItem(projectKey, staged.snapshot);
+          }
 
           if (modulesKey && modules !== null) {
             preview.sessionStorage.setItem(modulesKey, modules);
@@ -305,7 +312,12 @@ export const EditorPreview = ({
           link.href = target;
           link.referrerPolicy = 'no-referrer';
           link.click();
+
+          if (releaseProject && projectKey) {
+            releaseAfterProjectTransfer(preview, projectKey, releaseProject);
+          }
         } catch (error) {
+          releaseProject?.();
           preview.close();
 
           throw error;
@@ -320,12 +332,8 @@ export const EditorPreview = ({
       return;
     }
 
-    const zoom = measureFillZoom(rootRef.current, width, height);
-    currentCanvasRef.current = { width, height, zoom, resolutionWidth, resolutionHeight };
-    rootRef.current?.style.setProperty('--canvas-w', `${width}px`);
-    rootRef.current?.style.setProperty('--canvas-h', `${height}px`);
-    rootRef.current?.style.setProperty('--preview-zoom', String(zoom));
-    onCanvasSize?.({ width: resolutionWidth, height: resolutionHeight, zoom });
+    currentCanvasRef.current = { width, height, zoom: 1, resolutionWidth, resolutionHeight };
+    onCanvasSize?.({ width: resolutionWidth, height: resolutionHeight, zoom: 1 });
   };
 
   const observeCanvas = (canvas: HTMLCanvasElement): void => {
@@ -392,20 +400,28 @@ export const EditorPreview = ({
     canvasMutationObserverRef.current.observe(iframeBody, { childList: true, subtree: true });
   };
 
-  const onLoadIframe = (event: SyntheticEvent<HTMLIFrameElement>): void => {
+  const onLoadIframe = async (event: SyntheticEvent<HTMLIFrameElement>): Promise<void> => {
     const iframe = event.currentTarget;
-    const iframeBody = (iframe.contentDocument ?? iframe.contentWindow?.document)?.body as HTMLBodyElement | null;
+    const loadedWindow = iframe.contentWindow;
+    const loadedDocument = iframe.contentDocument;
+    const loadedId = new URL(loadedWindow?.location.href ?? iframe.src).searchParams.get('no-cache');
+
+    if (loadedWindow?.__EXO_PROJECT_PREVIEW_READY__) {
+      await loadedWindow.__EXO_PROJECT_PREVIEW_READY__;
+    }
+
+    if (iframe.contentDocument !== loadedDocument || loadedId !== String(requestRef.current.id)) {
+      return;
+    }
+
+    const iframeBody = loadedDocument?.body as HTMLBodyElement | undefined;
     const source = sourceRef.current;
 
     if (!iframeBody || source === null) {
       return;
     }
 
-    const loadedId = new URL(iframe.contentWindow?.location.href ?? iframe.src).searchParams.get('no-cache');
-
-    if (loadedId !== String(requestRef.current.id)) {
-      return;
-    }
+    requestRef.current.releaseProject?.();
 
     const iframeWindow = iframe.contentWindow;
     rendererCleanupRef.current?.();
@@ -437,12 +453,19 @@ export const EditorPreview = ({
           event.preventDefault();
         }
 
+        if (event.key === 'Escape' && escapeRef.current && !event.defaultPrevented && !event.isComposing) {
+          event.preventDefault();
+          escapeRef.current();
+
+          return;
+        }
+
         if (
           ((event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey)) || event.key === '/') &&
           !event.defaultPrevented &&
           !event.isComposing &&
           !event.altKey &&
-          !target?.closest?.('input, textarea, select, [role="textbox"], [contenteditable]:not([contenteditable="false"])')
+          !isPreviewEditingTarget(target)
         ) {
           event.preventDefault();
           document.dispatchEvent(new KeyboardEvent('keydown', { key: event.key, ctrlKey: event.ctrlKey, metaKey: event.metaKey }));
@@ -450,6 +473,8 @@ export const EditorPreview = ({
       };
 
       iframeWindow.addEventListener('keydown', forwardShortcut);
+      const revealControls = (): void => interactionRef.current?.();
+      iframeWindow.addEventListener('pointerdown', revealControls, { passive: true });
       let previousAssets = '';
       const assetTimer = window.setInterval(() => {
         const sources = iframeWindow.__EXAMPLE_ASSETS__?.();
@@ -466,6 +491,7 @@ export const EditorPreview = ({
         iframeWindow.removeEventListener('exo-renderer-status', report);
         iframeWindow.removeEventListener(PREVIEW_COMPLETE_EVENT, complete);
         iframeWindow.removeEventListener('keydown', forwardShortcut);
+        iframeWindow.removeEventListener('pointerdown', revealControls);
       };
 
       const sink = outputRef.current;
@@ -554,52 +580,28 @@ export const EditorPreview = ({
         }}
         allow="autoplay"
         tabIndex={0}
-        src={buildPreviewUrl({ noCache: previewRequest.id, modulesKey: previewRequest.modulesKey }, selectedVersionId)}
+        src={buildPreviewUrl(
+          { noCache: previewRequest.id, modulesKey: previewRequest.modulesKey, projectKey: previewRequest.projectKey },
+          selectedVersionId,
+        )}
       />
     </div>
   );
 };
 
-/** Desktop's starting stage; each canvas can report its own size. */
 const STAGE_WIDTH = 1280;
 const STAGE_HEIGHT = 720;
 
-const measureSurfaceWidth = (root: HTMLElement | null): number => {
-  const width = root?.closest<HTMLElement>('[data-preview-surface]')?.clientWidth ?? 0;
-
-  return width > 0 ? width : window.innerWidth;
-};
-
 const measureStageSize = (root: HTMLElement | null): { width: number; height: number } => {
-  if (!window.matchMedia('(max-width: 760px)').matches) {
-    return { width: STAGE_WIDTH, height: STAGE_HEIGHT };
-  }
+  const surface = root?.closest<HTMLElement>('[data-preview-surface]');
 
-  return {
-    width: measureSurfaceWidth(root),
-    height: Math.min(440, Math.floor(window.innerHeight * 0.65)),
-  };
+  return { width: Math.max(1, surface?.clientWidth ?? STAGE_WIDTH), height: Math.max(1, surface?.clientHeight ?? STAGE_HEIGHT) };
 };
 
-// Scale the canvas to fill the available preview-panel width rather than
-// sitting at native size with empty gutters. The iframe itself is a fixed
-// stage reported by the canvas. Uniform transform scaling keeps DOM overlays
-// aligned without changing the example's sizing policy or fixed coordinates.
-// Measure the layout-driven surface, not the shrink-to-fit wrapper, and cap
-// the preview at 65vh so a small native canvas never overflows the viewport.
-const measureFillZoom = (root: HTMLElement | null, width: number, height: number): number => {
-  if (!width || !height) {
-    return 1;
-  }
-
-  const availableWidth = measureSurfaceWidth(root);
-  const widthZoom = availableWidth / width;
-  const heightZoom = (window.innerHeight * 0.65) / height;
-
-  return Math.max(0.1, Math.min(widthZoom, heightZoom));
-};
-
-const buildPreviewUrl = (options: { noCache: number; sourceKey?: string; modulesKey?: string }, selectedVersionId: string): string => {
+const buildPreviewUrl = (
+  options: { noCache: number; sourceKey?: string; modulesKey?: string; projectKey?: string },
+  selectedVersionId: string,
+): string => {
   const params: UrlParams = { 'no-cache': options.noCache };
 
   if (selectedVersionId) {
@@ -614,7 +616,45 @@ const buildPreviewUrl = (options: { noCache: number; sourceKey?: string; modules
     params['modules-key'] = options.modulesKey;
   }
 
+  if (options.projectKey) {
+    params['project-key'] = options.projectKey;
+  }
+
   return buildIframeUrl(params);
+};
+
+declare global {
+  interface Window {
+    __EXO_PROJECT_PREVIEW_READY__?: Promise<void>;
+  }
+}
+
+const releaseAfterProjectTransfer = (preview: Window, key: string, release: () => void): void => {
+  const expires = Date.now() + 60000;
+
+  const check = (): void => {
+    try {
+      if (preview.closed || Date.now() > expires) {
+        release();
+
+        return;
+      }
+
+      if (new URL(preview.location.href).searchParams.get('project-key') === key && preview.__EXO_PROJECT_PREVIEW_READY__) {
+        void preview.__EXO_PROJECT_PREVIEW_READY__.then(release, release);
+
+        return;
+      }
+    } catch {
+      release();
+
+      return;
+    }
+
+    setTimeout(check, 100);
+  };
+
+  check();
 };
 
 const focusPreviewSurface = (iframe: HTMLIFrameElement | null): void => {

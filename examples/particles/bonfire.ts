@@ -17,7 +17,6 @@ import {
   ConeDirection,
   Constant,
   Curve,
-  particlesExtension,
   ParticleSystem,
   Range,
   RateSpawn,
@@ -269,7 +268,6 @@ const app = new Application({
     sizing: new FixedResolutionCanvasSizing(),
   },
   clearColor: new Color(8, 9, 14),
-  extensions: [particlesExtension],
 });
 
 await app.start(BonfireScene);

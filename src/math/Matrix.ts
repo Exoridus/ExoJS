@@ -22,15 +22,16 @@ let temp: Matrix | null = null;
  * scratch instance. `Matrix.identity` is a read-only identity constant.
  */
 export class Matrix implements Cloneable<Matrix> {
-  public a: number;
-  public b: number;
-  public x: number;
-  public c: number;
-  public d: number;
-  public y: number;
-  public e: number;
-  public f: number;
-  public z: number;
+  // Keep fields numeric from their first write so fractional transforms can use unboxed storage.
+  public a = 1;
+  public b = 0;
+  public x = 0;
+  public c = 0;
+  public d = 1;
+  public y = 0;
+  public e = 0;
+  public f = 0;
+  public z = 1;
 
   private _array: Float32Array | null = null;
 

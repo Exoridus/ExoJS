@@ -259,9 +259,9 @@ describe('deferred texture retries preserve lifecycle boundaries', () => {
   test('successful retries do not invalidate destroyed drawables', async () => {
     const texture = textureSeamlessAdapter.createPlaceholder();
     const sprite = new Sprite(texture);
-    const revision = sprite._contentRevision;
     textureSeamlessAdapter.fail(texture, new Error('failed'));
     await Promise.resolve();
+    const revision = sprite._contentRevision;
     sprite.destroy();
 
     const payload = donor();
@@ -289,5 +289,49 @@ describe('deferred texture retries preserve lifecycle boundaries', () => {
     expect(sprite.textureFrame.height).toBe(0);
     sprite.destroy();
     payload.destroy();
+  });
+});
+
+describe('same-size source pixels preserve drawable geometry', () => {
+  test.each([
+    ['Sprite', (texture: Texture) => new Sprite(texture)],
+    ['NineSliceSprite', (texture: Texture) => new NineSliceSprite(texture, { slices: 4, width: 100, height: 100 })],
+    ['RepeatingSprite', (texture: Texture) => new RepeatingSprite(texture, { width: 100, height: 100 })],
+    [
+      'Mesh',
+      (texture: Texture) =>
+        new Mesh({
+          vertices: new Float32Array([0, 0, 10, 0, 10, 10, 0, 10]),
+          uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]),
+          indices: new Uint16Array([0, 1, 2, 0, 2, 3]),
+          texture,
+        }),
+    ],
+  ] as const)('%s keeps content revisions for pixel updates but invalidates resizing and source replacement', (_name, build) => {
+    const source = document.createElement('canvas');
+    source.width = 16;
+    source.height = 16;
+    const texture = new Texture(source);
+    const node = build(texture);
+
+    try {
+      const beforePixels = node._contentRevision;
+      texture.updateSource();
+      expect(node._contentRevision).toBe(beforePixels);
+
+      source.width = 32;
+      texture.updateSource();
+      expect(node._contentRevision).not.toBe(beforePixels);
+
+      const beforeReplacement = node._contentRevision;
+      const replacement = document.createElement('canvas');
+      replacement.width = 32;
+      replacement.height = 16;
+      texture.setSource(replacement);
+      expect(node._contentRevision).not.toBe(beforeReplacement);
+    } finally {
+      node.destroy();
+      texture.destroy();
+    }
   });
 });

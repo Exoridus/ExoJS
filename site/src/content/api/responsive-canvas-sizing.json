@@ -1,6 +1,6 @@
 {
   "title": "ResponsiveCanvasSizing",
-  "description": "Gives the canvas the whole parent element and derives the logical view from the shape it ends up with. The CSS box is the parent's size, and the backing store is that size times the pixel ratio, so the render resolution follows the display in both directions. The canvas therefore takes the parent's aspect ratio, and the logical coordinate system adapts to it rather than the canvas being letter- boxed inside it: nothing is stretched, nothing is cropped, and the axis the host has spare simply shows more world. With the default ResponsiveCanvasSizingOptions.minAspect the complete base view is always visible - a wider host sees more world left and right, a narrower one more above and below. Lowering `minAspect` allows the horizontal view to be reduced towards that ratio first, so a phone in portrait can be given a squarer view instead of a very tall one. Requires a canvas element with a parent in the document.",
+  "description": "Gives the canvas the whole parent element and derives the logical view from the shape it ends up with. The CSS box is the parent's size, and the backing store is the size that box is shown at times the pixel ratio, so the render resolution follows the display in both directions - including an axis-aligned CSS transform on the canvas or an ancestor, which would otherwise have the browser resample every frame. The canvas therefore takes the parent's aspect ratio, and the logical coordinate system adapts to it rather than the canvas being letter- boxed inside it: nothing is stretched, nothing is cropped, and the axis the host has spare simply shows more world. With the default ResponsiveCanvasSizingOptions.minAspect the complete base view is always visible - a wider host sees more world left and right, a narrower one more above and below. Lowering `minAspect` allows the horizontal view to be reduced towards that ratio first, so a phone in portrait can be given a squarer view instead of a very tall one. Requires a canvas element with a parent in the document.",
   "symbol": "ResponsiveCanvasSizing",
   "kind": "class",
   "subsystem": "core",
@@ -20,7 +20,7 @@
       "members": [],
       "paragraphs": [
         "Gives the canvas the whole parent element and derives the logical view from the shape it ends up with.",
-        "The CSS box is the parent's size, and the backing store is that size times the pixel ratio, so the render resolution follows the display in both directions. The canvas therefore takes the parent's aspect ratio, and the logical coordinate system adapts to it rather than the canvas being letter- boxed inside it: nothing is stretched, nothing is cropped, and the axis the host has spare simply shows more world.",
+        "The CSS box is the parent's size, and the backing store is the size that box is shown at times the pixel ratio, so the render resolution follows the display in both directions - including an axis-aligned CSS transform on the canvas or an ancestor, which would otherwise have the browser resample every frame. The canvas therefore takes the parent's aspect ratio, and the logical coordinate system adapts to it rather than the canvas being letter- boxed inside it: nothing is stretched, nothing is cropped, and the axis the host has spare simply shows more world.",
         "With the default ResponsiveCanvasSizingOptions.minAspect the complete base view is always visible - a wider host sees more world left and right, a narrower one more above and below. Lowering `minAspect` allows the horizontal view to be reduced towards that ratio first, so a phone in portrait can be given a squarer view instead of a very tall one.",
         "Requires a canvas element with a parent in the document."
       ],
@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: ResponsiveCanvasSizingOptions): ResponsiveCanvasSizing",
+          "signature": "new(options?: ResponsiveCanvasSizingOptions): ResponsiveCanvasSizing",
           "signatureTokens": [
             {
               "text": "new",
@@ -46,6 +46,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -72,7 +76,7 @@
             {
               "name": "options",
               "type": "ResponsiveCanvasSizingOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "ResponsiveCanvasSizing",

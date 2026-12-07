@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(strength: number, frequency: number, timeScale: number): Turbulence",
+          "signature": "new(strength: number, frequency?: number, timeScale?: number): Turbulence",
           "signatureTokens": [
             {
               "text": "new",
@@ -64,6 +64,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -78,6 +82,10 @@
             {
               "text": "timeScale",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -109,12 +117,12 @@
             {
               "name": "frequency",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "timeScale",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Turbulence",

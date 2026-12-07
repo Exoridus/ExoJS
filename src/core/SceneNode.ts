@@ -1,4 +1,5 @@
 import { releaseNodeReadAssets } from '#core/serialization/deserializeOwnership';
+import type { SerializerBinding } from '#extensions/Extension';
 import type { AbstractVector } from '#math/AbstractVector';
 import { Bounds } from '#math/Bounds';
 import type { Circle } from '#math/Circle';
@@ -28,8 +29,17 @@ import type { RenderNode } from '#rendering/RenderNode';
 
 import type { Component, ComponentClass, ComponentHostCheck } from './Component';
 import type { ComponentAnchor, ComponentRuntime } from './ComponentRuntime';
+import {
+  maxPreparationRounds,
+  nativePreparationRevision,
+  releaseNodeDemand,
+  reparentNodeDemand,
+  synchronizeNode,
+  synchronizeNodeStructure,
+} from './nodeDemand';
 import { detachedNodeDirtyIndex, DirtyChannel, type NodeDirtyIndex } from './nodeDirtyIndex';
 import { nextNodeRevision, NodeRevision } from './NodeRevision';
+import { runNodeTeardowns } from './nodeTeardown';
 import type { Stage } from './Stage';
 
 // Internal: dirty-flag bits used by SceneNode's transform cache.
@@ -139,6 +149,16 @@ const describeComponent = (component: Component): string => component.constructo
  * (carries draw payloads).
  */
 export class SceneNode implements Collidable {
+  /**
+   * The scene serializer this class brings with it. A serialization registry
+   * adopts it the first time it writes an instance, so the type round-trips
+   * without an extension. Reading a document before any instance was written
+   * needs `app.serializers.register(NodeClass)` first. Declare it as an own
+   * static whose `target` is the class itself; inherited values are ignored.
+   * @advanced
+   */
+  declare public static readonly serializerBinding?: SerializerBinding;
+
   public readonly collisionType: CollisionType = CollisionType.SceneNode;
 
   public readonly flags: Flags<SceneNodeTransformFlags> = new Flags<SceneNodeTransformFlags>(
@@ -148,6 +168,8 @@ export class SceneNode implements Collidable {
   private readonly _nodeRevision: NodeRevision = new NodeRevision();
 
   protected _bounds = new Bounds();
+  /** Separate from public bounds: a logical query must not consume render-envelope invalidation. */
+  protected _renderBoundsDirty = true;
   protected _transform: Matrix = new Matrix();
   protected _position: ObservableVector = new ObservableVector(this, SceneNodeVectorChannel.Position, 0, 0);
   protected _scale: ObservableVector = new ObservableVector(this, SceneNodeVectorChannel.Scale, 1, 1);
@@ -247,6 +269,8 @@ export class SceneNode implements Collidable {
   public name: string | null = null;
 
   public get position(): ObservableVector {
+    synchronizeNode(this);
+
     return this._position;
   }
 
@@ -255,6 +279,8 @@ export class SceneNode implements Collidable {
   }
 
   public get x(): number {
+    synchronizeNode(this);
+
     return this._position.x;
   }
 
@@ -263,6 +289,8 @@ export class SceneNode implements Collidable {
   }
 
   public get y(): number {
+    synchronizeNode(this);
+
     return this._position.y;
   }
 
@@ -272,6 +300,8 @@ export class SceneNode implements Collidable {
 
   /** Rotation angle in degrees. Wraps via `trimRotation` on assignment. */
   public get rotation(): number {
+    synchronizeNode(this);
+
     return this._rotation;
   }
 
@@ -280,6 +310,8 @@ export class SceneNode implements Collidable {
   }
 
   public get scale(): ObservableVector {
+    synchronizeNode(this);
+
     return this._scale;
   }
 
@@ -288,6 +320,8 @@ export class SceneNode implements Collidable {
   }
 
   public get origin(): ObservableVector {
+    synchronizeNode(this);
+
     return this._origin;
   }
 
@@ -304,7 +338,9 @@ export class SceneNode implements Collidable {
    * @internal
    */
   public _setParent(parent: Container | null): void {
+    const previous = this._parentNode;
     this._parentNode = parent;
+    reparentNodeDemand(this, previous);
   }
 
   /**
@@ -491,6 +527,8 @@ export class SceneNode implements Collidable {
    * through {@link setLocalBounds}, which writes and invalidates in one step.
    */
   public getLocalBounds(): ReadonlyRectangle {
+    synchronizeNode(this);
+
     return this._localBounds;
   }
 
@@ -529,6 +567,7 @@ export class SceneNode implements Collidable {
    * this runs per node per frame for culling and hit-testing.
    */
   public getBounds(out?: Rectangle): Rectangle {
+    synchronizeNode(this);
     this.getGlobalTransform(); // ensures this node's own _globalTransformVersion is current
 
     if (this.flags.hasMask(SceneNodeTransformFlags.BoundsRect) || this._boundsBuiltAtVersion !== this._globalTransformVersion) {
@@ -618,9 +657,16 @@ export class SceneNode implements Collidable {
   }
 
   public getGlobalTransform(): Matrix {
+    synchronizeNode(this);
+    const preparation = nativePreparationRevision;
     const parent = this._parentNode;
     const boundary = parent !== null && parent._isTransformGroupBoundary && !this._escapesTransformGroup();
     const parentTransform = parent !== null && !boundary ? parent.getGlobalTransform() : null;
+
+    if (parent !== this._parentNode || preparation !== nativePreparationRevision) {
+      return this.getGlobalTransform();
+    }
+
     const parentVersion = parent !== null && !boundary ? parent._globalTransformVersion : NO_PARENT_VERSION;
     const stale = this.flags.hasMask(SceneNodeTransformFlags.GlobalTransform) || this._combinedParentVersion !== parentVersion;
 
@@ -658,7 +704,23 @@ export class SceneNode implements Collidable {
    * RetainedContainer's deep-barrier sub-branch escape.
    */
   public getWorldTransform(): Matrix {
-    const anchor = this._resolveTransformGroupAnchor();
+    let anchor: SceneNode | null;
+    let groupLocal: Matrix;
+    let anchorWorld: Matrix | undefined;
+    let preparation: number;
+    let rounds = 0;
+
+    // Either matrix read can run native work that moves the node or changes the anchor.
+    do {
+      if (++rounds > maxPreparationRounds) {
+        throw new Error('[ExoJS] Native world transform preparation did not stabilize after 100 rounds.');
+      }
+
+      preparation = nativePreparationRevision;
+      anchor = this._resolveTransformGroupAnchor();
+      groupLocal = this.getGlobalTransform();
+      anchorWorld = preparation === nativePreparationRevision ? anchor?.getWorldTransform() : undefined;
+    } while (preparation !== nativePreparationRevision);
 
     if (anchor === null) {
       // No engaged boundary above: world space IS global space. Delegate, but
@@ -666,24 +728,14 @@ export class SceneNode implements Collidable {
       // (descendants anchored to this node, or external caches) observe the
       // change when the underlying global matrix recomputes or when a former
       // composed cache is replaced by this delegated source.
-      const matrix = this.getGlobalTransform();
-
       if (!this._worldDelegatesToGlobal || this._worldSyncedGlobalVersion !== this._globalTransformVersion) {
         this._worldDelegatesToGlobal = true;
         this._worldSyncedGlobalVersion = this._globalTransformVersion;
         this._worldStamp = nextNodeRevision();
       }
 
-      return matrix;
+      return groupLocal;
     }
-
-    // Freshen both inputs FIRST: the group-local matrix (bumps our
-    // `_globalTransformVersion` when stale - this also covers boundary
-    // re-engagement, which flips the parent-version seam and forces a
-    // recompute) and the anchor's world matrix (bumps `anchor._worldStamp`
-    // when stale; recursion composes nested groups).
-    const groupLocal = this.getGlobalTransform();
-    const anchorWorld = anchor.getWorldTransform();
 
     if (
       this._worldTransform === null ||
@@ -692,7 +744,7 @@ export class SceneNode implements Collidable {
       this._worldAnchor !== anchor ||
       this._worldAnchorStamp !== anchor._worldStamp
     ) {
-      (this._worldTransform ??= new Matrix()).copy(groupLocal).combine(anchorWorld);
+      (this._worldTransform ??= new Matrix()).copy(groupLocal).combine(anchorWorld!);
       this._worldDelegatesToGlobal = false;
       this._worldOwnVersion = this._globalTransformVersion;
       this._worldAnchor = anchor;
@@ -714,21 +766,21 @@ export class SceneNode implements Collidable {
    * @internal
    */
   public _resolveTransformGroupAnchor(): SceneNode | null {
-    let node: SceneNode | null = this._parentNode;
-
-    if (node === null) {
-      return null;
-    }
-
-    if (node._isTransformGroupBoundary && !this._escapesTransformGroup()) {
-      return node;
-    }
-
-    let parent: SceneNode | null = node._parentNode;
+    let node: SceneNode | null = null;
+    let parent = this._parentNode;
 
     while (parent !== null) {
-      if (parent._isTransformGroupBoundary && !node._escapesTransformGroup()) {
-        return parent;
+      if (parent._isTransformGroupBoundary) {
+        // A binding elsewhere in the branch can change its render space or move this node.
+        if (synchronizeNodeStructure(node ?? this)) {
+          node = null;
+          parent = this._parentNode;
+          continue;
+        }
+
+        if (!(node ?? this)._escapesTransformGroup()) {
+          return parent;
+        }
       }
 
       node = parent;
@@ -903,6 +955,11 @@ export class SceneNode implements Collidable {
     }
 
     this._isDestroyed = true;
+    releaseNodeDemand(this);
+
+    // Before the unlink, so a property binding cannot write to the node while it is torn down.
+    const teardownErrors = runNodeTeardowns(this);
+
     this._parentNode?.removeChild(this as unknown as RenderNode);
 
     // After the unlink, which disabled them, and before the node's own state
@@ -930,8 +987,10 @@ export class SceneNode implements Collidable {
     // would otherwise stay reachable through it forever.
     this._dirtyIndex().release(this);
 
-    if (componentErrors.length > 0) {
-      throw componentErrors[0];
+    const errors = teardownErrors.length > 0 ? teardownErrors : componentErrors;
+
+    if (errors.length > 0) {
+      throw errors[0];
     }
   }
 
@@ -1201,6 +1260,7 @@ export class SceneNode implements Collidable {
    */
   public _invalidateSubtreeTransform(): void {
     this.flags.addMask(SceneNodeTransformFlags.GlobalTransform | SceneNodeTransformFlags.BoundsRect);
+    this._renderBoundsDirty = true;
   }
 
   /**
@@ -1247,6 +1307,7 @@ export class SceneNode implements Collidable {
     // the system filters to tracked interactive nodes so this call is O(1)
     // for the common case (non-interactive node - fast Set.has miss).
     this.flags.addMask(SceneNodeTransformFlags.BoundsRect);
+    this._renderBoundsDirty = true;
     this._stage?.interaction._notifyBoundsInvalidated(this as unknown as RenderNode);
 
     // Walk up, but stop at the first ancestor already flagged dirty: if a parent
@@ -1254,8 +1315,9 @@ export class SceneNode implements Collidable {
     // so re-walking it is redundant work.
     let ancestor = this._parentNode;
 
-    while (ancestor !== null && !ancestor.flags.hasMask(SceneNodeTransformFlags.BoundsRect)) {
+    while (ancestor !== null && (!ancestor.flags.hasMask(SceneNodeTransformFlags.BoundsRect) || !ancestor._renderBoundsDirty)) {
       ancestor.flags.addMask(SceneNodeTransformFlags.BoundsRect);
+      ancestor._renderBoundsDirty = true;
       ancestor._stage?.interaction._notifyBoundsInvalidated(ancestor);
       ancestor = ancestor.parent;
     }

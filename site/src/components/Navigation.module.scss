@@ -1,11 +1,8 @@
-* {
-  box-sizing: border-box;
-}
-
 .root {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-width: 0;
   overflow: hidden;
   background: var(--bg-elevated);
   border-right: 1px solid var(--line-soft);
@@ -16,10 +13,7 @@
   min-height: 0;
   overflow: hidden auto;
   overscroll-behavior-y: contain;
-
-  // No top padding: a sticky heading pins to the padding edge, and entries
-  // scrolling past would show through the strip above it.
-  padding: 0 0.38rem 0.45rem;
+  padding: 0.35rem 0.38rem 0.6rem;
 }
 
 .error {
@@ -30,6 +24,7 @@
 
 .catalog-summary {
   display: flex;
+  min-height: 48px;
   flex-wrap: wrap;
   gap: 0.5rem;
   padding: 0.4rem 0.6rem;
@@ -37,41 +32,33 @@
   align-items: center;
   justify-content: space-between;
 
-  span {
+  > span {
+    padding-left: 0.45rem;
     color: var(--fg-muted);
-    font-size: var(--text-xs);
+    font-size: var(--text-sm);
   }
 }
 
-.filter {
-  display: flex;
+.gallery-link {
+  display: inline-flex;
   align-items: center;
-  gap: var(--s-2);
-  margin: var(--s-3) var(--s-2) 0;
-  padding: 0 var(--s-3);
-  border: 1px solid var(--line);
+  gap: 9px;
+  min-height: 34px;
+  padding: 0.4rem 0.5rem;
   border-radius: var(--r-2);
-  background: var(--bg-input);
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
 
-  input {
-    width: 100%;
-    min-width: 0;
-    min-height: 38px;
-    border: 0;
-    outline: 0;
-    background: transparent;
+  &:hover,
+  &[aria-current='page'] {
+    background: var(--accent-soft);
     color: var(--fg);
-    font: inherit;
-    font-size: var(--text-sm);
   }
 
-  &:focus-within {
-    outline: 2px solid var(--accent-line);
-  }
-
-  kbd {
-    color: var(--fg-muted);
-    font-size: var(--text-xs);
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
   }
 }
 
@@ -81,33 +68,33 @@
   font-size: var(--text-sm);
 }
 
-.catalog-filters {
-  display: flex;
-  gap: var(--s-1);
-  padding: var(--s-2);
-  border-bottom: 1px solid var(--line-soft);
+.preview {
+  position: fixed;
 
-  button {
-    flex: 1;
-    min-height: 36px;
-    padding: var(--s-1) var(--s-2);
-    border: 1px solid transparent;
-    border-radius: var(--r-2);
-    background: transparent;
+  // Keep keyboard previews above the examples sheet (layer 320).
+  z-index: 340;
+  width: min(264px, calc(100vw - 24px));
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--bg-elevated);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.18);
+  pointer-events: none;
+}
+
+.preview-copy {
+  padding: 11px 13px 12px;
+  color: var(--fg);
+
+  strong {
+    font-size: 0.8rem;
+    font-weight: 500;
+  }
+
+  p {
+    margin: 5px 0 0;
     color: var(--fg-muted);
-    font: inherit;
-    font-size: var(--text-sm);
-    cursor: pointer;
-
-    &[aria-pressed='true'] {
-      border-color: var(--accent-line);
-      background: var(--accent-soft);
-      color: var(--fg);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--accent-line);
-      outline-offset: 2px;
-    }
+    font-size: 0.73rem;
+    line-height: 1.5;
   }
 }

@@ -1,6 +1,8 @@
+import { jsxConstruct } from '#jsx/jsxConstruct';
+import type { JsxAdapterProps } from '#jsx/types';
 import type { ReadonlyRectangle } from '#math/Rectangle';
 import { Drawable } from '#rendering/Drawable';
-import { invalidateOnTextureLoad } from '#rendering/texture/deferredTexture';
+import { observeTextureChanges } from '#rendering/texture/deferredTexture';
 import type { RepeatFit, RepeatMode } from '#rendering/texture/repeat';
 import type { Texture } from '#rendering/texture/Texture';
 import { TextureRegion } from '#rendering/texture/TextureRegion';
@@ -38,11 +40,22 @@ export class RepeatingSprite extends Drawable {
   private _fitY: RepeatFit;
   private _offsetX: number;
   private _offsetY: number;
+  private readonly _stopTextureChanges: () => void;
 
   private _quads: RepeatingSpriteQuad[] = [];
   private _geometryDirty = true;
   /** Texture version the cached quads were built against; -1 before the first build. */
   private _builtTextureVersion = -1;
+
+  /** Constructs a repeating sprite from JSX: `<RepeatingSprite texture={tile} />`. */
+  public static [jsxConstruct](
+    this: new (source: Texture | TextureRegion, options?: RepeatingSpriteOptions) => RepeatingSprite,
+    props: JsxAdapterProps<RepeatingSpriteOptions & { readonly texture: Texture | TextureRegion }>,
+  ): RepeatingSprite {
+    const { texture, ...options } = props;
+
+    return new this(texture, options);
+  }
 
   public constructor(source: Texture | TextureRegion, options?: RepeatingSpriteOptions) {
     super();
@@ -83,7 +96,7 @@ export class RepeatingSprite extends Drawable {
     this._width = width;
     this._height = height;
 
-    invalidateOnTextureLoad(this, this._region.texture);
+    this._stopTextureChanges = observeTextureChanges(this, this._region.texture);
   }
 
   // -----------------------------------------------------------------------
@@ -292,6 +305,15 @@ export class RepeatingSprite extends Drawable {
     }
 
     return this._quads;
+  }
+
+  public override destroy(): void {
+    if (this.destroyed) {
+      return;
+    }
+
+    this._stopTextureChanges();
+    super.destroy();
   }
 
   // -----------------------------------------------------------------------

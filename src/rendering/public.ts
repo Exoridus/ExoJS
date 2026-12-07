@@ -10,7 +10,31 @@
 export type { BackendRenderPass } from './BackendRenderPass';
 export type { CallbackRenderPassOptions } from './CallbackRenderPass';
 export { CallbackRenderPass } from './CallbackRenderPass';
-export { Container } from './Container';
+export { CameraAutoFrame } from './camera/CameraAutoFrame';
+export { CameraAxisLock } from './camera/CameraAxisLock';
+export type { CameraBehavior, CameraBehaviorApply, CameraBehaviorContext, CameraBehaviorPhase } from './camera/CameraBehavior';
+export { CameraBounds } from './camera/CameraBounds';
+export { CameraController, type CameraTransitionOptions } from './camera/CameraController';
+export { CameraDamping } from './camera/CameraDamping';
+export { CameraDeadZone } from './camera/CameraDeadZone';
+export { CameraEffect } from './camera/CameraEffect';
+export { CameraLookAhead } from './camera/CameraLookAhead';
+export { CameraOffset } from './camera/CameraOffset';
+export { CameraRig, type CameraRigOptions } from './camera/CameraRig';
+export { CameraScreenAnchor } from './camera/CameraScreenAnchor';
+export { CameraSpring } from './camera/CameraSpring';
+export type { CameraState } from './camera/CameraState';
+export {
+  type CameraTarget,
+  type CameraTargetEntry,
+  type CameraTargetGroup,
+  type CameraTargetProvider,
+  CameraTargets,
+  type CameraTargetSource,
+} from './camera/CameraTargets';
+export { CameraTransition } from './camera/CameraTransition';
+export { CameraZoomLimits } from './camera/CameraZoomLimits';
+export { Container, type FindNodeOptions } from './Container';
 export { Drawable } from './Drawable';
 export type { DrawContext, RenderToOptions } from './DrawContext';
 export type { FilterPassOptions } from './FilterPass';
@@ -116,6 +140,7 @@ export { Mesh } from '#rendering/mesh/Mesh';
 export { Graphics } from '#rendering/primitives/Graphics';
 export { GraphicsPath, type PathContour } from '#rendering/primitives/GraphicsPath';
 export { type GraphicsAppearancePatch, GraphicsShape, type GraphicsShapeSource } from '#rendering/primitives/GraphicsShape';
+export type { GraphicsStrokeOptions } from '#rendering/primitives/GraphicsStrokeOptions';
 export { INSTANCE_TRANSFORM_GLSL, INSTANCE_TRANSFORM_WGSL } from '#rendering/shader/instanceContract';
 export type { AnyShader, FragmentOutputCounts, ShaderOptions } from '#rendering/shader/Shader';
 export { Shader } from '#rendering/shader/Shader';
@@ -126,8 +151,8 @@ export { NineSliceSprite } from '#rendering/sprite/NineSliceSprite';
 export type { RepeatingSpriteOptions } from '#rendering/sprite/repeatingPlan';
 export { RepeatingSprite } from '#rendering/sprite/RepeatingSprite';
 export { Sprite } from '#rendering/sprite/Sprite';
-export type { SpritesheetData, SpritesheetFrame } from '#rendering/sprite/Spritesheet';
-export { Spritesheet } from '#rendering/sprite/Spritesheet';
+export type { SpritesheetData, SpritesheetDocument, SpritesheetFrame } from '#rendering/sprite/Spritesheet';
+export { Spritesheet, SpritesheetAssetType, spritesheetType } from '#rendering/sprite/Spritesheet';
 export { AbstractText } from '#rendering/text/AbstractText';
 export type { BitmapTextOptions } from '#rendering/text/BitmapText';
 export { BitmapText, BmFontAdapter } from '#rendering/text/BitmapText';

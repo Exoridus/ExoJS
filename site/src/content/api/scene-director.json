@@ -126,7 +126,7 @@
       "members": [
         {
           "name": "change",
-          "signature": "change(target: K, args: ChangeSceneArgs<InferSceneData<Registry[K]>>): Promise<SceneDirector<Registry>>",
+          "signature": "change(target: K, ...args: ChangeSceneArgs<InferSceneData<Registry[K]>>): Promise<SceneDirector<Registry>>",
           "signatureTokens": [
             {
               "text": "change",
@@ -150,6 +150,10 @@
             },
             {
               "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
@@ -254,7 +258,7 @@
         },
         {
           "name": "change",
-          "signature": "change(target: C, args: ChangeSceneArgs<InferSceneData<C>>): Promise<SceneDirector<Registry>>",
+          "signature": "change(target: C, ...args: ChangeSceneArgs<InferSceneData<C>>): Promise<SceneDirector<Registry>>",
           "signatureTokens": [
             {
               "text": "change",
@@ -278,6 +282,10 @@
             },
             {
               "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
@@ -637,7 +645,7 @@
         },
         {
           "name": "preload",
-          "signature": "preload(target: C, args: PreloadArgs<InferSceneData<C>>): Promise<void>",
+          "signature": "preload(target: C, ...args: PreloadArgs<InferSceneData<C>>): Promise<void>",
           "signatureTokens": [
             {
               "text": "preload",
@@ -661,6 +669,10 @@
             },
             {
               "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
@@ -962,7 +974,7 @@
         },
         {
           "name": "unload",
-          "signature": "unload(target: C, options: UnloadOptions): Promise<boolean>",
+          "signature": "unload(target: C, options?: UnloadOptions): Promise<boolean>",
           "signatureTokens": [
             {
               "text": "unload",
@@ -991,6 +1003,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1034,7 +1050,7 @@
             {
               "name": "options",
               "type": "UnloadOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Promise<boolean>",

@@ -1,12 +1,12 @@
 import type { Application } from '#core/Application';
 import { logger } from '#core/Logger';
+import { Observable } from '#core/Observable';
 import { SceneState } from '#core/scene/SceneState';
 import type { Signal } from '#core/Signal';
 import type { InteractionHooks, Stage } from '#core/Stage';
 import type { Seconds } from '#core/units';
 import { DynamicAabbTree } from '#math/DynamicAabbTree';
 import { Matrix } from '#math/Matrix';
-import type { PointLike } from '#math/PointLike';
 import { getDistance } from '#math/utils';
 import type { PlatformAdapter } from '#platform/PlatformAdapter';
 import { Container } from '#rendering/Container';
@@ -17,12 +17,15 @@ import type { ContextMenuRequest } from './ContextMenuRequest';
 import type { FocusDirection, FocusNavigationPolicy } from './FocusController';
 import { FocusController } from './FocusController';
 import { isHittable, isWithinAncestorClips, isWithinClip } from './hitTestPredicates';
+import type { InteractionDragState } from './InteractionDragState';
 import type { InteractionEventType } from './InteractionEvent';
 import { InteractionEvent } from './InteractionEvent';
 import { InteractionRootBindings } from './InteractionRootBindings';
 import { bubbleInteractionEvent, isDescendantOrSelf, iterateInteractionSubtree, removeScopesInSubtree } from './interactionTree';
 import type { Pointer } from './Pointer';
+import { endAllPointerDrags, endPointerDrags } from './pointerDragTermination';
 import { createScopeToken, type ScopeToken } from './ScopeToken';
+import { projectInputPoint, synchronizeInputRoots } from './synchronizeInputRoots';
 
 // ---------------------------------------------------------------------------
 // Internal types
@@ -91,35 +94,6 @@ interface InteractionJournalEntry {
    * target (see `_pressTargets`' own doc comment).
    */
   tap: boolean;
-}
-
-interface DragState {
-  pointerId: number;
-  node: RenderNode;
-  /** Grab offset in the node's PARENT-LOCAL space, so dragging survives a transformed parent. */
-  offsetX: number;
-  offsetY: number;
-  /**
-   * `false` while the press is only a drag candidate - the pointer has not
-   * travelled past the drag threshold yet, so no `dragstart` fired, no pointer
-   * capture is held, and a release still counts as a tap.
-   */
-  active: boolean;
-  /** Set for the one frame the drag was promoted, so `dragstart` fires exactly once. */
-  started: boolean;
-  /**
-   * Design-space position of the Down that registered this candidate -
-   * THIS press cycle's own origin, in the same coordinate space
-   * {@link Pointer.maxDistanceFromPress} is measured in. Excursion is
-   * tracked here rather than read off the live pointer: two press/release
-   * cycles can share one flush, and by the time this candidate's own Move
-   * entries are processed, `pointer.maxDistanceFromPress` may already
-   * reflect a LATER cycle's excursion instead of this one's.
-   */
-  pressX: number;
-  pressY: number;
-  /** Largest distance from `pressX`/`pressY` reached by a Move entry processed for THIS candidate so far - this cycle's own excursion. */
-  maxDistance: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -261,7 +235,7 @@ export class InteractionSystem {
   private readonly _capturedPointers = new Map<number, RenderNode>();
 
   /** Active drag states. Maps pointerId → drag metadata. */
-  private readonly _drags = new Map<number, DragState>();
+  private readonly _drags = new Map<number, InteractionDragState>();
 
   /**
    * The node a pointer's CURRENT press cycle actually went down on. Recorded
@@ -547,14 +521,19 @@ export class InteractionSystem {
     this._anchoredIndex.destroy();
     this._groupWorldDescendants.clear();
     this._nodeBoundaryGroup.clear();
+
+    const failure = endAllPointerDrags(this._livePointers.values());
+
     this._livePointers.clear();
     this._hoverSettled.clear();
     this._dirty = false;
     this._hoverDirty = false;
 
-    if (this._tree !== null) {
-      this._tree.destroy();
-      this._tree = null;
+    this._tree?.destroy();
+    this._tree = null;
+
+    if (failure !== undefined) {
+      throw failure.error;
     }
   }
 
@@ -584,19 +563,31 @@ export class InteractionSystem {
    * keep dragging a node with no button held once the gate lifts.
    */
   private _dispatchFrame(): void {
+    const { state, _transitionGateOpen: transitioning, _frameSceneEnded: sceneEnded } = this._app.scenes;
+    const gated = (state !== null && state !== SceneState.Active) || transitioning || sceneEnded;
+
+    if (!gated && this._livePointers.size > 0) {
+      try {
+        // A stationary pointer still needs current visibility, structure and bounds.
+        synchronizeInputRoots(this._app);
+      } catch (error) {
+        this._discardJournal(new Set<Pointer>(), true);
+
+        throw error;
+      }
+    }
+
     if (!this._dirty && !this._hoverDirty) {
       return;
     }
 
-    const { state, _transitionGateOpen: transitioning, _frameSceneEnded: sceneEnded } = this._app.scenes;
-    const gated = (state !== null && state !== SceneState.Active) || transitioning || sceneEnded;
     const hoverDirty = this._hoverDirty;
 
     this._dirty = false;
     this._hoverDirty = false;
 
     if (gated) {
-      this._discardJournal(new Set<number>());
+      this._discardJournal(new Set<Pointer>());
       this._updateCursor();
 
       return;
@@ -999,7 +990,7 @@ export class InteractionSystem {
    * independent cycles: the second Down starts a fresh candidate only once
    * the first's Up has completed the first (`_drags`/`_capturedPointers` are
    * cleared by then), and a Move's drag-threshold excursion is measured from
-   * ITS OWN candidate's press position (see {@link DragState.pressX}'s doc
+   * ITS OWN candidate's press position (see {@link InteractionDragState.pressX}'s doc
    * comment), never the live pointer's, which could already reflect a later
    * cycle sharing the same flush.
    *
@@ -1026,19 +1017,19 @@ export class InteractionSystem {
     // system must fail closed: never retain a half-consumed journal, drag,
     // press target, hover target, or pointer capture that can be replayed on a
     // later frame after InputSystem has already retired the Pointer object.
-    const touchedIds = new Set<number>();
+    const touchedPointers = new Set<Pointer>();
 
     for (const entry of this._journal) {
-      touchedIds.add(entry.pointer.id);
+      touchedPointers.add(entry.pointer);
     }
 
     try {
       this._drainJournalUnsafe();
     } catch (error) {
       // A handler may have enqueued additional interaction entries
-      // re-entrantly before throwing. Include those ids in the same failed
+      // re-entrantly before throwing. Include those pointers in the same failed
       // batch cleanup before discarding the journal.
-      this._discardJournal(touchedIds);
+      this._discardJournal(touchedPointers, true);
 
       // Keep the host cursor consistent with the now-cleared capture/hover
       // state, while preserving the original user-handler exception.
@@ -1054,21 +1045,32 @@ export class InteractionSystem {
 
   /**
    * Fail closed: drop every queued entry and forget the drag, capture, press
-   * and hover state of each pointer in `touchedIds` or in the journal.
+   * and hover state of each pointer in `touchedPointers` or in the journal.
    *
    * No fallback `pointerout` is dispatched on this path. It runs after a
    * handler failure or a gated frame, when node handlers must not run again,
    * so the pointer's hover bookkeeping is discarded instead.
    */
-  private _discardJournal(touchedIds: Set<number>): void {
+  private _discardJournal(touchedPointers: Set<Pointer>, suppressFailure = false): void {
     for (const entry of this._journal) {
-      touchedIds.add(entry.pointer.id);
+      touchedPointers.add(entry.pointer);
     }
 
     this._journal.length = 0;
+    let failure: { error: unknown } | undefined;
 
-    for (const id of touchedIds) {
-      this._teardownPointerState(id);
+    for (const pointer of touchedPointers) {
+      // A prior Cancel can remove the live-map entry before a later Down
+      // registers a new widget drag. Keep the actual journal pointer here.
+      try {
+        this._teardownPointerState(pointer);
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
+
+    if (failure !== undefined && !suppressFailure) {
+      throw failure.error;
     }
   }
 
@@ -1084,158 +1086,166 @@ export class InteractionSystem {
     this._hoverSettled.clear();
 
     for (const entry of journal) {
-      const { pointer, x: phaseX, y: phaseY } = entry;
-      const { id } = pointer;
+      Observable.batch(() => {
+        // A prior input handler can invalidate structure without a render in between.
+        synchronizeInputRoots(this._app);
+        const { pointer, x: phaseX, y: phaseY } = entry;
+        const { id } = pointer;
 
-      if (!sawExit.has(id)) {
-        sawExit.set(id, false);
-        touchedOrder.push(pointer);
-      }
+        if (!sawExit.has(id)) {
+          sawExit.set(id, false);
+          touchedOrder.push(pointer);
+        }
 
-      switch (entry.kind) {
-        case InteractionPhaseKind.Down: {
-          const { node: hit, x, y } = this._resolvePhase(phaseX, phaseY, this._currentCapture(id));
+        switch (entry.kind) {
+          case InteractionPhaseKind.Down: {
+            const { node: hit, x, y } = this._resolvePhase(phaseX, phaseY, this._currentCapture(id));
 
-          if (hit !== null) {
-            const event = new InteractionEvent('pointerdown', hit, pointer, x, y, entry.button, entry.buttons);
+            if (hit !== null) {
+              const event = new InteractionEvent('pointerdown', hit, pointer, x, y, entry.button, entry.buttons);
 
-            bubbleInteractionEvent(event);
+              bubbleInteractionEvent(event);
 
-            // The handler just run may have destroyed or detached `hit`
-            // itself - see `_isLive`'s doc comment - so neither the press
-            // target nor a drag candidate may be created on a node that is
-            // already gone.
-            if (this._isLive(hit)) {
-              // Recorded regardless of draggability - unlike the drag
-              // candidate below - so a tap can fire on any interactive node.
-              this._pressTargets.set(id, hit);
+              // The handler just run may have destroyed or detached `hit`
+              // itself - see `_isLive`'s doc comment - so neither the press
+              // target nor a drag candidate may be created on a node that is
+              // already gone.
+              if (this._isLive(hit)) {
+                // Recorded regardless of draggability - unlike the drag
+                // candidate below - so a tap can fire on any interactive node.
+                this._pressTargets.set(id, hit);
 
-              // preventDefault() suppresses only automatic drag-candidate
-              // creation (and so promotion); it does not stop bubbling -
-              // see InteractionEvent.preventDefault's own doc comment.
-              if (!event.defaultPrevented) {
-                this._registerDragCandidate(id, hit, x, y, phaseX, phaseY);
+                // preventDefault() suppresses only automatic drag-candidate
+                // creation (and so promotion); it does not stop bubbling -
+                // see InteractionEvent.preventDefault's own doc comment.
+                if (!event.defaultPrevented) {
+                  this._registerDragCandidate(id, hit, x, y, phaseX, phaseY);
+                }
+              }
+            } else {
+              // A press that lands on nothing interactive is the canvas
+              // equivalent of clicking outside a focused control - without
+              // this, a Dropdown stays open and a TextInput keeps its caret
+              // and DOM transport after a click on empty space.
+              this._focus.blur();
+            }
+
+            break;
+          }
+
+          case InteractionPhaseKind.Move: {
+            // Excursion and promotion run BEFORE hit-testing THIS move, so a
+            // Down and a past-threshold Move colliding in the very same entry
+            // sequence still promotes on this same evaluation - the pointermove
+            // dispatched below, and the reposition in `_advanceDragOnMove`,
+            // already see the captured node rather than waiting a step behind.
+            this._advanceDragExcursion(id, phaseX, phaseY);
+            this._promoteDragCandidate(id);
+
+            const captured = this._currentCapture(id);
+            const { node: hit, x, y } = this._resolvePhase(phaseX, phaseY, captured);
+
+            this._advanceDragOnMove(id, pointer, x, y);
+
+            // dragstart, just dispatched by _advanceDragOnMove, may have
+            // destroyed the dragged node - which IS `hit` while a drag is
+            // active, since _resolvePhase short-circuits to the captured node.
+            if (hit !== null && this._isLive(hit)) {
+              bubbleInteractionEvent(new InteractionEvent('pointermove', hit, pointer, x, y, entry.button, entry.buttons));
+            }
+
+            this._dispatchDragTick(id, pointer, x, y);
+            break;
+          }
+
+          case InteractionPhaseKind.Up: {
+            // Frozen BEFORE the pointerup dispatch below, not read back from
+            // `_drags` afterward: a pointerup handler that removes its own
+            // dragged node (e.g. `removeChild()`) purges `_drags` for it
+            // synchronously (see `_unregisterNode`'s doc comment), which would
+            // otherwise make a REAL drag look, after the fact, like it was
+            // never active - wrongly letting the tap below fire on whatever
+            // node a fresh hit-test now finds underneath the one that just
+            // disappeared.
+            const dragWasActive = this._drags.get(id)?.active ?? false;
+            const { node: hit, x, y } = this._resolvePhase(phaseX, phaseY, this._currentCapture(id));
+
+            if (hit !== null && this._isLive(hit)) {
+              bubbleInteractionEvent(new InteractionEvent('pointerup', hit, pointer, x, y, entry.button, entry.buttons));
+            }
+
+            // A widget can have subscribed at this journal's Down, after the
+            // corresponding global input release had already been dispatched.
+            endPointerDrags(pointer);
+            this._completeDrag(id, pointer, x, y);
+
+            // Closed HERE, unconditionally - whether or not `entry.tap` ends up
+            // true below - so a swipe (no `onPointerTap` ever fires for one) or
+            // any other Up that does not resolve to a tap still ends this
+            // pointer's press cycle exactly like a tap does. Leaving this only
+            // to a (now-removed) separate Tap case would leak the target into
+            // the NEXT, unrelated press cycle whenever no tap ever arrived to
+            // close it - see `_pressTargets`' own doc comment.
+            const pressTarget = this._pressTargets.get(id) ?? null;
+
+            this._pressTargets.delete(id);
+
+            // A press that turned into a real drag is not also a tap.
+            // Otherwise, a tap fires only when THIS release resolves to the
+            // SAME, still-live node the cycle's own Down landed on - not merely
+            // whatever a fresh hit-test finds at the release coordinates - and
+            // targets that press node specifically. Re-resolved fresh (rather
+            // than reusing `hit`/`x`/`y` above) because `_completeDrag` just run
+            // may have released capture, changing what a hit-test at these same
+            // coordinates now resolves to.
+            if (entry.tap && !dragWasActive && pressTarget !== null && this._isLive(pressTarget)) {
+              const tapHit = this._resolvePhase(phaseX, phaseY, this._currentCapture(id));
+
+              if (tapHit.node === pressTarget) {
+                bubbleInteractionEvent(
+                  new InteractionEvent('pointertap', pressTarget, pointer, tapHit.x, tapHit.y, entry.button, entry.buttons),
+                );
               }
             }
-          } else {
-            // A press that lands on nothing interactive is the canvas
-            // equivalent of clicking outside a focused control - without
-            // this, a Dropdown stays open and a TextInput keeps its caret
-            // and DOM transport after a click on empty space.
-            this._focus.blur();
+
+            break;
           }
 
-          break;
-        }
+          case InteractionPhaseKind.ContextMenu: {
+            const { node: hit, x, y } = this._resolvePhase(phaseX, phaseY, this._currentCapture(id));
 
-        case InteractionPhaseKind.Move: {
-          // Excursion and promotion run BEFORE hit-testing THIS move, so a
-          // Down and a past-threshold Move colliding in the very same entry
-          // sequence still promotes on this same evaluation - the pointermove
-          // dispatched below, and the reposition in `_advanceDragOnMove`,
-          // already see the captured node rather than waiting a step behind.
-          this._advanceDragExcursion(id, phaseX, phaseY);
-          this._promoteDragCandidate(id);
-
-          const captured = this._currentCapture(id);
-          const { node: hit, x, y } = this._resolvePhase(phaseX, phaseY, captured);
-
-          this._advanceDragOnMove(id, pointer, x, y);
-
-          // dragstart, just dispatched by _advanceDragOnMove, may have
-          // destroyed the dragged node - which IS `hit` while a drag is
-          // active, since _resolvePhase short-circuits to the captured node.
-          if (hit !== null && this._isLive(hit)) {
-            bubbleInteractionEvent(new InteractionEvent('pointermove', hit, pointer, x, y, entry.button, entry.buttons));
-          }
-
-          this._dispatchDragTick(id, pointer, x, y);
-          break;
-        }
-
-        case InteractionPhaseKind.Up: {
-          // Frozen BEFORE the pointerup dispatch below, not read back from
-          // `_drags` afterward: a pointerup handler that removes its own
-          // dragged node (e.g. `removeChild()`) purges `_drags` for it
-          // synchronously (see `_unregisterNode`'s doc comment), which would
-          // otherwise make a REAL drag look, after the fact, like it was
-          // never active - wrongly letting the tap below fire on whatever
-          // node a fresh hit-test now finds underneath the one that just
-          // disappeared.
-          const dragWasActive = this._drags.get(id)?.active ?? false;
-          const { node: hit, x, y } = this._resolvePhase(phaseX, phaseY, this._currentCapture(id));
-
-          if (hit !== null && this._isLive(hit)) {
-            bubbleInteractionEvent(new InteractionEvent('pointerup', hit, pointer, x, y, entry.button, entry.buttons));
-          }
-
-          this._completeDrag(id, pointer, x, y);
-
-          // Closed HERE, unconditionally - whether or not `entry.tap` ends up
-          // true below - so a swipe (no `onPointerTap` ever fires for one) or
-          // any other Up that does not resolve to a tap still ends this
-          // pointer's press cycle exactly like a tap does. Leaving this only
-          // to a (now-removed) separate Tap case would leak the target into
-          // the NEXT, unrelated press cycle whenever no tap ever arrived to
-          // close it - see `_pressTargets`' own doc comment.
-          const pressTarget = this._pressTargets.get(id) ?? null;
-
-          this._pressTargets.delete(id);
-
-          // A press that turned into a real drag is not also a tap.
-          // Otherwise, a tap fires only when THIS release resolves to the
-          // SAME, still-live node the cycle's own Down landed on - not merely
-          // whatever a fresh hit-test finds at the release coordinates - and
-          // targets that press node specifically. Re-resolved fresh (rather
-          // than reusing `hit`/`x`/`y` above) because `_completeDrag` just run
-          // may have released capture, changing what a hit-test at these same
-          // coordinates now resolves to.
-          if (entry.tap && !dragWasActive && pressTarget !== null && this._isLive(pressTarget)) {
-            const tapHit = this._resolvePhase(phaseX, phaseY, this._currentCapture(id));
-
-            if (tapHit.node === pressTarget) {
-              bubbleInteractionEvent(
-                new InteractionEvent('pointertap', pressTarget, pointer, tapHit.x, tapHit.y, entry.button, entry.buttons),
-              );
+            if (hit !== null && this._isLive(hit)) {
+              bubbleInteractionEvent(new InteractionEvent('contextmenu', hit, pointer, x, y, entry.button, entry.buttons));
             }
+
+            break;
           }
 
-          break;
-        }
+          case InteractionPhaseKind.Cancel:
+          case InteractionPhaseKind.Leave: {
+            sawExit.set(id, true);
 
-        case InteractionPhaseKind.ContextMenu: {
-          const { node: hit, x, y } = this._resolvePhase(phaseX, phaseY, this._currentCapture(id));
+            const { x, y } = this._resolvePhase(phaseX, phaseY, this._currentCapture(id));
 
-          if (hit !== null && this._isLive(hit)) {
-            bubbleInteractionEvent(new InteractionEvent('contextmenu', hit, pointer, x, y, entry.button, entry.buttons));
+            this._completeDrag(id, pointer, x, y);
+
+            const last = this._lastHit.get(id) ?? null;
+
+            if (last !== null && this._isLive(last)) {
+              bubbleInteractionEvent(new InteractionEvent('pointerout', last, pointer, x, y));
+            }
+
+            endPointerDrags(pointer);
+            this._lastHit.delete(id);
+            this._pressTargets.delete(id);
+            this._livePointers.delete(id);
+            break;
           }
 
-          break;
+          default:
+            break;
         }
-
-        case InteractionPhaseKind.Cancel:
-        case InteractionPhaseKind.Leave: {
-          sawExit.set(id, true);
-
-          const { x, y } = this._resolvePhase(phaseX, phaseY, this._currentCapture(id));
-
-          this._completeDrag(id, pointer, x, y);
-
-          const last = this._lastHit.get(id) ?? null;
-
-          if (last !== null && this._isLive(last)) {
-            bubbleInteractionEvent(new InteractionEvent('pointerout', last, pointer, x, y));
-          }
-
-          this._lastHit.delete(id);
-          this._pressTargets.delete(id);
-          this._livePointers.delete(id);
-          break;
-        }
-
-        default:
-          break;
-      }
+      });
     }
 
     journal.length = 0;
@@ -1303,7 +1313,7 @@ export class InteractionSystem {
   /**
    * Drag state machine, step 1.5: fold one Move entry's design-space
    * position into its candidate's own excursion (see
-   * {@link DragState.pressX}'s doc comment for why this cannot be read off
+   * {@link InteractionDragState.pressX}'s doc comment for why this cannot be read off
    * the live pointer). No-ops once a candidate is already an active drag -
    * the threshold was already crossed, and design-space excursion beyond
    * that point has no further effect on the state machine.
@@ -1366,7 +1376,7 @@ export class InteractionSystem {
    * for that. `layerX`/`layerY` (this Down's resolved hit-test coordinates)
    * seed the parent-local grab offset; `designX`/`designY` (this Down's own
    * raw design-space position) seed this candidate's own excursion origin -
-   * see {@link DragState.pressX}'s doc comment for why that must be
+   * see {@link InteractionDragState.pressX}'s doc comment for why that must be
    * design-space and specific to THIS press cycle.
    */
   private _registerDragCandidate(id: number, hit: RenderNode, layerX: number, layerY: number, designX: number, designY: number): void {
@@ -1514,18 +1524,26 @@ export class InteractionSystem {
 
   /**
    * Tear down everything a normal Cancel/Leave entry would have settled for
-   * `id`, for a path that discards the journal instead of processing it -
+   * `pointer`, for a path that discards the journal instead of processing it -
    * the failed-batch cleanup in {@link _drainJournal} and a scene-transition
    * gated frame in {@link _dispatchFrame} both skip the entry that would
    * otherwise end the drag, release capture, and drop the pointer from
    * `_livePointers`; without this, `_hoverDirty` handling later hit-tests at
    * a pointer `InputSystem` has already destroyed.
    */
-  private _teardownPointerState(id: number): void {
-    this._endDrag(id);
-    this._pressTargets.delete(id);
-    this._lastHit.delete(id);
-    this._livePointers.delete(id);
+  private _teardownPointerState(pointer: Pointer): void {
+    this._pressTargets.delete(pointer.id);
+    this._lastHit.delete(pointer.id);
+    this._livePointers.delete(pointer.id);
+    let failure: { error: unknown } | undefined;
+
+    try {
+      this._endDrag(pointer.id);
+    } catch (error) {
+      failure = { error };
+    }
+
+    endPointerDrags(pointer, failure);
   }
 
   /**
@@ -1587,6 +1605,8 @@ export class InteractionSystem {
    * the next phase as if it were still valid.
    */
   private _currentCapture(id: number): RenderNode | null {
+    // Capture bypasses hit-testing, but still depends on live reactive ownership.
+    synchronizeInputRoots(this._app);
     const node = this._capturedPointers.get(id) ?? null;
 
     if (node !== null && !this._isLive(node)) {
@@ -1617,10 +1637,12 @@ export class InteractionSystem {
    * at - see {@link InteractionJournalEntry}'s doc comment.
    */
   private _resolveHit(x: number, y: number): { node: RenderNode | null; x: number; y: number } {
+    const uiRoot = synchronizeInputRoots(this._app);
+    this._flushStaleEntries();
     const scope = this._activeScopeRoot();
 
     if (scope !== null) {
-      const coords = this._designToLayerSpace(x, y, this._isUINode(scope));
+      const coords = projectInputPoint(this._app, x, y, this._isUINode(scope));
 
       if (!isHittable(scope) || !isWithinAncestorClips(scope, coords.x, coords.y)) {
         return { node: null, x: coords.x, y: coords.y };
@@ -1629,10 +1651,8 @@ export class InteractionSystem {
       return { node: this._hitTestNode(scope, coords.x, coords.y), x: coords.x, y: coords.y };
     }
 
-    const uiRoot = this._app.scenes.currentScene?._peekUI() ?? null;
-
     if (uiRoot !== null) {
-      const ui = this._designToLayerSpace(x, y, true);
+      const ui = projectInputPoint(this._app, x, y, true);
       const uiHit = this._hitTestNode(uiRoot, ui.x, ui.y);
 
       if (uiHit !== null) {
@@ -1640,7 +1660,7 @@ export class InteractionSystem {
       }
     }
 
-    const world = this._designToLayerSpace(x, y, false);
+    const world = projectInputPoint(this._app, x, y, false);
 
     return { node: this._hitTest(world.x, world.y), x: world.x, y: world.y };
   }
@@ -1652,21 +1672,12 @@ export class InteractionSystem {
    */
   private _resolvePhase(x: number, y: number, captured: RenderNode | null): { node: RenderNode | null; x: number; y: number } {
     if (captured !== null) {
-      const coords = this._designToLayerSpace(x, y, this._isUINode(captured));
+      const coords = projectInputPoint(this._app, x, y, this._isUINode(captured));
 
       return { node: captured, x: coords.x, y: coords.y };
     }
 
     return this._resolveHit(x, y);
-  }
-
-  /** Map a design-space point into either the screen-fixed UI view or the camera world. */
-  private _designToLayerSpace(x: number, y: number, ui: boolean): PointLike {
-    const view = ui ? this._app.rendering.screenView : this._app.rendering.view;
-
-    // Map over the logical surface rather than the view's own design space:
-    // the active camera may cover only part of the canvas (split screen).
-    return view.screenToWorld(x, y, this._app.width, this._app.height);
   }
 
   /** Whether `node` lives inside the active scene's UI layer. */
@@ -1985,7 +1996,7 @@ export class InteractionSystem {
         continue;
       }
 
-      const { x, y } = this._designToLayerSpace(pointer.x, pointer.y, this._isUINode(hit));
+      const { x, y } = projectInputPoint(this._app, pointer.x, pointer.y, this._isUINode(hit));
 
       bubbleInteractionEvent(new InteractionEvent('pointerout', hit, pointer, x, y));
     }

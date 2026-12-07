@@ -293,6 +293,13 @@ describe('CI lane selection — package-only change must not skip engine lanes',
 });
 
 describe('CI lane selection — browser-audio lane', () => {
+  it.each(['src/audio/SoundVoice.ts', 'test/audio/sound-rate-accounting.test.ts', 'test/audio/browser/sound-rate.audio.test.ts'])(
+    'native audio change %s runs rendered audio qualification',
+    file => {
+      expect(decide(file).lanes.browserAudio).toBe(true);
+    },
+  );
+
   it('audio-fx SOURCE change runs the browser-audio lane (and the engine lanes)', () => {
     const { areas, lanes } = decide('packages/exojs-audio-fx/src/worklets/pitch-shift.worklet.ts');
     expect(areas.audioFx).toBe(true);

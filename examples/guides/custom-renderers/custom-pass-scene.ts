@@ -1,3 +1,4 @@
+// #region guide:custom-pass-scene
 import {
   CallbackRenderPass,
   Color,
@@ -7,38 +8,35 @@ import {
   RenderPipeline,
   Scene,
   type Seconds,
-  Sprite,
 } from '@codexo/exojs';
 
-// #region guide:custom-pass-scene
-class CustomPassScene extends Scene {
-  private back!: Sprite;
-  private front!: Sprite;
-  private between!: Graphics;
+export class CustomPassScene extends Scene {
+  private ring!: Graphics;
   private pipeline!: RenderPipeline;
-  private angle = 0;
 
   override init(): void {
-    this.back = new Sprite(this.loader.get('image/hero.png')).setAnchor(0.5).setPosition(280, 300);
-    this.front = new Sprite(this.loader.get('image/hero.png')).setAnchor(0.5).setPosition(520, 300);
-    this.between = new Graphics();
+    const back = this.track(new Graphics());
+    back.fillColor = new Color(0x305478);
+    back.drawRectangle(260, 230, 140, 140);
 
-    this.pipeline = new RenderPipeline()
-      .addPass(new RenderNodePass(this.back, { clear: Color.black })) // draws behind the pass
-      .addPass(
-        new CallbackRenderPass(context => {
-          this.between.clear();
-          this.between.lineWidth = 8;
-          this.between.lineColor = new Color(130, 240, 170);
-          this.between.drawArc(400, 300, 120, this.angle, this.angle + Math.PI * 1.3);
-          this.between.render(context.backend); // low-level draw via context.backend
-        }),
-      ) // draws between sprites
-      .addPass(new RenderNodePass(this.front)); // draws on top
+    this.ring = this.track(new Graphics());
+    this.ring.setPosition(400, 300);
+    this.ring.lineWidth = 8;
+    this.ring.lineColor = new Color(0x82f0aa);
+    this.ring.drawArc(0, 0, 120, 0, Math.PI * 1.3);
+
+    const front = this.track(new Graphics());
+    front.fillColor = new Color(0x67448d);
+    front.drawRectangle(450, 230, 140, 140);
+
+    this.pipeline = this.track(new RenderPipeline())
+      .addPass(new RenderNodePass(back))
+      .addPass(new CallbackRenderPass(pass => pass.render(this.ring), { label: 'Ring' }))
+      .addPass(new RenderNodePass(front));
   }
 
   override update(delta: Seconds): void {
-    this.angle += delta * 2.2;
+    this.ring.rotation += delta * 2.2;
   }
 
   override draw(context: RenderingContext): void {

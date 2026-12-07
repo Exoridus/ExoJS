@@ -201,6 +201,49 @@ describe('WebGPU native retained replay', () => {
     }
   });
 
+  test('a recreated GPU view re-records in the same frame and rebuilds native bundles in bounded steps', async () => {
+    const scene = await createScene();
+
+    try {
+      await promote(scene);
+      const previousView = scene.backend.getTextureBinding(scene.texture).view;
+      const captures = vi.spyOn(scene.backend, '_beginRetainedCapture');
+
+      // Recreating GPU storage changes no node revision. Repaint the mutable
+      // source without a payload notification: the fresh upload must be used
+      // after backend validation rejects the recorded old view.
+      scene.sourceContext.fillStyle = '#00ff00';
+      scene.sourceContext.fillRect(0, 0, 6, 6);
+      scene.texture.releaseGpu();
+      expect(scene.backend.getTextureBinding(scene.texture).view).not.toBe(previousView);
+      scene.executions.mockClear();
+      scene.render();
+
+      expect(captures).toHaveBeenCalledTimes(1);
+      expect(scene.executions).not.toHaveBeenCalled();
+      expect(scene.builds).toHaveBeenCalledTimes(64);
+      const refreshed = await scene.pixels();
+      expect(pixel(refreshed, 3, 3)).toEqual([0, 255, 0, 255]);
+      expect(pixel(refreshed, 63, 0)).toEqual([0, 0, 255, 255]);
+      expect(pixel(refreshed, 63, 63)).toEqual([0, 0, 255, 255]);
+
+      for (let frame = 0; frame < 35; frame++) {
+        const previousBuilds = scene.builds.mock.calls.length;
+        scene.render();
+        expect(scene.builds.mock.calls.length - previousBuilds).toBeLessThanOrEqual(32);
+      }
+
+      expect(captures).toHaveBeenCalledTimes(1);
+      expect(scene.builds).toHaveBeenCalledTimes(128);
+      scene.executions.mockClear();
+      scene.render();
+      expect(scene.executions).toHaveBeenCalledTimes(64);
+      expect(await scene.pixels()).toEqual(refreshed);
+    } finally {
+      await scene.destroy();
+    }
+  });
+
   test('keeps custom-material uniform writes live after promotion', async () => {
     const scene = await createScene();
     const material = new SpriteMaterial({
@@ -266,7 +309,7 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {
       }
 
       expect(scene.builds).toHaveBeenCalledTimes(128);
-      expect(scene.builds).toHaveBeenLastCalledWith({ colorFormats: ['rgba16float'] });
+      expect(scene.builds).toHaveBeenLastCalledWith({ colorFormats: ['rgba16float'], sampleCount: 1 });
       const context = new RenderingContext(scene.backend);
       context.renderTo(display, { target: scene.target, clear: Color.black });
       scene.backend.flush();

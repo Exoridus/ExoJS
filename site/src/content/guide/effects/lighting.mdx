@@ -10,11 +10,7 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 `@codexo/exojs/lighting` offers three different ways to shade a 2D scene. They share light nodes and registration concepts, but they are not interchangeable quality levels that produce the same picture at different speeds.
 
-Construct the chosen lighting system directly and register it with the scene. There is no `lightingExtension` descriptor to add to application options.
-
-```sh
-npm install --save-exact @codexo/exojs
-```
+The current development version can bind a lighting system to the scene that registers it. Import the model from the Core package's `@codexo/exojs/lighting` entry, then add it to `this.systems` in the scene. Stable v0.20 uses the explicit host and registration form described below. See [Setup](/ExoJS/en/guide/getting-started/setup/) to match your installation to the guide version.
 
 ## Choose the model
 
@@ -28,17 +24,23 @@ Start with the simplest model that produces the required image. A large number o
 
 ## Build a frame-lit scene
 
-This example needs no external images:
+The lamp lights a grey floor. A short wall to its right blocks the light. Its four outline points use the wall's local coordinates, so changing the wall's position or rotation moves the shadow with it.
 
-<SourceSnippet source="examples/guides/lighting/basic-lightmap.ts" region="basic-lightmap" language="ts" title="Create host-bound lighting after scene attachment" />
+<SourceSnippet source="examples/guides/lighting/basic-lightmap.ts" region="basic-lightmap" language="ts" title="A scene-owned lightmap, point light and wall occluder" />
 
-`LightmapLighting` and `RadianceLighting` need the application host. Construct them in `init`, not in a field initializer that reads `this.app` before attachment. Scene systems update after scene code has moved its lights, so the lighting system sees that frame's positions.
+Adding the options-only lightmap to `this.systems` creates its renderer. Preparing the scene leaves the current frame alone. On activation the lightmap installs its frame passes, the lamp joins the system, and the wall registers its outline. Retention withdraws these registrations and the passes. Restoration reinstates them. The scene owns the system and its root owns the nodes. The light emits illumination; add a separate drawable if the lamp itself should be visible.
 
-The scene root owns the light node; registering it with `lighting.add` does not transfer node ownership. The scene system registry owns the lighting system. The application's frame slot is shared by every scene, so pass `scene: this`: a bound system installs its passes only while its scene is active, and leaves the frame slot while the scene is preloaded, retained, or being torn down. Without `scene`, lighting is application-wide and stays in the frame slot until it is destroyed. The light node emits but does not draw a visible lamp image by itself.
+A light or enabled occluder component first looks in `scene.systems`. One lighting system there wins. With none, the member looks for a single system in `app.systems`. Two or more at the selected level leave it unregistered, even if another level has a single candidate. Adding or removing systems re-evaluates automatic membership. If two systems serve different layers, call `lighting.add(lamp)` to choose one explicitly. That registration survives removal from the scene tree. Release it with `lighting.remove(lamp)`. If the lamp is still attached, it can join automatically on a later registry change or scene activation. Use `lamp.enabled = false` to switch off its light while keeping its registration.
+
+Use `app.systems` for lighting shared across scenes. An options-only lightmap or radiance system needs its registry before you can read renderer properties such as `quality`. Removing it releases that renderer, and re-adding it creates another. `ForwardLighting` without a post-filter chain can create its renderer immediately, so you can build a `LitMaterial` before registration. Scene systems update after scene code has moved the lights.
+
+On Stable v0.20, construct `new LightmapLighting(this.app, { scene: this })` in `init`, add the system to `this.systems`, and call `lighting.add(lamp)` explicitly. For the wall, register a `PolygonOccluder(points, { node: wall })` using `lighting.occludeFrom`. The current version also supports that explicit path for separately managed geometry.
 
 ## Keep emitters and occluders separate
 
-A rendered wall does not automatically block light. Register an occluder source that describes the intended blocking geometry. Sources can read physics colliders, occupied tile cells, a sprite's alpha silhouette, a mesh outline, or an explicit polygon.
+Choose the blocking geometry to match what casts the shadow. `new OccluderComponent()` uses the node's bounds. For a container with no extent of its own, including a `Graphics` made from mesh children, the fallback is the axis-aligned box around its content. The example supplies a local polygon so a rotated wall keeps its narrow outline. Use `'alpha'` for a textured sprite's silhouette, or `{ body }` for a physics body's colliders with sensors excluded. An existing occluder source can also be passed directly.
+
+A component withdraws its source when disabled or detached. Use its second argument, `{ lighting }`, to choose a system explicitly and keep that component lifetime. For map-wide or separately owned geometry, register directly with `lighting.occludeFrom(source)` and release that explicit registration with `lighting.stopOccluding(source)`. If an active component also uses the source, it keeps casting until that component releases it.
 
 Use geometry the project already owns when it matches the desired shadow. A tree canopy and its trunk may need different visual and shadow shapes; that is a reason for a separate occluder, not a missing flag on `Sprite`.
 
@@ -47,6 +49,8 @@ Alpha and mesh extraction have boundaries. A render texture is not a synchronous
 Use the lighting debug views to inspect the collected occluders and their rasterized mask before increasing shadow quality. If geometry is absent or thinner than the field can resolve, a higher light intensity does not repair it.
 
 <ExamplePreview chapter="lighting" slug="shadow-casters" />
+
+Drag the light past the rectangular wall and cross-shaped sprite. Watch each shadow follow its outline. In the guide scene, set the wall's occluder component's `enabled` property to `false`: the wall stays visible while the floor behind it lights up. Set it back to `true` to restore the shadow.
 
 ## Normal maps
 
@@ -62,6 +66,10 @@ Use the same atlas layout for albedo and normals. A material binding is shared b
 
 The normal prepass of the lightmap and radiance models stores one normal per covered pixel. Overlapping registered surfaces resolve by registration order within that prepass, not by an inferred full scene ordering. Test layered surfaces rather than assuming that a single normal buffer describes every overlap.
 
+In the current development version, `LitMaterial.receiverElevation` sets the elevation of a Forward receiver in the same world units as a point, spot, or line light's `height`. It defaults to zero and is shared by every sprite using that material. Raising the receiver changes the direction toward the light; radius falloff and spotlight alignment remain in the XY plane. A spotlight includes its XY apex in the cone; elevation still determines incidence there. A flat receiver above a light receives no direct contribution from it. A light exactly coincident with the receiver has no direction and contributes no direct light. Ambient and emission remain independent of elevation.
+
+Receiver elevation does not move the sprite, change draw order, or create a shadow volume. Use separate materials when surfaces need different elevations. The [Many Lights playground](/ExoJS/en/playground/?example=lighting/many-lights&version=current) exposes this value while keeping the emitters in place.
+
 <ExamplePreview chapter="lighting" slug="lightmap-normals" />
 
 ## Cookies and shadow softness
@@ -71,6 +79,16 @@ A cookie is a mask carried by a light. Its coordinates follow the light's boundi
 `softness` means different things in the two shadowed models. Lightmap softness filters angular shadow information around a point-like source. Radiance softness changes source size, from which the sampled penumbra follows. Do not compare equal numeric values as though they specified the same physical width.
 
 <ExamplePreview chapter="lighting" slug="light-cookies" />
+
+## Directional shadows and camera bounds
+
+Frame lighting uses the active `app.rendering.view` for its light field, normal prepass, and occluder collection. A custom scene camera must be assigned there while that scene owns the frame. Passing a different view only to `context.render(root, { view })` changes that draw, while frame lighting continues to use the active world view. Keep the same view object for both and restore the previous active view when its owning scene releases it. Check camera panning and zoom with a fixed light and caster to detect a mismatch.
+
+`SunLight` travels along its world rotation and casts parallel shadows. Its `height` describes the slope used for surface illumination; it does not assign heights to occluders. Lightmap sunlight uses strips across the visible world rather than the angular bins of a point light.
+
+Keep `fieldMargin` large enough to include the upstream geometry that should shadow the visible scene. It defaults to `0.25` of the view width and height on each side. Geometry outside that collected region is unavailable to the shadow calculation. Inspect the same world location while panning and zooming: a caster within the margin should continue shading the receiver when the caster itself leaves the image. Increasing ambient light cannot restore missing blocking geometry.
+
+`lightResolution` controls the light field's texel density, while `shadowResolution` controls the shadow rows. GPU shadow filling samples a rasterized mask, so a silhouette thinner than a mask texel can require a denser field. Increasing the shadow row resolution alone does not add detail to that mask. CPU filling traces registered segment geometry instead. Compare the selected filler with identical camera, lights, geometry, and resolution settings when investigating a difference.
 
 ## Radiance quality and temporal behavior
 

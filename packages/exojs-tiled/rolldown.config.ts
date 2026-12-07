@@ -5,4 +5,6 @@ import { createExtensionBuildOptions } from '@codexo/exojs-config/rolldown';
 export default createExtensionBuildOptions({
   root: import.meta.dirname,
   sourceCondition: null,
+  // The format definitions are a separate, Node-safe entry for build tooling.
+  inputs: ['src/index.ts', 'src/formats.ts'],
 });

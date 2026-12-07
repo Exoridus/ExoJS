@@ -7,6 +7,7 @@
     "customConditions": [],
     "paths": {
       "@codexo/exojs": ["../../dist/esm/index.d.ts"],
+      "@codexo/exojs/formats": ["../../dist/esm/formats.d.ts"],
       "@codexo/exojs/extensions": ["../../dist/esm/extensions/index.d.ts"]
     }
   }

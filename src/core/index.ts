@@ -1,5 +1,8 @@
 export { Application, type ApplicationDestroyOutcome, type ApplicationDestroyStatus, ApplicationState } from './Application';
+export { batch } from './batch';
 export { BehaviorComponent } from './BehaviorComponent';
+export { type BindableSource, bindProperty, unbindProperty, type WritableKeys } from './bindProperty';
+export { bound } from './bound';
 export type { BuildInfo } from './BuildInfo';
 export { buildInfo } from './BuildInfo';
 export { Capabilities, type HostRealm } from './Capabilities';
@@ -8,26 +11,57 @@ export type { DecompressFormat } from './Codec';
 export { Codec } from './Codec';
 export type { ColorInput } from './Color';
 export { Color } from './Color';
-export type { ComponentClass, ComponentHost, ComponentHostCheck } from './Component';
+export { combineObservables } from './combineObservables';
+export type { Cancelable, Completion, CompletionOutcome } from './Completion';
+export type { ComponentClass, ComponentFor, ComponentHost, ComponentHostCheck } from './Component';
 export { Component } from './Component';
 export type { ComponentQueryComponents, ComponentQueryRow } from './ComponentQuery';
 export { ComponentQuery } from './ComponentQuery';
+export { computed } from './computed';
 export type { ConnectivityState, NetworkMode } from './Connectivity';
 export { Connectivity } from './Connectivity';
 export type { CoroutineBody, CoroutineOptions, CoroutineStatus, CoroutineSystemOptions } from './CoroutineSystem';
 export { Coroutine, CoroutineSystem } from './CoroutineSystem';
+export { createState, type StateReader, type StateSetter } from './createState';
+export type { UndeclaredName } from './declaredNames';
 export { DestroyScope } from './DestroyScope';
+export { Effect, type EffectCallback } from './Effect';
 export type { FrameBudget } from './FrameBudget';
+export type { FrameTime } from './FrameTime';
 export { InlineWorker, type InlineWorkerOptions } from './InlineWorker';
+export { live, type LiveResult } from './live';
 export type { LoadStateValue } from './LoadState';
 export type { LogEntry, LogOptions, LogSink } from './Logger';
 export { Logger, logger, LogSeverity } from './Logger';
+export {
+  isObservable,
+  Observable,
+  type ObservableListener,
+  type ObservableStruct,
+  type ObservableStructMember,
+  type ObservableStructTag,
+  type ObservedValue,
+  type ReadonlyObservable,
+} from './Observable';
+export { observable } from './observableDecorator';
 export { Perf } from './Perf';
 export { SceneNode } from './SceneNode';
-export { Signal } from './Signal';
-export type { System, SystemMethods } from './System';
+export { SequenceCancelledError } from './sequence/SequenceCancelledError';
+export type {
+  Sequence,
+  SequenceBranch,
+  SequenceBranchResult,
+  SequenceContext,
+  SequenceGenerator,
+  SequenceYield,
+} from './sequence/SequenceContext';
+export type { SequenceStatus } from './sequence/SequenceHandle';
+export { SequenceHandle } from './sequence/SequenceHandle';
+export { Sequencer } from './sequence/Sequencer';
+export { Signal, type SignalSubscribeOptions, type SignalSubscription } from './Signal';
+export type { System, SystemContext, SystemLifecycle, SystemMethods } from './System';
 export { SystemOrder } from './SystemOrder';
-export type { SystemPhase, SystemRegistrationOptions } from './SystemRegistry';
+export type { SystemClass, SystemPhase, SystemRegistrationOptions } from './SystemRegistry';
 export { SystemRegistry } from './SystemRegistry';
 export { Timer } from './Timer';
 export type {
@@ -46,6 +80,7 @@ export type {
   ValueOf,
 } from './types';
 export { type Milliseconds, type Seconds, Time } from './units';
+export { untrack } from './untrack';
 export type { RecentErrorEntry } from '#core/application/ApplicationErrorReporter';
 export type {
   ApplicationOptions,
@@ -152,7 +187,13 @@ export type {
   SerializeOptions,
 } from '#core/serialization/types';
 export { SERIALIZATION_VERSION, type SerializedComponent } from '#core/serialization/types';
-export { CanvasSizing, type CanvasSizingContext, type CanvasSizingHostMetrics, type CanvasSizingMetrics } from '#core/sizing/CanvasSizing';
+export {
+  CanvasSizing,
+  type CanvasSizingContext,
+  type CanvasSizingDisplayScale,
+  type CanvasSizingHostMetrics,
+  type CanvasSizingMetrics,
+} from '#core/sizing/CanvasSizing';
 export { CappedResolutionCanvasSizing } from '#core/sizing/CappedResolutionCanvasSizing';
 export { FixedResolutionCanvasSizing } from '#core/sizing/FixedResolutionCanvasSizing';
 export { ManualCanvasSizing } from '#core/sizing/ManualCanvasSizing';

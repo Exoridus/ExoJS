@@ -9,10 +9,13 @@
  */
 
 import type { Application } from '#core/Application';
+import { bindProperty } from '#core/bindProperty';
+import { Observable } from '#core/Observable';
 import { Scene } from '#core/scene/Scene';
 import { SceneState } from '#core/scene/SceneState';
 import { InputSystem } from '#input/InputSystem';
 import { InteractionSystem } from '#input/InteractionSystem';
+import { Conditional } from '#jsx/Conditional';
 import { Rectangle } from '#math/Rectangle';
 import { BrowserPlatform } from '#platform/BrowserPlatform';
 import { Container } from '#rendering/Container';
@@ -522,4 +525,60 @@ describe('pointer button snapshots and secondary taps', () => {
 
     h.im.destroy();
   });
+});
+
+describe('reactive captured-pointer demand before rendering', () => {
+  it.each(['pointerup', 'contextmenu'] as const)('removes a pending captured branch before %s', phase => {
+    const h = createHarness(8);
+    const node = sprite(0, 0, 100);
+    const active = new Observable(true);
+    const handler = vi.fn();
+    node.draggable = true;
+    const range = new Conditional({ when: active, render: () => node });
+    h.scene.addChild(range);
+    node[phase === 'pointerup' ? 'onPointerUp' : 'onContextMenu'].add(handler);
+
+    h.fire('pointerover', { clientX: 10, clientY: 10 });
+    h.fire('pointerdown', { clientX: 10, clientY: 10, buttons: 1 });
+    h.fire('pointermove', { clientX: 60, clientY: 10, buttons: 1 });
+    flush(h);
+    expect(h.im.getCapturedNodes()).toEqual([node]);
+
+    active.value = false;
+    h.fire(phase, { clientX: 60, clientY: 10, buttons: phase === 'pointerup' ? 0 : 1 });
+    flush(h);
+    expect(handler).not.toHaveBeenCalled();
+    expect(h.im.getCapturedNodes()).toEqual([]);
+    expect(node.parent).toBeNull();
+
+    h.im.destroy();
+    h.input.destroy();
+    h.scene.root.destroy();
+    node.destroy();
+  });
+});
+
+test('a stationary pointer observes pending reactive visibility before the next draw', () => {
+  const h = createHarness();
+  const node = sprite(0, 0, 100);
+  const visible = new Observable(true);
+  const exited = vi.fn();
+  h.scene.addChild(node);
+  bindProperty(node, 'visible', visible);
+  node.onPointerOut.add(exited);
+  h.fire('pointerover', { clientX: 10, clientY: 10 });
+  h.fire('pointermove', { clientX: 10, clientY: 10 });
+  flush(h);
+  expect(h.im.getHoveredNode()).toBe(node);
+
+  visible.value = false;
+  flush(h);
+  expect(exited).toHaveBeenCalledTimes(1);
+  expect(h.im.getHoveredNode()).toBeNull();
+  flush(h);
+  expect(exited).toHaveBeenCalledTimes(1);
+
+  h.im.destroy();
+  h.input.destroy();
+  h.scene.root.destroy();
 });

@@ -66,7 +66,14 @@ const makeStubEffect = (): AudioEffect => {
   const inputNode = { connect: vi.fn(), disconnect: vi.fn() } as unknown as AudioNode;
   const outputNode = { connect: vi.fn(), disconnect: vi.fn() } as unknown as AudioNode;
 
-  return { inputNode, outputNode, destroy: vi.fn(), ready: Promise.resolve(), _isWired: true } as unknown as AudioEffect;
+  return {
+    inputNode,
+    outputNode,
+    destroy: vi.fn(),
+    ready: Promise.resolve(),
+    _isWired: true,
+    _isInitialized: true,
+  } as unknown as AudioEffect;
 };
 
 interface MockGainNode {
@@ -381,6 +388,7 @@ describe('BaseVoice - interrupted gain ramps', () => {
     const sound = new Sound(createAudioBufferStub());
     const voice = system.play(sound);
     const gain = out.node!.gain;
+    gain.setValueAtTime.mockClear();
     gain.value = 0.35;
     const cancel = vi.fn(() => {
       gain.value = 1;
@@ -399,7 +407,14 @@ describe('BaseVoice - interrupted gain ramps', () => {
     }
 
     expect(cancel).toHaveBeenCalledWith(getAudioContext().currentTime);
-    expect(gain.setValueAtTime).toHaveBeenLastCalledWith(0.35, getAudioContext().currentTime);
+
+    if (nativeHold) {
+      expect(gain.setValueAtTime).not.toHaveBeenCalled();
+      expect(gain.setTargetAtTime).toHaveBeenLastCalledWith(operation === 'fade' ? 0.2 : 0, getAudioContext().currentTime, 0.05);
+    } else {
+      expect(gain.setValueAtTime).toHaveBeenLastCalledWith(0.35, getAudioContext().currentTime);
+    }
+
     expect(gain.linearRampToValueAtTime).toHaveBeenLastCalledWith(operation === 'fade' ? 0.2 : 0, getAudioContext().currentTime + 0.05);
     voice.stop();
     out.restore();

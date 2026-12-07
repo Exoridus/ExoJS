@@ -9,8 +9,8 @@ import type {
   ValidatedCatalog,
 } from './AssetDefinitions';
 import { _describeTypeReference, _isAssetDescriptor, type AssetDescriptor } from './AssetDescriptor';
-import type { AssetLeaf } from './AssetType';
-import { AssetType } from './AssetType';
+import type { AnyAssetType, AssetLeaf } from './AssetType';
+import { _instantiateAssetType, _isAssetTypeClass, AssetType } from './AssetType';
 import { createLeaf } from './catalogLeaf';
 import { builtinLeaf, builtinTypeForPath, builtinTypeForToken } from './coreAssetTypes';
 
@@ -174,13 +174,18 @@ export const _readProvenance = (catalog: AnyAssets): AssetsProvenance | undefine
  * built with no application, so a type is known here only when it is built in
  * or the entry names its {@link AssetType} instance.
  */
-const catalogType = (type: unknown): { readonly id: string; readonly leaf: AssetLeaf<unknown> | undefined } => {
+const catalogType = (
+  type: unknown,
+): { readonly id: string; readonly leaf: AssetLeaf<unknown> | undefined; readonly assetType?: AnyAssetType } => {
   if (typeof type === 'string') {
     return { id: type, leaf: builtinLeaf(type) };
   }
 
-  if (type instanceof AssetType) {
-    return { id: type.id, leaf: type.leaf as AssetLeaf<unknown> };
+  // The type travels with the leaf, so the application that adopts it installs the type on first use.
+  if (type instanceof AssetType || _isAssetTypeClass(type)) {
+    const assetType = type instanceof AssetType ? type : _instantiateAssetType(type);
+
+    return { id: assetType.id, leaf: assetType.leaf as AssetLeaf<unknown>, assetType };
   }
 
   const builtin = builtinTypeForToken(type);
@@ -204,7 +209,13 @@ const catalogType = (type: unknown): { readonly id: string; readonly leaf: Asset
  */
 export const _normalizeEntry = (
   value: CatalogEntry,
-): { readonly type: string; readonly source: string; readonly leaf: AssetLeaf<unknown> | undefined; readonly options?: object } => {
+): {
+  readonly type: string;
+  readonly source: string;
+  readonly leaf: AssetLeaf<unknown> | undefined;
+  readonly options?: object;
+  readonly assetType?: AnyAssetType;
+} => {
   if (typeof value === 'string') {
     const type = builtinTypeForPath(value);
 
@@ -225,7 +236,7 @@ export const _normalizeEntry = (
   }
 
   const { type: reference, source, ...rest } = descriptor as AssetDescriptor & Readonly<Record<string, unknown>>;
-  const { id, leaf } = catalogType(reference);
+  const { id, leaf, assetType } = catalogType(reference);
 
   if (typeof source !== 'string') {
     throw new TypeError(`Assets: catalog entry "${id}" needs a string source; a catalog holds placeholders keyed by locator.`);
@@ -235,14 +246,20 @@ export const _normalizeEntry = (
     throw new TypeError(`Assets: "parse" is a transform for value asset types, which the "${id}" type is not.`);
   }
 
-  return Object.keys(rest).length > 0 ? { type: id, source, leaf, options: rest } : { type: id, source, leaf };
+  return {
+    type: id,
+    source,
+    leaf,
+    ...(Object.keys(rest).length > 0 && { options: rest }),
+    ...(assetType !== undefined && { assetType }),
+  };
 };
 
 /** Materialize one catalog entry into its meta-stamped handle-hybrid leaf. */
 const createEntryLeaf = (value: CatalogEntry): object => {
-  const { type, source, leaf, options } = _normalizeEntry(value);
+  const { type, source, leaf, options, assetType } = _normalizeEntry(value);
 
-  return createLeaf(leaf, type, source, options);
+  return createLeaf(leaf, type, source, options, false, assetType);
 };
 
 /**

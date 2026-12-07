@@ -16,15 +16,7 @@ import {
 } from '@codexo/exojs';
 import { NavigationAgentComponent, type NavigationStatus, TileNavigationSpace, WaypointGraph } from '@codexo/exojs/pathfinding';
 import { CircleShape, KinematicMovementComponent, type PhysicsBody, PhysicsBodyComponent, PhysicsWorld } from '@codexo/exojs/physics';
-import {
-  type ResolvedTile,
-  TILE_TRANSFORM_IDENTITY,
-  TileLayer,
-  TileMap,
-  tilemapExtension,
-  type TileMapView,
-  TileSet,
-} from '@codexo/exojs/tilemap';
+import { type ResolvedTile, TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, type TileMapView, TileSet } from '@codexo/exojs/tilemap';
 import { TileColliderStreamer } from '@codexo/exojs/tilemap-physics';
 import { demoAssets as assets } from '@codexo/exojs-demo-assets';
 import { mountControls } from '@examples/runtime';
@@ -382,7 +374,6 @@ const app = new Application({
     sizing: new FixedResolutionCanvasSizing(),
   },
   clearColor: new Color(16, 20, 26),
-  extensions: [tilemapExtension],
 });
 
 await app.start(TilemapNavigationScene);

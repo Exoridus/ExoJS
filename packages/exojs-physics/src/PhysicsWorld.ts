@@ -1,22 +1,26 @@
-import type { AabbLike, PointLike, SceneNode, Seconds } from '@codexo/exojs';
-import { logger, Signal, Vector } from '@codexo/exojs';
+import type { AabbLike, PointLike, SceneNode, Seconds, SystemContext } from '@codexo/exojs';
+import { logger, Signal, Time, Vector } from '@codexo/exojs';
 
 import { aabbOverlap, createAabb } from './Aabb';
+import { assertBodyKeepsItsMass } from './assertBodyKeepsItsMass';
 import { NativePhysicsBackend } from './backend/NativePhysicsBackend';
 import type { PhysicsBackend } from './backend/PhysicsBackend';
 import { BindingRegistry } from './binding/BindingRegistry';
-import { nodeWorldAngle, nodeWorldPosition } from './binding/nodeWorldTransform';
-import type { PhysicsBinding } from './binding/PhysicsBinding';
-import { authoredCollider, Collider } from './Collider';
+import { createBodyForNode } from './binding/createBodyForNode';
+import type { PhysicsBinding, PhysicsBindingOptions } from './binding/PhysicsBinding';
+import { SceneWorldMembership } from './binding/SceneWorldMembership';
+import { authoredCollider, type Collider } from './Collider';
 import type { SweepHit } from './collision/sweep';
 import { canSweep, sweepProxies } from './collision/sweep';
 import { bodyPairKey, type ContactRecord } from './ContactGraph';
 import type { ContactModifier } from './ContactModifier';
+import type { ContactSolvedEvent } from './ContactSolvedEvent';
+import { destroyWorldBodies } from './destroyWorldBodies';
 import { dispatchContactEvents } from './dispatchContactEvents';
 import type { CollisionEvent, SensorEvent } from './events';
 import { type Joint, softConstraint } from './joints/Joint';
 import type { BodyOwner } from './PhysicsBody';
-import { PhysicsBody } from './PhysicsBody';
+import { type PhysicsBody } from './PhysicsBody';
 import type { QueryFilter, RayHit, ShapeCastHit, ShapeCastOptions } from './query/QueryEngine';
 import { QueryEngine } from './query/QueryEngine';
 import type { AnyShape } from './shapes/AnyShape';
@@ -55,49 +59,6 @@ const assertDestructionOwner = (body: PhysicsBody, owner: BodyOwner): void => {
   if (body._isForeignTo(owner)) {
     throw new Error('PhysicsWorld: cannot destroy a body or collider owned by another world.');
   }
-};
-
-/**
- * Reject removing the last collider a dynamic body's mass rests on while it still
- * holds others. Such a body keeps colliding but has `invMass === 0`, which the
- * solver cannot tell apart from a static body - the same state `PhysicsBody`
- * refuses to be constructed in.
- *
- * Removing the body's *only* collider is fine: a body with no geometry at all is
- * a body still being assembled, not a silently broken one.
- */
-const assertBodyKeepsItsMass = (collider: Collider, pendingRemovals: ReadonlySet<Collider>): void => {
-  const body = collider.body;
-
-  if (body.type !== 'dynamic' || collider.shape.massProperties === null || collider.density <= 0) {
-    return;
-  }
-
-  let remaining = 0;
-
-  for (const other of body.colliders) {
-    // A collider already queued for removal in this same dispatch is as good as
-    // gone: without this, two `destroyCollider` calls in one callback each pass
-    // the check against the pre-deferral set, and both deferred removals then
-    // apply, leaving the body massless.
-    if (other === collider || pendingRemovals.has(other)) {
-      continue;
-    }
-
-    if (other.shape.massProperties !== null && other.density > 0) {
-      return;
-    }
-
-    remaining++;
-  }
-
-  if (remaining === 0) {
-    return;
-  }
-
-  throw new Error(
-    'PhysicsWorld.destroyCollider: this is the only collider carrying mass for a dynamic body — removing it would leave the body colliding but massless. Destroy the body instead, or give it another solid collider first.',
-  );
 };
 
 /**
@@ -358,6 +319,16 @@ export class PhysicsWorld implements BodyOwner {
    * the next step's events, ahead of them. `destroy()` ends no pairs.
    */
   public readonly onCollisionEnd = new Signal<[CollisionEvent]>();
+  /**
+   * Observes solved discrete manifolds after collision/sensor events. Snapshots
+   * are captured only when subscribed at the end of the solve. Delivery uses
+   * current Signal membership: a listener added during collision dispatch can
+   * receive snapshots already captured for another observer. Removal commands
+   * use the same deferral as collision callbacks. Destroying the world stops
+   * remaining notifications. See {@link ContactSolvedEvent} for sampling phases,
+   * chain identity, exclusions and the per-substep impulse meaning.
+   */
+  public readonly onContactSolved = new Signal<[ContactSolvedEvent]>();
   /** Fires when a collider enters a sensor. */
   public readonly onSensorEnter = new Signal<[SensorEvent]>();
   /** Fires when a collider leaves a sensor, including by leaving the world; see {@link onCollisionEnd}. */
@@ -446,10 +417,12 @@ export class PhysicsWorld implements BodyOwner {
    * jointed to - which a category/mask pair cannot say.
    */
   private readonly _uncollidableJointPairs = new Map<number, number>();
-  private readonly _bindings = new BindingRegistry();
+  private readonly _bindings = new BindingRegistry(this);
   private readonly _query: QueryEngine;
   private readonly _commands: Array<() => void> = [];
   private readonly _stepControllers: StepController[] = [];
+  /** @internal */
+  public _sceneMembership: SceneWorldMembership | null = null;
   /** Colliders with a deferred removal queued but not yet applied; see {@link assertBodyKeepsItsMass}. */
   private readonly _pendingColliderRemovals = new Set<Collider>();
   /**
@@ -503,6 +476,7 @@ export class PhysicsWorld implements BodyOwner {
   private _nextBodyId = 1;
   private _nextColliderId = 1;
   private _dispatching = false;
+  private readonly _solvedContacts: ContactSolvedEvent[] = [];
   private _destroyed = false;
 
   public constructor(options: PhysicsWorldOptions = {}) {
@@ -535,6 +509,11 @@ export class PhysicsWorld implements BodyOwner {
   /** Live bodies (read-only view). */
   public get bodies(): readonly PhysicsBody[] {
     return this._bodies;
+  }
+
+  /** Whether this world has released its simulation resources. */
+  public get destroyed(): boolean {
+    return this._destroyed;
   }
 
   /** Live colliders (read-only view). */
@@ -606,25 +585,7 @@ export class PhysicsWorld implements BodyOwner {
    * to the origin on the next step. Pass `position`/`angle` explicitly to override.
    */
   public attach(node: SceneNode, options: AttachOptions): PhysicsBody {
-    const body = new PhysicsBody({
-      ...(options.type !== undefined && { type: options.type }),
-      position: options.position ?? nodeWorldPosition(node),
-      angle: options.angle ?? nodeWorldAngle(node),
-      ...(options.gravityScale !== undefined && { gravityScale: options.gravityScale }),
-      ...(options.fixedRotation !== undefined && { fixedRotation: options.fixedRotation }),
-      colliders: [
-        new Collider({
-          shape: options.shape,
-          ...(options.offset !== undefined && { offset: options.offset }),
-          ...(options.rotation !== undefined && { rotation: options.rotation }),
-          ...(options.density !== undefined && { density: options.density }),
-          ...(options.friction !== undefined && { friction: options.friction }),
-          ...(options.restitution !== undefined && { restitution: options.restitution }),
-          ...(options.isSensor !== undefined && { isSensor: options.isSensor }),
-          ...(options.filter !== undefined && { filter: options.filter }),
-        }),
-      ],
-    });
+    const body = createBodyForNode(node, options);
 
     this.add(body);
 
@@ -848,9 +809,11 @@ export class PhysicsWorld implements BodyOwner {
    * The same sequence of deltas replays identically. `timeStepper.alpha`
    * (`[0, 1)`) is the leftover fraction of a step after this call, which an
    * interpolating world uses by default to place bound nodes.
+   * Calling `step` or `fixedUpdate` during event dispatch throws before changing
+   * the clock or simulation; callbacks may queue existing world commands.
    */
   public step(frameDeltaSeconds: number): void {
-    this._assertAlive();
+    this._assertCanAdvance();
 
     const steps = this.timeStepper.advance(frameDeltaSeconds);
 
@@ -892,9 +855,10 @@ export class PhysicsWorld implements BodyOwner {
    * number, throws before anything in the world changes - no body, controller,
    * contact or queued command is touched - because simulating `fixedDelta` per
    * host step would run the world faster or slower than its host.
+   * Like {@link step}, rejects nested advancement during event dispatch.
    */
   public fixedUpdate(step: Seconds): void {
-    this._assertAlive();
+    this._assertCanAdvance();
 
     const subStepCount = this.subStepCount;
     const h = this.timeStepper._hostStep(step) / subStepCount;
@@ -955,6 +919,9 @@ export class PhysicsWorld implements BodyOwner {
     hasJoints: boolean,
     hasBullets: boolean,
   ): void {
+    this._bindings.syncNodeInputs();
+    this._solvedContacts.length = 0;
+
     // Controllers cast against the geometry the previous step left behind and
     // only set velocities, so one index sync serves all of them and the step
     // below integrates exactly the motion they resolved.
@@ -1032,6 +999,10 @@ export class PhysicsWorld implements BodyOwner {
     // Separate restitution pass, then write the accumulated delta into each
     // body's transform and re-sync collider geometry.
     this._backend.applyRestitution();
+
+    if (this.onContactSolved.count > 0) {
+      this._backend.captureSolvedContacts(Time.seconds(this.timeStepper.fixedDelta), this._solvedContacts);
+    }
 
     for (const body of stepped) {
       body._finalizePosition();
@@ -1120,15 +1091,20 @@ export class PhysicsWorld implements BodyOwner {
   // ── binding ────────────────────────────────────────────────────────────
 
   /**
-   * Link a body to a scene node; the node tracks the body after each step.
+   * Link a body to a scene node. The default writes the simulated pose to the
+   * node after stepping. With node authority, the world samples a kinematic
+   * sensor's node before contact detection instead.
    * Destroying the node is enough to end the link - the next step drops it
    * rather than writing into the node's released transform, so an explicit
    * {@link unbind} is only needed to stop tracking a node that stays alive.
+   * Translated and rotated parents are supported. See {@link PhysicsBinding}
+   * for the transform contract.
    *
-   * @throws if `node` is already destroyed.
+   * @throws If the node is destroyed, has an unsupported transform, or is
+   * already bound to another body in this world.
    */
-  public bind(body: PhysicsBody, node: SceneNode): PhysicsBinding {
-    return this._bindings.bind(body, node);
+  public bind(body: PhysicsBody, node: SceneNode, options?: PhysicsBindingOptions): PhysicsBinding {
+    return this._bindings.bind(body, node, options);
   }
 
   /** Remove a body↔node link. */
@@ -1239,10 +1215,24 @@ export class PhysicsWorld implements BodyOwner {
     }
   }
 
+  /** Records the registry that owns this world's stepping and teardown. */
+  public onAttach(context: SystemContext): void {
+    this._assertAlive();
+    this._sceneMembership = new SceneWorldMembership(context, this);
+  }
+
+  /** Releases automatically resolved bodies when the registry lets go of this world. */
+  public onDetach(): void {
+    const membership = this._sceneMembership;
+    this._sceneMembership = null;
+    membership?.detach();
+  }
+
   /**
    * Release every body, collider, binding and backend resource. Changes queued
    * from an event callback are applied first; if one of them throws, the world
    * is still fully released and the first such error is rethrown afterwards.
+   * If registered as a system, the destroyed world is removed from its registry.
    */
   public destroy(): void {
     if (this._destroyed) {
@@ -1273,29 +1263,37 @@ export class PhysicsWorld implements BodyOwner {
     // rather than `this._colliders`, so colliders whose deferred registration
     // never ran are covered too. `_backend.destroy()` below releases their
     // broad-phase proxies.
-    for (const body of this._bodies) {
-      for (const collider of body.colliders) {
-        collider._markDestroyed();
-      }
-
-      body._markDestroyed();
-    }
-
-    this._bodies.length = 0;
-    this._colliders.length = 0;
-    this._detectionColliders.length = 0;
+    destroyWorldBodies(this._bodies, this._colliders, this._detectionColliders);
+    this._leafScratch.length = 0;
     this._joints.length = 0;
+    this._activeJoints.length = 0;
+    this._steppedBodies.length = 0;
+    this._ccdCandidates.length = 0;
+    this._islandParent.length = 0;
+    this._islandMinSleep.length = 0;
     this._uncollidableJointPairs.clear();
     this._commands.length = 0;
     this._stepControllers.length = 0;
+    this._pendingColliderRemovals.clear();
     this._pendingBodyRemovals.clear();
     this._pendingJoints.clear();
     this._bindings.clear();
+    this._query.clear();
     this._backend.destroy();
     this.onCollisionStart.destroy();
     this.onCollisionEnd.destroy();
+    this.onContactSolved.destroy();
+    this._solvedContacts.length = 0;
     this.onSensorEnter.destroy();
     this.onSensorExit.destroy();
+
+    try {
+      this._sceneMembership?.removeWorld();
+    } catch (error) {
+      if (!drainFailed) {
+        throw error;
+      }
+    }
 
     if (drainFailed) {
       throw drainFailure;
@@ -1347,7 +1345,12 @@ export class PhysicsWorld implements BodyOwner {
 
     try {
       dispatchContactEvents(this._backend.contactGraph, this);
+
+      for (const event of this._solvedContacts) {
+        this.onContactSolved.dispatch(event);
+      }
     } finally {
+      this._solvedContacts.length = 0;
       this._dispatching = false;
     }
   }
@@ -1969,6 +1972,16 @@ export class PhysicsWorld implements BodyOwner {
       if (other.body.type === 'dynamic') {
         other.body.wake();
       }
+    }
+  }
+
+  private _assertCanAdvance(): void {
+    this._assertAlive();
+
+    this._bindings.assertNotSamplingNodePose();
+
+    if (this._dispatching) {
+      throw new Error('PhysicsWorld: cannot advance during event dispatch.');
     }
   }
 

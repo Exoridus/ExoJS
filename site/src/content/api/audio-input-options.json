@@ -1,16 +1,16 @@
 {
   "title": "AudioInputOptions",
-  "description": "Options for AudioInput.open - forwarded to `getUserMedia` audio constraints.",
+  "description": "Options for AudioInput.open, forwarded as browser capture constraints.",
   "symbol": "AudioInputOptions",
   "kind": "interface",
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 4,
+  "memberCount": 7,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 4,
+    "properties": 7,
     "events": 0
   },
   "sections": [
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Options for AudioInput.open - forwarded to `getUserMedia` audio constraints."
+        "Options for AudioInput.open, forwarded as browser capture constraints."
       ],
       "importLine": "import { AudioInputOptions } from '@codexo/exojs'",
       "sourceLink": null
@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "autoGainControl",
-          "signature": "autoGainControl?: boolean",
+          "signature": "autoGainControl?: ConstrainBoolean",
           "signatureTokens": [
             {
               "text": "autoGainControl",
@@ -45,17 +45,42 @@
               "kind": "punctuation"
             },
             {
-              "text": "boolean",
-              "kind": "keyword"
+              "text": "ConstrainBoolean",
+              "kind": "type"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Enable browser automatic gain control."
+          "description": "Browser automatic gain control."
+        },
+        {
+          "name": "channelCount",
+          "signature": "channelCount?: ConstrainULong",
+          "signatureTokens": [
+            {
+              "text": "channelCount",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ConstrainULong",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Preferred or required number of capture channels."
         },
         {
           "name": "deviceId",
-          "signature": "deviceId?: string",
+          "signature": "deviceId?: ConstrainDOMString",
           "signatureTokens": [
             {
               "text": "deviceId",
@@ -70,17 +95,17 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
+              "text": "ConstrainDOMString",
+              "kind": "type"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Specific input device id (from enumerateDevices)."
+          "description": "Device preference, or { exact: id } to reject rather than fall back to another device."
         },
         {
           "name": "echoCancellation",
-          "signature": "echoCancellation?: boolean",
+          "signature": "echoCancellation?: ConstrainBoolean",
           "signatureTokens": [
             {
               "text": "echoCancellation",
@@ -95,17 +120,17 @@
               "kind": "punctuation"
             },
             {
-              "text": "boolean",
-              "kind": "keyword"
+              "text": "ConstrainBoolean",
+              "kind": "type"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Enable browser echo cancellation. Default: browser default."
+          "description": "Browser echo cancellation. Omitted options retain browser defaults."
         },
         {
           "name": "noiseSuppression",
-          "signature": "noiseSuppression?: boolean",
+          "signature": "noiseSuppression?: ConstrainBoolean",
           "signatureTokens": [
             {
               "text": "noiseSuppression",
@@ -120,13 +145,63 @@
               "kind": "punctuation"
             },
             {
-              "text": "boolean",
-              "kind": "keyword"
+              "text": "ConstrainBoolean",
+              "kind": "type"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Enable browser noise suppression."
+          "description": "Browser noise suppression."
+        },
+        {
+          "name": "sampleRate",
+          "signature": "sampleRate?: ConstrainULong",
+          "signatureTokens": [
+            {
+              "text": "sampleRate",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ConstrainULong",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Preferred or required capture rate; the AudioContext may subsequently resample it."
+        },
+        {
+          "name": "signal",
+          "signature": "signal?: AbortSignal",
+          "signatureTokens": [
+            {
+              "text": "signal",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AbortSignal",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Cancel acquisition; a stream granted after cancellation is immediately released."
         }
       ],
       "paragraphs": [],

@@ -1,16 +1,16 @@
 {
   "title": "SoundOptions",
-  "description": "Construction options for Sound.",
+  "description": "Construction options for Sound. `Sprites` is inferred from an inline `sprites` table, so Sound.sprite rejects names the table does not declare.",
   "symbol": "SoundOptions",
   "kind": "interface",
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 8,
+  "memberCount": 9,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 8,
+    "properties": 9,
     "events": 0
   },
   "sections": [
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Construction options for Sound."
+        "Construction options for Sound. `Sprites` is inferred from an inline `sprites` table, so Sound.sprite rejects names the table does not declare."
       ],
       "importLine": "import { SoundOptions } from '@codexo/exojs'",
       "sourceLink": null
@@ -28,6 +28,43 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "effects",
+          "signature": "effects?: readonly AudioEffect[]",
+          "signatureTokens": [
+            {
+              "text": "effects",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioEffect",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Reusable insert defaults. Values are captured once for each play request."
+        },
         {
           "name": "loop",
           "signature": "loop?: boolean",
@@ -180,7 +217,7 @@
         },
         {
           "name": "sprites",
-          "signature": "sprites?: Readonly<Record<string, AudioSpriteClip>>",
+          "signature": "sprites?: Readonly<Record<Sprites, AudioSpriteClip>>",
           "signatureTokens": [
             {
               "text": "sprites",
@@ -211,8 +248,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
+              "text": "Sprites",
+              "kind": "type"
             },
             {
               "text": ", ",

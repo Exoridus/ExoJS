@@ -14,15 +14,21 @@ import normalPrepassFragment from './shaders/normal-prepass.frag';
 import normalPrepassVertex from './shaders/normal-prepass.vert';
 import normalPrepassWgsl from './shaders/normal-prepass.wgsl';
 
-type NormalBatches = Map<Texture | RenderTexture, Map<Texture, RenderBatch>>;
+export interface NormalBatchGroup {
+  readonly material: MeshMaterial;
+  readonly batches: RenderBatch[];
+  used: number;
+}
 
-/** The batch for one albedo/normal-map pair, reused while registered surfaces reference it. */
-export const acquireNormalBatch = (
-  batches: NormalBatches,
-  geometry: Geometry,
-  albedo: Texture | RenderTexture,
-  normalMap: Texture,
-): RenderBatch => {
+export type NormalBatches = Map<Texture | RenderTexture, Map<Texture, NormalBatchGroup>>;
+
+const normalShader = new Shader({
+  glsl: { vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${normalPrepassVertex}`, fragment: normalPrepassFragment },
+  wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${normalPrepassWgsl}`,
+});
+
+/** A material and its ordered batches, reused while surfaces reference this texture pair. */
+export const acquireNormalBatchGroup = (batches: NormalBatches, albedo: Texture | RenderTexture, normalMap: Texture): NormalBatchGroup => {
   let byNormal = batches.get(albedo);
 
   if (byNormal === undefined) {
@@ -37,40 +43,54 @@ export const acquireNormalBatch = (
   }
 
   const material = new MeshMaterial({
-    shader: new Shader({
-      glsl: {
-        vertex: `#version 300 es
-${INSTANCE_TRANSFORM_GLSL}
-${normalPrepassVertex}`,
-        fragment: normalPrepassFragment,
-      },
-      wgsl: `${INSTANCE_TRANSFORM_WGSL}
-${normalPrepassWgsl}`,
-    }),
+    shader: normalShader,
     // Declaration order is the group(2) binding order on WebGPU: albedo at
     // bindings 1/2, normal map at 3/4, matching `normal-prepass.wgsl`.
     textures: { u_albedo: albedo, u_normalMap: normalMap },
     blendMode: BlendModes.Normal,
   });
-  const batch = new RenderBatch(geometry, material, {
+  const group: NormalBatchGroup = { material, batches: [], used: 0 };
+
+  byNormal.set(normalMap, group);
+
+  return group;
+};
+
+/** A separate instance batch for each contiguous run of the same material. */
+export const acquireNormalBatch = (group: NormalBatchGroup, geometry: Geometry): RenderBatch => {
+  const index = group.used++;
+  const existing = group.batches[index];
+
+  if (existing !== undefined) {
+    return existing;
+  }
+
+  const batch = new RenderBatch(geometry, group.material, {
     instanceAttributes: [
       { name: 'a_frame', format: 'float32x4' },
       { name: 'a_basis', format: 'float32x4' },
     ],
   });
 
-  byNormal.set(normalMap, batch);
+  group.batches.push(batch);
 
   return batch;
 };
 
+export const destroyNormalBatchGroup = (group: NormalBatchGroup): void => {
+  group.material.destroy();
+
+  for (const batch of group.batches) {
+    batch.destroy();
+  }
+};
+
 /** Release unreferenced pairs after collection, without destroying their borrowed geometry or textures. */
-export const releaseUnusedNormalBatches = (batches: NormalBatches, inactive: ReadonlySet<RenderBatch>): void => {
+export const releaseUnusedNormalBatches = (batches: NormalBatches, inactive: ReadonlySet<NormalBatchGroup>): void => {
   for (const [albedo, byNormal] of batches) {
-    for (const [normalMap, batch] of byNormal) {
-      if (batch.count === 0 && !inactive.has(batch)) {
-        batch.material?.destroy();
-        batch.destroy();
+    for (const [normalMap, group] of byNormal) {
+      if (group.used === 0 && !inactive.has(group)) {
+        destroyNormalBatchGroup(group);
         byNormal.delete(normalMap);
       }
     }

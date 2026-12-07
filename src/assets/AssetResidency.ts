@@ -1,22 +1,33 @@
 import type { LoadStateValue } from '#core/LoadState';
-import { logger } from '#core/Logger';
 import type { Signal } from '#core/Signal';
 import { Texture } from '#rendering/texture/Texture';
 
 import type { AssetConstructor } from './AssetConstructor';
 import type { AssetDecoder } from './AssetDecoder';
-import { reportAssetObserverFailure, sameOptions, warnMissingAssetSource } from './assetDiagnostics';
+import { reportAssetObserverFailure, warnIgnoredAssetOptions, warnMissingAssetSource } from './assetDiagnostics';
 import { hasFailedAssetHandle, retryAssetHandles } from './assetHandleRetry';
 import { _readMeta } from './assetMeta';
 import { AssetRef } from './AssetRef';
+import type { AssetReloadOptions } from './AssetReload';
+import {
+  type AssetReloadState,
+  type AssetResidentEntry,
+  cancelAssetReload,
+  createAssetReloadState,
+  deferAssetRelease,
+  deferAssetShutdown,
+  releaseAssetReloadRequests,
+  reloadAsset,
+} from './assetReloadOperations';
 import { type AssetReferenceLookup, AssetRequestLog } from './AssetRequestLog';
+import { disposeAssetResource, prepareDirectTextureRetirement, retireAssetHandles } from './assetRetirement';
+import { AssetScopeLifecycle, type ClaimEntry, type ClaimParticipation } from './AssetScopeLifecycle';
 import type { AssetTypeRegistry } from './AssetTypeRegistry';
 import type { CanonicalAsset, ResourceKey } from './canonicalKey';
 import { _assertLeafOwner, _bindLeaves as bindCatalogLeaves, _foreignBindingRevision } from './catalogLeaf';
 import { failPendingAssets } from './failPendingAssets';
-import { type AssetInspection, type AssetSizeStats, type AssetStats, inspectState } from './inspectAssetState';
+import { type AssetInspection, type AssetStats, inspectAssetStats, inspectState } from './inspectAssetState';
 import type { LoaderScope } from './LoaderScope';
-import { residentBytes } from './residentBytes';
 import type { SeamlessAdapter } from './seamless';
 import { isAbortError, SharedAbort } from './SharedAbort';
 import { WeakHandleSet } from './WeakHandleSet';
@@ -29,9 +40,11 @@ interface QueueEntry {
 /** The `Loader` services `AssetResidency` needs but does not own. @internal */
 export interface AssetResidencyHooks {
   /** Resolves a `(type, source, options)` triple to the one canonical identity every fetch and claim is keyed by. */
-  readonly canonicalize: (type: AssetConstructor, source: string, options?: unknown) => CanonicalAsset;
+  readonly canonicalize: (type: AssetConstructor, source: string, options?: unknown, basePath?: string) => CanonicalAsset;
   /** Mints the claim scope that owns whatever sub-assets one asset's own load pulls in. */
   readonly createDependencyScope: (asset: CanonicalAsset) => LoaderScope;
+  /** Accepted reload notification; the loader allocates its public signal only on demand. */
+  readonly reloaded?: (asset: CanonicalAsset, resource: unknown, generation: number) => void;
 }
 
 /** The `Loader` signals `AssetResidency` dispatches on directly - owned by `Loader` (public API), referenced here for dispatch only. */
@@ -41,36 +54,9 @@ export interface AssetResidencySignals {
   readonly onError: Signal<[type: AssetConstructor, alias: string, error: Error]>;
 }
 
+/** @internal */
+export type { ClaimParticipation } from './AssetScopeLifecycle';
 export type { AssetInspection, AssetOwnerInspection, AssetSizeStats, AssetStats, AssetTypeStats } from './inspectAssetState';
-
-/**
- * One open load operation's stake in a key, from the moment the load claims it
- * until the load settles or is cancelled.
- *
- * Kept apart from settled ownership because a scope can have several loads of
- * the same key open at once, and cancelling one of them must withdraw exactly
- * that operation's stake - never the scope's settled claim, and never a sibling
- * operation's.
- * @internal
- */
-export interface ClaimParticipation {
-  readonly key: ResourceKey;
-  readonly scope: LoaderScope;
-}
-
-/** Who holds a key: scopes with a settled claim, plus scopes with an open load operation on it. */
-interface ClaimEntry {
-  readonly asset: CanonicalAsset;
-  /** Settled, idempotent claims. Dropped only by an explicit release or scope teardown. */
-  readonly scopes: Set<LoaderScope>;
-  readonly pending: Map<LoaderScope, Set<ClaimParticipation>>;
-}
-
-/** One resident payload, kept together with the canonical identity it was stored under. */
-interface ResidentEntry {
-  readonly asset: CanonicalAsset;
-  readonly value: unknown;
-}
 
 /**
  * Owns claim/refcount tracking, in-flight fetch dedup, the resident-resource
@@ -87,12 +73,14 @@ export class AssetResidency {
   private readonly _signals: AssetResidencySignals;
   private readonly _hooks: AssetResidencyHooks;
 
-  private readonly _resources = new Map<ResourceKey, ResidentEntry>();
+  private readonly _resources = new Map<ResourceKey, AssetResidentEntry>();
   // Identity this residency binds catalog leaves to; see `_bindLeaves`.
   private readonly _leafOwner = {};
   private readonly _inFlight = new Map<ResourceKey, Promise<unknown>>();
   private readonly _acquisitionOptions = new Map<ResourceKey, unknown>();
   private readonly _preventStoreKeys = new Set<ResourceKey>();
+  // Reloads allocate no jobs, requesters or signals until explicitly requested.
+  private _reloadState?: AssetReloadState;
 
   // One {@link SharedAbort} per in-flight fetch. Holders are the consumers
   // waiting on it, so aborting is never a property of one consumer's cancel but
@@ -132,6 +120,9 @@ export class AssetResidency {
   // deduped load serves many consumers, and the first one to release must not
   // take a dependency the others still need with it.
   private readonly _dependencyScopes = new Map<ResourceKey, LoaderScope>();
+  private readonly _dependencyOwners = new WeakMap<LoaderScope, ResourceKey>();
+  private readonly _scopeLifecycle: AssetScopeLifecycle;
+  private _destroyed = false;
   private readonly _evicted = new Set<ResourceKey>();
   private readonly _handleKeys = new WeakMap<object, ResourceKey>();
   // Every handle/ref residency has EVER registered under a key - a WeakSet, so
@@ -165,6 +156,14 @@ export class AssetResidency {
     this._signals = signals;
     this.setConcurrency(concurrency);
     this._hooks = hooks;
+    this._scopeLifecycle = new AssetScopeLifecycle(
+      this._claims,
+      this._scopeKeys,
+      this._dependencyScopes,
+      this._dependencyOwners,
+      (key, scope) => this._release(key, scope),
+      asset => this._evictKey(asset),
+    );
   }
 
   /**
@@ -187,7 +186,8 @@ export class AssetResidency {
     const rows: AssetInspection[] = [];
 
     for (const [key, asset] of assets) {
-      const stored = this._resources.has(key);
+      const resident = this._resources.get(key);
+      const stored = resident !== undefined;
       const inFlight = this._inFlight.has(key);
       const claimed = this._claims.has(key);
 
@@ -204,7 +204,7 @@ export class AssetResidency {
       const queuedInBackground = this._backgroundQueue.has(key);
       const handleState = this._inspectHandleState(key, asset.type);
       const state = inspectState({ stored, handleState, queuedInBackground, inFlight });
-      const scopes = this._holders(this._claims.get(key)).sort((left, right) => left.id - right.id);
+      const scopes = this._scopeLifecycle.holders(this._claims.get(key)).sort((left, right) => left.id - right.id);
 
       rows.push(
         Object.freeze({
@@ -218,6 +218,10 @@ export class AssetResidency {
             scopes.map(scope => Object.freeze({ id: scope.id, ...(scope.name !== undefined && { name: scope.name }), kind: scope.kind })),
           ),
           inFlight,
+          generation: resident?.generation ?? (stored ? 1 : 0),
+          reloadPending: this._reloadState?.jobs.has(key) === true,
+          ...(resident?.reloadError !== undefined && { reloadError: resident.reloadError }),
+          dependencies: Object.freeze(this._scopeLifecycle.keysFor(this._dependencyScopes.get(key))),
           // Derived from `state`, not from raw queue membership: a producer that
           // stores a payload without draining the background queue first must
           // never leave a settled row also reporting `background: true`.
@@ -253,75 +257,7 @@ export class AssetResidency {
    * @internal
    */
   public _stats(topCount: number): AssetStats {
-    const rows = this._inspect();
-    const byType = new Map<string, { ready: number; pending: number; failed: number; bytes: number }>();
-    const sized: AssetSizeStats[] = [];
-
-    let ready = 0;
-    let pending = 0;
-    let failed = 0;
-    let bytes = 0;
-
-    for (const row of rows) {
-      const type = this._typeRegistry.getInstalled(row.type)?.type.id ?? row.type.name;
-      const totals = byType.get(type) ?? { ready: 0, pending: 0, failed: 0, bytes: 0 };
-
-      if (row.state === 'ready') {
-        // Sized from the store rather than from the row: a row reports the
-        // representative handle's lifecycle, the store holds the payload.
-        const size = residentBytes(this._resources.get(row.canonicalKey)?.value);
-
-        ready++;
-        bytes += size;
-        totals.ready++;
-        totals.bytes += size;
-
-        if (size > 0) {
-          sized.push(Object.freeze({ canonicalKey: row.canonicalKey, type, bytes: size }));
-        }
-      } else if (row.state === 'failed') {
-        failed++;
-        totals.failed++;
-      } else {
-        pending++;
-        totals.pending++;
-      }
-
-      byType.set(type, totals);
-    }
-
-    // Descending by footprint, then by name - a plain codepoint comparison, so
-    // the order of two equally sized entries does not vary by ICU locale.
-    const compareByBytes = (leftBytes: number, rightBytes: number, leftName: string, rightName: string): number => {
-      if (rightBytes !== leftBytes) {
-        return rightBytes - leftBytes;
-      }
-
-      if (leftName < rightName) {
-        return -1;
-      }
-
-      if (leftName > rightName) {
-        return 1;
-      }
-
-      return 0;
-    };
-
-    sized.sort((left, right) => compareByBytes(left.bytes, right.bytes, left.canonicalKey, right.canonicalKey));
-
-    return Object.freeze({
-      ready,
-      pending,
-      failed,
-      bytes,
-      byType: Object.freeze(
-        [...byType.entries()]
-          .map(([type, totals]) => Object.freeze({ type, ...totals }))
-          .sort((left, right) => compareByBytes(left.bytes, right.bytes, left.type, right.type)),
-      ),
-      largest: Object.freeze(sized.slice(0, Math.max(0, topCount))),
-    });
+    return inspectAssetStats(this._inspect(), this._resources, this._typeRegistry, topCount);
   }
 
   /** The load-lifecycle state of whatever handle/ref is registered for `key`, or `undefined` if none is. Backs {@link _inspect}. */
@@ -349,6 +285,7 @@ export class AssetResidency {
    * @internal
    */
   public _claim(asset: CanonicalAsset, claimer: LoaderScope): void {
+    this._assertDependency(asset, claimer);
     this._claimEntry(asset).scopes.add(claimer);
     this._indexScopeKey(claimer, asset.key);
     this._refetchIfEvicted(asset);
@@ -362,6 +299,7 @@ export class AssetResidency {
    * @internal
    */
   public _participate(asset: CanonicalAsset, claimer: LoaderScope): ClaimParticipation {
+    this._assertDependency(asset, claimer);
     const entry = this._claimEntry(asset);
     const participation: ClaimParticipation = { key: asset.key, scope: claimer };
     let open = entry.pending.get(claimer);
@@ -386,7 +324,7 @@ export class AssetResidency {
    * @internal
    */
   public _settleParticipation(participation: ClaimParticipation): void {
-    const entry = this._takeParticipation(participation);
+    const entry = this._scopeLifecycle.takeParticipation(participation);
 
     entry?.scopes.add(participation.scope);
   }
@@ -397,45 +335,23 @@ export class AssetResidency {
    * @internal
    */
   public _cancelParticipation(participation: ClaimParticipation): void {
-    const entry = this._takeParticipation(participation);
+    const entry = this._scopeLifecycle.takeParticipation(participation);
 
-    if (entry !== undefined && !this._isHeld(entry)) {
+    if (entry !== undefined && !this._scopeLifecycle.hasClaims(entry)) {
       this._claims.delete(participation.key);
       this._evictKey(entry.asset);
     }
   }
 
-  private _takeParticipation(participation: ClaimParticipation): ClaimEntry | undefined {
-    const entry = this._claims.get(participation.key);
-    const open = entry?.pending.get(participation.scope);
-
-    if (entry === undefined || open?.delete(participation) !== true) {
-      return undefined;
+  /** Reject dependency cycles before starting another factory or acquiring a claim. @internal */
+  public _assertDependency(asset: CanonicalAsset, claimer: LoaderScope): void {
+    if ((this._reloadState?.publicationDepth ?? 0) > 0 && this._reloadState?.publicationKeys.has(asset.key) === true) {
+      throw new Error(
+        `Cannot acquire "${asset.source}" during its reload publication. Acquire references before reload or after it completes.`,
+      );
     }
 
-    if (open.size === 0) {
-      entry.pending.delete(participation.scope);
-    }
-
-    return entry;
-  }
-
-  private _isHeld(entry: ClaimEntry): boolean {
-    return entry.scopes.size > 0 || entry.pending.size > 0;
-  }
-
-  private _holders(entry: ClaimEntry | undefined): LoaderScope[] {
-    if (entry === undefined) {
-      return [];
-    }
-
-    const holders = new Set(entry.scopes);
-
-    for (const scope of entry.pending.keys()) {
-      holders.add(scope);
-    }
-
-    return [...holders];
+    this._scopeLifecycle.assertDependency(asset, claimer, this._reloadState?.jobs);
   }
 
   private _claimEntry(asset: CanonicalAsset): ClaimEntry {
@@ -450,7 +366,7 @@ export class AssetResidency {
     if (__DEV__) {
       const active = this._resources.get(asset.key)?.asset ?? (this._inFlight.has(asset.key) ? entry.asset : asset);
 
-      this._warnIgnoredOptions(asset, this._optionsFor(asset.key, active.options), asset.options);
+      warnIgnoredAssetOptions(asset, this._optionsFor(asset.key, active.options), asset.options);
     }
 
     this._requestLog.record(asset);
@@ -477,22 +393,13 @@ export class AssetResidency {
    * @internal
    */
   public _release(key: ResourceKey, claimer: LoaderScope): void {
-    const entry = this._claims.get(key);
-
-    if (entry === undefined) {
+    if ((this._reloadState?.publicationDepth ?? 0) > 0 && deferAssetRelease(this._reloadState, () => this._release(key, claimer))) {
       return;
     }
 
-    // An explicit release withdraws the scope entirely, open loads included, so
-    // none of them can turn back into a claim when it settles.
-    entry.scopes.delete(claimer);
-    entry.pending.delete(claimer);
-    this._scopeKeys.get(claimer)?.delete(key);
+    releaseAssetReloadRequests(this._reloadState, key, claimer);
 
-    if (!this._isHeld(entry)) {
-      this._claims.delete(key);
-      this._evictKey(entry.asset);
-    }
+    this._scopeLifecycle.release(key, claimer);
   }
 
   /**
@@ -502,11 +409,7 @@ export class AssetResidency {
    * @internal
    */
   public _releaseScope(claimer: LoaderScope): void {
-    const held = this._scopeKeys.get(claimer);
-
-    this._scopeKeys.delete(claimer);
-
-    held?.forEach(key => this._release(key, claimer));
+    this._scopeLifecycle.releaseScope(claimer);
   }
 
   private _indexScopeKey(scope: LoaderScope, key: ResourceKey): void {
@@ -528,6 +431,22 @@ export class AssetResidency {
    * {@link SharedAbort} arms on. The value path is gated identically.
    */
   private _evictKey(asset: CanonicalAsset): void {
+    const reloadState = this._reloadState;
+
+    if (reloadState !== undefined) {
+      if (reloadState.publicationDepth > 0) {
+        deferAssetRelease(reloadState, () => this._evictKey(asset));
+
+        return;
+      }
+
+      const reload = reloadState.jobs.get(asset.key);
+
+      if (reload !== undefined) {
+        cancelAssetReload(reloadState, reload, true);
+      }
+    }
+
     const { key, type } = asset;
     const adapter = Object.hasOwn(asset, 'directSource') ? undefined : this._typeRegistry.getSeamlessAdapter(type);
     const stored = this._resources.get(key)?.value;
@@ -559,23 +478,35 @@ export class AssetResidency {
       // Publish the new load cycle before calling user code, but keep the old
       // payload available to its disposer. A synchronous reclaim must observe
       // a fresh `.loaded`, and the subsequent evict must preserve that promise.
-      for (const handle of handles) {
-        adapter.begin(handle);
+      if (!this._destroyed) {
+        for (const handle of handles) {
+          adapter.begin(handle);
+        }
       }
 
       this._dropQueuedBackground(key);
-      this._disposeResource(asset, stored);
+      this._disposeResource(asset, stored, handles);
 
       // Snapshot membership above: handles adopted during disposal already
       // belong to the replacement and must not be torn down by this eviction.
-      for (const handle of handles) {
-        adapter.evict(handle);
+      const errors = this._destroyed ? retireAssetHandles(handles, adapter) : [];
+
+      if (!this._destroyed) {
+        for (const handle of handles) {
+          adapter.evict(handle);
+        }
       }
 
       // Reentry may have installed a new dependency scope and in-flight fetch.
       // Release only the old scope, without touching the replacement's maps.
-      if (dependencies !== undefined) {
-        this._releaseScope(dependencies);
+      try {
+        dependencies?.destroy();
+      } catch (error) {
+        errors.push(error);
+      }
+
+      if (errors.length > 0) {
+        throw errors[0];
       }
 
       return;
@@ -612,6 +543,7 @@ export class AssetResidency {
    */
   private _evictValueKey(asset: CanonicalAsset, stored: unknown): void {
     const dependencies = this._dependencyScopes.get(asset.key);
+    const retireTexture = prepareDirectTextureRetirement(stored, this._typeRegistry.getInstalled(asset.type)?.factory);
 
     this._resources.delete(asset.key);
     this._dependencyScopes.delete(asset.key);
@@ -631,22 +563,56 @@ export class AssetResidency {
 
     this._disposeResource(asset, stored);
 
+    if (this._destroyed) {
+      const error = new DOMException('Asset loader was destroyed.', 'AbortError');
+
+      retireTexture?.(error);
+
+      for (const ref of this._refs.get(asset.key)?.refs ?? []) {
+        ref._fail(error);
+      }
+    }
+
     // A disposer may reclaim the key; release only the previous resource's dependencies.
     if (dependencies !== undefined) {
-      this._releaseScope(dependencies);
+      dependencies.destroy();
     }
   }
 
-  /** Hand an evicted payload to its type's `AssetFactory.dispose`; a throwing disposer is logged, never propagated. */
-  private _disposeResource(asset: CanonicalAsset, resource: unknown): void {
-    try {
-      this._typeRegistry.getInstalled(asset.type)?.factory.dispose?.(resource);
-    } catch (error) {
-      logger.error(`Asset disposer failed for "${asset.source}".`, {
-        source: 'assets',
-        error: error instanceof Error ? error : new Error(String(error)),
-      });
-    }
+  /** Dispose a payload; final shutdown first releases GPU storage for every surviving texture handle. */
+  private _disposeResource(asset: CanonicalAsset, resource: unknown, handles?: Iterable<object>): void {
+    disposeAssetResource(asset, resource, this._typeRegistry, this._destroyed, handles);
+  }
+
+  /** Delay destructive reentry until a synchronous replacement has committed or rolled back. @internal */
+  public _deferPublicationShutdown(shutdown: () => void): boolean {
+    return deferAssetShutdown(this._reloadState, shutdown);
+  }
+
+  /** Reload a resident key without acquiring a new ownership claim. @internal */
+  public _reload(
+    asset: CanonicalAsset,
+    scope: LoaderScope | undefined,
+    options?: AssetReloadOptions,
+    parse?: (raw: unknown) => unknown,
+  ): Promise<unknown> {
+    this._reloadState ??= createAssetReloadState({
+      typeRegistry: this._typeRegistry,
+      decoder: this._decoder,
+      signals: this._signals,
+      hooks: this._hooks,
+      resources: this._resources,
+      claims: this._claims,
+      dependenciesFor: dependencyScope => this._scopeLifecycle.keysFor(dependencyScope),
+      dependencyScopes: this._dependencyScopes,
+      dependencyOwners: this._dependencyOwners,
+      deferred: this._deferred,
+      refs: this._refs,
+      requestLog: this._requestLog,
+      optionsFor: (key, fallback) => this._optionsFor(key, fallback),
+    });
+
+    return reloadAsset(this._reloadState, asset, scope, options, parse);
   }
 
   // -----------------------------------------------------------------------
@@ -702,7 +668,7 @@ export class AssetResidency {
       throw new Error('Loader._adopt: value is not an Assets.from() leaf (no assetMeta).');
     }
 
-    const ctor = this._typeRegistry.resolveTypeName(meta.kind);
+    const ctor = this._typeRegistry._resolveMeta(meta);
 
     if (ctor === undefined) {
       throw new Error(`Loader._adopt: no constructor registered for type "${meta.kind}".`);
@@ -719,8 +685,10 @@ export class AssetResidency {
       leafState.begin();
     }
 
-    const asset = this._hooks.canonicalize(ctor, meta.src, meta.opts);
+    const asset = this._hooks.canonicalize(ctor, meta.src, meta.opts, claimer._sourceBasePath);
     const key = asset.key;
+
+    this._assertDependency(asset, claimer);
 
     if (meta.live === true && handle instanceof Texture) {
       const density = asset.variantResolution ?? 1;
@@ -992,20 +960,6 @@ export class AssetResidency {
     return handle;
   }
 
-  /** Diagnose conflicting shared acquisition options once per canonical key, independently of the acquiring call shape. */
-  private _warnIgnoredOptions(asset: CanonicalAsset, existing: unknown, requested: unknown): void {
-    if (!__DEV__ || requested === undefined || requested === null || sameOptions(existing, requested)) {
-      return;
-    }
-
-    logger.warn(
-      `Asset "${asset.source}" already has a canonical acquisition, so conflicting options were ignored for the shared payload. ` +
-        `The first acquisition's options win. Pass shared acquisition options on that first call; ` +
-        `a catalog or descriptor leaf may retain its own local settings but does not create an independent acquisition.`,
-      { source: 'Loader', once: `loader:ignored-options:${asset.key}` },
-    );
-  }
-
   private _optionsFor(key: ResourceKey, fallback: unknown): unknown {
     if (this._acquisitionOptions.has(key)) {
       return this._acquisitionOptions.get(key);
@@ -1239,6 +1193,7 @@ export class AssetResidency {
     if (scope === undefined) {
       scope = this._hooks.createDependencyScope(asset);
       this._dependencyScopes.set(asset.key, scope);
+      this._dependencyOwners.set(scope, asset.key);
     }
 
     return scope;
@@ -1253,7 +1208,7 @@ export class AssetResidency {
     }
 
     this._dependencyScopes.delete(key);
-    this._releaseScope(scope);
+    scope.destroy();
   }
 
   /**
@@ -1278,7 +1233,13 @@ export class AssetResidency {
       this._evicted.add(asset.key);
     }
 
-    this._onTrackedFailure(asset, reason);
+    // Final teardown retires pending handles together after releasing scopes.
+    // Do not invoke adapters here first: a throwing texture-release observer
+    // must not interrupt that retirement or cause the same release twice.
+    if (!this._destroyed) {
+      this._onTrackedFailure(asset, reason);
+    }
+
     this._releaseDependencies(asset.key);
   }
 
@@ -1802,7 +1763,7 @@ export class AssetResidency {
    * handle) - only a SETTLED key's handles are forgotten here.
    */
   private _forgetKey(key: ResourceKey, liveFetch: boolean): void {
-    for (const scope of this._holders(this._claims.get(key))) {
+    for (const scope of this._scopeLifecycle.holders(this._claims.get(key))) {
       this._scopeKeys.get(scope)?.delete(key);
     }
 
@@ -1941,16 +1902,37 @@ export class AssetResidency {
 
   /**
    * Clears all resident-resource, in-flight, claim, and background-queue state,
-   * cancelling every fetch still running and rejecting every pending handle/ref.
-   * Ready and failed handles keep their settled state. Completes cleanup before
-   * rethrowing the first adapter failure, if any.
+   * cancelling every fetch still running and retiring managed handles/refs.
+   * Previously settled promises keep their result; fresh readiness rejects
+   * after the payload is disposed. Completes cleanup before rethrowing the
+   * first adapter failure, if any.
    */
   public destroy(): void {
+    if (this._destroyed) {
+      return;
+    }
+
+    if (this._deferPublicationShutdown(() => this.destroy())) {
+      return;
+    }
+
+    // Close admission before running disposers or observers. Retired managed
+    // handles cannot be reclaimed through this residency during shutdown.
+    this._destroyed = true;
+
+    if (this._reloadState !== undefined) {
+      for (const job of this._reloadState.jobs.values()) {
+        cancelAssetReload(this._reloadState, job, true);
+      }
+    }
+
+    const errors = this._scopeLifecycle.destroyScopes(this._resources);
+
     for (const abort of this._abort.values()) {
       abort.abort();
     }
 
-    const errors = failPendingAssets(this._typeRegistry, this._deferred.values(), this._refs.values());
+    errors.push(...failPendingAssets(this._typeRegistry, this._deferred.values(), this._refs.values()));
 
     this._abort.clear();
     this._resources.clear();

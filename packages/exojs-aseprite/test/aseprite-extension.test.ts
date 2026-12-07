@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildSnapshot } from '../../../src/extensions/snapshot';
 import { asepriteExtension } from '../src/asepriteExtension';
-import { asepriteType } from '../src/asepriteType';
+import { AsepriteSheet, asepriteType } from '../src/AsepriteSheet';
 
 // ── Descriptor ───────────────────────────────────────────────────────────────
 
@@ -45,5 +45,12 @@ describe('buildSnapshot([asepriteExtension])', () => {
     const snapshot = buildSnapshot([asepriteExtension]);
     expect(snapshot.renderers).toHaveLength(0);
     expect(snapshot.serializers).toHaveLength(0);
+  });
+});
+
+describe('AsepriteSheet.assetType', () => {
+  it('names the type that dispatches on the class, so a descriptor needs no extension', () => {
+    expect(AsepriteSheet.assetType).toBe(asepriteType);
+    expect(asepriteType._token).toBe(AsepriteSheet);
   });
 });

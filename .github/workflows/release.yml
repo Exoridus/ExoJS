@@ -16,6 +16,10 @@ on:
       tag:
         description: 'Tag to publish (must already exist, e.g. v0.16.2)'
         required: true
+      independent_package:
+        description: 'Independent npm package to publish from the qualified tag'
+        type: string
+        required: false
 
 permissions:
   contents: write
@@ -58,22 +62,30 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          echo "sha=$(git rev-parse "${TARGET_TAG}^{commit}")" >> "$GITHUB_OUTPUT"
+          sha=$(git rev-parse "${TARGET_TAG}^{commit}")
+          if [[ "$sha" != "$GITHUB_SHA" ]]; then
+            echo 'Run this workflow from the release tag so npm attests the built commit.' >&2
+            exit 1
+          fi
           node scripts/ci/trust.ts "$TARGET_TAG"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
   # Build every lockstep package exactly once, then pack/hash/attw/consumers/
   # full-zip without rebuilding, and upload the result. Any failure here means
   # nothing is published.
   prepare:
     name: Prepare release artifacts
+    if: github.event_name != 'workflow_dispatch' || inputs.independent_package == ''
     needs: trust
+    outputs:
+      sha: ${{ needs.trust.outputs.sha }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-          ref: ${{ env.TARGET_TAG }}
+          ref: ${{ needs.trust.outputs.sha }}
       - uses: ./.github/actions/setup
 
       - name: Verify release package matrix
@@ -144,7 +156,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-          ref: ${{ env.TARGET_TAG }}
+          ref: ${{ needs.prepare.outputs.sha }}
       - uses: ./.github/actions/setup
       - uses: actions/setup-node@v6
         with:
@@ -186,3 +198,27 @@ jobs:
             .release/exojs-full.zip
             .release/artifacts/checksums.sha256
             .release/artifacts/release-manifest.json
+
+  publish-independent:
+    name: Publish independent npm package
+    if: github.event_name == 'workflow_dispatch' && inputs.independent_package != ''
+    needs: trust
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.trust.outputs.sha }}
+      - uses: ./.github/actions/setup
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Publish the selected package
+        env:
+          INDEPENDENT_PACKAGE: ${{ inputs.independent_package }}
+        run: pnpm release:publish-independent "$INDEPENDENT_PACKAGE" --execute

@@ -115,6 +115,10 @@ component_management:
       name: pathfinding
       paths:
         - packages/exojs-pathfinding/src/**
+    - component_id: skeleton
+      name: skeleton
+      paths:
+        - packages/exojs-skeleton/src/**
     - component_id: audio-fx
       name: audio-fx
       paths:

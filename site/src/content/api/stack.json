@@ -6,11 +6,11 @@
   "subsystem": "ui",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 135,
+  "memberCount": 138,
   "counts": {
     "constructors": 1,
-    "methods": 70,
-    "properties": 50,
+    "methods": 72,
+    "properties": 51,
     "events": 14
   },
   "sections": [
@@ -32,7 +32,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: StackOptions): Stack",
+          "signature": "new(options?: StackOptions): Stack",
           "signatureTokens": [
             {
               "text": "new",
@@ -45,6 +45,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -71,7 +75,7 @@
             {
               "name": "options",
               "type": "StackOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Stack",
@@ -286,7 +290,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Repaint without re-laying out - for a change that cannot move anything, such as a colour or a state flip. Applied immediately, not batched."
+          "description": "Repaint without re-laying out - for a change that cannot move anything, such as a colour change. Repeated invalidations coalesce until paint demand."
         },
         {
           "name": "_onChildListChanged",
@@ -500,7 +504,7 @@
         },
         {
           "name": "_repaint",
-          "signature": "_repaint(): void",
+          "signature": "_repaint(): Synchronous",
           "signatureTokens": [
             {
               "text": "_repaint",
@@ -519,12 +523,12 @@
               "kind": "punctuation"
             },
             {
-              "text": "void",
-              "kind": "keyword"
+              "text": "Synchronous",
+              "kind": "type"
             }
           ],
           "params": [],
-          "returnType": "void",
+          "returnType": "Synchronous",
           "description": "Redraw this widget's own painted surfaces for the current size and skin. Override in subclasses that draw a background."
         },
         {
@@ -722,7 +726,7 @@
         },
         {
           "name": "addChild",
-          "signature": "addChild(children: RenderNode[]): this",
+          "signature": "addChild(...children: RenderNode[]): this",
           "signatureTokens": [
             {
               "text": "addChild",
@@ -730,6 +734,10 @@
             },
             {
               "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {
@@ -1010,7 +1018,7 @@
         },
         {
           "name": "anchorIn",
-          "signature": "anchorIn(root: UIRoot, anchor: WidgetAnchor, offsetX: number, offsetY: number): this",
+          "signature": "anchorIn(root: UIRoot, anchor: WidgetAnchor, offsetX?: number, offsetY?: number): this",
           "signatureTokens": [
             {
               "text": "anchorIn",
@@ -1057,6 +1065,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1071,6 +1083,10 @@
             {
               "text": "offsetY",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1107,12 +1123,12 @@
             {
               "name": "offsetX",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "offsetY",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1369,7 +1385,7 @@
             }
           ],
           "returnType": "boolean",
-          "description": "A container has no geometry of its own, so a point hits it when it hits any child. A RenderNode.hitArea replaces that union with the shape, which is how a bare layout container becomes clickable in its own right."
+          "description": "Hit-test the layout box without requiring background paint resources."
         },
         {
           "name": "destroy",
@@ -1399,6 +1415,242 @@
           "params": [],
           "returnType": "void",
           "description": "Destroy this container and every node beneath it. Ownership is by containment: detaching a subtree only unlinks it, so the descendants' GPU-backed resources (cached textures, render textures) and signal listeners would outlive the tree that owned them and leak on every scene change. Idempotent: a second call is a no-op."
+        },
+        {
+          "name": "find",
+          "signature": "find(type: (...args: never[]) => T, options?: FindNodeOptions<T>): T | null",
+          "signatureTokens": [
+            {
+              "text": "find",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "type",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
+              "kind": "punctuation"
+            },
+            {
+              "text": "args",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FindNodeOptions",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "type",
+              "type": "(...args: never[]) => T",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "FindNodeOptions<T>",
+              "optional": true
+            }
+          ],
+          "returnType": "T | null",
+          "description": "The first descendant that is an instance of type (subclasses included) and matches options, or null. The search walks the subtree depth-first in child-list order, visiting a node before its children, and never matches this container itself; paint order and zIndex play no part. Names need not be unique: the first match in that order wins. The walk reads the hierarchy live and keeps no index, so it costs one visit per descendant. A where callback must not add or remove nodes. ts const player = scene.root.find(Sprite, { name: 'player' }); "
+        },
+        {
+          "name": "findAll",
+          "signature": "findAll(type: (...args: never[]) => T, options?: FindNodeOptions<T>): T[]",
+          "signatureTokens": [
+            {
+              "text": "findAll",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "type",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
+              "kind": "punctuation"
+            },
+            {
+              "text": "args",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FindNodeOptions",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "type",
+              "type": "(...args: never[]) => T",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "FindNodeOptions<T>",
+              "optional": true
+            }
+          ],
+          "returnType": "T[]",
+          "description": "Every descendant that is an instance of type (subclasses included) and matches options, in the order find visits them. Returns a new array each call; an empty one when nothing matches. ts const enemies = scene.root.findAll(Sprite, { name: 'enemy', where: sprite => sprite.hasComponent(Health) }); "
         },
         {
           "name": "focus",
@@ -2135,7 +2387,7 @@
         },
         {
           "name": "project",
-          "signature": "project(axis: Vector, result: Interval): Interval",
+          "signature": "project(axis: Vector, result?: Interval): Interval",
           "signatureTokens": [
             {
               "text": "project",
@@ -2164,6 +2416,10 @@
             {
               "text": "result",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -2195,7 +2451,7 @@
             {
               "name": "result",
               "type": "Interval",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Interval",
@@ -2297,7 +2553,7 @@
         },
         {
           "name": "removeChildren",
-          "signature": "removeChildren(begin: number, end: number): this",
+          "signature": "removeChildren(begin?: number, end?: number): this",
           "signatureTokens": [
             {
               "text": "removeChildren",
@@ -2310,6 +2566,10 @@
             {
               "text": "begin",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -2326,6 +2586,10 @@
             {
               "text": "end",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -2352,12 +2616,12 @@
             {
               "name": "begin",
               "type": "number",
-              "optional": false
+              "optional": true
             },
             {
               "name": "end",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -2874,7 +3138,7 @@
         },
         {
           "name": "setOrigin",
-          "signature": "setOrigin(x: number, y: number): this",
+          "signature": "setOrigin(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setOrigin",
@@ -2905,6 +3169,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -2934,7 +3202,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -2942,7 +3210,7 @@
         },
         {
           "name": "setPosition",
-          "signature": "setPosition(x: number, y: number): this",
+          "signature": "setPosition(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setPosition",
@@ -2973,6 +3241,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -3002,7 +3274,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -3057,7 +3329,7 @@
         },
         {
           "name": "setScale",
-          "signature": "setScale(x: number, y: number): this",
+          "signature": "setScale(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setScale",
@@ -3086,6 +3358,10 @@
             {
               "text": "y",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -3117,7 +3393,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -3193,7 +3469,7 @@
         },
         {
           "name": "setSkew",
-          "signature": "setSkew(x: number, y: number): this",
+          "signature": "setSkew(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setSkew",
@@ -3222,6 +3498,10 @@
             {
               "text": "y",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -3253,7 +3533,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -3773,6 +4053,43 @@
           "params": [],
           "returnType": null,
           "description": "Tab-traversal order among focusable nodes in the same focus scope. Lower values are visited first; equal values keep document (tree) order."
+        },
+        {
+          "name": "serializerBinding",
+          "signature": "serializerBinding?: SerializerBinding<SceneNode>",
+          "signatureTokens": [
+            {
+              "text": "serializerBinding",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SerializerBinding",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SceneNode",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The scene serializer this class brings with it. A serialization registry adopts it the first time it writes an instance, so the type round-trips without an extension. Reading a document before any instance was written needs app.serializers.register(NodeClass) first. Declare it as an own static whose target is the class itself; inherited values are ignored."
         },
         {
           "name": "align",

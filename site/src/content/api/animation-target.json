@@ -1,0 +1,180 @@
+{
+  "title": "AnimationTarget",
+  "description": "A target that exposes named channels of its own instead of, or in addition to, plain property paths - a skeleton exposing `'bone/rotation'`, say.",
+  "symbol": "AnimationTarget",
+  "kind": "interface",
+  "subsystem": "animation",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 3,
+  "counts": {
+    "constructors": 0,
+    "methods": 2,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "A target that exposes named channels of its own instead of, or in addition to, plain property paths - a skeleton exposing `'bone/rotation'`, say."
+      ],
+      "importLine": "import { AnimationTarget } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "animationApplied",
+          "signature": "animationApplied?(): void",
+          "signatureTokens": [
+            {
+              "text": "animationApplied",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Called after the system's evaluators wrote their poses, before controller events are dispatched. Shared targets are finalized once per pass. Manual controller updates and evaluations call this immediately. Derive world transforms and attached nodes here so events observe the final pose."
+        },
+        {
+          "name": "resolveAnimationChannel",
+          "signature": "resolveAnimationChannel(path: string): AnimationChannel | undefined",
+          "signatureTokens": [
+            {
+              "text": "resolveAnimationChannel",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "path",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AnimationChannel",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "returnType": "AnimationChannel | undefined",
+          "description": "The channel for path, or undefined to fall back to property-path resolution."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "animationClock",
+          "signature": "animationClock?: \"fixed\" | \"frame\"",
+          "signatureTokens": [
+            {
+              "text": "animationClock",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"fixed\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"frame\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "A target with its own finalizer declares the clock that owns its pose."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/animation/AnimationPose.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationPose.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/animation/AnimationPose.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationPose.ts"
+}

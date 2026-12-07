@@ -1,11 +1,16 @@
 import type { ReadonlyRectangle, RenderNode } from '@codexo/exojs';
 
+import type { AlphaOccluderDrawable } from './alphaTrace';
+
 /**
  * A scene node offered whole, for a field that can rasterise a silhouette
  * instead of tracing one. What blocks light is the node's own subtree as it
  * draws, thresholded on alpha.
  */
 export type OccluderDrawable = RenderNode;
+
+/** Linear-light multipliers between zero and one for a thin filter crossing. */
+export type OccluderTransmission = readonly [red: number, green: number, blue: number];
 
 /**
  * Where an {@link OccluderSource} writes what blocks light.
@@ -18,6 +23,12 @@ export type OccluderDrawable = RenderNode;
 export interface OccluderSink {
   /** Append one segment from `(x1, y1)` to `(x2, y2)`, in world space. */
   addSegment(x1: number, y1: number, x2: number, y2: number): void;
+
+  /**
+   * Offer a thin optical sheet to a field that supports point-light transmission.
+   * The sheet may lie outside the opaque raster field, between an offscreen light and a visible receiver.
+   */
+  addTransmissionSegment?(x1: number, y1: number, x2: number, y2: number, transmission: OccluderTransmission): void;
   /**
    * Append a polyline given as `[x0, y0, x1, y1, ...]` in world space. With
    * `closed`, the last point is joined back to the first, which is how a
@@ -45,6 +56,13 @@ export interface OccluderSink {
    * is why the offer comes first and the geometry second.
    */
   addDrawable(drawable: OccluderDrawable): boolean;
+  /**
+   * Offer a textured alpha caster using its frame, local bounds and world
+   * transform. Each sampled alpha at or above `alphaThreshold` blocks on its
+   * own, before other casters are combined. The caller's material and tint
+   * do not change this texture-alpha silhouette, matching the traced path.
+   */
+  addDrawable(drawable: OccluderDrawable & AlphaOccluderDrawable, alphaThreshold: number): boolean;
 }
 
 /**

@@ -1,5 +1,6 @@
 import { DestroyScope } from '#core/DestroyScope';
 import { Scene } from '#core/scene/Scene';
+import { Signal } from '#core/Signal';
 import type { Destroyable } from '#core/types';
 
 // A Destroyable that records the order in which it is torn down. `__DEV__` is
@@ -150,5 +151,87 @@ describe('Scene — ownership via track()', () => {
 
     expect(resource.destroyed).toBe(true);
     expect(log).toEqual(['resource']);
+  });
+});
+
+describe('Scope-owned signal subscriptions', () => {
+  test('preserves subscription identity and releases mixed resources in reverse order', () => {
+    const scope = new DestroyScope();
+    const signal = new Signal();
+    const listener = vi.fn();
+    const log: string[] = [];
+    const subscription = signal.subscribe(listener);
+
+    scope.track({
+      destroy(): void {
+        log.push(String(signal.count));
+      },
+    });
+    expect(scope.track(subscription)).toBe(subscription);
+    scope.track(subscription);
+    scope.track({
+      destroy(): void {
+        log.push(String(signal.count));
+      },
+    });
+
+    expect(scope.has(subscription)).toBe(true);
+    expect(scope.size).toBe(3);
+    scope.destroy();
+    scope.destroy();
+    signal.dispatch();
+
+    expect(log).toEqual(['1', '0']);
+    expect(listener).not.toHaveBeenCalled();
+    expect(scope.has(subscription)).toBe(false);
+    expect(scope.size).toBe(0);
+  });
+
+  test('untracking returns cleanup responsibility without cancelling the subscription', () => {
+    const scope = new DestroyScope();
+    const signal = new Signal();
+    const listener = vi.fn();
+    const subscription = scope.track(signal.subscribe(listener));
+
+    expect(scope.untrack(subscription)).toBe(true);
+    expect(scope.untrack(subscription)).toBe(false);
+    scope.destroy();
+    signal.dispatch();
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    subscription();
+    signal.dispatch();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(signal.count).toBe(0);
+  });
+
+  test('scope teardown during dispatch immediately suppresses its later subscription', () => {
+    const scope = new DestroyScope();
+    const signal = new Signal();
+    const listener = vi.fn();
+
+    signal.add(() => scope.destroy());
+    scope.track(signal.subscribe(listener));
+    signal.dispatch();
+
+    expect(listener).not.toHaveBeenCalled();
+    expect(signal.count).toBe(1);
+  });
+
+  test('scene subscriptions survive the user hook and end at permanent teardown', () => {
+    const scene = new Scene();
+    const signal = new Signal<[number]>();
+    const notifications: number[] = [];
+    const subscription = scene.track(signal.subscribe(value => notifications.push(value)));
+
+    signal.dispatch(1);
+    scene.destroy();
+    signal.dispatch(2);
+    scene._teardownInternals();
+    subscription();
+    signal.dispatch(3);
+
+    expect(notifications).toEqual([1, 2]);
+    expect(signal.count).toBe(0);
   });
 });

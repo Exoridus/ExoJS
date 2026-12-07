@@ -1,4 +1,5 @@
 import { Color, Scene, type Seconds, type Sound, Sprite, Text } from '@codexo/exojs';
+import { demoAssets } from '@codexo/exojs-demo-assets';
 
 class DialogScene extends Scene {
   private lines: string[] = [];
@@ -11,10 +12,15 @@ class DialogScene extends Scene {
   private done = false;
 
   // #region guide:typewriter
+  override async load(): Promise<void> {
+    const [texture, beep] = await Promise.all([this.loader.load(demoAssets.spaceBossRed), this.loader.load(demoAssets.soundUiClick)]);
+
+    this.portrait = new Sprite(texture).setAnchor(0.5).setScale(1.7).setPosition(170, 420);
+    this.beep = beep;
+  }
+
   override init(): void {
     this.lines = ['Commander, the anomaly has entered low orbit.', 'All wings hold formation and await my signal.'];
-
-    this.portrait = new Sprite(this.loader.get('image/portrait.png')).setAnchor(0.5).setScale(1.7).setPosition(170, 420);
 
     this.box = new Text('', {
       fillColor: Color.white,
@@ -24,8 +30,6 @@ class DialogScene extends Scene {
     });
     this.box.setPosition(270, 360);
     this.root.addChild(this.portrait, this.box);
-
-    this.beep = this.loader.get('audio/beep.ogg');
 
     this.lineIndex = 0;
     this.chars = 0;
@@ -42,13 +46,16 @@ class DialogScene extends Scene {
     this.timer += delta;
     const line = this.lines[this.lineIndex];
 
-    while (this.timer > 0.035 && this.chars < line.length) {
-      this.timer -= 0.035;
-      this.chars++;
-      this.audio.play(this.beep, { playbackRate: 1.9, volume: 0.14 });
+    const count = Math.floor(this.timer / 0.035);
+
+    if (count === 0) {
+      return;
     }
 
+    this.timer -= count * 0.035;
+    this.chars = Math.min(this.chars + count, line.length);
     this.box.text = line.slice(0, this.chars);
+    this.audio.play(this.beep, { playbackRate: 1.9, volume: 0.14 });
 
     if (this.chars >= line.length) {
       this.done = true;

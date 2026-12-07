@@ -9,7 +9,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Render targets
 
-The canvas is the default render target — the engine's per-frame clear and every `context.render(sprite)` go there. A [`RenderTexture`](/ExoJS/en/api/render-texture/) is a second target: an off-screen surface you can draw into and then sample as a texture on a sprite, apply filters to, or composite back into the main scene.
+Normally you draw into the current scene target. It may be an offscreen surface during a transition or a frame effect. A [`RenderTexture`](/ExoJS/en/api/render-texture/) is a second target: an off-screen surface you can draw into and then sample as a texture on a sprite, apply filters to, or composite back into the main scene.
 
 This is the foundation of multi-pass rendering in ExoJS: render-to-texture for caching, minimaps, picture-in-picture views, reflection maps, and as a staging area before post-processing.
 
@@ -23,7 +23,7 @@ import { RenderTexture } from '@codexo/exojs';
 const rt = new RenderTexture(256, 256);
 ```
 
-The constructor accepts an optional `SamplerOptions` object to control how the texture is sampled when used on a sprite:
+The constructor accepts an optional `RenderTextureOptions` object to control the attachment and how it is sampled when used on a sprite:
 
 ```ts
 import { RenderTexture, ScaleModes, WrapModes } from '@codexo/exojs';
@@ -48,9 +48,26 @@ const sceneColor = new RenderTexture(512, 512, { format: TextureFormat.Rgba8Srgb
 
 The application's own working target, and the intermediate targets the engine allocates for filters and cached nodes, already use the colour format. Only targets you create yourself need the choice.
 
+## Multisampling and vector edges
+
+A target's existing `sampleCount` field requests multisampling without increasing its pixel dimensions. Query the backend's format capabilities before selecting a count:
+
+```ts
+import { RenderTexture, TextureFormat } from '@codexo/exojs';
+
+const sceneColor = new RenderTexture(512, 512, { format: TextureFormat.Rgba8Srgb });
+sceneColor.sampleCount = 4;
+```
+
+WebGPU supports one or four samples for eligible RGBA8, sRGB RGBA8, and RGBA16F color targets. WebGL2 chooses a supported count from the format's capabilities. An unsupported manual WebGPU request throws a `RenderError`; inspect `backend.getColorFormatCapabilities(format).sampleCounts` before assigning the count. The application's antialias request uses that capability list and falls back to one sample when necessary. `MultiRenderTarget`, sampleable-depth targets, and WebGPU RGBA32F targets remain single-sample. The WebGPU canvas is also single-sample; WebGL2 canvas antialiasing is browser-owned and requested through the context attributes.
+
+The multisampled attachment keeps color between interrupted passes. A separate single-sample texture receives the resolve and is the texture sampled by sprites, filters, masks, and readback. Call `backend.resolveRenderTarget(target)` before explicitly sampling a target you render into; WebGPU also resolves at each completed render pass. Resize or sample-count changes recreate compatible color and stencil storage, and pipeline variants match the effective sample count.
+
+Multisampling improves polygon edge coverage. It does not add curve detail, repair an undersized texture cache, or change the sampler used to magnify a texture. Keep offscreen dimensions and the target view matched to the intended display density; use the [Graphics quality labs](/ExoJS/en/guide/rendering/graphics/#examples) to compare these effects independently.
+
 ## Drawing into a RenderTexture
 
-Set the render target on the backend, draw normally, then restore the canvas:
+First allocate a target and a source drawable once. This example captures a rotating blue bar in a transparent 256 by 256 image. The scene tracks both resources and keeps the source out of the display tree:
 
 <SourceSnippet
   source="examples/guides/render-targets/offscreen.ts"
@@ -59,11 +76,11 @@ Set the render target on the backend, draw normally, then restore the canvas:
   title="examples/guides/render-targets/offscreen.ts"
 />
 
-Everything between `setRenderTarget(rt)` and `setRenderTarget(null)` draws into the `RenderTexture` instead of the canvas. The `clear()` call clears the render texture, not the canvas. After restoring the canvas, the `RenderTexture` holds the result as a sampled texture.
+During drawing, `context.renderTo(source, { target, clear })` uses the target's view and restores the enclosing target and view when it returns. A transparent clear replaces the previous frame. Omit it only when earlier pixels should remain.
 
 ## Using the result
 
-Once drawn, a `RenderTexture` can be assigned to any `Sprite`:
+The display sprite already references the target. Put it in the scene root once:
 
 <SourceSnippet
   source="examples/guides/render-targets/offscreen.ts"
@@ -76,7 +93,7 @@ The sprite displays the off-screen render as its texture. You can position, scal
 
 ## Updating each frame
 
-The render-to-texture step typically happens once during `init` for static content, or inside `draw` for content that changes per frame:
+For changing content, capture first and draw the display sprite second. The default scene draw renders the root, which contains only the display sprite in this example:
 
 <SourceSnippet
   source="examples/guides/render-targets/offscreen.ts"
@@ -85,7 +102,7 @@ The render-to-texture step typically happens once during `init` for static conte
   title="examples/guides/render-targets/offscreen.ts"
 />
 
-When a `RenderTexture` is used as the active render target, draw calls write into it directly. You do not need to call `updateSource()` after `setRenderTarget(null)`.
+The display samples the updated GPU texture directly. Keep the display sprite outside the captured subtree: including it would sample the same attachment the capture is writing.
 
 ## RenderTexture as a RenderTarget
 
@@ -119,6 +136,64 @@ The `setSize()` method changes the texture dimensions. `powerOfTwo` reports whet
 **Compositing.** Render two independent scene layers into separate `RenderTexture` instances, then composite them with different blend modes, tints, or filters applied to the result sprites.
 
 **Staging for post-processing.** Render a scene into a `RenderTexture`, apply a filter to the sprite that displays it, and render the result to the canvas. The [Post-processing](/ExoJS/en/guide/effects/post-processing/) chapter covers this pattern in detail.
+
+## Reusing a layer in local coordinates
+
+A static scenery layer can be expensive to draw but cheap to move as an image. Keep its source container detached with an identity transform, author its children in local coordinates, and give each target a view centered on the local region you want to capture. Moving the display sprites then leaves the source coordinates and captured pixels unchanged.
+
+The application-local `LocalLayerCapture` recipe below combines those existing native pieces. It is guide code to adapt to your scene, imported from the companion file rather than from `@codexo/exojs`. It owns a display container, horizontal sprite strips and their `RenderTexture` targets. The source stays alive for explicit refreshes and backend restoration.
+
+<SourceSnippet
+  source="examples/guides/render-targets/local-scenery-scene.ts"
+  region="local-source-owner"
+  language="ts"
+  title="examples/guides/render-targets/local-scenery-scene.ts"
+/>
+
+Populate that source with the scenery, then construct the capture during `init()`:
+
+<SourceSnippet
+  source="examples/guides/render-targets/local-scenery-scene.ts"
+  region="local-layer-ownership"
+  language="ts"
+  title="examples/guides/render-targets/local-scenery-scene.ts"
+/>
+
+The scene tracks its source before the capture, so native reverse-order cleanup releases the capture before its borrowed source. With `sourceOwnership: 'owned'`, the recipe releases the source itself after its last submitted work and targets. Construction failure always leaves the offered source with the caller. Source ownership does not transfer textures, filters or other resources that its nodes merely borrow.
+
+The capture bounds are copied integer coordinates, independent of world bounds. Include any filter reach you want visible. This recipe uses one texel per local unit, premultiplied `Rgba8Srgb` colour, linear sampling, no mipmaps and a one-texel gutter around every strip. The sprite frame excludes the gutter while sampling retains the neighbouring pixel support needed at fractional display positions. It rejects an extent beyond the current device limit; it does not silently reduce resolution.
+
+For width `W`, height `H` and `N` strips, its `textureBytes` is exactly `4 * (H + 2) * (W + 2 * N)`. The explicit budget covers those generated colour attachments, including gutters. Driver overhead, row alignment, source textures, filter and mask intermediates, optional stencil storage and the application's presentation target are separate costs. The recipe also caps the strip count at 256. This keeps a generous byte budget from creating an unbounded number of tiny sprite resources.
+
+Prepare the capture in the scene's normal draw phase, before rendering the display subtree:
+
+<SourceSnippet
+  source="examples/guides/render-targets/local-scenery-scene.ts"
+  region="prepare-local-layer"
+  language="ts"
+  title="examples/guides/render-targets/local-scenery-scene.ts"
+/>
+
+A clean `prepare` reuses its pixels without walking the source tree. Moving, scaling or rotating the output does not require a refresh. Changes to the source, loaded source assets or capture-relevant application state require `invalidate()`:
+
+<SourceSnippet
+  source="examples/guides/render-targets/local-scenery-scene.ts"
+  region="invalidate-local-layer"
+  language="ts"
+  title="examples/guides/render-targets/local-scenery-scene.ts"
+/>
+
+Invalidation hides the previous image until every strip has been captured successfully. A failed draw leaves it hidden and retryable, and invalidation during a draw remains pending. The recipe subscribes to `Application.onBackendLost` and `onBackendRestored`: loss hides the image, and restoration schedules a refresh for the next draw. It never renders inside a recovery listener. Create it during scene initialization, after the application backend is ready; its first successful capture binds it to that application's current `RenderingContext`. An already-bound capture does not migrate between contexts or applications.
+
+Keep the generated child sprites and textures under the recipe's control. Its public `node` is the display transform and attachment point. `destroy()` releases generated resources even if a child was detached, unsubscribes recovery listeners and is idempotent. A destruction request made inside the capture waits until the native child pass returns before freeing its resources.
+
+Choose the representation for the work you need to reuse:
+
+| Workflow | Native building blocks | Refresh and cost |
+| --- | --- | --- |
+| Local scenery image that moves independently | `RenderTexture`, a local `View`, `RenderingContext.renderTo`, display `Sprite` | Explicit refresh; raster memory and fixed capture resolution |
+| Automatically cached scene subtree | `cacheAsTexture` | Native content and world-transform invalidation; moving its own node re-bakes |
+| Reusable geometric shapes | `Mesh` and `Geometry` | Keeps geometry rather than pixels; no raster capture, texture resolution or source-effect snapshot |
 
 ## Several attachments in one pass: MultiRenderTarget
 
@@ -211,7 +286,7 @@ The stored value is each backend's own window-space mapping of the clip-space z:
 
 ## RenderTexture vs. cacheAsTexture
 
-`cacheAsTexture` on a `RenderNode` bakes the node's subtree into an internal texture automatically. Use `cacheAsTexture` when the cached content doesn't need to be repositioned, scaled, filtered, or displayed in multiple places — it's a simple on/off toggle. Use a `RenderTexture` when you need explicit control over when the cache updates, what view it uses, or how the result is displayed (multiple sprites, custom sampler settings, composited with blend modes).
+`cacheAsTexture` on a `RenderNode` bakes the node's subtree into an internal texture automatically. Use `cacheAsTexture` when the node should continue to draw itself normally and manage its own cached image. Use a `RenderTexture` when you need explicit control over when the cache updates, what view it uses, or how the result is displayed (multiple sprites, custom sampler settings, composited with blend modes).
 
 ## Cache resolution
 
@@ -232,7 +307,7 @@ Changing `cacheResolution` invalidates the cache, as does anything that moves th
 
 ## Reading pixels and generated data
 
-Use [`RenderingContext.readPixels`](/ExoJS/en/api/rendering-context/) for a one-shot read, or [`PixelReader`](/ExoJS/en/api/pixel-reader/) for repeated non-blocking reads with a fixed number of staging slots. Both return top-row-first RGBA data, and both are raw: they hand back the attachment's own stored representation with no hidden transform. The default mode reads `rgba8` and `rgba8-srgb` into `Uint8ClampedArray`; an `rgba8-srgb` target's bytes are its encoded sRGB storage, and an `rgba8` target's bytes are whatever was written, unassociated and untransformed.
+Use [`RenderingContext.readPixels`](/ExoJS/en/api/rendering-context/) for a one-shot read, or [`PixelReader`](/ExoJS/en/api/pixel-reader/) for repeated non-blocking reads with a fixed number of staging slots. Both return top-row-first RGBA data, and both are raw: they hand back the attachment's own stored representation with no hidden transform. The default mode reads `rgba8` and `rgba8-srgb` into `Uint8ClampedArray`; an `rgba8-srgb` target's bytes are its encoded sRGB storage, and an `rgba8` target's bytes preserve whatever the draw wrote, including premultiplied RGB when it contains scene colour.
 
 For an image a person will look at, use `RenderingContext.readImageData(source, options)` instead. It runs the same output transform the canvas goes through, once, against the source, and returns straight-alpha sRGB bytes ready for `new ImageData(...)`, whatever the source's own format is. `exposure` and `toneMapping` default to `0` and `'none'` rather than following the application's setting, and `background` composites over an opaque colour instead of preserving coverage. Without a background, a pixel with zero alpha but nonzero colour throws, because premultiplied emission cannot be expressed as straight alpha. See [Colour pipeline](/ExoJS/en/guide/rendering/color-pipeline/).
 

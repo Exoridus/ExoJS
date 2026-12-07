@@ -90,6 +90,7 @@ const RUNTIME_PACKAGES = [
   'exojs-lighting',
   'exojs-pathfinding',
   'exojs-cli',
+  'exojs-skeleton',
 ];
 
 /**
@@ -168,13 +169,10 @@ const isEnginePath = (file: string): boolean => {
 };
 
 /**
- * Audio-fx area: the browser-audio lane renders the audio-fx worklets through a
- * real OfflineAudioContext in headless Chromium. It is expensive relative to its
- * blast radius, so it gates on a NARROW set - the audio-fx package CODE plus the
- * shared roots that can change how it builds/tests (the vitest config that
- * defines the browser-audio project, the shared config preset, the root
- * manifest/lockfile/workspace, and any workflow change). A change anywhere else
- * in the engine does NOT drag in the browser-audio lane.
+ * The browser-audio lane renders core voices and audio-fx worklets through a
+ * real OfflineAudioContext in headless Chromium. Select it for either audio
+ * implementation and the shared roots that can change how they build or test.
+ * Unrelated engine changes do not require native audio rendering.
  */
 const isAudioFxPath = (file: string): boolean => {
   if (isDocPath(file)) {
@@ -198,6 +196,10 @@ const isAudioFxPath = (file: string): boolean => {
   }
 
   if (file.startsWith('packages/exojs-audio-fx/')) {
+    return true;
+  }
+
+  if (file.startsWith('src/audio/') || file.startsWith('test/audio/')) {
     return true;
   }
 
@@ -380,6 +382,13 @@ const isSitePath = (file: string): boolean => {
  * Narrower than `engine` on purpose: a change to audio, assets or input cannot
  * move a draw-call count, and the gate costs a browser run.
  */
+export const SHARED_BENCH_TOOLING_FILES: ReadonlySet<string> = new Set([
+  'scripts/lib/process-tree.ts',
+  'scripts/lib/run-command.ts',
+  'scripts/lib/stop-process-tree.ps1',
+  'scripts/lib/validation-lock.ts',
+]);
+
 const isBenchStructuralPath = (file: string): boolean => {
   if (isDocPath(file)) {
     return false;
@@ -389,7 +398,7 @@ const isBenchStructuralPath = (file: string): boolean => {
     return true;
   }
 
-  if (file.startsWith('packages/exojs-bench/src/')) {
+  if (file.startsWith('packages/exojs-bench/src/') || SHARED_BENCH_TOOLING_FILES.has(file)) {
     return true;
   }
 
@@ -450,6 +459,7 @@ export const CHECKED_README_PATHS: readonly string[] = [
     'exojs-aseprite',
     'exojs-audio-fx',
     'exojs-pathfinding',
+    'exojs-skeleton',
     'exojs-demo-assets',
   ].map(name => `packages/${name}/README.md`),
 ];
@@ -728,7 +738,7 @@ export const effectiveLanes = (areas: LaneAreas): EffectiveLanes => {
   return {
     typecheck: true,
     lint: true,
-    unit: engine || guides || siteData,
+    unit: engine || guides || siteData || benchStructural,
     coverage: engine,
     browserWebgl2: engine || authoredMapFixture,
     browserWebgpu: engine,

@@ -6,11 +6,11 @@
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 16,
+  "memberCount": 19,
   "counts": {
     "constructors": 1,
-    "methods": 8,
-    "properties": 7,
+    "methods": 10,
+    "properties": 8,
     "events": 0
   },
   "sections": [
@@ -160,6 +160,35 @@
           "description": "Advance by one fixed-timestep step, after the scene's own Scene.fixedUpdate and before its systems. Must be synchronous."
         },
         {
+          "name": "markChanged",
+          "signature": "markChanged(): void",
+          "signatureTokens": [
+            {
+              "text": "markChanged",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Report that this component's state changed, so every change observer (ComponentQuery.changed) over a query that matches it lists its node once in its next pass. Nothing is tracked automatically: call it after the writes other code should react to. Cheap and idempotent within a pass: it stores one number, whatever the number of observers. A component outside any scene has nothing to report to; joining a scene counts as a change on its own."
+        },
+        {
           "name": "onAttach",
           "signature": "onAttach(): Synchronous",
           "signatureTokens": [
@@ -305,6 +334,93 @@
           "description": "Called when the component becomes active. Release in onDisable what this acquires."
         },
         {
+          "name": "onSceneChange",
+          "signature": "onSceneChange(_previous: Scene<void, Application<object>> | null): Synchronous",
+          "signatureTokens": [
+            {
+              "text": "onSceneChange",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "_previous",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Scene",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Application",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "object",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Synchronous",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "_previous",
+              "type": "Scene<void, Application<object>> | null",
+              "optional": false
+            }
+          ],
+          "returnType": "Synchronous",
+          "description": "Called after scene changes, including while inactive. previous is the scene just left, or null on entry. Runs during the ownership change itself; a hook that moves the node can trigger another notification."
+        },
+        {
           "name": "update",
           "signature": "update(_delta: Seconds): Synchronous",
           "signatureTokens": [
@@ -380,6 +496,43 @@
           "params": [],
           "returnType": null,
           "description": "Type-only carrier of the accepted host type, read by ComponentHostCheck. Never present at runtime."
+        },
+        {
+          "name": "[componentHostSink]",
+          "signature": "[componentHostSink]: { accept: unknown }",
+          "signatureTokens": [
+            {
+              "text": "[componentHostSink]",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "accept",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Type-only carrier of the accepted host type, read by ComponentFor. Never present at runtime."
         },
         {
           "name": "active",

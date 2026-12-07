@@ -1,0 +1,150 @@
+{
+  "title": "InputRecordingOptions",
+  "description": "Encoded recording options; the browser selects the actual container/codec.",
+  "symbol": "InputRecordingOptions",
+  "kind": "interface",
+  "subsystem": "audio",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 4,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 4,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Encoded recording options; the browser selects the actual container/codec."
+      ],
+      "importLine": "import { InputRecordingOptions } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "audioBitsPerSecond",
+          "signature": "audioBitsPerSecond?: number",
+          "signatureTokens": [
+            {
+              "text": "audioBitsPerSecond",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Requested encoder bitrate; not a hard memory bound or PCM format."
+        },
+        {
+          "name": "maxBytes",
+          "signature": "maxBytes?: number",
+          "signatureTokens": [
+            {
+              "text": "maxBytes",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Maximum retained encoded bytes; default 32 MiB. Browser encoder/decode working memory is separate."
+        },
+        {
+          "name": "mimeType",
+          "signature": "mimeType?: string",
+          "signatureTokens": [
+            {
+              "text": "mimeType",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Browser MediaRecorder MIME preference. Unsupported requests reject."
+        },
+        {
+          "name": "signal",
+          "signature": "signal?: AbortSignal",
+          "signatureTokens": [
+            {
+              "text": "signal",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AbortSignal",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Cancel this recording independently of the input voice and device."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/audio/InputVoice.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/audio/InputVoice.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/audio/InputVoice.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/audio/InputVoice.ts"
+}

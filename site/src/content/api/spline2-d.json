@@ -1,0 +1,759 @@
+{
+  "title": "Spline2D",
+  "description": "Immutable 2D path for sampling by normalized parameter or distance in coordinate units. Constructors snapshot the input coordinates and cache cumulative lengths once. Normalized parameters give each segment equal span. Distance sampling follows the path at approximately constant speed. Supply an output vector to any sampling method to reuse it across calls.",
+  "symbol": "Spline2D",
+  "kind": "class",
+  "subsystem": "math",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 9,
+  "counts": {
+    "constructors": 0,
+    "methods": 8,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Immutable 2D path for sampling by normalized parameter or distance in coordinate units. Constructors snapshot the input coordinates and cache cumulative lengths once. Normalized parameters give each segment equal span. Distance sampling follows the path at approximately constant speed. Supply an output vector to any sampling method to reuse it across calls."
+      ],
+      "importLine": "import { Spline2D } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "positionAt",
+          "signature": "positionAt(t: number, out?: Vector): Vector",
+          "signatureTokens": [
+            {
+              "text": "positionAt",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "t",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "out",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "t",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "out",
+              "type": "Vector",
+              "optional": true
+            }
+          ],
+          "returnType": "Vector",
+          "description": "Sample position in the clamped range [0, 1]. NaN samples the start."
+        },
+        {
+          "name": "positionAtDistance",
+          "signature": "positionAtDistance(distance: number, out?: Vector): Vector",
+          "signatureTokens": [
+            {
+              "text": "positionAtDistance",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "distance",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "out",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "distance",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "out",
+              "type": "Vector",
+              "optional": true
+            }
+          ],
+          "returnType": "Vector",
+          "description": "Sample position at a distance clamped to [0, length]. NaN samples the start."
+        },
+        {
+          "name": "tangentAt",
+          "signature": "tangentAt(t: number, out?: Vector): Vector",
+          "signatureTokens": [
+            {
+              "text": "tangentAt",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "t",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "out",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "t",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "out",
+              "type": "Vector",
+              "optional": true
+            }
+          ],
+          "returnType": "Vector",
+          "description": "Sample unit tangent in the clamped range [0, 1]. NaN samples the start. At an interior join, use the outgoing segment. At the endpoint, use the final segment. A stationary point returns (0, 0)."
+        },
+        {
+          "name": "tangentAtDistance",
+          "signature": "tangentAtDistance(distance: number, out?: Vector): Vector",
+          "signatureTokens": [
+            {
+              "text": "tangentAtDistance",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "distance",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "out",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Vector",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "distance",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "out",
+              "type": "Vector",
+              "optional": true
+            }
+          ],
+          "returnType": "Vector",
+          "description": "Sample unit tangent at the same location as positionAtDistance. Positive interior distances skip zero-length spans at joins. A stationary point returns (0, 0)."
+        },
+        {
+          "name": "catmullRom",
+          "signature": "catmullRom(points: readonly Readonly<PointLike>[], options?: PointPathOptions): Spline2D",
+          "signatureTokens": [
+            {
+              "text": "catmullRom",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "points",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PointLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PointPathOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Spline2D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "points",
+              "type": "readonly Readonly<PointLike>[]",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "PointPathOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "Spline2D",
+          "description": "Create a centripetal Catmull-Rom path through one or more finite waypoints. Open endpoints use the adjacent chord direction. Coincident adjacent waypoints form a stationary segment."
+        },
+        {
+          "name": "cubic",
+          "signature": "cubic(start: SplinePoint, control1: SplinePoint, control2: SplinePoint, end: SplinePoint): Spline2D",
+          "signatureTokens": [
+            {
+              "text": "cubic",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "start",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SplinePoint",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "control1",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SplinePoint",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "control2",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SplinePoint",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "end",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SplinePoint",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Spline2D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "start",
+              "type": "SplinePoint",
+              "optional": false
+            },
+            {
+              "name": "control1",
+              "type": "SplinePoint",
+              "optional": false
+            },
+            {
+              "name": "control2",
+              "type": "SplinePoint",
+              "optional": false
+            },
+            {
+              "name": "end",
+              "type": "SplinePoint",
+              "optional": false
+            }
+          ],
+          "returnType": "Spline2D",
+          "description": "Create a cubic Bezier curve from two endpoints and two controls in path order."
+        },
+        {
+          "name": "linear",
+          "signature": "linear(points: readonly Readonly<PointLike>[], options?: PointPathOptions): Spline2D",
+          "signatureTokens": [
+            {
+              "text": "linear",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "points",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PointLike",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PointPathOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Spline2D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "points",
+              "type": "readonly Readonly<PointLike>[]",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "PointPathOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "Spline2D",
+          "description": "Create a piecewise linear path from one or more finite points."
+        },
+        {
+          "name": "quadratic",
+          "signature": "quadratic(start: SplinePoint, control: SplinePoint, end: SplinePoint): Spline2D",
+          "signatureTokens": [
+            {
+              "text": "quadratic",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "start",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SplinePoint",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "control",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SplinePoint",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "end",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SplinePoint",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Spline2D",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "start",
+              "type": "SplinePoint",
+              "optional": false
+            },
+            {
+              "name": "control",
+              "type": "SplinePoint",
+              "optional": false
+            },
+            {
+              "name": "end",
+              "type": "SplinePoint",
+              "optional": false
+            }
+          ],
+          "returnType": "Spline2D",
+          "description": "Create a quadratic Bezier curve from two endpoints and one control point."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "length",
+          "signature": "length: number",
+          "signatureTokens": [
+            {
+              "text": "length",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Total path length. Linear segments are measured between endpoints and curves are approximated by chords."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/math/Spline2D.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/math/Spline2D.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/math/Spline2D.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/math/Spline2D.ts"
+}

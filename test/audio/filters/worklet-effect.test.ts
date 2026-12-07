@@ -1,5 +1,6 @@
 ﻿import type { MockInstance } from 'vitest';
 
+import { AudioBus } from '#audio/AudioBus';
 import { getAudioContext, onAudioContextReady } from '#audio/audioContext';
 import { WorkletEffect } from '#audio/WorkletEffect';
 
@@ -163,6 +164,49 @@ describe('WorkletEffect', () => {
       filter.destroy();
 
       expect(output.disconnect).toHaveBeenCalledWith(node, 0, 1);
+    });
+
+    it('releases its processor and graph when the borrowed bus was destroyed first', async () => {
+      const bus = new AudioBus('borrowed-aux');
+      const output = bus.getOutputNode()!;
+      let disconnected = false;
+
+      // Match native Web Audio: disconnecting a specific edge after
+      // AudioBus.destroy() has disconnected all output edges throws.
+      vi.spyOn(output, 'disconnect').mockImplementation((destination?: AudioNode | AudioParam | number) => {
+        if (destination !== undefined && disconnected) {
+          throw new DOMException('The connection no longer exists.', 'InvalidAccessError');
+        }
+
+        disconnected = true;
+      });
+
+      class BorrowingEffect extends TestWorkletEffect {
+        protected override get _workletOptions(): AudioWorkletNodeOptions {
+          return { numberOfInputs: 2, numberOfOutputs: 1 };
+        }
+
+        protected override _onWorkletReady(): void {
+          this._connectAuxInput(bus, 1);
+        }
+      }
+
+      const filter = new BorrowingEffect();
+
+      await filter.ready;
+      const node = filter['_workletNode']!;
+      const input = filter.inputNode;
+      const outputGain = filter.outputNode;
+      const disconnectInput = vi.spyOn(input, 'disconnect');
+      const disconnectOutput = vi.spyOn(outputGain, 'disconnect');
+
+      bus.destroy();
+      expect(() => filter.destroy()).not.toThrow();
+      expect(node.port.postMessage).toHaveBeenCalledWith({ type: 'destroy' });
+      expect(node.disconnect).toHaveBeenCalled();
+      expect(disconnectInput).toHaveBeenCalledWith();
+      expect(disconnectOutput).toHaveBeenCalledWith();
+      expect(filter['_workletNode']).toBeNull();
     });
 
     it('waits for a bus that has no nodes yet and connects once it is set up', async () => {
@@ -353,6 +397,69 @@ describe('WorkletEffect', () => {
     expect(filter.wet).toBe(1);
     filter.wet = -1;
     expect(filter.wet).toBe(0);
+    filter.destroy();
+  });
+
+  it('keeps the unity dry bypass while a configured wet mix is waiting for its worklet', async () => {
+    let finish!: () => void;
+    addModuleMock.mockReturnValue(
+      new Promise<void>(resolve => {
+        finish = resolve;
+      }),
+    );
+
+    class LoadingEffect extends TestWorkletEffect {
+      protected override get _workletName(): string {
+        return 'test-pending-wet-mix';
+      }
+    }
+
+    const filter = new LoadingEffect();
+    const dry = vi.spyOn(filter['_dryGain']!.gain, 'setTargetAtTime');
+    const wet = vi.spyOn(filter['_wetGain']!.gain, 'setTargetAtTime');
+    filter.wet = 0.75;
+
+    expect(dry).not.toHaveBeenCalled();
+    expect(wet).not.toHaveBeenCalled();
+    expect(filter._isInitialized).toBe(false);
+
+    finish();
+    await filter.ready;
+
+    expect(dry).toHaveBeenCalledWith(0.25, expect.any(Number), 0.01);
+    expect(wet).toHaveBeenCalledWith(0.75, expect.any(Number), 0.01);
+    expect(filter._isInitialized).toBe(true);
+    filter.destroy();
+  });
+
+  it('a failing setup hook restores dry bypass and retires its partial processor', async () => {
+    const failure = new Error('auxiliary setup failed');
+    class BrokenHookEffect extends TestWorkletEffect {
+      protected override get _workletName(): string {
+        return 'test-broken-ready-hook';
+      }
+
+      protected override get _dryLatencySeconds(): number {
+        return 0.02;
+      }
+
+      protected override _onWorkletReady(): void {
+        throw failure;
+      }
+    }
+
+    const filter = new BrokenHookEffect();
+    const dry = vi.spyOn(filter['_dryGain']!.gain, 'setValueAtTime');
+    const wet = vi.spyOn(filter['_wetGain']!.gain, 'setValueAtTime');
+    filter.wet = 0.75;
+
+    await expect(filter.ready).rejects.toBe(failure);
+
+    expect(filter['_workletNode']).toBeNull();
+    expect(filter['_dryDelay']).toBeNull();
+    expect(dry).toHaveBeenLastCalledWith(1, expect.any(Number));
+    expect(wet).toHaveBeenLastCalledWith(0, expect.any(Number));
+    expect(filter._isInitialized).toBe(false);
     filter.destroy();
   });
 

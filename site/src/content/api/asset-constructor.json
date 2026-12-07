@@ -31,10 +31,14 @@
       "members": [
         {
           "name": "AssetConstructor",
-          "signature": "(args: any[]) => T",
+          "signature": "(...args: any[]) => T",
           "signatureTokens": [
             {
               "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
               "kind": "punctuation"
             },
             {

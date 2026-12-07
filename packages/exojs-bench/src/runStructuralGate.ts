@@ -6,6 +6,7 @@ import type { CellResult } from './rendering/EngineAdapter';
 import type { GateBaseline } from './rendering/structuralGate';
 import { compareToBaseline, formatGateOutcome, isGateFailure, recordBaseline, UNGUARDED_ARCHETYPES } from './rendering/structuralGate';
 import { parseArgs } from './shared/args';
+import { withBenchmarkLock } from './shared/benchmarkLock';
 
 /**
  * Run the structural regression gate.
@@ -105,7 +106,7 @@ const main = async (): Promise<void> => {
   console.log('Structural gate passed.');
 };
 
-main().catch((error: unknown) => {
+withBenchmarkLock(main).catch((error: unknown) => {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
 });

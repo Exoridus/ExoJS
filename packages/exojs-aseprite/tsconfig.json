@@ -4,7 +4,8 @@
     "customConditions": ["@codexo/exojs-source"],
     "paths": {
       "@codexo/exojs": ["../../src/index.ts"],
-      "@codexo/exojs/extensions": ["../../src/extensions/index.ts"]
+      "@codexo/exojs/extensions": ["../../src/extensions/index.ts"],
+      "@codexo/exojs/formats": ["../../src/formats.ts"]
     }
   },
   "include": ["src/**/*", "../../src/typings.d.ts"],

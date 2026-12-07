@@ -1,16 +1,16 @@
 {
   "title": "PhysicsBodyComponent",
-  "description": "Gives a scene node a PhysicsBody whose world membership follows the component's lifecycle. While the component is active the body is in world and drives the node. Whenever the component is disabled - switched off, its node removed from its scene, its scene retained or ended - the body leaves the world with its state kept, and the next activation puts the same body back. Moving the node to another parent of the same scene is not a disable: the body stays in the world, keeps its contacts and state, and keeps driving the node. Destroying the component, or its node, destroys the body. Pausing the scene changes nothing here: a world registered as that scene's system stops stepping with it, a world owned elsewhere keeps going. The body exists from construction, so body can be configured before the node enters a scene. Unless `options.position` or `options.angle` is given, the first activation places the body at the node's current world position pivot or rotation, including its anchor/pixel origin. The node must be world-space-rooted, as for PhysicsWorld.bind; the body keeps writing world coordinates to the node, so moving it under a transformed parent is not corrected. The world is never inferred: a node moved into a scene that steps another world keeps this component's body in the world it was given. A component-managed body cannot be constrained by a joint, and PhysicsWorld.addJoint rejects it; use a manually managed PhysicsBody for jointed bodies.",
+  "description": "Gives a scene node a PhysicsBody whose world membership follows the component's lifecycle. While the component is active the body is in world and drives the node by default. Whenever the component is disabled - switched off, its node removed from its scene, its scene retained or ended - the body leaves the world with its state kept, and the next activation puts the same body back. Moving the node to another parent of the same scene is not a disable: the body stays in the world, keeps its contacts and state, and keeps driving the node. Destroying the component, or its node, destroys the body. Pausing the scene changes nothing here: a world registered as that scene's system stops stepping with it, a world owned elsewhere keeps going. The body exists from construction, so body can be configured before the node enters a scene. Unless `options.position` or `options.angle` is given, the first activation places the body at the node's current world pivot or rotation, including its anchor or pixel origin. The body drives the pose through translated and rotated parents; see PhysicsWorld.bind. With `authority: 'node'`, each activation and fixed step places a kinematic sensor at the node's current world pose. Body position and angle options do not override that pose, and interpolation never moves the node. With only body options, activation requires one live PhysicsWorld registered in the scene. It keeps that world across activations. Removing that system disables automatically resolved components. To use a different world, replace this component with one authored for the destination. Pass a world explicitly for scenes with several worlds or for a manually stepped world. A component-managed body cannot be constrained by a joint, and PhysicsWorld.addJoint rejects it; use a manually managed PhysicsBody for jointed bodies.",
   "symbol": "PhysicsBodyComponent",
   "kind": "class",
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics",
   "tier": "stable",
-  "memberCount": 16,
+  "memberCount": 22,
   "counts": {
-    "constructors": 1,
-    "methods": 6,
-    "properties": 9,
+    "constructors": 2,
+    "methods": 8,
+    "properties": 12,
     "events": 0
   },
   "sections": [
@@ -19,9 +19,9 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Gives a scene node a PhysicsBody whose world membership follows the component's lifecycle. While the component is active the body is in world and drives the node. Whenever the component is disabled - switched off, its node removed from its scene, its scene retained or ended - the body leaves the world with its state kept, and the next activation puts the same body back. Moving the node to another parent of the same scene is not a disable: the body stays in the world, keeps its contacts and state, and keeps driving the node. Destroying the component, or its node, destroys the body. Pausing the scene changes nothing here: a world registered as that scene's system stops stepping with it, a world owned elsewhere keeps going.",
-        "The body exists from construction, so body can be configured before the node enters a scene. Unless `options.position` or `options.angle` is given, the first activation places the body at the node's current world position pivot or rotation, including its anchor/pixel origin. The node must be world-space-rooted, as for PhysicsWorld.bind; the body keeps writing world coordinates to the node, so moving it under a transformed parent is not corrected.",
-        "The world is never inferred: a node moved into a scene that steps another world keeps this component's body in the world it was given. A component-managed body cannot be constrained by a joint, and PhysicsWorld.addJoint rejects it; use a manually managed PhysicsBody for jointed bodies."
+        "Gives a scene node a PhysicsBody whose world membership follows the component's lifecycle. While the component is active the body is in world and drives the node by default. Whenever the component is disabled - switched off, its node removed from its scene, its scene retained or ended - the body leaves the world with its state kept, and the next activation puts the same body back. Moving the node to another parent of the same scene is not a disable: the body stays in the world, keeps its contacts and state, and keeps driving the node. Destroying the component, or its node, destroys the body. Pausing the scene changes nothing here: a world registered as that scene's system stops stepping with it, a world owned elsewhere keeps going.",
+        "The body exists from construction, so body can be configured before the node enters a scene. Unless `options.position` or `options.angle` is given, the first activation places the body at the node's current world pivot or rotation, including its anchor or pixel origin. The body drives the pose through translated and rotated parents; see PhysicsWorld.bind. With `authority: 'node'`, each activation and fixed step places a kinematic sensor at the node's current world pose. Body position and angle options do not override that pose, and interpolation never moves the node.",
+        "With only body options, activation requires one live PhysicsWorld registered in the scene. It keeps that world across activations. Removing that system disables automatically resolved components. To use a different world, replace this component with one authored for the destination. Pass a world explicitly for scenes with several worlds or for a manually stepped world. A component-managed body cannot be constrained by a joint, and PhysicsWorld.addJoint rejects it; use a manually managed PhysicsBody for jointed bodies."
       ],
       "importLine": "import { PhysicsBodyComponent } from '@codexo/exojs/physics'",
       "sourceLink": null
@@ -32,7 +32,58 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(world: PhysicsWorld, options: BodyOptions): PhysicsBodyComponent",
+          "signature": "new(options?: PhysicsBodyComponentOptions): PhysicsBodyComponent",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsBodyComponentOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsBodyComponent",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "PhysicsBodyComponentOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "PhysicsBodyComponent",
+          "description": ""
+        },
+        {
+          "name": "new",
+          "signature": "new(world: PhysicsWorld, options?: PhysicsBodyComponentOptions): PhysicsBodyComponent",
           "signatureTokens": [
             {
               "text": "new",
@@ -63,11 +114,15 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
             {
-              "text": "BodyOptions",
+              "text": "PhysicsBodyComponentOptions",
               "kind": "type"
             },
             {
@@ -91,8 +146,8 @@
             },
             {
               "name": "options",
-              "type": "BodyOptions",
-              "optional": false
+              "type": "PhysicsBodyComponentOptions",
+              "optional": true
             }
           ],
           "returnType": "PhysicsBodyComponent",
@@ -137,8 +192,37 @@
           "description": "End the component for good: disable it if active, detach it from its node if attached, then run onDestroy. Idempotent. Destroying a node destroys every component still attached to it. Every step runs even when a hook throws; the first error is rethrown afterwards."
         },
         {
+          "name": "markChanged",
+          "signature": "markChanged(): void",
+          "signatureTokens": [
+            {
+              "text": "markChanged",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Report that this component's state changed, so every change observer (ComponentQuery.changed) over a query that matches it lists its node once in its next pass. Nothing is tracked automatically: call it after the writes other code should react to. Cheap and idempotent within a pass: it stores one number, whatever the number of observers. A component outside any scene has nothing to report to; joining a scene counts as a change on its own."
+        },
+        {
           "name": "onAttach",
-          "signature": "onAttach(): Synchronous",
+          "signature": "onAttach(): void",
           "signatureTokens": [
             {
               "text": "onAttach",
@@ -157,12 +241,12 @@
               "kind": "punctuation"
             },
             {
-              "text": "Synchronous",
-              "kind": "type"
+              "text": "void",
+              "kind": "keyword"
             }
           ],
           "params": [],
-          "returnType": "Synchronous",
+          "returnType": "void",
           "description": "Called after the component was attached to node. The node may not be in any scene yet."
         },
         {
@@ -280,6 +364,93 @@
           "params": [],
           "returnType": "void",
           "description": "Called when the component becomes active. Release in onDisable what this acquires."
+        },
+        {
+          "name": "onSceneChange",
+          "signature": "onSceneChange(_previous: Scene<void, Application<object>> | null): Synchronous",
+          "signatureTokens": [
+            {
+              "text": "onSceneChange",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "_previous",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Scene",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Application",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "object",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Synchronous",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "_previous",
+              "type": "Scene<void, Application<object>> | null",
+              "optional": false
+            }
+          ],
+          "returnType": "Synchronous",
+          "description": "Called after scene changes, including while inactive. previous is the scene just left, or null on entry. Runs during the ownership change itself; a hook that moves the node can trigger another notification."
         }
       ],
       "paragraphs": [],
@@ -312,6 +483,92 @@
           "description": "Type-only carrier of the accepted host type, read by ComponentHostCheck. Never present at runtime."
         },
         {
+          "name": "[componentHostSink]",
+          "signature": "[componentHostSink]: { accept: unknown }",
+          "signatureTokens": [
+            {
+              "text": "[componentHostSink]",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "accept",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Type-only carrier of the accepted host type, read by ComponentFor. Never present at runtime."
+        },
+        {
+          "name": "authority",
+          "signature": "authority: NonNullable<\"body\" | \"node\" | undefined>",
+          "signatureTokens": [
+            {
+              "text": "authority",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NonNullable",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"body\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"node\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Whether the node or the simulation supplies the pose."
+        },
+        {
           "name": "body",
           "signature": "body: PhysicsBody",
           "signatureTokens": [
@@ -333,27 +590,6 @@
           "description": "The body this component owns. Leave its world membership to the component."
         },
         {
-          "name": "world",
-          "signature": "world: PhysicsWorld",
-          "signatureTokens": [
-            {
-              "text": "world",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "PhysicsWorld",
-              "kind": "type"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": "The world the body joins while the component is active."
-        },
-        {
           "name": "active",
           "signature": "active: boolean",
           "signatureTokens": [
@@ -373,6 +609,35 @@
           "params": [],
           "returnType": null,
           "description": "Whether the component is enabled in an active scene right now: between its onEnable and onDisable. Stays true while the scene is paused."
+        },
+        {
+          "name": "activeWorld",
+          "signature": "activeWorld: PhysicsWorld | null",
+          "signatureTokens": [
+            {
+              "text": "activeWorld",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsWorld",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The world currently hosting this component's body, or null while inactive."
         },
         {
           "name": "attached",
@@ -518,6 +783,27 @@
           "params": [],
           "returnType": null,
           "description": "The scene whose root or UI layer the component's node belongs to, or null while it belongs to none. A retained scene still counts."
+        },
+        {
+          "name": "world",
+          "signature": "world: PhysicsWorld",
+          "signatureTokens": [
+            {
+              "text": "world",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PhysicsWorld",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The explicit or first successfully resolved world. Throws before automatic resolution."
         }
       ],
       "paragraphs": [],

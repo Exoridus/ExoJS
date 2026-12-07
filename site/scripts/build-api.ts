@@ -1,17 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import type {
-  Comment,
-  CommentDisplayPart,
-  DeclarationReflection,
-  ParameterReflection,
-  ProjectReflection,
-  SignatureReflection,
-  SomeType,
-} from 'typedoc';
-import { Application, ReflectionKind } from 'typedoc';
+import type { Comment, CommentDisplayPart, ParameterReflection, ProjectReflection, SignatureReflection, SomeType } from 'typedoc';
+import { Application, DeclarationReflection, ReflectionKind, TypeContext } from 'typedoc';
 
 import type { ApiSubsystem } from '../src/lib/api-reference';
 import type { ApiCounts, ApiMember, ApiSection, ApiSymbolData, ApiToken } from '../src/lib/api-schema';
@@ -137,6 +129,27 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     entryPoint: 'packages/exojs-pathfinding/src/index.ts',
     tsconfig: 'packages/exojs-pathfinding/tsconfig.json',
     sourceMarker: 'packages/exojs-pathfinding/src/',
+  },
+  {
+    importPath: '@codexo/exojs/skeleton',
+    subsystem: 'skeleton',
+    entryPoint: 'packages/exojs-skeleton/src/index.ts',
+    tsconfig: 'packages/exojs-skeleton/tsconfig.json',
+    sourceMarker: 'packages/exojs-skeleton/src/',
+  },
+  {
+    importPath: '@codexo/exojs/skeleton/spine',
+    subsystem: 'skeleton-spine',
+    entryPoint: 'packages/exojs-skeleton/src/spine.ts',
+    tsconfig: 'packages/exojs-skeleton/tsconfig.json',
+    sourceMarker: 'packages/exojs-skeleton/src/spine',
+  },
+  {
+    importPath: '@codexo/exojs/formats',
+    subsystem: 'assets',
+    entryPoint: 'src/formats.ts',
+    tsconfig: 'tsconfig.json',
+    sourceMarker: 'src/assets/formats/',
   },
   {
     importPath: '@codexo/exojs-ldtk',
@@ -294,6 +307,12 @@ const tokenizeType = (type: SomeType | undefined): ApiToken[] => {
       return [...tokenizeType(type.elementType), punct('[]')];
     case 'tuple':
       return [punct('['), ...joinTokenGroups((type.elements ?? []).map(tokenizeType), ', '), punct(']')];
+    case 'namedTupleMember':
+      return [{ text: type.name, kind: 'param' }, punct(type.isOptional ? '?: ' : ': '), ...tokenizeType(type.element)];
+    case 'optional':
+      return [...tokenizeType(type.elementType), punct('?')];
+    case 'rest':
+      return [punct('...'), ...tokenizeType(type.elementType)];
     case 'literal':
       return [keyword(JSON.stringify(type.value))];
     case 'reflection': {
@@ -305,23 +324,7 @@ const tokenizeType = (type: SomeType | undefined): ApiToken[] => {
       const signature = declaration?.signatures?.[0];
 
       if (signature) {
-        const tokens: ApiToken[] = [punct('(')];
-        (signature.parameters ?? []).forEach((parameter: ParameterReflection, index: number) => {
-          if (index > 0) {
-            tokens.push(punct(', '));
-          }
-
-          tokens.push({ text: parameter.name, kind: 'param' });
-
-          if (parameter.flags?.isOptional) {
-            tokens.push(punct('?'));
-          }
-
-          tokens.push(punct(': '), ...tokenizeType(parameter.type));
-        });
-        tokens.push(punct(') => '), ...tokenizeType(signature.type));
-
-        return tokens;
+        return [punct('('), ...tokenizeParameters(signature), punct(') => '), ...tokenizeType(signature.type)];
       }
 
       if (declaration?.children?.length) {
@@ -374,6 +377,78 @@ const tokenizeType = (type: SomeType | undefined): ApiToken[] => {
 
 const renderType = (type: SomeType | undefined): string => tokensToText(tokenizeType(type));
 
+/** TypeScript adds rest arity only for a concrete tuple's required prefix. */
+const restHasRequiredPrefix = (type: SomeType | undefined): boolean => {
+  if (type?.type === 'typeOperator' && type.operator === 'readonly') {
+    return restHasRequiredPrefix(type.target);
+  }
+
+  // Resolve only the alias shapes TypeDoc exposes. Unresolved references
+  // cannot supply a concrete required prefix.
+  if (type?.type === 'reference' && !type.refersToTypeParameter && type.reflection instanceof DeclarationReflection) {
+    return restHasRequiredPrefix(type.reflection.type);
+  }
+
+  const first = type?.type === 'tuple' ? type.elements[0] : undefined;
+
+  return (
+    first !== undefined && first.type !== 'rest' && first.type !== 'optional' && !(first.type === 'namedTupleMember' && first.isOptional)
+  );
+};
+
+interface ParameterContract {
+  name: string;
+  tokens: ApiToken[];
+  optional: boolean;
+  rest: boolean;
+}
+
+const parameterContracts = (signature: SignatureReflection): ParameterContract[] => {
+  const parameters = signature.parameters ?? [];
+  const lastRequired = parameters.findLastIndex(
+    parameter =>
+      !parameter.flags.isOptional &&
+      parameter.defaultValue === undefined &&
+      (!parameter.flags.isRest || restHasRequiredPrefix(parameter.type)),
+  );
+
+  return parameters.map((parameter: ParameterReflection, index: number) => {
+    const defaulted = parameter.defaultValue !== undefined;
+    const optional = parameter.flags.isOptional || (defaulted && index > lastRequired);
+    let tokens = tokenizeType(parameter.type);
+
+    // A default before a required argument accepts undefined, but its position
+    // cannot be omitted. TypeDoc exposes the initializer separately from flags.
+    if (defaulted && !optional) {
+      const types = parameter.type?.type === 'union' ? parameter.type.types : parameter.type ? [parameter.type] : [];
+
+      if (!types.some(type => type.type === 'intrinsic' && ['any', 'unknown', 'undefined'].includes(type.name))) {
+        const members = types.map(type => {
+          const member = tokenizeType(type);
+
+          return type.needsParenthesis(TypeContext.unionElement) ? [punct('('), ...member, punct(')')] : member;
+        });
+        members.push([keyword('undefined')]);
+        tokens = joinTokenGroups(sortUnionMembers(members, tokensToText), ' | ');
+      }
+    }
+
+    return { name: parameter.name, tokens, optional, rest: parameter.flags.isRest };
+  });
+};
+
+const tokenizeParameters = (signature: SignatureReflection): ApiToken[] =>
+  joinTokenGroups(
+    parameterContracts(signature).map(parameter => [
+      ...(parameter.rest ? [punct('...')] : []),
+      { text: parameter.name, kind: 'param' },
+      ...(parameter.optional ? [punct('?')] : []),
+      punct(': '),
+      ...parameter.tokens,
+    ]),
+    ', ',
+  );
+
 interface ExtractedParam {
   name: string;
   type: string;
@@ -381,10 +456,10 @@ interface ExtractedParam {
 }
 
 const extractParams = (signature: SignatureReflection): ExtractedParam[] =>
-  (signature.parameters ?? []).map((parameter: ParameterReflection) => ({
+  parameterContracts(signature).map(parameter => ({
     name: parameter.name,
-    type: renderType(parameter.type),
-    optional: Boolean(parameter.flags?.isOptional),
+    type: tokensToText(parameter.tokens),
+    optional: parameter.optional,
   }));
 
 /** Tokenized `name(params): Return` for a constructor/method signature. */
@@ -395,21 +470,7 @@ const tokenizeSignature = (name: string, signature: SignatureReflection, optiona
     tokens.push(punct('?'));
   }
 
-  tokens.push(punct('('));
-  (signature.parameters ?? []).forEach((parameter: ParameterReflection, index: number) => {
-    if (index > 0) {
-      tokens.push(punct(', '));
-    }
-
-    tokens.push({ text: parameter.name, kind: 'param' });
-
-    if (parameter.flags?.isOptional) {
-      tokens.push(punct('?'));
-    }
-
-    tokens.push(punct(': '), ...tokenizeType(parameter.type));
-  });
-  tokens.push(punct(')'), punct(': '), ...tokenizeType(signature.type));
+  tokens.push(punct('('), ...tokenizeParameters(signature), punct(')'), punct(': '), ...tokenizeType(signature.type));
 
   return tokens;
 };
@@ -452,7 +513,7 @@ const toMemberDescription = (comment: Comment | undefined): string => {
 };
 
 /** A constructor/method member: structured params + a concrete return type. */
-const buildCallableMember = (
+export const buildCallableMember = (
   name: string,
   signature: SignatureReflection,
   fallbackComment: Comment | undefined,
@@ -976,7 +1037,7 @@ const emitFunctionsPage = (
   return finalizeAndWrite(data, usedSlugs);
 };
 
-const convertEntryPoints = async (entryPoints: readonly string[], tsconfig: string): Promise<ProjectReflection> => {
+export const convertEntryPoints = async (entryPoints: readonly string[], tsconfig: string): Promise<ProjectReflection> => {
   const app = await Application.bootstrapWithPlugins({
     entryPoints: entryPoints.map(entry => toPosix(path.resolve(repoRoot, entry))),
     tsconfig: toPosix(path.resolve(repoRoot, tsconfig)),
@@ -1097,4 +1158,6 @@ const build = async (): Promise<void> => {
   console.log(`[build:api] Generated ${usedSlugs.size} API page(s) (${summary}) in ${finalOutputDir}`);
 };
 
-void build();
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  void build();
+}

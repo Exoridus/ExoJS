@@ -1,16 +1,16 @@
 {
   "title": "Spritesheet",
-  "description": "Slices a single Texture into named frames and optional named animation sequences. Each frame is stored as both a Rectangle (the pixel region) and a pre-configured Sprite ready for direct rendering. Animations are ordered lists of frame names that AnimatedSprite.fromSpritesheet consumes to create playback clips.",
+  "description": "Slices a single Texture into named frames and optional named animation sequences. Each frame is stored as both a Rectangle (the pixel region) and a pre-configured Sprite ready for direct rendering. Animations are ordered lists of frame names that AnimatedSprite.fromSpritesheet consumes to create playback clips. `Frames` and `Animations` name what the sheet was constructed with, so getFrame, getFrameSprite and getAnimationFrameNames reject undeclared names. They describe the construction data: frames and animations can still be added under any name, but a typed sheet cannot remove a declared name through removeFrame or a replacing parse. clear and the public maps can still remove them, so the getters validate at runtime.",
   "symbol": "Spritesheet",
   "kind": "class",
   "subsystem": "rendering",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 14,
+  "memberCount": 16,
   "counts": {
     "constructors": 1,
-    "methods": 9,
-    "properties": 4,
+    "methods": 10,
+    "properties": 5,
     "events": 0
   },
   "sections": [
@@ -20,7 +20,8 @@
       "members": [],
       "paragraphs": [
         "Slices a single Texture into named frames and optional named animation sequences.",
-        "Each frame is stored as both a Rectangle (the pixel region) and a pre-configured Sprite ready for direct rendering. Animations are ordered lists of frame names that AnimatedSprite.fromSpritesheet consumes to create playback clips."
+        "Each frame is stored as both a Rectangle (the pixel region) and a pre-configured Sprite ready for direct rendering. Animations are ordered lists of frame names that AnimatedSprite.fromSpritesheet consumes to create playback clips.",
+        "`Frames` and `Animations` name what the sheet was constructed with, so getFrame, getFrameSprite and getAnimationFrameNames reject undeclared names. They describe the construction data: frames and animations can still be added under any name, but a typed sheet cannot remove a declared name through removeFrame or a replacing parse. clear and the public maps can still remove them, so the getters validate at runtime."
       ],
       "importLine": "import { Spritesheet } from '@codexo/exojs'",
       "sourceLink": null
@@ -31,7 +32,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(texture: Texture, data: SpritesheetData): Spritesheet",
+          "signature": "new(texture: Texture, data: SpritesheetData<Frames, Animations>): Spritesheet<Frames, Animations>",
           "signatureTokens": [
             {
               "text": "new",
@@ -70,6 +71,26 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Frames",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Animations",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -80,6 +101,26 @@
             {
               "text": "Spritesheet",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Frames",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Animations",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [
@@ -90,11 +131,11 @@
             },
             {
               "name": "data",
-              "type": "SpritesheetData",
+              "type": "SpritesheetData<Frames, Animations>",
               "optional": false
             }
           ],
-          "returnType": "Spritesheet",
+          "returnType": "Spritesheet<Frames, Animations>",
           "description": ""
         }
       ],
@@ -314,7 +355,7 @@
         },
         {
           "name": "getAnimationFrameNames",
-          "signature": "getAnimationFrameNames(name: string): readonly string[]",
+          "signature": "getAnimationFrameNames(name: Animations): readonly Frames[]",
           "signatureTokens": [
             {
               "text": "getAnimationFrameNames",
@@ -333,8 +374,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
+              "text": "Animations",
+              "kind": "type"
             },
             {
               "text": ")",
@@ -353,8 +394,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
+              "text": "Frames",
+              "kind": "type"
             },
             {
               "text": "[]",
@@ -364,16 +405,16 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Animations",
               "optional": false
             }
           ],
-          "returnType": "readonly string[]",
+          "returnType": "readonly Frames[]",
           "description": "Return the ordered frame-name list for the named animation. Throws if the animation does not exist."
         },
         {
           "name": "getFrame",
-          "signature": "getFrame(name: string): Rectangle",
+          "signature": "getFrame(name: Frames): Rectangle",
           "signatureTokens": [
             {
               "text": "getFrame",
@@ -392,8 +433,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
+              "text": "Frames",
+              "kind": "type"
             },
             {
               "text": ")",
@@ -411,7 +452,7 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Frames",
               "optional": false
             }
           ],
@@ -420,7 +461,7 @@
         },
         {
           "name": "getFrameSprite",
-          "signature": "getFrameSprite(name: string): Sprite",
+          "signature": "getFrameSprite(name: Frames): Sprite",
           "signatureTokens": [
             {
               "text": "getFrameSprite",
@@ -439,8 +480,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
+              "text": "Frames",
+              "kind": "type"
             },
             {
               "text": ")",
@@ -458,7 +499,7 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Frames",
               "optional": false
             }
           ],
@@ -467,7 +508,7 @@
         },
         {
           "name": "parse",
-          "signature": "parse(data: SpritesheetData, keepFrames: boolean): void",
+          "signature": "parse(data: SpritesheetData, keepFrames: true): void",
           "signatureTokens": [
             {
               "text": "parse",
@@ -502,7 +543,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "boolean",
+              "text": "true",
               "kind": "keyword"
             },
             {
@@ -526,7 +567,7 @@
             },
             {
               "name": "keepFrames",
-              "type": "boolean",
+              "type": "true",
               "optional": false
             }
           ],
@@ -534,8 +575,128 @@
           "description": "Parse a SpritesheetData descriptor, populating frames, sprites, and animations. When keepFrames is false (default), all existing frames and sprites are destroyed and every animation definition is cleared. Animation definitions are validated before existing resources are changed."
         },
         {
+          "name": "parse",
+          "signature": "parse(data: SpritesheetData<Frames, Animations> & SpritesheetData<string, string>, keepFrames?: boolean): void",
+          "signatureTokens": [
+            {
+              "text": "parse",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "data",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpritesheetData",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Frames",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Animations",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpritesheetData",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "keepFrames",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "data",
+              "type": "SpritesheetData<Frames, Animations> & SpritesheetData<string, string>",
+              "optional": false
+            },
+            {
+              "name": "keepFrames",
+              "type": "boolean",
+              "optional": true
+            }
+          ],
+          "returnType": "void",
+          "description": "Parse a SpritesheetData descriptor, populating frames, sprites, and animations. When keepFrames is false (default), all existing frames and sprites are destroyed and every animation definition is cleared. Animation definitions are validated before existing resources are changed. On a sheet typed with names, a replacing parse must declare every frame and animation the type names."
+        },
+        {
           "name": "removeFrame",
-          "signature": "removeFrame(name: string): this",
+          "signature": "removeFrame(name: UndeclaredName<Frames, Name>): this",
           "signatureTokens": [
             {
               "text": "removeFrame",
@@ -554,8 +715,28 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
+              "text": "UndeclaredName",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Frames",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Name",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -573,7 +754,7 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "UndeclaredName<Frames, Name>",
               "optional": false
             }
           ],
@@ -744,6 +925,27 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "assetType",
+          "signature": "assetType: SpritesheetAssetType",
+          "signatureTokens": [
+            {
+              "text": "assetType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SpritesheetAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The asset type that loads a sprite sheet JSON document and its image. Naming the class is enough to load one, with no extension: load({ type: Spritesheet, source: 'hero.spritesheet.json' })."
         }
       ],
       "paragraphs": [],

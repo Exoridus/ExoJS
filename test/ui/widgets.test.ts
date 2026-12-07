@@ -6,6 +6,7 @@ import { KeyEvent } from '#input/KeyEvent';
 import { Keyboard } from '#input/types';
 import { Rectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
+import type { Mesh } from '#rendering/mesh/Mesh';
 import { Graphics } from '#rendering/primitives/Graphics';
 import { NineSliceSprite } from '#rendering/sprite/NineSliceSprite';
 import { RepeatingSprite } from '#rendering/sprite/RepeatingSprite';
@@ -224,6 +225,65 @@ describe('Panel', () => {
 });
 
 describe('Button', () => {
+  test.each(['button', 'parent'] as const)('destroying the %s releases the button activation listeners', owner => {
+    const panel = new Panel();
+    const button = new Button({ label: 'Start' });
+    const clicks = button.onClick;
+    const handler = vi.fn();
+
+    panel.addChild(button);
+    clicks.add(handler);
+    clicks.dispatch(button);
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    if (owner === 'button') {
+      button.destroy();
+    } else {
+      panel.destroy();
+    }
+
+    expect(button.destroyed).toBe(true);
+    expect(clicks.count).toBe(0);
+    clicks.dispatch(button);
+    expect(handler).toHaveBeenCalledTimes(1);
+    clicks.add(handler);
+    expect(clicks.count).toBe(0);
+    expect(() => button.destroy()).not.toThrow();
+    panel.destroy();
+  });
+
+  test('destroying a button during activation stops its remaining click listeners', () => {
+    const button = new Button();
+    const later = vi.fn();
+
+    button.onClick.add(() => button.destroy()).add(later);
+    button.onClick.dispatch(button);
+
+    expect(button.destroyed).toBe(true);
+    expect(later).not.toHaveBeenCalled();
+    expect(button.onClick.count).toBe(0);
+  });
+
+  test('detaching a button preserves activation listeners for reuse', () => {
+    const first = new Panel();
+    const second = new Panel();
+    const button = new Button();
+    const handler = vi.fn();
+
+    first.addChild(button);
+    button.onClick.add(handler);
+    first.removeChild(button);
+    first.destroy();
+
+    expect(button.destroyed).toBe(false);
+    expect(button.onClick.count).toBe(1);
+    second.addChild(button);
+    button.onClick.dispatch(button);
+    expect(handler).toHaveBeenCalledOnce();
+
+    second.destroy();
+  });
+
   test('is interactive and focusable', () => {
     const button = new Button();
 
@@ -366,6 +426,22 @@ describe('Button', () => {
 });
 
 describe('ProgressBar', () => {
+  test.each([0, 4])('reuses the solid fill mesh when the value changes (radius %d)', cornerRadius => {
+    const bar = new ProgressBar({ width: 100, height: 12, value: 0.5, cornerRadius });
+    const fill = bar.barNode as Graphics;
+    const mesh = fill.children[0] as Mesh;
+    const widths: number[] = [];
+
+    mesh._retainRenderData(() => widths.push(mesh.getLocalBounds().width));
+    bar.value = 0.03;
+
+    expect(bar.barNode).toBe(fill);
+    expect(fill.children[0]).toBe(mesh);
+    expect(mesh.getLocalBounds().width).toBeCloseTo(3);
+    expect(widths).toEqual([50]);
+    bar.destroy();
+  });
+
   test('clamps value to [0, 1]', () => {
     const bar = new ProgressBar({ value: 0.5 });
 
@@ -935,7 +1011,7 @@ describe('ProgressBar fill modes', () => {
 });
 
 describe('Checkbox', () => {
-  test('a label change that resizes it lays out and paints once', () => {
+  test('a label change settles layout before paint is demanded', () => {
     const checkbox = new Checkbox({ label: 'On' });
     const labelNode = checkbox.labelNode!;
     const paint = vi.spyOn(checkbox as unknown as { _paintControl(): void }, '_paintControl');
@@ -945,9 +1021,11 @@ describe('Checkbox', () => {
     checkbox.label = 'A much longer label';
 
     expect(checkbox.uiWidth).toBeGreaterThan(widthBefore);
-    expect(paint).toHaveBeenCalledOnce();
+    expect(paint).not.toHaveBeenCalled();
     expect(place).toHaveBeenCalledOnce();
     expect(labelNode.y + labelNode._fillBounds.y + labelNode._fillBounds.height / 2).toBeCloseTo(checkbox.uiHeight / 2);
+    expect(checkbox.boxNode).not.toBeNull();
+    expect(paint).toHaveBeenCalledOnce();
   });
 
   test('is interactive and focusable and starts unchecked', () => {

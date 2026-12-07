@@ -1,0 +1,2255 @@
+{
+  "schema": 1,
+  "originalValidatorSha256": "fb4e23dfd09e4af238c4308aa55a566b6083db65c5ccd89945e33c944816c38a",
+  "diagnosticContinuation": "Only equal-height scroll-pair failures are collected instead of stopping early. They still make overall status failed; all other assertions remain unchanged.",
+  "status": "failed",
+  "scope": "Independent validation of the clean 325d7fb saved-capture checkpoint; no workload rerun, human visual acceptance or physical-GPU qualification. Final CI for subsequent commits remains separate.",
+  "artifactRoot": "/workspace/scratch/7f3c85ad30ff/exojs/.worktrees/native-basis/.workspace/native-basis-ci-325d7fb",
+  "expectedCommit": "325d7fb9a97b6b49dfa5bf7fd4e84a57a66c2232",
+  "startedAt": "2026-12-06T06:15:36.333581+01:00",
+  "profiles": [
+    {
+      "profile": "webgl2",
+      "records": 621,
+      "distinctSelections": 621,
+      "evidenceSha256": "e83d7d2538ab8d62598ec79666bf11258de11ac09f030fe54288b1e2465a1d3b",
+      "status": "passed",
+      "browser": "153.0.8010.12",
+      "startedAt": "2026-12-06T05:01:00.684Z",
+      "finishedAt": "2026-12-06T05:04:34.926Z",
+      "gpu": {
+        "source": "active WebGL2 context",
+        "vendor": "Google Inc. (Google)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "actualTargets": [
+        "RGBA8",
+        "astc-4x4-srgb",
+        "astc-4x4-unorm",
+        "bc1-rgb-unorm",
+        "bc1-rgb-unorm-srgb",
+        "bc1-rgba-unorm",
+        "bc1-rgba-unorm-srgb",
+        "bc3-rgba-unorm",
+        "bc3-rgba-unorm-srgb",
+        "bc7-rgba-unorm",
+        "bc7-rgba-unorm-srgb",
+        "etc2-rgb8srgb",
+        "etc2-rgb8unorm",
+        "etc2-rgba8srgb",
+        "etc2-rgba8unorm"
+      ],
+      "screenshots": [
+        {
+          "file": "webgl2-atlas-64x64-etc1s-fractional.png",
+          "bytes": 358285,
+          "sha256": "4e36c0ec1128c4af1a540d4e24cc4616124fb0074e30dbb54dc850baffe7e848",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-64x64-etc1s.png",
+          "bytes": 172374,
+          "sha256": "5568c5fd973086c299798915b3dada60b9e1b2a16133b30c8d4c401f0f0872a4",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-64x64-uastc-fractional.png",
+          "bytes": 359308,
+          "sha256": "883d6076339b235214e9642e40547de9819fea8273a10029ba3a5d205b324e95",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-64x64-uastc-zstd-fractional.png",
+          "bytes": 360749,
+          "sha256": "7e5c7623af9e62f04a87897a42fe067af6b728c2184298cac4b2d768030db1b3",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-64x64-uastc-zstd.png",
+          "bytes": 164009,
+          "sha256": "ad7e34815f8388b4bcb8244688c1028524c179b14a8a6f93f0d424aa53ea0958",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-64x64-uastc.png",
+          "bytes": 162835,
+          "sha256": "d2b6eff992f9208453c10be261f35db81351aa780acfe2404af3e7cc5bd8e466",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-64x64-etc1s-fractional.png",
+          "bytes": 179604,
+          "sha256": "17249bc62fe2ef6748e88098b658ecb140c4162f21e1958f332922bf97f26bab",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-64x64-etc1s.png",
+          "bytes": 270357,
+          "sha256": "74682815cda98a1055b225c827304ccc8cb6cbbc4d120ce58b784a1be2e99a6d",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-64x64-uastc-fractional.png",
+          "bytes": 185380,
+          "sha256": "d13035be642c11e68d2049a5df0c8b2bb3ad8c25607e175ac9e21a18f0cd7afa",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-64x64-uastc-zstd-fractional.png",
+          "bytes": 186264,
+          "sha256": "8d9f48671a72580810d69140c999479ae3221bcd0f29491f73290d9bdeb0df14",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-64x64-uastc-zstd.png",
+          "bytes": 274260,
+          "sha256": "c9061069ebe5f7561136b133dd2811be1214d3cbfbbe95a5a5433c1550805cad",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-64x64-uastc.png",
+          "bytes": 273329,
+          "sha256": "b6189ca8c5dfcfe7ce170ab9d8f86813f8d4e9e6f84728ce5c9654a081c1b5b7",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-gradient-64x64-etc1s-fractional.png",
+          "bytes": 243866,
+          "sha256": "d61a9dabaf8a30e7ef1406d171a21bfde2e0ec7d1c886d0ef3c7862e822a69da",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-gradient-64x64-etc1s.png",
+          "bytes": 150914,
+          "sha256": "aed06b8f28df3d814336451215b029a40ae6a77e30487b80f280647dc5ebd464",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-gradient-64x64-uastc-fractional.png",
+          "bytes": 184292,
+          "sha256": "f91bf28f7d52dd53af78685ba69d34e99d77a5285a2a6722950a4f73d1cc04a7",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-gradient-64x64-uastc-zstd-fractional.png",
+          "bytes": 185538,
+          "sha256": "afa5dfd56fb97c63b4909997b82d336a4557e911c25af858d8de72c2ead7ec46",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-gradient-64x64-uastc-zstd.png",
+          "bytes": 143288,
+          "sha256": "f91c06a4914b77982964556c60e1f80d5362c5ae6e5035b5705b60c3698f357f",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-gradient-64x64-uastc.png",
+          "bytes": 141951,
+          "sha256": "795a31a93734f7015d8c06aea2418ee0665355dd74be986258883cfe4257fe08",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-layout-1440.png",
+          "bytes": 186264,
+          "sha256": "8d9f48671a72580810d69140c999479ae3221bcd0f29491f73290d9bdeb0df14",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-layout-390-native.png",
+          "bytes": 115843,
+          "sha256": "6773737be1f1c53a25aed61819f32f027789fc28174cd6311069206794338547",
+          "width": 390,
+          "height": 1765,
+          "requestedViewportWidth": 390,
+          "excludedVerticalScrollbarPixels": 0
+        },
+        {
+          "file": "webgl2-layout-390.png",
+          "bytes": 128788,
+          "sha256": "d1c310296df2d0f5621ae8326c39add5799020d5ec227804ffc56fc74320c225",
+          "width": 375,
+          "height": 1892,
+          "requestedViewportWidth": 390,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-layout-768-native.png",
+          "bytes": 132090,
+          "sha256": "891693c280be8e785c5dc16415f9aad1a6fc11dba9890ec0334ff71ff24d345a",
+          "width": 768,
+          "height": 1501,
+          "requestedViewportWidth": 768,
+          "excludedVerticalScrollbarPixels": 0
+        },
+        {
+          "file": "webgl2-layout-768.png",
+          "bytes": 154655,
+          "sha256": "f264097308f3277d5e94d4ac0b25007280341589b040ae11ba716e3dca85db5e",
+          "width": 753,
+          "height": 1516,
+          "requestedViewportWidth": 768,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-normal-64x64-etc1s-fractional.png",
+          "bytes": 191303,
+          "sha256": "fdd22c2223ebc9c07820ba968bbbe48b6bad9f1e571c51466ebdd24196706e70",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-normal-64x64-etc1s.png",
+          "bytes": 175311,
+          "sha256": "176e6be97bdce8a760485a1a96938b1b3d04421f92e67385fa4c1b998d80eb80",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-normal-64x64-uastc-fractional.png",
+          "bytes": 124890,
+          "sha256": "f779446408b83e14c105c3e55c39aa9695399129c9b27921dfbdc76a5244f58a",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-normal-64x64-uastc-zstd-fractional.png",
+          "bytes": 125845,
+          "sha256": "4341a5a69bd64313dc97b8380fb8b127f2c33fa01771d943652f83bf06a9ed8f",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-normal-64x64-uastc-zstd.png",
+          "bytes": 163463,
+          "sha256": "66df47aaff80459678f24e68c810b036fb939b52d3f195dfdeb8ecf4d38e9ffe",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-normal-64x64-uastc.png",
+          "bytes": 162501,
+          "sha256": "35f777d9e184553c5c6df00193da6c019907dd47a0c3142a22ff7dd3266a070f",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-etc1s-fractional.png",
+          "bytes": 370735,
+          "sha256": "9d43de7ae391b7497d8db0498e2db38d220f50a5ab1f3f56fa84beb0851f4ea8",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-etc1s.png",
+          "bytes": 133999,
+          "sha256": "bf2910cd4f43eeae246a90795dc82c7cad8217e176e8156ce633ac07f4f8c002",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-uastc-fractional.png",
+          "bytes": 382931,
+          "sha256": "3022701ea52103bd28f353104034c37079f227e01f992f0adc4fe6ffbd1f2e9a",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-uastc-zstd-fractional.png",
+          "bytes": 384396,
+          "sha256": "dc972bc4d818358afeb1e00f298f4297553beb1fdb4134c56694d3128f60666e",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-uastc-zstd.png",
+          "bytes": 129786,
+          "sha256": "cedab30e52a7a2ca5a5ef17784b84b7c8c6b30b68515f4f6df68eac5eddc284e",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-pixel-art-64x64-uastc.png",
+          "bytes": 127800,
+          "sha256": "6bdbab1bc2bf17377afcab3e2ed4d04938077552e27c40d1b90daa505ba2a186",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-transparent-64x64-etc1s-fractional.png",
+          "bytes": 274055,
+          "sha256": "d7352ee2ed3150e69893e68d8074d15f97e4c52348c00872f0d6077a11309a1b",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-transparent-64x64-etc1s.png",
+          "bytes": 173015,
+          "sha256": "cb4dc3c4f4d133bb058beb49d728a83e9798c359cf172f995029ec40897bc0d3",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-transparent-64x64-uastc-fractional.png",
+          "bytes": 237812,
+          "sha256": "f67bfe19f5ae4d94ccfe8b9edf1e47d79b5782c233292e867086ec48835a79aa",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-transparent-64x64-uastc-zstd-fractional.png",
+          "bytes": 239369,
+          "sha256": "6c45eb9221ecfe5dd426fc26f7070bf99acd306b1f94761ca2878d8b9a1bfcc9",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-transparent-64x64-uastc-zstd.png",
+          "bytes": 162835,
+          "sha256": "7c6faa57223311fbcb20dc65dd538536037b24521ed76ee496675392dcb8f354",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-transparent-64x64-uastc.png",
+          "bytes": 161565,
+          "sha256": "986273311f30951a20fbb7173d67d5d2e486cc4fd67137eab8c533182e09301c",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        }
+      ]
+    },
+    {
+      "profile": "webgpu",
+      "records": 621,
+      "distinctSelections": 621,
+      "evidenceSha256": "2fc9276183047f885b0b5c3e655cf5382a34c926764347c62c88c22f11624975",
+      "status": "passed",
+      "browser": "153.0.8010.12",
+      "startedAt": "2026-12-06T05:04:35.742Z",
+      "finishedAt": "2026-12-06T05:08:11.131Z",
+      "gpu": {
+        "source": "active WebGPU device",
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "actualTargets": [
+        "RGBA8",
+        "astc-4x4-srgb",
+        "astc-4x4-unorm",
+        "bc1-rgb-unorm",
+        "bc1-rgb-unorm-srgb",
+        "bc1-rgba-unorm",
+        "bc1-rgba-unorm-srgb",
+        "bc3-rgba-unorm",
+        "bc3-rgba-unorm-srgb",
+        "bc7-rgba-unorm",
+        "bc7-rgba-unorm-srgb",
+        "etc2-rgb8srgb",
+        "etc2-rgb8unorm",
+        "etc2-rgba8srgb",
+        "etc2-rgba8unorm"
+      ],
+      "screenshots": [
+        {
+          "file": "webgpu-atlas-64x64-etc1s-fractional.png",
+          "bytes": 343903,
+          "sha256": "d0fbc9b35061a9bc22b3da0998254bf8b0ea6655e5840927e03ace68cb951acd",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-64x64-etc1s.png",
+          "bytes": 171635,
+          "sha256": "a545d2608cea6e549dd7b069b6823b85354a957ff5c53636fcae447d518a74aa",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-64x64-uastc-fractional.png",
+          "bytes": 343146,
+          "sha256": "ddc8a0519d1a0275c6f8bd1f9b67113c2b86d0ff50169f3c23bde4f6ec11dd12",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-64x64-uastc-zstd-fractional.png",
+          "bytes": 345095,
+          "sha256": "36cb86302ce649888d2075312fb456a98cda7c454d6fc55367d466a8ddb74678",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-64x64-uastc-zstd.png",
+          "bytes": 162625,
+          "sha256": "2ec5f95d77729082f423d045d86de1468c1fff558b4a32265eaffdaacc3d742f",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-64x64-uastc.png",
+          "bytes": 161160,
+          "sha256": "dd838105a61e860841a161238ce983239cb96b801bac92763d609b4f083f6eee",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-64x64-etc1s-fractional.png",
+          "bytes": 175537,
+          "sha256": "4d6916cc2ae3cac9716b21ce921e556e099c14094923f02cb13dc5487ebcc683",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-64x64-etc1s.png",
+          "bytes": 267964,
+          "sha256": "0e3319c142d9fb78986ca9ed422ac68e013a6d1c03828bd31f773cb8052bd3a4",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-64x64-uastc-fractional.png",
+          "bytes": 181565,
+          "sha256": "6ac514d9bcd47faa06fd4a0dd905823b2a881e1c25fff4f77025dc010f67d559",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-64x64-uastc-zstd-fractional.png",
+          "bytes": 182637,
+          "sha256": "f3a6c7bf8fa023612c0ac2235d2d1bf618d43e706ee484a30f1558ed52380a4e",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-64x64-uastc-zstd.png",
+          "bytes": 268919,
+          "sha256": "03e03099992623573fbf1540cb30eac947ef01ce172eec5cd9b793b8e10ef6bc",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-64x64-uastc.png",
+          "bytes": 267597,
+          "sha256": "dc9c3ab6f762875ee3c64f8c4c4593f8e91c29b6e9e140b8d2de139565ecaf97",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-gradient-64x64-etc1s-fractional.png",
+          "bytes": 231296,
+          "sha256": "c5ff953c7d044eb9df47c734b01997e69931cc2ea17a20bc6b14adb9ca949e8f",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-gradient-64x64-etc1s.png",
+          "bytes": 150945,
+          "sha256": "00701bf2cc56c36410f19d2f958fdd1aff8d0a63f97859ac400978d59bb6308d",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-gradient-64x64-uastc-fractional.png",
+          "bytes": 177987,
+          "sha256": "8310cabaeec1b4c7e3596963a7a15791d8518a7710d1fd7b7e09e57a82e2ceac",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-gradient-64x64-uastc-zstd-fractional.png",
+          "bytes": 179234,
+          "sha256": "b32359efb44f3e3c30ddd26bc0cc108f8dca56afbb765a6aafce5d603d190957",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-gradient-64x64-uastc-zstd.png",
+          "bytes": 144437,
+          "sha256": "d007f1b4fe82bf38689f14147b940c72643d863462fa4cfda02642457c1904f5",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-gradient-64x64-uastc.png",
+          "bytes": 143331,
+          "sha256": "5ef09bae1fec0be5ab776fdbead01a11f8d5c718892d0fc50c6d76f4fc31102f",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-layout-1440.png",
+          "bytes": 182637,
+          "sha256": "f3a6c7bf8fa023612c0ac2235d2d1bf618d43e706ee484a30f1558ed52380a4e",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-layout-390-native.png",
+          "bytes": 115603,
+          "sha256": "be8c5aba5e94c4462b38f91f5c9129ed74243e022dc96f6ef4afbc1ada8d56b7",
+          "width": 390,
+          "height": 1765,
+          "requestedViewportWidth": 390,
+          "excludedVerticalScrollbarPixels": 0
+        },
+        {
+          "file": "webgpu-layout-390.png",
+          "bytes": 128866,
+          "sha256": "662810edad4a389319bb8b6df8a7ad17292dc643dc6793b9dc257fdfefb2c56e",
+          "width": 375,
+          "height": 1892,
+          "requestedViewportWidth": 390,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-layout-768-native.png",
+          "bytes": 131715,
+          "sha256": "c37fd4b62cbb010169b31a6b6bee210e2abca5cdb62430962f2c4c86eae9d8a5",
+          "width": 768,
+          "height": 1501,
+          "requestedViewportWidth": 768,
+          "excludedVerticalScrollbarPixels": 0
+        },
+        {
+          "file": "webgpu-layout-768.png",
+          "bytes": 154821,
+          "sha256": "1c8a1cd9402cd93613f0862193b254a4da257e829de7fd1ed63853cc6735b9b7",
+          "width": 753,
+          "height": 1516,
+          "requestedViewportWidth": 768,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-normal-64x64-etc1s-fractional.png",
+          "bytes": 180877,
+          "sha256": "d083782444045d2523d68d72c4be4bda18086aafc5785aaada9a6414bac058ae",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-normal-64x64-etc1s.png",
+          "bytes": 175024,
+          "sha256": "3c423f5b0ff2873c09c0521d8ae1c54dadde56f77fb256a59d63c84e03844d51",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-normal-64x64-uastc-fractional.png",
+          "bytes": 125445,
+          "sha256": "0299c12a0238486661f266cd1069c068eeb60f516a7cdef9efbfdad70f97de8c",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-normal-64x64-uastc-zstd-fractional.png",
+          "bytes": 126311,
+          "sha256": "ff26bfc254368c8e31e86c207215c8d3fe2a023a5780e5d1922d0f9785616c6e",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-normal-64x64-uastc-zstd.png",
+          "bytes": 162104,
+          "sha256": "74e79f6ede5ff3ea859795a4f574978c9a021a1cd9cb9960779e88c6e5268837",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-normal-64x64-uastc.png",
+          "bytes": 160953,
+          "sha256": "ce28b19f483021b890bd24a503f6bad6b7bba0e01fb34d05ec828728e0e2b0b4",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-etc1s-fractional.png",
+          "bytes": 354862,
+          "sha256": "36c77290d4a90fef1357a9a5d3f3022d72b9838dd0e40afbf3e27e78e480e365",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-etc1s.png",
+          "bytes": 134777,
+          "sha256": "0fce97ad98a493c2213d906b1332b74897e172e67e8a9065b63ce3b50ef88a94",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-uastc-fractional.png",
+          "bytes": 360387,
+          "sha256": "940d9d3b7c37880169c18b91a462703c2e1919900470624ddd2c0705de0bb82a",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-uastc-zstd-fractional.png",
+          "bytes": 361997,
+          "sha256": "3bffc85c423f934de2b58bbf2a775264a64ae31ac1f7ece1afdf69694af2287c",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-uastc-zstd.png",
+          "bytes": 130455,
+          "sha256": "fca779d92901a7b8d9ceb87067035697464554df72ddf2ae14b29fadecbe74f9",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-pixel-art-64x64-uastc.png",
+          "bytes": 128720,
+          "sha256": "8e09a81e5c246c6e2584068781e1add2f47c2529e7e6690fca9d9b5cf5008d24",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-transparent-64x64-etc1s-fractional.png",
+          "bytes": 263716,
+          "sha256": "0429469126eee24ac54e26da679b1bb71525f06b997a47863057d63552a02042",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-transparent-64x64-etc1s.png",
+          "bytes": 171518,
+          "sha256": "b0e41676cf1299c2779c74a688f2d40afd6b780b2d82a29a453ff222197098f3",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-transparent-64x64-uastc-fractional.png",
+          "bytes": 225392,
+          "sha256": "d731d9efec99541ef132a8188210fba0d3c700868c451de5303cedf13f907f72",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-transparent-64x64-uastc-zstd-fractional.png",
+          "bytes": 226390,
+          "sha256": "ce0a4572b1b805ea5fb3dcf11a88a027329836fb7abfb00636808fc5bcd47bdd",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-transparent-64x64-uastc-zstd.png",
+          "bytes": 160446,
+          "sha256": "586fc1465afc60f5277b1aea794970ae239046847d917d17e5d087a18f02bcb4",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-transparent-64x64-uastc.png",
+          "bytes": 159231,
+          "sha256": "be42d8ac9ebcf587d38e403b95c440a0b078e481243a47dad90a5e8c8b603694",
+          "width": 1425,
+          "height": 1317,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        }
+      ]
+    },
+    {
+      "profile": "webgl2-large",
+      "records": 72,
+      "distinctSelections": 60,
+      "evidenceSha256": "d59fda4c4e8f660a177e9607c45e3a5c1e35aa6a81de5dc0004d3a73cce6279a",
+      "status": "passed",
+      "browser": "153.0.8010.12",
+      "startedAt": "2026-12-06T05:08:38.253Z",
+      "finishedAt": "2026-12-06T05:09:56.235Z",
+      "gpu": {
+        "source": "active WebGL2 context",
+        "vendor": "Google Inc. (Google)",
+        "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+        "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)"
+      },
+      "actualTargets": [
+        "RGBA8",
+        "bc7-rgba-unorm-srgb"
+      ],
+      "screenshots": [
+        {
+          "file": "webgl2-atlas-1024x1024-etc1s-fractional.png",
+          "bytes": 288603,
+          "sha256": "4063a9ecac348bd3cb4c0e1afa12c586f69c13927e96d4de2d2197df189be646",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-1024x1024-etc1s.png",
+          "bytes": 228038,
+          "sha256": "945e40480c5469dcc660fc3d8d72182be054c1024bf5efc3eb8a9692bd3a7395",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-1024x1024-uastc-fractional.png",
+          "bytes": 278627,
+          "sha256": "3ad5b420ee94cd5e943d6791675b018083ba90de0bedabc71e0ed79dbad5b522",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-1024x1024-uastc-zstd-fractional.png",
+          "bytes": 281034,
+          "sha256": "66b7a3b65f49320bcfd1b077029dc3e0e1a032acc2ae1529bbf5c8dc8c6b8417",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-1024x1024-uastc-zstd.png",
+          "bytes": 224674,
+          "sha256": "e19cd499f90a199a49287571d9cc10fa2caef0d0ab94f0f6fce23f535d6ec0c2",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-atlas-1024x1024-uastc.png",
+          "bytes": 222840,
+          "sha256": "0608de7060f489a1795bfbc55558a359ec0044cfb06922fddf3e4f8a9b112c4c",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-1024x1024-etc1s-fractional.png",
+          "bytes": 797874,
+          "sha256": "7abafeb86a76c7d54ee9f76ae139d26007c188ecd928b63f3e24cb2b22209d3b",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-1024x1024-etc1s.png",
+          "bytes": 967087,
+          "sha256": "f7a35b705b2c763855c84ee88aa705a31cb3c61265931c428307e7773477fe17",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-1024x1024-uastc-fractional.png",
+          "bytes": 768062,
+          "sha256": "7edc04a73f072434875d2c3bfab1b76479ed3d2b9693b4d4286734f5c6e0e9ca",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-1024x1024-uastc-zstd-fractional.png",
+          "bytes": 768944,
+          "sha256": "1895607cd54917b29317ac99fefea14ccd96dcacc34e0d3897ac997bc16fbb56",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-1024x1024-uastc-zstd.png",
+          "bytes": 966505,
+          "sha256": "c982e75821feeb7ca3ba1b8ff653029f1c3a80b262635843c121157f40121fdf",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-detail-1024x1024-uastc.png",
+          "bytes": 965482,
+          "sha256": "9ab5d9a960ca05a2a4fcefb51c77ca9b440c628362528d9be84ea90a7f2f5b52",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-layout-1440.png",
+          "bytes": 768944,
+          "sha256": "1895607cd54917b29317ac99fefea14ccd96dcacc34e0d3897ac997bc16fbb56",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-layout-390-native.png",
+          "bytes": 291540,
+          "sha256": "350a6d3e880f576f75c0cc24618bacc6b7049c64eda52c357dc3fe5b013c25c5",
+          "width": 390,
+          "height": 1832,
+          "requestedViewportWidth": 390,
+          "excludedVerticalScrollbarPixels": 0
+        },
+        {
+          "file": "webgl2-layout-390.png",
+          "bytes": 323497,
+          "sha256": "43d392aa8dc1c6ea6c0c63b79b490c6e55049da4ee135a8d8772f824594721e4",
+          "width": 375,
+          "height": 1907,
+          "requestedViewportWidth": 390,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgl2-layout-768-native.png",
+          "bytes": 381314,
+          "sha256": "65406455a3ddbc08db32b94b9ee78235f5b282aa1749154d2c6e83edffe7d02f",
+          "width": 768,
+          "height": 1501,
+          "requestedViewportWidth": 768,
+          "excludedVerticalScrollbarPixels": 0
+        },
+        {
+          "file": "webgl2-layout-768.png",
+          "bytes": 556702,
+          "sha256": "43fa3bc5acb4b1de909f72c5549406653bde4945c537d21635ff4bd7c229bf19",
+          "width": 753,
+          "height": 1516,
+          "requestedViewportWidth": 768,
+          "excludedVerticalScrollbarPixels": 15
+        }
+      ]
+    },
+    {
+      "profile": "webgpu-large",
+      "records": 72,
+      "distinctSelections": 60,
+      "evidenceSha256": "5bcc9f94dcc00dd7f1baa806efee741f726fa0d73896580ade0fa133af937224",
+      "status": "passed",
+      "browser": "153.0.8010.12",
+      "startedAt": "2026-12-06T05:09:57.030Z",
+      "finishedAt": "2026-12-06T05:11:21.133Z",
+      "gpu": {
+        "source": "active WebGPU device",
+        "vendor": "google",
+        "architecture": "swiftshader",
+        "device": "",
+        "description": "",
+        "isFallbackAdapter": true
+      },
+      "actualTargets": [
+        "RGBA8",
+        "bc7-rgba-unorm-srgb"
+      ],
+      "screenshots": [
+        {
+          "file": "webgpu-atlas-1024x1024-etc1s-fractional.png",
+          "bytes": 287169,
+          "sha256": "14368edfcb2b8ecc4d91d6192647a9e439b7a9a22695eb4cffce846a9edabb8a",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-1024x1024-etc1s.png",
+          "bytes": 228278,
+          "sha256": "683e15999597f24ca9696ea19bf665afa9b5bc1fbc9415c46a923e69714f71e4",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-1024x1024-uastc-fractional.png",
+          "bytes": 276594,
+          "sha256": "b5fc3939371c53d60bf1f9e56f5d36db9c7a88058ebd6828a9200e269b772e0a",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-1024x1024-uastc-zstd-fractional.png",
+          "bytes": 278085,
+          "sha256": "9a48bae7efa0a664df9391038958eeb390075b6f276e6cc24fb4a541b67c2ee9",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-1024x1024-uastc-zstd.png",
+          "bytes": 224687,
+          "sha256": "3c759436426567a01eed31cdbf1214ee7ee769877d532076c76cd398842150f6",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-atlas-1024x1024-uastc.png",
+          "bytes": 223146,
+          "sha256": "31c6515199eecc518cbc04043005d0043a0d2d6956e4d70fc8bc96bac38ad282",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-1024x1024-etc1s-fractional.png",
+          "bytes": 781591,
+          "sha256": "f6a7a25ccfad3974af89b3cc693e4be38c7ff35cb7acfe826e80c825a73bf2b3",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-1024x1024-etc1s.png",
+          "bytes": 963916,
+          "sha256": "dcaa7b0f2fdbb67d74941437dfc42cd470c5482565d9c857d872b8fa38b61d59",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-1024x1024-uastc-fractional.png",
+          "bytes": 749377,
+          "sha256": "8edc1c811f3739b2b4bfd5f4e90d176cf90ba25609c40ed2cd21e5eefb3af979",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-1024x1024-uastc-zstd-fractional.png",
+          "bytes": 751258,
+          "sha256": "959a4c2f5781f6f5a9b16a71cab91c3c4b79255613deaad8f056f156b4d97a2d",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-1024x1024-uastc-zstd.png",
+          "bytes": 962426,
+          "sha256": "bc8dd22c87f4ac43a5a95271c4ae95b6eeffe1349fff20767d365d5cc3b7f521",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-detail-1024x1024-uastc.png",
+          "bytes": 960915,
+          "sha256": "fe562b00090ea3d01989731c187c84a36afde55f14f3ab172879ba481109225e",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-layout-1440.png",
+          "bytes": 751258,
+          "sha256": "959a4c2f5781f6f5a9b16a71cab91c3c4b79255613deaad8f056f156b4d97a2d",
+          "width": 1425,
+          "height": 1337,
+          "requestedViewportWidth": 1440,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-layout-390-native.png",
+          "bytes": 291410,
+          "sha256": "3ed3b7ee97e727ff386da09a1c0bb2dfc29a0b9fab58ed29c78fae1bdd734ad2",
+          "width": 390,
+          "height": 1832,
+          "requestedViewportWidth": 390,
+          "excludedVerticalScrollbarPixels": 0
+        },
+        {
+          "file": "webgpu-layout-390.png",
+          "bytes": 323427,
+          "sha256": "8bd10ce4db4260bc02a39899cbd39cdc0d5e700922134ea98715f69e2cdc1040",
+          "width": 375,
+          "height": 1907,
+          "requestedViewportWidth": 390,
+          "excludedVerticalScrollbarPixels": 15
+        },
+        {
+          "file": "webgpu-layout-768-native.png",
+          "bytes": 381575,
+          "sha256": "115ffb80655e1926d38df6ddb9a2781d343ec753bd748c5f512a46f518b8a2d7",
+          "width": 768,
+          "height": 1501,
+          "requestedViewportWidth": 768,
+          "excludedVerticalScrollbarPixels": 0
+        },
+        {
+          "file": "webgpu-layout-768.png",
+          "bytes": 557205,
+          "sha256": "7a528be6b0bdfebc71d04585bda1e452dd93b0a0cad2a505c159a3016873f1da",
+          "width": 753,
+          "height": 1516,
+          "requestedViewportWidth": 768,
+          "excludedVerticalScrollbarPixels": 15
+        }
+      ]
+    }
+  ],
+  "storageGuardSelfChecks": "Correct explicit storage and nonaligned fallback accepted; seven contradictory target/dimension records rejected.",
+  "largeManifestSha256": "f6cdf546873fc4ccc28b6b40d1dd446cbbd2f894dfac3b5897dbade18c53ccd6",
+  "standardManifestSha256": "5cfa22e4356a93615ea6a2b1ea0d9032a1d26212023df194e76a0ee5fb3e0726",
+  "candidate": {
+    "productionDefaultChanged": false,
+    "publishable": false,
+    "artifactAuditPassed": true,
+    "status": "artifact-audited; rendering qualification pending",
+    "method": "Fresh ordinary engine build, same automatic worker URLs, native worker substituted only in this isolated package.",
+    "audit": {
+      "files": 4099,
+      "bytes": 35634739
+    },
+    "sourceStamp": {
+      "sourceHash": "bcdabfe6fd637f2a0a00d844dd10359d13d52d3f"
+    },
+    "provenance": {
+      "commit": "325d7fb9a97b6b49dfa5bf7fd4e84a57a66c2232",
+      "dirty": false,
+      "nativeWorkerSha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+      "engineBundleSha256": "2f93dcdd7e73bec405f5a220465b4f5a959f894a126cece57c9877673247c4ea",
+      "referenceWasmSha256": "8ea3599c891965c651eae9495bf90a19be797db908ad739ea7db044f5ce8eb89"
+    }
+  },
+  "workerHashVerification": "Archived metadata agrees with the independently hashed frozen local browser worker; worker bytes are not retained in this capture artifact.",
+  "sourceStampRecomputed": "bcdabfe6fd637f2a0a00d844dd10359d13d52d3f",
+  "validatorSha256": "4cc7359859eb194bb1a81b27eaae71eebf734e4a967405c76c9a1888a9b1d40c",
+  "scrollCaptureGeometryFindings": [
+    {
+      "profile": "webgl2",
+      "requestedViewportWidth": 390,
+      "left": {
+        "file": "webgl2-layout-390.png",
+        "bytes": 128788,
+        "sha256": "d1c310296df2d0f5621ae8326c39add5799020d5ec227804ffc56fc74320c225",
+        "width": 375,
+        "height": 1892,
+        "requestedViewportWidth": 390,
+        "excludedVerticalScrollbarPixels": 15
+      },
+      "right": {
+        "file": "webgl2-layout-390-native.png",
+        "bytes": 115843,
+        "sha256": "6773737be1f1c53a25aed61819f32f027789fc28174cd6311069206794338547",
+        "width": 390,
+        "height": 1765,
+        "requestedViewportWidth": 390,
+        "excludedVerticalScrollbarPixels": 0
+      },
+      "finding": "The original validator requires equal full-page heights. The retained pair has different widths and heights; the same-height condition remains unmet."
+    },
+    {
+      "profile": "webgl2",
+      "requestedViewportWidth": 768,
+      "left": {
+        "file": "webgl2-layout-768.png",
+        "bytes": 154655,
+        "sha256": "f264097308f3277d5e94d4ac0b25007280341589b040ae11ba716e3dca85db5e",
+        "width": 753,
+        "height": 1516,
+        "requestedViewportWidth": 768,
+        "excludedVerticalScrollbarPixels": 15
+      },
+      "right": {
+        "file": "webgl2-layout-768-native.png",
+        "bytes": 132090,
+        "sha256": "891693c280be8e785c5dc16415f9aad1a6fc11dba9890ec0334ff71ff24d345a",
+        "width": 768,
+        "height": 1501,
+        "requestedViewportWidth": 768,
+        "excludedVerticalScrollbarPixels": 0
+      },
+      "finding": "The original validator requires equal full-page heights. The retained pair has different widths and heights; the same-height condition remains unmet."
+    },
+    {
+      "profile": "webgpu",
+      "requestedViewportWidth": 390,
+      "left": {
+        "file": "webgpu-layout-390.png",
+        "bytes": 128866,
+        "sha256": "662810edad4a389319bb8b6df8a7ad17292dc643dc6793b9dc257fdfefb2c56e",
+        "width": 375,
+        "height": 1892,
+        "requestedViewportWidth": 390,
+        "excludedVerticalScrollbarPixels": 15
+      },
+      "right": {
+        "file": "webgpu-layout-390-native.png",
+        "bytes": 115603,
+        "sha256": "be8c5aba5e94c4462b38f91f5c9129ed74243e022dc96f6ef4afbc1ada8d56b7",
+        "width": 390,
+        "height": 1765,
+        "requestedViewportWidth": 390,
+        "excludedVerticalScrollbarPixels": 0
+      },
+      "finding": "The original validator requires equal full-page heights. The retained pair has different widths and heights; the same-height condition remains unmet."
+    },
+    {
+      "profile": "webgpu",
+      "requestedViewportWidth": 768,
+      "left": {
+        "file": "webgpu-layout-768.png",
+        "bytes": 154821,
+        "sha256": "1c8a1cd9402cd93613f0862193b254a4da257e829de7fd1ed63853cc6735b9b7",
+        "width": 753,
+        "height": 1516,
+        "requestedViewportWidth": 768,
+        "excludedVerticalScrollbarPixels": 15
+      },
+      "right": {
+        "file": "webgpu-layout-768-native.png",
+        "bytes": 131715,
+        "sha256": "c37fd4b62cbb010169b31a6b6bee210e2abca5cdb62430962f2c4c86eae9d8a5",
+        "width": 768,
+        "height": 1501,
+        "requestedViewportWidth": 768,
+        "excludedVerticalScrollbarPixels": 0
+      },
+      "finding": "The original validator requires equal full-page heights. The retained pair has different widths and heights; the same-height condition remains unmet."
+    },
+    {
+      "profile": "webgl2-large",
+      "requestedViewportWidth": 390,
+      "left": {
+        "file": "webgl2-layout-390.png",
+        "bytes": 323497,
+        "sha256": "43d392aa8dc1c6ea6c0c63b79b490c6e55049da4ee135a8d8772f824594721e4",
+        "width": 375,
+        "height": 1907,
+        "requestedViewportWidth": 390,
+        "excludedVerticalScrollbarPixels": 15
+      },
+      "right": {
+        "file": "webgl2-layout-390-native.png",
+        "bytes": 291540,
+        "sha256": "350a6d3e880f576f75c0cc24618bacc6b7049c64eda52c357dc3fe5b013c25c5",
+        "width": 390,
+        "height": 1832,
+        "requestedViewportWidth": 390,
+        "excludedVerticalScrollbarPixels": 0
+      },
+      "finding": "The original validator requires equal full-page heights. The retained pair has different widths and heights; the same-height condition remains unmet."
+    },
+    {
+      "profile": "webgl2-large",
+      "requestedViewportWidth": 768,
+      "left": {
+        "file": "webgl2-layout-768.png",
+        "bytes": 556702,
+        "sha256": "43fa3bc5acb4b1de909f72c5549406653bde4945c537d21635ff4bd7c229bf19",
+        "width": 753,
+        "height": 1516,
+        "requestedViewportWidth": 768,
+        "excludedVerticalScrollbarPixels": 15
+      },
+      "right": {
+        "file": "webgl2-layout-768-native.png",
+        "bytes": 381314,
+        "sha256": "65406455a3ddbc08db32b94b9ee78235f5b282aa1749154d2c6e83edffe7d02f",
+        "width": 768,
+        "height": 1501,
+        "requestedViewportWidth": 768,
+        "excludedVerticalScrollbarPixels": 0
+      },
+      "finding": "The original validator requires equal full-page heights. The retained pair has different widths and heights; the same-height condition remains unmet."
+    },
+    {
+      "profile": "webgpu-large",
+      "requestedViewportWidth": 390,
+      "left": {
+        "file": "webgpu-layout-390.png",
+        "bytes": 323427,
+        "sha256": "8bd10ce4db4260bc02a39899cbd39cdc0d5e700922134ea98715f69e2cdc1040",
+        "width": 375,
+        "height": 1907,
+        "requestedViewportWidth": 390,
+        "excludedVerticalScrollbarPixels": 15
+      },
+      "right": {
+        "file": "webgpu-layout-390-native.png",
+        "bytes": 291410,
+        "sha256": "3ed3b7ee97e727ff386da09a1c0bb2dfc29a0b9fab58ed29c78fae1bdd734ad2",
+        "width": 390,
+        "height": 1832,
+        "requestedViewportWidth": 390,
+        "excludedVerticalScrollbarPixels": 0
+      },
+      "finding": "The original validator requires equal full-page heights. The retained pair has different widths and heights; the same-height condition remains unmet."
+    },
+    {
+      "profile": "webgpu-large",
+      "requestedViewportWidth": 768,
+      "left": {
+        "file": "webgpu-layout-768.png",
+        "bytes": 557205,
+        "sha256": "7a528be6b0bdfebc71d04585bda1e452dd93b0a0cad2a505c159a3016873f1da",
+        "width": 753,
+        "height": 1516,
+        "requestedViewportWidth": 768,
+        "excludedVerticalScrollbarPixels": 15
+      },
+      "right": {
+        "file": "webgpu-layout-768-native.png",
+        "bytes": 381575,
+        "sha256": "115ffb80655e1926d38df6ddb9a2781d343ec753bd748c5f512a46f518b8a2d7",
+        "width": 768,
+        "height": 1501,
+        "requestedViewportWidth": 768,
+        "excludedVerticalScrollbarPixels": 0
+      },
+      "finding": "The original validator requires equal full-page heights. The retained pair has different widths and heights; the same-height condition remains unmet."
+    }
+  ],
+  "records": 1386,
+  "distinctSelections": 1362,
+  "pngFiles": 116,
+  "limits": [
+    "Saved GPU assertions were checked, not rerun here.",
+    "PNG file structure, checksums, pixel dimensions and scroll-pair differences were checked; human image inspection belongs to the maintainer review.",
+    "Adapters are software SwiftShader, not physical RTX or lower-end-device qualification.",
+    "Case timing fields are diagnostic; no new performance acceptance is inferred."
+  ],
+  "allOtherCaptureChecksPassed": true,
+  "failure": "Eight scroll capture pairs do not satisfy the original equal-height requirement; all other capture checks completed.",
+  "finishedAt": "2026-12-06T06:15:36.715112+01:00",
+  "validationAssertionsNotUnitTests": 47121,
+  "artifact": {
+    "artifactId": 15971692297,
+    "runId": 47610847641,
+    "providerExpectedSha256": "763cd432ee40f2fda74d54eeb133c5349c5ba3e3955b254713b0aedb7038049b",
+    "sha256": "763cd432ee40f2fda74d54eeb133c5349c5ba3e3955b254713b0aedb7038049b",
+    "bytes": 33794747,
+    "members": 133,
+    "expandedBytes": 37344824,
+    "extractedFilesMatchArchive": true,
+    "membersSha256": "113a3b4a31a30e049e9305a7fb915c4d7087ff055a5959733166d90fd76b2d20"
+  },
+  "pngPixelDecoding": {
+    "status": "passed",
+    "decoder": "Pillow",
+    "images": 116,
+    "totalPixels": 203245674,
+    "files": [
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-atlas-64x64-etc1s-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-atlas-64x64-etc1s.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-atlas-64x64-uastc-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-atlas-64x64-uastc-zstd-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-atlas-64x64-uastc-zstd.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-atlas-64x64-uastc.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-detail-64x64-etc1s-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-detail-64x64-etc1s.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-detail-64x64-uastc-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-detail-64x64-uastc-zstd-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-detail-64x64-uastc-zstd.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-detail-64x64-uastc.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-gradient-64x64-etc1s-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-gradient-64x64-etc1s.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-gradient-64x64-uastc-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-gradient-64x64-uastc-zstd-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-gradient-64x64-uastc-zstd.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-gradient-64x64-uastc.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-layout-1440.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-layout-390-native.png",
+        "width": 390,
+        "height": 1765,
+        "mode": "RGB",
+        "decompressedPixels": 688350
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-layout-390.png",
+        "width": 375,
+        "height": 1892,
+        "mode": "RGB",
+        "decompressedPixels": 709500
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-layout-768-native.png",
+        "width": 768,
+        "height": 1501,
+        "mode": "RGB",
+        "decompressedPixels": 1152768
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-layout-768.png",
+        "width": 753,
+        "height": 1516,
+        "mode": "RGB",
+        "decompressedPixels": 1141548
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-normal-64x64-etc1s-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-normal-64x64-etc1s.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-normal-64x64-uastc-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-normal-64x64-uastc-zstd-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-normal-64x64-uastc-zstd.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-normal-64x64-uastc.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-pixel-art-64x64-etc1s-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-pixel-art-64x64-etc1s.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-pixel-art-64x64-uastc-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-pixel-art-64x64-uastc-zstd-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-pixel-art-64x64-uastc-zstd.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-pixel-art-64x64-uastc.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-transparent-64x64-etc1s-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-transparent-64x64-etc1s.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-transparent-64x64-uastc-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-transparent-64x64-uastc-zstd-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-transparent-64x64-uastc-zstd.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2/webgl2-transparent-64x64-uastc.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-atlas-1024x1024-etc1s-fractional.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-atlas-1024x1024-etc1s.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-atlas-1024x1024-uastc-fractional.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-atlas-1024x1024-uastc-zstd-fractional.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-atlas-1024x1024-uastc-zstd.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-atlas-1024x1024-uastc.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-detail-1024x1024-etc1s-fractional.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-detail-1024x1024-etc1s.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-detail-1024x1024-uastc-fractional.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-detail-1024x1024-uastc-zstd-fractional.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-detail-1024x1024-uastc-zstd.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-detail-1024x1024-uastc.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-layout-1440.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-layout-390-native.png",
+        "width": 390,
+        "height": 1832,
+        "mode": "RGB",
+        "decompressedPixels": 714480
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-layout-390.png",
+        "width": 375,
+        "height": 1907,
+        "mode": "RGB",
+        "decompressedPixels": 715125
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-layout-768-native.png",
+        "width": 768,
+        "height": 1501,
+        "mode": "RGB",
+        "decompressedPixels": 1152768
+      },
+      {
+        "file": "visual-review/current/native-basis/webgl2-large/webgl2-layout-768.png",
+        "width": 753,
+        "height": 1516,
+        "mode": "RGB",
+        "decompressedPixels": 1141548
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-atlas-64x64-etc1s-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-atlas-64x64-etc1s.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-atlas-64x64-uastc-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-atlas-64x64-uastc-zstd-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-atlas-64x64-uastc-zstd.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-atlas-64x64-uastc.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-detail-64x64-etc1s-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-detail-64x64-etc1s.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-detail-64x64-uastc-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-detail-64x64-uastc-zstd-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-detail-64x64-uastc-zstd.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-detail-64x64-uastc.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-gradient-64x64-etc1s-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-gradient-64x64-etc1s.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-gradient-64x64-uastc-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-gradient-64x64-uastc-zstd-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-gradient-64x64-uastc-zstd.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-gradient-64x64-uastc.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-layout-1440.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-layout-390-native.png",
+        "width": 390,
+        "height": 1765,
+        "mode": "RGB",
+        "decompressedPixels": 688350
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-layout-390.png",
+        "width": 375,
+        "height": 1892,
+        "mode": "RGB",
+        "decompressedPixels": 709500
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-layout-768-native.png",
+        "width": 768,
+        "height": 1501,
+        "mode": "RGB",
+        "decompressedPixels": 1152768
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-layout-768.png",
+        "width": 753,
+        "height": 1516,
+        "mode": "RGB",
+        "decompressedPixels": 1141548
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-normal-64x64-etc1s-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-normal-64x64-etc1s.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-normal-64x64-uastc-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-normal-64x64-uastc-zstd-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-normal-64x64-uastc-zstd.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-normal-64x64-uastc.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-pixel-art-64x64-etc1s-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-pixel-art-64x64-etc1s.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-pixel-art-64x64-uastc-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-pixel-art-64x64-uastc-zstd-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-pixel-art-64x64-uastc-zstd.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-pixel-art-64x64-uastc.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-transparent-64x64-etc1s-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-transparent-64x64-etc1s.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-transparent-64x64-uastc-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-transparent-64x64-uastc-zstd-fractional.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-transparent-64x64-uastc-zstd.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu/webgpu-transparent-64x64-uastc.png",
+        "width": 1425,
+        "height": 1317,
+        "mode": "RGB",
+        "decompressedPixels": 1876725
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-atlas-1024x1024-etc1s-fractional.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-atlas-1024x1024-etc1s.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-atlas-1024x1024-uastc-fractional.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-atlas-1024x1024-uastc-zstd-fractional.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-atlas-1024x1024-uastc-zstd.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-atlas-1024x1024-uastc.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-detail-1024x1024-etc1s-fractional.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-detail-1024x1024-etc1s.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-detail-1024x1024-uastc-fractional.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-detail-1024x1024-uastc-zstd-fractional.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-detail-1024x1024-uastc-zstd.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-detail-1024x1024-uastc.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-layout-1440.png",
+        "width": 1425,
+        "height": 1337,
+        "mode": "RGB",
+        "decompressedPixels": 1905225
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-layout-390-native.png",
+        "width": 390,
+        "height": 1832,
+        "mode": "RGB",
+        "decompressedPixels": 714480
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-layout-390.png",
+        "width": 375,
+        "height": 1907,
+        "mode": "RGB",
+        "decompressedPixels": 715125
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-layout-768-native.png",
+        "width": 768,
+        "height": 1501,
+        "mode": "RGB",
+        "decompressedPixels": 1152768
+      },
+      {
+        "file": "visual-review/current/native-basis/webgpu-large/webgpu-layout-768.png",
+        "width": 753,
+        "height": 1516,
+        "mode": "RGB",
+        "decompressedPixels": 1141548
+      }
+    ]
+  },
+  "strictInitialValidation": {
+    "sha256": "ff595f3b67f9c672de4f8ed2cb67d5328039834e5b005bb992f1d18660920b54",
+    "status": "failed",
+    "failure": "webgl2: scroll captures are missing/distorted/identical"
+  },
+  "additionalEvidenceLimits": [
+    "Both dimensions and hashes differ in the eight left/right scroll pairs. All left images exclude a 15-pixel vertical scrollbar while corresponding right images span the requested viewport width. Reflow is plausible, but per-shot layout measurements were not retained, so its cause is not certified.",
+    "The candidate engine bundle and texture worker bytes are not retained in the capture artifact. Worker identity is independently checked against the unchanged local worker; the recorded engine bundle hash is metadata and differs from the earlier local build. Its runtime source stamp matches."
+  ],
+  "postValidationFinishedAt": "2026-12-06T05:17:33.552450+00:00",
+  "playwrightSourceReview": {
+    "version": "1.63.0",
+    "file": "node_modules/.pnpm/playwright-core@1.63.0/node_modules/playwright-core/lib/coreBundle.js",
+    "sha256": "549070af3acabb3efcc4f55bfe6210f9f7c2fcf633cf7eaa59bfe60719969171",
+    "observedImplementation": [
+      "Screenshotter._fullPageSize samples body/documentElement scroll, offset and client dimensions before capture.",
+      "Chromium takeScreenshot passes that document rectangle to Page.captureScreenshot with captureBeyondViewport set when the document does not fit the viewport.",
+      "Screenshot cleanup restores screenshot styles/caret and does not await requestAnimationFrame. This Chromium screenshot path contains no explicit Playwright viewport reset/restore.",
+      "The viewport updater returns early when its cached metrics match, so repeating setViewportSize with identical dimensions does not force a new metrics command."
+    ],
+    "inference": "The uniform 15-pixel left/right width difference and matching reflow across both backends are consistent with transient Chromium screenshot/scrollbar geometry. This is not established as the cause without per-shot geometry evidence.",
+    "proposedVerification": "Await two animation frames after full-page capture and after scrolling; record and assert requested viewport, document client/scroll sizes, comparison panel client/scroll sizes and canvas rectangle before each shot, and verify matching left/right underlying geometry.",
+    "trackedSourceEdits": false
+  }
+}

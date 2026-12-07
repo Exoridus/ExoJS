@@ -37,6 +37,22 @@ pnpm perf renderers             # full matrix, ~4 min
 pnpm perf renderers:browser
 ```
 
+## Fractional transforms
+
+The report-only `sprite/1000 fractional transforms` cell updates position, scale
+and skew through public setters on every frame. It exercises fractional numeric
+storage that the integer-only moving scenes do not cover. Run allocation and CPU
+measurements separately in fresh processes:
+
+```sh
+pnpm perf renderers:alloc:cell --id "sprite/1000 fractional transforms" --profile
+pnpm perf renderers:alloc:cell --id "sprite/1000 fractional transforms" --cpu
+```
+
+This cell has no gating budget. Its allocation samples include transient objects,
+and its CPU mode keeps the allocation profiler disabled. As with the other cells,
+these are Node renderer-submission measurements, not browser or GPU timings.
+
 ## Metric tiers
 
 - **Tier A — structural (deterministic, asserted in CI):** draw calls, batches, instances, visible/culled nodes, texture binds, buffer uploads, uploaded bytes, transform rows/uploads, and geometry rebuilds from the exercised WebGL2 path. Identical across machines because the driver is fake, not because backend-specific commands are assumed to match. Includes upload-coalescing gates: after RenderPlanPlayer's Phase 1 pre-pass, N cyclic-texture flushes produce at most 1 `texSubImage2D` instead of O(N).

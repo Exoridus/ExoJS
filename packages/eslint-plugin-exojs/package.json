@@ -1,6 +1,6 @@
 {
   "name": "@codexo/eslint-plugin-exojs",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "ESLint rules for ExoJS projects: lifecycle hooks the frame loop calls synchronously, render pass and filter contracts, teardown chaining, never-registered systems, and deprecated engine imports.",
   "keywords": [
     "eslint",
@@ -57,7 +57,17 @@
     "test": "vitest run --root ../.. --project=exojs-eslint-plugin"
   },
   "peerDependencies": {
-    "eslint": ">=9"
+    "eslint": ">=9",
+    "typescript": ">=5.0",
+    "typescript-eslint": ">=8.0"
+  },
+  "peerDependenciesMeta": {
+    "typescript": {
+      "optional": true
+    },
+    "typescript-eslint": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/estree": "^1.0.9",

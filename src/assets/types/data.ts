@@ -15,7 +15,7 @@ export class JsonAssetType extends AssetType<unknown, unknown, undefined, string
   public override readonly codec: AssetSourceCodec<unknown, string> = jsonSourceCodec;
 
   public createFactory(): AssetFactory<unknown, unknown> {
-    return { create: source => Promise.resolve(source) };
+    return { reload: 'value', create: source => Promise.resolve(source) };
   }
 }
 
@@ -27,7 +27,7 @@ export class TextAssetType extends AssetType<string, string> {
   public override readonly codec: AssetSourceCodec<string> = textSourceCodec;
 
   public createFactory(): AssetFactory<string, string> {
-    return { create: source => Promise.resolve(source) };
+    return { reload: 'value', create: source => Promise.resolve(source) };
   }
 }
 
@@ -39,7 +39,7 @@ export class BinaryAssetType extends AssetType<ArrayBuffer, ArrayBuffer> {
   public override readonly codec: AssetSourceCodec<ArrayBuffer> = binarySourceCodec;
 
   public createFactory(): AssetFactory<ArrayBuffer, ArrayBuffer> {
-    return { create: source => Promise.resolve(source) };
+    return { reload: 'value', create: source => Promise.resolve(source) };
   }
 }
 
@@ -56,7 +56,7 @@ export class CsvAssetType extends AssetType<string, string[][], CsvAssetOptions>
   }
 
   public createFactory(): AssetFactory<string, string[][], CsvAssetOptions> {
-    return { create: (source, context) => Promise.resolve(parseCsv(source, context.options?.delimiter)) };
+    return { reload: 'value', create: (source, context) => Promise.resolve(parseCsv(source, context.options?.delimiter)) };
   }
 }
 
@@ -68,7 +68,7 @@ export class XmlAssetType extends AssetType<string, Document> {
   public override readonly codec: AssetSourceCodec<string> = textSourceCodec;
 
   public createFactory(): AssetFactory<string, Document> {
-    return { create: source => Promise.resolve(parseXmlDocument(source)) };
+    return { reload: 'value', create: source => Promise.resolve(parseXmlDocument(source)) };
   }
 }
 
@@ -85,7 +85,7 @@ export class WasmAssetType extends AssetType<ArrayBuffer, WebAssembly.Module> {
   public override readonly codec: AssetSourceCodec<ArrayBuffer> = binarySourceCodec;
 
   public createFactory(): AssetFactory<ArrayBuffer, WebAssembly.Module> {
-    return { create: source => WebAssembly.compile(source) };
+    return { reload: 'value', create: source => WebAssembly.compile(source) };
   }
 }
 

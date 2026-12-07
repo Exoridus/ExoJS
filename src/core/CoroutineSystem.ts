@@ -1,5 +1,6 @@
 import type { TimeSource } from '#platform/PlatformAdapter';
 
+import { notifyCoroutineSettlement } from './coroutineSettlement';
 import type { DestroyScope } from './DestroyScope';
 import type { FrameBudget } from './FrameBudget';
 import { logger } from './Logger';
@@ -287,10 +288,13 @@ export class Coroutine<T = void, P = void> implements Destroyable {
 
     const iterator = this._iterator;
 
-    this._settle('cancelled', undefined, cancelledError());
-
-    if (!this._stepping) {
-      this._close(iterator);
+    try {
+      this._settle('cancelled', undefined, cancelledError());
+    } finally {
+      // Releasing a caller-owned scope must not prevent the generator's cleanup.
+      if (!this._stepping) {
+        this._close(iterator);
+      }
     }
   }
 
@@ -380,7 +384,17 @@ export class Coroutine<T = void, P = void> implements Destroyable {
     this._error = error;
     this._body = null;
     this._iterator = null;
-    this._scope?.untrack(this);
+
+    let failed = false;
+    let failure: unknown;
+
+    // A caller's scope may throw; the promise and internal owners still settle.
+    try {
+      this._scope?.untrack(this);
+    } catch (scopeError) {
+      failed = true;
+      failure = scopeError;
+    }
 
     if (this._abortListener !== null) {
       this._signal?.removeEventListener('abort', this._abortListener);
@@ -395,6 +409,19 @@ export class Coroutine<T = void, P = void> implements Destroyable {
 
     this._resolve = null;
     this._reject = null;
+
+    try {
+      notifyCoroutineSettlement(this as unknown as Coroutine<unknown, unknown>);
+    } catch (observerError) {
+      if (!failed) {
+        failed = true;
+        failure = observerError;
+      }
+    }
+
+    if (failed) {
+      throw failure;
+    }
   }
 }
 
@@ -531,7 +558,11 @@ export class CoroutineSystem implements Destroyable {
     this._lastFrameMs = this._timeSource.now() - startedMs;
   }
 
-  /** Cancel currently queued work. Work queued by cancellation cleanup runs in a later frame. */
+  /**
+   * Cancel every currently queued coroutine before rethrowing the first error
+   * propagated by {@link Coroutine.cancel}, if any. Work queued by cancellation
+   * cleanup runs in a later frame.
+   */
   public clear(): void {
     // Detach first: cancellation can queue new work, and an active frame still
     // holds this queue until its current pass returns.
@@ -540,8 +571,22 @@ export class CoroutineSystem implements Destroyable {
     this._coroutines = [];
     this._cursor = 0;
 
+    let failed = false;
+    let failure: unknown;
+
     for (const coroutine of coroutines) {
-      coroutine.cancel();
+      try {
+        coroutine.cancel();
+      } catch (error) {
+        if (!failed) {
+          failed = true;
+          failure = error;
+        }
+      }
+    }
+
+    if (failed) {
+      throw failure;
     }
   }
 

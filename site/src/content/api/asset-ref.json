@@ -6,12 +6,12 @@
   "subsystem": "assets",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 7,
+  "memberCount": 8,
   "counts": {
     "constructors": 1,
     "methods": 0,
     "properties": 6,
-    "events": 0
+    "events": 1
   },
   "sections": [
     {
@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(): AssetRef<T>",
+          "signature": "new(type?: AssetRefType<T>, source?: string, options?: object): AssetRef<T>",
           "signatureTokens": [
             {
               "text": "new",
@@ -39,6 +39,74 @@
             {
               "text": "(",
               "kind": "punctuation"
+            },
+            {
+              "text": "type",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetRefType",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "object",
+              "kind": "keyword"
             },
             {
               "text": ")",
@@ -65,9 +133,25 @@
               "kind": "punctuation"
             }
           ],
-          "params": [],
+          "params": [
+            {
+              "name": "type",
+              "type": "AssetRefType<T>",
+              "optional": true
+            },
+            {
+              "name": "source",
+              "type": "string",
+              "optional": true
+            },
+            {
+              "name": "options",
+              "type": "object",
+              "optional": true
+            }
+          ],
           "returnType": "AssetRef<T>",
-          "description": ""
+          "description": "Without arguments, a ref a loader creates and fills. With a type and a source, an idle path-backed ref: loading it through any application loads source as that type, installing the type there on first use if the application never listed it. The ref binds to the first loader that claims it. The type may also be named by a class that declares it as its static assetType, such as new AssetRef(AsepriteSheet, 'hero.aseprite.json'): the reference form for a resource that has no valid unloaded state. T may narrow the type's resource to a schema-typed subtype, such as AssetRef<TileMap<WorldSchema>> for a type producing TileMap; the schema describes the authored file and changes nothing at runtime."
         }
       ],
       "paragraphs": [],
@@ -223,6 +307,80 @@
           "params": [],
           "returnType": null,
           "description": "The parsed value. Throws until 'ready' - also while 'idle' (a catalog leaf not yet adopted), 'loading' or 'failed'; check loadState."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "events",
+      "title": "Events",
+      "members": [
+        {
+          "name": "onChanged",
+          "signature": "onChanged: Signal<[value: T, previous: T]>",
+          "signatureTokens": [
+            {
+              "text": "onChanged",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Signal",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "value",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "previous",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Observe accepted explicit reloads. A failed candidate leaves this ref unchanged."
         }
       ],
       "paragraphs": [],

@@ -4,8 +4,8 @@
  *
  * The public promise has three halves and each is pinned here:
  *
- * 1. Omitting the option means INHERIT the surface's ratio, and inheriting is
- *    the only thing that ever happens implicitly. Nothing in the text stack
+ * 1. Omitting the option means INHERIT the surface's ratio, doubled for text
+ *    whose em spans fewer than 16 device pixels. Nothing in the text stack
  *    reads `window.devicePixelRatio`.
  * 2. An explicit value is an override that wins over the surface and keeps
  *    winning when the surface changes.
@@ -22,6 +22,7 @@ import { type GlyphAtlas, SDF_RADIUS } from '#rendering/text/GlyphAtlas';
 import type { GlyphAtlasPool } from '#rendering/text/GlyphAtlasPool';
 import { resetDefaultGlyphAtlasPool } from '#rendering/text/GlyphAtlasPool';
 import { Text } from '#rendering/text/Text';
+import { TextStyle } from '#rendering/text/TextStyle';
 import type { GlyphInfo } from '#rendering/text/types';
 
 // ---------------------------------------------------------------------------
@@ -58,7 +59,7 @@ const mockAtlas: Partial<GlyphAtlas> = {
   onCleared: new Signal(),
 };
 
-const getAtlas = vi.fn(() => mockAtlas);
+const getAtlas = vi.fn((_font: unknown, _mode: unknown, _radius: unknown, pixelRatio: number) => ({ ...mockAtlas, pixelRatio }));
 const getMetrics = vi.fn(() => ({ getGlyph: () => glyphInfo, advance: () => glyphInfo.advance }));
 
 /** Every `pixelRatio` the node handed to the pool, in call order. */
@@ -129,6 +130,30 @@ describe('Text raster density inheritance', () => {
     expect(text.pixelRatio).toBeUndefined();
   });
 
+  test.each([
+    [9, 1, 2],
+    [15, 1, 2],
+    [16, 1, 1],
+    [9, 2, 2],
+    [7, 2, 4],
+    [10, 1.5, 3],
+    [11, 1.5, 1.5],
+  ])('rasterizes %ppx text on a surface of %p at %p', (fontSize, surface, expected) => {
+    const text = new Text('Hi', { fontSize });
+
+    text._setSurfacePixelRatio(surface);
+
+    expect(text.rasterPixelRatio).toBe(expected);
+  });
+
+  test('never doubles an explicit override', () => {
+    const text = new Text('Hi', { fontSize: 9, pixelRatio: 1 });
+
+    text._setSurfacePixelRatio(1);
+
+    expect(text.rasterPixelRatio).toBe(1);
+  });
+
   test('keeps the override when the surface disagrees', () => {
     const text = new Text('Hi', { fontSize: 16, pixelRatio: 3 });
 
@@ -195,6 +220,55 @@ describe('Text atlas acquisition', () => {
     text.syncDirty();
 
     expect(requestedRatios()).toEqual([1, 2, 3]);
+  });
+
+  // fontSize is a layout property, but crossing the small-text threshold changes
+  // the raster density and with it the atlas.
+  test('re-acquires when a font-size change crosses the small-text threshold', () => {
+    const text = new Text('Hi', { fontSize: 20 });
+
+    text._setSurfacePixelRatio(1);
+    text.syncDirty();
+    text.style.fontSize = 18;
+    text.syncDirty();
+    text.style.fontSize = 12;
+    text.syncDirty();
+    text.style.fontSize = 20;
+    text.syncDirty();
+
+    expect(requestedRatios()).toEqual([1, 2, 1]);
+  });
+
+  test('resolves the same density when doubling and a denser surface coincide', () => {
+    const text = new Text('Hi', { fontSize: 10 });
+
+    text._setSurfacePixelRatio(1);
+    text.syncDirty();
+    text._setSurfacePixelRatio(2);
+    text.syncDirty();
+
+    expect(requestedRatios()).toEqual([2, 2]);
+    expect(text.rasterPixelRatio).toBe(2);
+  });
+
+  // A theme change previews the incoming style before committing it; the
+  // preview must rasterize at the density that style resolves to.
+  test('previews an incoming style at the density it resolves to', () => {
+    const text = new Text('Hi', { fontSize: 18 });
+
+    text._setSurfacePixelRatio(1);
+    text.syncDirty();
+    text._assertStyleFits(new TextStyle({ fontSize: 12 }));
+
+    expect(requestedRatios()).toEqual([1, 2]);
+  });
+
+  test('keeps colour glyphs at the surface ratio', () => {
+    const text = new Text('🙂', { fontSize: 9, colorGlyphs: true });
+
+    text._setSurfacePixelRatio(1);
+
+    expect(text.rasterPixelRatio).toBe(1);
   });
 
   test('does not re-acquire when the surface ratio repeats', () => {
@@ -277,6 +351,7 @@ test('production build rejects an invalid pixelRatio instead of treating it as i
   }).outputText;
   const exports: { Text?: typeof Text } = {};
   const modules: Record<string, unknown> = {
+    '#jsx/jsxConstruct': await import('#jsx/jsxConstruct'),
     './AbstractText': await import('#rendering/text/AbstractText'),
     './GlyphAtlas': await import('#rendering/text/GlyphAtlas'),
     './GlyphAtlasPool': await import('#rendering/text/GlyphAtlasPool'),

@@ -87,10 +87,7 @@ export interface BootstrapReport {
 const firstLine = (result: CommandResult): string => (result.stderr || result.stdout).trim().split('\n').slice(-1)[0] ?? '';
 
 /**
- * The tarball `npm pack` wrote, as an absolute-or-relative path the publish
- * step can hand back to npm. `npm pack` prints the file name on its last
- * stdout line; `--json` is deliberately not used, because pnpm's npm shim
- * prefixes the output in some versions and the plain name is unambiguous.
+ * The tarball path printed by `pnpm pack`, as accepted by `npm publish`.
  */
 const packedTarball = (result: CommandResult): string | undefined => {
   const lines = result.stdout
@@ -187,7 +184,8 @@ export const bootstrapPublish = (
     }
   }
 
-  const pack = runner.run({ command: 'npm', args: ['pack'], cwd });
+  // npm pack leaves workspace dependency specifiers in the shipped manifest.
+  const pack = runner.run({ command: 'pnpm', args: ['pack', '--config.ignore-scripts=true'], cwd });
 
   if (pack.code !== 0) {
     report.failedStep = 'pack';
@@ -200,7 +198,7 @@ export const bootstrapPublish = (
 
   if (tarball === undefined) {
     report.failedStep = 'pack';
-    report.reason = 'npm pack printed no tarball name';
+    report.reason = 'pnpm pack printed no tarball name';
 
     return report;
   }

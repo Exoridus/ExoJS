@@ -20,16 +20,16 @@
  * covered automatically, without an `import.meta.glob` that would only ever
  * reach the fragments individually.
  *
- * Two `createShaderModule` call sites are intentionally NOT covered:
+ * Arbitrary caller-supplied shader bodies have no fixed source to cover:
  *  - `WebGpuComputePipeline.create` takes an arbitrary caller-supplied `wgsl`
  *    string as an option; it has no fixed source of its own, and currently no
  *    caller inside `src/` (it is exported SDK surface for extension authors).
  *  - `WebGpuSpriteRenderer`'s custom-material path and
  *    `WebGpuMeshRenderer._getOrCreateCustomShaderResources` compile
  *    user-authored `material.shader.wgsl` at runtime - there is no
- *    engine-owned fixed string to assert against. `spriteMaterialPrologueWgsl`,
- *    the fixed prelude those custom-material shaders are prepended with, IS
- *    covered below.
+ *    fixed string to assert against for those caller-supplied bodies. The
+ *    engine-owned analytic Graphics materials and `spriteMaterialPrologueWgsl`,
+ *    the fixed sprite-material prelude, ARE covered below.
  *
  * CI guarantees a real WebGPU adapter (the required Chromium-WebGPU lane runs
  * against SwiftShader); tests only skip when the software adapter drops the
@@ -45,8 +45,10 @@ import { crtShader } from '#rendering/filters/CrtFilter';
 import { displacementShader } from '#rendering/filters/DisplacementFilter';
 import { dropShadowShader } from '#rendering/filters/DropShadowFilter';
 import { lut3dShaderSource, lutRgb1dShaderSource } from '#rendering/filters/LutFilter';
+import { INSTANCE_TRANSFORM_WGSL } from '#rendering/shader/instanceContract';
+import { Shader } from '#rendering/shader/Shader';
 import { spriteMaterialPrologueWgsl } from '#rendering/sprite/materialSources';
-import { filterUniformGroup } from '#rendering/uniforms/uniformLayout';
+import { filterUniformGroup, materialUniformGroup } from '#rendering/uniforms/uniformLayout';
 import { compositorShaderSource as backdropBlendCompositorWgsl } from '#rendering/webgpu/WebGpuBackdropBlendCompositor';
 import { mipmapWgsl } from '#rendering/webgpu/WebGpuBackend';
 import { compositorShaderSource as maskCompositorWgsl } from '#rendering/webgpu/WebGpuMaskCompositor';
@@ -63,9 +65,16 @@ import { textShaderSource } from '#rendering/webgpu/WebGpuTextRenderer';
 import { textureNormalizeWgsl } from '#rendering/webgpu/WebGpuTextureNormalizer';
 
 import { galleryDissolveShader } from '../../../examples/shared/gallery-transitions';
+import { alphaMaskShader } from '../../../packages/exojs-lighting/src/backends/alphaMask';
+import { lightQuadUniforms, sunQuadShader } from '../../../packages/exojs-lighting/src/backends/FrameLightingBackend';
 import { cascadeUniforms, gatherUniforms } from '../../../packages/exojs-lighting/src/backends/radianceField';
-import { shadowMarchShader } from '../../../packages/exojs-lighting/src/backends/shadowMarch';
+import lightQuadWgsl from '../../../packages/exojs-lighting/src/backends/shaders/light-quad.wgsl';
+import { shadowMarchShader, sunShadowMarchShader } from '../../../packages/exojs-lighting/src/backends/shadowMarch';
 import { transportCascadeShader, transportGatherShader } from '../../../packages/exojs-lighting/src/backends/transportShaders';
+import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
+import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
+import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
+import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
 
 interface ShaderEntry {
   readonly name: string;
@@ -78,6 +87,10 @@ interface ShaderEntry {
 const composedCascade = transportCascadeShader(cascadeUniforms);
 const composedGather = transportGatherShader(gatherUniforms);
 const composedNormalGather = transportGatherShader(gatherUniforms, true);
+// Match FrameLightingBackend's instanced material and WebGpuSpriteRenderer's
+// custom sprite-material composition, including their generated uniform blocks.
+const lightQuadShader = new Shader({ uniforms: lightQuadUniforms, wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${lightQuadWgsl}` });
+const litSpriteWgsl = `${spriteMaterialPrologueWgsl}\n${litSpriteShader._resolveWgsl(materialUniformGroup)!}`;
 
 const shaders: readonly ShaderEntry[] = [
   { name: 'WebGpuBackend mipmap pipeline', source: mipmapWgsl },
@@ -86,6 +99,9 @@ const shaders: readonly ShaderEntry[] = [
   { name: 'WebGpuMaskCompositor', source: maskCompositorWgsl },
   { name: 'WebGpuMeshRenderer (default)', source: meshShaderSource },
   { name: 'WebGpuMeshRenderer (instanced)', source: instancedMeshShaderSource },
+  ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources, ...gpuGraphicsStrokeShaderSources].map(
+    ({ name, wgsl }) => ({ name, source: wgsl }),
+  ),
   { name: 'WebGpuOutputPass', source: outputPassShaderSource },
   // Combined exactly as `onConnect` feeds `createShaderModule`: shared struct/
   // binding declarations + both entry-point sets in one module.
@@ -117,9 +133,14 @@ const shaders: readonly ShaderEntry[] = [
   { name: 'DisplacementFilter (generated uniform block)', source: displacementShader._resolveWgsl(filterUniformGroup)! },
   { name: 'LutFilter 3D (generated uniform block)', source: lut3dShaderSource._resolveWgsl(filterUniformGroup)! },
   { name: 'LutFilter 1D (generated uniform block)', source: lutRgb1dShaderSource._resolveWgsl(filterUniformGroup)! },
-  // The lighting package's shadow march is a filter of the same shape, and the
-  // only WGSL in that package this suite can reach as a fixed string.
+  // Lighting programs include their actual material/filter declarations and
+  // the native instanced-mesh or sprite prelude where their stage requires it.
   { name: 'lighting shadow march (generated uniform block)', source: shadowMarchShader._resolveWgsl(filterUniformGroup)! },
+  { name: 'lighting sun shadow march (generated uniform block)', source: sunShadowMarchShader._resolveWgsl(filterUniformGroup)! },
+  { name: 'lighting alpha mask (instanced)', source: alphaMaskShader._resolveWgsl(materialUniformGroup)! },
+  { name: 'lighting light quad (generated uniform block, instanced)', source: lightQuadShader._resolveWgsl(materialUniformGroup)! },
+  { name: 'lighting sun quad (generated uniform block, instanced)', source: sunQuadShader._resolveWgsl(materialUniformGroup)! },
+  { name: 'lighting lit sprite (composed, generated uniform block)', source: litSpriteWgsl },
   { name: 'lighting radiance cascade (composed, generated uniform block)', source: composedCascade._resolveWgsl(filterUniformGroup)! },
   { name: 'lighting radiance gather (composed, generated uniform block)', source: composedGather._resolveWgsl(filterUniformGroup)! },
   {

@@ -5,6 +5,8 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { expect, it } from 'vitest';
 
+import { configureModelIndentation } from '../../site/src/components/editor-layout';
+
 const source = ts.createSourceFile(
   'EditorCode.tsx',
   readFileSync('site/src/components/EditorCode.tsx', 'utf8'),
@@ -40,6 +42,7 @@ it('keeps emitting the entry after its compiled JavaScript view joins the langua
   const models = new Map<string, { text: string; kind: ts.ScriptKind }>();
   const editor = runInNewContext(`${compiled}\n({ openFile, getModelUrl });`, {
     sourcePath,
+    configureModelIndentation,
     compiledPath,
     compiledCode: 'export const value = 0;',
     selectedVersionId: 'current',
@@ -54,7 +57,7 @@ it('keeps emitting the entry after its compiled JavaScript view joins the langua
           expect(language).toBe('javascript');
           models.set(uri.toString(), { text, kind: ts.ScriptKind.JS });
 
-          return { uri };
+          return { uri, updateOptions() {} };
         },
       },
     },

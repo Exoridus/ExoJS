@@ -34,10 +34,6 @@
   border-left-color: var(--accent);
 }
 
-.link[data-active] .glyph {
-  color: var(--accent);
-}
-
 .link[data-unavailable] {
   color: var(--fg-faint);
   background: transparent;
@@ -57,36 +53,16 @@
   text-overflow: ellipsis;
 }
 
-.glyph {
-  flex: 0 0 auto;
-  font-size: 0.52rem;
+.unavailable {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
   color: var(--fg-faint);
-  line-height: 1;
-}
-
-.badge {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  height: 16px;
-  padding: 0 5px;
-  border-radius: 999px;
-  font-size: 0.58rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  font-weight: 600;
-  border: 1px solid color-mix(in oklab, var(--accent-line), transparent 25%);
-  color: var(--fg-faint);
-}
-
-.badge--intro {
-  border-color: color-mix(in oklab, var(--mint), transparent 55%);
-  color: var(--mint);
-}
-
-.badge--advanced {
-  border-color: color-mix(in oklab, var(--violet), transparent 55%);
-  color: var(--fg);
+  font-size: 0.62rem;
+  text-align: center;
+  line-height: 13px;
 }
 
 @media (width <= 1119px) {

@@ -543,7 +543,7 @@
         },
         {
           "name": "yoyo",
-          "signature": "yoyo(enabled: boolean): this",
+          "signature": "yoyo(enabled?: boolean): this",
           "signatureTokens": [
             {
               "text": "yoyo",
@@ -556,6 +556,10 @@
             {
               "text": "enabled",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -582,7 +586,7 @@
             {
               "name": "enabled",
               "type": "boolean",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",

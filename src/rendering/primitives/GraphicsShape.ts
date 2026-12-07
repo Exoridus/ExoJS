@@ -1,12 +1,19 @@
 import type { Color } from '#core/Color';
 import type { Circle } from '#math/Circle';
 import type { Ellipse } from '#math/Ellipse';
-import { buildRectangle, type MeshGeometryData } from '#math/geometry';
+import { buildRectangle } from '#math/geometry';
 import type { Polygon } from '#math/Polygon';
 import { Rectangle } from '#math/Rectangle';
-import { Mesh } from '#rendering/mesh/Mesh';
+import type { Mesh } from '#rendering/mesh/Mesh';
 
-import { buildGraphicsCutFill, buildGraphicsFill } from './graphicsGeometry';
+import {
+  buildGraphicsCutFill,
+  buildGraphicsFill,
+  graphicsSourceAnalyticShape,
+  graphicsSourceBounds,
+  isCurvedGraphicsSource,
+} from './graphicsGeometry';
+import { GraphicsMesh } from './GraphicsMesh';
 import { GraphicsPath } from './GraphicsPath';
 
 /** Live geometric sources that can be filled. */
@@ -29,7 +36,7 @@ export class GraphicsShape {
   private _fill: Color | null | undefined;
   private _unsubscribe: (() => void) | null;
   private _hasGeometry: boolean;
-  private readonly _mesh: ShapeMesh;
+  private readonly _mesh: GraphicsMesh;
   private readonly _source: GraphicsShapeSource;
   private readonly _cuts = new Map<GraphicsShapeSource, () => void>();
 
@@ -41,9 +48,13 @@ export class GraphicsShape {
     onSourceDestroyed: () => void,
   ) {
     this._source = source;
-    const data = buildGraphicsFill(source);
+    const data = buildGraphicsFill(source) ?? buildGraphicsFill(source, 0.25);
     this._hasGeometry = data !== null && data.indices.length > 0;
-    this._mesh = new ShapeMesh(this._hasGeometry ? data! : buildRectangle(0, 0, 0, 0));
+    this._mesh = new GraphicsMesh(this._hasGeometry ? data! : buildRectangle(0, 0, 0, 0), {
+      factory: isCurvedGraphicsSource(source) ? tolerance => buildGraphicsFill(source, tolerance) : undefined,
+      bounds: this._hasGeometry ? graphicsSourceBounds(source) : undefined,
+      analytic: this._hasGeometry ? graphicsSourceAnalyticShape(source) : undefined,
+    });
     this._fill = options.fill?.clone() ?? options.fill;
     this._unsubscribe = source._subscribeGeometry(() => {
       if (this._unsubscribe === null) {
@@ -52,18 +63,7 @@ export class GraphicsShape {
 
       if (source instanceof Rectangle && this._cuts.size === 0) {
         const { x, y, width, height } = source;
-        const vertices = this._mesh.vertices;
-
-        vertices[0] = x;
-        vertices[1] = y;
-        vertices[2] = x + width;
-        vertices[3] = y;
-        vertices[4] = x;
-        vertices[5] = y + height;
-        vertices[6] = x + width;
-        vertices[7] = y + height;
-        this._mesh.recomputeLocalBounds();
-        this._mesh.invalidateContent();
+        this._mesh.updateRectangle(x, y, width, height);
       } else {
         this._rebuild();
       }
@@ -84,6 +84,8 @@ export class GraphicsShape {
    * Subtract a borrowed closed shape from this drawing only. Several cuts remove
    * their union. Edits to the cut are live; destroying it drops the cut again.
    * The source and the cut shape themselves are never modified.
+   * Drawings with cuts keep their authored tessellation across zoom changes.
+   * Removing the last cut restores the source's normal rendering path.
    *
    * Throws for a removed drawing, a cut that is already applied, the drawing's
    * own source, and a path with an open subpath.
@@ -138,12 +140,26 @@ export class GraphicsShape {
       return;
     }
 
-    const data = this._cuts.size === 0 ? buildGraphicsFill(this._source) : buildGraphicsCutFill(this._source, this._cuts.keys());
+    const uncut = this._cuts.size === 0;
+    const data = uncut
+      ? (buildGraphicsFill(this._source) ?? buildGraphicsFill(this._source, 0.25))
+      : buildGraphicsCutFill(this._source, this._cuts.keys());
 
     this._hasGeometry = data !== null && data.indices.length > 0;
 
     if (this._hasGeometry) {
-      this._mesh.setGeometry(data!);
+      // Boolean refinement can reveal distant components, so cut geometry and
+      // its bounds must use the same fixed authored approximation.
+      this._mesh.setGeometry(
+        data!,
+        uncut
+          ? {
+              factory: isCurvedGraphicsSource(this._source) ? tolerance => buildGraphicsFill(this._source, tolerance) : undefined,
+              bounds: graphicsSourceBounds(this._source),
+              analytic: graphicsSourceAnalyticShape(this._source),
+            }
+          : {},
+      );
     }
 
     this._applyAppearance();
@@ -171,18 +187,5 @@ export class GraphicsShape {
 
     this._cuts.clear();
     this._mesh.destroy();
-  }
-}
-
-class ShapeMesh extends Mesh {
-  public constructor(data: MeshGeometryData) {
-    super({ vertices: data.vertices, indices: data.indices });
-  }
-
-  public setGeometry(data: MeshGeometryData): void {
-    this._vertices = data.vertices;
-    this._indices = data.indices;
-    this.recomputeLocalBounds();
-    this.invalidateContent();
   }
 }

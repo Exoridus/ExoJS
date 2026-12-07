@@ -1,4 +1,5 @@
 import { Color } from '#core/Color';
+import { synchronizeNode } from '#core/nodeDemand';
 import type { Stage } from '#core/Stage';
 import { Rectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
@@ -135,7 +136,7 @@ export class ScrollContainer extends Widget {
     this._visibility = options.scrollbars ?? 'auto';
     this._scrollbarThickness = options.scrollbarThickness ?? 12;
     this.content = new ScrollContent(() => {
-      this.refresh();
+      this._invalidateLayout();
     });
     this.clip = true;
     this.interactive = true;
@@ -171,11 +172,15 @@ export class ScrollContainer extends Widget {
 
   /** The vertical scrollbar, or `null` when this container has none. */
   public get verticalScrollbar(): Scrollbar | null {
+    synchronizeNode(this);
+
     return this._verticalBar;
   }
 
   /** The horizontal scrollbar, or `null` when this container has none. */
   public get horizontalScrollbar(): Scrollbar | null {
+    synchronizeNode(this);
+
     return this._horizontalBar;
   }
 
@@ -202,11 +207,15 @@ export class ScrollContainer extends Widget {
 
   /** Current horizontal scroll position in pixels. */
   public get scrollX(): number {
+    synchronizeNode(this);
+
     return this._scrollX;
   }
 
   /** Current vertical scroll position in pixels. */
   public get scrollY(): number {
+    synchronizeNode(this);
+
     return this._scrollY;
   }
 
@@ -216,7 +225,8 @@ export class ScrollContainer extends Widget {
    * the container cannot observe - a child of the content that resized itself.
    */
   public refresh(): this {
-    this.scrollTo(this._scrollX, this._scrollY);
+    this._invalidateLayout();
+    synchronizeNode(this);
 
     return this;
   }
@@ -226,6 +236,7 @@ export class ScrollContainer extends Widget {
    * Positive values scroll right / down; negative values scroll left / up.
    */
   public scrollBy(dx: number, dy: number): void {
+    synchronizeNode(this);
     this.scrollTo(this._scrollX + dx, this._scrollY + dy);
   }
 
@@ -234,6 +245,7 @@ export class ScrollContainer extends Widget {
    * content range so the content never scrolls past its edges.
    */
   public scrollTo(x: number, y: number): void {
+    synchronizeNode(this);
     const extent = this._contentExtent();
 
     const maxX = Math.max(0, extent.width - this._uiWidth);
@@ -293,11 +305,13 @@ export class ScrollContainer extends Widget {
    * shape.
    */
   public override contains(x: number, y: number): boolean {
+    synchronizeNode(this);
+
     if (this.hitArea !== null) {
       return super.contains(x, y);
     }
 
-    return this._getWorldBounds().contains(x, y) && super.contains(x, y);
+    return this._getWorldBounds().contains(x, y) && Container.prototype.contains.call(this, x, y);
   }
 
   /** @internal - subscribe to the app's wheel signal when entering the scene tree. */

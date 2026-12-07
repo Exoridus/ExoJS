@@ -4,6 +4,7 @@
   "extends": "@codexo/exojs-config/typescript/test.json",
   "compilerOptions": {
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "customConditions": ["@codexo/exojs-source", "@codexo/exojs-particles-source"],
     "types": ["vitest/globals", "node", "@webgpu/types"],
     "paths": {

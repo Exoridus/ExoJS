@@ -31,7 +31,7 @@ const deprecatedApi = collectDeprecatedExports(
 const STYLE_FILES = [
   'src/**/*.{ts,mts}',
   'test/**/*.{ts,tsx}',
-  'examples/**/*.ts',
+  'examples/**/*.{ts,tsx}',
   'scripts/**/*.{ts,mts,cts,mjs}',
   '*.config.ts',
   'packages/*/src/**/*.{ts,tsx}',
@@ -411,7 +411,7 @@ export default defineConfig([
   // Document migrations are opt-in per file by syntax, so the rules can cover
   // every TypeScript file that may declare a versioned document.
   {
-    files: ['src/**/*.ts', 'packages/exojs-*/src/**/*.ts', 'test/**/*.ts'],
+    files: ['src/**/*.ts', 'packages/exojs-*/src/**/*.ts', 'test/**/*.{ts,tsx}'],
     plugins: { exojs: exoPlugin },
     rules: {
       'exojs/migration-step': 'error',
@@ -734,6 +734,66 @@ export default defineConfig([
     },
   },
 
+  // Keyframe sampling and pose blending index typed arrays sized by the
+  // channel and key counts they were built from, on the per-frame path; the
+  // bounds are an invariant of construction rather than something to
+  // re-check per sample.
+  {
+    files: ['src/animation/AnimationClip.ts', 'src/animation/AnimationPose.ts', 'src/animation/AnimationController.ts'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+
+  // Skeleton pose, constraint and skinning math indexes typed arrays laid out
+  // per bone, slot and vertex by the rig that sized them.
+  {
+    files: ['packages/exojs-skeleton/src/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+
+  // UASTC validates each 16-byte source block before reading fixed-size endpoint,
+  // partition and weight scratch. Like the sampling loops above, subsequent
+  // indexed reads express construction invariants; input bounds remain checked.
+  {
+    files: [
+      'src/assets/factories/basis/native/uastc/UastcBlock.ts',
+      'src/assets/factories/basis/native/uastc/UastcBc1.ts',
+      'src/assets/factories/basis/native/uastc/UastcBc7.ts',
+      'src/assets/factories/basis/native/uastc/UastcEtc.ts',
+      'src/assets/factories/basis/native/uastc/astcPacking.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+
+  // Zstandard hot loops index entropy tables with states that table construction
+  // keeps in range, and read 32-bit words whose position is derived from the
+  // validated end marker. Input lengths and every consumed bit remain checked.
+  {
+    files: [
+      'src/assets/factories/basis/native/zstd/NativeZstdDecoder.ts',
+      'src/assets/factories/basis/native/zstd/zstdBits.ts',
+      'src/assets/factories/basis/native/zstd/zstdEntropy.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+
+  // The ETC1S BC7 writer and chroma postfilter index validated codebook entries,
+  // fixed-size block scratch and immutable lookup tables whose indices are
+  // bounded by construction, like the UASTC block modules above.
+  {
+    files: ['src/assets/factories/basis/native/etc1s/etc1sBc7.ts', 'src/assets/factories/basis/native/etc1s/Etc1sBc7Filter.ts'],
+    rules: {
+      '@typescript-eslint/no-non-null-assertion': 'off',
+    },
+  },
+
   // Particle extension descriptor - backend-type comparison is intentional.
   {
     files: ['packages/exojs-particles/src/particlesExtension.ts', 'packages/exojs-particles/src/modules/BurstSpawn.ts'],
@@ -905,6 +965,7 @@ export default defineConfig([
     files: [
       'packages/exojs-lighting/src/LitMaterial.ts',
       'packages/exojs-lighting/src/backends/FrameLightingBackend.ts',
+      'packages/exojs-lighting/src/backends/lightQuads.ts',
       'packages/exojs-lighting/src/backends/normalBatches.ts',
       'packages/exojs-lighting/src/backends/radianceField.ts',
     ],
@@ -981,7 +1042,7 @@ export default defineConfig([
   // enabled different options, and a type-aware autofix could silently turn the
   // gate red.
   {
-    files: ['test/**/*.ts'],
+    files: ['test/**/*.{ts,tsx}'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
@@ -1056,7 +1117,7 @@ export default defineConfig([
     },
   },
   // Vitest test-quality rules, over both the root suite and every package's.
-  ...vitestConfig({ files: ['test/**/*.ts', 'packages/exojs-*/test/**/*.{ts,tsx}', 'packages/eslint-plugin-exojs/test/**/*.ts'] }),
+  ...vitestConfig({ files: ['test/**/*.{ts,tsx}', 'packages/exojs-*/test/**/*.{ts,tsx}', 'packages/eslint-plugin-exojs/test/**/*.ts'] }),
   // Node's built-in test runner, not Vitest: these tests launch real child
   // processes and must not run inside Vitest's worker/sandbox model. The
   // vitest plugin's import and disabled-test rules do not apply here.
@@ -1222,11 +1283,11 @@ export default defineConfig([
   // `array-type` and the `no-unsafe-*` family, on code whose job is to be
   // read and copied.
   {
-    files: ['examples/**/*.ts'],
+    files: ['examples/**/*.{ts,tsx}'],
     ...tseslint.configs.disableTypeChecked,
   },
   {
-    files: ['examples/**/*.ts'],
+    files: ['examples/**/*.{ts,tsx}'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',
@@ -1299,7 +1360,7 @@ export default defineConfig([
   // including its program and its one type-aware rule, and add the two
   // relaxations a listing needs.
   {
-    files: ['examples/guides/**/*.ts'],
+    files: ['examples/guides/**/*.{ts,tsx}'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

@@ -6,11 +6,11 @@
   "subsystem": "assets",
   "importPath": "@codexo/exojs",
   "tier": "advanced",
-  "memberCount": 3,
+  "memberCount": 4,
   "counts": {
     "constructors": 0,
     "methods": 3,
-    "properties": 0,
+    "properties": 1,
     "events": 0
   },
   "sections": [
@@ -205,6 +205,60 @@
           ],
           "returnType": "void",
           "description": "Releases ONE resource this factory produced, when the loader evicts it at refcount 0. The factory stays alive and keeps serving every other resource it created. Implement it only when a resource owns something the garbage collector cannot reclaim on its own - a media element, a FontFace registered on document.fonts, a GPU buffer, a worker. A decoded AudioBuffer, a parsed object or a compiled WebAssembly.Module needs nothing. For a locator-backed asset with a seamless leaf, eviction passes the handle consumers hold while it still carries its payload. Its load state is already re-armed, so a synchronous claim observes a fresh load cycle; the leaf's evict runs right after and preserves that cycle's pending promise. The handle outlives the eviction and is filled again by the next claim, so free only what it holds - never destroy the handle itself. A direct request passes the original factory result and has no handle to refill. A result that never reached a consumer (its load was cancelled or unloaded while in flight) is passed here as well, so the same code has to be safe for both. Must be synchronous, and must tolerate a resource that was already released. A disposer that throws during an eviction is logged, and the eviction completes regardless."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "reload",
+          "signature": "reload?: \"value\" | AssetReload<Resource>",
+          "signatureTokens": [
+            {
+              "text": "reload",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"value\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetReload",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Resource",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Opt in to explicit reload. 'value' replaces dependency-free, nondisposable snapshots and updates their AssetRefs; raw values remain snapshots. An adapter updates stable resource objects transactionally. Omit for resources whose live replacement requires consumer reconstruction."
         }
       ],
       "paragraphs": [],

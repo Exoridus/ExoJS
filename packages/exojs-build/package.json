@@ -1,6 +1,6 @@
 {
   "name": "@codexo/exojs-build",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Build-time tooling for ExoJS: Vite/Rollup plugins that load shader files and inline typed AudioWorklet and Web Worker TypeScript modules as source strings, plus the writer for the .exoa asset container.",
   "keywords": [
     "audioworklet",
@@ -40,6 +40,11 @@
       "import": "./dist/esm/assetManifest.js",
       "default": "./dist/esm/assetManifest.js"
     },
+    "./asset-reload": {
+      "types": "./dist/esm/assetReload.d.ts",
+      "import": "./dist/esm/assetReload.js",
+      "default": "./dist/esm/assetReload.js"
+    },
     "./client": {
       "types": "./client.d.ts"
     },
@@ -60,7 +65,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "exo-tsc -p tsconfig.build.json",
+    "build": "exo-tsc -p tsconfig.build.json --removeComments && exo-tsc -p tsconfig.build.json --emitDeclarationOnly",
     "typecheck": "exo-tsc --noEmit && exo-tsc --noEmit -p tsconfig.test.json && exo-tsc --noEmit -p tsconfig.worklets.json",
     "lint": "eslint \"src/**/*.ts\"",
     "test": "vitest run --root ../.. --project=exojs-build"

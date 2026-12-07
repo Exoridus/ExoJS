@@ -266,7 +266,7 @@
         },
         {
           "name": "follow",
-          "signature": "follow(target: ViewFollowTarget, options: ViewFollowOptions): this",
+          "signature": "follow(target: ViewFollowTarget, options?: ViewFollowOptions): this",
           "signatureTokens": [
             {
               "text": "follow",
@@ -295,6 +295,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -326,7 +330,7 @@
             {
               "name": "options",
               "type": "ViewFollowOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1241,7 +1245,7 @@
         },
         {
           "name": "shake",
-          "signature": "shake(intensity: number, duration: Seconds, options: ViewShakeOptions): this",
+          "signature": "shake(intensity: number, duration: Seconds, options?: ViewShakeOptions): this",
           "signatureTokens": [
             {
               "text": "shake",
@@ -1288,6 +1292,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1322,7 +1330,7 @@
             {
               "name": "options",
               "type": "ViewShakeOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1660,7 +1668,7 @@
         },
         {
           "name": "zoomIn",
-          "signature": "zoomIn(amount: number): this",
+          "signature": "zoomIn(amount?: number): this",
           "signatureTokens": [
             {
               "text": "zoomIn",
@@ -1675,6 +1683,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1699,7 +1711,7 @@
             {
               "name": "amount",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1707,7 +1719,7 @@
         },
         {
           "name": "zoomOut",
-          "signature": "zoomOut(amount: number): this",
+          "signature": "zoomOut(amount?: number): this",
           "signatureTokens": [
             {
               "text": "zoomOut",
@@ -1722,6 +1734,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1746,7 +1762,7 @@
             {
               "name": "amount",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1754,7 +1770,7 @@
         },
         {
           "name": "from",
-          "signature": "from(options: ViewOptions): View",
+          "signature": "from(options?: ViewOptions): View",
           "signatureTokens": [
             {
               "text": "from",
@@ -1767,6 +1783,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1793,7 +1813,7 @@
             {
               "name": "options",
               "type": "ViewOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "View",

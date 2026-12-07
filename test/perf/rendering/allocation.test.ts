@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+
 import { describe, expect, it } from 'vitest';
 
 import { RenderPlanPlayer } from '#rendering/plan/RenderPlanPlayer';
@@ -347,4 +349,35 @@ describe('render-plan allocation gate', () => {
       expect(medianBytes).toBeLessThan(budget);
     }, 120000);
   }
+
+  it('scheduled sprites stay within their fresh-process allocation budget', () => {
+    // Keep V8 optimisation and source instrumentation independent of the render
+    // archetypes above. The child asserts its median budget and prints samples.
+    const run = spawnSync(
+      process.execPath,
+      [
+        '--conditions=@codexo/exojs-source',
+        '--import',
+        './scripts/glsl-register.ts',
+        '--import',
+        'tsx/esm',
+        'test/perf/rendering/run-animation-allocation.ts',
+      ],
+      {
+        cwd: process.cwd(),
+        encoding: 'utf8',
+        timeout: 90000,
+        maxBuffer: 1024 * 1024,
+      },
+    );
+
+    console.log(run.stdout);
+
+    if (run.stderr) {
+      console.error(run.stderr);
+    }
+
+    expect(run.error).toBeUndefined();
+    expect(run.status).toBe(0);
+  }, 120000);
 });

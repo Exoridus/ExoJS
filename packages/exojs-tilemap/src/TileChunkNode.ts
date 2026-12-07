@@ -1,12 +1,16 @@
-import type { ReadonlyRectangle } from '@codexo/exojs';
-import { Drawable } from '@codexo/exojs/renderer-sdk';
+import type { ReadonlyRectangle, Texture } from '@codexo/exojs';
+import type { RendererBinding } from '@codexo/exojs/extensions';
+import { Drawable, observeTextureChanges } from '@codexo/exojs/renderer-sdk';
 
 import type { ArtworkReach, ChunkPage } from './chunkGeometry';
 import { artworkReach, buildChunkPages } from './chunkGeometry';
+import { createTileChunkRenderer } from './createTileChunkRenderer';
 import type { ReadonlyTileChunk } from './TileChunk';
 import { TileChunk } from './TileChunk';
 import { TileProjection } from './TileProjection';
 import type { TileSet } from './TileSet';
+import type { PackedTile } from './types';
+import { unpackTile } from './types';
 
 /**
  * A single renderable tile chunk. One `TileChunkNode` is a {@link Drawable}
@@ -26,10 +30,16 @@ import type { TileSet } from './TileSet';
  * tileset textures. Destroying it releases only its cached CPU geometry; the
  * `TileMap`/`TileLayer` data and Loader-owned textures are untouched.
  *
- * @internal Package-internal render node; the renderer is registered for this
- * class. Applications use {@link TileMapNode} / {@link TileLayerNode}.
+ * @internal Package-internal render node; it brings its own renderer, which
+ * each application creates on first draw. Applications use
+ * {@link TileMapNode} / {@link TileLayerNode}.
  */
 export class TileChunkNode extends Drawable {
+  public static override readonly rendererBinding: RendererBinding = {
+    targets: [TileChunkNode],
+    create: createTileChunkRenderer,
+  };
+
   private readonly _chunk: ReadonlyTileChunk;
   private readonly _tilesets: readonly TileSet[];
   private readonly _tileWidth: number;
@@ -47,6 +57,8 @@ export class TileChunkNode extends Drawable {
   private _pages: ChunkPage[] = [];
   private _builtRevision = -1;
   private _reach: ArtworkReach | undefined;
+  private readonly _textureSubscriptions = new Map<Texture, () => void>();
+  private _observedRevision = -1;
 
   /**
    * Bound once so `TileChunk._addDirtyListener`/`_removeDirtyListener` add and
@@ -56,7 +68,20 @@ export class TileChunkNode extends Drawable {
    * subtree entirely - observes the mutation and re-collects instead of
    * replaying stale cached geometry.
    */
-  private readonly _onChunkDirty = (): void => {
+  private readonly _onChunkDirty = (written: PackedTile | undefined, previous: PackedTile | undefined, revision: number): void => {
+    // A reentrant edit can supersede this notification before it reaches us.
+    if (
+      written !== undefined &&
+      previous !== undefined &&
+      this._observedRevision === revision - 1 &&
+      this._textureForTile(written) === this._textureForTile(previous) &&
+      this._chunk.revision === revision
+    ) {
+      this._observedRevision = revision;
+    } else {
+      this._syncTextureSubscriptions();
+    }
+
     this.invalidateContent();
   };
 
@@ -126,6 +151,8 @@ export class TileChunkNode extends Drawable {
     if (chunk instanceof TileChunk) {
       chunk._addDirtyListener(this._onChunkDirty);
     }
+
+    this._syncTextureSubscriptions();
   }
 
   /** The signed chunk coordinates this node renders. */
@@ -144,6 +171,7 @@ export class TileChunkNode extends Drawable {
    */
   public get pages(): readonly ChunkPage[] {
     if (this._builtRevision !== this._chunk.revision) {
+      this._syncTextureSubscriptions();
       this._pages = buildChunkPages(
         this._chunk,
         this._tilesets,
@@ -249,13 +277,75 @@ export class TileChunkNode extends Drawable {
   }
 
   public override destroy(): void {
+    if (this.destroyed) {
+      return;
+    }
+
     if (this._chunk instanceof TileChunk) {
       this._chunk._removeDirtyListener(this._onChunkDirty);
     }
 
+    for (const stop of this._textureSubscriptions.values()) {
+      stop();
+    }
+
+    this._textureSubscriptions.clear();
     this._pages = [];
     this._builtRevision = -1;
 
     super.destroy();
+  }
+
+  private _textureForTile(packed: PackedTile): Texture | undefined {
+    const tile = unpackTile(packed);
+
+    return tile === null ? undefined : this._tilesets[tile.tilesetIndex]?.getTileTexture(tile.localTileId)?.texture;
+  }
+
+  private _syncTextureSubscriptions(): void {
+    if (this.destroyed || this._observedRevision === this._chunk.revision) {
+      return;
+    }
+
+    const textures = new Set<Texture>();
+
+    // Read authored cells, not emitted pages: a still-empty image must notify
+    // this node when it becomes drawable. Unused collection images cost no
+    // subscriptions, and repeated cells/tilesets share one observer per texture.
+    for (let y = 0; y < this._chunk.height; y++) {
+      for (let x = 0; x < this._chunk.width; x++) {
+        const texture = this._textureForTile(this._chunk.getRawAt(x, y));
+
+        if (texture !== undefined) {
+          textures.add(texture);
+        }
+      }
+    }
+
+    for (const [texture, stop] of this._textureSubscriptions) {
+      if (!textures.has(texture)) {
+        stop();
+        this._textureSubscriptions.delete(texture);
+      }
+    }
+
+    for (const texture of textures) {
+      if (!this._textureSubscriptions.has(texture)) {
+        let width = texture.width;
+        let height = texture.height;
+        const stop = observeTextureChanges(this, texture, () => {
+          if (width !== texture.width || height !== texture.height) {
+            width = texture.width;
+            height = texture.height;
+            this._builtRevision = -1;
+            this._reach = undefined;
+          }
+        });
+
+        this._textureSubscriptions.set(texture, stop);
+      }
+    }
+
+    this._observedRevision = this._chunk.revision;
   }
 }

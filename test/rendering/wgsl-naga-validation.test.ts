@@ -37,8 +37,10 @@ import { bloomThresholdShader } from '#rendering/filters/BloomFilter';
 import { colorMatrixShader } from '#rendering/filters/ColorMatrixFilter';
 import { crtShader } from '#rendering/filters/CrtFilter';
 import { dropShadowShader } from '#rendering/filters/DropShadowFilter';
+import { INSTANCE_TRANSFORM_WGSL } from '#rendering/shader/instanceContract';
+import { Shader } from '#rendering/shader/Shader';
 import { spriteMaterialPrologueWgsl } from '#rendering/sprite/materialSources';
-import { filterUniformGroup } from '#rendering/uniforms/uniformLayout';
+import { filterUniformGroup, materialUniformGroup } from '#rendering/uniforms/uniformLayout';
 import { compositorShaderSource as backdropBlendCompositorWgsl } from '#rendering/webgpu/WebGpuBackdropBlendCompositor';
 import { mipmapWgsl } from '#rendering/webgpu/WebGpuBackend';
 import { compositorShaderSource as maskCompositorWgsl } from '#rendering/webgpu/WebGpuMaskCompositor';
@@ -54,6 +56,19 @@ import { textShaderSource } from '#rendering/webgpu/WebGpuTextRenderer';
 import { textureNormalizeWgsl } from '#rendering/webgpu/WebGpuTextureNormalizer';
 
 import { galleryDissolveShader } from '../../examples/shared/gallery-transitions';
+import { alphaMaskShader } from '../../packages/exojs-lighting/src/backends/alphaMask';
+import { lightQuadUniforms, sunQuadShader } from '../../packages/exojs-lighting/src/backends/FrameLightingBackend';
+import lightQuadWgsl from '../../packages/exojs-lighting/src/backends/shaders/light-quad.wgsl';
+import { shadowMarchShader, sunShadowMarchShader } from '../../packages/exojs-lighting/src/backends/shadowMarch';
+import { litSpriteShader } from '../../packages/exojs-lighting/src/LitMaterial';
+import { analyticGraphicsShaderSources } from './analyticGraphicsShaderSources';
+import { analyticGraphicsStrokeShaderSources } from './analyticGraphicsStrokeShaderSources';
+import { gpuGraphicsStrokeShaderSources } from './gpuGraphicsStrokeShaderSources';
+
+// Match FrameLightingBackend's instanced material and WebGpuSpriteRenderer's
+// custom sprite-material composition, including their generated uniform blocks.
+const lightQuadShader = new Shader({ uniforms: lightQuadUniforms, wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${lightQuadWgsl}` });
+const litSpriteWgsl = `${spriteMaterialPrologueWgsl}\n${litSpriteShader._resolveWgsl(materialUniformGroup)!}`;
 
 /** Kept in step with the entries in `test/rendering/browser/webgpu-shader-compile.test.ts`. */
 const shaders: ReadonlyArray<readonly [name: string, source: string]> = [
@@ -63,6 +78,9 @@ const shaders: ReadonlyArray<readonly [name: string, source: string]> = [
   ['WebGpuMaskCompositor', maskCompositorWgsl],
   ['WebGpuMeshRenderer (default)', meshShaderSource],
   ['WebGpuMeshRenderer (instanced)', instancedMeshShaderSource],
+  ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources, ...gpuGraphicsStrokeShaderSources].map(
+    ({ name, wgsl }): readonly [string, string] => [name, wgsl],
+  ),
   ['WebGpuScalableSpriteRenderer (combined)', scalableSpriteShaderSource],
   ...spriteBatchTextureSlotTiers.map((tier): readonly [string, string] => [
     `WebGpuSpriteRenderer (${tier} texture slots)`,
@@ -83,6 +101,12 @@ const shaders: ReadonlyArray<readonly [name: string, source: string]> = [
   ['CrtFilter (generated uniform block)', crtShader._resolveWgsl(filterUniformGroup)!],
   ['DropShadowFilter (generated uniform block)', dropShadowShader._resolveWgsl(filterUniformGroup)!],
   ['transition gallery dissolve (generated uniform block)', galleryDissolveShader._resolveWgsl(filterUniformGroup)!],
+  ['lighting shadow march (generated uniform block)', shadowMarchShader._resolveWgsl(filterUniformGroup)!],
+  ['lighting sun shadow march (generated uniform block)', sunShadowMarchShader._resolveWgsl(filterUniformGroup)!],
+  ['lighting alpha mask (instanced)', alphaMaskShader._resolveWgsl(materialUniformGroup)!],
+  ['lighting light quad (generated uniform block, instanced)', lightQuadShader._resolveWgsl(materialUniformGroup)!],
+  ['lighting sun quad (generated uniform block, instanced)', sunQuadShader._resolveWgsl(materialUniformGroup)!],
+  ['lighting lit sprite (composed, generated uniform block)', litSpriteWgsl],
 ];
 
 const nagaBinary = process.env['EXOJS_NAGA'] ?? 'naga';

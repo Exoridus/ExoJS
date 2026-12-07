@@ -50,8 +50,10 @@ const overrides = (component: BehaviorComponent, hook: 'update' | 'fixedUpdate')
  * phase or query row in the same frame never sees them. Outside a frame
  * everything applies immediately.
  *
- * Lifecycle hooks never nest: a hook that triggers another component's hook
- * through this runtime has that hook run after it returns.
+ * Activation hooks never nest: a hook that triggers another component's
+ * enable/disable hook through this runtime has it run after returning. Scene
+ * membership notifications run at the ownership change so dormant resources
+ * cannot outlive a move while waiting in the activation queue.
  * @internal
  */
 export class ComponentRuntime {
@@ -70,6 +72,7 @@ export class ComponentRuntime {
   private _holes = false;
   private _frameActive = false;
   private _dispatching = 0;
+  private _bulkDepth = 0;
   private _stamp = 0;
   private _generation = 0;
   private _disposed = false;
@@ -97,6 +100,13 @@ export class ComponentRuntime {
   /** The nodes carrying a member of exactly `type`, or `undefined` when none does. */
   public nodesOf(type: ComponentClass): ReadonlySet<SceneNode> | undefined {
     return this._index.get(type);
+  }
+
+  /** Stamp a change on `component`, in the same clock as publication. */
+  public markChanged(component: Component): void {
+    if (component._runtime === this && !this._disposed) {
+      component._changeStamp = ++this._stamp;
+    }
   }
 
   /** Whether `component` is a member here, published no later than `stamp`. */
@@ -130,16 +140,36 @@ export class ComponentRuntime {
 
   /** A subtree carrying components left this scene's anchors. */
   public detachSubtree(root: SceneNode): void {
-    root._forEachComponent(component => this.leave(component));
+    this._bulkDepth++;
+
+    try {
+      root._forEachComponent(component => this.leave(component));
+    } finally {
+      this._finishBulk();
+    }
   }
 
   public join(component: Component): void {
-    if (this._disposed || component._runtime === this) {
+    if (
+      this._disposed ||
+      component._runtime === this ||
+      !component.attached ||
+      component.destroyed ||
+      component.node._componentRuntime(false) !== this
+    ) {
       return;
     }
 
     component._runtime?.leave(component);
-    component._runtime = this;
+
+    // A departure hook may have moved or destroyed the node again.
+    if (component._runtime !== null || !component.attached || component.destroyed || component.node._componentRuntime(false) !== this) {
+      return;
+    }
+
+    if (!this._changeRuntime(component, this)) {
+      return;
+    }
 
     if (this._frameActive) {
       this._pendingJoins.add(component);
@@ -160,6 +190,10 @@ export class ComponentRuntime {
       this._deactivate(component);
     }
 
+    if (component._runtime !== this) {
+      return;
+    }
+
     if (component._member) {
       component._member = false;
       this._members.delete(component);
@@ -175,7 +209,17 @@ export class ComponentRuntime {
       }
     }
 
-    component._runtime = null;
+    this._changeRuntime(component, null);
+  }
+
+  private _changeRuntime(component: Component, runtime: ComponentRuntime | null): boolean {
+    try {
+      component._setRuntime(runtime);
+    } catch (error) {
+      this._host.reportError(error);
+    }
+
+    return component._runtime === runtime;
   }
 
   private _publish(component: Component): void {
@@ -185,6 +229,8 @@ export class ComponentRuntime {
 
     component._member = true;
     component._joinStamp = ++this._stamp;
+    // A stamp from another runtime's clock means nothing here; joining is itself the change.
+    component._changeStamp = 0;
     this._members.add(component);
 
     const type = component.constructor as ComponentClass;
@@ -214,11 +260,16 @@ export class ComponentRuntime {
     }
 
     this._pendingActivations.clear();
+    this._bulkDepth++;
 
-    for (const component of [...this._members]) {
-      if (component.active) {
-        this._deactivate(component);
+    try {
+      for (const component of [...this._members]) {
+        if (component.active) {
+          this._deactivate(component);
+        }
       }
+    } finally {
+      this._finishBulk();
     }
   }
 
@@ -305,6 +356,12 @@ export class ComponentRuntime {
   // -------------------------------------------------------------------------
 
   private _schedule(component: BehaviorComponent): void {
+    // A hook in a bulk removal can reactivate an earlier behaviour. Outside a
+    // frame, drop its old entry first so it rejoins in activation order.
+    if (this._dispatching === 0 && !this._frameActive) {
+      this._compact();
+    }
+
     component._ticking = true;
 
     if (component._updateListOwner !== this && overrides(component, 'update')) {
@@ -339,7 +396,15 @@ export class ComponentRuntime {
     component._ticking = false;
     this._holes = true;
 
-    if (this._dispatching === 0 && !this._frameActive) {
+    if (this._bulkDepth === 0 && this._dispatching === 0 && !this._frameActive) {
+      this._compact();
+    }
+  }
+
+  private _finishBulk(): void {
+    this._bulkDepth--;
+
+    if (this._bulkDepth === 0 && this._dispatching === 0 && !this._frameActive) {
       this._compact();
     }
   }
@@ -471,8 +536,14 @@ export class ComponentRuntime {
       return;
     }
 
-    for (const component of [...this._members, ...this._pendingJoins]) {
-      this.leave(component);
+    this._bulkDepth++;
+
+    try {
+      for (const component of [...this._members, ...this._pendingJoins]) {
+        this.leave(component);
+      }
+    } finally {
+      this._finishBulk();
     }
 
     this._disposed = true;

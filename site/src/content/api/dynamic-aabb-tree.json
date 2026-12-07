@@ -31,7 +31,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(margin: number): DynamicAabbTree<T>",
+          "signature": "new(margin?: number): DynamicAabbTree<T>",
           "signatureTokens": [
             {
               "text": "new",
@@ -44,6 +44,10 @@
             {
               "text": "margin",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -82,7 +86,7 @@
             {
               "name": "margin",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "DynamicAabbTree<T>",

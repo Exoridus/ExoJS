@@ -6,12 +6,12 @@
   "subsystem": "assets",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 37,
+  "memberCount": 40,
   "counts": {
     "constructors": 1,
-    "methods": 25,
+    "methods": 27,
     "properties": 3,
-    "events": 8
+    "events": 9
   },
   "sections": [
     {
@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: LoaderOptions): Loader",
+          "signature": "new(options?: LoaderOptions): Loader",
           "signatureTokens": [
             {
               "text": "new",
@@ -46,6 +46,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -72,7 +76,7 @@
             {
               "name": "options",
               "type": "LoaderOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Loader",
@@ -330,7 +334,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Tears down the loader and all resources it owns. Clears all in-memory assets and in-flight tracking, and disconnects all signals. Pending handles and refs reject with an AbortError. Also calls destroy?.() on every installed type's factory. Completes teardown before rethrowing the first cleanup failure, if any. Cache stores are destroyed only when this loader was given the stores themselves, and therefore owns the cache it wrapped them in. An AssetCache passed in belongs to its builder and may be serving other loaders, so it is left alone - destroy it yourself when the application is done with it."
+          "description": "Tears down the loader and all resources it owns. Clears all in-memory assets and in-flight tracking, and disconnects all signals. Managed handles and refs drop disposed payloads and reject fresh readiness with an AbortError; previously fulfilled promises stay fulfilled. Also calls destroy?.() on every installed type's factory. Completes teardown before rethrowing the first cleanup failure, if any. Cache stores are destroyed only when this loader was given the stores themselves, and therefore owns the cache it wrapped them in. An AssetCache passed in belongs to its builder and may be serving other loaders, so it is left alone - destroy it yourself when the application is done with it."
         },
         {
           "name": "get",
@@ -1799,6 +1803,290 @@
           "description": "Registers an extension→type override for bare-path resolution, scoped to **this Loader instance only**: it applies to bare paths passed to this loader's get(...) / load(...), and takes precedence over the type that claimed the suffix by declaring it. It does NOT affect loader-free catalog construction - Assets.from('level.json') has no loader to consult and resolves through the built-in table alone. Name the type with a descriptor ({ type, source }) there instead. type is the type's id, not a constructor. This call installs nothing; the named type must still be installed on the application. Repeating the same pair is idempotent, while changing an existing explicit override to another type throws. Use a descriptor for a one-off exception."
         },
         {
+          "name": "reload",
+          "signature": "reload(path: [KindByPath<S>] extends [never] ? never : S, options?: AssetReloadOptions): Promise<ResourceForKind<KindByPath<S>>>",
+          "signatureTokens": [
+            {
+              "text": "reload",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "path",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "KindByPath",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetReloadOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ResourceForKind",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "KindByPath",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "S",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "path",
+              "type": "[KindByPath<S>] extends [never] ? never : S",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "AssetReloadOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "Promise<ResourceForKind<KindByPath<S>>>",
+          "description": "Reload an already resident, owned asset without acquiring another claim. Overlapping requests for one identity share a candidate. The last valid resource stays usable until validation and synchronous publication succeed. Supported resource factories update their existing objects in place. Value factories update AssetRef.value; raw values remain snapshots. Other factories reject without loading a candidate. Source-cache writes occur only after publication; source identities and query parameters are kept."
+        },
+        {
+          "name": "reload",
+          "signature": "reload(descriptor: D & ValidatedAssetDescriptor<D>, options?: AssetReloadOptions): Promise<AssetDescriptorResource<D>>",
+          "signatureTokens": [
+            {
+              "text": "reload",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "descriptor",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "D",
+              "kind": "type"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ValidatedAssetDescriptor",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "D",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetReloadOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetDescriptorResource",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "D",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "descriptor",
+              "type": "D & ValidatedAssetDescriptor<D>",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "AssetReloadOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "Promise<AssetDescriptorResource<D>>",
+          "description": "Reload an already resident, owned asset without acquiring another claim. Overlapping requests for one identity share a candidate. The last valid resource stays usable until validation and synchronous publication succeed. Supported resource factories update their existing objects in place. Value factories update AssetRef.value; raw values remain snapshots. Other factories reject without loading a candidate. Source-cache writes occur only after publication; source identities and query parameters are kept."
+        },
+        {
           "name": "resolveExtensionType",
           "signature": "resolveExtensionType(extension: string): AssetTypeName | undefined",
           "signatureTokens": [
@@ -1902,7 +2190,7 @@
         },
         {
           "name": "stats",
-          "signature": "stats(topCount: number): AssetStats",
+          "signature": "stats(topCount?: number): AssetStats",
           "signatureTokens": [
             {
               "text": "stats",
@@ -1915,6 +2203,10 @@
             {
               "text": "topCount",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1941,7 +2233,7 @@
             {
               "name": "topCount",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "AssetStats",
@@ -2030,7 +2322,7 @@
       "members": [
         {
           "name": "onCacheError",
-          "signature": "onCacheError: Signal<[error]>",
+          "signature": "onCacheError: Signal<[error: AssetCacheError]>",
           "signatureTokens": [
             {
               "text": "onCacheError",
@@ -2054,6 +2346,14 @@
             },
             {
               "text": "error",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetCacheError",
               "kind": "type"
             },
             {
@@ -2071,7 +2371,7 @@
         },
         {
           "name": "onError",
-          "signature": "onError: Signal<[type, alias, error]>",
+          "signature": "onError: Signal<[type: AssetConstructor, alias: string, error: Error]>",
           "signatureTokens": [
             {
               "text": "onError",
@@ -2095,6 +2395,14 @@
             },
             {
               "text": "type",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetConstructor",
               "kind": "type"
             },
             {
@@ -2103,7 +2411,15 @@
             },
             {
               "text": "alias",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2111,6 +2427,14 @@
             },
             {
               "text": "error",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Error",
               "kind": "type"
             },
             {
@@ -2165,7 +2489,7 @@
         },
         {
           "name": "onLoaded",
-          "signature": "onLoaded: Signal<[type, alias, resource]>",
+          "signature": "onLoaded: Signal<[type: AssetConstructor, alias: string, resource: unknown]>",
           "signatureTokens": [
             {
               "text": "onLoaded",
@@ -2189,6 +2513,14 @@
             },
             {
               "text": "type",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetConstructor",
               "kind": "type"
             },
             {
@@ -2197,7 +2529,15 @@
             },
             {
               "text": "alias",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2205,7 +2545,15 @@
             },
             {
               "text": "resource",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -2222,7 +2570,7 @@
         },
         {
           "name": "onLoadError",
-          "signature": "onLoadError: Signal<[key, error]>",
+          "signature": "onLoadError: Signal<[key: string, error: Error]>",
           "signatureTokens": [
             {
               "text": "onLoadError",
@@ -2246,7 +2594,15 @@
             },
             {
               "text": "key",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2254,6 +2610,14 @@
             },
             {
               "text": "error",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Error",
               "kind": "type"
             },
             {
@@ -2271,7 +2635,7 @@
         },
         {
           "name": "onLoadProgress",
-          "signature": "onLoadProgress: Signal<[loaded, total, key]>",
+          "signature": "onLoadProgress: Signal<[loaded: number, total: number, key: string]>",
           "signatureTokens": [
             {
               "text": "onLoadProgress",
@@ -2295,7 +2659,15 @@
             },
             {
               "text": "loaded",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2303,7 +2675,15 @@
             },
             {
               "text": "total",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2311,7 +2691,15 @@
             },
             {
               "text": "key",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -2328,7 +2716,7 @@
         },
         {
           "name": "onLoadStart",
-          "signature": "onLoadStart: Signal<[key, url]>",
+          "signature": "onLoadStart: Signal<[key: string, url: string]>",
           "signatureTokens": [
             {
               "text": "onLoadStart",
@@ -2352,7 +2740,15 @@
             },
             {
               "text": "key",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2360,7 +2756,15 @@
             },
             {
               "text": "url",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -2377,7 +2781,7 @@
         },
         {
           "name": "onProgress",
-          "signature": "onProgress: Signal<[loaded, total]>",
+          "signature": "onProgress: Signal<[loaded: number, total: number]>",
           "signatureTokens": [
             {
               "text": "onProgress",
@@ -2401,7 +2805,15 @@
             },
             {
               "text": "loaded",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": ", ",
@@ -2409,7 +2821,15 @@
             },
             {
               "text": "total",
-              "kind": "type"
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
             },
             {
               "text": "]",
@@ -2423,6 +2843,103 @@
           "params": [],
           "returnType": null,
           "description": "Dispatched after each background-queue item completes, with the running loaded/total counts."
+        },
+        {
+          "name": "onReloaded",
+          "signature": "onReloaded: Signal<[type: AssetConstructor, source: string, resource: unknown, generation: number]>",
+          "signatureTokens": [
+            {
+              "text": "onReloaded",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Signal",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "type",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetConstructor",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "resource",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "generation",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Accepted explicit replacements. Failed candidates report through onError and preserve the resident resource."
         }
       ],
       "paragraphs": [],

@@ -1,6 +1,19 @@
-import { BehaviorComponent, Color, Component, type ComponentQuery, Container, Graphics, Scene, type Seconds, Sprite } from '@codexo/exojs';
-
 // #region guide:state
+import {
+  Application,
+  BehaviorComponent,
+  Color,
+  Component,
+  type ComponentQuery,
+  Container,
+  Graphics,
+  Scene,
+  type Seconds,
+  Sprite,
+  type SystemContext,
+  Texture,
+} from '@codexo/exojs';
+
 class Health extends Component {
   public current: number;
 
@@ -10,7 +23,12 @@ class Health extends Component {
   }
 
   public damage(amount: number): void {
-    this.current = Math.max(0, this.current - amount);
+    const next = Math.max(0, this.current - amount);
+
+    if (next !== this.current) {
+      this.current = next;
+      this.markChanged();
+    }
   }
 }
 // #endregion guide:state
@@ -60,10 +78,22 @@ class Velocity extends Component {
 }
 
 class MovementSystem {
-  public constructor(private readonly movers: ComponentQuery<readonly [typeof Velocity]>) {}
+  private movers: ComponentQuery<readonly [typeof Velocity]> | null = null;
+
+  public onAttach({ scene }: SystemContext): void {
+    if (!scene) {
+      throw new Error('MovementSystem needs a scene registry');
+    }
+
+    this.movers = scene.query(Velocity).active();
+  }
+
+  public onDetach(): void {
+    this.movers = null;
+  }
 
   public update(delta: Seconds): void {
-    this.movers.forEach((node, velocity) => {
+    this.movers?.forEach((node, velocity) => {
       node.x += velocity.x * delta;
       node.y += velocity.y * delta;
     });
@@ -77,7 +107,11 @@ class ArenaScene extends Scene {
   private readonly hero = new Container();
 
   public override init(): void {
-    const body = new Sprite(this.loader.get('hero.png'));
+    const body = new Sprite(Texture.white);
+    body.width = 32;
+    body.height = 32;
+    body.anchor.set(0.5, 0.5);
+    this.hero.position.set(100, 300);
 
     body.addComponent(new Spin(90));
     this.hero.addChild(body);
@@ -86,7 +120,7 @@ class ArenaScene extends Scene {
     this.hero.addComponent(new Highlight());
     this.addChild(this.hero);
 
-    this.systems.add(new MovementSystem(this.query(Velocity)));
+    this.systems.add(new MovementSystem());
   }
 
   public override update(): void {
@@ -102,5 +136,14 @@ class ArenaScene extends Scene {
   }
 }
 // #endregion guide:scene
+
+// #region guide:bootstrap
+const app = new Application({
+  scenes: [ArenaScene],
+  canvas: { width: 800, height: 600, mount: 'body' },
+  clearColor: new Color(21, 35, 52),
+});
+await app.start(ArenaScene);
+// #endregion guide:bootstrap
 
 export { ArenaScene };

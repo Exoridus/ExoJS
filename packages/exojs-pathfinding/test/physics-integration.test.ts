@@ -24,6 +24,7 @@ import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { NavigationAgentComponent } from '../src/navigation/NavigationAgentComponent';
 import type { NavigationMovement } from '../src/navigation/NavigationMovement';
+import { NavigationScheduler } from '../src/navigation/NavigationScheduler';
 import { TileNavigationSpace } from '../src/tilemap/TileNavigationSpace';
 
 const STEP = Time.seconds(1 / 60);
@@ -54,7 +55,7 @@ const tileset = new TileSet({
 
 const cost = (tile: ResolvedTile | null): number => (tile === null || tile.localTileId === WALL ? 0 : 1);
 
-const setup = async () => {
+const setup = async (scheduled = false) => {
   const onError = new Signal<[Error]>();
   const app = {
     loader: { _releaseScope: vi.fn() },
@@ -69,6 +70,9 @@ const setup = async () => {
   await director.change(ArenaScene);
 
   const scene = director.currentScene as ArenaScene;
+  const scheduler = scheduled
+    ? scene.systems.add(new NavigationScheduler({ maxQueriesPerStep: 1 }), { order: SystemOrder.Physics - 1 })
+    : undefined;
   const layer = new TileLayer({ id: 1, name: 'ground', width: 10, height: 6, tileWidth: TILE, tileHeight: TILE, tilesets: [tileset] });
 
   ARENA.forEach((row, y) =>
@@ -99,7 +103,7 @@ const setup = async () => {
   );
   const movement = node.addComponent(new KinematicMovementComponent(physics, { maxSpeed: 90 }));
   const agent = node.addComponent(
-    new NavigationAgentComponent({ space: navigation, movement, position: physics.body, search: { smooth: true } }),
+    new NavigationAgentComponent({ space: navigation, movement, position: physics.body, scheduler, search: { smooth: true } }),
   );
 
   scene.addChild(node);
@@ -131,8 +135,8 @@ describe('navigation over a tilemap with physics-backed movement', () => {
     expectTypeOf<KinematicMovementComponent>().toMatchTypeOf<NavigationMovement>();
   });
 
-  it('walks around the wall to a fixed destination and stops there', async () => {
-    const { node, physics, agent, runUntil } = await setup();
+  it.each([false, true])('walks around the wall to a fixed destination and stops there (scheduled: %s)', async scheduled => {
+    const { node, physics, agent, runUntil } = await setup(scheduled);
 
     agent.moveTo({ x: 8.5 * TILE, y: 2.5 * TILE });
     runUntil(() => agent.status === 'arrived');
@@ -183,9 +187,9 @@ describe('navigation over a tilemap with physics-backed movement', () => {
     expect(physics.body.x).toBeCloseTo(8.5 * TILE, 6);
   });
 
-  it('stops its agents without errors when the tile layer is destroyed', async () => {
+  it.each([false, true])('stops its agents without errors when the tile layer is destroyed (scheduled: %s)', async scheduled => {
     const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
-    const { layer, navigation, physics, agent, frame } = await setup();
+    const { layer, navigation, physics, agent, frame } = await setup(scheduled);
 
     agent.moveTo({ x: 8.5 * TILE, y: 2.5 * TILE });
 
@@ -207,8 +211,8 @@ describe('navigation over a tilemap with physics-backed movement', () => {
     warn.mockRestore();
   });
 
-  it('follows a moving body and replans when a tile closes the route', async () => {
-    const { scene, layer, navigation, physics, agent, frame, runUntil } = await setup();
+  it.each([false, true])('follows a moving body and replans when a tile closes the route (scheduled: %s)', async scheduled => {
+    const { scene, layer, navigation, physics, agent, frame, runUntil } = await setup(scheduled);
     const target = new PhysicsBody({
       type: 'kinematic',
       position: { x: 8.5 * TILE, y: 0.5 * TILE },

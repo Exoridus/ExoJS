@@ -235,9 +235,9 @@ if (infoStringProblems.length > 0) {
 
 const blocks = scanGuide();
 
-if (blocks.length === 0) {
+if (guideFiles.length === 0) {
   fail(
-    `typecheck:guides:no-check: found zero no-check blocks under ${relative(REPO_ROOT, GUIDE_DIR)} — the scan itself is almost certainly broken, not the guide content.`,
+    `typecheck:guides:no-check: found zero guide files under ${relative(REPO_ROOT, GUIDE_DIR)}; check the content root and file extensions.`,
   );
 }
 

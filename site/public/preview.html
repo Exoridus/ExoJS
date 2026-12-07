@@ -10,6 +10,9 @@
                 background: #0b0d12;
             }
             body {
+                display: flex;
+                align-items: center;
+                justify-content: center;
                 width: 100%;
                 height: 100%;
                 margin: 0;
@@ -19,84 +22,36 @@
             }
         </style>
         <script>
-            (function () {
+            window.__EXO_PROJECT_PREVIEW_READY__ = (async function () {
                 var params = new URLSearchParams(window.location.search);
                 var noCache = encodeURIComponent(params.get('no-cache') || String(Date.now()));
 
-                // Select the ExoJS runtime that matches the selected
-                // version. The parent shell threads ?v=<id> through
-                // EditorPreview.buildIframeUrl. The value lands inside an
-                // import-map URL, so reject anything that could escape into
-                // path traversal or non-string injection. The sentinel
-                // "current" (or missing id) loads the locally-vendored bundle
-                // that ships with this Pages deploy; any other id resolves
-                // against jsDelivr's npm mirror, where every published
-                // release is reachable as @codexo/exojs@<id>.
+                // Runtime, declarations, extensions and examples belong to this deployment.
+                // Historical links must open the corresponding release artifact.
                 var rawVersion = params.get('v') || '';
-                var safeVersion = /^[A-Za-z0-9._-]+$/.test(rawVersion) ? rawVersion : '';
-
-                var exoEntry;
-                var exoDebugEntry;
-                var exoExtensionsEntry;
-                var exoRenderingEntry;
-                var exoRendererSdkEntry;
-                var particlesEntry;
-                var audioFxEntry;
-                var tiledEntry;
-                var tilemapEntry;
-                var ldtkEntry;
-                var physicsEntry;
-                var physicsDebugEntry;
-                var tilemapPhysicsEntry;
-                var lightingEntry;
-                var pathfindingEntry;
-                var cdnBase;
-                if (!safeVersion || safeVersion === 'current') {
-                    exoEntry = './vendor/exojs/esm/index.js?no-cache=' + noCache;
-                    exoDebugEntry = './vendor/exojs/esm/debug/index.js?no-cache=' + noCache;
-                    exoExtensionsEntry = './vendor/exojs/esm/extensions/index.js?no-cache=' + noCache;
-                    exoRenderingEntry = './vendor/exojs/esm/rendering.js?no-cache=' + noCache;
-                    exoRendererSdkEntry = './vendor/exojs/esm/renderer-sdk.js?no-cache=' + noCache;
-                    particlesEntry = './vendor/exojs/esm/particles/index.js?no-cache=' + noCache;
-                    audioFxEntry = './vendor/exojs/esm/audio-fx/index.js?no-cache=' + noCache;
-                    tiledEntry = './vendor/exojs-tiled/esm/index.js?no-cache=' + noCache;
-                    tilemapEntry = './vendor/exojs/esm/tilemap/index.js?no-cache=' + noCache;
-                    ldtkEntry = './vendor/exojs-ldtk/esm/index.js?no-cache=' + noCache;
-                    physicsEntry = './vendor/exojs/esm/physics/index.js?no-cache=' + noCache;
-                    physicsDebugEntry = exoDebugEntry;
-                    tilemapPhysicsEntry = './vendor/exojs/esm/tilemap-physics/index.js?no-cache=' + noCache;
-                    lightingEntry = './vendor/exojs/esm/lighting/index.js?no-cache=' + noCache;
-                    pathfindingEntry = './vendor/exojs/esm/pathfinding/index.js?no-cache=' + noCache;
-                } else {
-                    // jsDelivr serves immutable npm tarballs — the version pin
-                    // alone is enough, no cache-buster needed.
-                    cdnBase = 'https://cdn.jsdelivr.net/npm/@codexo/';
-                    exoEntry = cdnBase + 'exojs@' + safeVersion + '/dist/esm/index.js';
-                    exoDebugEntry = cdnBase + 'exojs@' + safeVersion + '/dist/esm/debug/index.js';
-                    exoExtensionsEntry = cdnBase + 'exojs@' + safeVersion + '/dist/esm/extensions/index.js';
-                    exoRenderingEntry = cdnBase + 'exojs@' + safeVersion + '/dist/esm/rendering.js';
-                    exoRendererSdkEntry = cdnBase + 'exojs@' + safeVersion + '/dist/esm/renderer-sdk.js';
-                    particlesEntry = cdnBase + 'exojs-particles@' + safeVersion + '/dist/esm/index.js';
-                    audioFxEntry = cdnBase + 'exojs-audio-fx@' + safeVersion + '/dist/esm/index.js';
-                    tiledEntry = cdnBase + 'exojs-tiled@' + safeVersion + '/dist/esm/index.js';
-                    tilemapEntry = cdnBase + 'exojs-tilemap@' + safeVersion + '/dist/esm/index.js';
-                    ldtkEntry = cdnBase + 'exojs-ldtk@' + safeVersion + '/dist/esm/index.js';
-                    physicsEntry = cdnBase + 'exojs-physics@' + safeVersion + '/dist/esm/index.js';
-                    physicsDebugEntry = cdnBase + 'exojs-physics@' + safeVersion + '/dist/esm/debug/index.js';
-                    tilemapPhysicsEntry = cdnBase + 'exojs-tilemap-physics@' + safeVersion + '/dist/esm/index.js';
-                    lightingEntry = cdnBase + 'exojs-lighting@' + safeVersion + '/dist/esm/index.js';
-                    pathfindingEntry = cdnBase + 'exojs-pathfinding@' + safeVersion + '/dist/esm/index.js';
+                if (rawVersion && rawVersion !== 'current') {
+                    document.documentElement.dataset.previewModulesError = 'This preview uses its deployed Engine. Open the matching release artifact for this historical version.';
+                    return;
                 }
 
-                // From v0.20 the runtime modules are Core subpaths. A snapshot
-                // from before that imports the retired package names, which
-                // resolve to those packages on the CDN; the current build maps
-                // both spellings to the same Core file, so either imports one
-                // instance.
-                var currentBuild = !safeVersion || safeVersion === 'current';
-                var subpathEntry = function (subpath, retiredEntry) {
-                    return currentBuild ? retiredEntry : cdnBase + 'exojs@' + safeVersion + '/dist/esm/' + subpath + '/index.js';
-                };
+                var exoEntry = './vendor/exojs/esm/index.js?no-cache=' + noCache;
+                var exoDebugEntry = './vendor/exojs/esm/debug/index.js?no-cache=' + noCache;
+                var exoExtensionsEntry = './vendor/exojs/esm/extensions/index.js?no-cache=' + noCache;
+                var exoRenderingEntry = './vendor/exojs/esm/rendering.js?no-cache=' + noCache;
+                var exoRendererSdkEntry = './vendor/exojs/esm/renderer-sdk.js?no-cache=' + noCache;
+                var exoJsxEntry = './vendor/exojs/esm/jsx/index.js?no-cache=' + noCache;
+                var exoJsxRuntimeEntry = './vendor/exojs/esm/jsx/runtime.js?no-cache=' + noCache;
+                var exoJsxDevRuntimeEntry = './vendor/exojs/esm/jsx/devRuntime.js?no-cache=' + noCache;
+                var particlesEntry = './vendor/exojs/esm/particles/index.js?no-cache=' + noCache;
+                var audioFxEntry = './vendor/exojs/esm/audio-fx/index.js?no-cache=' + noCache;
+                var tiledEntry = './vendor/exojs-tiled/esm/index.js?no-cache=' + noCache;
+                var tilemapEntry = './vendor/exojs/esm/tilemap/index.js?no-cache=' + noCache;
+                var ldtkEntry = './vendor/exojs-ldtk/esm/index.js?no-cache=' + noCache;
+                var physicsEntry = './vendor/exojs/esm/physics/index.js?no-cache=' + noCache;
+                var physicsDebugEntry = exoDebugEntry;
+                var tilemapPhysicsEntry = './vendor/exojs/esm/tilemap-physics/index.js?no-cache=' + noCache;
+                var lightingEntry = './vendor/exojs/esm/lighting/index.js?no-cache=' + noCache;
+                var pathfindingEntry = './vendor/exojs/esm/pathfinding/index.js?no-cache=' + noCache;
                 var importMap = {
                     imports: {
                         '@codexo/exojs': exoEntry,
@@ -104,13 +59,18 @@
                         '@codexo/exojs/extensions': exoExtensionsEntry,
                         '@codexo/exojs/rendering': exoRenderingEntry,
                         '@codexo/exojs/renderer-sdk': exoRendererSdkEntry,
-                        '@codexo/exojs/particles': subpathEntry('particles', particlesEntry),
-                        '@codexo/exojs/audio-fx': subpathEntry('audio-fx', audioFxEntry),
-                        '@codexo/exojs/tilemap': subpathEntry('tilemap', tilemapEntry),
-                        '@codexo/exojs/physics': subpathEntry('physics', physicsEntry),
-                        '@codexo/exojs/tilemap-physics': subpathEntry('tilemap-physics', tilemapPhysicsEntry),
-                        '@codexo/exojs/lighting': subpathEntry('lighting', lightingEntry),
-                        '@codexo/exojs/pathfinding': subpathEntry('pathfinding', pathfindingEntry),
+                        '@codexo/exojs/jsx': exoJsxEntry,
+                        '@codexo/exojs/jsx-runtime': exoJsxRuntimeEntry,
+                        '@codexo/exojs/jsx-dev-runtime': exoJsxDevRuntimeEntry,
+                        '@codexo/exojs/particles': particlesEntry,
+                        '@codexo/exojs/audio-fx': audioFxEntry,
+                        '@codexo/exojs/tilemap': tilemapEntry,
+                        '@codexo/exojs/physics': physicsEntry,
+                        '@codexo/exojs/tilemap-physics': tilemapPhysicsEntry,
+                        '@codexo/exojs/lighting': lightingEntry,
+                        '@codexo/exojs/pathfinding': pathfindingEntry,
+                        '@codexo/exojs/skeleton': './vendor/exojs/esm/skeleton/index.js?no-cache=' + noCache,
+                        '@codexo/exojs/skeleton/spine': './vendor/exojs/esm/skeleton/spine.js?no-cache=' + noCache,
                         '@codexo/exojs-particles': particlesEntry,
                         '@codexo/exojs-audio-fx': audioFxEntry,
                         '@codexo/exojs-tiled': tiledEntry,
@@ -121,27 +81,104 @@
                         '@codexo/exojs-tilemap-physics': tilemapPhysicsEntry,
                         '@codexo/exojs-lighting': lightingEntry,
                         '@codexo/exojs-pathfinding': pathfindingEntry,
-                        // The demo catalog is content, not runtime: it ships with
-                        // this deploy for every version, and resolves its media
-                        // next to itself under vendor/exojs-demo-assets/media/.
+                        // The asset catalog and shared example modules ship with this deployment.
                         '@codexo/exojs-demo-assets': './vendor/exojs-demo-assets/esm/index.js?no-cache=' + noCache,
                         '@codexo/exojs-demo-assets/extended': './vendor/exojs-demo-assets/esm/extended.js?no-cache=' + noCache,
                         '@codexo/exojs-demo-assets/manifest.json': './vendor/exojs-demo-assets/manifest.json?no-cache=' + noCache,
                         '@examples/runtime': './examples/shared/runtime.js?no-cache=' + noCache,
+                        '@examples/graphics-lab': './examples/shared/graphics-lab.js?no-cache=' + noCache,
                         '@examples/terrain-noise': './examples/shared/terrain-noise.js?no-cache=' + noCache,
                         '@examples/gallery-transitions': './examples/shared/gallery-transitions.js?no-cache=' + noCache,
                         './worker-streamed-terrain.worker.ts?worker': './examples/tilemap/worker-streamed-terrain.worker.js?no-cache=' + noCache,
                     },
                 };
                 var modulesKey = params.get('modules-key');
+                var projectKey = params.get('project-key');
                 var moduleUrls = [];
+                var retired = false;
+                var currentScript = document.currentScript;
                 var releaseModules = function () {
+                    retired = true;
                     moduleUrls.forEach(function (url) { URL.revokeObjectURL(url); });
                     moduleUrls = [];
                 };
 
-                if (modulesKey) {
+                if (modulesKey || projectKey) {
                     window.addEventListener('pagehide', releaseModules, { once: true });
+                }
+
+                if (projectKey) {
+                    try {
+                        var projectSnapshot = window.sessionStorage.getItem(projectKey);
+                        window.sessionStorage.removeItem(projectKey);
+                        if (!projectSnapshot) throw new Error('The project run is no longer available. Run the project again.');
+                        var project = JSON.parse(projectSnapshot);
+                        if (!project || project.version !== 1 || !project.modules || !project.assets ||
+                            typeof project.modules !== 'object' || Array.isArray(project.modules) ||
+                            typeof project.assets !== 'object' || Array.isArray(project.assets) ||
+                            !Object.prototype.hasOwnProperty.call(project.modules, project.entryPath)) {
+                            throw new Error('Invalid project run snapshot.');
+                        }
+                        var projectAssets = Object.create(null);
+                        var makeModule = function (source) {
+                            var url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+                            moduleUrls.push(url);
+                            return url;
+                        };
+                        await Promise.all(Object.keys(project.assets).map(async function (path) {
+                            var sourceUrl = project.assets[path];
+                            if (typeof sourceUrl !== 'string' || !sourceUrl.startsWith('blob:')) throw new Error('Invalid asset transfer: ' + path);
+                            var response = await fetch(sourceUrl);
+                            if (!response.ok) throw new Error('Could not load project asset: ' + path);
+                            var asset = await response.blob();
+                            if (retired) return;
+                            var assetUrl = URL.createObjectURL(asset);
+                            moduleUrls.push(assetUrl);
+                            projectAssets[path] = assetUrl;
+                            var urlModule = makeModule('export default ' + JSON.stringify(assetUrl) + ';');
+                            importMap.imports['@playground-assets/' + encodeURIComponent(path) + '?url'] = urlModule;
+                            if (/\.json$/i.test(path)) {
+                                var json = await asset.text();
+                                if (retired) return;
+                                importMap.imports['@playground-assets/' + encodeURIComponent(path)] = makeModule('export default JSON.parse(' + JSON.stringify(json) + ');');
+                            } else if (/\.(?:vert|frag|wgsl|css)$/i.test(path)) {
+                                var text = await asset.text();
+                                if (retired) return;
+                                var assetSource = 'export default ' + JSON.stringify(text) + ';';
+                                if (/\.css$/i.test(path)) {
+                                    assetSource += '\nconst style = document.createElement("style"); style.textContent = ' + JSON.stringify(text) + '; document.head.appendChild(style);';
+                                }
+                                importMap.imports['@playground-assets/' + encodeURIComponent(path)] = makeModule(assetSource);
+                            } else {
+                                importMap.imports['@playground-assets/' + encodeURIComponent(path)] = urlModule;
+                            }
+                        }));
+                        if (retired) return;
+                        if (project.workers) {
+                            if (typeof project.workers !== 'object' || Array.isArray(project.workers)) throw new Error('Invalid project worker modules.');
+                            Object.keys(project.workers).forEach(function (path) {
+                                if (typeof project.workers[path] !== 'string') throw new Error('Invalid project worker source: ' + path);
+                                importMap.imports['@playground-workers/' + encodeURIComponent(path)] = makeModule('export default ' + JSON.stringify(project.workers[path]) + ';');
+                            });
+                        }
+                        Object.keys(project.modules).forEach(function (path) {
+                            if (typeof project.modules[path] !== 'string') throw new Error('Invalid project module: ' + path);
+                            var modulePath = path.replace(/\.[jt]sx?$/, '.js').split('/').map(encodeURIComponent).join('/');
+                            var originalUrl = project.sourceBaseUrl
+                                ? new URL(modulePath, new URL(project.sourceBaseUrl, window.location.href)).href
+                                : new URL('./__project/' + modulePath, window.location.href).href;
+                            var source = 'import.meta.url = ' + JSON.stringify(originalUrl) + ';\n' +
+                                'import.meta.playgroundAssets = ' + JSON.stringify(projectAssets) + ';\n' +
+                                project.modules[path] + '\n//# sourceURL=playground/' + path.split('/').map(encodeURIComponent).join('/') + '\n';
+                            importMap.imports['@playground/' + encodeURIComponent(path)] = makeModule(source);
+                        });
+                    } catch (error) {
+                        releaseModules();
+                        document.documentElement.dataset.previewModulesError = 'Could not load the project preview. ' + error.message;
+                    }
+                }
+
+                if (modulesKey) {
 
                     try {
                         var snapshot = window.sessionStorage.getItem(modulesKey);
@@ -151,7 +188,7 @@
                         if (!modules || typeof modules !== 'object' || Array.isArray(modules)) throw new Error('Invalid edited helper snapshot.');
 
                         Object.keys(importMap.imports).forEach(function (alias) {
-                            if (alias !== '@examples/runtime' && alias !== '@examples/gallery-transitions') return;
+                            if (alias !== '@examples/runtime' && alias !== '@examples/gallery-transitions' && alias !== '@examples/graphics-lab') return;
                             var path = 'shared/' + alias.slice('@examples/'.length) + '.ts';
                             if (!Object.prototype.hasOwnProperty.call(modules, path)) return;
                             if (typeof modules[path] !== 'string') throw new Error('Invalid edited helper source: ' + path);
@@ -171,7 +208,7 @@
 
                 script.type = 'importmap';
                 script.textContent = JSON.stringify(importMap);
-                document.currentScript.after(script);
+                currentScript.after(script);
             })();
         </script>
         <link rel="icon" type="image/svg+xml" href="favicon.svg" />
@@ -179,7 +216,8 @@
     </head>
     <body>
         <script>
-            (function () {
+            (async function () {
+                await window.__EXO_PROJECT_PREVIEW_READY__;
                 var params = new URLSearchParams(window.location.search);
                 var modulesError = document.documentElement.dataset.previewModulesError;
                 if (modulesError) {

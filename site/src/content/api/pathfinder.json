@@ -70,7 +70,7 @@
       "members": [
         {
           "name": "findPath",
-          "signature": "findPath(space: NavigationSpace<Payload>, start: number, goal: number, options: FindPathOptions): PathResult<Payload>",
+          "signature": "findPath(space: NavigationSpace<Payload>, start: number, goal: number, options?: FindPathOptions): PathResult<Payload>",
           "signatureTokens": [
             {
               "text": "findPath",
@@ -145,6 +145,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -196,7 +200,7 @@
             {
               "name": "options",
               "type": "FindPathOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "PathResult<Payload>",
@@ -204,7 +208,7 @@
         },
         {
           "name": "findPathBetween",
-          "signature": "findPathBetween(space: NavigationSpace<Payload>, startX: number, startY: number, goalX: number, goalY: number, options: FindPathOptions): PathResult<Payload>",
+          "signature": "findPathBetween(space: NavigationSpace<Payload>, startX: number, startY: number, goalX: number, goalY: number, options?: FindPathOptions): PathResult<Payload>",
           "signatureTokens": [
             {
               "text": "findPathBetween",
@@ -311,6 +315,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -372,7 +380,7 @@
             {
               "name": "options",
               "type": "FindPathOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "PathResult<Payload>",
@@ -380,7 +388,7 @@
         },
         {
           "name": "floodFrom",
-          "signature": "floodFrom(space: NavigationSpace, origin: number, options: FloodOptions): FloodRegion",
+          "signature": "floodFrom(space: NavigationSpace, origin: number, options?: FloodOptions): FloodRegion",
           "signatureTokens": [
             {
               "text": "floodFrom",
@@ -427,6 +435,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -461,7 +473,7 @@
             {
               "name": "options",
               "type": "FloodOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "FloodRegion",

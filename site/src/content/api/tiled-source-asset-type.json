@@ -742,11 +742,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "packages/exojs-tiled/src/tiledSourceType.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-tiled/src/tiledSourceType.ts"
+        "label": "packages/exojs-tiled/src/TiledMap.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-tiled/src/TiledMap.ts"
       }
     }
   ],
-  "sourcePath": "packages/exojs-tiled/src/tiledSourceType.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-tiled/src/tiledSourceType.ts"
+  "sourcePath": "packages/exojs-tiled/src/TiledMap.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-tiled/src/TiledMap.ts"
 }

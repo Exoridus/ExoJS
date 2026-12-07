@@ -185,6 +185,8 @@ const makeWebGpuBackend = (env: MockWebGpuEnv): RenderBackend & WebGpuBackend & 
     stats,
     device: env.device,
     renderTargetFormat: 'rgba8unorm' as GPUTextureFormat,
+    renderTargetSampleCount: 1,
+    getRenderTargetSampleCount: () => 1,
     get renderTarget() {
       return currentTarget;
     },

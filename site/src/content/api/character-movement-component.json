@@ -6,11 +6,11 @@
   "subsystem": "physics",
   "importPath": "@codexo/exojs/physics",
   "tier": "stable",
-  "memberCount": 30,
+  "memberCount": 34,
   "counts": {
-    "constructors": 1,
-    "methods": 8,
-    "properties": 21,
+    "constructors": 2,
+    "methods": 10,
+    "properties": 22,
     "events": 0
   },
   "sections": [
@@ -34,7 +34,58 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(movement: KinematicMovementComponent, options: CharacterMovementOptions): CharacterMovementComponent",
+          "signature": "new(options?: CharacterMovementOptions): CharacterMovementComponent",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CharacterMovementOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CharacterMovementComponent",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "CharacterMovementOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "CharacterMovementComponent",
+          "description": ""
+        },
+        {
+          "name": "new",
+          "signature": "new(movement: KinematicMovementComponent, options?: CharacterMovementOptions): CharacterMovementComponent",
           "signatureTokens": [
             {
               "text": "new",
@@ -63,6 +114,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -94,7 +149,7 @@
             {
               "name": "options",
               "type": "CharacterMovementOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "CharacterMovementComponent",
@@ -196,6 +251,35 @@
           ],
           "returnType": "void",
           "description": "Replaces the character's airborne velocity with velocity, in world units per second, at the start of the next fixed step, and lets it leave the ground. Launching from a moving support adds the support's velocity. Gravity then acts on it until the character lands, hits a ceiling or wall that absorbs it, or is launched again. Walking input adds on top and is not part of it. Applies once, however many fixed steps the next advance runs, and works whether or not the character is grounded. Launching with zero velocity cancels the airborne velocity."
+        },
+        {
+          "name": "markChanged",
+          "signature": "markChanged(): void",
+          "signatureTokens": [
+            {
+              "text": "markChanged",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Report that this component's state changed, so every change observer (ComponentQuery.changed) over a query that matches it lists its node once in its next pass. Nothing is tracked automatically: call it after the writes other code should react to. Cheap and idempotent within a pass: it stores one number, whatever the number of observers. A component outside any scene has nothing to report to; joining a scene counts as a change on its own."
         },
         {
           "name": "move",
@@ -388,6 +472,93 @@
           "params": [],
           "returnType": "void",
           "description": "Called when the component becomes active. Release in onDisable what this acquires."
+        },
+        {
+          "name": "onSceneChange",
+          "signature": "onSceneChange(_previous: Scene<void, Application<object>> | null): Synchronous",
+          "signatureTokens": [
+            {
+              "text": "onSceneChange",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "_previous",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Scene",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Application",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "object",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Synchronous",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "_previous",
+              "type": "Scene<void, Application<object>> | null",
+              "optional": false
+            }
+          ],
+          "returnType": "Synchronous",
+          "description": "Called after scene changes, including while inactive. previous is the scene just left, or null on entry. Runs during the ownership change itself; a hook that moves the node can trigger another notification."
         }
       ],
       "paragraphs": [],
@@ -420,11 +591,11 @@
           "description": "Type-only carrier of the accepted host type, read by ComponentHostCheck. Never present at runtime."
         },
         {
-          "name": "movement",
-          "signature": "movement: KinematicMovementComponent",
+          "name": "[componentHostSink]",
+          "signature": "[componentHostSink]: { accept: unknown }",
           "signatureTokens": [
             {
-              "text": "movement",
+              "text": "[componentHostSink]",
               "kind": "name"
             },
             {
@@ -432,13 +603,29 @@
               "kind": "punctuation"
             },
             {
-              "text": "KinematicMovementComponent",
-              "kind": "type"
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "accept",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "The movement this component drives."
+          "description": "Type-only carrier of the accepted host type, read by ComponentFor. Never present at runtime."
         },
         {
           "name": "active",
@@ -543,7 +730,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": ""
+          "description": "Downward acceleration. Until assigned, reads the selected world's gravity along -up, or zero before a world is selected."
         },
         {
           "name": "groundBody",
@@ -719,6 +906,27 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "movement",
+          "signature": "movement: KinematicMovementComponent",
+          "signatureTokens": [
+            {
+              "text": "movement",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "KinematicMovementComponent",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The explicit or active same-node movement dependency. Throws if it has yet to resolve."
         },
         {
           "name": "node",

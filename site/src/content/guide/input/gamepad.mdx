@@ -41,7 +41,7 @@ application.input.connectedGamepads        // subset of gamepads[] that are conn
 ```
 
 <Callout type="warning" title="A gamepad is invisible until its first button press">
-On most browsers a connected controller isn't reported until the user presses a button — a security restriction. Don't assume `gamepads` is populated in `init`; check `app.input.connectedGamepads`, and if it's empty, wire your setup to run from the `onGamepadConnected` signal instead.
+On most browsers a connected controller isn't reported until the user presses a button - a security restriction. The four slots already exist in `init`. Check `app.input.connectedGamepads` for actual devices and listen for `onGamepadConnected` for later arrivals.
 </Callout>
 
 ## Lifecycle: connect and disconnect
@@ -137,6 +137,8 @@ The [`GamepadButton` API reference](/ExoJS/en/api/gamepad-button/) lists the ful
 Paddles, a second stick, touchpads and rumble are all controller-specific — a detached Joy-Con has no right stick, a basic pad has no paddles or actuators. Gate optional inputs with `pad.hasChannel(channel)` and rumble with `pad.canVibrate` before wiring them, so absent hardware fails gracefully rather than silently.
 </Callout>
 
+For timing diagnostics, [`app.input.onCapture`](/ExoJS/en/guide/input/keyboard-and-actions/#capture-time-and-delivery-time) reports changed gamepad channels together after each poll, with `timestampSource: 'observed'`. Poll time does not recover the physical switch time. A value changing from `0.4` to `0.7` is still held; keep gameplay press scoring on the native `onButtonDown` signal or an action's `tick` view instead of treating every positive capture as another press.
+
 ## Axes
 
 The [`GamepadAxis`](/ExoJS/en/api/gamepad-axis/) namespace provides both split-direction and aggregate signed channels:
@@ -185,7 +187,7 @@ Aggregate channels are bipolar — they preserve the full signed range and apply
 
 ## Capability detection
 
-Not every controller has every button or axis. A detached Joy-Con has no right stick; a basic pad has no paddles. Use `hasChannel()` to gate optional bindings:
+Not every controller has every button or axis. A detached Joy-Con has no right stick; a basic pad has no paddles. Use `hasChannel()` to build prompts for the device currently connected. Rebuild these hints on connection or reassignment, when the slot may represent a different controller:
 
 <SourceSnippet
   source="examples/guides/gamepad/capability-probe.ts"
@@ -211,8 +213,8 @@ The two maps are completely independent, and neither binding mentions a slot —
 
 Keyboard and gamepad multiplayer works the same way, with one map per player: one built from `Keyboard` channels and one given a `gamepad`. ExoJS deliberately derives no player identity of its own — "keyboard plus pad 0" means whatever your game decides it means.
 
-<Callout type="note" title="Slots are runtime, not identity">
-`Gamepad.slot` is stable for the application's lifetime, which makes it a good runtime handle — but it says nothing about which human is holding the device, so it never reaches a save file. Persist your own player-to-slot assignment if you need one.
+<Callout type="info" title="Slots are runtime, not identity">
+`Gamepad.slot` is stable for the application's lifetime, which makes it a good runtime handle - but it says nothing about which human is holding the device, so it never reaches a save file. Assign a player when they join each session. After a disconnect, confirm who is holding the replacement before restoring control.
 </Callout>
 
 ## Device family and button prompts
@@ -277,7 +279,7 @@ Two patterns coexist:
 | Per-pad signals | `pad.onButtonDown.add(cb)` | Tied to one slot. Remove with `.remove(cb)`. |
 | Global signals | `app.input.onAnyGamepadButtonDown.add(cb)` | Fires for every slot. Filter on `pad.slot`. |
 
-Per-pad bindings are the typical choice for game logic — the player number maps to a slot, and bindings are registered once in `init`. Global signals are useful for debug overlays and device-config UIs that need to see every connected pad at once.
+Use a scene-attached action map for a player whose controls include a specific slot. If you bind directly to the slot, keep the binding and unbind it at scene teardown; reconnecting a controller reuses the slot and its listeners. Global signals suit debug overlays and device configuration that watches every pad.
 
 ## Connected-gamepad detection at init
 
@@ -289,6 +291,8 @@ The `gamepads` array is populated before `init` runs, but the browser's gamepad 
   language="ts"
   title="examples/guides/gamepad/capability-probe.ts"
 />
+
+Unplug the first pad with a second pad connected. The example above refreshes its selected slot from the current list. Disconnect both and it becomes `null`; reconnect either and the scene can display its prompts again. Each `subscribe` returns an unsubscribe function that `this.track` runs when the scene ends permanently, so the global listeners do not outlive it.
 
 ## Examples
 

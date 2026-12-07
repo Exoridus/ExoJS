@@ -36,7 +36,8 @@ const createHost = (width: number, height: number): { host: HTMLDivElement; canv
 /**
  * Wait for a host resize to have been observed and committed. A `ResizeObserver`
  * callback runs after layout and before paint, so the frame after the one that
- * saw the change has the committed geometry.
+ * saw the change has observed it; a change that moves the backing store then
+ * commits after its quiet period (100 ms for a single change).
  */
 const settle = async (): Promise<void> => {
   await new Promise<void>(resolve => {
@@ -45,6 +46,9 @@ const settle = async (): Promise<void> => {
         resolve();
       });
     });
+  });
+  await new Promise<void>(resolve => {
+    setTimeout(resolve, 150);
   });
 };
 

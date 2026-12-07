@@ -7,6 +7,7 @@ import type { BlendModes } from '#rendering/types';
 import type { PersistentSlotDrawRecord } from './persistentSlotDraw';
 import type { DrawCommand, RenderEntryKind } from './renderCommand';
 import type { RetainedInstructionSet } from './RetainedInstructionSet';
+import type { ScreenProjection } from './screenProjection';
 
 /**
  * Geometric clip kind for a {@link RenderNode}'s `clip`/`clipShape`. Distinct
@@ -128,6 +129,7 @@ export interface BarrierScope {
   readonly node: RenderNode;
   readonly effect: EffectDescriptor;
   childPlan: GroupScope | null;
+  cacheReplay?: GroupScope | null;
   left: number;
   top: number;
   width: number;
@@ -140,6 +142,8 @@ export interface BarrierScope {
    * `targetResolution.ts`).
    */
   resolution: number;
+  /** Enclosing logical-screen metric retained for detached node masks. @internal */
+  screenProjection?: ScreenProjection;
 }
 
 /** @internal */

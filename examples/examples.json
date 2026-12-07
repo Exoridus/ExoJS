@@ -37,7 +37,7 @@
       "path": "application-scenes/scene-less-app.js",
       "language": "typescript",
       "title": "Scene-less App",
-      "description": "Run an Application with no Scene at all — a single app-level system drives update and draw directly, loading and rendering a sprite without ever touching Scene.",
+      "description": "Run an Application with no Scene at all \u2014 a single app-level system drives update and draw directly, loading and rendering a sprite without ever touching Scene.",
       "backend": "core",
       "tags": ["application", "systems"],
       "level": "intro"
@@ -332,6 +332,36 @@
       "level": "intermediate"
     },
     {
+      "slug": "observable-counter",
+      "path": "ui/observable-counter.js",
+      "language": "typescript",
+      "title": "Observable Counter",
+      "description": "Count with native buttons while bound labels and a reset button follow an observable value. No code updates the UI by hand.",
+      "backend": "core",
+      "tags": ["ui", "observable", "binding", "button"],
+      "level": "intro"
+    },
+    {
+      "slug": "player-stats",
+      "path": "ui/player-stats.js",
+      "language": "typescript",
+      "title": "Observable Player Stats",
+      "description": "Fire, reload, take hits and level up: writes to an observable player struct update a bound HUD, and a batched level-up updates it once.",
+      "backend": "core",
+      "tags": ["ui", "hud", "observable", "binding"],
+      "level": "intro"
+    },
+    {
+      "slug": "debug-inspector",
+      "path": "ui/debug-inspector.js",
+      "language": "typescript",
+      "title": "Live Debug Inspector",
+      "description": "Watch a moving ship's position and scale in an inspector panel bound to the node's own vectors, without per-frame UI code.",
+      "backend": "core",
+      "tags": ["ui", "debug", "observable", "binding", "vector"],
+      "level": "intermediate"
+    },
+    {
       "slug": "dialog-system",
       "path": "showcase/dialog-system.js",
       "language": "typescript",
@@ -506,6 +536,61 @@
       "level": "intermediate"
     },
     {
+      "slug": "action-character",
+      "path": "tweens-animation/action-character.js",
+      "language": "typescript",
+      "title": "Animation Controller Character",
+      "description": "One AnimationController graph drives a cutout skeleton and a frame-animated sprite: run, jump, land, dash, combo attacks, stagger and death, with hits landing on the clip's marker. A/D move, Space jump, J attack, K dash, Tab swaps the look.",
+      "backend": "core",
+      "tags": ["animation", "skeleton", "physics"],
+      "capabilities": ["keyboard"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "mech-titan",
+      "path": "tweens-animation/mech-titan.js",
+      "language": "typescript",
+      "title": "Cutout Mech Titan",
+      "description": "A native skeleton boss: a claw slam on a masked layer, a cursor-aimed IK cannon with additive recoil, and lights, sparks, smoke and hit boxes on bone sockets. Click parts to crack the head, tear off arms and bring it down.",
+      "backend": "core",
+      "tags": ["animation", "skeleton", "lighting", "particles"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
+    },
+    {
+      "slug": "mech-serpent",
+      "path": "tweens-animation/mech-serpent.js",
+      "language": "typescript",
+      "title": "Procedural Mech Serpent",
+      "description": "A 28-segment body trails its head through a free-root FABRIK chain while generated clips flap its fins and snap its jaw. Move the cursor to steer; click segments to blow them off while the rest keeps swimming.",
+      "backend": "core",
+      "tags": ["animation", "skeleton", "ik"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
+    },
+    {
+      "slug": "weighted-deformation",
+      "path": "tweens-animation/weighted-deformation.js",
+      "language": "typescript",
+      "title": "Weighted vs Rigid Skinning",
+      "description": "One rig, one clip, two skins: rigid cutout slices open seams at every joint while a weighted mesh bends as one surface. W toggles the wireframe, 1/2/3 change the amplitude.",
+      "backend": "core",
+      "tags": ["animation", "skeleton", "mesh"],
+      "capabilities": ["keyboard"],
+      "level": "advanced"
+    },
+    {
+      "slug": "mesh-shapes",
+      "path": "tweens-animation/mesh-shapes.js",
+      "language": "typescript",
+      "title": "Blend-Shape Slime",
+      "description": "Mesh shapes on a native skeleton: a weighted body breathes, squashes and stretches through a hop while a rigid face blinks, smiles and gasps on a cross-fading expression layer. 1/2 idle and hop, Q/E expression, W wireframe.",
+      "backend": "core",
+      "tags": ["animation", "skeleton", "mesh"],
+      "capabilities": ["keyboard"],
+      "level": "advanced"
+    },
+    {
       "slug": "screen-shake-on-explosion",
       "path": "showcase/screen-shake-on-explosion.js",
       "language": "typescript",
@@ -539,9 +624,115 @@
       "tags": ["animation", "audio", "scene"],
       "capabilities": ["pointer", "audio"],
       "level": "intermediate"
+    },
+    {
+      "slug": "boss-intro-sequence",
+      "path": "showcase/boss-intro-sequence.js",
+      "language": "typescript",
+      "title": "Boss Intro Sequence",
+      "description": "An in-game boss introduction written as one generator sequence on a Sequencer: it takes over input and camera, pans to the boss, plays a spatial roar with a shake, waits for a confirming press and hands control back while the world keeps moving. Fly right to trigger it. B replays, Esc skips, P pauses, N replaces the scene.",
+      "backend": "core",
+      "featured": false,
+      "tags": ["animation", "audio", "input", "scene"],
+      "capabilities": ["audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "camera-rig-director",
+      "path": "showcase/camera-rig-director.js",
+      "language": "typescript",
+      "title": "Camera Rig Director",
+      "description": "Move with WASD or arrow keys. Press 1 for damped follow, 2 for weighted group framing, 3 for a boss cut, 4 for a sequenced reveal, or 5 for a spline rail. Select another shot during a transition to retarget from the current pose.",
+      "backend": "core",
+      "featured": false,
+      "tags": ["animation", "camera", "input", "scene"],
+      "level": "intermediate"
     }
   ],
   "graphics-text": [
+    {
+      "slug": "graphics-stroke-lab",
+      "path": "geometry-graphics/graphics-stroke-lab.js",
+      "language": "typescript",
+      "title": "Graphics Stroke Lab",
+      "description": "Inspect native caps, joins, dashes, aligned outlines and gradient-painted curved or concave contours. Seek deterministic frames, compare local, screen and minimum widths through extreme zoom, and explore adaptive grids and selection overlays with backend, target-density and native MSAA controls.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["graphics", "stroke", "quality", "zoom"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "graphics-quality-lab",
+      "path": "geometry-graphics/graphics-quality-lab.js",
+      "language": "typescript",
+      "title": "Graphics Quality Lab",
+      "description": "Magnify live silhouettes, fine strokes and curves. Compare automatic rendering, explicitly exposed legacy Mesh arrays and cacheAsTexture while reading actual CPU frame, GPU timing, draw, upload and estimated memory counters.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["graphics", "quality", "performance", "zoom"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "circles-curves-strokes",
+      "path": "geometry-graphics/circles-curves-strokes.js",
+      "language": "typescript",
+      "title": "Circles, Curves and Strokes",
+      "description": "Inspect arcs, cubic S-curves and joined quadratic loops at fractional scales. Adjust stroke weight, contour count, zoom and motion; compare native adaptive drawings with the observable legacy array path.",
+      "backend": "core",
+      "tags": ["graphics", "curves", "stroke", "quality"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "vector-zoom-dpi",
+      "path": "geometry-graphics/vector-zoom-dpi.js",
+      "language": "typescript",
+      "title": "Vector Zoom and Target Density",
+      "description": "Keep the displayed size fixed while changing a RenderTexture's actual pixel dimensions. Zoom into live vector drawings and distinguish target pixel density from the browser's display DPR.",
+      "backend": "core",
+      "tags": ["graphics", "zoom", "dpi", "render-texture"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "static-graphics-optimization",
+      "path": "geometry-graphics/static-graphics-optimization.js",
+      "language": "typescript",
+      "title": "Static Graphics Optimization",
+      "description": "Compare a stable field of drawings through automatic rendering, exposed legacy Mesh arrays and cacheAsTexture. Toggle motion to reveal cache invalidation and rebaking in the measured counters.",
+      "backend": "core",
+      "tags": ["graphics", "performance", "cache", "batching"],
+      "level": "advanced"
+    },
+    {
+      "slug": "dynamic-graphics-stress",
+      "path": "geometry-graphics/dynamic-graphics-stress.js",
+      "language": "typescript",
+      "title": "Dynamic Graphics Stress",
+      "description": "Compare moving existing drawings with rebuilding their shape commands each frame. Control count and complexity, observe real upload and draw counters, and separate example edit time from CPU frame and asynchronous GPU timing.",
+      "backend": "core",
+      "tags": ["graphics", "performance", "dynamic", "stress"],
+      "level": "advanced"
+    },
+    {
+      "slug": "large-graphics-reuse",
+      "path": "geometry-graphics/large-graphics-reuse.js",
+      "language": "typescript",
+      "title": "Large Graphics Reuse",
+      "description": "Hundreds of rosettes borrow one live GraphicsPath. Edit the shared source through Complexity and compare borrowed drawings with copied path snapshots, without assuming source sharing equals GPU batching.",
+      "backend": "core",
+      "tags": ["graphics", "path", "reuse", "performance"],
+      "level": "advanced"
+    },
+    {
+      "slug": "antialiasing-backends",
+      "path": "geometry-graphics/antialiasing-backends.js",
+      "language": "typescript",
+      "title": "Antialiasing Across Backends",
+      "description": "Compare identical geometry at identical target dimensions: a single-sample RenderTexture beside native 4x MSAA when supported. Switch WebGL2 and WebGPU by restarting the same lab with its settings preserved; polygon wedges reveal geometric edge coverage.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["graphics", "antialiasing", "webgpu", "webgl2"],
+      "level": "advanced"
+    },
     {
       "slug": "graphics-gradient",
       "path": "geometry-graphics/graphics-gradient.js",
@@ -746,7 +937,7 @@
       "path": "custom-renderers/custom-triangle-renderer.js",
       "language": "typescript",
       "title": "Custom Triangle Renderer",
-      "description": "Write raw WGSL and wire a custom WebGPU pipeline alongside the built-in renderer — a minimal custom-renderer skeleton.",
+      "description": "Write raw WGSL and wire a custom WebGPU pipeline alongside the built-in renderer \u2014 a minimal custom-renderer skeleton.",
       "backend": "advanced",
       "tags": ["rendering", "advanced", "custom", "webgpu"],
       "capabilities": ["webgpu"],
@@ -754,6 +945,18 @@
     }
   ],
   "lighting": [
+    {
+      "slug": "lighting-validation-lab",
+      "path": "lighting/lighting-validation-lab.js",
+      "language": "typescript",
+      "title": "Lighting Validation Lab",
+      "description": "Scrub fixed frames or inspect one light at a time across analytical geometry, four-light composition, moving casters, directional shadows, and native physics, tile, alpha and normal sources.",
+      "backend": "core",
+      "featured": false,
+      "tags": ["lighting", "shadows", "diagnostics"],
+      "capabilities": [],
+      "level": "advanced"
+    },
     {
       "slug": "many-lights",
       "path": "lighting/many-lights.js",
@@ -774,6 +977,18 @@
       "description": "Move a Point or Spot light around shapes, adjust shadow softness and inspect occluders. Drag the light. Point / Spot share position; the rotating wall owns its alpha outline.",
       "backend": "core",
       "featured": true,
+      "tags": ["lighting", "shadows", "shader"],
+      "capabilities": [],
+      "level": "advanced"
+    },
+    {
+      "slug": "color-transmission",
+      "path": "lighting/color-transmission.js",
+      "language": "typescript",
+      "title": "Colored Light Transmission",
+      "description": "Scrub a fixed lighting timeline to move a lamp and thin tinted panes. Toggle stacked filters, a solid wall, and an independent light to inspect linear RGB attenuation.",
+      "backend": "core",
+      "featured": false,
       "tags": ["lighting", "shadows", "shader"],
       "capabilities": [],
       "level": "advanced"
@@ -960,6 +1175,61 @@
       "level": "intro"
     },
     {
+      "slug": "input-inspector",
+      "path": "audio-fx/input-inspector.js",
+      "language": "typescript",
+      "title": "Audio Input Inspector",
+      "description": "Select a microphone or generate a silent test signal. Inspect negotiated input settings, a PCM waveform, spectrum and block levels without enabling monitoring.",
+      "backend": "core",
+      "tags": ["audio", "microphone", "pcm", "analysis"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "musical-tuner",
+      "path": "audio-fx/musical-tuner.js",
+      "language": "typescript",
+      "title": "Musical Tuner",
+      "description": "Generate a silent tone or explicitly open a microphone. Follow the measured note, cents, periodicity and pitch history, then release the source.",
+      "backend": "core",
+      "tags": ["audio", "pitch", "microphone", "analysis"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "melody-matching",
+      "path": "audio-fx/melody-matching.js",
+      "language": "typescript",
+      "title": "Singing and Melody Matching",
+      "description": "Compare a silent generated performance or an explicitly opened microphone against an original timed melody. Inspect observed and correct durations, pitch error, octave tolerance and a manual timing offset.",
+      "backend": "core",
+      "tags": ["audio", "pitch", "music", "analysis"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "rhythm-analysis",
+      "path": "audio-fx/rhythm-analysis.js",
+      "language": "typescript",
+      "title": "Rhythm Analysis",
+      "description": "Generate an accented pulse pattern and compare its authored TempoMap with detected beats, tempo, pulse score and experimental meter. Toggle monitoring or silence the input to inspect the detector response.",
+      "backend": "core",
+      "tags": ["audio", "rhythm", "analysis"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "audio-calibration",
+      "path": "audio-fx/audio-calibration.js",
+      "language": "typescript",
+      "title": "Audio Calibration Laboratory",
+      "description": "Compare synthetic event pairs, apply a manual or median timing offset, and inspect jitter and drift. Read a separate browser output-clock snapshot to see its source and reported latency.",
+      "backend": "core",
+      "tags": ["audio", "calibration", "timing", "clock"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
       "slug": "pcm-stream",
       "path": "audio-fx/pcm-stream.js",
       "language": "typescript",
@@ -980,6 +1250,28 @@
       "tags": ["audio", "pcm", "gpu", "readback", "synthesis"],
       "capabilities": ["pointer", "audio"],
       "level": "advanced"
+    },
+    {
+      "slug": "source-effects-and-emitters",
+      "path": "audio-fx/source-effects-and-emitters.js",
+      "language": "typescript",
+      "title": "Source Effects and Emitters",
+      "description": "Play one loaded sound through two moving emitters, compare source, emitter and per-play inserts, overlap independent voices, adjust one runtime, and prepare or cancel a worklet before starting it.",
+      "backend": "core",
+      "tags": ["audio", "effects", "components", "spatial", "ownership"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "record-and-replay",
+      "path": "audio-fx/record-and-replay.js",
+      "language": "typescript",
+      "title": "Record and Replay",
+      "description": "Record generated tones or an explicitly opened microphone with monitoring off. Compare raw stream and processed PCM recording, then play the returned Sound directly or from a moving emitter.",
+      "backend": "core",
+      "tags": ["audio", "recording", "input", "effects", "spatial"],
+      "capabilities": ["pointer", "audio"],
+      "level": "intermediate"
     },
     {
       "slug": "compressor",

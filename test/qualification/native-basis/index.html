@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ExoJS Texture Transcoding Lab</title>
+    <link rel="stylesheet" href="/lab.css" />
+    <script type="module" src="/lab.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="https://github.com/Exoridus/ExoJS">ExoJS</a>
+      <h1>Texture Transcoding Lab</h1>
+      <p>Inspect identical assets through the native TypeScript candidate and the pinned Basis reference.</p>
+    </header>
+    <main>
+      <form id="controls" aria-label="Texture comparison controls">
+        <label
+          >Backend<select id="backend">
+            <option value="webgl2">WebGL2</option>
+            <option value="webgpu">WebGPU</option>
+          </select></label
+        >
+        <label>Asset<select id="asset"></select></label>
+        <label
+          >Source codec<select id="codec">
+            <option value="uastc">UASTC</option>
+            <option value="etc1s">ETC1S / BasisLZ</option>
+            <option value="uastc-zstd">UASTC + Zstandard</option>
+          </select></label
+        >
+        <label
+          >GPU target<select id="target">
+            <option value="auto">Automatic</option>
+          </select></label
+        >
+        <label
+          >Mip<select id="mip">
+            <option value="0">0 · base</option>
+          </select></label
+        >
+        <label
+          >Sampling<select id="filter">
+            <option value="nearest">Nearest</option>
+            <option value="linear">Linear</option>
+            <option value="mips">Trilinear</option>
+          </select></label
+        >
+        <label
+          >Minification<select id="footprint">
+            <option value="1">Exact mip</option>
+            <option value="0.75">0.75× · blend mips</option>
+            <option value="0.5">0.5× · next mip</option>
+          </select></label
+        >
+        <label
+          >Detail zoom<select id="zoom">
+            <option value="2">2×</option>
+            <option value="4" selected>4×</option>
+            <option value="8">8×</option>
+            <option value="16">16×</option>
+          </select></label
+        >
+        <button id="reload" type="button">Measure again</button>
+      </form>
+      <p id="status" role="status" aria-live="polite">Starting the native renderer…</p>
+      <p class="comparison-hint">Scroll the comparison panel horizontally to inspect all four views.</p>
+      <div id="viewport" role="region" tabindex="0" aria-label="Four ExoJS-rendered texture comparisons"></div>
+      <section class="results" aria-label="Measured comparison results">
+        <dl>
+          <dt>Selected storage</dt>
+          <dd id="storage">—</dd>
+          <dt>Authored source</dt>
+          <dd id="source">—</dd>
+          <dt>Association / transfer</dt>
+          <dd id="color">—</dd>
+          <dt>Ordinary asset loading</dt>
+          <dd id="loader">—</dd>
+        </dl>
+        <dl>
+          <dt>TypeScript worker</dt>
+          <dd id="native-time">—</dd>
+          <dt>Reference worker</dt>
+          <dd id="reference-time">—</dd>
+          <dt>Output / source bytes</dt>
+          <dd id="memory">—</dd>
+        </dl>
+        <dl>
+          <dt>Block comparison</dt>
+          <dd id="blocks">—</dd>
+          <dt>GPU readback</dt>
+          <dd id="pixels">—</dd>
+          <dt>Target vs RGBA reference</dt>
+          <dd id="quality">—</dd>
+        </dl>
+      </section>
+      <details>
+        <summary>Backend capabilities and measurement method</summary>
+        <p id="capabilities"></p>
+        <p>
+          All four images, checkerboards and detail views are rendered by ExoJS. The original uses an explicit linear-light box-filtered mip
+          chain; the other views use authored mips. Exact-mip selection samples the full chain at its mip extent; 0.75× minification
+          exercises fractional LOD and cross-mip filtering. Hover over the top row to move the shared detail window.
+        </p>
+        <p>
+          Worker timings include scheduling and transfer. The first request also includes lazy initialization. GPU readback compares the
+          same target, mip and filter after rendering. Quality metrics compare premultiplied, sRGB-encoded framebuffer bytes; they are
+          diagnostics, not a codec acceptance threshold. Numeric normal-map channels are displayed without sRGB input decoding.
+        </p>
+        <p>
+          The native worker is served with a Content Security Policy that does not allow WebAssembly or dynamic code evaluation. The
+          development reference worker has a separate policy. No runtime network assets are fetched from a CDN.
+        </p>
+      </details>
+      <footer>Qualification candidate · Production still uses the established runtime pending review.</footer>
+    </main>
+  </body>
+</html>

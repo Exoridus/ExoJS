@@ -189,6 +189,138 @@ describe('Application.update() — loop timing', () => {
   // pauseOnHidden resume delta-spike prevention
   // -------------------------------------------------------------------------
 
+  describe('native frame-time context', () => {
+    test('publishes raw and capped deltas before systems run and keeps one readonly view', () => {
+      const view = app.frameTime;
+      const observations: number[][] = [];
+
+      app.systems.add({
+        preFrame: delta => {
+          observations.push([app.frameTime.frameIndex, app.frameTime.rawDelta, app.frameTime.delta, delta, app.frameTime.fixedSteps]);
+        },
+      });
+      setLastFrameTimestamp(app, 0);
+      app.update(250);
+
+      expect(app.frameTime).toBe(view);
+      expect(observations).toEqual([[1, 0.25, 0.1, 0.1, 0]]);
+      expect(app.frameTime.fixedDelta).toBeCloseTo(1 / 60);
+      expect(app.frameTime.fixedSteps).toBe(6);
+      expect(app.backend.stats.rawFrameDeltaMs).toBe(250);
+      app.update(255);
+      expect(app.frameTime).toBe(view);
+      expect(observations[1]).toEqual([2, 0.005, 0.005, 0.005, 0]);
+      expect(app.frameTime.fixedSteps).toBe(0);
+    });
+
+    test('counts only completed fixed dispatches while a frame is in progress', () => {
+      const counts: number[] = [];
+
+      app.onFixedFrame.add(() => counts.push(app.frameTime.fixedSteps));
+      setLastFrameTimestamp(app, 0);
+      app.update(50);
+
+      expect(counts).toEqual([0, 1, 2]);
+      expect(app.frameTime.fixedSteps).toBe(3);
+    });
+
+    test.each(['preFrame', 'fixed'] as const)("keeps nested %s updates from receiving an older frame's completed steps", phase => {
+      let nested = false;
+      let dispatched = 0;
+
+      const beginNested = (): void => {
+        if (!nested) {
+          nested = true;
+          app.update(50);
+        }
+      };
+
+      if (phase === 'preFrame') {
+        app.systems.add({ preFrame: beginNested });
+      }
+
+      app.onFixedFrame.add(() => {
+        dispatched++;
+
+        if (phase === 'fixed') {
+          beginNested();
+        }
+      });
+      setLastFrameTimestamp(app, 0);
+      app.update(50);
+
+      expect(dispatched).toBe(3);
+      expect(app.frameTime).toEqual({ frameIndex: 2, rawDelta: 0, delta: 0, fixedDelta: 1 / 60, fixedSteps: 0 });
+    });
+
+    test('retains the actual completed count when a fixed listener throws', () => {
+      const failure = new Error('fixed dispatch failed');
+      let dispatched = 0;
+      let reportedCount = -1;
+
+      app.onError.add(() => {
+        reportedCount = app.frameTime.fixedSteps;
+      });
+      app.onFixedFrame.add(() => {
+        if (++dispatched === 2) {
+          throw failure;
+        }
+      });
+      setLastFrameTimestamp(app, 0);
+      app.update(50);
+
+      expect(dispatched).toBe(2);
+      expect(app.frameTime.fixedSteps).toBe(1);
+      expect(reportedCount).toBe(1);
+      expect(app.frameTime.frameIndex).toBe(1);
+    });
+
+    test('does not publish a new frame for hidden or inactive updates', () => {
+      setLastFrameTimestamp(app, 0);
+      app.update(20);
+      const previous = { ...app.frameTime };
+
+      app.pauseOnHidden = true;
+      (app as unknown as Record<string, unknown>)['_documentVisible'] = false;
+      app.update(4000);
+      expect(app.frameTime).toEqual(previous);
+      (app as unknown as Record<string, unknown>)['_documentVisible'] = true;
+      app.update(4010);
+      expect(app.frameTime.rawDelta).toBe(0.01);
+      expect(app.frameTime.frameIndex).toBe(2);
+      const resumed = { ...app.frameTime };
+
+      setFrameLoopActive(app, false);
+      app.update(9000);
+      expect(app.frameTime).toEqual(resumed);
+    });
+
+    test('counts the fixed work that actually ran when stop is requested during a step', () => {
+      let dispatched = 0;
+
+      app.onFixedFrame.add(() => {
+        dispatched++;
+
+        if (dispatched === 1) {
+          app.stop();
+        }
+      });
+      setLastFrameTimestamp(app, 0);
+      app.update(50);
+
+      expect(app.state).toBe(ApplicationState.Stopped);
+      expect(app.frameTime.fixedSteps).toBe(dispatched);
+      expect(app.frameTime.frameIndex).toBe(1);
+    });
+
+    test('reports configured fixed duration before the first active frame', () => {
+      const configured = new Application({ fixedTimeStep: 0.01 });
+
+      expect(configured.frameTime).toEqual({ frameIndex: 0, rawDelta: 0, delta: 0, fixedDelta: 0.01, fixedSteps: 0 });
+      void configured.destroy();
+    });
+  });
+
   describe('pauseOnHidden: clock restart in hidden path', () => {
     test('when pauseOnHidden=true and document is hidden, _frameClock.restart() is called', () => {
       app.pauseOnHidden = true;

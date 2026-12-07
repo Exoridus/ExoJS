@@ -107,6 +107,18 @@ interface ManagedDepthAttachment {
   accountedBytes: number;
 }
 
+interface ManagedMultisampleColor {
+  readonly texture: GPUTexture;
+  readonly view: GPUTextureView;
+  readonly resolveView: GPUTextureView;
+  readonly accountedBytes: number;
+  hasContent: boolean;
+}
+
+type ReusableColorAttachment = Omit<GPURenderPassColorAttachment, 'resolveTarget'> & {
+  resolveTarget?: GPUTextureView | undefined;
+};
+
 interface ManagedWebGpuTextureState {
   texture: GPUTexture;
   view: GPUTextureView;
@@ -131,6 +143,8 @@ interface ManagedWebGpuTextureState {
   hasContent: boolean;
   /** GPU bytes currently booked for this texture's storage with the resource accountant. */
   accountedBytes: number;
+  /** Render-only coverage storage; `texture` remains the single-sample sampled image. */
+  multisample: ManagedMultisampleColor | null;
   sharedBitmap?: SharedWebGpuBitmap;
   /**
    * Reusable packing buffer for a partial `DataTexture` upload (see
@@ -249,8 +263,8 @@ export class WebGpuBackend implements RenderBackend {
   // and re-applied by every `context.configure()`, including the one that
   // follows device-loss recovery.
   private readonly _alphaMode: CanvasAlphaMode;
-  /** The application's `canvas.pixelRatio`, sanitized once - see {@link surfacePixelRatio}. */
-  private readonly _surfacePixelRatio: number;
+  /** Starts at the application's `canvas.pixelRatio` - see {@link surfacePixelRatio}. */
+  private _surfacePixelRatio: number;
   private readonly _rootRenderTarget: RenderTarget;
   private _clearColor: Color = new Color();
   private _deviceLost = false;
@@ -295,6 +309,8 @@ export class WebGpuBackend implements RenderBackend {
   private _backdropBlendCompositorConnected = false;
   /** Mipmap resources are format-specific because the render pipeline target is. */
   private readonly _mipmapResources: Map<GPUTextureFormat, MipmapResources> = new Map<GPUTextureFormat, MipmapResources>();
+  /** Copy pipelines that seed fresh multisample storage from a target's existing resolved contents. */
+  private readonly _multisampleCopyResources = new Map<GPUTextureFormat, MipmapResources>();
   /**
    * The upload-time alpha normalization pass, created with the device and reset
    * with it: its staging textures, pipeline and uniform buffers all belong to one
@@ -325,7 +341,7 @@ export class WebGpuBackend implements RenderBackend {
   /** Reused scratch for the linear-decoded clear color on an `Rgba8Srgb` target - see `createColorAttachment`. */
   private readonly _clearColorLinearScratch = new Float32Array(4);
   /** Reused colour attachment + its clear value - see `createColorAttachment`. */
-  private readonly _colorAttachment: GPURenderPassColorAttachment = {
+  private readonly _colorAttachment: ReusableColorAttachment = {
     view: undefined as unknown as GPUTextureView,
     clearValue: { r: 0, g: 0, b: 0, a: 0 },
     loadOp: 'load',
@@ -336,7 +352,7 @@ export class WebGpuBackend implements RenderBackend {
    * beyond the first. Pooled for the same reason the first one is: a pass is
    * opened many times per frame and the records do not outlive beginRenderPass.
    */
-  private readonly _extraColorAttachments: GPURenderPassColorAttachment[] = [];
+  private readonly _extraColorAttachments: ReusableColorAttachment[] = [];
   /** Reused list backing `renderTargetFormats`; refilled in place on every read. */
   private readonly _formatScratch: GPUTextureFormat[] = ['rgba8unorm'];
   /** Load op slot 0 resolved for the pass being opened; the other slots follow it. */
@@ -438,8 +454,9 @@ export class WebGpuBackend implements RenderBackend {
    * Device pixels per logical unit of the canvas root target.
    *
    * Derived rather than stored: the root target carries the LOGICAL size while
-   * the canvas backing store carries `logical × pixelRatio`, so the ratio
-   * between them is always current - including after a `resize()` that changes
+   * the canvas backing store carries whatever the active sizing policy committed
+   * (`logical x pixelRatio` while the render resolution equals the logical view),
+   * so the ratio between them is always current - including after a `resize()` that changes
    * only one of the two.
    */
   public get rootResolution(): number {
@@ -449,18 +466,15 @@ export class WebGpuBackend implements RenderBackend {
   }
 
   /**
-   * The application's configured `canvas.pixelRatio`.
-   *
-   * Deliberately NOT {@link rootResolution}, even though the two agree while
-   * the logical view and the render resolution are the same size. This is the
-   * number a rasterizer keys a cache on, and it has to be stable and quantized
-   * to be safe there: a sizing policy that holds the logical view while the
-   * backing store follows the host makes `rootResolution` an arbitrary float
-   * that moves on every window resize, and keying a glyph atlas on it would
-   * mint a fresh set of pages per resize step.
+   * The raster density a cache keyed on the canvas root uses for content that
+   * inherits it - see {@link RenderBackend.surfacePixelRatio}.
    */
   public get surfacePixelRatio(): number {
     return this._surfacePixelRatio;
+  }
+
+  public set surfacePixelRatio(ratio: number) {
+    this._surfacePixelRatio = sanitizeSurfacePixelRatio(ratio);
   }
 
   /**
@@ -535,6 +549,35 @@ export class WebGpuBackend implements RenderBackend {
     }
 
     return managedTextureFormat;
+  }
+
+  /** Samples per pixel required by pipelines drawing into the bound target. */
+  public get renderTargetSampleCount(): number {
+    return this.getRenderTargetSampleCount(this._renderTarget);
+  }
+
+  /**
+   * Effective sample count for a target, including one not yet bound. Root,
+   * multi-attachment, and sampleable-depth targets retain single-sample storage.
+   * Renderer and filter pipelines must use this value in both their descriptor
+   * and their cache key.
+   */
+  public getRenderTargetSampleCount(target: RenderTarget): number {
+    if (!(target instanceof RenderTexture) || target.depthTexture !== null || target.sampleCount <= 1) {
+      return 1;
+    }
+
+    const samples = target.sampleCount;
+
+    if (samples !== 4 || target.format === TextureFormat.Rgba32F) {
+      throw new RenderError({
+        code: 'unsupported-format',
+        backendType: RenderBackendType.WebGpu,
+        message: `This device does not support ${samples}x multisampling for color format '${target.format}'. Check backend.getColorFormatCapabilities('${target.format}').sampleCounts.`,
+      });
+    }
+
+    return samples;
   }
 
   /**
@@ -1317,7 +1360,7 @@ export class WebGpuBackend implements RenderBackend {
       case TextureFormat.Rgba8:
       case TextureFormat.Rgba8Srgb:
       case TextureFormat.Rgba16F:
-        return colorFormatCapabilities(true, true, true);
+        return colorFormatCapabilities(true, true, true, [1, 4]);
       case TextureFormat.Rgba32F:
         return colorFormatCapabilities(
           true,
@@ -1335,18 +1378,10 @@ export class WebGpuBackend implements RenderBackend {
     return true;
   }
 
-  /**
-   * Clears the requested sample count rather than resolving anything: nothing
-   * this backend renders into is ever multisampled, so there is no multisample
-   * storage to publish. A `RenderTarget.sampleCount` above `1` is reset to `1`
-   * for the reason {@link colorFormatCapabilities} records - WebGPU has no
-   * antialias request to honor and no pipeline carrying a sample count - and
-   * leaving the field at the requested value would advertise storage that does
-   * not exist.
-   */
+  /** Publish pending multisample draws. Every completed pass already resolves its color attachment. */
   public resolveRenderTarget(target: RenderTarget): void {
-    if (target.sampleCount > 1) {
-      target.sampleCount = 1;
+    if (target === this._renderTarget && this.getRenderTargetSampleCount(target) > 1) {
+      this.flushPending();
     }
   }
 
@@ -1650,6 +1685,7 @@ export class WebGpuBackend implements RenderBackend {
     this._hasPresentedFrame = false;
     this._deviceLost = false;
     this._mipmapResources.clear();
+    this._multisampleCopyResources.clear();
     this._textureNormalizer?.reset();
     this._textureNormalizer = null;
     this._renderTarget = this._rootRenderTarget;
@@ -1688,6 +1724,7 @@ export class WebGpuBackend implements RenderBackend {
     const renderTarget = this._renderTarget;
     const multi = renderTarget instanceof MultiRenderTarget ? renderTarget : null;
     let view: GPUTextureView;
+    let resolveTarget: GPUTextureView | undefined;
 
     if (multi !== null) {
       view = this._syncTexture(multi.attachment(index)).view;
@@ -1696,7 +1733,17 @@ export class WebGpuBackend implements RenderBackend {
     } else if (renderTarget instanceof RenderTexture) {
       // Sync first so a resized RenderTexture resets its content flag before the
       // coordinator resolves the load op below.
-      view = this._syncTexture(renderTarget).view;
+      const state = this._syncTexture(renderTarget);
+
+      if (this.getRenderTargetSampleCount(renderTarget) > 1) {
+        const multisample = this._ensureMultisampleColor(renderTarget, state);
+
+        view = multisample.view;
+        resolveTarget = multisample.resolveView;
+      } else {
+        this._releaseMultisampleColor(state);
+        view = state.view;
+      }
     } else {
       throw new Error('WebGPU currently supports only root targets, RenderTexture and MultiRenderTarget targets.');
     }
@@ -1717,6 +1764,7 @@ export class WebGpuBackend implements RenderBackend {
     const attachment = index === 0 ? this._colorAttachment : this._extraAttachment(index);
 
     attachment.view = view;
+    attachment.resolveTarget = resolveTarget;
     attachment.loadOp = this._loadOpForPass;
 
     if (this._loadOpForPass === 'clear') {
@@ -1744,11 +1792,11 @@ export class WebGpuBackend implements RenderBackend {
       }
     }
 
-    return attachment;
+    return attachment as GPURenderPassColorAttachment;
   }
 
   /** Pooled attachment record for colour slot `index`, grown on demand. */
-  private _extraAttachment(index: number): GPURenderPassColorAttachment {
+  private _extraAttachment(index: number): ReusableColorAttachment {
     const slot = index - 1;
     const existing = this._extraColorAttachments[slot];
 
@@ -1756,7 +1804,7 @@ export class WebGpuBackend implements RenderBackend {
       return existing;
     }
 
-    const attachment: GPURenderPassColorAttachment = {
+    const attachment: ReusableColorAttachment = {
       view: undefined as unknown as GPUTextureView,
       clearValue: { r: 0, g: 0, b: 0, a: 0 },
       loadOp: 'load',
@@ -1789,9 +1837,17 @@ export class WebGpuBackend implements RenderBackend {
 
   /** Book a render texture as holding this frame's content, and refresh its mips. */
   private _markTargetContent(texture: RenderTexture): void {
-    const state = this._syncTexture(texture);
+    // The just-submitted pass wrote the existing storage. A target resized
+    // while that pass was open must not recreate its image here and mark the
+    // unwritten replacement as holding content; the next attachment sync owns
+    // replacement and resets the content flags.
+    const state = this._getTextureState(texture);
 
     state.hasContent = true;
+
+    if (state.multisample !== null) {
+      state.multisample.hasContent = true;
+    }
 
     if (state.mipLevelCount > 1) {
       this._generateMipmaps(state.texture, state.mipLevelCount, state.format);
@@ -1817,7 +1873,9 @@ export class WebGpuBackend implements RenderBackend {
     }
 
     if (target instanceof RenderTexture) {
-      return this._getTextureState(target).hasContent;
+      const state = this._getTextureState(target);
+
+      return this.getRenderTargetSampleCount(target) > 1 ? state.multisample?.hasContent === true : state.hasContent;
     }
 
     return false;
@@ -1826,7 +1884,7 @@ export class WebGpuBackend implements RenderBackend {
   /**
    * Physical pixel size of `target`'s colour attachment. The root target's colour
    * attachment is `context.getCurrentTexture()`, sized to the canvas backing
-   * store (logical × pixelRatio), so a geometric stencil attachment for the root
+   * store, so a geometric stencil attachment for the root
    * must match these dimensions. RenderTexture targets back their colour and
    * stencil attachments with the same (logical) size.
    *
@@ -2927,6 +2985,7 @@ export class WebGpuBackend implements RenderBackend {
 
     // Mipmap pipeline cache is keyed to the dead device - drop it.
     this._mipmapResources.clear();
+    this._multisampleCopyResources.clear();
     // Same for the normalization pass: its staging textures, pipeline and uniform
     // buffers are all dead handles, and the recovered device gets fresh ones.
     this._textureNormalizer?.reset();
@@ -3290,6 +3349,7 @@ export class WebGpuBackend implements RenderBackend {
         format: depthAttachmentFormat,
         hasContent: true,
         accountedBytes: 0,
+        multisample: null,
         partialUploadScratch: null,
         partialUploadView: null,
         contiguousUploadView: null,
@@ -3317,7 +3377,7 @@ export class WebGpuBackend implements RenderBackend {
     }
 
     if (texture instanceof Texture) {
-      const releaseHandler = (): void => this._evictTexture(texture, false);
+      const releaseHandler = (): void => this._evictTexture(texture);
       texture.addReleaseListener(releaseHandler);
       this._textureReleaseHandlers.set(texture, releaseHandler);
     }
@@ -3388,6 +3448,7 @@ export class WebGpuBackend implements RenderBackend {
       format,
       hasContent: false,
       accountedBytes: sharedBitmap === undefined ? accountedBytes : 0,
+      multisample: null,
       partialUploadScratch: null,
       partialUploadView: null,
       contiguousUploadView: null,
@@ -3397,6 +3458,7 @@ export class WebGpuBackend implements RenderBackend {
   }
 
   private _freeTextureStorage(state: ManagedWebGpuTextureState): void {
+    this._releaseMultisampleColor(state);
     const shared = state.sharedBitmap;
 
     if (shared === undefined) {
@@ -3407,6 +3469,70 @@ export class WebGpuBackend implements RenderBackend {
       shared.texture.destroy();
       this._accountant.free(shared.accountedBytes);
     }
+  }
+
+  private _releaseMultisampleColor(state: ManagedWebGpuTextureState): void {
+    const multisample = state.multisample;
+
+    if (multisample !== null) {
+      multisample.texture.destroy();
+      this._accountant.free(multisample.accountedBytes);
+      state.multisample = null;
+    }
+  }
+
+  private _ensureMultisampleColor(target: RenderTexture, state: ManagedWebGpuTextureState): ManagedMultisampleColor {
+    if (state.multisample !== null) {
+      return state.multisample;
+    }
+
+    const texture = this.device.createTexture({
+      label: 'backend:multisample-color',
+      size: { width: Math.max(1, state.width), height: Math.max(1, state.height) },
+      format: state.format,
+      sampleCount: 4,
+      usage: GPUTextureUsage.RENDER_ATTACHMENT,
+    });
+    const accountedBytes = this._estimateTextureBytes(target, 1) * 4;
+    const multisample: ManagedMultisampleColor = {
+      texture,
+      view: texture.createView(),
+      resolveView: state.mipLevelCount === 1 ? state.view : state.texture.createView({ baseMipLevel: 0, mipLevelCount: 1 }),
+      accountedBytes,
+      hasContent: false,
+    };
+
+    this._accountant.allocate(accountedBytes);
+    state.multisample = multisample;
+
+    // Enabling MSAA on an already-rendered texture preserves its pixels. The
+    // copy pass omits resolveTarget because its source is that resolved image.
+    if (state.hasContent && !this._clearRequested) {
+      const resources = this._getMipmapResources(state.format, 4);
+      const group = this.device.createBindGroup({
+        layout: resources.bindGroupLayout,
+        entries: [
+          { binding: 0, resource: multisample.resolveView },
+          { binding: 1, resource: resources.sampler },
+        ],
+      });
+      const encoder = this.device.createCommandEncoder({ label: 'backend:multisample-seed' });
+      const pass = encoder.beginRenderPass({
+        label: 'backend:multisample-seed',
+        colorAttachments: [{ view: multisample.view, loadOp: 'clear', storeOp: 'store' }],
+      });
+
+      pass.setPipeline(resources.pipeline);
+      pass.setBindGroup(0, group);
+      pass.draw(3);
+      pass.end();
+      this.device.queue.submit([encoder.finish()]);
+      this._stats.renderPasses++;
+      this._stats.drawCalls++;
+      multisample.hasContent = true;
+    }
+
+    return multisample;
   }
 
   /**
@@ -3640,6 +3766,7 @@ export class WebGpuBackend implements RenderBackend {
         state.mipLevelCount !== mipLevelCount ||
         state.format !== gpuFormat
       ) {
+        this._releaseMultisampleColor(state);
         state.texture.destroy();
 
         const resizedTexture = this.device.createTexture({
@@ -3899,23 +4026,12 @@ export class WebGpuBackend implements RenderBackend {
   }
 
   /**
-   * Free a texture's GPU-side state. `unsubscribeDestroy` is `false` only
-   * when called from a {@link Texture.releaseGpu} listener: the handle isn't
-   * actually destroyed there, so the destroy subscription must survive for a
-   * real, later `destroy()`. The release subscription is always dropped -
-   * `_getTextureState` re-subscribes it fresh if the handle is bound again.
+   * Free GPU state and both subscriptions so an unloaded handle cannot retain
+   * this backend or be retained by it. A later bind re-subscribes both through
+   * `_getTextureState` before the handle owns GPU state again.
    */
-  private _evictTexture(texture: Texture | RenderTexture, unsubscribeDestroy = true): void {
+  private _evictTexture(texture: Texture | RenderTexture): void {
     const state = this._textureStates.get(texture);
-
-    if (unsubscribeDestroy) {
-      const destroyHandler = this._textureDestroyHandlers.get(texture);
-
-      if (destroyHandler) {
-        texture.removeDestroyListener(destroyHandler);
-        this._textureDestroyHandlers.delete(texture);
-      }
-    }
 
     if (texture instanceof Texture) {
       const releaseHandler = this._textureReleaseHandlers.get(texture);
@@ -3939,6 +4055,15 @@ export class WebGpuBackend implements RenderBackend {
 
       this._freeTextureStorage(state);
       this._textureStates.delete(texture);
+    }
+
+    // Keep destruction cleanup available if flushing a pending pass throws
+    // before the resident GPU state can be released.
+    const destroyHandler = this._textureDestroyHandlers.get(texture);
+
+    if (destroyHandler) {
+      texture.removeDestroyListener(destroyHandler);
+      this._textureDestroyHandlers.delete(texture);
     }
   }
 
@@ -4327,8 +4452,9 @@ export class WebGpuBackend implements RenderBackend {
     this.device.queue.submit([encoder.finish()]);
   }
 
-  private _getMipmapResources(format: GPUTextureFormat): MipmapResources {
-    const existing = this._mipmapResources.get(format);
+  private _getMipmapResources(format: GPUTextureFormat, sampleCount = 1): MipmapResources {
+    const cache = sampleCount === 1 ? this._mipmapResources : this._multisampleCopyResources;
+    const existing = cache.get(format);
 
     if (existing !== undefined) {
       return existing;
@@ -4381,6 +4507,7 @@ export class WebGpuBackend implements RenderBackend {
       primitive: {
         topology: 'triangle-list',
       },
+      multisample: { count: sampleCount },
     });
     const sampler = this.device.createSampler({
       label: 'backend:mipmap-sampler',
@@ -4390,7 +4517,7 @@ export class WebGpuBackend implements RenderBackend {
     });
     const resources: MipmapResources = { bindGroupLayout, pipeline, sampler };
 
-    this._mipmapResources.set(format, resources);
+    cache.set(format, resources);
 
     return resources;
   }
@@ -4447,22 +4574,17 @@ const webgpuDataTextureFormat = (format: DataTextureFormat): WebGpuDataTextureFo
   }
 };
 
-/**
- * Capability record for one colour format.
- *
- * `sampleCounts` is `[1]` for every format, and that is the answer rather than
- * a placeholder: WebGPU offers no way to ask a device which sample counts a
- * format accepts, and a count only becomes real once every pipeline that can
- * render into the target carries it in its `multisample` state. This backend
- * has no such pipeline, so a higher count would be a promise it cannot keep.
- * `rendering.webglAttributes.antialias` is a WebGL-only request with no WebGPU
- * counterpart to honor.
- */
-const colorFormatCapabilities = (renderable: boolean, filterable: boolean, blendable: boolean): ColorFormatCapabilities => ({
+/** WebGPU's core color-format table guarantees 4x resolve for eight-bit and half-float color. */
+const colorFormatCapabilities = (
+  renderable: boolean,
+  filterable: boolean,
+  blendable: boolean,
+  sampleCounts: readonly number[] = [1],
+): ColorFormatCapabilities => ({
   renderable,
   filterable,
   blendable,
-  sampleCounts: [1],
+  sampleCounts,
 });
 
 const scaleModeRequiresLinearFiltering = (scaleMode: ScaleModes): boolean =>

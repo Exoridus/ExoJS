@@ -131,6 +131,171 @@ describe('SceneAnimations', () => {
     expect(sprite.currentFrame).toBe(0);
   });
 
+  test.each([new Error('first rewind failed'), undefined])('destroy finishes every sprite before rethrowing %s', (failure: unknown) => {
+    const { animations, setState } = fixture();
+    const sprites = [0, 1, 2].map(() => animations.add(createSprite().play('walk')));
+    const rewound: number[] = [];
+
+    sprites.forEach((sprite, index) => {
+      sprite.onFrame.add(() => {
+        rewound.push(index);
+
+        if (index === 0) {
+          throw failure;
+        }
+
+        if (index === 1) {
+          throw new Error('later rewind failed');
+        }
+      });
+    });
+
+    const failures: unknown[] = [];
+
+    try {
+      animations.destroy();
+    } catch (error) {
+      failures.push(error);
+    }
+
+    expect(rewound).toEqual([0, 1, 2]);
+    expect(failures).toEqual([failure]);
+    expect(sprites.every(sprite => !sprite.playing)).toBe(true);
+    expect(() => animations.destroy()).not.toThrow();
+    setState(SceneState.Destroyed);
+
+    for (const sprite of sprites) {
+      sprite.onFrame.clear();
+      sprite.play('walk');
+      step(sprite);
+      expect(sprite.currentFrame).toBe(1);
+      sprite.destroy();
+    }
+  });
+
+  test.each([false, true])('destroy preserves a transfer during rewind when the listener throws=%s', throws => {
+    const first = fixture();
+    const second = fixture();
+    const sprite = first.animations.add(createSprite().play('walk'));
+    const failure = new Error('transferred before failing');
+
+    sprite.onFrame.subscribe(
+      () => {
+        second.animations.add(sprite, { when: SceneAvailability.Active });
+        sprite.play('walk');
+
+        if (throws) {
+          throw failure;
+        }
+      },
+      { once: true },
+    );
+
+    const failures: unknown[] = [];
+
+    try {
+      first.animations.destroy();
+    } catch (error) {
+      failures.push(error);
+    }
+
+    expect(failures).toEqual(throws ? [failure] : []);
+    second.setPaused(true);
+    step(sprite);
+    expect(sprite.playing).toBe(true);
+    expect(sprite.currentFrame).toBe(0);
+    expect(() => first.animations.destroy()).not.toThrow();
+    second.setPaused(false);
+    step(sprite);
+    expect(sprite.currentFrame).toBe(1);
+    second.animations.destroy();
+    expect(sprite.playing).toBe(false);
+    sprite.destroy();
+  });
+
+  test('a rewind listener can reenter teardown without losing a later transfer', () => {
+    const first = fixture();
+    const second = fixture();
+    const leading = first.animations.add(createSprite().play('walk'));
+    const transferred = first.animations.add(createSprite().play('walk'));
+    const rewound: string[] = [];
+
+    leading.onFrame.subscribe(
+      () => {
+        rewound.push('leading');
+        first.animations.destroy();
+      },
+      { once: true },
+    );
+    transferred.onFrame.subscribe(
+      () => {
+        rewound.push('transferred');
+        second.animations.add(transferred, { when: SceneAvailability.Active });
+        transferred.play('walk');
+      },
+      { once: true },
+    );
+
+    first.animations.destroy();
+    second.setPaused(true);
+    step(transferred);
+
+    expect(rewound).toEqual(['leading', 'transferred']);
+    expect(leading.playing).toBe(false);
+    expect(transferred.playing).toBe(true);
+    expect(transferred.currentFrame).toBe(0);
+    second.animations.destroy();
+    leading.destroy();
+    transferred.destroy();
+  });
+
+  test.each([
+    { reenter: false, throws: false },
+    { reenter: false, throws: true },
+    { reenter: true, throws: false },
+    { reenter: true, throws: true },
+  ])('destroy releases a same-facade rebound sprite (reenter=$reenter, throws=$throws)', ({ reenter, throws }) => {
+    const { animations, setState } = fixture();
+    const sprite = animations.add(createSprite().play('walk'));
+    const failure = new Error('rebound before failing');
+
+    sprite.onFrame.subscribe(
+      () => {
+        if (reenter) {
+          animations.destroy();
+        }
+
+        animations.add(sprite, { when: SceneAvailability.Active });
+        sprite.play('walk');
+
+        if (throws) {
+          throw failure;
+        }
+      },
+      { once: true },
+    );
+
+    const failures: unknown[] = [];
+
+    setState(SceneState.Destroying);
+
+    try {
+      animations.destroy();
+    } catch (error) {
+      failures.push(error);
+    }
+
+    expect(failures).toEqual(throws ? [failure] : []);
+    setState(SceneState.Destroyed);
+    sprite.play('walk');
+    step(sprite);
+
+    expect(sprite.playing).toBe(true);
+    expect(sprite.currentFrame).toBe(1);
+    expect(() => animations.destroy()).not.toThrow();
+    sprite.destroy();
+  });
+
   test('a sprite destroyed while tracked is skipped by teardown and dropped on the next add', () => {
     const { animations } = fixture();
     const sprite = animations.add(createSprite().play('walk'), { when: SceneAvailability.Active });

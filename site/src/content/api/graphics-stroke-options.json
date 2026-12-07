@@ -1,0 +1,318 @@
+{
+  "title": "GraphicsStrokeOptions",
+  "description": "Stroke layout and contour styling for Graphics. Omitted values use the documented defaults.",
+  "symbol": "GraphicsStrokeOptions",
+  "kind": "interface",
+  "subsystem": "rendering",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 8,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 8,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Stroke layout and contour styling for Graphics. Omitted values use the documented defaults."
+      ],
+      "importLine": "import { GraphicsStrokeOptions } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "alignment",
+          "signature": "alignment?: \"center\" | \"inside\" | \"outside\"",
+          "signatureTokens": [
+            {
+              "text": "alignment",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"center\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"inside\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"outside\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "One-sided alignment requires a closed simple contour with a nonintersecting offset. Default: center."
+        },
+        {
+          "name": "cap",
+          "signature": "cap?: \"butt\" | \"round\" | \"square\"",
+          "signatureTokens": [
+            {
+              "text": "cap",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"butt\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"round\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"square\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Shape at open endpoints and dash endpoints. Default: butt."
+        },
+        {
+          "name": "dash",
+          "signature": "dash?: readonly number[]",
+          "signatureTokens": [
+            {
+              "text": "dash",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Alternating nonnegative ON/OFF lengths in widthSpace units. Odd patterns repeat twice; all-zero patterns are solid."
+        },
+        {
+          "name": "dashOffset",
+          "signature": "dashOffset?: number",
+          "signatureTokens": [
+            {
+              "text": "dashOffset",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Signed distance into the repeating dash pattern. Default: 0."
+        },
+        {
+          "name": "join",
+          "signature": "join?: \"bevel\" | \"miter\" | \"round\"",
+          "signatureTokens": [
+            {
+              "text": "join",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"bevel\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"miter\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"round\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Shape at connected vertices. Default: miter."
+        },
+        {
+          "name": "minScreenWidth",
+          "signature": "minScreenWidth?: number",
+          "signatureTokens": [
+            {
+              "text": "minScreenWidth",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Minimum projected width in logical root-canvas pixels (texels on an explicit RenderTexture). Default: 0."
+        },
+        {
+          "name": "miterLimit",
+          "signature": "miterLimit?: number",
+          "signatureTokens": [
+            {
+              "text": "miterLimit",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Maximum miter length divided by the half-width; finite and at least 1. Default: 14."
+        },
+        {
+          "name": "widthSpace",
+          "signature": "widthSpace?: \"local\" | \"screen\"",
+          "signatureTokens": [
+            {
+              "text": "widthSpace",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"local\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"screen\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Width units: local coordinates, or logical root-canvas pixels (texels on an explicit RenderTexture). Default: local."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/rendering/primitives/GraphicsStrokeOptions.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/primitives/GraphicsStrokeOptions.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/rendering/primitives/GraphicsStrokeOptions.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/rendering/primitives/GraphicsStrokeOptions.ts"
+}

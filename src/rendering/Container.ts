@@ -2,15 +2,30 @@ import type { LoaderScope } from '#assets/LoaderScope';
 import type { Component } from '#core/Component';
 import type { ComponentAnchor, ComponentRuntime } from '#core/ComponentRuntime';
 import { invariant } from '#core/dev';
+import { synchronizeNode, synchronizeNodeStructure } from '#core/nodeDemand';
+import { assertRangeNodeMove, assertRangeRemoval, hasStructuralAncestor, repositionNodeRange } from '#core/nodeRanges';
 import type { Stage } from '#core/Stage';
 import { removeArrayItems } from '#core/utils';
+import { Bounds } from '#math/Bounds';
 import { Rectangle } from '#math/Rectangle';
 import { RenderEntryKind } from '#rendering/plan/renderCommand';
 import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
 import { RetainedPlanCache } from '#rendering/plan/RetainedPlanCache';
 import { blendModeNeedsBackdrop } from '#rendering/types';
 
-import { type AssetScopeValidation, RenderNode } from './RenderNode';
+import { type AssetScopeValidation, RenderBarrierFlags, RenderNode } from './RenderNode';
+
+/** Narrows {@link Container.find} and {@link Container.findAll} beyond the node type. */
+export interface FindNodeOptions<T extends RenderNode> {
+  /** Matches only nodes whose {@link SceneNode.name} equals this exactly. */
+  readonly name?: string;
+  /** Matches only nodes for which this returns `true`; called after the type and name checks passed. */
+  readonly where?: (node: T) => boolean;
+}
+
+const matchesFindOptions = <T extends RenderNode>(node: T, options: FindNodeOptions<T> | undefined): boolean =>
+  options === undefined ||
+  ((options.name === undefined || node.name === options.name) && (options.where === undefined || options.where(node)));
 
 /**
  * Scene-graph node that owns child {@link RenderNode}s. Renders its
@@ -32,6 +47,8 @@ import { type AssetScopeValidation, RenderNode } from './RenderNode';
  * @stable
  */
 export class Container extends RenderNode {
+  private _renderBounds: Bounds | null = null;
+  private _renderBoundsTransformVersion = -1;
   private readonly _childList: RenderNode[] = [];
   private _assetScope: LoaderScope | null = null;
   private _assetScopeRevision = 0;
@@ -44,6 +61,57 @@ export class Container extends RenderNode {
   private _childIndexView: ReadonlyMap<RenderNode, number> | null = null;
   private _anchor: ComponentAnchor | null = null;
   private _parentChangeListeners: Set<() => void> | null = null;
+
+  /** @internal */
+  protected _renderBarrierChildren: Set<RenderNode> | null = null;
+  /** @internal */
+  protected _renderBarrierRevision = 0;
+
+  /** @internal */
+  public override _hasPotentialRenderBarriers(): boolean {
+    return this._renderBarrierChildren !== null || super._hasPotentialRenderBarriers();
+  }
+
+  /** Update the sparse branch index after an applied effect or an effect-bearing branch moves. @internal */
+  public _updateChildRenderBarriers(child: RenderNode, present: boolean): void {
+    if (present) {
+      (this._renderBarrierChildren ??= new Set()).add(child);
+    } else if (!this._renderBarrierChildren?.delete(child)) {
+      return;
+    } else if (this._renderBarrierChildren.size === 0) {
+      this._renderBarrierChildren = null;
+    }
+
+    this._renderBarrierRevision++;
+    this.parent?._updateChildRenderBarriers(this, this._hasPotentialRenderBarriers());
+  }
+
+  /** Query only branches containing a possible barrier on the current destination. @internal */
+  public _hasDescendantRenderBarriers(mask: RenderBarrierFlags): boolean {
+    if (this._renderBarrierChildren !== null) {
+      for (const child of this._renderBarrierChildren) {
+        const flags = mask === RenderBarrierFlags.CustomClip ? child._renderBarrierFlags : child._readRenderBarrierFlags();
+
+        if ((flags & mask) !== 0 || (child instanceof Container && child._hasDescendantRenderBarriers(mask))) {
+          return true;
+        }
+      }
+    }
+
+    return false;
+  }
+
+  /** @internal */
+  protected static _notifyBranchSpaceFlipped(node: RenderNode): void {
+    // Only the applied tree changed space. Demand here could mutate the branch mid-notification.
+    node._getStage()?.interaction._notifyBoundsInvalidated(node);
+
+    if (node instanceof Container) {
+      for (const child of node._childList) {
+        Container._notifyBranchSpaceFlipped(child);
+      }
+    }
+  }
 
   /** @internal - observe parent changes without walking the subtree. */
   public _addParentChangeListener(listener: () => void): void {
@@ -97,6 +165,8 @@ export class Container extends RenderNode {
    * and bounds invalidation stay consistent.
    */
   public get children(): readonly RenderNode[] {
+    synchronizeNodeStructure(this);
+
     return (this._childrenView ??= Object.freeze([...this._childList]));
   }
 
@@ -231,6 +301,10 @@ export class Container extends RenderNode {
    */
   public addChild(...children: RenderNode[]): this {
     for (const child of children) {
+      assertRangeNodeMove(child);
+    }
+
+    for (const child of children) {
       this._attachChild(child, null);
     }
 
@@ -247,6 +321,8 @@ export class Container extends RenderNode {
    * the node keeps its parent, its stage and its keyboard focus.
    */
   public addChildAt(child: RenderNode, index: number): this {
+    assertRangeNodeMove(child);
+
     if (index < 0 || index > this._childList.length) {
       throw new Error(`The index ${index} is out of bounds ${this._childList.length}`);
     }
@@ -282,12 +358,10 @@ export class Container extends RenderNode {
     // close a cycle in the scene graph, and every recursive walk over it
     // (bounds cascade, updateParentTransform, subtree destroy) would loop
     // forever instead of terminating at the root.
-    for (let ancestor = this.parent; ancestor !== null; ancestor = ancestor.parent) {
-      invariant(
-        ancestor !== child,
-        'Container.addChild(): cannot add an ancestor of this container as a child — that would create a cycle in the scene graph.',
-      );
-    }
+    invariant(
+      !hasStructuralAncestor(this, child),
+      'Container.addChild(): cannot add an ancestor of this container as a child — that would create a cycle in the scene graph.',
+    );
 
     if (child.parent === this) {
       return this._reorderChild(child, index);
@@ -298,7 +372,7 @@ export class Container extends RenderNode {
     child._validateAssetScope(this._assetScope);
 
     const source = child.parent;
-    const sourceIndex = source?.getChildIndex(child) ?? 0;
+    const sourceIndex = source?._getChildIndex(child) ?? 0;
     const previousScope = source?._assetScope ?? (child instanceof Container ? child._assetScope : null);
     let preserved: ComponentRuntime | null = null;
 
@@ -417,10 +491,11 @@ export class Container extends RenderNode {
    * caches are invalidated.
    */
   private _reorderChild(child: RenderNode, index: number | null): this {
-    removeArrayItems(this._childList, this.getChildIndex(child), 1);
+    removeArrayItems(this._childList, this._getChildIndex(child), 1);
 
     this._childList.splice(this._resolveInsertIndex(index), 0, child);
     this._invalidateChildOrder();
+    repositionNodeRange(child);
     this.invalidateCache();
     this._markStructureDirty();
     this._onChildListChanged();
@@ -438,19 +513,92 @@ export class Container extends RenderNode {
     // Overridden by containers that derive state from their child list.
   }
 
+  /**
+   * The first descendant that is an instance of `type` (subclasses included)
+   * and matches `options`, or `null`. The search walks the subtree depth-first
+   * in child-list order, visiting a node before its children, and never matches
+   * this container itself; paint order and `zIndex` play no part. Names need
+   * not be unique: the first match in that order wins.
+   *
+   * The walk reads the hierarchy live and keeps no index, so it costs one visit
+   * per descendant. A `where` callback must not add or remove nodes.
+   *
+   * ```ts
+   * const player = scene.root.find(Sprite, { name: 'player' });
+   * ```
+   */
+  public find<T extends RenderNode>(type: abstract new (...args: never[]) => T, options?: FindNodeOptions<T>): T | null {
+    synchronizeNodeStructure(this);
+
+    for (const child of this._childList) {
+      if (child instanceof type && matchesFindOptions(child, options)) {
+        return child;
+      }
+
+      if (child instanceof Container) {
+        const found = child.find(type, options);
+
+        if (found !== null) {
+          return found;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  /**
+   * Every descendant that is an instance of `type` (subclasses included) and
+   * matches `options`, in the order {@link find} visits them. Returns a new
+   * array each call; an empty one when nothing matches.
+   *
+   * ```ts
+   * const enemies = scene.root.findAll(Sprite, { name: 'enemy', where: sprite => sprite.hasComponent(Health) });
+   * ```
+   */
+  public findAll<T extends RenderNode>(type: abstract new (...args: never[]) => T, options?: FindNodeOptions<T>): T[] {
+    synchronizeNodeStructure(this);
+    const found: T[] = [];
+
+    this._collectMatches(type, options, found);
+
+    return found;
+  }
+
+  private _collectMatches<T extends RenderNode>(
+    type: abstract new (...args: never[]) => T,
+    options: FindNodeOptions<T> | undefined,
+    found: T[],
+  ): void {
+    for (const child of this._childList) {
+      if (child instanceof type && matchesFindOptions(child, options)) {
+        found.push(child);
+      }
+
+      if (child instanceof Container) {
+        child._collectMatches(type, options, found);
+      }
+    }
+  }
+
   /** Clamp an insert position against the CURRENT list length; `null` appends. */
   private _resolveInsertIndex(index: number | null): number {
     return index === null ? this._childList.length : Math.min(index, this._childList.length);
   }
 
   public swapChildren(firstChild: RenderNode, secondChild: RenderNode): this {
+    assertRangeNodeMove(firstChild);
+    assertRangeNodeMove(secondChild);
+
     if (firstChild !== secondChild) {
-      const firstIndex = this.getChildIndex(firstChild);
-      const secondIndex = this.getChildIndex(secondChild);
+      const firstIndex = this._getChildIndex(firstChild);
+      const secondIndex = this._getChildIndex(secondChild);
 
       this._childList[firstIndex] = secondChild;
       this._childList[secondIndex] = firstChild;
       this._invalidateChildOrder();
+      repositionNodeRange(firstChild);
+      repositionNodeRange(secondChild);
       this.invalidateCache();
       this._markStructureDirty();
       this._onChildListChanged();
@@ -460,6 +608,13 @@ export class Container extends RenderNode {
   }
 
   public getChildIndex(child: RenderNode): number {
+    synchronizeNodeStructure(this);
+
+    return this._getChildIndex(child);
+  }
+
+  /** Native mutation paths do not demand a pending structural update. @internal */
+  public _getChildIndex(child: RenderNode): number {
     if (this._childIndexView === null) {
       const map = new Map<RenderNode, number>();
 
@@ -480,14 +635,17 @@ export class Container extends RenderNode {
   }
 
   public setChildIndex(child: RenderNode, index: number): this {
+    assertRangeNodeMove(child);
+
     if (index < 0 || index >= this._childList.length) {
       throw new Error(`The index ${index} is out of bounds ${this._childList.length}`);
     }
 
-    removeArrayItems(this._childList, this.getChildIndex(child), 1);
+    removeArrayItems(this._childList, this._getChildIndex(child), 1);
 
     this._childList.splice(index, 0, child);
     this._invalidateChildOrder();
+    repositionNodeRange(child);
     this.invalidateCache();
     this._markStructureDirty();
     this._onChildListChanged();
@@ -496,6 +654,8 @@ export class Container extends RenderNode {
   }
 
   public getChildAt(index: number): RenderNode {
+    synchronizeNodeStructure(this);
+
     if (index < 0 || index >= this._childList.length) {
       throw new Error(`getChildAt: Index (${index}) does not exist.`);
     }
@@ -506,12 +666,19 @@ export class Container extends RenderNode {
 
   /** Remove `child` from this container. No-op if not present. */
   public removeChild(child: RenderNode): this {
+    assertRangeNodeMove(child);
     this._detachChild(child, null);
 
     return this;
   }
 
   public removeChildAt(index: number): this {
+    const child = this._childList[index];
+
+    if (child !== undefined) {
+      assertRangeNodeMove(child);
+    }
+
     this._detachChildAt(index, null);
 
     return this;
@@ -606,6 +773,7 @@ export class Container extends RenderNode {
     this._invalidateBoundsCascade();
 
     const removed = this._childList.slice(begin, end);
+    assertRangeRemoval(removed);
 
     // Same ordering rule as `removeChildAt`: commit the array write and drop
     // the children-view cache BEFORE any notify below can run user code (an
@@ -811,6 +979,19 @@ export class Container extends RenderNode {
     return !this._isTransformGroupBoundary;
   }
 
+  /** @internal */
+  public override _prepareViewGeometry(builder: RenderPlanBuilder): void {
+    if (this.destroyed || !this.visible || this._viewGeometryNodes === 0) {
+      return;
+    }
+
+    for (const child of this._childList) {
+      if (child._viewGeometryNodes > 0) {
+        builder._prepareNodeViewGeometry(child);
+      }
+    }
+  }
+
   /** Part of the renderer SDK contract for extension renderers. */
   protected override _collectContent(builder: RenderPlanBuilder): void {
     if (this._childList.length === 0) {
@@ -970,6 +1151,8 @@ export class Container extends RenderNode {
    * which is how a bare layout container becomes clickable in its own right.
    */
   public override contains(x: number, y: number): boolean {
+    synchronizeNode(this);
+
     if (this.hitArea !== null) {
       return super.contains(x, y);
     }
@@ -1045,6 +1228,54 @@ export class Container extends RenderNode {
     return this;
   }
 
+  /** @internal */
+  public override _getRenderBounds(): Rectangle {
+    // Viewport/layout containers and external subclasses may intentionally
+    // replace the child aggregate with a clipping box. Keep that contract
+    // unless the subclass also supplies its own rendering aggregate.
+    if (
+      this._updateRenderBounds === Container.prototype._updateRenderBounds &&
+      (this.updateBounds !== Container.prototype.updateBounds || this.getBounds !== Container.prototype.getBounds)
+    ) {
+      return this.getBounds();
+    }
+
+    this.getGlobalTransform();
+
+    if (this._renderBounds === null || this._renderBoundsDirty || this._renderBoundsTransformVersion !== this._globalTransformVersion) {
+      this._renderBounds ??= new Bounds();
+      this._updateRenderBounds(this._renderBounds);
+      this._renderBoundsTransformVersion = this._globalTransformVersion;
+      this._renderBoundsDirty = false;
+    }
+
+    return this._renderBounds.getRect();
+  }
+
+  /** @internal */
+  protected _updateRenderBounds(bounds: Bounds): void {
+    const local = this.getLocalBounds();
+    let hasContent = local.width !== 0 || local.height !== 0;
+    bounds.reset();
+
+    if (hasContent) {
+      bounds.addRect(local, this.getGlobalTransform());
+    }
+
+    for (let index = 0; index < this._childList.length; index++) {
+      const child = this._childList[index]!;
+
+      if (child.visible) {
+        bounds.addRect(child._getRenderBounds());
+        hasContent = true;
+      }
+    }
+
+    if (!hasContent) {
+      bounds.addRect(local, this.getGlobalTransform());
+    }
+  }
+
   /**
    * Destroy this container and every node beneath it.
    *
@@ -1094,6 +1325,8 @@ export class Container extends RenderNode {
     }
 
     this._retainedPlan?.invalidate();
+    this._renderBounds?.destroy();
+    this._renderBounds = null;
 
     try {
       super.destroy();

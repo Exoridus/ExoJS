@@ -1,6 +1,35 @@
 import { LoadState, type LoadStateValue } from '#core/LoadState';
+import { Signal } from '#core/Signal';
 
+import { reportAssetObserverFailure } from './assetDiagnostics';
+import { _stampMeta } from './assetMeta';
+import { _instantiateAssetType, _isAssetTypeClass, type AnyAssetType, AssetType } from './AssetType';
 import { parseAssetValue } from './parseAssetValue';
+
+type TypedAssetType<T> = AnyAssetType & { readonly _resourceSink?: (resource: T) => void };
+
+/**
+ * What a path-backed {@link AssetRef} names: an {@link AssetType} producing
+ * `T` or a supertype of it, such an {@link AssetType} class constructible
+ * without arguments, or a class declaring such a type as its static
+ * `assetType`.
+ */
+export type AssetRefType<T> =
+  | TypedAssetType<T>
+  | (new () => TypedAssetType<T>)
+  | ((abstract new (...args: never[]) => unknown) & { readonly assetType: TypedAssetType<T> });
+
+const ownStaticAssetType = (owner: { readonly assetType: AnyAssetType }): AnyAssetType => {
+  const declared = Object.hasOwn(owner, 'assetType') ? owner.assetType : undefined;
+
+  if (!(declared instanceof AssetType)) {
+    throw new TypeError(
+      `${(owner as { readonly name?: string }).name ?? 'This class'} declares no asset type of its own; name its AssetType instance instead.`,
+    );
+  }
+
+  return declared;
+};
 
 /**
  * Deferred handle for value assets (parsed JSON, text, CSV rows, ...), returned
@@ -15,9 +44,44 @@ export class AssetRef<T> {
   private _value: T | undefined;
   private _hasValue = false;
   private _parse: ((raw: unknown) => T) | undefined;
+  private _changed?: Signal<[value: T, previous: T | undefined]>;
 
-  public constructor() {
-    this._loadState.begin();
+  /**
+   * Without arguments, a ref a loader creates and fills. With a type and a
+   * source, an idle path-backed ref: loading it through any application loads
+   * `source` as that type, installing the type there on first use if the
+   * application never listed it. The ref binds to the first loader that claims
+   * it.
+   *
+   * The type may also be named by a class that declares it as its static
+   * `assetType`, such as `new AssetRef(AsepriteSheet, 'hero.aseprite.json')`:
+   * the reference form for a resource that has no valid unloaded state.
+   *
+   * `T` may narrow the type's resource to a schema-typed subtype, such as
+   * `AssetRef<TileMap<WorldSchema>>` for a type producing `TileMap`; the
+   * schema describes the authored file and changes nothing at runtime.
+   *
+   * @example
+   * ```ts
+   * const world = new AssetRef(TiledTileMapAssetType, 'maps/world.tmj');
+   * const map = await scene.assets.load(world);
+   * ```
+   */
+  public constructor(type?: AssetRefType<T>, source?: string, options?: object) {
+    if (type === undefined || source === undefined) {
+      this._loadState.begin();
+
+      return;
+    }
+
+    if (_isAssetTypeClass(type)) {
+      type = _instantiateAssetType(type);
+    } else if (!(type instanceof AssetType)) {
+      type = ownStaticAssetType(type);
+    }
+
+    this._loadState.markIdle();
+    _stampMeta(this, options === undefined ? { kind: type.id, src: source, type } : { kind: type.id, src: source, opts: options, type });
   }
 
   /** Load lifecycle of this ref: `'idle' | 'loading' | 'ready' | 'failed'`. */
@@ -48,6 +112,32 @@ export class AssetRef<T> {
     // The owner argument is only used to materialize an already-'ready'
     // promise, in which case _value is guaranteed to be set.
     return this._loadState.loaded(this._value as T);
+  }
+
+  /** Observe accepted explicit reloads. A failed candidate leaves this ref unchanged. */
+  public get onChanged(): Signal<[value: T, previous: T | undefined]> {
+    return (this._changed ??= new Signal());
+  }
+
+  /** Validate without publishing so sibling refs can be checked atomically. @internal */
+  public _prepareReload(raw: unknown): T {
+    return parseAssetValue(raw, this._parse) as T;
+  }
+
+  /** Publish a prevalidated value without running application callbacks. @internal */
+  public _commitReload(value: T): T | undefined {
+    const previous = this._value;
+    this._value = value;
+    this._hasValue = true;
+    this._loadState.begin();
+    this._loadState.settle(value);
+
+    return previous;
+  }
+
+  /** Notify only after every ref and the resident resource have been published. @internal */
+  public _notifyReload(previous: T | undefined): void {
+    this._changed?.dispatchIsolated(reportAssetObserverFailure, this._value as T, previous);
   }
 
   /** The parsed value. Throws until `'ready'` - also while `'idle'` (a catalog leaf not yet adopted), `'loading'` or `'failed'`; check {@link loadState}. */

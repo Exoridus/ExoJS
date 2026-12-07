@@ -63,6 +63,8 @@ The pointer's `position` is in canvas-local design space — `(0, 0)` is the top
 
 The signal-style API (`app.input.onPointerMove`) is typically more ergonomic for pointer input than the binding API, since pointer data includes position, pressure, and tilt — not just an active/inactive boolean.
 
+When a tool needs source timing, [`app.input.onCapture`](/ExoJS/en/guide/input/keyboard-and-actions/#capture-time-and-delivery-time) observes each accepted atomic pointer-channel change at receipt, before frame delivery. Mouse, touch and pen all report `device: 'pointer'`. Each record keeps its own channel values, source/receipt times and native batch sequence; later movement or pointer retirement does not change it. The regular pointer callbacks retain their frame timing, and capture observations do not perform hit testing or gesture recognition a second time.
+
 ## Multi-touch
 
 Each pointer gets a slot index (0–15). Per-slot channel constants let you track individual fingers for multi-touch:
@@ -74,7 +76,7 @@ Each pointer gets a slot index (0–15). Per-slot channel constants let you trac
   title="examples/guides/mouse-and-pointer/pointer-scenes.ts"
 />
 
-For most multi-touch use cases, tracking pointer instances by ID via the signal API is simpler:
+For a paint stroke or a two-finger control, keep a position for each active contact ID. A browser cancellation must release the same state as a normal lift. These listeners belong to the application input system, so remove them when their scene ends:
 
 <SourceSnippet
   source="examples/guides/mouse-and-pointer/pointer-scenes.ts"
@@ -88,19 +90,18 @@ For most multi-touch use cases, tracking pointer instances by ID via the signal 
 The input system includes built-in gesture recognizers for common multi-touch patterns:
 
 ```ts
-import { type Application, Container } from '@codexo/exojs';
+import { type Application, Container, type View } from '@codexo/exojs';
 
 declare const application: Application;
-declare const camera: { zoom: number };
+declare const camera: View;
 declare const map: Container;
 declare function showContextMenu(x: number, y: number): void;
 
 application.input.onPinch.add((scale, centerX, centerY) => {
-    // scale > 1 = spreading fingers, scale < 1 = pinching.
-    // centerX/centerY are the midpoint between the two pointers — zoom
-    // towards it to keep the pinched spot under the fingers.
-    camera.zoom *= scale;
-    map.setPosition(centerX, centerY);
+    const before = camera.screenToWorld(centerX, centerY, application.width, application.height);
+    camera.setZoom(Math.max(0.25, Math.min(4, camera.zoomLevel * scale)));
+    const after = camera.screenToWorld(centerX, centerY, application.width, application.height);
+    camera.setCenter(camera.center.x + before.x - after.x, camera.center.y + before.y - after.y);
 });
 
 application.input.onRotate.add(angleDelta => {
@@ -114,7 +115,7 @@ application.input.onLongPress.add(pointer => {
 });
 ```
 
-These are high-level events built on top of the raw pointer signals. They track two pointers for pinch/rotate and a single pointer with a 500 ms timer for long-press. No additional setup is required beyond subscribing.
+The pinch handler keeps the world point at the two-finger midpoint in place. Try pinching near an edge of the map. Without the center correction the landmark under your fingers drifts toward the edge as you zoom. These gesture events build on the raw pointer signals. They track two pointers for pinch/rotate and a single pointer with a 500 ms timer for long-press. No additional setup is required beyond subscribing.
 
 ## Pointer-to-world coordinates
 

@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 
 import { GATE_GROUPS, orderGates } from '../../scripts/ci/gate-groups.ts';
 import { LANES } from '../../scripts/ci/lanes.ts';
-import { needsDist, parseLocalLaneOptions, selectLocalLanes } from '../../scripts/ci/local-lanes.ts';
+import { needsDist, parseLocalLaneOptions, planLocalLanes, selectLocalLanes } from '../../scripts/ci/local-lanes.ts';
 import { CI_TOOLING_FILES, isCiTooling, selectLocalPolicy } from '../../scripts/ci/local-policy.ts';
-import { effectiveLanes, selectAreas } from '../../scripts/ci/select-lanes.ts';
+import { effectiveLanes, selectAreas, SHARED_BENCH_TOOLING_FILES } from '../../scripts/ci/select-lanes.ts';
 
 const lanesFor = (file: string) => {
   const options = parseLocalLaneOptions(['--tests-only']);
@@ -206,6 +206,38 @@ describe('local validation policy', () => {
     expect(selectLocalPolicy(['src/math/Matrix.ts']).browser).toEqual(['webgl', 'webgpu']);
   });
 
+  it.each(['src/audio/rampGain.ts', 'test/audio/browser/gain-hold.audio.test.ts'])(
+    'retains the native audio lane selected by CI for %s',
+    file => {
+      expect(effectiveLanes(selectAreas([file])).browserAudio).toBe(true);
+      expect(selectLocalPolicy([file]).browser).toContain('audio');
+      const audio = lanesFor(file).find(lane => lane.id === 'audio');
+
+      expect(audio).toBeDefined();
+      expect(audio!.run).toContain('--project="browser-audio-chromium"');
+    },
+  );
+
+  it.each(['src/audio/rampGain.ts', 'test/audio/browser/gain-hold.audio.test.ts'])(
+    'reports native audio as an explicit pre-push deferral for %s',
+    file => {
+      const options = parseLocalLaneOptions(['--pre-push', '--tests-only', '--base', 'HEAD']);
+      const plan = planLocalLanes(effectiveLanes(selectAreas([file])), options, [file]);
+
+      expect(plan.selected.map(lane => lane.id)).not.toContain('audio');
+      expect(plan.deferred.map(lane => lane.id)).toContain('audio');
+    },
+  );
+
+  it.each(['src/core/scene/SceneAudio.ts', 'test/core/scene/scene-audio.test.ts', 'src/rendering/Drawable.ts'])(
+    'preserves the existing CI native-audio boundary for %s',
+    file => {
+      expect(effectiveLanes(selectAreas([file])).browserAudio).toBe(false);
+      expect(selectLocalPolicy([file]).browser).not.toContain('audio');
+      expect(lanesFor(file).map(lane => lane.id)).not.toContain('audio');
+    },
+  );
+
   it('uses package dependencies and special browser contracts', () => {
     const pathfinding = selectLocalPolicy(['packages/exojs-pathfinding/src/Grid.ts']);
     expect(pathfinding.packageTypechecks).toContain('@codexo/exojs-module-pathfinding');
@@ -276,8 +308,8 @@ describe('CI tooling scope', () => {
     'scripts/ci/gates.ts',
     'scripts/ci/local-policy.ts',
     'scripts/ci/select-lanes.ts',
-    'scripts/lib/validation-lock.ts',
     'scripts/lanes.ts',
+    'scripts/qualification/animation-gallery.ts',
     'test/ci/local-policy.test.ts',
     '.husky/pre-push',
   ];
@@ -296,6 +328,18 @@ describe('CI tooling scope', () => {
     expect(policy.gates).toEqual(expect.arrayContaining(['typecheck:scripts', 'typecheck:test', 'lint', 'format:check']));
     expect(policy.gates).not.toContain('typecheck:site');
     expect(policy.unitFilter).toContain('test/ci');
+  });
+
+  it.each([...SHARED_BENCH_TOOLING_FILES])('runs both tooling and benchmark consumers for %s', file => {
+    const policy = selectLocalPolicy([file]);
+    const hosted = effectiveLanes(selectAreas([file]));
+    const local = lanesFor(file);
+
+    expect(isCiTooling(file)).toBe(false);
+    expect(policy).toMatchObject({ fullUnit: false, nodeTests: true, bench: true, smoke: false, browser: [] });
+    expect(hosted).toMatchObject({ unit: true, benchStructural: true, browserWebgl2: true, browserWebgpu: true });
+    expect(local.map(lane => lane.id)).toEqual(['unit', 'bench']);
+    expect(local[0]?.run).toContain('--project=exojs --project=exojs-bench test/ci packages/exojs-bench/test');
   });
 
   it('runs the tooling tests for a hook change, which no CI area selects', () => {
@@ -322,6 +366,7 @@ describe('CI tooling scope', () => {
     'scripts/ci/verify-esm-importmap.ts',
     'scripts/ci/bundle-size-summary.ts',
     'scripts/ci/brand-new-script.ts',
+    'scripts/qualification/brand-new-script.ts',
     'scripts/lib/output.ts',
     'scripts/lib/module-specifiers.ts',
     'scripts/build.ts',
@@ -409,17 +454,22 @@ describe('CI tooling scope', () => {
         );
     };
 
-    it.each([...CI_TOOLING_FILES].filter(file => file.endsWith('.ts')))('%s is imported only by tooling and its own tests', tool => {
-      const target = tool.replace(/\.ts$/, '');
-      const importers = files
-        .map(file => ({ file, path: relative(root, file).replaceAll('\\', '/') }))
-        .filter(({ path }) => path !== tool && !isCiTooling(path))
-        .filter(({ path }) => !(knownConsumers.get(tool) ?? []).includes(path))
-        .filter(({ file }) => imports(file).includes(target))
-        .map(({ path }) => path);
+    it.each([...CI_TOOLING_FILES, ...SHARED_BENCH_TOOLING_FILES].filter(file => file.endsWith('.ts')))(
+      '%s only has importers in its selected scope',
+      tool => {
+        const target = tool.replace(/\.ts$/, '');
+        const shared = SHARED_BENCH_TOOLING_FILES.has(tool);
+        const importers = files
+          .map(file => ({ file, path: relative(root, file).replaceAll('\\', '/') }))
+          .filter(({ path }) => path !== tool && !isCiTooling(path))
+          .filter(({ path }) => !(knownConsumers.get(tool) ?? []).includes(path))
+          .filter(({ path }) => !shared || !(SHARED_BENCH_TOOLING_FILES.has(path) || /^packages\/exojs-bench\/(?:src|test)\//.test(path)))
+          .filter(({ file }) => imports(file).includes(target))
+          .map(({ path }) => path);
 
-      expect(importers).toEqual([]);
-    });
+        expect(importers).toEqual([]);
+      },
+    );
   });
 });
 

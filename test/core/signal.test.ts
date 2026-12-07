@@ -30,6 +30,456 @@ describe('Signal type-level assertions', () => {
   });
 });
 
+describe('indexed Signal listeners', () => {
+  it('keeps registration order and defers indexed membership changes through nested dispatch', () => {
+    const signal = Signal._createIndexed<[phase: string]>();
+    const seen: string[] = [];
+    const failure = new Error('listener failure');
+
+    const next = (phase: string): void => {
+      seen.push(`next ${phase}`);
+    };
+
+    const second = (phase: string): void => {
+      seen.push(`second ${phase}`);
+    };
+
+    const last = (phase: string): void => {
+      seen.push(`last ${phase}`);
+
+      if (phase === 'nested') {
+        throw failure;
+      }
+    };
+
+    signal
+      .add(phase => {
+        seen.push(`first ${phase}`);
+
+        if (phase !== 'outer') {
+          return;
+        }
+
+        signal.remove(second).add(second).remove(last).add(next).add(next);
+        expect(signal.count).toBe(3);
+        expect(signal.has(last)).toBe(true);
+        expect(signal.has(next)).toBe(false);
+        signal.dispatchIsolated(error => {
+          expect(error).toBe(failure);
+          seen.push('reported');
+        }, 'nested');
+      })
+      .add(second)
+      .add(last);
+
+    signal.dispatch('outer');
+    signal.dispatch('next');
+    signal.remove(second).add(second).dispatch('readded');
+
+    expect(seen).toEqual([
+      'first outer',
+      'first nested',
+      'second nested',
+      'last nested',
+      'reported',
+      'second outer',
+      'last outer',
+      'first next',
+      'second next',
+      'next next',
+      'first readded',
+      'next readded',
+      'second readded',
+    ]);
+    expect(signal.count).toBe(3);
+    expect(signal.has(last)).toBe(false);
+    signal.clear().dispatch('cleared');
+    expect(signal.count).toBe(0);
+    expect(seen).toHaveLength(13);
+  });
+
+  it('immediately destroys the active indexed snapshot and discards deferred registrations', () => {
+    const signal = Signal._createIndexed<[nested: boolean]>();
+    const second = vi.fn();
+    const pending = vi.fn();
+
+    signal
+      .add(nested => {
+        if (nested) {
+          signal.destroy();
+        } else {
+          signal.clear().add(pending).dispatch(true);
+        }
+      })
+      .add(second)
+      .dispatch(false);
+
+    signal.dispatch(false);
+    expect(second).not.toHaveBeenCalled();
+    expect(pending).not.toHaveBeenCalled();
+    expect(signal.has(pending)).toBe(false);
+    expect(signal.count).toBe(0);
+  });
+});
+
+describe('Signal.subscribe', () => {
+  it('uses the same idempotent cleanup through callable and Destroyable contracts', () => {
+    const signal = new Signal();
+    const listener = vi.fn();
+    const subscription = signal.subscribe(listener);
+
+    signal.dispatch();
+    subscription.destroy();
+    subscription();
+    subscription.destroy();
+    signal.dispatch();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(signal.count).toBe(0);
+  });
+
+  it('forwards the typed arguments and returns an idempotent unsubscribe function', () => {
+    const signal = new Signal<[number, string]>();
+    const listener = vi.fn<(value: number, label: string) => void>();
+    const unsubscribe = signal.subscribe(listener);
+
+    signal.dispatch(42, 'ready');
+    expect(listener).toHaveBeenCalledExactlyOnceWith(42, 'ready');
+    expect(signal.count).toBe(1);
+
+    unsubscribe();
+    unsubscribe();
+    signal.dispatch(43, 'later');
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(signal.count).toBe(0);
+  });
+
+  it('owns each subscription separately from the same handler added or subscribed elsewhere', () => {
+    const signal = new Signal();
+    const listener = vi.fn();
+
+    signal.add(listener);
+    const unsubscribeFirst = signal.subscribe(listener);
+    const unsubscribeSecond = signal.subscribe(listener);
+
+    expect(signal.count).toBe(3);
+    signal.dispatch();
+    expect(listener).toHaveBeenCalledTimes(3);
+
+    unsubscribeFirst();
+    expect(signal.has(listener)).toBe(true);
+    signal.dispatch();
+    expect(listener).toHaveBeenCalledTimes(5);
+
+    signal.remove(listener);
+    signal.dispatch();
+    expect(listener).toHaveBeenCalledTimes(6);
+
+    unsubscribeSecond();
+    expect(signal.count).toBe(0);
+  });
+
+  it('suppresses an unsubscribed listener immediately while raw removals remain deferred through nested dispatch', () => {
+    const signal = new Signal();
+    const calls: string[] = [];
+    const errors: unknown[] = [];
+    let nested = false;
+    let unsubscribe = (): void => {};
+
+    const raw = (): void => {
+      calls.push('raw');
+    };
+
+    signal.add(() => {
+      signal.remove(raw);
+      unsubscribe();
+
+      if (!nested) {
+        nested = true;
+        signal.dispatchIsolated(error => errors.push(error));
+      }
+    });
+    signal.add(raw);
+    unsubscribe = signal.subscribe(() => calls.push('subscribed'));
+
+    signal.dispatch();
+
+    expect(calls).toEqual(['raw', 'raw']);
+    expect(errors).toEqual([]);
+    expect(signal.count).toBe(1);
+  });
+
+  it('defers a new subscription until the outermost dispatch finishes', () => {
+    const signal = new Signal();
+    const listener = vi.fn();
+
+    signal.once(() => {
+      signal.subscribe(listener);
+      signal.dispatch();
+    });
+    signal.dispatch();
+    expect(listener).not.toHaveBeenCalled();
+
+    signal.dispatch();
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('can cancel a subscription before its deferred registration takes effect', () => {
+    const signal = new Signal();
+    const listener = vi.fn();
+
+    signal.once(() => {
+      const unsubscribe = signal.subscribe(listener);
+
+      unsubscribe();
+    });
+    signal.dispatch();
+    signal.dispatch();
+
+    expect(listener).not.toHaveBeenCalled();
+    expect(signal.count).toBe(0);
+  });
+
+  it('can cancel a once subscription without removing unrelated listeners', () => {
+    const signal = new Signal();
+    const cancelled = vi.fn();
+    const survivor = vi.fn();
+    const unsubscribe = signal.subscribe(cancelled, { once: true });
+
+    signal.add(survivor);
+    unsubscribe();
+    signal.dispatch();
+
+    expect(cancelled).not.toHaveBeenCalled();
+    expect(survivor).toHaveBeenCalledTimes(1);
+    expect(signal.count).toBe(1);
+  });
+
+  it('latches a once subscription before a listener can dispatch reentrantly', () => {
+    const signal = new Signal();
+    const calls: string[] = [];
+
+    signal.subscribe(
+      () => {
+        calls.push('once');
+        signal.dispatch();
+      },
+      { once: true },
+    );
+    signal.subscribe(() => calls.push('persistent'));
+    signal.dispatch();
+
+    expect(calls).toEqual(['once', 'persistent', 'persistent']);
+    expect(signal.count).toBe(1);
+  });
+
+  it('removes a once subscription even when its listener throws', () => {
+    const signal = new Signal();
+    const listener = vi.fn(() => {
+      throw new Error('listener failed');
+    });
+
+    signal.subscribe(listener, { once: true });
+
+    expect(() => signal.dispatch()).toThrow('listener failed');
+    expect(() => signal.dispatch()).not.toThrow();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(signal.count).toBe(0);
+  });
+
+  it('keeps isolated error delivery and later listeners for a throwing subscription', () => {
+    const signal = new Signal();
+    const failure = new Error('listener failed');
+    const onError = vi.fn();
+    const survivor = vi.fn();
+
+    signal.subscribe(
+      () => {
+        throw failure;
+      },
+      { once: true },
+    );
+    signal.subscribe(survivor);
+    signal.dispatchIsolated(onError);
+
+    expect(onError).toHaveBeenCalledExactlyOnceWith(failure);
+    expect(survivor).toHaveBeenCalledTimes(1);
+    expect(signal.count).toBe(1);
+  });
+
+  it('captures the once option when the subscription is created', () => {
+    const signal = new Signal();
+    const listener = vi.fn();
+    const options = { once: true };
+
+    signal.subscribe(listener, options);
+    options.once = false;
+    signal.dispatch();
+    signal.dispatch();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves deferred clear semantics for subscribed listeners', () => {
+    const signal = new Signal();
+    const listener = vi.fn();
+
+    signal.once(() => signal.clear());
+    const unsubscribe = signal.subscribe(listener);
+
+    signal.dispatch();
+    signal.dispatch();
+    unsubscribe();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(signal.count).toBe(0);
+  });
+
+  it('returns harmless cleanup after the signal is destroyed', () => {
+    const signal = new Signal();
+    const listener = vi.fn();
+    const unsubscribe = signal.subscribe(listener);
+
+    signal.destroy();
+    const lateUnsubscribe = signal.subscribe(listener, { once: true });
+
+    unsubscribe();
+    lateUnsubscribe();
+    lateUnsubscribe();
+    signal.dispatch();
+
+    expect(listener).not.toHaveBeenCalled();
+    expect(signal.count).toBe(0);
+  });
+
+  it('uses the public registration hooks of Signal subclasses', () => {
+    class ObservedSignal extends Signal<[number]> {
+      public registrations = 0;
+      public removals = 0;
+
+      public override add(handler: (value: number) => void): this {
+        this.registrations++;
+
+        return super.add(handler);
+      }
+
+      public override remove(handler: (value: number) => void): this {
+        this.removals++;
+
+        return super.remove(handler);
+      }
+    }
+
+    const signal = new ObservedSignal();
+    const unsubscribe = signal.subscribe(() => {});
+
+    expect(signal.registrations).toBe(1);
+    unsubscribe();
+    unsubscribe();
+    expect(signal.removals).toBe(1);
+  });
+
+  it('rolls back a subscription when a subclass throws after registration', () => {
+    const failure = new Error('registration failed');
+
+    class FailingSignal extends Signal {
+      public fail = false;
+
+      public override add(handler: () => void): this {
+        super.add(handler);
+
+        if (this.fail) {
+          throw failure;
+        }
+
+        return this;
+      }
+    }
+
+    const signal = new FailingSignal();
+    const survivor = vi.fn();
+    const listener = vi.fn();
+
+    signal.add(survivor);
+    signal.fail = true;
+
+    expect(() => signal.subscribe(listener)).toThrow(failure);
+    expect(signal.count).toBe(1);
+    signal.dispatch();
+    expect(survivor).toHaveBeenCalledTimes(1);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('cancels a failed registration queued during dispatch', () => {
+    const failure = new Error('registration failed');
+
+    class FailingSignal extends Signal {
+      public fail = false;
+
+      public override add(handler: () => void): this {
+        super.add(handler);
+
+        if (this.fail) {
+          throw failure;
+        }
+
+        return this;
+      }
+    }
+
+    const signal = new FailingSignal();
+    const listener = vi.fn();
+
+    signal.once(() => {
+      signal.fail = true;
+      expect(() => signal.subscribe(listener)).toThrow(failure);
+    });
+    signal.dispatch();
+    signal.dispatch();
+
+    expect(signal.count).toBe(0);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('retains both registration and rollback failures while suppressing the listener', () => {
+    const failure = new Error('registration failed');
+    const cleanupFailure = new Error('cleanup failed');
+
+    class FailingSignal extends Signal {
+      public override add(handler: () => void): this {
+        super.add(handler);
+
+        throw failure;
+      }
+
+      public override remove(): this {
+        throw cleanupFailure;
+      }
+    }
+
+    const signal = new FailingSignal();
+    const listener = vi.fn();
+    let caught: unknown;
+
+    try {
+      signal.subscribe(listener);
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(caught).toBeInstanceOf(AggregateError);
+
+    if (caught instanceof AggregateError) {
+      expect(caught.errors).toEqual([failure, cleanupFailure]);
+    }
+
+    signal.dispatch();
+    expect(listener).not.toHaveBeenCalled();
+    signal.destroy();
+  });
+});
+
 describe('Signal', () => {
   it('dispatches to every binding even when handlers mutate _bindings mid-iteration', () => {
     const signal = new Signal();

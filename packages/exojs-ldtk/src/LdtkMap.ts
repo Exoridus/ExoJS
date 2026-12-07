@@ -1,8 +1,26 @@
-import type { MapWorld, TileMap } from '@codexo/exojs/tilemap';
+import type { AssetFactory } from '@codexo/exojs';
+import { AssetType } from '@codexo/exojs';
+import type { MapWorld, TileMap, TileMapSchema } from '@codexo/exojs/tilemap';
 
 import type { LdtkData } from './LdtkData';
+import { ldtkMapFormat } from './ldtkFormat';
 import { getLdtkLevelEntries } from './ldtkLevelEntries';
 import { ldtkToMapWorld } from './ldtkToMapWorld';
+import { loadLdtkMap } from './loadLdtkMap';
+
+/**
+ * The statically known names of an LDtk project: its worlds, its levels, and
+ * the layer, tileset and entity names its levels share (LDtk defines layers
+ * project-wide, so every level map has the same {@link TileMapSchema}). Entity
+ * layers are object layers whose {@link ObjectSchema} maps each entity
+ * identifier to its field types. Generated asset types supply it from the
+ * project file; each member defaults to the unconstrained form.
+ */
+export interface LdtkSchema {
+  readonly worlds: string;
+  readonly levels: string;
+  readonly layers: TileMapSchema;
+}
 
 /**
  * A parsed LDtk world document: holds the raw JSON data and the converted
@@ -16,7 +34,16 @@ import { ldtkToMapWorld } from './ldtkToMapWorld';
  * (built by {@link import('./ldtkToTileMap').ldtkToTileMap}). The map does
  * **not** own tileset textures; those remain in the Loader cache.
  */
-export class LdtkMap {
+export class LdtkMap<Schema extends LdtkSchema = LdtkSchema> {
+  /**
+   * The asset type that loads a whole LDtk world eagerly. Naming the class in
+   * a descriptor is enough to load one; no extension is needed:
+   * `load({ type: LdtkMap, source: 'world.ldtk' })`.
+   */
+  public static get assetType(): LdtkMapAssetType {
+    return ldtkMapType;
+  }
+
   /** Resolved URL this map was loaded from. */
   public readonly source: string;
   /** The raw parsed LDtk document. */
@@ -31,11 +58,11 @@ export class LdtkMap {
    * resolves external `.ldtkl` levels before conversion, so every entry here
    * is always a fully converted `TileMap`.
    */
-  public readonly levels: readonly TileMap[];
+  public readonly levels: ReadonlyArray<TileMap<Schema['layers']>>;
 
   private _worlds?: readonly MapWorld[];
 
-  public constructor(source: string, data: LdtkData, levels: readonly TileMap[]) {
+  public constructor(source: string, data: LdtkData, levels: ReadonlyArray<TileMap<Schema['layers']>>) {
     this.source = source;
     this.data = data;
     this.levels = levels;
@@ -84,7 +111,7 @@ export class LdtkMap {
    *
    * The lookup is O(n) in the number of levels.
    */
-  public getLevelByName(identifier: string): TileMap | undefined {
+  public getLevelByName(identifier: Schema['levels']): TileMap<Schema['layers']> | undefined {
     const index = getLdtkLevelEntries(this.data).findIndex(entry => entry.level.identifier === identifier);
 
     if (index === -1) {
@@ -106,3 +133,32 @@ export class LdtkMap {
     }
   }
 }
+
+/**
+ * A fully assembled LDtk world: every referenced tileset image loaded, every
+ * externalized `.ldtkl` level resolved, and one runtime
+ * {@link import('@codexo/exojs-tilemap').TileMap} per level.
+ *
+ * It claims the `.ldtk` suffix, so a bare `.ldtk` path on a loader that has
+ * this type installed resolves here rather than to {@link LdtkProjectAssetType}.
+ */
+export class LdtkMapAssetType extends AssetType<void, LdtkMap> {
+  public readonly id = ldtkMapFormat.id;
+  public override readonly extensions = ldtkMapFormat.extensions;
+  public override readonly _token = LdtkMap;
+
+  /**
+   * The document is acquired as an ordinary JSON asset by the factory, so one
+   * `.ldtk` file is downloaded and cached once however many LDtk types read it.
+   */
+  public override unacquiredSource(): { source: void } {
+    return { source: undefined };
+  }
+
+  public createFactory(): AssetFactory<void, LdtkMap> {
+    return { create: (_source, context) => loadLdtkMap(context) };
+  }
+}
+
+/** The eager LDtk world asset type, installed on first use through {@link LdtkMap.assetType}. */
+export const ldtkMapType = new LdtkMapAssetType();

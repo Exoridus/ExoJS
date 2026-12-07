@@ -1,9 +1,9 @@
 import { Application, type Music, type RenderingContext, Scene, type Seconds, type Texture, Time, Vector, View } from '@codexo/exojs';
 import { AudioAnalyser, BeatDetector } from '@codexo/exojs/audio-fx';
-import { AlphaFadeOverLifetime, BurstSpawn, ConeDirection, Constant, particlesExtension, ParticleSystem } from '@codexo/exojs/particles';
+import { AlphaFadeOverLifetime, BurstSpawn, ConeDirection, Constant, ParticleSystem } from '@codexo/exojs/particles';
 
 // #region guide:reactive-scene
-const app = new Application({ extensions: [particlesExtension] });
+const app = new Application();
 
 class AudioReactiveScene extends Scene {
   private music!: Music;

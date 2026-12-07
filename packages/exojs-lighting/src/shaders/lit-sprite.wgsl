@@ -3,7 +3,7 @@
 // projection, the group(1) base-texture slot table and `sampleBase()`.
 //
 // group(2) binding 0 is the engine's user-uniform buffer, which carries this
-// material's `emissive` and `normalY` values. The light count and the ambient
+// material's `emissive`, `normalY` and `receiverElevation`. The light count and the ambient
 // term travel in the light texture instead.
 @group(2) @binding(1) var u_normalMap: texture_2d<f32>;
 @group(2) @binding(2) var u_normalMapSampler: sampler;
@@ -45,19 +45,22 @@ fn fragmentMain(input: VertexOutput) -> @location(0) vec4<f32> {
         if (cone.z < -1.0) {
             let along = clamp(dot(input.worldPosition - light.xy, cone.xy), -cone.w, cone.w);
             toLight = light.xy + along * cone.xy - input.worldPosition;
-        } else {
-            // A point writes both cone cosines as -1, which no direction fails.
+        } else if ((cone.z != -1.0 || cone.w != -1.0) && dot(toLight, toLight) > 0.0) {
+            // The cone includes its XY apex; only elevation sets incidence there.
             let fromLight = normalize(-toLight);
             let alignment = dot(fromLight, cone.xy);
-            coneTerm = smoothstep(cone.z, cone.w, alignment);
 
             if (cone.z == cone.w) {
                 coneTerm = step(cone.z, alignment);
+            } else {
+                coneTerm = smoothstep(cone.z, cone.w, alignment);
             }
         }
 
         let falloff = clamp(1.0 - length(toLight) / light.z, 0.0, 1.0);
-        let direction = normalize(vec3<f32>(toLight, tint.w));
+        let offset = vec3<f32>(toLight, tint.w - uniforms.receiverElevation);
+        let squaredLength = dot(offset, offset);
+        let direction = offset * inverseSqrt(select(1.0, squaredLength, squaredLength > 0.0));
 
         lit = lit + tint.rgb * (max(dot(normal, direction), 0.0) * falloff * falloff * light.w * coneTerm);
     }

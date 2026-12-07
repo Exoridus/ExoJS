@@ -33,7 +33,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(points: readonly Readonly<PointLike>[], options: PolygonOccluderOptions): PolygonOccluder",
+          "signature": "new(points: readonly Readonly<PointLike>[], options?: PolygonOccluderOptions): PolygonOccluder",
           "signatureTokens": [
             {
               "text": "new",
@@ -88,6 +88,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -117,7 +121,7 @@
             {
               "name": "options",
               "type": "PolygonOccluderOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "PolygonOccluder",

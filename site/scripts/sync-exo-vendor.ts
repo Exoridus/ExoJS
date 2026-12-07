@@ -3,6 +3,8 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { syncProjectPackages } from './sync-project-packages.ts';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, '..');
@@ -81,6 +83,7 @@ const flatManagedEntries: ReadonlyArray<{ name: string; type: 'file' | 'dir' }> 
   ...requiredArtifacts.map(name => ({ name, type: 'file' as const })),
   ...generatedTypingsFiles.map(name => ({ name, type: 'file' as const })),
   { name: 'esm', type: 'dir' as const },
+  { name: 'basis', type: 'dir' as const },
 ];
 
 // module-shims declares the public package module re-exporting from the
@@ -491,6 +494,19 @@ const syncVendor = (): void => {
     copyArtifact(fileName, flatTargetDir, { required: true });
   }
 
+  const basisSource = path.resolve(sourceDistDir, 'basis');
+  const bundleUsesBasis = fs.readFileSync(path.resolve(sourceDistDir, 'exo.esm.js'), 'utf8').includes('basis/ktx2.worker.js');
+
+  if (bundleUsesBasis && !fs.existsSync(path.resolve(basisSource, 'ktx2.worker.js'))) {
+    throw new Error(`[vendor:sync] The ExoJS bundle requires its missing Basis worker at ${basisSource}.`);
+  }
+
+  // Older engine packages do not have a Basis runtime. Managed cleanup still
+  // removes a previous package's worker before selecting such a package.
+  if (fs.existsSync(basisSource)) {
+    fs.cpSync(basisSource, path.resolve(flatTargetDir, 'basis'), { recursive: true });
+  }
+
   syncTypings();
 
   fs.writeFileSync(path.resolve(flatTargetDir, 'module-shims.d.ts'), moduleShims, 'utf8');
@@ -580,3 +596,4 @@ const syncVendor = (): void => {
 };
 
 syncVendor();
+syncProjectPackages(packageRoot);

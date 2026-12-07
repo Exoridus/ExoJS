@@ -9,6 +9,7 @@ import codecovAstroPlugin from '@codecov/astro-plugin';
 import { defineConfig } from 'astro/config';
 
 import { isGeneratedAstroDirective } from './scripts/astro-warning-policy';
+import { getGalleryRuntimeFingerprint } from './scripts/gallery-runtime-fingerprint';
 import { installSiteBaseLinks } from './scripts/site-base-links';
 import { resolveSiteBuild, writeProvisionalSiteBuild } from './scripts/write-site-build';
 import { SHIKI_THEMES } from './src/lib/shiki-theme';
@@ -73,6 +74,7 @@ export default defineConfig({
   vite: {
     define: {
       __EXOJS_SITE_BUILD__: JSON.stringify(siteBuild),
+      __EXOJS_GALLERY_FINGERPRINT__: JSON.stringify(getGalleryRuntimeFingerprint()),
     },
     resolve: {
       alias: {
@@ -108,6 +110,11 @@ export default defineConfig({
         },
         output: {
           manualChunks(id) {
+            // Shared preload calls must not pull the editor into unrelated pages.
+            if (id === '\0vite/preload-helper.js') {
+              return 'shared-runtime';
+            }
+
             // Monaco editor core - isolated so its hash is stable across
             // app-code changes and workers/language-packs are kept separate
             // by Monaco's own internal dynamic imports.

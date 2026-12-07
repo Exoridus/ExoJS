@@ -101,6 +101,10 @@
   cursor: pointer;
 }
 
+.mobile-menu {
+  display: none;
+}
+
 .mobile-tool:hover {
   background: var(--color-surface-2);
 }
@@ -170,19 +174,22 @@
   font-size: 0.92rem;
 }
 
-@media (width <= 760px) {
+@media (width <= 760px), (pointer: coarse) and (height <= 500px) {
   .root {
-    position: sticky;
-    top: 0;
+    position: relative;
+    top: auto;
   }
 
   .header {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
     height: 58px;
     padding: 0 var(--s-3);
     gap: var(--s-2);
   }
 
   .brand {
+    justify-self: center;
     gap: var(--s-2);
   }
 
@@ -190,7 +197,8 @@
     height: 21px;
   }
 
-  .nav {
+  .nav,
+  .spacer {
     display: none;
   }
 
@@ -202,8 +210,12 @@
     display: none;
   }
 
+  .mobile-menu {
+    display: inline-grid;
+  }
+
   .mobile-tools {
     display: inline-flex;
-    margin-left: auto;
+    justify-self: end;
   }
 }

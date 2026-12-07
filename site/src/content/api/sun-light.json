@@ -1,16 +1,16 @@
 {
   "title": "SunLight",
-  "description": "Light with a direction and no position: a sun, a moon, a distant floodlight. It reaches everything the camera can see, falls off nowhere, and its shadows are parallel. ```ts scene.addChild(new SunLight({ intensity: 0.8 })).setRotation(-35); ``` It travels along the node's own rotation, like every other light's axis, so turning the sun is rotating it - and a sun parented to the world rotates a whole day with one tween. # Renderers `lightmap` gives it a strip shadow map and `radiance` gives it the sky every unblocked ray ends in. `forward` has no directional path and does not publish this light; use one of the directional renderers instead. # Shadows A sun's shadow map is a LINE, not a circle. There is no centre to measure angles from, so instead of an angular bin per direction it has one bin per strip across the light's direction, holding how far along the light the nearest occluder in that strip sits. The strips span the region the registered occluder sources were collected for, which is the visible world. Because the shape has no radius, LightOptions.softness widens the penumbra in strips rather than in degrees - the same knob, a different unit.",
+  "description": "Light with a direction and no position: a sun, a moon, a distant floodlight. It reaches everything the camera can see, falls off nowhere, and its shadows are parallel. ```ts scene.addChild(new SunLight({ intensity: 0.8 })).setRotation(-35); ``` It travels along the node's own rotation, like every other light's axis, so turning the sun is rotating it - and a sun parented to the world rotates a whole day with one tween. # Renderers `lightmap` gives it a strip shadow map and `radiance` gives it the sky every unblocked ray ends in. `forward` has no directional path and does not publish this light; use one of the directional renderers instead. # Shadows A sun's shadow map is a LINE, not a circle. There is no centre to measure angles from, so instead of an angular bin per direction it has one bin per strip across the light's direction, holding how far along the light the nearest occluder in that strip sits. The strips span the visible world; casters are collected beyond it by `fieldMargin` so an upstream wall still shadows the view before entering the picture. Because the shape has no radius, LightOptions.softness widens the penumbra in strips rather than in degrees - the same knob, a different unit.",
   "symbol": "SunLight",
   "kind": "class",
   "subsystem": "lighting",
   "importPath": "@codexo/exojs/lighting",
   "tier": "stable",
-  "memberCount": 92,
+  "memberCount": 93,
   "counts": {
     "constructors": 1,
     "methods": 39,
-    "properties": 38,
+    "properties": 39,
     "events": 14
   },
   "sections": [
@@ -25,7 +25,7 @@
         "# Renderers",
         "`lightmap` gives it a strip shadow map and `radiance` gives it the sky every unblocked ray ends in. `forward` has no directional path and does not publish this light; use one of the directional renderers instead.",
         "# Shadows",
-        "A sun's shadow map is a LINE, not a circle. There is no centre to measure angles from, so instead of an angular bin per direction it has one bin per strip across the light's direction, holding how far along the light the nearest occluder in that strip sits. The strips span the region the registered occluder sources were collected for, which is the visible world.",
+        "A sun's shadow map is a LINE, not a circle. There is no centre to measure angles from, so instead of an angular bin per direction it has one bin per strip across the light's direction, holding how far along the light the nearest occluder in that strip sits. The strips span the visible world; casters are collected beyond it by `fieldMargin` so an upstream wall still shadows the view before entering the picture.",
         "Because the shape has no radius, LightOptions.softness widens the penumbra in strips rather than in degrees - the same knob, a different unit."
       ],
       "importLine": "import { SunLight } from '@codexo/exojs/lighting'",
@@ -37,7 +37,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: SunLightOptions): SunLight",
+          "signature": "new(options?: SunLightOptions): SunLight",
           "signatureTokens": [
             {
               "text": "new",
@@ -50,6 +50,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -76,7 +80,7 @@
             {
               "name": "options",
               "type": "SunLightOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "SunLight",
@@ -1265,7 +1269,7 @@
         },
         {
           "name": "project",
-          "signature": "project(axis: Vector, result: Interval): Interval",
+          "signature": "project(axis: Vector, result?: Interval): Interval",
           "signatureTokens": [
             {
               "text": "project",
@@ -1294,6 +1298,10 @@
             {
               "text": "result",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -1325,7 +1333,7 @@
             {
               "name": "result",
               "type": "Interval",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "Interval",
@@ -1659,7 +1667,7 @@
         },
         {
           "name": "setOrigin",
-          "signature": "setOrigin(x: number, y: number): this",
+          "signature": "setOrigin(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setOrigin",
@@ -1690,6 +1698,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1719,7 +1731,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1727,7 +1739,7 @@
         },
         {
           "name": "setPosition",
-          "signature": "setPosition(x: number, y: number): this",
+          "signature": "setPosition(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setPosition",
@@ -1758,6 +1770,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1787,7 +1803,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1842,7 +1858,7 @@
         },
         {
           "name": "setScale",
-          "signature": "setScale(x: number, y: number): this",
+          "signature": "setScale(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setScale",
@@ -1873,6 +1889,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1902,7 +1922,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -1910,7 +1930,7 @@
         },
         {
           "name": "setSkew",
-          "signature": "setSkew(x: number, y: number): this",
+          "signature": "setSkew(x: number, y?: number): this",
           "signatureTokens": [
             {
               "text": "setSkew",
@@ -1941,6 +1961,10 @@
               "kind": "param"
             },
             {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
               "text": ": ",
               "kind": "punctuation"
             },
@@ -1970,7 +1994,7 @@
             {
               "name": "y",
               "type": "number",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "this",
@@ -2401,6 +2425,43 @@
           "params": [],
           "returnType": null,
           "description": "Tab-traversal order among focusable nodes in the same focus scope. Lower values are visited first; equal values keep document (tree) order."
+        },
+        {
+          "name": "serializerBinding",
+          "signature": "serializerBinding?: SerializerBinding<SceneNode>",
+          "signatureTokens": [
+            {
+              "text": "serializerBinding",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SerializerBinding",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SceneNode",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The scene serializer this class brings with it. A serialization registry adopts it the first time it writes an instance, so the type round-trips without an extension. Reading a document before any instance was written needs app.serializers.register(NodeClass) first. Declare it as an own static whose target is the class itself; inherited values are ignored."
         },
         {
           "name": "cacheAsTexture",

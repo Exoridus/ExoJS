@@ -5,8 +5,8 @@
  * compares against the committed Vitest snapshot. The test fails whenever
  * exports are added or removed, forcing the change to be deliberate.
  *
- * To update the snapshot after an intentional export change:
- *   pnpm exec vitest run --update
+ * Review added and removed symbols before updating an intentional API change:
+ *   pnpm exec vitest run --project=exojs test/core/root-index-snapshot.test.ts --update
  *
  * Note: only runtime-visible names appear here (classes, functions, enums,
  * const objects). Pure TypeScript interfaces and type aliases are erased at

@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "name": "titan",
+  "bones": [
+    {
+      "name": "root"
+    },
+    {
+      "name": "arm",
+      "parent": "root"
+    },
+    {
+      "name": "cannon",
+      "parent": "arm"
+    }
+  ],
+  "slots": [
+    {
+      "name": "body",
+      "bone": "root",
+      "attachment": "body"
+    },
+    {
+      "name": "arm",
+      "bone": "arm",
+      "attachment": "arm"
+    }
+  ],
+  "skins": {
+    "default": {
+      "body": {
+        "body": {}
+      },
+      "arm": {
+        "arm": {}
+      }
+    },
+    "gold": {
+      "arm": {
+        "arm-gold": {}
+      }
+    }
+  },
+  "constraints": [
+    {
+      "type": "ik",
+      "name": "aim",
+      "bones": ["arm"],
+      "target": "cannon"
+    }
+  ],
+  "animations": {
+    "idle": {
+      "duration": 1,
+      "tracks": {}
+    },
+    "fire": {
+      "duration": 0.5,
+      "tracks": {}
+    }
+  }
+}

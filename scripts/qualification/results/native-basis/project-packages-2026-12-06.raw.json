@@ -1,0 +1,126 @@
+{
+  "status": "passed",
+  "startedAt": "2026-12-06T04:11:41.814Z",
+  "scope": "Actual project-export packing with the default core directory and an explicit private native core directory. Other package archives are compared for equality but their missing build constituents are not qualified.",
+  "sourceSha": "b657717addb8a55836e97b03bd4927e72506cda8",
+  "packerSha256": "ae4a5193a00fb766050df4d47e8dac2ec39d141beaa65de0c3af70554ee032d0",
+  "callerSha256": "232e038476048e8adecd8f542228bec205ab25723c4f33450eace639a7c840e4",
+  "default": {
+    "manifest": {
+      "sourceSha": "b657717addb8a55836e97b03bd4927e72506cda8",
+      "packages": {
+        "@codexo/exojs": {
+          "path": "vendor/project-packages/codexo-exojs.tgz",
+          "version": "0.20.0",
+          "bytes": 10511404,
+          "sha256": "eb3e28a39acaa17af0f7e99cae1b5d1e2499b088f90bdce3601435c802f56fbd"
+        },
+        "@codexo/exojs-tiled": {
+          "path": "vendor/project-packages/codexo-exojs-tiled.tgz",
+          "version": "0.20.0",
+          "bytes": 3409,
+          "sha256": "5fdf7123771e5d72d864451b26a0e91e2115fd5f3fd8621aa250e4ab9371074b",
+          "engineRange": "0.20.x"
+        },
+        "@codexo/exojs-ldtk": {
+          "path": "vendor/project-packages/codexo-exojs-ldtk.tgz",
+          "version": "0.20.0",
+          "bytes": 2766,
+          "sha256": "2097feb3c56daf1d873038fd2d9472fd1f09e2595682e7cf9d0137b2ce6caefe",
+          "engineRange": "0.20.x"
+        },
+        "@codexo/exojs-aseprite": {
+          "path": "vendor/project-packages/codexo-exojs-aseprite.tgz",
+          "version": "0.20.0",
+          "bytes": 2459,
+          "sha256": "066618f19121e305c767c3020cb15f9be11846dbc0e00d372d757b57eb7fb584",
+          "engineRange": "0.20.x"
+        },
+        "@codexo/exojs-demo-assets": {
+          "path": "vendor/project-packages/codexo-exojs-demo-assets.tgz",
+          "version": "0.1.0",
+          "bytes": 37966,
+          "sha256": "98ba8286aa67af0fd77a28b15f0c17dc70e6664f4344d9912c4c2f3c0636e36b",
+          "engineRange": "0.20.x"
+        },
+        "@codexo/exojs-build": {
+          "path": "vendor/project-packages/codexo-exojs-build.tgz",
+          "version": "0.1.0",
+          "bytes": 47330,
+          "sha256": "a26f182b00f2b852bf2d85d5de512fbf79658b95720054182b2032b1b8392337"
+        }
+      }
+    },
+    "archive": {
+      "bytes": 10511404,
+      "sha256": "eb3e28a39acaa17af0f7e99cae1b5d1e2499b088f90bdce3601435c802f56fbd"
+    },
+    "workerSha256": "8bdbc1d805957c6c8f0f78af1ee15cc06fd1800e958b6d2268edbb248264d2bf",
+    "wasmSha256": "8ea3599c891965c651eae9495bf90a19be797db908ad739ea7db044f5ce8eb89"
+  },
+  "native": {
+    "manifest": {
+      "sourceSha": "b657717addb8a55836e97b03bd4927e72506cda8",
+      "packages": {
+        "@codexo/exojs": {
+          "path": "vendor/project-packages/codexo-exojs.tgz",
+          "version": "0.20.0-native-basis.0",
+          "bytes": 10032318,
+          "sha256": "4af68f91e43df62b3b49c1d00a3b86495ddf99f29e96055494232e5414d2e754"
+        },
+        "@codexo/exojs-tiled": {
+          "path": "vendor/project-packages/codexo-exojs-tiled.tgz",
+          "version": "0.20.0",
+          "bytes": 3409,
+          "sha256": "5fdf7123771e5d72d864451b26a0e91e2115fd5f3fd8621aa250e4ab9371074b",
+          "engineRange": "0.20.x"
+        },
+        "@codexo/exojs-ldtk": {
+          "path": "vendor/project-packages/codexo-exojs-ldtk.tgz",
+          "version": "0.20.0",
+          "bytes": 2766,
+          "sha256": "2097feb3c56daf1d873038fd2d9472fd1f09e2595682e7cf9d0137b2ce6caefe",
+          "engineRange": "0.20.x"
+        },
+        "@codexo/exojs-aseprite": {
+          "path": "vendor/project-packages/codexo-exojs-aseprite.tgz",
+          "version": "0.20.0",
+          "bytes": 2459,
+          "sha256": "066618f19121e305c767c3020cb15f9be11846dbc0e00d372d757b57eb7fb584",
+          "engineRange": "0.20.x"
+        },
+        "@codexo/exojs-demo-assets": {
+          "path": "vendor/project-packages/codexo-exojs-demo-assets.tgz",
+          "version": "0.1.0",
+          "bytes": 37966,
+          "sha256": "98ba8286aa67af0fd77a28b15f0c17dc70e6664f4344d9912c4c2f3c0636e36b",
+          "engineRange": "0.20.x"
+        },
+        "@codexo/exojs-build": {
+          "path": "vendor/project-packages/codexo-exojs-build.tgz",
+          "version": "0.1.0",
+          "bytes": 47330,
+          "sha256": "a26f182b00f2b852bf2d85d5de512fbf79658b95720054182b2032b1b8392337"
+        }
+      }
+    },
+    "archive": {
+      "bytes": 10032318,
+      "sha256": "4af68f91e43df62b3b49c1d00a3b86495ddf99f29e96055494232e5414d2e754"
+    },
+    "workerSha256": "eb45cdae202a322740aaff7e6b0f388a0f85ad590dfd1f0cd718cd6f875e54bf",
+    "audit": {
+      "files": 4102,
+      "bytes": 35945102
+    }
+  },
+  "unchangedPackageArchives": [
+    "@codexo/exojs-tiled",
+    "@codexo/exojs-ldtk",
+    "@codexo/exojs-aseprite",
+    "@codexo/exojs-demo-assets",
+    "@codexo/exojs-build"
+  ],
+  "defaultProductionWorkerPreserved": true,
+  "finishedAt": "2026-12-06T04:11:52.889Z"
+}

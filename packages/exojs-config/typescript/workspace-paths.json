@@ -6,7 +6,11 @@
       "@codexo/exojs": ["../../../src/index.ts"],
       "@codexo/exojs/extensions": ["../../../src/extensions/index.ts"],
       "@codexo/exojs/renderer-sdk": ["../../../src/renderer-sdk.ts"],
+      "@codexo/exojs/formats": ["../../../src/formats.ts"],
       "@codexo/exojs/debug": ["../../../src/debug/index.ts"],
+      "@codexo/exojs/jsx": ["../../../src/jsx/index.ts"],
+      "@codexo/exojs/jsx-runtime": ["../../../src/jsx/runtime.ts"],
+      "@codexo/exojs/jsx-dev-runtime": ["../../../src/jsx/devRuntime.ts"],
       "@codexo/exojs-demo-assets": ["../../exojs-demo-assets/src/index.ts"],
       "@codexo/exojs-demo-assets/extended": ["../../exojs-demo-assets/src/extended.ts"],
       "@codexo/exojs/tilemap": ["../../exojs-tilemap/src/index.ts"],
@@ -15,7 +19,13 @@
       "@codexo/exojs/physics": ["../../exojs-physics/src/index.ts"],
       "@codexo/exojs/tilemap-physics": ["../../exojs-tilemap-physics/src/index.ts"],
       "@codexo/exojs/lighting": ["../../exojs-lighting/src/index.ts"],
-      "@codexo/exojs/pathfinding": ["../../exojs-pathfinding/src/index.ts"]
+      "@codexo/exojs/pathfinding": ["../../exojs-pathfinding/src/index.ts"],
+      "@codexo/exojs/skeleton/spine": ["../../exojs-skeleton/src/spine.ts"],
+      "@codexo/exojs/skeleton/formats": ["../../exojs-skeleton/src/formats.ts"],
+      "@codexo/exojs/skeleton": ["../../exojs-skeleton/src/index.ts"],
+      "@codexo/exojs-tiled/formats": ["../../exojs-tiled/src/formats.ts"],
+      "@codexo/exojs-aseprite/formats": ["../../exojs-aseprite/src/formats.ts"],
+      "@codexo/exojs-ldtk/formats": ["../../exojs-ldtk/src/formats.ts"]
     }
   }
 }

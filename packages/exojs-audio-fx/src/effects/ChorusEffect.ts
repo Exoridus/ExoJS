@@ -1,4 +1,4 @@
-import { AudioEffect } from '@codexo/exojs';
+import { AudioEffect, type AudioEffectDefinition } from '@codexo/exojs';
 
 /** Construction options for {@link ChorusEffect}. */
 export interface ChorusEffectOptions {
@@ -59,6 +59,21 @@ export class ChorusEffect extends AudioEffect {
     this._rateHz = Math.max(0, options.rateHz ?? 1.5);
     this._wet = Math.max(0, Math.min(1, options.wet ?? 0.5));
     this._deferSetup(context => this._setupNodes(context));
+  }
+
+  public override snapshot(): AudioEffectDefinition {
+    if (this.destroyed || this.constructor !== ChorusEffect) {
+      return super.snapshot();
+    }
+
+    const options = {
+      delayMs: this._delayMs,
+      depthMs: this._depthMs,
+      rateHz: this._rateHz,
+      wet: this._wet,
+    };
+
+    return { instantiate: () => new ChorusEffect(options) };
   }
 
   public get inputNode(): AudioNode {

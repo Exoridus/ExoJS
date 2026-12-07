@@ -1,0 +1,10 @@
+{
+  "status": "failed",
+  "checkedAt": "2026-12-06T04:45:16.406Z",
+  "scope": "Post-run source identity validation; this discovery archive is not qualified for Playground exports.",
+  "originalReportSha256": "53d9a1a68154a0b8494532e82889e8189737c7f24ad58f1742f0ced020f8fb42",
+  "siteSourceSha": "fcd59b1637876f229c4adc397a57d4164a366170",
+  "projectPackagesSourceSha": "b657717addb8a55836e97b03bd4927e72506cda8",
+  "required": "Site identity and current project-package sourceSha must match before a runnable Playground export can be accepted.",
+  "browserExportExecuted": false
+}

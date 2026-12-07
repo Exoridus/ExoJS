@@ -1,0 +1,187 @@
+---
+title: 'JSX construction'
+description: 'Build scene graphs and UI with TSX. JSX constructs ordinary ExoJS objects once, through their own constructors, and then gets out of the way.'
+---
+
+import Callout from '../../../components/Callout.astro';
+import SourceSnippet from '../../../components/SourceSnippet.astro';
+
+# JSX construction
+
+JSX is another way to write the constructors you already use. `<Button label="Continue" onClick={resume} />` calls `new Button({ label: 'Continue' })` and adds `resume` to `button.onClick`. The tag returns that button. The compiler constructs the button once. A literal label stays fixed; an observable handle or reader keeps updating that same button through a binding. After construction, a node built with JSX is indistinguishable from one built with `new`. The renderer, layout, input, lifecycle and ownership rules stay exactly as they are.
+
+## Setup
+
+JSX is optional. The compiler pulls in the runtime only for files that use it, so code without `.tsx` files ships none of it. Point TypeScript's automatic JSX transform at ExoJS:
+
+```json
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "@codexo/exojs"
+  }
+}
+```
+
+The Next starter templates already have these two options. The Stable v0.20 package does not include the native JSX runtime; adding compiler options cannot supply missing package exports. Use imperative construction with that release, and adopt this chapter with a version that exports `@codexo/exojs/jsx-runtime`. Vite reads them from `tsconfig.json`; the automatic JSX transform needs no ExoJS expression compiler. Standard decorator syntax separately needs lowering: use `exojs()` from `@codexo/exojs-build` or a standard TypeScript compilation step when authoring decorated models. The compiler imports `@codexo/exojs/jsx-runtime` (`@codexo/exojs/jsx-dev-runtime` in development builds). Type-only helpers for your own element functions and classes come from `@codexo/exojs/jsx`.
+
+## A menu
+
+<SourceSnippet source="examples/guides/jsx/pause-menu.tsx" region="pause-menu" language="tsx" title="examples/guides/jsx/pause-menu.tsx" />
+
+Each tag maps to one constructor call:
+
+- **Constructor options.** Props that are not node properties or handlers go to the constructor as its options object: `width`, `label` and `spacing` above. Classes whose constructor takes positional arguments ship an adapter: `<Sprite texture>`, `<Text text>`, `<Label text style>`, `<NineSliceSprite texture>`, `<RepeatingSprite texture>`, `<AnimatedSprite texture clips>`, `<BitmapText text font fontScale>` and `<HTMLText html>`. Node property names (below), `components` and `on*` names are reserved: JSX applies node properties, attaches components and registers signal handlers itself, so those names never reach a constructor. A class whose options use such a name is rejected at compile time until an adapter renames the prop.
+- **Node properties.** `name`, `x`, `y`, `rotation`, `scale`, `origin`, `skewX`, `skewY`, `visible`, `zIndex`, `interactive`, `draggable`, `cursor`, `focusable`, `tabIndex`, `hitArea`, `filters`, `mask` and `cullable` are assigned through the node's own setters after construction. Drawables also accept `tint`, `blendMode` and `anchor`. `scale`, `origin` and `anchor` take one number for both axes or an `{ x, y }` pair.
+- **Signal handlers.** An `on*` prop adds the function to the signal of that name, so `onClick` goes to `button.onClick` and `onPointerDown` to `node.onPointerDown`. The handler is typed with that signal's arguments.
+- **Children.** Children are added with `addChild` in the order written. Only containers take children: `<Sprite>` with children is a compile error, because a sprite is not a container. A container that restricts its children, such as `Graphics`, which takes only meshes, rejects the rest when the element is built.
+- **`components`.** An optional list of [components](/ExoJS/en/guide/runtime/components/) attached with `addComponent`. See [Components](#components) below.
+- **`ref`.** An optional callback that receives the finished instance, with its concrete type. Use it for calls that are not properties, such as `anchorIn` above.
+
+Destroying the menu destroys its buttons, exactly as with `new`.
+
+## Snapshots and live bindings
+
+A bindable prop accepts a plain snapshot, a synchronous reader, or an explicit [observable handle](/ExoJS/en/guide/runtime/observable-values/). JSX builds the widget once. Later updates change the existing native properties; there is no virtual DOM and no general widget-tree rerun.
+
+<SourceSnippet source="examples/guides/reactive-ui/binding-forms.tsx" region="binding-forms" language="tsx" title="Snapshots, tracked readers, and explicit memos" />
+
+The first two values are snapshots. A primitive already evaluated by JavaScript carries no reactive origin, including a decorated property or computed getter. A reader or explicit handle is live. A `createState` getter is a reader and can be passed directly. A reader tracks synchronous observable reads through ordinary getters and helper calls; it cannot make uninstrumented fields reactive. Promises are rejected and asynchronous continuations do not belong to a tracking run.
+
+Initial constructor values are sampled with their dependencies retained before construction. Binding installation reuses the sample and catches a source change made by the constructor or initial setter. Later writes coalesce until a native read, geometry/layout/input query, or render needs the value. Cached readers do not execute again while their dependencies remain valid.
+
+A reader or computed that reads a bound native property tracks that property's binding slot. Its dependency follows replacement bindings and local assignments after unbinding. A slot that has participated in tracking retains its local property instrumentation until the node is destroyed; unbinding releases the previous source immediately. This does not make ordinary never-bound properties or foreign target objects automatically observable.
+
+<SourceSnippet source="examples/guides/jsx/game-hud.tsx" region="game-hud" language="tsx" title="examples/guides/jsx/game-hud.tsx" />
+
+<SourceSnippet source="examples/guides/jsx/counter.tsx" region="counter" language="tsx" title="examples/guides/jsx/counter.tsx" />
+
+- **Node properties**: all bindable value properties accept readers or observables of their type, for example `visible={health.map(n => n <= 0)}`, `x={offset}` or `scale={other.scale}`.
+- **Constructor options**: an option accepts a reader or observable when the instance has a setter of the same name and matching value type, such as `<Label text>` or `<Button label>`. The constructor receives the current value, and the property's setter receives later changes. Readonly construction-only properties keep their constructor types. TypeScript cannot distinguish a writable data field from a setter; a plain field still receives its constructor argument literally and does not become a live binding. Provide a real setter for an option that should accept live values.
+- **Observable arguments**: an option whose own type accepts an observable is passed to the constructor as it is, not bound. JSX binds a constructor option only when the class has a property setter of that name; for a plain field it passes the observable unchanged.
+- **Text**: `text` and `label` properties of type `string` also accept an observable number, converted with `String`, so `<Label text={health} />` works. Other properties get no conversion: `visible={health}` is a type error. `live`, the tagged template, builds text from several values.
+- **Handlers**: `on*` props stay event functions and `ref` stays a one-time callback. Constructor factories without setters and the `render`/`keyBy` props of structural ranges stay factories. None is evaluated as a value reader.
+- **Function-valued data**: an explicit observable handle is unambiguous. For a raw callback in a writable property, including a plain constructor field, the class declares `static readonly [jsxFunctionProps] = ['filter'] as const`, importing the symbol from `@codexo/exojs/jsx`. TextInput and TextArea declare their existing `filter` this way. The metadata is inherited; extend the list when adding function data in a subclass. A marked function prop is passed literally; use an explicit handle to bind replacement functions. The metadata keeps raw callbacks literal in both the type contract and runtime; it does not turn a plain field into a live binding target. A readonly constructor-only callback needs no metadata.
+
+If an element fails after construction, its node is destroyed and its bindings end. A failed `jsxTransaction` destroys the nodes JSX constructed inside it and releases their bindings. A caller-owned child passed into the tree is detached and keeps its own bindings.
+
+## Editable controls
+
+<SourceSnippet source="examples/guides/reactive-ui/binding-forms.tsx" region="control-input" language="tsx" title="A source-owned editable value" />
+
+`onInput(nextValue, widget)` is a synchronous user-change request. For a bound value, the source decides whether the change is accepted, rejected, or normalized. The control captures the old source value, emits one request, reads back the current source, and emits `onChange` only for an actually adopted change. Rejecting a proposal without writing the source restores the source value. Reading the widget in a handler may synchronize it silently but does not produce an extra event.
+
+`onChange` still reports explicit imperative changes and accepted user changes. Model-to-view binding commits are silent, so rendering never replays input events. Migrate two-way `onChange={writeModel}` handlers to `onInput={writeModel}`; subscribe to the model when every model change matters. Slider uses a numeric value and Dropdown uses its selected index. Text controls preserve their editing and caret/selection mechanisms: IME composition previews remain local, composition commit proposes the completed value once, and external model updates wait until composition ends. Replacing or removing a binding during composition invalidates the earlier source's pending work.
+
+A live-bound editable value is source-owned: direct `toggle.checked = true` and imperative `toggle.toggle()` throw `TypeError` in every build, including equal writes. Write the source or call `unbindProperty(toggle, 'checked')`. Unbinding preserves the current value and permits local writes again. Replacing a binding validates the new source before dropping the old one.
+
+Unbound controls propose input and then apply their local default. An explicit assignment in the `onInput` handler wins, even assigning the previous value. If a handler destroys the widget or changes binding ownership by binding, unbinding, or replacing its slot, the old request ends without another commit or event. Native routing/activation forms one synchronous batch; generic signals retain their normal immediate delivery.
+
+## Conditional and keyed content
+
+<SourceSnippet source="examples/guides/reactive-ui/hud.tsx" region="hud" language="tsx" title="One persistent HUD with native conditional and keyed content" />
+
+`Conditional` creates its branch when needed, keeps it for the whole true interval, and releases JSX-created resources when the condition becomes false. Reactivating creates fresh content. It has no implicit keep-alive mode.
+
+`ForEach` uses `keyBy` for stable unique string, finite number, or symbol keys. This is separate from the reserved JSX `key`. Each new key calls the row factory once. Existing keys retain node identity and local state; a new data object updates the row's stable item reader, and reordering updates its stable index reader. Use `item()` inside bindings rather than capturing the first item as a permanent snapshot. Reconciliation of a changed array is local O(n); ordinary `push()` does not notify without an explicit mutable observable protocol.
+
+Reading an active row's item or index also validates pending list changes, including before a parent layout or render. Invalid pending keys or a failed factory therefore surface at that read while the previously published rows remain intact. After removal, retained row readers keep their last values and stop demanding the former list.
+
+Both helpers return native structural ranges. Generated rows have the real surrounding parent and participate directly in Stack spacing, grow, stretch, bounds, and hit testing. An empty range contributes no phantom gap. Move, detach, or remove the range as a unit; direct stealing/removal of its claimed rows is rejected. Detaching preserves the range, its rows, and its bindings; destroying it releases its owned work.
+
+Factories run outside the condition/list tracker. Bindings they create track independently. All keys and new candidates validate before the new row order is published. A failed factory destroys JSX-created candidates through the existing JSX transaction mechanism and leaves the previous rows intact. Pre-existing detached nodes returned by a factory are borrowed and stay alive on removal or rollback; attached nodes and nodes already claimed by another range cannot be stolen. Fresh JSX fragments inside a factory are supported. As with ordinary JSX transactions, nodes created only with `new` outside JSX are caller-owned, and arbitrary external factory side effects cannot be rolled back.
+
+## Existing instances
+
+Put a node you already hold into the tree with braces. JSX adopts that instance: it is not cloned and not constructed a second time, and it keeps the handlers and state it already had.
+
+<SourceSnippet source="examples/guides/jsx/scene-composition.tsx" region="scene-composition" language="tsx" title="examples/guides/jsx/scene-composition.tsx" />
+
+Arrays (`{items.map(...)}`), `null`, `undefined` and booleans (`{open && <Panel />}`) are valid children. Strings and numbers are not, so pass text through a prop. A child that already has a parent is rejected rather than moved. Remove it from its parent first if moving it is what you mean.
+
+A fragment, `<>...</>`, groups children without adding a level: the element that receives it adopts the fragment's children directly. A fragment written at the top level, outside any element, stays a plain `Container` holding its children. An element takes the fragment's children, so place each fragment once; placing it a second time is an error.
+
+## Your own building blocks
+
+Any function that takes props and returns a node can be a tag. Any scene-node class whose constructor takes nothing or one options object works as a tag without changes. A class with positional constructor arguments declares a small static adapter:
+
+<SourceSnippet source="examples/guides/jsx/reusable-widgets.tsx" region="element-function" language="tsx" title="examples/guides/jsx/reusable-widgets.tsx" />
+
+<SourceSnippet source="examples/guides/jsx/reusable-widgets.tsx" region="custom-class" language="tsx" title="examples/guides/jsx/reusable-widgets.tsx" />
+
+<SourceSnippet source="examples/guides/jsx/reusable-widgets.tsx" region="compose" language="tsx" title="examples/guides/jsx/reusable-widgets.tsx" />
+
+TypeScript checks all of it. It rejects unknown props, wrong option types, handlers whose parameters do not match the signal, children on non-containers, and classes that need an adapter. It also rejects a direct `Sprite` subclass whose constructor no longer takes a texture first, until that subclass declares its own adapter. An element function owns the children it receives: children it neither places nor destroys stay alive, so a function can keep them, for example to show a tab's content later.
+
+<Callout type="info" title="Every JSX expression is a RenderNode">
+TypeScript gives all JSX expressions one common type, `JSX.Element`, which ExoJS defines as `RenderNode`. `<Panel />` can go straight into `addChild`, but it is not typed as `Panel`. When the concrete type matters, construct the node with `new` and pass it in as an existing instance, or take it from a typed `ref`.
+</Callout>
+
+## Components
+
+The `components` prop attaches each component of the list to the instance with `addComponent`, in list order:
+
+<SourceSnippet source="examples/guides/jsx/reusable-widgets.tsx" region="components" language="tsx" title="examples/guides/jsx/reusable-widgets.tsx" />
+
+TypeScript checks every component of the list the way `addComponent` does: a component written for one kind of node, such as `Pulse`, a `BehaviorComponent<Gem>`, is rejected on any other kind, even with `strict` off. To prepare a list elsewhere, type it `ComponentFor<Gem>[]`. Such a value fits only the `components` prop; keep a component's own type to pass it to `addComponent`.
+
+A few rare cases pass the check although `addComponent` would reject them: an intersection of two component types, such as `Tint & Marker`; a component typed through a generic parameter `C extends Component`, which is accepted on any node, just as widening its type already escapes `addComponent`; and `Component<never>` when `strictFunctionTypes` is off. An element whose tag has a union type accepts a component that any one member of the union accepts. The opposite limit applies to a generic element class such as `Box<T>`: the prop rejects a component written for one instantiation, such as `Component<Box<number>>`, which `addComponent` on that instance accepts; attach such a component in the `ref` instead.
+
+JSX attaches the components after the node properties, handlers and children, and before the `ref`. A component's `onAttach` therefore sees the node with its properties set and its children in place, and the `ref` can already read the components with `getComponent`. The components remain yours: a failed construction detaches them and never destroys them (see below). Attaching components in a `ref`, `ref={gem => gem.addComponent(new Loot(gem.size))}`, still works, for example for a component that needs the instance to be built.
+
+## When construction fails
+
+An element owns exactly one node: the instance it constructs. When a handler, a child attachment or the `ref` throws after construction, the element detaches the children it attached and destroys its own instance. It never destroys a JSX child, because JSX cannot tell whether a child is still yours: the compiler evaluates child expressions before their parent, so `<Button />` written inline and a button you built earlier, with JSX or with `new`, reach the parent the same way. When a constructor throws or a child is invalid, nothing has been attached yet and every child stays as it was.
+
+Components from the `components` prop are treated like JSX children. The failing element detaches every component it attached, which runs the component's `onDetach`, and never destroys one, so you can attach it again. A component whose `onAttach` throws is not attached, and the components after it in the list are never attached. A component already attached to another node makes the element fail and stays where it was.
+
+Children left behind by a failure are detached but alive. Garbage collection reclaims unreachable objects, but it does not call `destroy()`, so it releases no asset claims, signal handlers or other resources a node holds. Where a failed tree must not leave such nodes behind, build it inside `jsxTransaction`:
+
+<SourceSnippet source="examples/guides/jsx/scene-composition.tsx" region="failed-tree" language="tsx" title="examples/guides/jsx/scene-composition.tsx" />
+
+When the callback throws, every node JSX constructed during the call is destroyed, including siblings built before the failing one. A node passed as a JSX child that JSX did not construct in the transaction is detached first and never destroyed, and so is every component JSX attached from a `components` prop.
+
+The transaction only knows what JSX attached. A node you attach yourself with `addChild`, in a `ref`, an element function or a `jsxConstruct` adapter, is part of the constructed node's subtree and is destroyed with it, like any child of a destroyed container. The same holds for a component you attach yourself with `addComponent`: destroying a node destroys its components. Attach nodes you keep after the transaction returns, or detach them in your own `catch` before rethrowing. Nodes created with `new` and never attached to a constructed node are left alone. Transactions nest, and construction inside them must be synchronous. A teardown that throws during cleanup is logged, and the original error is the one that reaches you.
+
+## Serialization
+
+JSX builds the same nodes as `new`, so `Prefab.from` and the scene serializers capture a JSX tree exactly like an imperative one. As always, they capture structure and data, not behaviour: signal handlers and `ref` callbacks are code, and are not serialized. Re-attach behaviour after `instantiate`, as with any prefab. See [Serialization & prefabs](/ExoJS/en/guide/runtime/serialization-and-prefabs/).
+
+## Manual scene UI passes
+
+Scene UI is drawn automatically after the scene draw hook, even when `draw` is overridden. Keep that default unless you explicitly place the UI pass yourself:
+
+```ts
+import { type RenderingContext, Scene } from '@codexo/exojs';
+
+class ManualUiScene extends Scene {
+  override init(): void {
+    this.ui.renderPolicy = 'manual';
+  }
+
+  override draw(context: RenderingContext): void {
+    context.render(this.root);
+    this.ui.renderTo(context);
+  }
+}
+```
+
+`renderPolicy = 'manual'` suppresses the automatic second pass while preserving scene ownership, UI sizing, and input attachment. `renderTo(context)` uses the context's screen view, matching the existing screen-space input convention. Additional arbitrarily transformed UI render locations require an explicitly matching input-coordinate mapping; drawing a second view does not automatically create one.
+
+## Native JSX and React
+
+Both use TSX syntax, but the result and lifetime are different:
+
+| Native ExoJS JSX | React JSX |
+| --- | --- |
+| Constructs an Engine node once. | Describes React elements for React to reconcile. |
+| Attach the returned node to `scene.root` or `scene.ui`. | Mount a component through the React host. |
+| Update the existing node through Engine setters or observable props. | Update React state or props to render again. |
+| Destroy nodes through their Engine owner. | Let React unmount the host and dispose its application. |
+
+An ExoJS element function is a node factory, not a React component: it cannot use React hooks. Choose the JSX compiler source for each authored file deliberately, through separate TypeScript projects or a file-level `@jsxImportSource` pragma. One file cannot switch runtimes automatically by tag name. The [React integration](/ExoJS/en/guide/integrations/react/) provides the canvas host; it does not turn native nodes into DOM elements.
+
+## Where to go next
+
+- [UI & widgets](/ExoJS/en/guide/runtime/ui-and-widgets/) covers layout, focus and themes for the widgets used above.
+- [Scene graph](/ExoJS/en/guide/runtime/scene-graph/) explains the hierarchy JSX builds into.

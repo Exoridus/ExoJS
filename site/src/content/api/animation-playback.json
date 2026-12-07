@@ -1,0 +1,172 @@
+{
+  "title": "AnimationPlayback",
+  "description": "One run of a state, from AnimationController.play or an automatic transition. A finite run completes after the update that crosses its end applies and finalizes the controller pose, before system timeline notifications. Interruption before the endpoint, explicit cancellation or destruction before finalization cancels it. Source binding, sampling and pose-finalizer exceptions settle still-pending runs as failed and remain synchronous errors. Failure does not destroy the persistent controller or change its existing retry and queued-event behavior. Its owner decides whether to continue, restart or release it. Timeline listener exceptions do not fail playback. An explicitly nested evaluation may deliver notifications while its enclosing finalizer still owns the pending outcome; an exception escaping that finalizer fails the run. Wait for a run in a sequence with `yield* context.waitFor(playback)`.",
+  "symbol": "AnimationPlayback",
+  "kind": "class",
+  "subsystem": "animation",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 4,
+  "counts": {
+    "constructors": 0,
+    "methods": 1,
+    "properties": 3,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "One run of a state, from AnimationController.play or an automatic transition. A finite run completes after the update that crosses its end applies and finalizes the controller pose, before system timeline notifications. Interruption before the endpoint, explicit cancellation or destruction before finalization cancels it. Source binding, sampling and pose-finalizer exceptions settle still-pending runs as failed and remain synchronous errors.",
+        "Failure does not destroy the persistent controller or change its existing retry and queued-event behavior. Its owner decides whether to continue, restart or release it. Timeline listener exceptions do not fail playback. An explicitly nested evaluation may deliver notifications while its enclosing finalizer still owns the pending outcome; an exception escaping that finalizer fails the run. Wait for a run in a sequence with `yield* context.waitFor(playback)`."
+      ],
+      "importLine": "import { AnimationPlayback } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "cancel",
+          "signature": "cancel(): void",
+          "signatureTokens": [
+            {
+              "text": "cancel",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Stop this run; if still current, an upper layer fades out or the base returns to its initial state."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "state",
+          "signature": "state: string",
+          "signatureTokens": [
+            {
+              "text": "state",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "done",
+          "signature": "done: Promise<CompletionOutcome>",
+          "signatureTokens": [
+            {
+              "text": "done",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CompletionOutcome",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Resolves with the outcome, including failure; it does not reject."
+        },
+        {
+          "name": "outcome",
+          "signature": "outcome: CompletionOutcome | undefined",
+          "signatureTokens": [
+            {
+              "text": "outcome",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "CompletionOutcome",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/animation/AnimationPlayback.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationPlayback.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/animation/AnimationPlayback.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/animation/AnimationPlayback.ts"
+}

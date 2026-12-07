@@ -31,6 +31,8 @@ The coordinated release publishes the lockstep packages at one shared version vi
    pnpm release:prepare --build --skip-zip
    ```
 
+   For hardware qualification, use [`pnpm bench:release`](../../packages/exojs-bench/docs/release-benchmark.md) on the finished local tag after all selected candidates have landed. Keep the raw evidence and promote the reviewed profile separately; including the profile in the measured commit would change its identity. The release and Pages workflows do not run or promote hardware measurements on shared CI hosts.
+
 6. **Push both the commit and the tag:**
 
    ```bash
@@ -55,7 +57,7 @@ The coordinated release publishes the lockstep packages at one shared version vi
    git push
    ```
 
-The workflow checks out the **tag commit**, so fixes to release _scripts_ must be on the tag — re-point it (`git tag -d` + `git tag -a` + `git push --force-with-lease origin refs/tags/vx.y.z`) after merging the fix to `main`. For workflow-YAML-only fixes, a `workflow_dispatch` from `main` is sufficient.
+The workflow builds and attests the **tag commit**. For a retry, dispatch the Release workflow with both `--ref` and `tag` set to the release tag. Fixes to release scripts or the workflow must be part of the qualified commit before its first publication.
 
 ## Adding a NEW package to the lockstep set (do this BEFORE its first release)
 
@@ -79,14 +81,14 @@ From then on every publish (including the new package's first real release) flow
 
 ## Packages off the lockstep line
 
-Packages listed in `INDEPENDENT_PACKAGES` in `scripts/release/lockstep-packages.ts` are published on their own version lines. They are build, lint, CLI, or scaffolding tools whose versions do not describe compatibility with one engine release. None is in `PUBLISH_ORDER`, so **the coordinated release never publishes them** - release one explicitly whenever its own version is bumped:
+Packages listed in `INDEPENDENT_PACKAGES` in `scripts/release/lockstep-packages.ts` are published on their own version lines. They are build, lint, CLI, or content packages whose versions do not describe compatibility with one engine release. Publish each bumped version using the Release workflow with the qualified `tag` and its npm name as `independent_package`. For example:
 
 ```bash
-pnpm release:publish-independent create-exo-app              # dry-run
-pnpm release:publish-independent create-exo-app --execute    # publishes with --provenance
+pnpm release:publish-independent @codexo/exojs-build
+gh workflow run release.yml --ref v0.21.0 -f tag=v0.21.0 -f independent_package=@codexo/exojs-build
 ```
 
-The command refuses a lockstep package (the coordinated release owns those), is a no-op for a version already on the registry, and points at `release:bootstrap` when the name does not exist yet. The very first publish of one of these names goes through `release:bootstrap` like any other new package, followed by its Trusted Publisher config on npmjs.com.
+The first command is a local dry run. The workflow publishes through npm Trusted Publishing with provenance. The helper accepts existing independent packages and skips already published versions. For a new name, use `release:bootstrap` and then configure its Trusted Publisher on npm. Wait for the coordinated release to finish, then dispatch and verify one independent package at a time. Publish `@codexo/exojs-cli` after both `@codexo/exojs-build` and `create-exo-app` are available at the versions referenced by the CLI tarball.
 
 ## Legacy shims
 

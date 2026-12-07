@@ -3,7 +3,8 @@
 // compiler bivariance hole) or that a syntactic check catches without paying
 // for type information in every consumer project (everything else here).
 //
-// No rule in this plugin uses the TypeScript type checker, deliberately. Type
+// The default rule tiers do not use the TypeScript type checker. The separate
+// opt-in exoTypedPlugin handles symbol-aware native JSX callbacks. Type
 // information would answer questions these rules have to approximate - whether
 // an imported `RenderPass` is really the engine's, whether a base class three
 // files up eventually extends one - but it costs lint time in every project
@@ -31,6 +32,7 @@ import { noAsyncRenderHook } from './rules/no-async-render-hook.js';
 import { noAsyncUpdate } from './rules/no-async-update.js';
 import { noDeprecatedApi } from './rules/no-deprecated-api.js';
 import { noSelfEnabledCheck } from './rules/no-self-enabled-check.js';
+import { noUnboundJsxCallback } from './rules/no-unbound-jsx-callback.js';
 import { noUnregisteredSystem } from './rules/no-unregistered-system.js';
 import { requireSuperDestroy } from './rules/require-super-destroy.js';
 
@@ -52,6 +54,14 @@ export const exoPlugin = {
     'no-unregistered-system': noUnregisteredSystem,
     'require-super-destroy': requireSuperDestroy,
   },
+};
+
+/**
+ * Opt-in native JSX rules requiring TypeScript parser services. Register under
+ * `exojs-types`; the syntax-only presets and Oxlint entries do not include it.
+ */
+export const exoTypedPlugin = {
+  rules: { 'no-unbound-jsx-callback': noUnboundJsxCallback },
 };
 
 /**

@@ -8,7 +8,7 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 
 # Tiled maps
 
-[Tiled](https://www.mapeditor.org/) is a popular open-source map editor. The official `@codexo/exojs-tiled` extension adds a `TiledMap` asset type that loads Tiled's JSON map format (`.tmj`) through the normal [`Loader`](/ExoJS/en/api/loader/) pipeline — fetching the map, resolving its tileset image references, and returning a `TiledMap` you can read for layer and tile data.
+[Tiled](https://www.mapeditor.org/) is a popular open-source map editor. The official `@codexo/exojs-tiled` package loads Tiled's JSON map format (`.tmj`) through the normal [`Loader`](/ExoJS/en/api/loader/) pipeline — fetching the map, resolving its tileset image references, and returning a `TiledMap` you can read for layer and tile data.
 
 > **Note:** `TiledMap` ships as an official ExoJS extension package, separate from the core. It is built on `@codexo/exojs/tilemap`, which ships inside Core. Install Core and the separate adapter on compatible release lines:
 > ```sh
@@ -16,54 +16,57 @@ import SourceSnippet from '../../../components/SourceSnippet.astro';
 > ```
 
 <Callout type="pitfall" title="TiledMap is data, not something you can draw">
-Loading a map gives you layer grids and tileset textures — it is not a `Drawable`, so adding it to the scene puts nothing on screen. Load with `{ type: 'tileMap', source: path }` or call `toTileMap()`, then render the runtime through `TileMapNode`.
+Loading a map gives you layer grids and tileset textures — it is not a `Drawable`, so adding it to the scene puts nothing on screen. Load with `{ type: TiledTileMapAssetType, source: path }` or call `toTileMap()`, then render the runtime through `TileMapNode`.
 </Callout>
 
-Like all extensions, the core ships nothing Tiled-specific — an `Application` only understands `.tmj` files once you activate the extension.
+## Put a level on screen
 
-## Activation
+Export a finite orthogonal map to `public/levels/forest.tmj` with at least one visible tile layer. Copy its tilesets and images with their relative folder layout intact. This complete module waits for the map and its dependencies, then lets the scene's normal draw render its node:
 
-Pass `tiledExtension` to `ApplicationOptions.extensions`. The extension is bound to exactly this `Application`:
+<SourceSnippet source="examples/guides/tiled-maps/map-scene.ts" region="map-scene" language="ts" title="Load and display an authored level" />
 
-```ts
-import { Application } from '@codexo/exojs';
-import { tiledExtension } from '@codexo/exojs-tiled';
+Change a tile in the editor, export again and reload: the visible level should change without editing the rendering code. A blank canvas usually means the map has no visible tile/image layer, lies outside the camera view, or failed to load a dependency; inspect the startup error and requested URL first. Object layers carry gameplay data and need a spawner, covered in [Worlds and level streaming](/ExoJS/en/guide/assets/worlds-and-spawning/).
 
-const app = new Application({ extensions: [tiledExtension] });
-```
-
-The package root (`@codexo/exojs-tiled`) is side-effect-free: importing it registers nothing globally. You decide which `Application` gets the extension.
-
-### Core-only
-
-An `Application` constructed with an explicit empty list takes **no** extensions — not even globally registered ones — and will not recognise `.tmj` files:
-
-```ts
-import { Application } from '@codexo/exojs';
-
-const app = new Application({ extensions: [] }); // core only; no TiledMap
-```
-
-Loading a `.tmj` here throws `No renderer/handler` style errors directing you to import the extension. This is the same add-only model the [Particles](/ExoJS/en/guide/effects/particles/) extension uses.
+The scene owns the map claim and the render node. Leaving the scene releases both in the Engine's teardown order. Continue below when you need metadata, animation or collision from the imported map.
 
 ## Loading a map
 
-Once the extension is active, load a `.tmj` map with an explicit descriptor or by path. Both resolve to the same handler.
+Load by class. The adapter installs its asset types on the loading `Application` on first use, so no `extensions` entry is needed:
+
+```ts
+import { TiledMap, TiledTileMapAssetType } from '@codexo/exojs-tiled';
+
+// Runtime TileMap, ready for TileMapNode
+const runtimeMap = await loader.load({ type: TiledTileMapAssetType, source: 'levels/forest.tmj' });
+
+// Parsed Tiled source model
+const map = await loader.load({ type: TiledMap, source: 'levels/forest.tmj' });
+```
+
+`TiledTileMapAssetType` is the Tiled importer for the format-neutral `TileMap`, so the loaded map is an ordinary `TileMap`; `{ type: TiledMap, source }` resolves to the parsed `TiledMap`. The package root (`@codexo/exojs-tiled`) is side-effect-free, and `TileMapNode` brings its own renderer.
+
+Bare suffix paths (`loader.load('levels/forest.tmj')`) and id-addressed descriptors (`{ type: 'tileMap' }`, `{ type: 'tiledSource' }`) carry no runtime type. They work only on an `Application` created with `extensions: [tiledExtension]`, which is an explicit opt-in.
 
 <Callout type="invalid" title="Tiled JSON maps only">
 XML (`.tmx`/`.tsx`/`.tx`) and `zstd` compression raise a clear error rather than loading. Export a JSON map (`.tmj`) with CSV, gzip, or zlib data, and save object templates as JSON (`.tj`). Every orientation loads — orthogonal, isometric, staggered, and hexagonal — and infinite (chunked) maps **are** supported: `toTileMap()` converts each chunked layer to an unbounded runtime layer whose data streams in on demand via `getChunkSource()` — see the [Infinite maps](/ExoJS/en/guide/rendering/infinite-maps/) chapter.
 </Callout>
 
-```ts
+The handler fetches the JSON (cache-routed), validates it, then loads every tileset image it references as a `Texture` through the same loader, returning a fully-resolved `TiledMap`.
 
-// Explicit type
-const map = await loader.load({ type: 'tiledSource', source: 'levels/forest.tmj' });
+## Migrating from extension registration
 
-// By path — the `.tmj` extension is registered, so the type is inferred
-const sameMap = await loader.load('levels/forest.tmj');
+```diff
+- import { tiledExtension } from '@codexo/exojs-tiled';
+- const app = new Application({ extensions: [tiledExtension] });
+- const map = await loader.load({ type: 'tileMap', source: 'levels/forest.tmj' });
+- const source = await loader.load({ type: 'tiledSource', source: 'levels/forest.tmj' });
++ import { TiledMap, TiledTileMapAssetType } from '@codexo/exojs-tiled';
++ const app = new Application();
++ const map = await loader.load({ type: TiledTileMapAssetType, source: 'levels/forest.tmj' });
++ const source = await loader.load({ type: TiledMap, source: 'levels/forest.tmj' });
 ```
 
-The handler fetches the JSON (cache-routed), validates it, then loads every tileset image it references as a `Texture` through the same loader, returning a fully-resolved `TiledMap`.
+Importing the package no longer types bare `.tmj` paths at the TypeScript level; keep `tiledExtension` only when you load by bare path or by type id. A scene document containing `TileMapNode` that is read before any node was serialized needs `app.serializers.register(TileMapNode)`.
 
 ## Reading the map
 
@@ -80,7 +83,7 @@ map.tilesets[0].texture; // the Texture resolved for an atlas tileset (undefined
 map.data;             // the raw parsed TiledMapData
 ```
 
-`TiledMap` is a plain data asset, not a `Drawable`. It gives you the layer grids and tileset textures; you decide how to render them (for example, by building a `Mesh` or batching `Sprite`s per visible tile). Load the `tileMap` asset type to render the converted runtime map through `TileMapNode`.
+`TiledMap` is a plain data asset, not a `Drawable`. For a playable level, prefer the `tileMap` asset type and render the converted runtime through `TileMapNode` or `TileMap.createView()`. Use `tiledSource` when you need Tiled-specific metadata or manual conversion.
 
 ## Custom properties
 
@@ -100,26 +103,28 @@ Two Tiled property types aren't plain scalars and convert to structured values i
 
 - **`object`-typed properties** — a reference to another Tiled object by numeric id — convert to a `TilePropertyObjectRef`: `{ kind: 'objectRef', id }`. Resolve it by matching `id` against another object's `id` in the same map:
 
-  ```js no-check -- reading a custom property needs the object narrowing the block leaves out for brevity
+  ```ts
   import { TilePropertyKind } from '@codexo/exojs/tilemap';
 
   const door = spawnLayer.objects.find(object => object.name === 'Door');
-  const target = door.properties.linkedSwitch;
+  const target = door?.properties.linkedSwitch;
 
-  if (target?.kind === TilePropertyKind.ObjectRef) {
+  if (target && typeof target === 'object' && 'kind' in target &&
+      target.kind === TilePropertyKind.ObjectRef && 'id' in target && typeof target.id === 'number') {
     const linkedSwitch = spawnLayer.objects.find(object => object.id === target.id);
   }
   ```
 
 - **`class`-typed properties** — Tiled's nested custom-property groups — recursively convert into their own `properties`-shaped bag instead of being dropped. Nesting can be arbitrarily deep, and each nested bag reads the same way as the top-level one:
 
-  ```js no-check -- reading a nested property bag needs the object narrowing the block leaves out for brevity
-  const stats = spawn.properties.stats; // a nested TileProperties bag
-  stats.health; // number
-  stats.resistances.fire; // further nesting reads the same way
+  ```ts
+  const stats = spawn?.properties.stats;
+  if (stats && typeof stats === 'object' && 'health' in stats && typeof stats.health === 'number') {
+    console.log('Spawn health:', stats.health);
+  }
   ```
 
-Before this conversion existed, `object`- and `class`-typed properties were indistinguishable from a plain number or silently dropped; both are now tagged (`TilePropertyObjectRef`) or preserved (nested `TileProperties`) so you can tell them apart from real scalars at runtime.
+Treat custom properties as data from the map: check their shape before use, and report missing required fields during level setup. Apply the same narrowing to nested property bags such as `stats.resistances`.
 
 ## Tile objects and the anchor convention
 
@@ -194,7 +199,7 @@ background.parallaxY; // vertical parallax factor
 background.properties.fogDensity; // custom properties — same TileProperties bag as other layers
 ```
 
-Like `ObjectLayer`, `ImageLayer` is not a `Drawable` — it exposes the resolved image and its placement so a renderer or scene node can draw it; there is no built-in image-layer renderer.
+`ImageLayer` is data. `TileMapNode` creates built-in `ImageLayerNode`s and interleaves them with tile layers in document order. A `TileMap.createView()` exposes tile nodes in `view.layers` and image nodes separately in `view.imageLayerNodes`; configure bands to mix both kinds in document order, or parent each node deliberately around your actors. Object-layer entities still need your own spawner or scene nodes.
 
 ## Per-tile collision shapes
 
@@ -274,7 +279,7 @@ import { TileAnimator } from '@codexo/exojs/tilemap';
 const tileMap = map.toTileMap();
 const animator = new TileAnimator(tileMap.layers);
 
-// Somewhere in your update loop:
+// Register once during scene init; the system runs each frame:
 scene.systems.add({ update: (delta) => animator.update(delta) });
 ```
 
@@ -282,13 +287,9 @@ scene.systems.add({ update: (delta) => animator.update(delta) });
 
 ## Tileset texture ownership
 
-The tileset textures a `TiledMap` exposes are loaded through the `Loader` and owned by the **loader cache** — not by the `TiledMap`. This matters for teardown:
+Load a level through the scene's asset owner or a child scope. The map's dependency scope keeps tileset textures resident, and compatible requests from other owners can share them. End your scope or release your claim when leaving the level; do not manually destroy a loader-owned map or texture that another owner may still use.
 
-```ts
-map.destroy(); // releases the TiledMap; does NOT destroy tileset textures
-```
-
-`TiledMap.destroy()` deliberately does **not** destroy its tileset textures, because the same texture may be shared with other maps or sprites through the cache. Release shared textures via the loader's own unload path when nothing else needs them — never from the map.
+A `TileMapNode` owns its render nodes, not the map data or textures. A runtime map you construct yourself needs its own `destroy()` lifetime. For loaded maps, let the loader dispose their data and dependencies after the final claim. [Loading and resource lifetimes](/ExoJS/en/guide/assets/loading-and-resources/) explains the separation between source caching and residency.
 
 ## Supported scope
 
@@ -320,11 +321,10 @@ These raise a clear error or are intentionally absent from this release:
 - **Package README:** [`@codexo/exojs-tiled`](https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-tiled/README.md) — install, entry points, and the supported-format matrix.
 - **API reference:** the [`Loader`](/ExoJS/en/api/loader/) page documents `load(...)`, explicit `{ type, source }` descriptors, and the `.tmj` extension lookup.
 - **Spawning objects:** [Worlds and level streaming](/ExoJS/en/guide/assets/worlds-and-spawning/) turns an object layer into game objects with `MapObjectSpawner`, and shows how to drive several Tiled maps as one streamed world.
-- **Extension model:** the [Particles](/ExoJS/en/guide/effects/particles/) chapter walks through the same activation model for the sibling renderer extension.
 
 ## Isometric coordinates and physics
 
-The [Tilemap Projections example](/ExoJS/en/playground/examples/tilemap/tiled-isometric/) loads real isometric and hexagonal maps. Select one large projection and point at cells to inspect its screen-to-tile conversion. Physics integration remains a separate example.
+The [Tilemap Projections example](/ExoJS/en/playground/?version=current&example=tilemap/tiled-isometric) loads real isometric and hexagonal maps. Select one large projection and point at cells to inspect its screen-to-tile conversion. Physics integration remains a separate example.
 
 `TileMap.projection` owns the mapping. `tileToPixel(tx, ty)` returns the top vertex of an isometric cell; `pixelToTile(x, y)` inverse-projects and floors both coordinates. Negative cells work for infinite maps. Pass map-local display coordinates after undoing camera and scene transforms. This selects a logical cell, not the opaque pixel of artwork extending above it.
 

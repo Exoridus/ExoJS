@@ -519,6 +519,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           browser: chromium
+          apt: ${{ matrix.id == 'playground-shell' && 'ffmpeg' || '' }}
       # The exact candidate tree, served at the base its site-build.json names.
       - uses: actions/download-artifact@v8
         with:

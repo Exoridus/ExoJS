@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { AsepriteData } from '../src/AsepriteData';
 import { AsepriteSheet } from '../src/AsepriteSheet';
-import { AsepriteFormatError, asepriteType } from '../src/asepriteType';
+import { asepriteType } from '../src/AsepriteSheet';
+import { AsepriteFormatError } from '../src/asepriteType';
 
 const PKG_DIR = basename(process.cwd()) === 'exojs-aseprite' ? process.cwd() : join(process.cwd(), 'packages', 'exojs-aseprite');
 const raw = (): AsepriteData => JSON.parse(readFileSync(join(PKG_DIR, 'test', 'fixtures', 'knight.slices.json'), 'utf-8')) as AsepriteData;

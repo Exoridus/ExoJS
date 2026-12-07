@@ -1,6 +1,8 @@
+import { jsxConstruct } from '#jsx/jsxConstruct';
+import type { JsxAdapterProps } from '#jsx/types';
 import type { ReadonlyRectangle } from '#math/Rectangle';
 import { Drawable } from '#rendering/Drawable';
-import { invalidateOnTextureLoad } from '#rendering/texture/deferredTexture';
+import { observeTextureChanges } from '#rendering/texture/deferredTexture';
 import type { Texture } from '#rendering/texture/Texture';
 import { TextureRegion } from '#rendering/texture/TextureRegion';
 
@@ -33,11 +35,22 @@ export class NineSliceSprite extends Drawable {
   private _width: number;
   private _height: number;
   private _modes: Readonly<NineSliceModes>;
+  private readonly _stopTextureChanges: () => void;
 
   private _quads: NineSliceQuad[] = [];
   private _geometryDirty = true;
   /** Texture version the cached quads were built against; -1 before the first build. */
   private _builtTextureVersion = -1;
+
+  /** Constructs a nine-slice sprite from JSX: `<NineSliceSprite texture={frame} left={12} right={12} top={12} bottom={12} />`. */
+  public static [jsxConstruct](
+    this: new (texture: Texture | TextureRegion, options: NineSliceOptions) => NineSliceSprite,
+    props: JsxAdapterProps<NineSliceOptions & { readonly texture: Texture | TextureRegion }>,
+  ): NineSliceSprite {
+    const { texture, ...options } = props;
+
+    return new this(texture, options);
+  }
 
   public constructor(texture: Texture | TextureRegion, options: NineSliceOptions) {
     super();
@@ -71,7 +84,7 @@ export class NineSliceSprite extends Drawable {
     // Copy and freeze modes
     this._modes = normalizeModes(options.modes);
 
-    invalidateOnTextureLoad(this, region.texture);
+    this._stopTextureChanges = observeTextureChanges(this, region.texture);
   }
 
   // -----------------------------------------------------------------------
@@ -228,6 +241,15 @@ export class NineSliceSprite extends Drawable {
     }
 
     return this._quads;
+  }
+
+  public override destroy(): void {
+    if (this.destroyed) {
+      return;
+    }
+
+    this._stopTextureChanges();
+    super.destroy();
   }
 
   // -----------------------------------------------------------------------

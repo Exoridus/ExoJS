@@ -6,11 +6,11 @@
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 17,
+  "memberCount": 19,
   "counts": {
     "constructors": 0,
     "methods": 2,
-    "properties": 15,
+    "properties": 17,
     "events": 0
   },
   "sections": [
@@ -379,6 +379,56 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "timeOrigin",
+          "signature": "timeOrigin?: number",
+          "signatureTokens": [
+            {
+              "text": "timeOrigin",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Epoch-millisecond origin of a forwarded relative timeStamp, such as the sending window's performance.timeOrigin when forwarding into a worker. Supply 0 for an explicitly epoch-based stamp. The receiving adapter must also expose timeOrigin; otherwise this timestamp cannot be mapped."
+        },
+        {
+          "name": "timeStamp",
+          "signature": "timeStamp?: number",
+          "signatureTokens": [
+            {
+              "text": "timeStamp",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Capture timestamp in milliseconds. By default it shares the adapter's now() origin; a legacy epoch timestamp is also accepted when the adapter supplies timeOrigin. Missing, non-finite, negative, future or unmappable values fall back to observed JavaScript receipt time."
         },
         {
           "name": "twist",

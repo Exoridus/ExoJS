@@ -5,6 +5,7 @@ import { css, cx } from './react-utils';
 export interface DiagnosticJumpEvent {
   column: number;
   lineNumber: number;
+  path?: string;
 }
 
 export interface DiagnosticsStripProps {
@@ -60,7 +61,7 @@ export const DiagnosticsStrip = ({ diagnostics, onDiagnosticJump }: DiagnosticsS
             type="button"
             title={`Jump to line ${top.startLineNumber}`}
             aria-label={`Jump to line ${top.startLineNumber}`}
-            onClick={() => onDiagnosticJump({ lineNumber: top.startLineNumber, column: top.startColumn })}
+            onClick={() => onDiagnosticJump({ lineNumber: top.startLineNumber, column: top.startColumn, path: top.path })}
           >
             Line {top.startLineNumber}
           </button>
