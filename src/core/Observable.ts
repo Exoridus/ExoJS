@@ -1,3 +1,20 @@
+import {
+  assertReactiveWrite,
+  batchUpdates,
+  beginReactiveValidation,
+  cancelReaction,
+  endReactiveValidation,
+  enqueueReaction,
+  flushReactions,
+  type ReactiveDependency,
+  type ReactiveSource,
+  releaseDependencies,
+  runPureProjection,
+  sourceOf,
+  trackCalculation,
+  trackRead,
+  untrack,
+} from './reactivity';
 import { Signal } from './Signal';
 import { requireSynchronousHook } from './syncHooks';
 import type { Synchronous } from './types';
@@ -6,52 +23,23 @@ import type { Synchronous } from './types';
 export type ObservableListener<T> = (value: T) => void;
 
 /**
- * The shared observation contract: a current {@link value}, change
- * notifications through {@link subscribe}, and read-only derivation through
- * {@link map}. Implemented by {@link Observable}, the values {@link map} and
- * {@link live} derive, {@link ObservableVector} and {@link ObservableSize}.
- *
- * A notification means the value may have changed: observed objects that are
- * mutated in place notify with the same object identity.
+ * A current value, public change notifications, and lazy read-only derivation.
+ * Notifications can report an explicit in-place mutation with unchanged identity.
+ * Native implementations register reads with the active reactive calculation.
+ * Foreign implementations need an explicit handle adapter; their getters alone do not track.
  */
 export interface ReadonlyObservable<T> {
-  /** The current value. */
   readonly value: T;
-
-  /**
-   * Calls `listener` after every change until the returned function is called.
-   * Listeners run in subscription order. Subscribing the same function again
-   * has no effect, and calling the returned function more than once is safe.
-   */
+  /** Listeners run synchronously in subscription order after the outermost batch. */
   subscribe(listener: ObservableListener<T>): () => void;
-
-  /**
-   * A read-only value computed from this one by `project`, which must depend
-   * on its argument only. It subscribes to this value only while it has
-   * subscribers itself, and notifies only when the result differs from the
-   * last one it notified (`Object.is`), or when the result is a newly computed
-   * object, which may have been mutated in place.
-   *
-   * The result is computed lazily and reused while nothing it depends on
-   * changed, whether or not it has subscribers. Derived from writable
-   * {@link Observable}s, each change computes every affected derived value at
-   * most once, also across chains and shared dependencies, and never from a
-   * mix of old and new values. Vectors, sizes and observables implemented
-   * outside the engine cannot report changes while unobserved: a value
-   * derived from one recomputes on every read while nothing observes the
-   * source.
-   */
+  /** Derive a cached value. Upstream observation lasts only while this result is observed. */
   map<U>(project: (value: T) => U): ReadonlyObservable<U>;
 }
 
 /** The value type a {@link ReadonlyObservable} holds. */
 export type ObservedValue<O> = O extends ReadonlyObservable<infer T> ? T : never;
 
-/**
- * Whether `value` implements the {@link ReadonlyObservable} contract. Functions,
- * promises, structs and plain objects without `subscribe` and `map` methods
- * are not observable.
- */
+/** Whether a value implements the explicit observable-handle contract. */
 export const isObservable = (value: unknown): value is ReadonlyObservable<unknown> =>
   typeof value === 'object' &&
   value !== null &&
@@ -59,72 +47,28 @@ export const isObservable = (value: unknown): value is ReadonlyObservable<unknow
   typeof (value as Partial<ReadonlyObservable<unknown>>).subscribe === 'function' &&
   typeof (value as Partial<ReadonlyObservable<unknown>>).map === 'function';
 
-// Enumerable so a spread copy of a struct, whose static type keeps the tag, is preserved like the struct itself.
 const structTag: unique symbol = Symbol('ObservableStruct');
 
-/** Type-only marker that tells an {@link ObservableStruct} apart from an ordinary object value. */
+/** Type-only marker for a fixed-shape accessor record. */
 export interface ObservableStructTag {
   readonly [structTag]: true;
 }
 
-type Preserved = ReadonlyObservable<unknown> | ObservableStructTag;
+/** A struct property retains its initial value type, including explicitly supplied handles. */
+export type ObservableStructMember<V> = V;
 
-/** What {@link Observable.struct} makes of a member of type `V`. */
-export type ObservableStructMember<V> = [V] extends [Preserved]
-  ? V
-  : [Extract<V, Preserved>] extends [never]
-    ? Observable<V>
-    : Observable<Exclude<V, Preserved>> | Extract<V, Preserved>;
-
-/**
- * A frozen record of observables built by {@link Observable.struct}: one
- * observable per member of `T`.
- */
-export type ObservableStruct<T extends object> = { readonly [K in keyof T]: ObservableStructMember<T[K]> } & ObservableStructTag;
-
-const isStruct = (value: unknown): boolean => typeof value === 'object' && value !== null && structTag in value;
-
-const isThenable = (value: unknown): value is PromiseLike<unknown> =>
-  typeof value === 'object' && value !== null && typeof (value as { then?: unknown }).then === 'function';
-
-const isPlainObject = (value: unknown): value is Record<string, unknown> => {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    return false;
-  }
-
-  const prototype: unknown = Object.getPrototypeOf(value);
-
-  return prototype === Object.prototype || prototype === null;
-};
-
-const maxNotificationRounds = 100;
+/** A shallow fixed-shape record with observable property replacement. */
+export type ObservableStruct<T extends object> = { -readonly [K in keyof T]: T[K] } & ObservableStructTag;
 
 const noop = (): void => undefined;
 
-let batchDepth = 0;
-let flushing = false;
-let flushIndex = 0;
-const queue: Array<ObservableBase<unknown>> = [];
-
-/**
- * Listener storage, notification ordering, batching and derivation shared by
- * every observable the engine implements. Not exported from the package; public
- * subclasses expose its members.
- *
- * Outside a batch, a change made while listeners are being notified does not
- * start a nested notification: the current round finishes delivering, then a
- * new round delivers the latest value to every listener. Listeners therefore
- * never receive values out of order, and the last value each one receives is
- * the current one. Inside {@link Observable.batch}, notifications are queued
- * and delivered once the outermost batch completes.
- */
+/** Shared observation and derivation machinery; exported subclasses expose the public contract. */
 export abstract class ObservableBase<T> implements ReadonlyObservable<T> {
   private _listeners: Signal<[T]> | null = null;
-  private _notifying = false;
-  private _stale = false;
+  private _observers: Set<() => void> | null = null;
   private _connected = false;
   private _ended = false;
-  private _queued = false;
+  private _notifying = false;
 
   public abstract get value(): T;
 
@@ -134,22 +78,15 @@ export abstract class ObservableBase<T> implements ReadonlyObservable<T> {
     }
 
     const listeners = (this._listeners ??= new Signal<[T]>());
-
     listeners.add(listener);
 
-    if (!this._connected) {
-      this._connected = true;
+    try {
+      this._connectIfNeeded(false);
+    } catch (error) {
+      listeners.remove(listener);
+      this._disconnectIfIdle();
 
-      try {
-        this._connect();
-      } catch (error) {
-        // A failed connection must not leave a listener the caller has no handle for, upstream subscriptions, or a state that never reconnects.
-        listeners.remove(listener);
-        this._connected = false;
-        this._disconnect();
-
-        throw error;
-      }
+      throw error;
     }
 
     return (): void => {
@@ -161,286 +98,273 @@ export abstract class ObservableBase<T> implements ReadonlyObservable<T> {
     };
   }
 
-  public map<U>(project: (value: T) => U): ReadonlyObservable<U> {
-    return derive([this], () => project(this.value));
+  /** @internal Immediate invalidation, including during a batch. Callbacks only mark pending work. */
+  public _observe(invalidate: () => void): () => void {
+    if (this._ended) {
+      return noop;
+    }
+
+    const observers = (this._observers ??= new Set());
+    observers.add(invalidate);
+
+    try {
+      this._connectIfNeeded(true);
+    } catch (error) {
+      observers.delete(invalidate);
+      this._disconnectIfIdle();
+
+      throw error;
+    }
+
+    let active = true;
+
+    return (): void => {
+      if (active) {
+        active = false;
+        observers.delete(invalidate);
+        this._disconnectIfIdle();
+      }
+    };
   }
 
-  /** Number of listeners currently subscribed. */
+  public map<U>(project: (value: T) => U): ReadonlyObservable<U> {
+    return derive([this], () => {
+      const value = this.value;
+
+      return runPureProjection(() => project(value));
+    });
+  }
+
+  /** Number of active public listeners and internal dependent observations. */
   public get subscriberCount(): number {
+    return (this._listeners?.count ?? 0) + (this._observers?.size ?? 0);
+  }
+
+  protected get _publicSubscriberCount(): number {
     return this._listeners?.count ?? 0;
   }
 
-  /** Starts observing upstream sources; called when the first listener subscribes. */
-  protected _connect(): void {}
+  protected _connect(_internal: boolean): void {}
 
-  /** Stops observing upstream sources; called after the last listener unsubscribed. */
   protected _disconnect(): void {}
 
-  /** The value delivered to listeners. */
   protected _current(): T {
     return this.value;
   }
 
-  /** @internal Distance from the writable sources: queued deliveries run in ascending rank, so a derived value follows everything it depends on. */
+  /** @internal Dependency depth used to order public notifications. */
   public _rank(): number {
     return 0;
   }
 
-  /** @internal Changes whenever the value may have changed; `NaN`, never equal to itself, for an observable that cannot tell. */
+  /** @internal Semantic value revision, or NaN when the source cannot report one. */
   public _version(): number {
     return Number.NaN;
   }
 
-  /** Recomputes before a queued delivery; returns `false` when there is nothing to deliver. */
+  /** @internal Explicit in-place mutation revision, separate from ordinary replacement. */
+  public _mutationVersion(): number {
+    return 0;
+  }
+
   protected _refresh(): boolean {
     return true;
   }
 
-  /** Delivers now, or queues the delivery while a batch is open or being delivered. */
+  /** Marks internal dependents before any public listener can run. */
+  protected _invalidate(): void {
+    if (!this._ended) {
+      for (const invalidate of this._observers ?? []) {
+        invalidate();
+      }
+    }
+  }
+
   protected _notify(): void {
-    if (this._listeners === null) {
-      return;
-    }
-
-    if (batchDepth > 0 || flushing) {
+    if (!this._ended && this._publicSubscriberCount > 0) {
       this._enqueue();
-
-      return;
     }
 
-    this._deliver();
+    flushReactions();
   }
 
   protected _enqueue(): void {
-    if (this._queued) {
-      return;
+    if (!this._ended && this._publicSubscriberCount > 0) {
+      enqueueReaction(this);
     }
-
-    this._queued = true;
-
-    const rank = this._rank();
-    let index = queue.length;
-
-    // Behind the delivery in progress, keep pending entries in ascending rank, stable for equal ranks.
-    while (index > flushIndex + 1 && queue[index - 1]!._rank() > rank) {
-      index--;
-    }
-
-    queue.splice(index, 0, this as ObservableBase<unknown>);
   }
 
-  /** @internal Forgets a queued delivery that will not run. */
-  public _dequeue(): void {
-    this._queued = false;
-  }
-
-  /** @internal Runs one queued delivery. */
+  /** @internal Runs one public delivery after upstream validation. */
   public _flushQueued(): void {
-    this._queued = false;
-
-    if (this._refresh()) {
-      this._deliver();
-    }
-  }
-
-  /** Removes every listener and stops observing upstream sources. Later subscriptions are ignored. */
-  protected _end(): void {
-    this._ended = true;
-    this._listeners?.destroy();
-    this._listeners = null;
-    this._disconnectIfIdle();
-  }
-
-  private _deliver(): void {
-    const listeners = this._listeners;
-
-    if (listeners === null) {
-      return;
-    }
-
-    if (this._notifying) {
-      this._stale = true;
-
+    if (this._ended || this._publicSubscriberCount === 0 || !this._refresh()) {
       return;
     }
 
     this._notifying = true;
 
     try {
-      let rounds = 0;
-
-      do {
-        if (++rounds > maxNotificationRounds) {
-          throw new RangeError(`Observable: listeners kept changing the value for ${maxNotificationRounds} rounds without settling.`);
-        }
-
-        this._stale = false;
-        listeners.dispatch(this._current());
-      } while (this._stale && !this._ended);
+      const current = this._current();
+      untrack(() => this._listeners?.dispatch(current));
     } finally {
       this._notifying = false;
-      this._stale = false;
       this._disconnectIfIdle();
     }
   }
 
-  private _disconnectIfIdle(): void {
-    if (this._connected && (this._listeners === null || this._listeners.count === 0)) {
+  protected _end(): void {
+    this._ended = true;
+    cancelReaction(this);
+    this._listeners?.destroy();
+    this._listeners = null;
+    this._observers?.clear();
+    this._observers = null;
+    this._disconnectIfIdle();
+  }
+
+  private _connectIfNeeded(internal: boolean): void {
+    if (this._connected) {
+      return;
+    }
+
+    this._connected = true;
+
+    try {
+      // Foreign subscriptions may synchronously emit while the graph is still connecting.
+      batchUpdates(() => untrack(() => this._connect(internal)));
+    } catch (error) {
       this._connected = false;
       this._disconnect();
+
+      throw error;
+    }
+  }
+
+  private _disconnectIfIdle(): void {
+    if (this._connected && this.subscriberCount === 0) {
+      this._connected = false;
+      cancelReaction(this);
+      untrack(() => this._disconnect());
     }
   }
 }
 
-/**
- * Delivers every queued notification: writable values in the order they first
- * changed, each derived value after everything it depends on. Changes made by
- * listeners are queued behind the current delivery and delivered in the same
- * pass. Every queued value is delivered even when a listener of another value
- * throws; the first error is rethrown afterwards.
- */
-const flush = (): void => {
-  flushing = true;
+/** @internal A source's current semantic revision; validates computed sources. */
+export const versionOf = (source: ReadonlyObservable<unknown>): number => {
+  const versioned = source as ReadonlyObservable<unknown> & Partial<VersionedSource>;
 
-  const deliveries = new Map<ObservableBase<unknown>, number>();
-  let failure: { readonly error: unknown } | null = null;
-
-  try {
-    for (flushIndex = 0; flushIndex < queue.length; flushIndex++) {
-      const observable = queue[flushIndex]!;
-      const count = (deliveries.get(observable) ?? 0) + 1;
-
-      deliveries.set(observable, count);
-
-      try {
-        if (count > maxNotificationRounds) {
-          throw new RangeError(`Observable.batch: listeners kept changing a value for ${maxNotificationRounds} rounds without settling.`);
-        }
-
-        observable._flushQueued();
-      } catch (error) {
-        failure ??= { error };
-
-        if (error instanceof RangeError && count > maxNotificationRounds) {
-          break;
-        }
-      }
-    }
-  } finally {
-    for (const observable of queue) {
-      observable._dequeue();
-    }
-
-    queue.length = 0;
-    flushIndex = 0;
-    flushing = false;
-  }
-
-  if (failure !== null) {
-    throw failure.error;
-  }
+  return versioned._version?.() ?? Number.NaN;
 };
 
-const isSettled = (previous: unknown, next: unknown): boolean =>
-  Object.is(previous, next) && (typeof next !== 'object' || next === null) && typeof next !== 'function';
+/** @internal Coherent sample, without validating an unversioned memo twice. */
+export const sampleObservable = <T>(source: ReadonlyObservable<T>): { value: T; version: number; mutation: number } => {
+  if (source instanceof ComputedObservable) {
+    return source._sample();
+  }
 
-/**
- * A number that changes whenever `source` may have changed, or `NaN`, never
- * equal to itself, for a source that cannot tell.
- * @internal
- */
-export const versionOf = (source: ReadonlyObservable<unknown>): number => (isVersioned(source) ? source._version() : Number.NaN);
+  const value = source.value;
+  const native = sourceOf(source);
 
-const isVersioned = (source: object): source is VersionedSource => typeof (source as Partial<VersionedSource>)._version === 'function';
+  return { value, version: native._version(), mutation: native._mutationVersion() };
+};
 
-/** An engine observable that can report a change count; vectors and sizes report one only while observed. @internal */
+/** @internal */
 export interface VersionedSource {
   _version(): number;
 }
 
 let changeStamp = 0;
 
-/**
- * A process-wide increasing number for an observable that counts its changes
- * only while observed: a later observation never repeats a number an earlier
- * one reported, so a cached version cannot match by accident.
- * @internal
- */
+/** @internal Fresh observation stamps never equal a previous observation's stamps. */
 export const nextChangeStamp = (): number => ++changeStamp;
 
-/**
- * A read-only value computed from other observables. It caches its result
- * together with the versions of its sources and recomputes only when a source
- * version changed, so reading it, and reading values derived from it, costs a
- * version comparison per source while nothing changed.
- */
-class DerivedObservable<T> extends ObservableBase<T> {
-  private readonly _sources: ReadonlyArray<ReadonlyObservable<unknown>>;
-  private readonly _compute: () => T;
-  private readonly _unsubscribers: Array<() => void> = [];
-  private readonly _depth: number;
-  private readonly _seen: number[];
-  private _computed = false;
-  private _cached: T | undefined = undefined;
+/** @internal The common memo implementation used by computed, map, combineObservables and live. */
+export class ComputedObservable<T> extends ObservableBase<T> {
+  private _dependencies: ReactiveDependency[] = [];
+  private _active = false;
+  private _dirty = true;
+  private _valid = false;
+  private _computing = false;
+  private _failed = false;
+  private _cached!: T;
   private _changes = 0;
+  private _mutations = 0;
   private _delivered = 0;
-  private _unversioned = false;
+  private _depth = 1;
+  private _unknown = false;
+  private _validatedAt = 0;
 
-  public constructor(sources: ReadonlyArray<ReadonlyObservable<unknown>>, compute: () => T) {
+  public constructor(
+    private readonly _compute: () => T,
+    private readonly _explicitSources?: ReadonlyArray<ReadonlyObservable<unknown>>,
+  ) {
     super();
+  }
 
-    this._sources = sources;
-    this._compute = compute;
-    this._seen = sources.map(() => Number.NaN);
+  public get value(): T {
+    const reentrant = this._computing;
 
-    let depth = 0;
-
-    for (const source of sources) {
-      if (source instanceof ObservableBase) {
-        depth = Math.max(depth, source._rank());
+    try {
+      this._validate();
+    } catch (error) {
+      // A failed read is still a dependency. Keep its recovery edge without
+      // registering the reentrant self-read that diagnosed a cycle.
+      if (!reentrant) {
+        trackRead(this, this._changes, this._mutations);
       }
+
+      throw error;
     }
 
-    this._depth = depth + 1;
+    trackRead(this, this._unknown ? Number.NaN : this._changes, this._mutations);
+
+    return this._cached;
+  }
+
+  /** @internal */
+  public _sample(): { value: T; version: number; mutation: number } {
+    const value = this.value;
+
+    return { value, version: this._unknown ? Number.NaN : this._changes, mutation: this._mutations };
+  }
+
+  public override _version(): number {
+    this._validate();
+
+    return this._unknown ? Number.NaN : this._changes;
+  }
+
+  public override _mutationVersion(): number {
+    return this._mutations;
   }
 
   public override _rank(): number {
     return this._depth;
   }
 
-  public override _version(): number {
-    this._validate();
+  protected override _connect(internal: boolean): void {
+    this._active = true;
 
-    // Derived from a source that cannot tell, an object result is new on every read, so its count says nothing.
-    return this._unversioned ? Number.NaN : this._changes;
-  }
-
-  public get value(): T {
-    this._validate();
-
-    return this._cached as T;
-  }
-
-  protected override _connect(): void {
-    this._validate();
-    this._delivered = this._changes;
-
-    for (const source of this._sources) {
-      this._unsubscribers.push(source.subscribe(this._onSourceChange));
+    try {
+      if (!internal || !this._failed) {
+        this._validate();
+      }
+    } catch (error) {
+      if (!internal) {
+        throw error;
+      }
     }
+
+    this._connectDependencies(this._dependencies);
+    this._delivered = this._changes;
   }
 
   protected override _disconnect(): void {
-    for (const unsubscribe of this._unsubscribers) {
-      unsubscribe();
-    }
-
-    this._unsubscribers.length = 0;
+    this._active = false;
+    releaseDependencies(this._dependencies);
   }
 
   protected override _current(): T {
-    // Every delivery follows a _refresh, so the cache is current; reading value would recompute again over unversioned sources.
-    return this._cached as T;
+    return this._cached;
   }
 
   protected override _refresh(): boolean {
@@ -455,264 +379,311 @@ class DerivedObservable<T> extends ObservableBase<T> {
     return true;
   }
 
-  /** Recomputes unless every source still has the version seen by the last computation. */
   private _validate(): void {
-    const sources = this._sources;
-    const seen = this._seen;
+    batchUpdates(this._validateNow);
+  }
 
-    let current = this._computed;
-    let unversioned = false;
+  private readonly _validateNow = (): void => {
+    const demand = beginReactiveValidation();
 
-    // Versions are recorded before computing: a source changed by the computation itself only causes another recomputation later.
-    for (let index = 0; index < sources.length; index++) {
-      const version = versionOf(sources[index]!);
+    try {
+      this._validateAt(demand);
+    } finally {
+      endReactiveValidation();
+    }
+  };
 
-      if (seen[index] !== version) {
-        seen[index] = version;
-        current = false;
-        unversioned ||= Number.isNaN(version);
-      }
+  private _validateAt(demand: number): void {
+    if (this._computing) {
+      throw new RangeError('Computed dependency cycle: a computation read itself before finishing.');
     }
 
-    this._unversioned = unversioned;
-
-    if (current) {
+    if (this._valid && !this._dirty && !this._failed && this._validatedAt === demand) {
       return;
     }
 
-    // Cleared first so that a throwing computation is retried on the next read.
-    this._computed = false;
+    this._computing = true;
 
-    const next = this._compute();
+    try {
+      let changed = !this._valid || this._failed;
 
-    if (this._changes === 0 || !isSettled(this._cached, next)) {
-      this._changes++;
+      if (!changed) {
+        for (const dependency of this._dependencies) {
+          if (dependency.version !== dependency.source._version()) {
+            changed = true;
+
+            break;
+          }
+        }
+      }
+
+      if (!changed) {
+        this._dirty = false;
+        this._failed = false;
+        this._validatedAt = demand;
+
+        return;
+      }
+
+      this._valid = false;
+      const collected = new Map<ReactiveSource, ReactiveDependency>();
+      let next!: T;
+
+      try {
+        next = trackCalculation(
+          () => {
+            if (this._explicitSources !== undefined) {
+              for (const source of this._explicitSources) {
+                trackRead(sourceOf(source));
+              }
+
+              // Explicit map/live projections retain their existing contract, including foreign getter synchronization.
+              return untrack(this._compute);
+            }
+
+            const compute = this._compute;
+
+            return compute();
+          },
+          collected,
+          this._explicitSources === undefined,
+        );
+        requireSynchronousHook(next, 'computed() reader', 'Return the synchronous value and perform asynchronous work separately.');
+      } catch (error) {
+        this._dirty = true;
+        this._replaceDependencies([...collected.values()]);
+
+        throw error;
+      }
+
+      const mutated = this._replaceDependencies([...collected.values()]);
+      // Only explicit mutable signals preserve an unchanged object identity as a new result.
+      const mutableResult = (typeof next === 'object' && next !== null) || typeof next === 'function';
+      const identityChanged = this._changes === 0 || !Object.is(this._cached, next);
+      const forced = mutableResult && mutated;
+
+      if (identityChanged || forced) {
+        this._changes++;
+
+        if (!identityChanged && forced) {
+          this._mutations++;
+        }
+      }
+
+      this._cached = next;
+      this._valid = true;
+      this._dirty = false;
+      this._failed = false;
+      this._unknown = this._dependencies.some(dependency => Number.isNaN(dependency.version));
+      this._validatedAt = demand;
+    } catch (error) {
+      this._failed = true;
+
+      throw error;
+    } finally {
+      this._computing = false;
     }
-
-    this._cached = next;
-    this._computed = true;
   }
 
-  private readonly _onSourceChange = (): void => {
-    // While notifications are being batched, a derived value recomputes once
-    // after all of its changed sources delivered, never once per source.
-    if (batchDepth > 0 || flushing) {
-      this._enqueue();
-    } else if (this._refresh()) {
-      this._notify();
+  private _replaceDependencies(next: ReactiveDependency[]): boolean {
+    const previous = new Map(this._dependencies.map(dependency => [dependency.source, dependency]));
+    let depth = 0;
+    let mutated = false;
+
+    for (const dependency of next) {
+      const old = previous.get(dependency.source);
+
+      if (old !== undefined) {
+        dependency.unsubscribe = old.unsubscribe;
+        mutated ||= old.mutation !== dependency.mutation;
+        previous.delete(dependency.source);
+      }
+
+      mutated ||= Number.isNaN(dependency.version);
+      depth = Math.max(depth, dependency.source._rank?.() ?? 0);
     }
+
+    this._dependencies = next;
+    this._depth = depth + 1;
+
+    releaseDependencies(previous.values());
+
+    if (this._active) {
+      this._connectDependencies(next);
+    }
+
+    return mutated;
+  }
+
+  private _connectDependencies(dependencies: ReactiveDependency[]): void {
+    try {
+      for (const dependency of dependencies) {
+        if (dependency.unsubscribe === null) {
+          dependency.unsubscribe = dependency.source._observe(this._onDependencyChange);
+
+          // A native mutable source starts counting when observation begins; it has not changed merely by connecting.
+          if (Number.isNaN(dependency.version) && !(dependency.source instanceof ComputedObservable)) {
+            dependency.version = dependency.source._version();
+            dependency.mutation = dependency.source._mutationVersion();
+          }
+        }
+      }
+    } catch (error) {
+      releaseDependencies(dependencies);
+
+      throw error;
+    }
+  }
+
+  private readonly _onDependencyChange = (): void => {
+    if (!this._dirty || this._failed) {
+      this._dirty = true;
+      this._invalidate();
+    }
+
+    this._enqueue();
   };
 }
 
-/**
- * A read-only observable computed by `compute` from `sources`, which it
- * subscribes to only while it has subscribers itself.
- * @internal
- */
+/** @internal Creates a lazy explicit-source projection using the common memo graph. */
 export const derive = <T>(sources: ReadonlyArray<ReadonlyObservable<unknown>>, compute: () => T): ReadonlyObservable<T> =>
-  new DerivedObservable(sources, compute);
+  new ComputedObservable(compute, sources);
 
 /**
- * A mutable value that notifies its subscribers when it changes.
- *
- * ```ts
- * const health = new Observable(100);
- * const status = health.map(hp => (hp > 50 ? 'Healthy' : 'Wounded'));
- *
- * health.value -= 60; // status subscribers receive 'Wounded'
- * ```
- *
- * Assigning {@link value} notifies only when the new value differs by
- * `Object.is`, so repeated equal assignments cost a comparison and nothing else.
- * An object mutated in place keeps its identity and therefore needs
- * {@link markChanged} or {@link mutate} to notify and to make derived values
- * recompute. Primitive assignments
- * allocate nothing; outside a batch, a listener throwing aborts the remaining
- * listeners of that notification and propagates to the assignment.
+ * A mutable tracked cell. Replacements use Object.is; in-place mutation needs
+ * markChanged() or mutate(). Writes and internal invalidation are immediate;
+ * public subscriptions run after the outermost synchronous batch.
  */
 export class Observable<T> extends ObservableBase<T> {
   private _value: T;
   private _changes = 0;
+  private _mutations = 0;
 
   public constructor(value: T) {
     super();
-
     this._value = value;
   }
 
   public get value(): T {
+    trackRead(this, this._changes, this._mutations);
+
     return this._value;
   }
 
   public set value(value: T) {
-    if (!Object.is(this._value, value)) {
+    assertReactiveWrite();
+    this._replace(value);
+  }
+
+  /** @internal Engine-owned row cells may update during native structural preparation. */
+  public _setNative(value: T, changed = false): void {
+    assertReactiveWrite(true);
+    this._replace(value, changed);
+  }
+
+  private _replace(value: T, changed = false): void {
+    const equal = Object.is(this._value, value);
+
+    if (!equal || changed) {
       this._value = value;
       this._changes++;
+
+      if (equal && changed) {
+        this._mutations++;
+      }
+
+      this._invalidate();
       this._notify();
     }
   }
 
-  /** @internal */
   public override _version(): number {
     return this._changes;
   }
 
-  /**
-   * Notifies subscribers without assigning, for an object value that was
-   * changed in place. Derived values recompute on their next read.
-   */
+  public override _mutationVersion(): number {
+    return this._mutations;
+  }
+
+  /** Report a deliberate in-place mutation, including unchanged object identity. */
   public markChanged(): void {
+    assertReactiveWrite();
     this._changes++;
+    this._mutations++;
+    this._invalidate();
     this._notify();
   }
 
   /**
-   * Calls `mutate` with the current value, then notifies subscribers once.
-   * When `mutate` throws, derived values still recompute on their next read,
-   * as the value may have been changed partway, but nothing is notified.
+   * Mutate and notify once. If the callback throws, the version and internal
+   * invalidation still advance, but no public notification is delivered.
    */
   public mutate(mutate: (value: T) => void): void {
+    assertReactiveWrite();
+
     try {
-      mutate(this._value);
+      untrack(() => mutate(this._value));
     } finally {
       this._changes++;
+      this._mutations++;
+      this._invalidate();
     }
 
     this._notify();
   }
 
-  /**
-   * Removes every subscriber. The value stays readable and assignable, but
-   * nothing is notified any more and later subscriptions are ignored. Values
-   * derived from it keep their own subscribers and stop receiving changes.
-   */
+  /** End observation; the value remains readable and writable. */
   public destroy(): void {
     this._end();
   }
 
   /**
-   * Builds a frozen record with one observable per member of `members`:
-   *
-   * ```ts
-   * const player = Observable.struct({
-   *   name: 'Hero',
-   *   health: 100,
-   *   stats: Observable.struct({ ammo: 30, level: 1 }),
-   * });
-   *
-   * player.health.value -= 10;
-   * player.stats.ammo.value--;
-   * ```
-   *
-   * Each own enumerable member, string or symbol keyed, becomes an
-   * {@link Observable} holding that value; special names such as `__proto__`
-   * are ordinary members. Members that already are observables (including derived values,
-   * vectors and sizes) or structs are kept as they are, by identity, so several
-   * structs can share them. Nothing is traversed: a nested object or array is
-   * stored as the value of one observable; nest structs explicitly instead.
-   * `members` itself is not modified.
-   *
-   * A struct owns nothing and has no teardown. The observables it created
-   * belong to whoever holds the struct and need no cleanup beyond dropping it;
-   * shared observables stay owned by their creator, and destroying one affects
-   * every struct that holds it.
-   *
-   * @throws {TypeError} If `members` is not a plain object.
+   * Create a shallow, fixed-shape accessor object. Each enumerable own key
+   * reads and writes its value directly: `stats.health -= 10`. Ordinary nested
+   * objects and arrays are not deeply observed. Destructuring is a snapshot.
+   * Explicit handles stay handle-valued data; use them explicitly to share cells.
+   * Spreading or serializing a struct reads its current values.
    */
   public static struct<T extends object>(members: T): ObservableStruct<T> {
-    if (!isPlainObject(members)) {
+    if (typeof members !== 'object' || members === null || Array.isArray(members)) {
+      throw new TypeError('Observable.struct(): the members must be a plain object.');
+    }
+
+    const prototype: unknown = Object.getPrototypeOf(members);
+
+    if (prototype !== Object.prototype && prototype !== null) {
       throw new TypeError('Observable.struct(): the members must be a plain object.');
     }
 
     const struct = {};
 
     for (const key of Reflect.ownKeys(members)) {
-      // The tag of a spread struct copy is set below, not wrapped as a member.
       if (key === structTag || !Object.prototype.propertyIsEnumerable.call(members, key)) {
         continue;
       }
 
-      const member = (members as Record<PropertyKey, unknown>)[key];
-
-      // Defined rather than assigned: assigning `__proto__` would replace the prototype instead of adding a member.
+      const cell = new Observable((members as Record<PropertyKey, unknown>)[key]);
       Object.defineProperty(struct, key, {
-        value: isObservable(member) || isStruct(member) ? member : new Observable(member),
+        get: () => cell.value,
+        set: (value: unknown) => {
+          cell.value = value;
+        },
         enumerable: true,
+        configurable: false,
       });
     }
 
-    Object.defineProperty(struct, structTag, { value: true, enumerable: true });
+    Object.defineProperty(struct, structTag, { value: true });
 
-    return Object.freeze(struct) as ObservableStruct<T>;
+    return Object.preventExtensions(struct) as ObservableStruct<T>;
   }
 
   /**
-   * Runs `update` with notifications deferred: every write takes effect
-   * immediately, and subscribers are notified once, after the outermost batch
-   * completes, with the final values.
-   *
-   * ```ts
-   * Observable.batch(() => {
-   *   player.health.value = 100;
-   *   player.stats.ammo.value = 30;
-   *   player.stats.level.value++;
-   * });
-   * ```
-   *
-   * - Reads inside the batch see the written values; derived values compute
-   *   from the current sources.
-   * - Values are delivered in the order they first changed, and each derived
-   *   value after everything it depends on. A derived value recomputes once
-   *   and notifies only if its result changed, so a text built from several
-   *   changed values is computed and applied once.
-   * - Batches nest; only the outermost one delivers. Changes made by
-   *   listeners during the delivery are delivered in the same pass.
-   * - There is no rollback. When `update` throws, the writes made so far stay,
-   *   their notifications are delivered, and the error is rethrown. A
-   *   throwing listener stops the remaining listeners of that value, as
-   *   outside a batch, but every other queued value is still delivered; the
-   *   first error is rethrown afterwards.
-   * - Owner notifications of vectors and sizes, such as transform
-   *   invalidation, are never deferred; only their subscribers are.
-   *
-   * @throws If `update` returns a promise: a batch is synchronous, and writes
-   * after an `await` would not be batched.
+   * Batch public notifications synchronously. Reads and invalidation see each
+   * write immediately. Nested batches flush at the outer boundary, including
+   * on error; there is no rollback or asynchronous batch lifetime.
    */
   public static batch(update: () => Synchronous): void {
-    batchDepth++;
-
-    let result: unknown;
-    let failure: { readonly error: unknown } | null = null;
-
-    try {
-      result = update();
-    } catch (error) {
-      failure = { error };
-    } finally {
-      batchDepth--;
-    }
-
-    if (batchDepth === 0 && !flushing && queue.length > 0) {
-      try {
-        flush();
-      } catch (error) {
-        failure ??= { error };
-      }
-    }
-
-    if (failure !== null) {
-      if (isThenable(result)) {
-        // The batch already failed; the abandoned promise must not also surface as an unhandled rejection.
-        Promise.resolve(result).catch(noop);
-      }
-
-      throw failure.error;
-    }
-
-    requireSynchronousHook(
-      result,
-      'Observable.batch() callback',
-      'Run asynchronous work outside the batch and batch each synchronous step.',
-    );
+    batchUpdates(update);
   }
 }

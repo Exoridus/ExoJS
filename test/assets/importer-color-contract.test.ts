@@ -53,7 +53,7 @@ describe('importer texture colour contract', () => {
   });
 
   test('Aseprite sheet loads request the default texture colour', () => {
-    const calls = textureAssetCalls('packages/exojs-aseprite/src/asepriteType.ts');
+    const calls = textureAssetCalls('packages/exojs-aseprite/src/AsepriteSheet.ts');
 
     expect(calls.length).toBeGreaterThan(0);
 

@@ -1,6 +1,6 @@
-import { Signal } from '@codexo/exojs';
+import { bindProperty, Container, Observable, Signal } from '@codexo/exojs';
 import { act, render } from '@testing-library/react';
-import { type ReactElement } from 'react';
+import { type ReactElement, StrictMode, useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { useSignal } from '../src/useSignal';
@@ -67,5 +67,63 @@ describe('useSignal', () => {
     const { getByTestId } = render(<Counter signal={null} getValue={() => 42} />);
 
     expect(getByTestId('value').textContent).toBe('42');
+  });
+
+  it('keeps one live native binding through StrictMode setup/cleanup cycles', () => {
+    const source = new Observable(10);
+    const nodes: Container[] = [];
+
+    const NativeOwner = (): ReactElement => {
+      useEffect(() => {
+        const node = new Container();
+
+        bindProperty(node, 'x', () => source.value);
+        nodes.push(node);
+
+        return () => node.destroy();
+      }, []);
+
+      return <span>Native owner</span>;
+    };
+
+    const { unmount } = render(
+      <StrictMode>
+        <NativeOwner />
+      </StrictMode>,
+    );
+
+    expect(nodes).toHaveLength(2);
+    expect(nodes[0]!.destroyed).toBe(true);
+    expect(nodes[1]!.destroyed).toBe(false);
+    expect(source.subscriberCount).toBe(1);
+    source.value = 20;
+    expect(nodes[1]!.x).toBe(20);
+    unmount();
+    expect(nodes[1]!.destroyed).toBe(true);
+    expect(source.subscriberCount).toBe(0);
+  });
+
+  it('preserves Signal subscription identity while model notifications batch under StrictMode', () => {
+    const state = new Observable(0);
+    const signal = new Signal<[number]>();
+    const stop = state.subscribe(value => signal.dispatch(value));
+    const { getByTestId, unmount } = render(
+      <StrictMode>
+        <Counter signal={signal} getValue={() => state.value} />
+      </StrictMode>,
+    );
+
+    expect(signal.count).toBe(1);
+    act(() =>
+      Observable.batch(() => {
+        state.value = 1;
+        state.value = 2;
+      }),
+    );
+    expect(getByTestId('value').textContent).toBe('2');
+    unmount();
+    expect(signal.count).toBe(0);
+    stop();
+    expect(state.subscriberCount).toBe(0);
   });
 });

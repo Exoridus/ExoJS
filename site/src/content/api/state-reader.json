@@ -1,0 +1,71 @@
+{
+  "title": "StateReader",
+  "description": "Stable tracked reader returned by createState.",
+  "symbol": "StateReader",
+  "kind": "type",
+  "subsystem": "core",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Stable tracked reader returned by createState."
+      ],
+      "importLine": "import { StateReader } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "StateReader",
+          "signature": "() => T",
+          "signatureTokens": [
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/core/createState.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/core/createState.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/core/createState.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/core/createState.ts"
+}

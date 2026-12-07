@@ -10,7 +10,7 @@ import ExamplePreview from '../../../components/ExamplePreview.astro';
 
 Use a `ParticleSystem` for many short-lived elements that share an emission and simulation model: sparks, smoke, rain, trails, or decorative motion. Use ordinary sprites when each object needs independent gameplay identity and behavior.
 
-`@codexo/exojs/particles` supplies the simulation and rendering integration. Add `particlesExtension` to the application; importing the classes alone does not install their renderer.
+`@codexo/exojs/particles` supplies the simulation and rendering integration. `ParticleSystem` brings its own renderer, so a plain `new Application()` renders particles with no `extensions` entry. Use `createParticlesExtension({ batchSize })` only to configure the renderer batch size.
 
 ```sh
 npm install --save-exact @codexo/exojs
@@ -35,6 +35,20 @@ Particle positions are local to the system. Position the system in the scene, th
 Velocity and acceleration follow your scene's coordinate units per second and per second squared. Direction modules such as `ConeDirection` use radians; do not pass a scene node's degree rotation without converting it. In a y-down scene, an angle of `-Math.PI / 2` points upward.
 
 A system's ordinary bounds do not describe the whole moving cloud, so particle culling is disabled by default. Enable it only when you can maintain a valid world-space `cullArea` that covers the effect. Pixel snapping on the system does not snap each independently simulated particle.
+
+
+## Migrating from extension registration
+
+Particle renderers are resolved from `ParticleSystem` itself. Remove `particlesExtension` from `ApplicationOptions.extensions`:
+
+```diff
+- import { particlesExtension, ParticleSystem } from '@codexo/exojs/particles';
+- const app = new Application({ extensions: [particlesExtension] });
++ import { ParticleSystem } from '@codexo/exojs/particles';
++ const app = new Application();
+```
+
+Keep `createParticlesExtension({ batchSize })` only for a deliberate renderer-batch configuration.
 
 ## CPU and GPU are execution paths
 

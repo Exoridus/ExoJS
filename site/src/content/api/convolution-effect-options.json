@@ -55,7 +55,7 @@
         },
         {
           "name": "impulse",
-          "signature": "impulse?: AudioBuffer | Sound",
+          "signature": "impulse?: AudioBuffer | Sound<string>",
           "signatureTokens": [
             {
               "text": "impulse",
@@ -80,6 +80,18 @@
             {
               "text": "Sound",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [],

@@ -6,6 +6,16 @@ export { runCli, USAGE } from './cli.js';
 export { CliError, type CliErrorOptions } from './CliError.js';
 export { readCliVersion } from './cliVersion.js';
 export { ASSETS_USAGE, runAssetsPack } from './commands/assetsPack.js';
+export {
+  ASSETS_TYPES_USAGE,
+  type AssetsTypesRunOptions,
+  type AssetTypesWatcher,
+  type AssetTypesWatchOptions,
+  generateAssetTypesModule,
+  loadAssetFormats,
+  runAssetsTypes,
+  watchAssetTypes,
+} from './commands/assetsTypes.js';
 export { CREATE_USAGE, runCreate } from './commands/create.js';
 export { DOCTOR_USAGE, runDoctor } from './commands/doctor.js';
 export { runServe, SERVE_USAGE } from './commands/serve.js';

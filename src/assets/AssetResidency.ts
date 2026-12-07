@@ -668,7 +668,7 @@ export class AssetResidency {
       throw new Error('Loader._adopt: value is not an Assets.from() leaf (no assetMeta).');
     }
 
-    const ctor = this._typeRegistry.resolveTypeName(meta.kind);
+    const ctor = this._typeRegistry._resolveMeta(meta);
 
     if (ctor === undefined) {
       throw new Error(`Loader._adopt: no constructor registered for type "${meta.kind}".`);

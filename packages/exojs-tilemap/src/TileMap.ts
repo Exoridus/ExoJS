@@ -1,5 +1,21 @@
 import { type ImageLayer } from './ImageLayer';
 import type { ObjectLayer, ObjectSchema } from './ObjectLayer';
+
+/**
+ * The statically known names of a {@link TileMap}: its tile, image and object
+ * layers, its tilesets, and for each object layer the {@link ObjectSchema} of
+ * the objects it holds. Every member defaults to the unconstrained form, so a
+ * plain `TileMap` accepts any name.
+ */
+export interface TileMapSchema {
+  readonly tileLayers: string;
+  readonly imageLayers: string;
+  readonly tilesets: string;
+  readonly objectLayers: Readonly<Record<string, ObjectSchema>>;
+}
+
+/** The object-layer names a {@link TileMapSchema} declares. */
+export type ObjectLayerName<Schema extends TileMapSchema> = Extract<keyof Schema['objectLayers'], string>;
 import { type TileLayer } from './TileLayer';
 import type { TileMapViewOptions } from './TileMapView';
 import { TileMapView } from './TileMapView';
@@ -98,9 +114,15 @@ export interface TileMapOptions {
  * Multiple tilesets are supported: each cell stores a packed tileset index
  * and local tile ID, so different tilesets may have different tile dimensions.
  *
+ * `Schema` names the map's layers, tilesets and object types when they are
+ * known statically - typically from generated asset types for an authored map.
+ * It narrows the name parameters of the lookup methods; the lookups still
+ * return `undefined` for a name the runtime map does not contain, and a name
+ * that occurs on several layers still resolves to the first match.
+ *
  * @advanced
  */
-export class TileMap {
+export class TileMap<Schema extends TileMapSchema = TileMapSchema> {
   public readonly projection: TileProjection;
   /** Map name (debug). */
   public readonly name: string;
@@ -322,7 +344,7 @@ export class TileMap {
   /**
    * Get a tileset by name, or undefined.
    */
-  public getTileset(name: string): TileSet | undefined {
+  public getTileset(name: Schema['tilesets']): TileSet | undefined {
     return this._tilesets.find(ts => ts.name === name);
   }
 
@@ -364,7 +386,7 @@ export class TileMap {
   /**
    * Get a tile layer by name. Returns the first match in insertion order.
    */
-  public getTileLayer(name: string): TileLayer | undefined {
+  public getTileLayer(name: Schema['tileLayers']): TileLayer | undefined {
     return this._layers.find(l => l.name === name);
   }
 
@@ -426,9 +448,14 @@ export class TileMap {
    * ObjectLayer.where} accessors narrow `properties`. The schema is a static
    * developer promise only; no runtime validation is performed and the call
    * remains fully back-compatible when omitted.
+   *
+   * On a map with a {@link TileMapSchema}, the layer name selects the object
+   * schema the map declares for that layer.
    */
-  public getObjectLayer<S extends ObjectSchema = ObjectSchema>(name: string): ObjectLayer<S> | undefined {
-    return this._objectLayers.find(layer => layer.name === name) as ObjectLayer<S> | undefined;
+  public getObjectLayer<const Name extends ObjectLayerName<Schema>>(name: Name): ObjectLayer<Schema['objectLayers'][Name]> | undefined;
+  public getObjectLayer<S extends ObjectSchema = ObjectSchema>(name: ObjectLayerName<Schema>): ObjectLayer<S> | undefined;
+  public getObjectLayer(name: string): ObjectLayer | undefined {
+    return this._objectLayers.find(layer => layer.name === name);
   }
 
   /**
@@ -492,7 +519,7 @@ export class TileMap {
   /**
    * Get an image layer by name (first match in insertion order), or undefined.
    */
-  public getImageLayer(name: string): ImageLayer | undefined {
+  public getImageLayer(name: Schema['imageLayers']): ImageLayer | undefined {
     return this._imageLayers.find(layer => layer.name === name);
   }
 

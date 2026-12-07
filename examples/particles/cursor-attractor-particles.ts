@@ -15,7 +15,6 @@ import {
   AttractToPoint,
   ConeDirection,
   Constant,
-  particlesExtension,
   ParticleSystem,
   RateSpawn,
   RepelFromPoint,
@@ -148,6 +147,5 @@ const app = new Application({
   scenes: { CursorAttractorParticlesScene },
   canvas: { width: 1280, height: 720, mount: document.body, sizing: new FixedResolutionCanvasSizing() },
   clearColor: new Color(20, 27, 34),
-  extensions: [particlesExtension],
 });
 await startExample(app, () => app.start(CursorAttractorParticlesScene));

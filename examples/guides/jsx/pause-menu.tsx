@@ -1,4 +1,4 @@
-import { Button, Keyboard, Label, Panel, Scene, Slider, Stack, Toggle } from '@codexo/exojs';
+import { Button, Keyboard, Label, Observable, Panel, Scene, Slider, Stack, Toggle } from '@codexo/exojs';
 import type { JSX } from '@codexo/exojs/jsx';
 
 // #region guide:pause-menu
@@ -8,7 +8,7 @@ interface AudioSettings {
 }
 
 class GameScene extends Scene {
-  private readonly settings: AudioSettings = { volume: 0.8, muted: false };
+  private readonly settings: AudioSettings = Observable.struct({ volume: 0.8, muted: false });
   private menu: JSX.Element | null = null;
 
   override init(): void {
@@ -34,8 +34,8 @@ class GameScene extends Scene {
         <Stack spacing={14} padding={24}>
           <Label text="Settings" style={{ fontSize: 28 }} />
           <Label text="Volume" />
-          <Slider value={this.settings.volume} onChange={volume => (this.settings.volume = volume)} />
-          <Toggle label="Mute" checked={this.settings.muted} onChange={muted => (this.settings.muted = muted)} />
+          <Slider value={() => this.settings.volume} onInput={volume => (this.settings.volume = volume)} />
+          <Toggle label="Mute" checked={() => this.settings.muted} onInput={muted => (this.settings.muted = muted)} />
           <Button label="Back" onClick={() => this.openPauseMenu()} />
         </Stack>
       </Panel>

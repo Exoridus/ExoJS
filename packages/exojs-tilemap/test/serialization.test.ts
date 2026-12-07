@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { TileMap } from '../src/TileMap';
 import { tilemapExtension } from '../src/tilemapExtension';
 import { TileMapNode } from '../src/TileMapNode';
-import { tileMapNodeSerializer } from '../src/tilemapSerializers';
+import { tileMapNodeSerializer } from '../src/TileMapNode';
 
 /** Minimal Loader stand-in implementing the methods the serialization context uses. */
 const fakeLoader = (map: TileMap, source: string): Loader =>

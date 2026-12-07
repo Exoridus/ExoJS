@@ -1,4 +1,6 @@
+import { syncProperty } from '#core/bindProperty';
 import { Color } from '#core/Color';
+import { synchronizeNode } from '#core/nodeDemand';
 import { clamp } from '#math/utils';
 
 import type { UIBackground, UIBackgroundInput, UIBackgroundOptions, UIFillPatch } from './theme';
@@ -85,6 +87,8 @@ export class ProgressBar extends Widget {
 
   /** Fill fraction in `[0, 1]`. */
   public get value(): number {
+    syncProperty(this, 'value');
+
     return this._value;
   }
 
@@ -93,7 +97,7 @@ export class ProgressBar extends Widget {
 
     if (this._value !== next) {
       this._value = next;
-      this._paintBar();
+      this._invalidatePaint();
     }
   }
 
@@ -105,7 +109,7 @@ export class ProgressBar extends Widget {
   public set fillMode(mode: ProgressBarFillMode) {
     if (this._fillMode !== mode) {
       this._fillMode = mode;
-      this._paintBar();
+      this._invalidatePaint();
     }
   }
 
@@ -116,11 +120,15 @@ export class ProgressBar extends Widget {
 
   /** The node painting the bar, or `null` while it paints nothing. */
   public get barNode(): UIBackgroundNode | null {
+    synchronizeNode(this, true);
+
     return this._bar.node;
   }
 
   /** Width in pixels of the bar that is actually visible: `uiWidth * value`. */
   public get barVisibleWidth(): number {
+    synchronizeNode(this);
+
     return this._uiWidth * this._value;
   }
 

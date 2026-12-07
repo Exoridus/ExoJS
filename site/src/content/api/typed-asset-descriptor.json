@@ -1,0 +1,92 @@
+{
+  "title": "TypedAssetDescriptor",
+  "description": "A descriptor that names a schema-typed form of the resource its type produces: loading it yields `Resource`, which must be a subtype of what the descriptor would load without it. Generated asset types use it to carry an authored file's names, such as `TileMap<WorldSchema>` for a descriptor of the runtime tile-map type. The narrowing exists only at compile time. The plain object is the descriptor, so the same value loads through any application, and a descriptor without the narrowing loads the same resource.",
+  "symbol": "TypedAssetDescriptor",
+  "kind": "type",
+  "subsystem": "assets",
+  "importPath": "@codexo/exojs",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "A descriptor that names a schema-typed form of the resource its type produces: loading it yields `Resource`, which must be a subtype of what the descriptor would load without it. Generated asset types use it to carry an authored file's names, such as `TileMap<WorldSchema>` for a descriptor of the runtime tile-map type.",
+        "The narrowing exists only at compile time. The plain object is the descriptor, so the same value loads through any application, and a descriptor without the narrowing loads the same resource."
+      ],
+      "importLine": "import { TypedAssetDescriptor } from '@codexo/exojs'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "TypedAssetDescriptor",
+          "signature": "D & { [narrowedResource]?: Resource }",
+          "signatureTokens": [
+            {
+              "text": "D",
+              "kind": "type"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "{ ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[narrowedResource]",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Resource",
+              "kind": "type"
+            },
+            {
+              "text": " }",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/assets/AssetDescriptor.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/AssetDescriptor.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/assets/AssetDescriptor.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/AssetDescriptor.ts"
+}

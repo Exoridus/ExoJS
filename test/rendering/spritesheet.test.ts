@@ -16,7 +16,7 @@ describe('Spritesheet', () => {
       { name: ' ', frames: ['b'], message: 'non-empty strings' },
       { name: 'empty', frames: [], message: 'at least one frame' },
     ])('preserves existing data when animation $name is invalid', ({ name, frames, message }) => {
-      const spritesheet = new Spritesheet(createTextureStub(), {
+      const spritesheet: Spritesheet = new Spritesheet(createTextureStub(), {
         frames: { a: { frame: { x: 0, y: 0, w: 16, h: 16 } } },
         animations: { idle: ['a'] },
       });
@@ -33,7 +33,8 @@ describe('Spritesheet', () => {
     });
 
     test('allows retained frames in appended animations and replaces frame resources', () => {
-      const spritesheet = new Spritesheet(createTextureStub(), {
+      // Re-parsed below, so the names are dynamic rather than the construction data.
+      const spritesheet: Spritesheet = new Spritesheet(createTextureStub(), {
         frames: {
           a: { frame: { x: 0, y: 0, w: 16, h: 16 } },
           b: { frame: { x: 16, y: 0, w: 16, h: 16 } },
@@ -65,7 +66,7 @@ describe('Spritesheet', () => {
     });
 
     test('rejects references to frames discarded by replacement before clearing the sheet', () => {
-      const spritesheet = new Spritesheet(createTextureStub(), {
+      const spritesheet: Spritesheet = new Spritesheet(createTextureStub(), {
         frames: { a: { frame: { x: 0, y: 0, w: 16, h: 16 } } },
       });
       const frame = spritesheet.getFrame('a');
@@ -83,7 +84,7 @@ describe('Spritesheet', () => {
     });
 
     test.each([false, true])('preserves existing resources after a rejected animation (keepFrames=%s)', keepFrames => {
-      const spritesheet = new Spritesheet(createTextureStub(), {
+      const spritesheet: Spritesheet = new Spritesheet(createTextureStub(), {
         frames: { a: { frame: { x: 0, y: 0, w: 16, h: 16 } } },
         animations: { idle: ['a'] },
       });
@@ -120,7 +121,7 @@ describe('Spritesheet', () => {
   describe('removeFrame', () => {
     test('rejects referenced frames before changing any state or resources', () => {
       const texture = createTextureStub();
-      const spritesheet = new Spritesheet(texture, {
+      const spritesheet: Spritesheet = new Spritesheet(texture, {
         frames: {
           a: { frame: { x: 0, y: 0, w: 16, h: 16 } },
           b: { frame: { x: 16, y: 0, w: 16, h: 16 } },
@@ -157,7 +158,7 @@ describe('Spritesheet', () => {
     });
 
     test('removes a registered frame and its sprite', () => {
-      const spritesheet = new Spritesheet(createTextureStub(), {
+      const spritesheet: Spritesheet = new Spritesheet(createTextureStub(), {
         frames: {
           a: { frame: { x: 0, y: 0, w: 16, h: 16 } },
           b: { frame: { x: 16, y: 0, w: 16, h: 16 } },
@@ -175,7 +176,7 @@ describe('Spritesheet', () => {
     });
 
     test('is a no-op for a name that was never registered', () => {
-      const spritesheet = new Spritesheet(createTextureStub(), { frames: {} });
+      const spritesheet: Spritesheet = new Spritesheet(createTextureStub(), { frames: {} });
 
       expect(() => spritesheet.removeFrame('missing')).not.toThrow();
       expect(spritesheet.frames.size).toBe(0);
@@ -183,7 +184,7 @@ describe('Spritesheet', () => {
   });
 
   test('replacing a referenced frame preserves animation definitions', () => {
-    const spritesheet = new Spritesheet(createTextureStub(), {
+    const spritesheet: Spritesheet = new Spritesheet(createTextureStub(), {
       frames: { a: { frame: { x: 0, y: 0, w: 16, h: 16 } } },
       animations: { idle: ['a'] },
     });

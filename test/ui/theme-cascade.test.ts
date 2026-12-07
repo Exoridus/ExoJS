@@ -1,4 +1,5 @@
 import { Color } from '#core/Color';
+import { synchronizeNode } from '#core/nodeDemand';
 import { Container } from '#rendering/Container';
 import type { UIFillBackground, UITheme } from '#ui/theme';
 import { createUITheme, defaultUITheme } from '#ui/theme';
@@ -55,12 +56,25 @@ describe('theme cascade', () => {
     const widget = new ProbeWidget();
 
     root.addChild(widget);
+    synchronizeNode(root, true);
     const layoutsBefore = widget.layouts;
+    const paintsBefore = widget.paints;
 
     root.theme = red;
 
     expect(widget.theme).toBe(red);
+    expect(widget.layouts).toBe(layoutsBefore);
+    expect(widget.paints).toBe(paintsBefore);
+    widget.getBounds();
     expect(widget.layouts).toBe(layoutsBefore + 1);
+    expect(widget.paints).toBe(paintsBefore);
+    synchronizeNode(root, true);
+    expect(widget.layouts).toBe(layoutsBefore + 1);
+    expect(widget.paints).toBe(paintsBefore + 1);
+    synchronizeNode(root, true);
+    expect(widget.layouts).toBe(layoutsBefore + 1);
+    expect(widget.paints).toBe(paintsBefore + 1);
+    root.destroy();
   });
 
   test('reaches widgets through a plain container in between', () => {
@@ -134,23 +148,38 @@ describe('theme cascade', () => {
 
     root.theme = red;
     root.addChild(widget);
+    synchronizeNode(root, true);
     const layoutsBefore = widget.layouts;
+    const paintsBefore = widget.paints;
 
     root.theme = red;
     widget._refreshTheme();
 
     expect(widget.layouts).toBe(layoutsBefore);
+    expect(widget.paints).toBe(paintsBefore);
+    widget.getBounds();
+    synchronizeNode(root, true);
+    expect(widget.layouts).toBe(layoutsBefore);
+    expect(widget.paints).toBe(paintsBefore);
+    root.destroy();
   });
 });
 
 describe('paint and layout invalidation', () => {
-  test('a size change lays out and paints', () => {
+  test('a size change defers layout and paint to their respective demand', () => {
     const widget = new ProbeWidget();
 
     widget.setSize(100, 50);
 
+    expect(widget.layouts).toBe(0);
+    expect(widget.paints).toBe(0);
+    expect([widget.uiWidth, widget.uiHeight]).toEqual([100, 50]);
+    expect(widget.layouts).toBe(1);
+    expect(widget.paints).toBe(0);
+    synchronizeNode(widget, true);
     expect(widget.layouts).toBe(1);
     expect(widget.paints).toBe(1);
+    widget.destroy();
   });
 
   test('an unchanged size does neither', () => {
@@ -159,6 +188,20 @@ describe('paint and layout invalidation', () => {
     widget.setSize(100, 50);
     widget.setSize(100, 50);
 
+    expect(widget.layouts).toBe(0);
+    expect(widget.paints).toBe(0);
+    expect([widget.uiWidth, widget.uiHeight]).toEqual([100, 50]);
     expect(widget.layouts).toBe(1);
+    expect(widget.paints).toBe(0);
+    synchronizeNode(widget, true);
+    expect(widget.layouts).toBe(1);
+    expect(widget.paints).toBe(1);
+
+    widget.setSize(100, 50);
+    widget.getBounds();
+    synchronizeNode(widget, true);
+    expect(widget.layouts).toBe(1);
+    expect(widget.paints).toBe(1);
+    widget.destroy();
   });
 });

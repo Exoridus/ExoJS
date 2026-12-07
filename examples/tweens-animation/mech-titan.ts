@@ -17,7 +17,7 @@ import {
   Time,
 } from '@codexo/exojs';
 import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
-import { AlphaFadeOverLifetime, Curve, particlesExtension, ParticleSystem, ScaleOverLifetime } from '@codexo/exojs/particles';
+import { AlphaFadeOverLifetime, Curve, ParticleSystem, ScaleOverLifetime } from '@codexo/exojs/particles';
 import { type BoneSocket, Skeleton, SkeletonData, type SkeletonDefinition, type SkeletonRegion } from '@codexo/exojs/skeleton';
 import { startExample } from '@examples/runtime';
 
@@ -971,7 +971,6 @@ const insidePolygon = (polygon: readonly number[], x: number, y: number): boolea
 
 const app = new Application({
   scenes: { TitanScene },
-  extensions: [particlesExtension],
   canvas: { width: 1280, height: 720, mount: document.body, sizing: new FixedResolutionCanvasSizing() },
   clearColor: new Color(18, 21, 28),
 });

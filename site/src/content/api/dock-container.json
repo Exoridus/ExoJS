@@ -6,11 +6,11 @@
   "subsystem": "ui",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 131,
+  "memberCount": 132,
   "counts": {
     "constructors": 1,
     "methods": 70,
-    "properties": 46,
+    "properties": 47,
     "events": 14
   },
   "sections": [
@@ -290,7 +290,7 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Repaint without re-laying out - for a change that cannot move anything, such as a colour or a state flip. Applied immediately, not batched."
+          "description": "Repaint without re-laying out - for a change that cannot move anything, such as a colour change. Repeated invalidations coalesce until paint demand."
         },
         {
           "name": "_onChildListChanged",
@@ -504,7 +504,7 @@
         },
         {
           "name": "_repaint",
-          "signature": "_repaint(): void",
+          "signature": "_repaint(): Synchronous",
           "signatureTokens": [
             {
               "text": "_repaint",
@@ -523,12 +523,12 @@
               "kind": "punctuation"
             },
             {
-              "text": "void",
-              "kind": "keyword"
+              "text": "Synchronous",
+              "kind": "type"
             }
           ],
           "params": [],
-          "returnType": "void",
+          "returnType": "Synchronous",
           "description": "Redraw this widget's own painted surfaces for the current size and skin. Override in subclasses that draw a background."
         },
         {
@@ -1338,7 +1338,7 @@
             }
           ],
           "returnType": "boolean",
-          "description": "A container has no geometry of its own, so a point hits it when it hits any child. A RenderNode.hitArea replaces that union with the shape, which is how a bare layout container becomes clickable in its own right."
+          "description": "Hit-test the layout box without requiring background paint resources."
         },
         {
           "name": "destroy",
@@ -3967,6 +3967,43 @@
           "params": [],
           "returnType": null,
           "description": "Tab-traversal order among focusable nodes in the same focus scope. Lower values are visited first; equal values keep document (tree) order."
+        },
+        {
+          "name": "serializerBinding",
+          "signature": "serializerBinding?: SerializerBinding<SceneNode>",
+          "signatureTokens": [
+            {
+              "text": "serializerBinding",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SerializerBinding",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SceneNode",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The scene serializer this class brings with it. A serialization registry adopts it the first time it writes an instance, so the type round-trips without an extension. Reading a document before any instance was written needs app.serializers.register(NodeClass) first. Declare it as an own static whose target is the class itself; inherited values are ignored."
         },
         {
           "name": "bottom",

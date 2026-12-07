@@ -1,9 +1,11 @@
-import { bindWith } from '#core/bindProperty';
+import { bindWith, prepareBindingSource } from '#core/bindProperty';
 import type { Color } from '#core/Color';
 import { Component } from '#core/Component';
 import { logger } from '#core/Logger';
-import { isObservable, type ReadonlyObservable, versionOf } from '#core/Observable';
+import { isObservable, type ReadonlyObservable, sampleObservable } from '#core/Observable';
+import { observeSource, untrack } from '#core/reactivity';
 import { Signal } from '#core/Signal';
+import { requireSynchronousHook } from '#core/syncHooks';
 import type { ObservableVector } from '#math/ObservableVector';
 import { Container } from '#rendering/Container';
 import { Drawable } from '#rendering/Drawable';
@@ -12,6 +14,7 @@ import type { BlendModes } from '#rendering/types';
 
 import { jsxConstruct } from './jsxConstruct';
 import { JsxFragment } from './JsxFragment';
+import { jsxFunctionProps } from './jsxFunctionProps';
 import type { JsxChildren, JsxNodeClass, JsxVectorInput } from './types';
 
 type Props = Readonly<Record<string, unknown>>;
@@ -29,6 +32,14 @@ interface Transaction {
   readonly constructed: RenderNode[];
   readonly attached: RenderNode[];
   readonly components: Array<readonly [node: RenderNode, component: Component]>;
+}
+
+/** A factory result and the nodes built by JSX during that factory. @internal */
+export interface JsxCapture<T> {
+  readonly value: T;
+  readonly constructed: readonly RenderNode[];
+  /** Releases only JSX-owned resources, preserving attached caller-owned resources. */
+  dispose(): void;
 }
 
 let transaction: Transaction | null = null;
@@ -180,6 +191,14 @@ const setVector = (vector: ObservableVector, value: JsxVectorInput): void => {
 /** Text properties whose observable numbers JSX converts with `String`; see {@link JsxTextKey}. */
 const textKeys: ReadonlySet<string> = new Set(['text', 'label']);
 
+const noop = (): void => undefined;
+
+const isBinding = (value: unknown): value is ReadonlyObservable<unknown> | (() => unknown) =>
+  isObservable(value) || typeof value === 'function';
+
+const isFunctionData = (type: JsxNodeClass, key: string): boolean =>
+  (type as unknown as { readonly [jsxFunctionProps]?: readonly string[] })[jsxFunctionProps]?.includes(key) === true;
+
 const toOption = (key: string, value: unknown): unknown => (textKeys.has(key) && typeof value === 'number' ? String(value) : value);
 
 /**
@@ -205,8 +224,8 @@ const applyProp = (node: RenderNode, key: string, value: unknown, drawable: bool
   const setter = setterFor(key, drawable);
 
   if (setter !== undefined) {
-    if (isObservable(value)) {
-      bindWith(node, value, current => setter(node, current as never));
+    if (isBinding(value)) {
+      bindWith(node, prepareBindingSource(value), current => setter(node, current as never), undefined, key);
     } else {
       setter(node, value as never);
     }
@@ -276,19 +295,36 @@ const attachComponents = (node: RenderNode, components: readonly Component[], ad
   }
 };
 
+const isConstructionKey = (props: Props, key: string): boolean =>
+  Object.hasOwn(props, key) && key !== 'children' && key !== 'components' && key !== 'ref';
+
+const releasePrepared = (stops: ReadonlyArray<() => void>): void => {
+  for (const stop of stops) {
+    try {
+      stop();
+    } catch (error) {
+      logTeardownError('a constructor binding observation', error);
+    }
+  }
+};
+
 const construct = (type: JsxNodeClass, props: Props): RenderNode => {
   const { children, ref } = props;
   const nodes: RenderNode[] = [];
   const drawable = type.prototype instanceof Drawable;
   const options: Record<string, unknown> = {};
-  const bound: Array<[key: string, source: ReadonlyObservable<unknown>, applied: { readonly value: unknown; readonly version: number }]> =
-    [];
+  const bound: Array<{
+    readonly key: string;
+    readonly source: ReadonlyObservable<unknown>;
+    readonly applied: { readonly value: unknown; readonly version: number };
+  }> = [];
+  const prepared: Array<() => void> = [];
   let assigns = false;
 
   // The compiler passes a literal key separately; one arriving in the props came through a spread and would reach the constructor.
   if (Object.hasOwn(props, 'key')) {
     throw new TypeError(
-      `JSX: ${tagOf(type)} received a "key" prop. ExoJS does not reconcile, so key is reserved and never passed to a constructor.`,
+      `JSX: ${tagOf(type)} received a "key" prop. It is reserved and never passed to a constructor; keyed native ranges use ForEach.keyBy.`,
     );
   }
 
@@ -296,29 +332,40 @@ const construct = (type: JsxNodeClass, props: Props): RenderNode => {
   const components = componentsOf(props.components, type);
   collect(children, nodes);
 
-  for (const key in props) {
-    if (Object.hasOwn(props, key) && key !== 'children' && key !== 'components' && key !== 'ref') {
-      const value = props[key];
-
-      if (setterFor(key, drawable) !== undefined || (typeof value === 'function' && isSignalKey(key))) {
-        assigns = true;
-      } else if (isObservable(value) && hasSetter(type, key)) {
-        const applied = { value: value.value, version: versionOf(value) };
-
-        options[key] = toOption(key, applied.value);
-        bound.push([key, value, applied]);
-      } else {
-        options[key] = value;
-      }
-    }
-  }
-
-  const node = jsxConstruct in type ? (type as unknown as AdaptedClass)[jsxConstruct](options) : new type(options as never);
+  let node: RenderNode | null = null;
   const attached: RenderNode[] = [];
   const added: Component[] = [];
 
   try {
-    for (const [key, source, applied] of bound) {
+    for (const key in props) {
+      if (isConstructionKey(props, key)) {
+        const value = props[key];
+
+        if (setterFor(key, drawable) !== undefined || (typeof value === 'function' && isSignalKey(key))) {
+          assigns = true;
+        } else if (isBinding(value) && hasSetter(type, key) && (typeof value !== 'function' || !isFunctionData(type, key))) {
+          const source = prepareBindingSource(value);
+
+          // Keep the dependency edges alive from the initial sample through constructor side effects.
+          prepared.push(observeSource(source, noop));
+          const applied = untrack(() => sampleObservable(source));
+
+          requireSynchronousHook(applied.value, `JSX ${key} binding`, 'Return a synchronous value from a binding reader.');
+          options[key] = toOption(key, applied.value);
+          bound.push({ key, source, applied });
+        } else {
+          options[key] = value;
+        }
+      }
+    }
+
+    node = jsxConstruct in type ? (type as unknown as AdaptedClass)[jsxConstruct](options) : new type(options as never);
+
+    if (!(node instanceof RenderNode)) {
+      throw new TypeError(`JSX: ${tagOf(type)} must construct a scene node.`);
+    }
+
+    for (const { key, source, applied } of bound) {
       const record = node as unknown as Record<string, unknown>;
 
       bindWith(
@@ -328,6 +375,7 @@ const construct = (type: JsxNodeClass, props: Props): RenderNode => {
           record[key] = toOption(key, current);
         },
         applied,
+        key,
       );
     }
 
@@ -339,12 +387,20 @@ const construct = (type: JsxNodeClass, props: Props): RenderNode => {
     attachComponents(node, components, added);
 
     if (ref !== undefined) {
-      (ref as (instance: RenderNode) => void)(node);
+      requireSynchronousHook(
+        (ref as (instance: RenderNode) => unknown)(node),
+        'JSX ref callback',
+        'Start asynchronous work separately from synchronous JSX construction.',
+      );
     }
   } catch (error) {
-    release(node, attached, added);
+    if (node instanceof RenderNode) {
+      release(node, attached, added);
+    }
 
     throw error;
+  } finally {
+    releasePrepared(prepared);
   }
 
   transaction?.constructed.push(node);
@@ -353,7 +409,9 @@ const construct = (type: JsxNodeClass, props: Props): RenderNode => {
 };
 
 const call = (fn: (props: Props) => unknown, props: Props): RenderNode => {
-  const result = fn(props);
+  const result = untrack(() => fn(props));
+
+  requireSynchronousHook(result, 'JSX component', 'A native JSX component must return its node synchronously.');
 
   if (!(result instanceof RenderNode)) {
     throw new TypeError(`JSX: ${tagOf(fn)} returned ${describe(result)}; an element function must return a scene node.`);
@@ -370,11 +428,14 @@ const call = (fn: (props: Props) => unknown, props: Props): RenderNode => {
  * A class element is constructed from its props (see {@link jsxConstruct}),
  * then receives its node properties, signal handlers, children and the
  * components of its `components` prop in that order, and finally its `ref`.
- * A node property holding an observable is bound: the property receives the
- * current value and every later change until the node is destroyed. A construction prop holding an observable is bound the
- * same way when the class has a property setter of that name, and the
- * constructor receives the current value; otherwise the constructor receives
- * the observable itself. An element owns only the instance it
+ * A bindable value prop accepts a tracked synchronous reader or observable
+ * handle. It receives the initial value and later changed values at native
+ * demand, until the node is destroyed. A construction option is bindable only
+ * when the class has a matching property setter; its constructor receives the
+ * current value. Options without a matching setter reach the constructor
+ * unchanged. Events, refs and factories have their own callback roles, and
+ * {@link jsxFunctionProps} classifies literal function-valued data explicitly.
+ * An element owns only the instance it
  * constructs. When a step after construction throws, the element detaches the
  * components it attached from its `components` prop and the children it
  * attached as JSX children, then destroys its own instance; those components
@@ -438,6 +499,42 @@ const abort = ({ constructed, attached, components }: Transaction): void => {
   }
 };
 
+/** Captures the existing transaction's ownership records for structural factories. @internal */
+export const captureJsx = <T>(build: () => T): JsxCapture<T> => {
+  const outer = transaction;
+  const current: Transaction = { constructed: [], attached: [], components: [] };
+
+  transaction = current;
+
+  try {
+    const result = build();
+
+    requireSynchronousHook(result, 'JSX transaction', 'Build the native node tree synchronously.');
+
+    if (outer !== null) {
+      for (const node of current.constructed) {
+        outer.constructed.push(node);
+      }
+
+      for (const node of current.attached) {
+        outer.attached.push(node);
+      }
+
+      for (const entry of current.components) {
+        outer.components.push(entry);
+      }
+    }
+
+    return { value: result, constructed: current.constructed, dispose: () => abort(current) };
+  } catch (error) {
+    abort(current);
+
+    throw error;
+  } finally {
+    transaction = outer;
+  }
+};
+
 /**
  * Runs `build` and returns its result. When `build` throws, every node JSX
  * constructed during the call is destroyed before the error propagates.
@@ -460,35 +557,4 @@ const abort = ({ constructed, attached, components }: Transaction): void => {
  * nodes to the enclosing one. Construction must be synchronous; nodes built
  * after `build` returns are not covered.
  */
-export const jsxTransaction = <T>(build: () => T): T => {
-  const outer = transaction;
-  const current: Transaction = { constructed: [], attached: [], components: [] };
-
-  transaction = current;
-
-  try {
-    const result = build();
-
-    if (outer !== null) {
-      for (const node of current.constructed) {
-        outer.constructed.push(node);
-      }
-
-      for (const node of current.attached) {
-        outer.attached.push(node);
-      }
-
-      for (const entry of current.components) {
-        outer.components.push(entry);
-      }
-    }
-
-    return result;
-  } catch (error) {
-    abort(current);
-
-    throw error;
-  } finally {
-    transaction = outer;
-  }
-};
+export const jsxTransaction = <T>(build: () => T): T => captureJsx(build).value;

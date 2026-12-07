@@ -1,9 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  // Emit profile. `tsc` alone is the whole build: the package has one runtime
-  // dependency (esbuild) and ships plain Node ESM, so there is nothing for a
-  // bundler to do - and nothing that could make this package depend on the
-  // plugins it exports.
+  // The build emits JavaScript without duplicate comments, then emits declarations
+  // with their API documentation intact. Source maps retain the original sources.
+  // Both passes use tsc: the package ships plain Node ESM with esbuild as its only
+  // runtime dependency and does not build itself through the plugins it exports.
   //
   // `module: esnext` emits import specifiers verbatim, which is why the source
   // writes relative imports with the `.js` extension the emitted files need.

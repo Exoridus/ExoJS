@@ -1,14 +1,5 @@
 import { Application, Color, FixedResolutionCanvasSizing, RenderBackendType, type RenderingContext, Scene, Vector } from '@codexo/exojs';
-import {
-  AlphaFadeOverLifetime,
-  ApplyForce,
-  ConeDirection,
-  Constant,
-  particlesExtension,
-  ParticleSystem,
-  Range,
-  RateSpawn,
-} from '@codexo/exojs/particles';
+import { AlphaFadeOverLifetime, ApplyForce, ConeDirection, Constant, ParticleSystem, Range, RateSpawn } from '@codexo/exojs/particles';
 import { demoAssets as assets } from '@codexo/exojs-demo-assets';
 import { type DemoPanel, demoPanel, slider, type SliderSpec } from '@examples/runtime';
 
@@ -96,7 +87,6 @@ const app = new Application({
     sizing: new FixedResolutionCanvasSizing(),
   },
   clearColor: Color.black,
-  extensions: [particlesExtension],
 });
 
 await app.start(GpuParticlesScene);

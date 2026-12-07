@@ -2,20 +2,23 @@ import type { AssetFactory } from '@codexo/exojs';
 import { type AssetRequest, AssetType } from '@codexo/exojs';
 import { TileMap } from '@codexo/exojs/tilemap';
 
+import { tileMapFormat } from './tiledFormat';
 import { resolveTiledOptions, type TiledLoadOptions } from './tiledOptions';
 import { tiledSourceType } from './tiledSourceType';
 
 /**
- * The format-independent runtime {@link TileMap} produced from a `.tmj` file -
- * the common case.
+ * Loads a Tiled `.tmj` map as the format-independent runtime {@link TileMap} -
+ * the common case. Name the class in a request to load one; the first request
+ * installs the type on that application:
+ * `load({ type: TiledTileMapAssetType, source: 'world.tmj' })`.
  *
  * The `.tmj` itself is acquired once as a `tiledSource` dependency, so loading
  * both the runtime map and the source model for one URL shares a single
  * download and a single parsed document.
  */
-export class TileMapAssetType extends AssetType<void, TileMap, TiledLoadOptions> {
-  public readonly id = 'tileMap';
-  public override readonly extensions = ['tmj'];
+export class TiledTileMapAssetType extends AssetType<void, TileMap, TiledLoadOptions> {
+  public readonly id = tileMapFormat.id;
+  public override readonly extensions = tileMapFormat.extensions;
   public override readonly _token = TileMap;
 
   public override resourceIdentity({ options }: AssetRequest<TiledLoadOptions>): string {
@@ -43,5 +46,9 @@ export class TileMapAssetType extends AssetType<void, TileMap, TiledLoadOptions>
   }
 }
 
-/** The runtime tilemap asset type for Tiled maps. Install it through `tiledExtension`. */
-export const tileMapType = new TileMapAssetType();
+/**
+ * The shared instance of {@link TiledTileMapAssetType}, for extension lists
+ * (`tiledExtension` installs it) and other SDK uses that need an instance.
+ * Requests name the class.
+ */
+export const tileMapType = new TiledTileMapAssetType();

@@ -10,6 +10,7 @@ import { buildSnapshot } from '../../../src/extensions/snapshot';
 import type { LdtkData } from '../src/LdtkData';
 import { ldtkExtension } from '../src/ldtkExtension';
 import { LdtkMap } from '../src/LdtkMap';
+import { LdtkProject } from '../src/LdtkProject';
 import { ldtkMapType, ldtkProjectType } from '../src/ldtkTypes';
 
 describe('@codexo/exojs-ldtk extension descriptor', () => {
@@ -108,5 +109,14 @@ describe('buildSnapshot([ldtkExtension])', () => {
     // The tilemap dependency contributes its tile chunk renderer binding, so an
     // LDtk-only setup can both load AND render without manual registration.
     expect(snapshot.renderers).toHaveLength(1);
+  });
+});
+
+describe('class-named LDtk types', () => {
+  it('LdtkMap and LdtkProject name the types that dispatch on them, so a descriptor needs no extension', () => {
+    expect(LdtkMap.assetType).toBe(ldtkMapType);
+    expect(ldtkMapType._token).toBe(LdtkMap);
+    expect(LdtkProject.assetType).toBe(ldtkProjectType);
+    expect(ldtkProjectType._token).toBe(LdtkProject);
   });
 });

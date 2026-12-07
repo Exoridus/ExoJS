@@ -5,7 +5,6 @@ import {
   Constant,
   Curve,
   type ParticleBatch,
-  particlesExtension,
   ParticleSystem,
   Range,
   RateSpawn,
@@ -208,7 +207,6 @@ const app = new Application({
   },
   clearColor: new Color(0.02 * 255, 0.02 * 255, 0.045 * 255, 1),
   backend: { type: 'webgpu' },
-  extensions: [particlesExtension],
 });
 
 app.start(ParticleStressScene).catch(() => {

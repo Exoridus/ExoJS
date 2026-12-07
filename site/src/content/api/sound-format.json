@@ -1,0 +1,140 @@
+{
+  "title": "soundFormat",
+  "description": "The built-in `sound` format: short clips, fully decoded for low-latency playback.",
+  "symbol": "soundFormat",
+  "kind": "namespace",
+  "subsystem": "assets",
+  "importPath": "@codexo/exojs/formats",
+  "tier": "stable",
+  "memberCount": 2,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 2,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "The built-in `sound` format: short clips, fully decoded for low-latency playback."
+      ],
+      "importLine": "import { soundFormat } from '@codexo/exojs/formats'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "extensions",
+          "signature": "extensions: readonly [\"ogg\", \"mp3\", \"wav\", \"m4a\", \"aac\"]",
+          "signatureTokens": [
+            {
+              "text": "extensions",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"ogg\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"mp3\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"wav\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"m4a\"",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"aac\"",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "id",
+          "signature": "id: \"sound\"",
+          "signatureTokens": [
+            {
+              "text": "id",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"sound\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/assets/formats/soundFormat.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/formats/soundFormat.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/assets/formats/soundFormat.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/formats/soundFormat.ts"
+}

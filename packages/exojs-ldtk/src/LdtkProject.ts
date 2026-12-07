@@ -1,12 +1,16 @@
-import type { LoaderScope } from '@codexo/exojs';
+import type { AssetFactory, LoaderScope } from '@codexo/exojs';
+import { AssetType } from '@codexo/exojs';
 import type { MapLevelLoadContext, MapWorld, TileMap, TileSet } from '@codexo/exojs/tilemap';
 import { MapWorldRuntime } from '@codexo/exojs/tilemap';
 
 import type { LdtkData, LdtkLevel } from './LdtkData';
+import { ldtkProjectFormat } from './ldtkFormat';
 import type { LdtkLevelEntry } from './ldtkLevelEntries';
 import { getLdtkLevelEntries } from './ldtkLevelEntries';
+import type { LdtkSchema } from './LdtkMap';
 import { ldtkToMapWorld } from './ldtkToMapWorld';
 import { ldtkLevelToTileMap } from './ldtkToTileMap';
+import { loadLdtkProject } from './loadLdtkProject';
 import { resolveLdtkUrl } from './url';
 import { validateLdtkLevelData } from './validate';
 
@@ -83,7 +87,16 @@ export interface LdtkRuntimeOptions {
  * runtime.unloadLevel(forest.id);
  * ```
  */
-export class LdtkProject {
+export class LdtkProject<Schema extends LdtkSchema = LdtkSchema> {
+  /**
+   * The asset type that loads an LDtk project for streaming. Naming the class
+   * in a descriptor is enough to load one; no extension is needed:
+   * `load({ type: LdtkProject, source: 'world.ldtk' })`.
+   */
+  public static get assetType(): LdtkProjectAssetType {
+    return ldtkProjectType;
+  }
+
   /** Resolved URL this project was loaded from. */
   public readonly source: string;
   /** The raw parsed LDtk document. Externalized levels still carry `layerInstances: null`. */
@@ -119,7 +132,7 @@ export class LdtkProject {
   }
 
   /** The world with this identifier, or `undefined`. */
-  public getWorld(name: string): MapWorld | undefined {
+  public getWorld(name: Schema['worlds']): MapWorld | undefined {
     return this.worlds.find(world => world.name === name);
   }
 
@@ -187,3 +200,28 @@ export class LdtkProject {
     };
   }
 }
+
+/**
+ * The streaming entry point: an LDtk world's layout and tileset atlases, with
+ * no level payload loaded.
+ *
+ * It claims no suffix, so a bare `.ldtk` path keeps resolving to the eager
+ * {@link LdtkMapAssetType} it always did. Both read the same URL, and loading
+ * one does not make the other resident. Levels are loaded and unloaded
+ * individually through {@link LdtkProject.createRuntime}.
+ */
+export class LdtkProjectAssetType extends AssetType<void, LdtkProject> {
+  public readonly id = ldtkProjectFormat.id;
+  public override readonly _token = LdtkProject;
+
+  public override unacquiredSource(): { source: void } {
+    return { source: undefined };
+  }
+
+  public createFactory(): AssetFactory<void, LdtkProject> {
+    return { create: (_source, context) => loadLdtkProject(context) };
+  }
+}
+
+/** The streaming LDtk project asset type, installed on first use through {@link LdtkProject.assetType}. */
+export const ldtkProjectType = new LdtkProjectAssetType();

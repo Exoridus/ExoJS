@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "AssetDescriptorLeafPolicy",
-          "signature": "D extends { type: T } ? 0 extends 1 & AssetTypeParts<T>[\"resource\"] ? \"unknown\" : PolicyOfLeaf<T[\"leaf\"]> : [DescriptorKind<D>] extends [never] ? \"unknown\" : DescriptorKind<D> extends ValueAssetKind ? \"ref\" : DescriptorKind<D> extends LeaflessAssetKind ? \"none\" : \"resource\"",
+          "signature": "D extends unknown ? [DescriptorAssetType<D>] extends [never] ? [DescriptorKind<D>] extends [never] ? \"unknown\" : DescriptorKind<D> extends ValueAssetKind ? \"ref\" : DescriptorKind<D> extends LeaflessAssetKind ? \"none\" : \"resource\" : 0 extends 1 & AssetTypeParts<DescriptorAssetType<D>>[\"resource\"] ? \"unknown\" : PolicyOfLeaf<DescriptorAssetType<D>[\"leaf\"]> : never",
           "signatureTokens": [
             {
               "text": "D",
@@ -49,32 +49,36 @@
               "kind": "punctuation"
             },
             {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "type",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "T",
-              "kind": "type"
-            },
-            {
-              "text": " }",
-              "kind": "punctuation"
+              "text": "unknown",
+              "kind": "keyword"
             },
             {
               "text": " ? ",
               "kind": "punctuation"
             },
             {
-              "text": "0",
-              "kind": "keyword"
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "DescriptorAssetType",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "D",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": " ",
@@ -89,35 +93,11 @@
               "kind": "punctuation"
             },
             {
-              "text": "1",
-              "kind": "keyword"
-            },
-            {
-              "text": " & ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "AssetTypeParts",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "T",
-              "kind": "type"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            },
-            {
               "text": "[",
               "kind": "punctuation"
             },
             {
-              "text": "\"resource\"",
+              "text": "never",
               "kind": "keyword"
             },
             {
@@ -126,46 +106,6 @@
             },
             {
               "text": " ? ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "\"unknown\"",
-              "kind": "keyword"
-            },
-            {
-              "text": " : ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "PolicyOfLeaf",
-              "kind": "type"
-            },
-            {
-              "text": "<",
-              "kind": "punctuation"
-            },
-            {
-              "text": "T",
-              "kind": "type"
-            },
-            {
-              "text": "[",
-              "kind": "punctuation"
-            },
-            {
-              "text": "\"leaf\"",
-              "kind": "keyword"
-            },
-            {
-              "text": "]",
-              "kind": "punctuation"
-            },
-            {
-              "text": ">",
-              "kind": "punctuation"
-            },
-            {
-              "text": " : ",
               "kind": "punctuation"
             },
             {
@@ -318,6 +258,134 @@
             },
             {
               "text": "\"resource\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "0",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "extends",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "1",
+              "kind": "keyword"
+            },
+            {
+              "text": " & ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetTypeParts",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "DescriptorAssetType",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "D",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"resource\"",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": " ? ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"unknown\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PolicyOfLeaf",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "DescriptorAssetType",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "D",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"leaf\"",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " : ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
               "kind": "keyword"
             }
           ],

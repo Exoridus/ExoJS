@@ -1,6 +1,8 @@
 export { Application, type ApplicationDestroyOutcome, type ApplicationDestroyStatus, ApplicationState } from './Application';
+export { batch } from './batch';
 export { BehaviorComponent } from './BehaviorComponent';
-export { type BindableSource, bindProperty, type WritableKeys } from './bindProperty';
+export { type BindableSource, bindProperty, unbindProperty, type WritableKeys } from './bindProperty';
+export { bound } from './bound';
 export type { BuildInfo } from './BuildInfo';
 export { buildInfo } from './BuildInfo';
 export { Capabilities, type HostRealm } from './Capabilities';
@@ -15,11 +17,15 @@ export type { ComponentClass, ComponentFor, ComponentHost, ComponentHostCheck } 
 export { Component } from './Component';
 export type { ComponentQueryComponents, ComponentQueryRow } from './ComponentQuery';
 export { ComponentQuery } from './ComponentQuery';
+export { computed } from './computed';
 export type { ConnectivityState, NetworkMode } from './Connectivity';
 export { Connectivity } from './Connectivity';
 export type { CoroutineBody, CoroutineOptions, CoroutineStatus, CoroutineSystemOptions } from './CoroutineSystem';
 export { Coroutine, CoroutineSystem } from './CoroutineSystem';
+export { createState, type StateReader, type StateSetter } from './createState';
+export type { UndeclaredName } from './declaredNames';
 export { DestroyScope } from './DestroyScope';
+export { Effect, type EffectCallback } from './Effect';
 export type { FrameBudget } from './FrameBudget';
 export type { FrameTime } from './FrameTime';
 export { InlineWorker, type InlineWorkerOptions } from './InlineWorker';
@@ -37,6 +43,7 @@ export {
   type ObservedValue,
   type ReadonlyObservable,
 } from './Observable';
+export { observable } from './observableDecorator';
 export { Perf } from './Perf';
 export { SceneNode } from './SceneNode';
 export { SequenceCancelledError } from './sequence/SequenceCancelledError';
@@ -73,6 +80,7 @@ export type {
   ValueOf,
 } from './types';
 export { type Milliseconds, type Seconds, Time } from './units';
+export { untrack } from './untrack';
 export type { RecentErrorEntry } from '#core/application/ApplicationErrorReporter';
 export type {
   ApplicationOptions,

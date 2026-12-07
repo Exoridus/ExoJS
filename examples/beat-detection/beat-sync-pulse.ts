@@ -11,7 +11,7 @@ import {
   Vector,
 } from '@codexo/exojs';
 import { BeatDetector } from '@codexo/exojs/audio-fx';
-import { AlphaFadeOverLifetime, BurstSpawn, ConeDirection, Constant, particlesExtension, ParticleSystem } from '@codexo/exojs/particles';
+import { AlphaFadeOverLifetime, BurstSpawn, ConeDirection, Constant, ParticleSystem } from '@codexo/exojs/particles';
 import { demoAssets as assets } from '@codexo/exojs-demo-assets';
 
 /** Scale added to the sprite on each detected beat, decaying back to 1. */
@@ -102,7 +102,6 @@ const app = new Application({
     sizing: new FixedResolutionCanvasSizing(),
   },
   clearColor: Color.black,
-  extensions: [particlesExtension],
 });
 
 await app.start(BeatSyncPulseScene);

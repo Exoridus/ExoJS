@@ -1,5 +1,6 @@
 import type { AssetTypeName } from './AssetDefinitions';
 import type { AssetRef } from './AssetRef';
+import type { AnyAssetType } from './AssetType';
 
 /** Descriptor metadata stamped onto a handle-hybrid catalog leaf. */
 export interface AssetMeta {
@@ -9,6 +10,8 @@ export interface AssetMeta {
   readonly opts?: unknown;
   /** Whether a scene should claim this handle when it enters the scene graph. */
   readonly live?: true;
+  /** The type itself, for a handle created outside any loader, so a loader that never installed it can on first use. */
+  readonly type?: AnyAssetType;
 }
 
 /** Symbol under which {@link AssetMeta} rides on a handle-hybrid leaf. */

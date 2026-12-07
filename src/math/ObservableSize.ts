@@ -1,4 +1,5 @@
 import { derive, nextChangeStamp, ObservableBase, type ObservableListener, type ReadonlyObservable } from '#core/Observable';
+import { assertReactiveWrite, runPureProjection, trackRead } from '#core/reactivity';
 
 import { Size } from './Size';
 
@@ -12,6 +13,7 @@ class SizeObservation extends ObservableBase<ObservableSize> {
 
   public readonly relay = (): void => {
     this._stamp = nextChangeStamp();
+    this._invalidate();
     this.inner?.();
     this._notify();
   };
@@ -31,6 +33,10 @@ class SizeObservation extends ObservableBase<ObservableSize> {
 
   public get value(): ObservableSize {
     return this._size;
+  }
+
+  public override _mutationVersion(): number {
+    return this._stamp;
   }
 
   public end(): void {
@@ -72,10 +78,14 @@ export class ObservableSize extends Size {
   }
 
   public override get width(): number {
+    trackRead(this);
+
     return this._width;
   }
 
   public override set width(width: number) {
+    assertReactiveWrite(true);
+
     if (this._width !== width) {
       this._width = width;
       this._callback?.();
@@ -83,10 +93,14 @@ export class ObservableSize extends Size {
   }
 
   public override get height(): number {
+    trackRead(this);
+
     return this._height;
   }
 
   public override set height(height: number) {
+    assertReactiveWrite(true);
+
     if (this._height !== height) {
       this._height = height;
       this._callback?.();
@@ -94,6 +108,8 @@ export class ObservableSize extends Size {
   }
 
   public override set(width: number = this._width, height?: number): this {
+    assertReactiveWrite(true);
+
     // No-argument `set()` stays a no-op; a one-argument call follows Size's
     // uniform-width default. Both are part of the public contract.
     const nextHeight = height ?? (arguments.length === 0 ? this._height : width);
@@ -139,6 +155,8 @@ export class ObservableSize extends Size {
 
   /** This size, which keeps its identity while its dimensions change. */
   public get value(): this {
+    trackRead(this);
+
     return this;
   }
 
@@ -151,7 +169,21 @@ export class ObservableSize extends Size {
       return () => undefined;
     }
 
-    const observation =
+    return this._getObservation().subscribe(listener as ObservableListener<ObservableSize>);
+  }
+
+  /** @internal */
+  public _observe(invalidate: () => void): () => void {
+    return this._callback === destroyedCallback ? () => undefined : this._getObservation()._observe(invalidate);
+  }
+
+  /** @internal */
+  public _mutationVersion(): number {
+    return this._version();
+  }
+
+  private _getObservation(): SizeObservation {
+    return (
       observations.get(this) ??
       new SizeObservation(this, this._callback, (callback, current) => {
         this._callback = callback;
@@ -161,9 +193,8 @@ export class ObservableSize extends Size {
         } else {
           observations.set(this, current);
         }
-      });
-
-    return observation.subscribe(listener as ObservableListener<ObservableSize>);
+      })
+    );
   }
 
   /** @internal A change count while observed; `NaN` while not, as changes are then not counted. */
@@ -173,7 +204,7 @@ export class ObservableSize extends Size {
 
   /** A read-only value computed from this size; see {@link ReadonlyObservable.map}. */
   public map<U>(project: (value: this) => U): ReadonlyObservable<U> {
-    return derive([this], () => project(this));
+    return derive([this], () => runPureProjection(() => project(this)));
   }
 
   public override destroy(): void {

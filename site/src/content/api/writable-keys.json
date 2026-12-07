@@ -1,6 +1,6 @@
 {
   "title": "WritableKeys",
-  "description": "The keys of `T` that name writable, non-function properties: fields and accessors with a setter. Read-only fields, getter-only accessors and methods are excluded.",
+  "description": "Writable value properties; methods and read-only accessors are excluded.",
   "symbol": "WritableKeys",
   "kind": "type",
   "subsystem": "core",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "The keys of `T` that name writable, non-function properties: fields and accessors with a setter. Read-only fields, getter-only accessors and methods are excluded."
+        "Writable value properties; methods and read-only accessors are excluded."
       ],
       "importLine": "import { WritableKeys } from '@codexo/exojs'",
       "sourceLink": null

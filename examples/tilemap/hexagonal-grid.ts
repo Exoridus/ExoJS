@@ -14,7 +14,6 @@ import {
   TILE_TRANSFORM_IDENTITY,
   TileLayer,
   TileMap,
-  tilemapExtension,
   TileMapNode,
   TileProjection,
   type TileProjectionOptions,
@@ -257,7 +256,6 @@ const app = new Application({
     sizing: new FixedResolutionCanvasSizing(),
   },
   clearColor: new Color(24, 30, 38),
-  extensions: [tilemapExtension],
 });
 
 await app.start(HexagonalGridScene);

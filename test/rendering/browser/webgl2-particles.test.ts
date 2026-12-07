@@ -32,6 +32,7 @@ import {
   RibbonParticles,
   TrailParticles,
 } from '../../../packages/exojs-particles/src/index';
+import { WebGl2ParticleRenderer } from '../../../packages/exojs-particles/src/renderers/WebGl2ParticleRenderer';
 import { readWebGl2Pixel } from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';
 import { expectPixelNear } from './_pixels';
@@ -47,7 +48,7 @@ import { expectPixelNear } from './_pixels';
 
 const canvasSize = 64;
 
-const createBackend = async (): Promise<WebGl2Backend> => {
+const createBackend = async (wireParticles = true): Promise<WebGl2Backend> => {
   const canvas = document.createElement('canvas');
 
   canvas.width = canvasSize;
@@ -76,12 +77,15 @@ const createBackend = async (): Promise<WebGl2Backend> => {
 
   await backend.initialize();
   wireCoreRenderers(backend, app.options.rendering);
+
   // The particle renderer is not part of the core renderer bindings - the
   // `@codexo/exojs-particles` package materialises it itself via its
   // Extension descriptor. Browser tests construct a bare backend (bypassing
   // Application), so the particle binding must be wired explicitly, same as
   // `wireCoreRenderers` does for Sprite/Mesh/Text.
-  materializeRendererBindings(backend, particlesExtension.renderers!);
+  if (wireParticles) {
+    materializeRendererBindings(backend, particlesExtension.renderers!);
+  }
 
   return backend;
 };
@@ -147,6 +151,65 @@ const createTriangleMesh = (): Geometry =>
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
+
+describe('WebGL2 ParticleSystem — default renderer', () => {
+  test('renders with no particle extension wired, creating the renderer on first draw', async () => {
+    const backend = await createBackend(false);
+    const texture = createSolidTexture('#ff0000', 16, 16);
+    const system = new ParticleSystem(texture, { capacity: 4 });
+
+    try {
+      expect([...backend.rendererRegistry.renderers()].some(renderer => renderer instanceof WebGl2ParticleRenderer)).toBe(false);
+
+      system.emit();
+      system.setPosition(32, 32);
+      render(backend, system);
+
+      expectPixelNear(readWebGl2Pixel(backend, 32, 32), [255, 0, 0, 255]);
+      expectPixelNear(readWebGl2Pixel(backend, 4, 4), [0, 0, 0, 255]);
+      expect([...backend.rendererRegistry.renderers()].filter(renderer => renderer instanceof WebGl2ParticleRenderer)).toHaveLength(1);
+
+      render(backend, system);
+
+      expect([...backend.rendererRegistry.renderers()].filter(renderer => renderer instanceof WebGl2ParticleRenderer)).toHaveLength(1);
+    } finally {
+      system.destroy();
+      texture.destroy();
+      backend.destroy();
+    }
+  });
+
+  test('two backends each own their default particle renderer', async () => {
+    const first = await createBackend(false);
+    const second = await createBackend(false);
+    const texture = createSolidTexture('#00ff00', 16, 16);
+    const a = new ParticleSystem(texture, { capacity: 1 });
+    const b = new ParticleSystem(texture, { capacity: 1 });
+
+    try {
+      a.emit();
+      b.emit();
+      a.setPosition(32, 32);
+      b.setPosition(32, 32);
+      render(first, a);
+      render(second, b);
+
+      const rendererOf = (backend: WebGl2Backend): unknown =>
+        [...backend.rendererRegistry.renderers()].find(renderer => renderer instanceof WebGl2ParticleRenderer);
+
+      expect(rendererOf(first)).toBeDefined();
+      expect(rendererOf(first)).not.toBe(rendererOf(second));
+      expectPixelNear(readWebGl2Pixel(first, 32, 32), [0, 255, 0, 255]);
+      expectPixelNear(readWebGl2Pixel(second, 32, 32), [0, 255, 0, 255]);
+    } finally {
+      a.destroy();
+      b.destroy();
+      texture.destroy();
+      first.destroy();
+      second.destroy();
+    }
+  });
+});
 
 describe('WebGL2 ParticleSystem — solid color', () => {
   test('a spawned particle renders at its fixed position, clear color elsewhere', async () => {

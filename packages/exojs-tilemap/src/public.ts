@@ -57,7 +57,7 @@ export { MapSpawnSession } from './MapSpawnSession';
 export type { ReadonlyTileChunk } from './TileChunk';
 export type { ChunkRange, TileLayerOptions } from './TileLayer';
 export { TileLayer } from './TileLayer';
-export type { TileMapOptions } from './TileMap';
+export type { ObjectLayerName, TileMapOptions, TileMapSchema } from './TileMap';
 export { TileMap } from './TileMap';
 export type { AtlasTileSetOptions, ImageCollectionTileSetOptions, TileSetBaseOptions, TileSetOptions } from './TileSet';
 export { TileSet } from './TileSet';

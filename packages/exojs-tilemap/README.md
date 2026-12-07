@@ -39,13 +39,13 @@ The tilemap runtime and renderer ship inside Core. Import them from `@codexo/exo
 - `TileLayerNode` — renders one `TileLayer`; generated per layer by `TileMapView` (or construct directly).
 - `TileMapView` — groups a map's layers into independently placeable layer nodes and named `TileMapBand`s for actor interleaving (a helper, not a scene node).
 - `TileMapBand` — a `Container` of tile-layer nodes produced by `TileMapView`.
-- `tilemapExtension` — extension descriptor carrying the WebGL2/WebGPU renderer bindings.
+- `tilemapExtension` — optional extension descriptor carrying the WebGL2/WebGPU renderer bindings; tile chunks resolve their renderers without it.
 
 ## Usage — procedural map
 
 ```ts
 import { Application, Scene, type Texture, TextureRegion } from '@codexo/exojs';
-import { TileLayer, TileMap, TileMapNode, TileSet, tilemapExtension, TILE_TRANSFORM_IDENTITY } from '@codexo/exojs/tilemap';
+import { TileLayer, TileMap, TileMapNode, TileSet, TILE_TRANSFORM_IDENTITY } from '@codexo/exojs/tilemap';
 
 class WorldScene extends Scene {
   private atlas: Texture | null = null;
@@ -91,10 +91,20 @@ class WorldScene extends Scene {
   }
 }
 
-const app = new Application({ extensions: [tilemapExtension] /* canvas, … */ });
+const app = new Application({/* canvas, … */});
 
 await app.start(WorldScene);
 ```
+
+### Migrating from extension registration
+
+```diff
+- import { tilemapExtension } from '@codexo/exojs/tilemap';
+- const app = new Application({ extensions: [tilemapExtension] });
++ const app = new Application();
+```
+
+Tile chunks and `TileMapNode` bring their own renderers, and `TileMapNode` brings its serializer. Reading a scene document that contains `TileMapNode` before any node was serialized in that application needs `app.serializers.register(TileMapNode)` (or `tilemapExtension`).
 
 ### Interleaving actors between layers — `TileMapView`
 

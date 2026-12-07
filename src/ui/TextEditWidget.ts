@@ -1,5 +1,6 @@
 import type { Application } from '#core/Application';
-import { SceneState } from '#core/scene/SceneState';
+import { assertPropertyWritable, bindingGeneration, isBindingCommit, syncProperty } from '#core/bindProperty';
+import { synchronizeNode } from '#core/nodeDemand';
 import { Signal } from '#core/Signal';
 import type { Stage } from '#core/Stage';
 import type { Seconds } from '#core/units';
@@ -11,14 +12,17 @@ import { registerPointerDragTermination } from '#input/pointerDragTermination';
 import { Keyboard } from '#input/types';
 import { Rectangle } from '#math/Rectangle';
 import { Vector } from '#math/Vector';
-import type { PlatformTextInput, PlatformTextInputHints, TextEditIntent } from '#platform/PlatformTextInput';
+import type { CompositionState, PlatformTextInput, PlatformTextInputHints, TextEditIntent } from '#platform/PlatformTextInput';
 import { Graphics } from '#rendering/primitives/Graphics';
 import { caretRectOnLine, glyphAtPointOnLine, lineAtPoint } from '#rendering/text/caret';
 import { Text } from '#rendering/text/Text';
 import type { TextStyleOptions } from '#rendering/text/TextStyle';
 import type { TextLayoutResult } from '#rendering/text/types';
 
+import { recordControlAssignment, requestControlInput } from './controlInput';
 import { glyphCount, glyphOffsetAtIndex, graphemeOffsets, TextEditingModel } from './TextEditingModel';
+import { canAcceptTextInput, synchronizeTextInput } from './textInputDemand';
+import { sameTextStyleInputs, snapshotTextStyleInputs } from './textStyleInputs';
 import type { UIWidgetState } from './theme';
 import { assertSkinSetTextEffects, resolveUISkin, themeSkinSet, type UITheme } from './theme';
 import { Widget } from './Widget';
@@ -88,7 +92,10 @@ const editingChannels = new Set<number>([
  * while the field is unfocused.
  */
 export abstract class TextEditWidget extends Widget {
-  /** Fires whenever the value changed, however it changed. */
+  /** Synchronous committed-text proposal. Composition previews remain local to the editing session. */
+  public readonly onInput = new Signal<[value: string, widget: TextEditWidget]>();
+
+  /** Fires for imperative assignments and accepted user edits. Binding synchronization is silent. */
   public readonly onChange = new Signal<[value: string]>();
 
   /** Fires when the user confirms the field with `Enter`. */
@@ -144,6 +151,9 @@ export abstract class TextEditWidget extends Widget {
   private _wrap = false;
   /** The wrap width already pushed into the text node; `-1` for "not wrapping". */
   private _appliedWrapWidth = -1;
+  private _silentModelWrites = 0;
+  private _deferredBindingValue: { readonly value: string; readonly generation: number } | null = null;
+  private _pendingEdit: { readonly generation: number; readonly commit: (value: string) => void; active: boolean } | null = null;
 
   private readonly _onFrame = (delta: Seconds): void => {
     if (this._blinkApp?.scenes.currentScene?.paused === true) {
@@ -155,7 +165,7 @@ export abstract class TextEditWidget extends Widget {
     if (this._blinkSeconds >= BLINK_PHASE_SECONDS) {
       this._blinkSeconds -= BLINK_PHASE_SECONDS;
       this._caretShown = !this._caretShown;
-      this._paintOverlays();
+      this._invalidatePaint();
     }
   };
 
@@ -247,6 +257,12 @@ export abstract class TextEditWidget extends Widget {
   };
 
   protected _handleKeyDown(event: KeyEvent): void {
+    synchronizeTextInput(this);
+
+    if (this.destroyed) {
+      return;
+    }
+
     const channel = event.channel;
 
     if (modifierChannels.has(channel)) {
@@ -396,7 +412,12 @@ export abstract class TextEditWidget extends Widget {
     this.cursor = 'text';
     this._trackFocus();
 
-    this.model.onChange.add(value => this.onChange.dispatch(value));
+    this.model.onChange.add(value => {
+      if (this._silentModelWrites === 0) {
+        this.onChange.dispatch(value);
+      }
+    });
+    this.model._onInput = (candidate, commit) => this._requestTextInput(candidate, commit);
 
     this.onPointerOver.add(this._onPointerOver);
     this.onPointerOut.add(this._onPointerOut);
@@ -417,18 +438,95 @@ export abstract class TextEditWidget extends Widget {
    * values.
    */
   public get value(): string {
-    return this.model.value;
+    return this._readModel().value;
   }
 
   public set value(text: string) {
+    assertPropertyWritable(this, 'value');
+    recordControlAssignment(this, 'value');
+
+    if (isBindingCommit(this, 'value')) {
+      this._applyBoundValue(text);
+
+      return;
+    }
+
     if (this.model.setValue(text)) {
       this._afterModelChange();
     }
   }
 
+  private _applyBoundValue(text: string): void {
+    if (this.model.composing) {
+      this._deferredBindingValue = { value: text, generation: bindingGeneration(this, 'value') };
+
+      return;
+    }
+
+    const edit = this._pendingEdit;
+
+    if (edit?.active === true && edit.generation === bindingGeneration(this, 'value')) {
+      this._commitTextEdit(edit.commit, text);
+    } else if (this.model._syncValue(text)) {
+      this._invalidateLayout();
+    }
+  }
+
+  private _commitTextEdit(commit: (value: string) => void, value: string): void {
+    this._silentModelWrites++;
+
+    try {
+      commit(value);
+    } finally {
+      this._silentModelWrites--;
+    }
+  }
+
+  private _requestTextInput(candidate: string, commit: (value: string) => void): void {
+    this._readModel();
+    const outer = this._pendingEdit;
+    const edit = { generation: bindingGeneration(this, 'value'), commit, active: false };
+    this._pendingEdit = edit;
+
+    try {
+      requestControlInput(
+        this,
+        'value',
+        candidate,
+        () => this.model.value,
+        value => this._commitTextEdit(commit, value),
+        value => {
+          edit.active = true;
+          this.onInput.dispatch(value, this);
+        },
+        value => this.onChange.dispatch(value),
+      );
+    } finally {
+      this._pendingEdit = outer;
+    }
+  }
+
+  private _flushDeferredBinding(): void {
+    if (!this.model.composing && this._deferredBindingValue !== null) {
+      const deferred = this._deferredBindingValue;
+      this._deferredBindingValue = null;
+
+      if (deferred.generation === bindingGeneration(this, 'value') && this.model._syncValue(deferred.value)) {
+        this._invalidateLayout();
+      }
+    }
+  }
+
+  private _readModel(): TextEditingModel {
+    syncProperty(this, 'value');
+    this._flushDeferredBinding();
+
+    return this.model;
+  }
+
   /** The text the field displays - the value with the mask applied, if any. */
   public get renderedText(): string {
-    return this.model.renderedText;
+    return this._readModel().renderedText;
   }
 
   /** When set, the field renders and takes focus but rejects every edit. */
@@ -449,7 +547,7 @@ export abstract class TextEditWidget extends Widget {
     if (this._placeholder !== value) {
       this._placeholder = value;
       this._placeholderNode.text = value;
-      this._invalidatePaint();
+      this._invalidateLayout();
     }
   }
 
@@ -460,12 +558,12 @@ export abstract class TextEditWidget extends Widget {
 
   /** Where the selection starts, independent of the direction it was drawn in. */
   public get selectionStart(): number {
-    return this.model.selectionStart;
+    return this._readModel().selectionStart;
   }
 
   /** Where the selection ends, independent of the direction it was drawn in. */
   public get selectionEnd(): number {
-    return this.model.selectionEnd;
+    return this._readModel().selectionEnd;
   }
 
   /** Select everything. */
@@ -478,16 +576,22 @@ export abstract class TextEditWidget extends Widget {
 
   /** @internal */
   public get textNode(): Text {
+    synchronizeNode(this, true);
+
     return this._textNode;
   }
 
   /** @internal */
   public get placeholderNode(): Text {
+    synchronizeNode(this, true);
+
     return this._placeholderNode;
   }
 
   /** @internal */
   public get overlayNode(): Graphics {
+    synchronizeNode(this, true);
+
     return this._overlays;
   }
 
@@ -497,6 +601,8 @@ export abstract class TextEditWidget extends Widget {
    * clipped to, hit-tested against, or laid out around.
    */
   public override updateBounds(): this {
+    synchronizeNode(this);
+
     this._fieldRect.set(0, 0, this._uiWidth, this._uiHeight);
     this._bounds.reset().addRect(this._fieldRect, this.getGlobalTransform());
 
@@ -518,7 +624,11 @@ export abstract class TextEditWidget extends Widget {
     this._stopPointerDrag();
     this._seam?.destroy();
     this._seam = null;
+    this.model._onInput = null;
+    this._pendingEdit = null;
+    this._deferredBindingValue = null;
     this.model.onChange.destroy();
+    this.onInput.destroy();
     this.onChange.destroy();
     this._onSubmit.destroy();
     this._fieldRect.destroy();
@@ -528,10 +638,7 @@ export abstract class TextEditWidget extends Widget {
   }
 
   protected override _repaint(): void {
-    this._applyTextStyle();
     this._surface.apply(this._skin('textFieldSurface').background, this._uiWidth, this._uiHeight);
-    this._syncTextNode();
-    this._updatePlaceholderVisibility();
     this._paintOverlays();
   }
 
@@ -541,9 +648,14 @@ export abstract class TextEditWidget extends Widget {
   }
 
   protected override _relayout(): void {
-    super._relayout();
+    this._applyTextStyle();
+    this._syncTextNode();
+    this._updatePlaceholderVisibility();
     this._applyWrapWidth();
+    this._textNode.syncDirty();
+    this._placeholderNode.syncDirty();
     this._refreshScroll();
+    super._relayout();
   }
 
   /**
@@ -560,9 +672,7 @@ export abstract class TextEditWidget extends Widget {
     }
 
     this._wrap = value;
-    this._applyWrapWidth();
-    this._refreshScroll();
-    this._paintOverlays();
+    this._invalidateLayout();
   }
 
   /**
@@ -696,6 +806,7 @@ export abstract class TextEditWidget extends Widget {
     this._hostLineBreaks = 0;
     this._seam?.blur();
     this.model.setComposition(null);
+    this._flushDeferredBinding();
     this._invalidatePaint();
     this._syncSeam();
     this._seam?.destroy();
@@ -712,23 +823,10 @@ export abstract class TextEditWidget extends Widget {
     this._textKeyCapture = null;
   }
 
-  private _canAcceptHostInput(app: Application): boolean {
-    const state = app.scenes.state;
-
-    return (
-      !this.destroyed &&
-      this.focused &&
-      this.focusable &&
-      this.visible &&
-      this.effectiveEnabled &&
-      this._stage?.app === app &&
-      (state === null || state === SceneState.Active) &&
-      !app.scenes._transitionGateOpen
-    );
-  }
-
   private _capturedKeyMode(app: Application, channel: number): 'edit' | 'native' | null {
-    if (!this._canAcceptHostInput(app)) {
+    synchronizeTextInput(this);
+
+    if (!canAcceptTextInput(this, app)) {
       return null;
     }
 
@@ -759,6 +857,14 @@ export abstract class TextEditWidget extends Widget {
   }
 
   private _applyCapturedKey(channel: number, shift: boolean, control: boolean, shortcut: boolean): void {
+    const app = synchronizeTextInput(this);
+
+    if (app === null || !canAcceptTextInput(this, app)) {
+      this._syncSeam();
+
+      return;
+    }
+
     this._hostDeletes = 0;
     this._hostLineBreaks = 0;
 
@@ -804,10 +910,24 @@ export abstract class TextEditWidget extends Widget {
 
     this._seam = seam;
     this._seam.onEdit.add(intent => this._applyIntent(intent));
-    this._seam.onComposition.add(state => {
-      this.model.setComposition(state);
+    this._seam.onComposition.add(state => this._applyComposition(state));
+  }
+
+  private _applyComposition(state: CompositionState): void {
+    const app = synchronizeTextInput(this);
+
+    if (app === null || !canAcceptTextInput(this, app)) {
+      this._syncSeam();
+
+      return;
+    }
+
+    this.model.setComposition(this._readOnly ? null : state);
+
+    if (!this.destroyed) {
+      this._flushDeferredBinding();
       this._afterModelChange();
-    });
+    }
   }
 
   /**
@@ -830,9 +950,9 @@ export abstract class TextEditWidget extends Widget {
 
   private _applyIntent(intent: TextEditIntent): void {
     this._goalX = null;
-    const app = this._stage?.app;
+    const app = synchronizeTextInput(this);
 
-    if (this._seam?._synchronousKeyboard === true && (app === undefined || !this._canAcceptHostInput(app))) {
+    if (app === null || !canAcceptTextInput(this, app)) {
       this._syncSeam();
 
       return;
@@ -872,7 +992,9 @@ export abstract class TextEditWidget extends Widget {
         break;
     }
 
-    this._afterModelChange();
+    if (!this.destroyed) {
+      this._afterModelChange();
+    }
   }
 
   private _applyShortcut(channel: number, shortcut: boolean, shift: boolean): boolean {
@@ -1128,16 +1250,16 @@ export abstract class TextEditWidget extends Widget {
   private _applyTextStyle(): void {
     const skinText = this._skin('textFieldSurface').text;
 
-    if (skinText !== this._appliedText) {
-      this._appliedText = skinText;
-      this._textNode.style = { ...skinText, ...this._textStyle };
+    if (!sameTextStyleInputs(this._appliedText, skinText, this._textStyle)) {
+      this._appliedText = snapshotTextStyleInputs(skinText, this._textStyle);
+      this._textNode.style = this._appliedText;
     }
 
     const placeholderText = this._skin('placeholder').text;
 
-    if (placeholderText !== this._appliedPlaceholder) {
-      this._appliedPlaceholder = placeholderText;
-      this._placeholderNode.style = { ...placeholderText };
+    if (!sameTextStyleInputs(this._appliedPlaceholder, placeholderText)) {
+      this._appliedPlaceholder = snapshotTextStyleInputs(placeholderText);
+      this._placeholderNode.style = this._appliedPlaceholder;
     }
   }
 
@@ -1316,10 +1438,14 @@ export abstract class TextEditWidget extends Widget {
   }
 
   private _afterModelChange(): void {
+    if (this.destroyed) {
+      return;
+    }
+
     this._syncTextNode();
     this._updatePlaceholderVisibility();
     this._refreshScroll();
-    this._paintOverlays();
+    this._invalidatePaint();
     this._syncSeam();
   }
 

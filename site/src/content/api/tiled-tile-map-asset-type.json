@@ -1,7 +1,7 @@
 {
-  "title": "TileMapAssetType",
-  "description": "The format-independent runtime TileMap produced from a `.tmj` file - the common case. The `.tmj` itself is acquired once as a `tiledSource` dependency, so loading both the runtime map and the source model for one URL shares a single download and a single parsed document.",
-  "symbol": "TileMapAssetType",
+  "title": "TiledTileMapAssetType",
+  "description": "Loads a Tiled `.tmj` map as the format-independent runtime TileMap - the common case. Name the class in a request to load one; the first request installs the type on that application: `load({ type: TiledTileMapAssetType, source: 'world.tmj' })`. The `.tmj` itself is acquired once as a `tiledSource` dependency, so loading both the runtime map and the source model for one URL shares a single download and a single parsed document.",
+  "symbol": "TiledTileMapAssetType",
   "kind": "class",
   "subsystem": "tiled",
   "importPath": "@codexo/exojs-tiled",
@@ -19,10 +19,10 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "The format-independent runtime TileMap produced from a `.tmj` file - the common case.",
+        "Loads a Tiled `.tmj` map as the format-independent runtime TileMap - the common case. Name the class in a request to load one; the first request installs the type on that application: `load({ type: TiledTileMapAssetType, source: 'world.tmj' })`.",
         "The `.tmj` itself is acquired once as a `tiledSource` dependency, so loading both the runtime map and the source model for one URL shares a single download and a single parsed document."
       ],
-      "importLine": "import { TileMapAssetType } from '@codexo/exojs-tiled'",
+      "importLine": "import { TiledTileMapAssetType } from '@codexo/exojs-tiled'",
       "sourceLink": null
     },
     {
@@ -31,7 +31,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(): TileMapAssetType",
+          "signature": "new(): TiledTileMapAssetType",
           "signatureTokens": [
             {
               "text": "new",
@@ -50,12 +50,12 @@
               "kind": "punctuation"
             },
             {
-              "text": "TileMapAssetType",
+              "text": "TiledTileMapAssetType",
               "kind": "type"
             }
           ],
           "params": [],
-          "returnType": "TileMapAssetType",
+          "returnType": "TiledTileMapAssetType",
           "description": ""
         }
       ],
@@ -69,7 +69,7 @@
       "members": [
         {
           "name": "createFactory",
-          "signature": "createFactory(): AssetFactory<void, TileMap, TiledLoadOptions>",
+          "signature": "createFactory(): AssetFactory<void, TileMap<TileMapSchema>, TiledLoadOptions>",
           "signatureTokens": [
             {
               "text": "createFactory",
@@ -108,6 +108,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TileMapSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ", ",
               "kind": "punctuation"
             },
@@ -121,12 +133,12 @@
             }
           ],
           "params": [],
-          "returnType": "AssetFactory<void, TileMap, TiledLoadOptions>",
+          "returnType": "AssetFactory<void, TileMap<TileMapSchema>, TiledLoadOptions>",
           "description": "Creates the factory for one application, at install time. Called once per Loader, never per request and never at module import, so loader-local state a factory needs - a worker, a compiled module, a lookup shared across every resource of this type - can be built here and torn down with the loader."
         },
         {
           "name": "persistedOptions",
-          "signature": "persistedOptions?(resource: TileMap | undefined, options: Readonly<Record<string, unknown>> | undefined, donor?: TileMap): Readonly<Record<string, unknown>> | undefined",
+          "signature": "persistedOptions?(resource: TileMap<TileMapSchema> | undefined, options: Readonly<Record<string, unknown>> | undefined, donor?: TileMap<TileMapSchema>): Readonly<Record<string, unknown>> | undefined",
           "signatureTokens": [
             {
               "text": "persistedOptions",
@@ -151,6 +163,18 @@
             {
               "text": "TileMap",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TileMapSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": " | ",
@@ -237,6 +261,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TileMapSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -292,7 +328,7 @@
           "params": [
             {
               "name": "resource",
-              "type": "TileMap | undefined",
+              "type": "TileMap<TileMapSchema> | undefined",
               "optional": false
             },
             {
@@ -302,7 +338,7 @@
             },
             {
               "name": "donor",
-              "type": "TileMap",
+              "type": "TileMap<TileMapSchema>",
               "optional": true
             }
           ],
@@ -532,7 +568,7 @@
         },
         {
           "name": "extensions",
-          "signature": "extensions: string[]",
+          "signature": "extensions: readonly [\"tmj\"]",
           "signatureTokens": [
             {
               "text": "extensions",
@@ -543,11 +579,23 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "readonly",
               "kind": "keyword"
             },
             {
-              "text": "[]",
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"tmj\"",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
               "kind": "punctuation"
             }
           ],
@@ -611,7 +659,7 @@
         },
         {
           "name": "leaf",
-          "signature": "leaf: AssetLeaf<TileMap>",
+          "signature": "leaf: AssetLeaf<TileMap<TileMapSchema>>",
           "signatureTokens": [
             {
               "text": "leaf",
@@ -632,6 +680,18 @@
             {
               "text": "TileMap",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TileMapSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ">",

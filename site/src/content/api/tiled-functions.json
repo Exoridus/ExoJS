@@ -430,7 +430,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Default immutable Tiled extension descriptor. Installs two asset types: - tileMapType - loader.load({ type: tileMapType, source: 'world.tmj' }) returns a format-independent runtime TileMap (common case). - tiledSourceType - loader.load({ type: tiledSourceType, source: 'world.tmj' }) returns the raw parsed TiledMap source model (advanced/diagnostic). Depends on tilemapExtension so that snapshot construction always materialises the generic tilemap runtime before the Tiled adapter. Pass it to the application that should have it via ApplicationOptions.extensions."
+          "description": "Tiled extension descriptor: the opt-in for bare .tmj paths. Loading a map by class needs no extension - { type: TiledTileMapAssetType, source }, or { type: TiledMap, source } for the source model, installs the types on first use. List this descriptor only when the application should also resolve a bare 'world.tmj' to a TileMap; to type such literal paths, add interface ExtensionKindMap { tmj: 'tileMap' } to a declare module '@codexo/exojs' block in the application. Installs two asset types: - TiledTileMapAssetType - loader.load({ type: TiledTileMapAssetType, source: 'world.tmj' }) returns a format-independent runtime TileMap (common case). - tiledSourceType - loader.load({ type: tiledSourceType, source: 'world.tmj' }) returns the raw parsed TiledMap source model (advanced/diagnostic). Depends on tilemapExtension so that snapshot construction always materialises the generic tilemap runtime before the Tiled adapter. Pass it to the application that should have it via ApplicationOptions.extensions."
         },
         {
           "name": "tiledSourceType",
@@ -451,11 +451,11 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "The Tiled source-model asset type. Install it through tiledExtension."
+          "description": "The Tiled source-model asset type, installed on first use through TiledMap.assetType."
         },
         {
           "name": "tileMapType",
-          "signature": "tileMapType: TileMapAssetType",
+          "signature": "tileMapType: TiledTileMapAssetType",
           "signatureTokens": [
             {
               "text": "tileMapType",
@@ -466,13 +466,13 @@
               "kind": "punctuation"
             },
             {
-              "text": "TileMapAssetType",
+              "text": "TiledTileMapAssetType",
               "kind": "type"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "The runtime tilemap asset type for Tiled maps. Install it through tiledExtension."
+          "description": "The shared instance of TiledTileMapAssetType, for extension lists (tiledExtension installs it) and other SDK uses that need an instance. Requests name the class."
         }
       ],
       "paragraphs": [],

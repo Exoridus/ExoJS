@@ -36,6 +36,7 @@ const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const packageAliases = new Map([
   ['@codexo/exojs/extensions', 'src/extensions/index.ts'],
   ['@codexo/exojs/renderer-sdk', 'src/renderer-sdk.ts'],
+  ['@codexo/exojs/formats', 'src/formats.ts'],
   ['@codexo/exojs/debug', 'src/debug/index.ts'],
   ['@codexo/exojs/jsx-runtime', 'src/jsx/runtime.ts'],
   ['@codexo/exojs/jsx-dev-runtime', 'src/jsx/devRuntime.ts'],
@@ -51,6 +52,7 @@ const packageAliases = new Map([
   ['@codexo/exojs/pathfinding', 'packages/exojs-pathfinding/src/index.ts'],
   ['@codexo/exojs/skeleton', 'packages/exojs-skeleton/src/index.ts'],
   ['@codexo/exojs/skeleton/spine', 'packages/exojs-skeleton/src/spine.ts'],
+  ['@codexo/exojs/skeleton/formats', 'packages/exojs-skeleton/src/formats.ts'],
 ]);
 
 const SHADER_EXTENSIONS = ['.vert', '.frag', '.wgsl'];

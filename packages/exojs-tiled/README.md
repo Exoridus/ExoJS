@@ -12,15 +12,15 @@ Core is a peer dependency and includes the tilemap runtime. Install Core and thi
 
 ## Load and render a map
 
-`tiledExtension` installs the map loader and depends on `tilemapExtension`, which supplies rendering. Importing the package alone does not activate it.
+Name the format's asset type class: `{ type: TiledTileMapAssetType, source: path }` resolves to a format-neutral runtime `TileMap`, and the first request installs the adapter's asset types on the loading `Application`. `TileMapNode` brings its own renderer, so no `extensions` entry is needed.
 
 ```ts
 import { Application, Scene } from '@codexo/exojs';
-import { TileMapNode, tiledExtension } from '@codexo/exojs-tiled';
+import { TiledTileMapAssetType, TileMapNode } from '@codexo/exojs-tiled';
 
 class MapScene extends Scene {
   override async load(): Promise<void> {
-    const map = await this.loader.load({ type: 'tileMap', source: 'maps/world.tmj' });
+    const map = await this.loader.load({ type: TiledTileMapAssetType, source: 'maps/world.tmj' });
 
     this.root.addChild(new TileMapNode(map));
   }
@@ -28,7 +28,6 @@ class MapScene extends Scene {
 
 const app = new Application({
   scenes: { MapScene },
-  extensions: [tiledExtension],
   canvas: { width: 800, height: 600, mount: 'body' },
   loader: { basePath: new URL('assets/', document.baseURI).href },
 });
@@ -36,7 +35,24 @@ const app = new Application({
 await app.start(MapScene);
 ```
 
-Serve `maps/world.tmj` and the files it references below the configured asset base URL. The ordinary `tileMap` load produces a generic `TileMap`; `tiledSource` instead produces the parsed `TiledMap` for inspection or explicit `toTileMap()` conversion.
+Serve `maps/world.tmj` and the files it references below the configured asset base URL. `{ type: TiledTileMapAssetType, source: path }` produces a generic `TileMap`; `{ type: TiledMap, source: path }` instead produces the parsed `TiledMap` for inspection or explicit `toTileMap()` conversion.
+
+Bare suffix paths (`'maps/world.tmj'`) and id-addressed descriptors (`{ type: 'tileMap' }`, `{ type: 'tiledSource' }`) carry no runtime type and still need `extensions: [tiledExtension]` as an explicit opt-in.
+
+## Migrating from extension registration
+
+```diff
+- import { tiledExtension } from '@codexo/exojs-tiled';
+- const app = new Application({ extensions: [tiledExtension] });
+- await loader.load({ type: 'tileMap', source: 'maps/world.tmj' });
+- await loader.load({ type: 'tiledSource', source: 'maps/world.tmj' });
++ import { TiledMap, TiledTileMapAssetType } from '@codexo/exojs-tiled';
++ const app = new Application();
++ await loader.load({ type: TiledTileMapAssetType, source: 'maps/world.tmj' });
++ await loader.load({ type: TiledMap, source: 'maps/world.tmj' });
+```
+
+Importing the package no longer types bare `.tmj` paths in TypeScript. Reading a scene document that contains `TileMapNode` before any node was serialized needs `app.serializers.register(TileMapNode)`.
 
 ## Before using an authored map
 
@@ -61,6 +77,10 @@ See the **Isometric Landscape** example for Kenney artwork, cell picking, author
 ## Collection-of-images tilesets and templates
 
 A collection-of-images tileset converts to a runtime `TileSet` with one texture per tile, drawn at its own size and in cell order. Objects placed from JSON templates (`.tj`) are merged with their template when the map loads; XML templates (`.tx`) are rejected by name.
+
+## Typed asset imports
+
+The `@codexo/exojs-tiled/formats` entry exports `tileMapImport` for `@codexo/exojs-build`'s typed asset imports and `exo assets types`: `.tmj` files then import as descriptors typed with the names inside them. The entry loads in Node without a browser or an application.
 
 ## Learn more
 

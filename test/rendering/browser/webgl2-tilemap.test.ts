@@ -529,6 +529,42 @@ describe('WebGL2 tilemap — batch capacity overflow', () => {
 // ── one-extension Tiled wiring (G-TILED-ONE-EXTENSION) ────────────────────
 
 describe('WebGL2 tilemap — one-extension Tiled wiring', () => {
+  test('renders with nothing wired: the chunk renderer is created on first draw and survives a context restore', async () => {
+    const backend = await createBackend(() => {});
+    const texture = createSolidTexture('#ff0000');
+    const node = new TileMapNode(singleTileMap(texture));
+
+    try {
+      node.setPosition(16, 16);
+      render(backend, node);
+
+      expectPixelNear(readWebGl2Pixel(backend, 24, 24), [255, 0, 0, 255]);
+
+      const created = [...backend.rendererRegistry.renderers()];
+
+      expect(created).toHaveLength(1);
+
+      // Context events are only delivered reliably to an attached canvas.
+      document.body.appendChild(backend.context.canvas as HTMLCanvasElement);
+
+      const lose = backend.context.getExtension('WEBGL_lose_context')!;
+      const restored = new Promise<void>(resolve => {
+        backend.onContextRestored.once(() => resolve());
+      });
+
+      lose.loseContext();
+      await restored;
+      render(backend, node);
+
+      expect([...backend.rendererRegistry.renderers()]).toEqual(created);
+      expectPixelNear(readWebGl2Pixel(backend, 24, 24), [255, 0, 0, 255]);
+    } finally {
+      node.destroy();
+      texture.destroy();
+      backend.destroy();
+    }
+  });
+
   test('extensions: [tiledExtension] makes TileMapNode render via the tilemap dependency', async () => {
     const backend = await createBackend(wireViaTiledExtension);
     const texture = createSolidTexture('#00ff00');

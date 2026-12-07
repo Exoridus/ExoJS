@@ -18,6 +18,11 @@
       "import": "./dist/esm/index.js",
       "default": "./dist/esm/index.js"
     },
+    "./formats": {
+      "types": "./dist/esm/formats.d.ts",
+      "import": "./dist/esm/formats.js",
+      "default": "./dist/esm/formats.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

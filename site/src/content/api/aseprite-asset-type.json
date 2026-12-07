@@ -69,7 +69,7 @@
       "members": [
         {
           "name": "createFactory",
-          "signature": "createFactory(): AssetFactory<AsepriteData, AsepriteSheet>",
+          "signature": "createFactory(): AssetFactory<AsepriteData, AsepriteSheet<AsepriteSchema>>",
           "signatureTokens": [
             {
               "text": "createFactory",
@@ -108,17 +108,29 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AsepriteSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             }
           ],
           "params": [],
-          "returnType": "AssetFactory<AsepriteData, AsepriteSheet>",
+          "returnType": "AssetFactory<AsepriteData, AsepriteSheet<AsepriteSchema>>",
           "description": "Creates the factory for one application, at install time. Called once per Loader, never per request and never at module import, so loader-local state a factory needs - a worker, a compiled module, a lookup shared across every resource of this type - can be built here and torn down with the loader."
         },
         {
           "name": "persistedOptions",
-          "signature": "persistedOptions?(resource: AsepriteSheet | undefined, options: Readonly<Record<string, unknown>> | undefined, donor?: AsepriteSheet): Readonly<Record<string, unknown>> | undefined",
+          "signature": "persistedOptions?(resource: AsepriteSheet<AsepriteSchema> | undefined, options: Readonly<Record<string, unknown>> | undefined, donor?: AsepriteSheet<AsepriteSchema>): Readonly<Record<string, unknown>> | undefined",
           "signatureTokens": [
             {
               "text": "persistedOptions",
@@ -143,6 +155,18 @@
             {
               "text": "AsepriteSheet",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AsepriteSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": " | ",
@@ -229,6 +253,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AsepriteSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -284,7 +320,7 @@
           "params": [
             {
               "name": "resource",
-              "type": "AsepriteSheet | undefined",
+              "type": "AsepriteSheet<AsepriteSchema> | undefined",
               "optional": false
             },
             {
@@ -294,7 +330,7 @@
             },
             {
               "name": "donor",
-              "type": "AsepriteSheet",
+              "type": "AsepriteSheet<AsepriteSchema>",
               "optional": true
             }
           ],
@@ -608,7 +644,7 @@
         },
         {
           "name": "extensions",
-          "signature": "extensions: readonly string[]",
+          "signature": "extensions: readonly [\"aseprite.json\"]",
           "signatureTokens": [
             {
               "text": "extensions",
@@ -627,11 +663,15 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"aseprite.json\"",
               "kind": "keyword"
             },
             {
-              "text": "[]",
+              "text": "]",
               "kind": "punctuation"
             }
           ],
@@ -695,7 +735,7 @@
         },
         {
           "name": "leaf",
-          "signature": "leaf: AssetLeaf<AsepriteSheet>",
+          "signature": "leaf: AssetLeaf<AsepriteSheet<AsepriteSchema>>",
           "signatureTokens": [
             {
               "text": "leaf",
@@ -718,6 +758,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AsepriteSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             }
@@ -738,11 +790,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "packages/exojs-aseprite/src/asepriteType.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-aseprite/src/asepriteType.ts"
+        "label": "packages/exojs-aseprite/src/AsepriteSheet.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-aseprite/src/AsepriteSheet.ts"
       }
     }
   ],
-  "sourcePath": "packages/exojs-aseprite/src/asepriteType.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-aseprite/src/asepriteType.ts"
+  "sourcePath": "packages/exojs-aseprite/src/AsepriteSheet.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-aseprite/src/AsepriteSheet.ts"
 }

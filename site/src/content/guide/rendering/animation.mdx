@@ -609,21 +609,21 @@ anim.play('idle');
 
 ### Loading skeleton files
 
-Install `skeletonExtension` to load `.skeleton.json` files, the same `SkeletonDefinition` with an `images` map from region names to image paths. Images resolve against the file's location and are owned by the loaded `SkeletonData`.
+Load `.skeleton.json` files by class with `{ type: SkeletonData, source }`; the file is the same `SkeletonDefinition` with an `images` map from region names to image paths. Images resolve against the file's location and are owned by the loaded `SkeletonData`.
 
 ```ts
 import { Application, Scene } from '@codexo/exojs';
-import { Skeleton, skeletonExtension, skeletonType } from '@codexo/exojs/skeleton';
+import { Skeleton, SkeletonData } from '@codexo/exojs/skeleton';
 
 class Arena extends Scene {
   override async load(): Promise<void> {
-    const rig = await this.loader.load({ type: skeletonType, source: 'rigs/titan.skeleton.json' });
+    const rig = await this.loader.load({ type: SkeletonData, source: 'rigs/titan.skeleton.json' });
 
     this.root.addChild(new Skeleton(rig));
   }
 }
 
-const app = new Application({ scenes: { Arena }, extensions: [skeletonExtension] });
+const app = new Application({ scenes: { Arena } });
 
 await app.start(Arena);
 ```

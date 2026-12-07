@@ -1,4 +1,5 @@
 import type { AnimationSystem } from '#animation/AnimationSystem';
+import type { UndeclaredName } from '#core/declaredNames';
 import { Signal } from '#core/Signal';
 import type { Stage } from '#core/Stage';
 import { type Seconds, seconds } from '#core/units';
@@ -113,10 +114,25 @@ const assertValidRepeat = (context: string, repeat: number): void => {
  *
  * Use {@link AnimatedSprite.fromSpritesheet} to create an instance directly
  * from a {@link Spritesheet}'s named animations.
+ *
+ * `Clips` names the clips the sprite was constructed with, so {@link play},
+ * {@link currentClip} and the clip argument of {@link onFrame} and
+ * {@link onComplete} carry the declared names. Clips added at runtime with
+ * {@link addClip} are not among them, and the declared clips stay present:
+ * {@link removeClip} rejects a declared name and {@link setClips} must define
+ * every declared clip. {@link play} still validates at runtime.
+ *
+ * @example
+ * ```ts
+ * const hero = new AnimatedSprite(texture, { idle: { frames: idleFrames }, attack: { frames: attackFrames, repeat: 1 } });
+ *
+ * hero.play('attack');
+ * hero.onComplete.add(clip => clip === 'attack' && hero.play('idle'));
+ * ```
  */
-export class AnimatedSprite extends Sprite {
+export class AnimatedSprite<const Clips extends string = string> extends Sprite {
   private readonly _clips = new Map<string, NormalizedAnimatedSpriteClip>();
-  private _currentClipName: string | null = null;
+  private _currentClipName: Clips | null = null;
   private _currentFrameIndex = 0;
   private _hasAppliedFrame = false;
   private _playing = false;
@@ -133,10 +149,15 @@ export class AnimatedSprite extends Sprite {
   private _system: AnimationSystem | null = null;
   private _availability: (() => boolean) | null = null;
 
-  public readonly onComplete = new Signal<[clip: string]>();
-  public readonly onFrame = new Signal<[clip: string, frame: number]>();
+  public readonly onComplete = new Signal<[clip: Clips]>();
+  public readonly onFrame = new Signal<[clip: Clips, frame: number]>();
 
-  /** Constructs an animated sprite from JSX: `<AnimatedSprite texture={sheet} clips={clips} />`. */
+  /**
+   * Constructs an animated sprite, or the subclass the element names, from JSX:
+   * `<AnimatedSprite texture={sheet} clips={clips} />`. An element's instance
+   * type comes from its class, so typed clip names in JSX come from a subclass
+   * such as `class Hero extends AnimatedSprite<'idle' | 'run'>`.
+   */
   public static override [jsxConstruct](
     props: JsxAdapterProps<{
       readonly texture?: Texture | RenderTexture | null;
@@ -146,7 +167,7 @@ export class AnimatedSprite extends Sprite {
     return new this(props.texture ?? null, props.clips);
   }
 
-  public constructor(texture: Texture | RenderTexture | null, clips?: Readonly<Record<string, AnimatedSpriteClipDefinition>>) {
+  public constructor(texture: Texture | RenderTexture | null, clips?: Readonly<Record<Clips, AnimatedSpriteClipDefinition>>) {
     super(texture);
 
     if (clips) {
@@ -154,7 +175,7 @@ export class AnimatedSprite extends Sprite {
     }
   }
 
-  public get currentClip(): string | null {
+  public get currentClip(): Clips | null {
     return this._currentClipName;
   }
 
@@ -191,8 +212,13 @@ export class AnimatedSprite extends Sprite {
     this._repeatOverride = repeat;
   }
 
-  /** Replace all registered clips with the provided map. Clears any previously registered clips first. */
-  public setClips(clips: Readonly<Record<string, AnimatedSpriteClipDefinition>>): this {
+  /**
+   * Replace all registered clips with the provided map. Clears any previously registered clips first.
+   * On a sprite typed with clip names, the map must define every declared clip.
+   */
+  public setClips(
+    clips: Readonly<Record<Clips, AnimatedSpriteClipDefinition>> & Readonly<Record<string, AnimatedSpriteClipDefinition>>,
+  ): this {
     this._clips.clear();
 
     for (const [name, clip] of Object.entries(clips)) {
@@ -335,9 +361,14 @@ export class AnimatedSprite extends Sprite {
     return out;
   }
 
-  /** Remove a registered clip by name. Stops playback first if the clip is currently active. */
-  public removeClip(name: string): this {
-    if (this._currentClipName === name) {
+  /**
+   * Remove a registered clip by name. Stops playback first if the clip is currently active.
+   * On a sprite typed with clip names, a declared clip cannot be removed; see {@link UndeclaredName}.
+   */
+  public removeClip<const Name extends string>(name: UndeclaredName<Clips, Name>): this {
+    const current: string | null = this._currentClipName;
+
+    if (current === name) {
       this.stop();
     }
 
@@ -369,7 +400,7 @@ export class AnimatedSprite extends Sprite {
    * {@link AnimationSystem} to register with yet, and joins one the moment it
    * is attached.
    */
-  public play(name: string, options: AnimatedSpritePlayOptions = {}): this {
+  public play(name: Clips, options: AnimatedSpritePlayOptions = {}): this {
     const clip = this._clips.get(name);
 
     if (!clip) {
@@ -616,16 +647,19 @@ export class AnimatedSprite extends Sprite {
    * clip whose frames are the spritesheet frame rectangles in declaration
    * order.
    */
-  public static fromSpritesheet(spritesheet: Spritesheet): AnimatedSprite {
-    const clips: Record<string, AnimatedSpriteClipDefinition> = {};
+  public static fromSpritesheet<const Animations extends string = string>(
+    spritesheet: Spritesheet<string, Animations>,
+  ): AnimatedSprite<Animations> {
+    // Keyed by the sheet's own animation table, which is what Animations names.
+    const clips: Partial<Record<Animations, AnimatedSpriteClipDefinition>> = {};
 
     for (const [clipName, frameNames] of spritesheet.animations) {
-      clips[clipName] = {
+      clips[clipName as Animations] = {
         frames: frameNames.map(frameName => spritesheet.getFrame(frameName)),
       };
     }
 
-    return new AnimatedSprite(spritesheet.texture, clips);
+    return new AnimatedSprite<Animations>(spritesheet.texture, clips as Record<Animations, AnimatedSpriteClipDefinition>);
   }
 
   /**

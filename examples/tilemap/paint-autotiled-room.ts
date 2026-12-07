@@ -12,16 +12,7 @@ import {
   Text,
   TextureRegion,
 } from '@codexo/exojs';
-import {
-  refreshCell,
-  TILE_TRANSFORM_IDENTITY,
-  TileLayer,
-  TileMap,
-  tilemapExtension,
-  TileMapNode,
-  TileSet,
-  WangSet,
-} from '@codexo/exojs/tilemap';
+import { refreshCell, TILE_TRANSFORM_IDENTITY, TileLayer, TileMap, TileMapNode, TileSet, WangSet } from '@codexo/exojs/tilemap';
 import { demoAssets as assets } from '@codexo/exojs-demo-assets';
 import { demoPanel, startExample, toggle, trackPressButtons } from '@examples/runtime';
 
@@ -253,6 +244,5 @@ const app = new Application({
   scenes: { AutoTiledRoomScene },
   canvas: { width: 1280, height: 720, mount: document.body, sizing: new FixedResolutionCanvasSizing() },
   clearColor: new Color(27, 45, 38),
-  extensions: [tilemapExtension],
 });
 await startExample(app, () => app.start(AutoTiledRoomScene));

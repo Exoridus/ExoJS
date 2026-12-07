@@ -1,14 +1,14 @@
 {
   "title": "Sound",
-  "description": "Pre-decoded short audio clip backed by an `AudioBuffer`. Sound is a **data descriptor** - it holds the decoded audio buffer, sprite definitions, and default playback parameters but does NOT start playback itself, and holds no per-playback spatial state (that lives on the Voice returned by playing it). Playback is driven by `AudioSystem.play(sound, options)` which returns a Voice handle. Multiple concurrent plays of the same Sound are supported up to `poolSize`. When the pool is full the configured SoundPoolStrategy decides which active voice to evict. Use AudioStream for long-form streaming audio (single source, decoded lazily) - `Sound` is best for short, frequently-triggered clips.",
+  "description": "Pre-decoded short audio clip backed by an `AudioBuffer`. Sound is a **data descriptor** - it holds the decoded audio buffer, sprite definitions, and default playback parameters but does NOT start playback itself, and holds no per-playback spatial state (that lives on the Voice returned by playing it). Playback is driven by `AudioSystem.play(sound, options)` which returns a Voice handle. Multiple concurrent plays of the same Sound are supported up to `poolSize`. When the pool is full the configured SoundPoolStrategy decides which active voice to evict. Use AudioStream for long-form streaming audio (single source, decoded lazily) - `Sound` is best for short, frequently-triggered clips. `Sprites` names the sprites the sound was constructed with. Sprites added at runtime with addSprite are not among them, and the declared sprites stay present: removeSprite rejects a declared name and setSprites must define every declared sprite. sprite still validates when it is called.",
   "symbol": "Sound",
   "kind": "class",
   "subsystem": "audio",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 26,
+  "memberCount": 27,
   "counts": {
-    "constructors": 1,
+    "constructors": 2,
     "methods": 9,
     "properties": 16,
     "events": 0
@@ -22,7 +22,8 @@
         "Pre-decoded short audio clip backed by an `AudioBuffer`.",
         "Sound is a **data descriptor** - it holds the decoded audio buffer, sprite definitions, and default playback parameters but does NOT start playback itself, and holds no per-playback spatial state (that lives on the Voice returned by playing it). Playback is driven by `AudioSystem.play(sound, options)` which returns a Voice handle.",
         "Multiple concurrent plays of the same Sound are supported up to `poolSize`. When the pool is full the configured SoundPoolStrategy decides which active voice to evict.",
-        "Use AudioStream for long-form streaming audio (single source, decoded lazily) - `Sound` is best for short, frequently-triggered clips."
+        "Use AudioStream for long-form streaming audio (single source, decoded lazily) - `Sound` is best for short, frequently-triggered clips.",
+        "`Sprites` names the sprites the sound was constructed with. Sprites added at runtime with addSprite are not among them, and the declared sprites stay present: removeSprite rejects a declared name and setSprites must define every declared sprite. sprite still validates when it is called."
       ],
       "importLine": "import { Sound } from '@codexo/exojs'",
       "sourceLink": null
@@ -33,7 +34,103 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(source?: AudioBuffer | null | string, options?: SoundOptions): Sound",
+          "signature": "new(source: string, options?: PathSoundOptions<Sprites>): Sound<Sprites>",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PathSoundOptions",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Sprites",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Sound",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Sprites",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "PathSoundOptions<Sprites>",
+              "optional": true
+            }
+          ],
+          "returnType": "Sound<Sprites>",
+          "description": "A path creates an idle handle. An owning loader fills it when the sound is needed."
+        },
+        {
+          "name": "new",
+          "signature": "new(source?: AudioBuffer | null, options?: SoundOptions<Sprites>): Sound<Sprites>",
           "signatureTokens": [
             {
               "text": "new",
@@ -68,14 +165,6 @@
               "kind": "keyword"
             },
             {
-              "text": " | ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
-              "kind": "keyword"
-            },
-            {
               "text": ", ",
               "kind": "punctuation"
             },
@@ -96,6 +185,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Sprites",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -106,22 +207,34 @@
             {
               "text": "Sound",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Sprites",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             }
           ],
           "params": [
             {
               "name": "source",
-              "type": "AudioBuffer | null | string",
+              "type": "AudioBuffer | null",
               "optional": true
             },
             {
               "name": "options",
-              "type": "SoundOptions",
+              "type": "SoundOptions<Sprites>",
               "optional": true
             }
           ],
-          "returnType": "Sound",
-          "description": "A path creates an idle handle. An owning loader fills it when the sound is needed."
+          "returnType": "Sound<Sprites>",
+          "description": ""
         }
       ],
       "paragraphs": [],
@@ -414,7 +527,7 @@
         },
         {
           "name": "removeSprite",
-          "signature": "removeSprite(name: string): this",
+          "signature": "removeSprite(name: UndeclaredName<Sprites, Name>): this",
           "signatureTokens": [
             {
               "text": "removeSprite",
@@ -433,8 +546,28 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
+              "text": "UndeclaredName",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Sprites",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Name",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -452,12 +585,12 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "UndeclaredName<Sprites, Name>",
               "optional": false
             }
           ],
           "returnType": "this",
-          "description": "Remove a sprite definition and forget the sub-Sound Sound.sprite memoized for it, stopping anything it still had playing."
+          "description": "Remove a sprite definition and forget the sub-Sound Sound.sprite memoized for it, stopping anything it still had playing. On a sound typed with sprite names, a declared sprite cannot be removed; see UndeclaredName."
         },
         {
           "name": "setPoolSize",
@@ -508,7 +641,7 @@
         },
         {
           "name": "setSprites",
-          "signature": "setSprites(sprites: Readonly<Record<string, AudioSpriteClip>>): this",
+          "signature": "setSprites(sprites: Readonly<Record<Sprites, AudioSpriteClip>> & Readonly<Record<string, AudioSpriteClip>>): this",
           "signatureTokens": [
             {
               "text": "setSprites",
@@ -524,6 +657,46 @@
             },
             {
               "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Record",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Sprites",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AudioSpriteClip",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " & ",
               "kind": "punctuation"
             },
             {
@@ -578,16 +751,16 @@
           "params": [
             {
               "name": "sprites",
-              "type": "Readonly<Record<string, AudioSpriteClip>>",
+              "type": "Readonly<Record<Sprites, AudioSpriteClip>> & Readonly<Record<string, AudioSpriteClip>>",
               "optional": false
             }
           ],
           "returnType": "this",
-          "description": "Replace the whole sprite table. Every sub-Sound previously handed out by Sound.sprite stops its voices and is forgotten - the definitions they were derived from are gone, so keeping them would keep stale windows playing. The next lookup returns a fresh sub-Sound."
+          "description": "Replace the whole sprite table. Every sub-Sound previously handed out by Sound.sprite stops its voices and is forgotten - the definitions they were derived from are gone, so keeping them would keep stale windows playing. The next lookup returns a fresh sub-Sound. On a sound typed with sprite names, the table must define every declared sprite."
         },
         {
           "name": "sprite",
-          "signature": "sprite(name: string): Sound",
+          "signature": "sprite(name: Sprites): Sound",
           "signatureTokens": [
             {
               "text": "sprite",
@@ -606,8 +779,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
+              "text": "Sprites",
+              "kind": "type"
             },
             {
               "text": ")",
@@ -625,7 +798,7 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Sprites",
               "optional": false
             }
           ],

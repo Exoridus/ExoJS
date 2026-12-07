@@ -1,3 +1,4 @@
+import { synchronizeNode } from '#core/nodeDemand';
 import { jsxConstruct } from '#jsx/jsxConstruct';
 import type { JsxAdapterProps } from '#jsx/types';
 
@@ -278,6 +279,8 @@ export class Text extends AbstractText {
   }
 
   public get style(): TextStyle {
+    synchronizeNode(this);
+
     return this._style;
   }
 

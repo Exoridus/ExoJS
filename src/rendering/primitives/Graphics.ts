@@ -40,6 +40,24 @@ import { buildStyledGraphicsStroke, normalizeGraphicsStrokeOptions } from './str
 
 const defaultStrokeOptions = normalizeGraphicsStrokeOptions({});
 
+interface RoundedRectangleGeometry {
+  readonly data: MeshGeometryData;
+  readonly bounds: GraphicsGeometryBounds;
+  readonly factory: GraphicsGeometryFactory;
+  readonly analytic: AnalyticGraphicsShape | undefined;
+}
+
+const roundedRectangleGeometry = (x: number, y: number, width: number, height: number, radius: number): RoundedRectangleGeometry => {
+  const authored = buildRoundedRectangle(x, y, width, height, radius);
+  const data = authored.vertices.length >= 6 ? authored : buildGraphicsRoundedRectangle(x, y, width, height, radius, 0.25);
+  const bounds = { x: Math.min(x, x + width), y: Math.min(y, y + height), width: Math.abs(width), height: Math.abs(height) };
+  const factory = (tolerance: number): MeshGeometryData => buildGraphicsRoundedRectangle(x, y, width, height, radius, tolerance);
+  const analytic: AnalyticGraphicsShape | undefined =
+    Math.min(Math.abs(radius), width / 2, height / 2) > 0 ? { kind: 'roundedRectangle', x, y, width, height, radius } : undefined;
+
+  return { data, bounds, factory, analytic };
+};
+
 /**
  * Edge length of the square gradient texture rasterized for gradient paints.
  * The full 2D UV field is baked so both linear and radial gradients map across
@@ -632,16 +650,9 @@ export class Graphics extends Container {
    * radius of `0` is equivalent to {@link drawRectangle}.
    */
   public drawRoundedRectangle(x: number, y: number, width: number, height: number, radius: number): this {
-    const authored = buildRoundedRectangle(x, y, width, height, radius);
-    const data = authored.vertices.length >= 6 ? authored : buildGraphicsRoundedRectangle(x, y, width, height, radius, 0.25);
-    const bounds = { x: Math.min(x, x + width), y: Math.min(y, y + height), width: Math.abs(width), height: Math.abs(height) };
+    const { data, bounds, factory, analytic } = roundedRectangleGeometry(x, y, width, height, radius);
 
-    this._appendFill(
-      data,
-      tolerance => buildGraphicsRoundedRectangle(x, y, width, height, radius, tolerance),
-      bounds,
-      Math.min(Math.abs(radius), width / 2, height / 2) > 0 ? { kind: 'roundedRectangle', x, y, width, height, radius } : undefined,
-    );
+    this._appendFill(data, factory, bounds, analytic);
 
     if (this._lineWidth > 0) {
       const strokeWidth = this._lineWidth;
@@ -667,6 +678,34 @@ export class Graphics extends Container {
     }
 
     return this;
+  }
+
+  /** Resize a single owned, unmodified solid fill without replacing its mesh. @internal */
+  public _resizeSolidRoundedRectangle(mesh: RenderNode, width: number, height: number, radius: number): boolean {
+    if (
+      this._children.length !== 1 ||
+      this._children[0] !== mesh ||
+      !(mesh instanceof GraphicsMesh) ||
+      !this._createdMeshes.has(mesh) ||
+      !mesh._autoBatchGeometry
+    ) {
+      return false;
+    }
+
+    mesh._flushRenderData();
+
+    if (mesh.parent !== this || mesh.destroyed) {
+      return false;
+    }
+
+    if (radius === 0) {
+      mesh.updateRectangle(0, 0, width, height);
+    } else {
+      const { data, bounds, factory, analytic } = roundedRectangleGeometry(0, 0, width, height, radius);
+      mesh.setGeometry(data, { bounds, factory, analytic });
+    }
+
+    return true;
   }
 
   /**

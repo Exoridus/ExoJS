@@ -332,6 +332,18 @@ const RAW_PARTS: ReadonlyArray<RawPart> = [
         apiLinks: ['loader', 'connectivity', 'asset-cache', 'connectivity-policy-resolver'],
       },
       {
+        path: 'assets/typed-asset-contents',
+        kind: 'concept',
+        level: 'intermediate',
+        learningGoals: [
+          'Get compile-time names from inline sprite, frame and clip data',
+          'Generate, load and keep current typed descriptors for authored asset files',
+        ],
+        prerequisites: ['assets/loading-and-resources'],
+        examples: [],
+        apiLinks: ['sound', 'spritesheet', 'animated-sprite', 'tile-map'],
+      },
+      {
         path: 'assets/aseprite',
         kind: 'concept',
         level: 'intermediate',

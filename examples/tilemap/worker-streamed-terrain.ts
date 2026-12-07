@@ -21,7 +21,6 @@ import {
   TILE_TRANSFORM_IDENTITY,
   TileLayer,
   TileMap,
-  tilemapExtension,
   type TileMapView,
   TileSet,
 } from '@codexo/exojs/tilemap';
@@ -312,7 +311,6 @@ const app = new Application({
   scenes: { WorkerStreamedTerrainScene },
   canvas: { width: 1280, height: 720, mount: document.body, sizing: new FixedResolutionCanvasSizing() },
   clearColor: new Color(38, 82, 128), // deep-water blue behind unloaded chunks
-  extensions: [tilemapExtension],
 });
 
 await app.start(WorkerStreamedTerrainScene);

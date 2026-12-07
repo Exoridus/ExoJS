@@ -1,3 +1,4 @@
+import { synchronizeNode } from '#core/nodeDemand';
 /*
  * eslint-disable-next-line is not enough for `max-lines`: the rule reports the
  * file, not a line. The builder is the one place that owns the frame's scope
@@ -371,6 +372,7 @@ export class RenderPlanBuilder {
 
   /** @internal */
   public build(root: RenderNode, backend: RenderBackend): RenderPlan {
+    synchronizeNode(root, true);
     this.backend = backend;
     this._view = null;
     this._screenProjectionReady = false;
