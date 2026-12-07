@@ -130,6 +130,11 @@
       "import": "./dist/esm/skeleton/formats.js",
       "default": "./dist/esm/skeleton/formats.js"
     },
+    "./vfx": {
+      "types": "./dist/esm/vfx/index.d.ts",
+      "import": "./dist/esm/vfx/index.js",
+      "default": "./dist/esm/vfx/index.js"
+    },
     "./package.json": "./package.json"
   },
   "imports": {
@@ -351,6 +356,31 @@
       "ignore": [
         "../index.js",
         "../../index.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/vfx",
+      "path": "dist/esm/vfx/index.js",
+      "limit": "21.5 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/vfx (field resource)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ GpuField }",
+      "limit": "2.2 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
       ]
     },
     {

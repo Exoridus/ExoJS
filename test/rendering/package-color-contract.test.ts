@@ -79,6 +79,16 @@ const PACKAGE_OUTCOMES: Readonly<Record<string, PackageOutcome>> = {
   'exojs-tiled': { outcome: 'CHANGE', evidence: [{ file: 'packages/exojs-tiled/test/TiledMap.test.ts', includes: 'parseTiledColor' }] },
   'exojs-tilemap': { outcome: 'CHANGE', evidence: [{ file: 'packages/exojs-tilemap/test/color-contract.test.ts', includes: 'describe(' }] },
   'exojs-tilemap-physics': { outcome: 'NONE', evidence: [] },
+  'exojs-vfx': {
+    outcome: 'TEST',
+    evidence: [
+      { file: 'test/rendering/browser/_vfxFieldSuite.ts', includes: 'refraction preserves HDR/PMA and world-unit offsets' },
+      {
+        file: 'test/rendering/browser/_vfxFieldSuite.ts',
+        includes: 'preserves straight chromatic color under varying premultiplied coverage',
+      },
+    ],
+  },
 };
 
 /** Anything of the image-colour surface: a package that names one of these is not independent of the pipeline. */

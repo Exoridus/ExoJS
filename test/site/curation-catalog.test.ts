@@ -73,6 +73,13 @@ describe('curated curriculum preservation', () => {
         'examples/particles/fireworks-evolution.ts',
         'examples/particles/magic-projectile.ts',
         'examples/particles/particle-morphing-lab.ts',
+        'examples/vfx/black-hole.ts',
+        'examples/vfx/inferno.ts',
+        'examples/vfx/living-fog.ts',
+        'examples/vfx/arcane-portal.ts',
+        'examples/vfx/shockwave-impact-lab.ts',
+        'examples/vfx/energy-shield.ts',
+        'examples/vfx/fluid-playground.ts',
       ].sort(),
     );
 

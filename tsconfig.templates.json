@@ -22,7 +22,7 @@
   // gate on a developer machine and a red one in CI.
   "extends": "@codexo/exojs-config/typescript/consumer.json",
   "compilerOptions": {
-    "customConditions": ["@codexo/exojs-source", "@codexo/exojs-particles-source"],
+    "customConditions": ["@codexo/exojs-source", "@codexo/exojs-particles-source", "@codexo/exojs-vfx-source"],
     "paths": {
       "@codexo/exojs": ["./src/index.ts"],
       "@codexo/exojs/extensions": ["./src/extensions/index.ts"],
@@ -40,6 +40,7 @@
       "@codexo/exojs/tilemap-physics": ["./packages/exojs-tilemap-physics/src/index.ts"],
       "@codexo/exojs/lighting": ["./packages/exojs-lighting/src/index.ts"],
       "@codexo/exojs/pathfinding": ["./packages/exojs-pathfinding/src/index.ts"],
+      "@codexo/exojs/vfx": ["./packages/exojs-vfx/src/index.ts"],
       "@codexo/exojs/skeleton/spine": ["./packages/exojs-skeleton/src/spine.ts"],
       "@codexo/exojs/skeleton": ["./packages/exojs-skeleton/src/index.ts"],
       "@codexo/exojs/audio-fx": ["./packages/exojs-audio-fx/src/index.ts"]

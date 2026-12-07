@@ -297,6 +297,12 @@ const sourceByName: Record<string, string> = Object.fromEntries(shaders.map(entr
 // dead `.vert`/`.frag` cannot sit in the folder being compiled-but-never-used:
 // it has to be wired, declared or removed.
 const programPairs: ReadonlyArray<readonly [string, string]> = [
+  ['default-vertex.vert', 'fluid.frag'],
+  ['default-vertex.vert', 'vfx-distortion-field.frag'],
+  ['default-vertex.vert', 'vfx-feedback.frag'],
+  ['default-vertex.vert', 'vfx-fluid-display.frag'],
+  ['default-vertex.vert', 'vfx-optical-glow.frag'],
+  ['default-vertex.vert', 'vfx-refraction.frag'],
   ['sprite.vert', 'sprite.frag'],
   // Persistent-indexed sprite variant: same fragment stage, slot-fetching vertex stage.
   ['sprite-indexed.vert', 'sprite.frag'],

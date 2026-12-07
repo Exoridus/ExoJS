@@ -43,7 +43,7 @@ interface PackageManifest {
 const CORE_NAME = '@codexo/exojs';
 
 /** Conditions a source checkout activates so `#` keys resolve to TypeScript sources. */
-export const SOURCE_CONDITIONS: readonly string[] = ['@codexo/exojs-source', '@codexo/exojs-particles-source'];
+export const SOURCE_CONDITIONS: readonly string[] = ['@codexo/exojs-source', '@codexo/exojs-particles-source', '@codexo/exojs-vfx-source'];
 
 const readManifest = (dir: string): PackageManifest => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as PackageManifest;
 
