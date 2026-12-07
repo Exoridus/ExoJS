@@ -23,26 +23,40 @@ const projectRoot = resolve(flag('root', '.'));
 const output = resolve(flag('out', '.workspace/visual-review/current/graphics-strokes'));
 const backend = flag('backend', 'webgl2');
 const executablePath = flag('chromium', process.env['EXOJS_CHROMIUM_BINARY'] ?? '');
+const headless = !args.includes('--headed');
 const directory = dirname(fileURLToPath(import.meta.url));
-const harnessHash = createHash('sha256');
 
-for (const filename of ['capture.ts', 'scene.ts']) {
-  harnessHash.update(filename).update(readFileSync(resolve(directory, filename)));
-}
+const hashHarness = (): string => {
+  const hash = createHash('sha256');
 
-const sourcePaths = execFileSync(
-  'git',
-  ['ls-files', '--cached', '--others', '--exclude-standard', 'src', 'packages/exojs-particles/src', 'packages/exojs-tilemap/src'],
-  { cwd: projectRoot, encoding: 'utf8' },
-)
-  .trim()
-  .split('\n')
-  .sort();
-const hash = createHash('sha256');
+  for (const filename of ['capture.ts', 'scene.ts']) {
+    hash.update(filename).update(readFileSync(resolve(directory, filename)));
+  }
 
-for (const path of sourcePaths) {
-  hash.update(path).update(readFileSync(resolve(projectRoot, path)));
-}
+  return hash.digest('hex');
+};
+
+const hashSources = (): string => {
+  const paths = execFileSync(
+    'git',
+    ['ls-files', '--cached', '--others', '--exclude-standard', 'src', 'packages/exojs-particles/src', 'packages/exojs-tilemap/src'],
+    { cwd: projectRoot, encoding: 'utf8' },
+  )
+    .trim()
+    .split('\n')
+    .sort();
+  const hash = createHash('sha256');
+
+  for (const path of paths) {
+    hash.update(path).update(readFileSync(resolve(projectRoot, path)));
+  }
+
+  return hash.digest('hex');
+};
+
+const sourceHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: projectRoot, encoding: 'utf8' }).trim();
+const sourceHash = hashSources();
+const harnessHash = hashHarness();
 
 mkdirSync(output, { recursive: true });
 const server = await createServer({
@@ -58,7 +72,7 @@ const server = await createServer({
         vite.middlewares.use('/stroke-evidence.html', (_request, response) => {
           response.setHeader('content-type', 'text/html');
           response.end(
-            `<html><head><title>Native Graphics stroke evidence</title><style>body{margin:0;background:#f5f6ef}canvas{display:block}</style></head><body><script>globalThis.__DEV__=true;globalThis.__VERSION__='qualification';globalThis.__REVISION__='qualification';</script><script type="module" src="/@fs/${directory}/scene.ts"></script></body></html>`,
+            `<html><head><title>Native Graphics stroke evidence</title><link rel="icon" href="data:,"><style>body{margin:0;background:#f5f6ef}canvas{display:block}</style></head><body><script>globalThis.__DEV__=true;globalThis.__VERSION__='qualification';globalThis.__REVISION__='qualification';</script><script type="module" src="/@fs/${directory}/scene.ts"></script></body></html>`,
           );
         });
       },
@@ -73,7 +87,7 @@ const server = await createServer({
 });
 await server.listen();
 const browser = await chromium.launch({
-  headless: true,
+  headless,
   ...(executablePath === '' ? {} : { executablePath }),
   args: [...(backend === 'webgpu' ? CHROMIUM_WEBGPU_ARGS : CHROMIUM_WEBGL2_ARGS)],
 });
@@ -89,16 +103,17 @@ page.on('pageerror', error => reportError(`Page error: ${error.message}`));
 page.on('crash', () => reportError('Browser page crashed.'));
 page.on('requestfailed', request => reportError(`Request failed: ${request.method()} ${request.url()} (${request.failure()?.errorText})`));
 page.on('response', response => {
-  if (response.status() >= 400 && !response.url().endsWith('/favicon.ico')) {
+  if (response.status() >= 400) {
     reportError(`HTTP ${response.status()}: ${response.url()}`);
   }
 });
 page.on('console', message => {
   if (message.type() === 'error') {
-    reportError(`Browser console: ${message.text()}`);
+    reportError(`Browser console: ${message.text()} (${message.location().url})`);
   }
 });
 const captures: unknown[] = [];
+let completed = false;
 
 try {
   const response = await page.goto(`${server.resolvedUrls!.local[0]}stroke-evidence.html?backend=${backend}`);
@@ -118,6 +133,9 @@ try {
         [1, 4].map(samples => ({ scenario: 'contours' as const, policy, density, samples, zoom: 0.75, frame: 45 })),
       ),
     ),
+    ...(['local', 'screen', 'minimum'] as const).flatMap(policy =>
+      [1, 2].flatMap(density => [1, 4].map(samples => ({ scenario: 'opacity' as const, policy, density, samples, zoom: 0.8, frame: 45 }))),
+    ),
     ...[0.0001, 0.1, 10, 10_000].flatMap(zoom =>
       (['widths', 'grid'] as const).map(scenario => ({ scenario, density: 1, samples: 1, zoom, frame: 45 })),
     ),
@@ -132,11 +150,16 @@ try {
   }
 
   if (args.includes('--motion')) {
-    for (const scenario of ['dashes', 'widths', 'grid'] as const) {
+    for (const scenario of ['dashes', 'widths', 'grid', 'opacity'] as const) {
       for (let frame = 0; frame < 48; frame++) {
         const options = {
           scenario,
-          zoom: scenario === 'dashes' ? 1 : 10 ** (-3 + (frame / 47) * 6),
+          zoom:
+            scenario === 'dashes'
+              ? 1
+              : scenario === 'opacity'
+                ? 0.7 + 0.3 * Math.sin((frame / 47) * Math.PI * 2)
+                : 10 ** (-3 + (frame / 47) * 6),
           frame: Math.round((frame / 47) * 360),
           density: 1,
           samples: 4,
@@ -174,21 +197,39 @@ try {
   if (errors.length > 0) {
     throw new Error(errors.join('\n'));
   }
+
+  completed = true;
 } catch (error) {
   reportError(error instanceof Error ? error.message : String(error));
 
   throw error;
 } finally {
+  const finalSourceHash = hashSources();
+  const finalHarnessHash = hashHarness();
+  const finalSourceHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: projectRoot, encoding: 'utf8' }).trim();
+
+  if (sourceHash !== finalSourceHash || sourceHead !== finalSourceHead || harnessHash !== finalHarnessHash) {
+    reportError('Source or harness changed during capture; this evidence is invalid.');
+    process.exitCode = 1;
+  }
+
   writeFileSync(
     resolve(output, 'capture.json'),
     `${JSON.stringify(
       {
-        sourceHead: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: projectRoot, encoding: 'utf8' }).trim(),
-        sourceTreeSha256: hash.digest('hex'),
-        harnessSha256: harnessHash.digest('hex'),
+        completed: completed && errors.length === 0,
+        sourceHead,
+        finalSourceHead,
+        sourceTreeSha256: sourceHash,
+        finalSourceTreeSha256: finalSourceHash,
+        sourceStable: sourceHash === finalSourceHash && sourceHead === finalSourceHead,
+        harnessSha256: harnessHash,
+        finalHarnessSha256: finalHarnessHash,
+        harnessStable: harnessHash === finalHarnessHash,
         browser: browser.version(),
         browserExecutable: executablePath || 'Playwright default',
         browserArguments: backend === 'webgpu' ? CHROMIUM_WEBGPU_ARGS : CHROMIUM_WEBGL2_ARGS,
+        headless,
         scope: 'Native offscreen RenderTexture pixels, displayed without resampling in PNG. Does not verify canvas presentation.',
         resolution:
           'Density multiplies target dimensions while its view stays 768 x 432. Explicit RenderTexture screen units are target texels; root DPR is a separate browser-suite contract.',

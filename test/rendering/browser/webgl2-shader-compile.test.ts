@@ -50,6 +50,7 @@ import { composeParticleGlSource } from '../../../packages/exojs-particles/src/g
 import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../../../packages/exojs-tilemap/src/tileWord';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
+import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
 
 // Core shaders plus the extension packages' own - the particle stage ships
 // from `@codexo/exojs-particles`, so a glob over `src/` alone would leave the
@@ -87,9 +88,11 @@ interface ShaderEntry {
   readonly stage: ShaderStage;
 }
 
-const analyticProgramPairs = [...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources].map(
-  ({ name }): readonly [string, string] => [`${name}.vert`, `${name}.frag`],
-);
+const analyticProgramPairs = [
+  ...analyticGraphicsShaderSources,
+  ...analyticGraphicsStrokeShaderSources,
+  ...gpuGraphicsStrokeShaderSources,
+].map(({ name }): readonly [string, string] => [`${name}.vert`, `${name}.frag`]);
 const analyticStageNames = new Set(analyticProgramPairs.flat());
 
 // Values for the `{{NAME}}` placeholders a source cannot state for itself,
@@ -254,20 +257,22 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
       ),
       stage: 'fragment',
     },
-    ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources].flatMap(({ name, glsl }): ShaderEntry[] => [
-      {
-        name: `${name}.vert`,
-        source: glsl.vertex,
-        runtimeSource: composeRuntimeSource(`${name}.vert`, glsl.vertex),
-        stage: 'vertex',
-      },
-      {
-        name: `${name}.frag`,
-        source: glsl.fragment,
-        runtimeSource: composeRuntimeSource(`${name}.frag`, glsl.fragment),
-        stage: 'fragment',
-      },
-    ]),
+    ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources, ...gpuGraphicsStrokeShaderSources].flatMap(
+      ({ name, glsl }): ShaderEntry[] => [
+        {
+          name: `${name}.vert`,
+          source: glsl.vertex,
+          runtimeSource: composeRuntimeSource(`${name}.vert`, glsl.vertex),
+          stage: 'vertex',
+        },
+        {
+          name: `${name}.frag`,
+          source: glsl.fragment,
+          runtimeSource: composeRuntimeSource(`${name}.frag`, glsl.fragment),
+          stage: 'fragment',
+        },
+      ],
+    ),
   ])
   .sort((a, b) => a.name.localeCompare(b.name));
 

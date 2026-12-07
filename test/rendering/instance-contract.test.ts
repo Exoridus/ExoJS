@@ -48,6 +48,23 @@ describe('instanced-batch shader contract', () => {
     expect(INSTANCE_TRANSFORM_WGSL).toContain('return exoTransforms[nodeIndex].m1.xy;');
   });
 
+  test('the affine helpers expose the same unsnapped column-major matrix in both shader languages', () => {
+    const glsl = INSTANCE_TRANSFORM_GLSL.split('mat3 exoInstanceTransform(')[1]!;
+    const wgsl = INSTANCE_TRANSFORM_WGSL.split('fn exoInstanceTransform(')[1]!;
+    const fetched = [...glsl.matchAll(/texelFetch\(u_transforms, exoTransformTexel\(row, (\d+)\), 0\)/g)].map(match => Number(match[1]));
+
+    expect(fetched).toEqual(Array.from({ length: TRANSFORM_FLOATS_PER_ROW / floatsPerTexel }, (_, i) => i));
+    expect(glsl).toMatch(/return mat3\(\s*m0.x, m0.z, 0.0,\s*m0.y, m0.w, 0.0,\s*m1.x, m1.y, 1.0\s*\)/);
+    expect(wgsl).toContain('let slot = exoTransforms[nodeIndex];');
+    expect(wgsl).toContain('vec3<f32>(slot.m0.x, slot.m0.z, 0.0)');
+    expect(wgsl).toContain('vec3<f32>(slot.m0.y, slot.m0.w, 0.0)');
+    expect(wgsl).toContain('vec3<f32>(slot.m1.xy, 1.0)');
+
+    for (const helper of [glsl, wgsl]) {
+      expect(helper).not.toMatch(/projection|viewport|group|floor/);
+    }
+  });
+
   test('the tint row is read from its own single-texel texture', () => {
     // The tint lives in a separate rgba8 row precisely so the transform row
     // stays at two texels; a shader that folded it back in would break that.
@@ -73,6 +90,8 @@ describe('instanced-batch shader contract', () => {
   test('both language forms expose the same helper surface', () => {
     for (const source of [INSTANCE_TRANSFORM_GLSL, INSTANCE_TRANSFORM_WGSL]) {
       expect(source).toContain('exoInstanceClipPosition');
+      expect(source).toContain('exoInstanceOrigin');
+      expect(source).toContain('exoInstanceTransform');
       expect(source).toContain('exoInstanceTint');
     }
   });
