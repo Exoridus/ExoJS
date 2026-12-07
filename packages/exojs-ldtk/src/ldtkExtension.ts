@@ -4,7 +4,14 @@ import { tilemapExtension } from '@codexo/exojs/tilemap';
 import { ldtkMapType, ldtkProjectType } from './ldtkTypes';
 
 /**
- * Default immutable LDtk extension descriptor.
+ * LDtk extension descriptor: the opt-in for bare `.ldtk` paths.
+ *
+ * Loading by class needs no extension - `{ type: LdtkMap, source }` or
+ * `{ type: LdtkProject, source }` installs the type on first use. List this
+ * descriptor only when the application should also resolve a bare
+ * `'world.ldtk'` to an {@link LdtkMap}; to type such literal paths, add
+ * `interface ExtensionKindMap { ldtk: 'ldtkMap' }` to a
+ * `declare module '@codexo/exojs'` block in the application.
  *
  * Installs two asset types:
  * - {@link ldtkMapType} - `loader.load({ type: ldtkMapType, source: 'world.ldtk' })` reads

@@ -32,7 +32,6 @@ import {
   Constant,
   Curve,
   Drag,
-  particlesExtension,
   ParticleSystem,
   Range,
   ScaleOverLifetime,
@@ -431,7 +430,6 @@ const app = new Application({
     sizing: new FixedResolutionCanvasSizing(),
   },
   clearColor: new Color(6, 8, 16),
-  extensions: [particlesExtension],
 });
 
 await startExample(app, () => app.start(GamepadSpaceshipScene));

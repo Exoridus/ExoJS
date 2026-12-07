@@ -14,7 +14,7 @@ import {
 } from '@codexo/exojs';
 import { type MapObjectDescriptor, MapObjectSpawner, type MapSpawnSession } from '@codexo/exojs/tilemap';
 import { demoAssets as assets } from '@codexo/exojs-demo-assets';
-import { tiledExtension, TileMapNode } from '@codexo/exojs-tiled';
+import { TiledMap, TileMapNode } from '@codexo/exojs-tiled';
 import { demoPanel, startExample } from '@examples/runtime';
 
 const makeMarker = (object: MapObjectDescriptor, color: Color): Graphics => {
@@ -46,7 +46,7 @@ class EditorObjectsScene extends Scene {
   private collected = false;
 
   override async load(): Promise<void> {
-    const source = await this.loader.load({ type: 'tiledSource', source: assets.harborPlazaMap.source });
+    const source = await this.loader.load({ type: TiledMap, source: assets.harborPlazaMap.source });
     const map = source.toTileMap();
     this.mapNode = new TileMapNode(map);
 
@@ -187,7 +187,6 @@ const app = new Application({
   scenes: { EditorObjectsScene },
   canvas: { width: 1280, height: 768, mount: document.body, sizing: new FixedResolutionCanvasSizing() },
   clearColor: new Color(28, 36, 46),
-  extensions: [tiledExtension],
 });
 
 await startExample(app, () => app.start(EditorObjectsScene));

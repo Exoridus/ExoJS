@@ -504,7 +504,8 @@ describe('external consumer', () => {
     // declarations carry it again, and the source map inlines the source
     // because the package does not publish `src/`). Emitting without comments
     // would halve that and is not done, because `removeComments` strips the
-    // declarations too, which is where a consumer reads the API.
-    expect(tarballBytes).toBeLessThan(47 * 1024);
+    // declarations too, which is where a consumer reads the API. Typed asset
+    // imports alone are ten modules.
+    expect(tarballBytes).toBeLessThan(100 * 1024);
   });
 });

@@ -1,4 +1,5 @@
-import { AnimationClip, type AnimationEvent, BlendModes, type Rectangle, Texture } from '@codexo/exojs';
+import type { AssetFactory, AssetSourceCodec } from '@codexo/exojs';
+import { AnimationClip, type AnimationEvent, AssetType, BlendModes, type Rectangle, Texture } from '@codexo/exojs';
 
 import {
   type Attachment,
@@ -20,6 +21,21 @@ import type {
   SlotDefinition,
 } from './SkeletonDefinition';
 import { skeletonFormatVersion } from './SkeletonDefinition';
+import { skeletonFormat } from './skeletonFormat';
+import { decodeDefinition, jsonStringCodec, resolveImageUrl } from './skeletonType';
+
+/**
+ * The statically known names of a skeleton rig. Generated asset types supply
+ * them from a skeleton file; each defaults to any string.
+ */
+export interface SkeletonSchema {
+  readonly bones: string;
+  readonly slots: string;
+  readonly skins: string;
+  readonly attachments: string;
+  readonly constraints: string;
+  readonly animations: string;
+}
 
 const slotBlendModes: Readonly<Record<string, BlendModes>> = {
   normal: BlendModes.Normal,
@@ -241,16 +257,30 @@ const resolveRegion = (regions: SkeletonRegions | undefined, name: string, path:
  * @throws {@link SkeletonFormatError} for unknown references, cycles,
  *   duplicate names, invalid numbers, malformed meshes and animation tracks
  *   that address channels the rig does not have.
+ *
+ * `Schema` names the rig's bones, slots, skins, attachments, constraints and
+ * animations when they are known statically - generated asset types supply it
+ * from the skeleton file. It narrows the name parameters of the lookups; the
+ * lookups keep their runtime behaviour for names the rig does not contain.
  */
-export class SkeletonData<const E extends AnimationEvent = AnimationEvent> {
+export class SkeletonData<const E extends AnimationEvent = AnimationEvent, Schema extends SkeletonSchema = SkeletonSchema> {
+  /**
+   * The asset type that loads native skeleton files with their images.
+   * Naming the class in a descriptor is enough to load one; no extension is
+   * needed: `load({ type: SkeletonData, source: 'titan.skeleton.json' })`.
+   */
+  public static get assetType(): SkeletonAssetType {
+    return skeletonType;
+  }
+
   public readonly name: string;
   public readonly bones: readonly BoneData[];
   public readonly slots: readonly SlotData[];
   public readonly constraints: readonly ConstraintData[];
   /** Attachments by skin name, then slot index, then attachment name. */
-  public readonly skins: ReadonlyMap<string, ReadonlyMap<number, ReadonlyMap<string, Attachment>>>;
+  public readonly skins: ReadonlyMap<Schema['skins'], ReadonlyMap<number, ReadonlyMap<Schema['attachments'], Attachment>>>;
   /** Compiled clips retain the definition's authored event union; format validation does not validate game-specific payloads. */
-  public readonly animations: ReadonlyMap<string, AnimationClip<E>>;
+  public readonly animations: ReadonlyMap<Schema['animations'], AnimationClip<E>>;
   /** Skeleton-space setup transforms, six numbers per bone. */
   public readonly setupWorld: Float64Array;
 
@@ -314,7 +344,7 @@ export class SkeletonData<const E extends AnimationEvent = AnimationEvent> {
   }
 
   /** @throws When no bone has that name. */
-  public boneIndex(name: string): number {
+  public boneIndex(name: Schema['bones']): number {
     const index = this._boneIndex.get(name);
 
     if (index === undefined) {
@@ -325,7 +355,7 @@ export class SkeletonData<const E extends AnimationEvent = AnimationEvent> {
   }
 
   /** @throws When no slot has that name. */
-  public slotIndex(name: string): number {
+  public slotIndex(name: Schema['slots']): number {
     const index = this._slotIndex.get(name);
 
     if (index === undefined) {
@@ -335,26 +365,26 @@ export class SkeletonData<const E extends AnimationEvent = AnimationEvent> {
     return index;
   }
 
-  public findBone(name: string): BoneData | undefined {
+  public findBone(name: Schema['bones']): BoneData | undefined {
     const index = this._boneIndex.get(name);
 
     return index === undefined ? undefined : this.bones[index];
   }
 
-  public findSlot(name: string): SlotData | undefined {
+  public findSlot(name: Schema['slots']): SlotData | undefined {
     const index = this._slotIndex.get(name);
 
     return index === undefined ? undefined : this.slots[index];
   }
 
-  public findConstraint(name: string): ConstraintData | undefined {
+  public findConstraint(name: Schema['constraints']): ConstraintData | undefined {
     const index = this._constraintIndex.get(name);
 
     return index === undefined ? undefined : this.constraints[index];
   }
 
   /** @throws When the rig has no such animation. */
-  public animation(name: string): AnimationClip<E> {
+  public animation(name: Schema['animations']): AnimationClip<E> {
     const clip = this.animations.get(name);
 
     if (clip === undefined) {
@@ -365,7 +395,7 @@ export class SkeletonData<const E extends AnimationEvent = AnimationEvent> {
   }
 
   /** The attachment `name` of a slot in `skin`, falling back to the default skin. */
-  public findAttachment(slot: number, name: string, skin = 'default'): Attachment | undefined {
+  public findAttachment(slot: number, name: Schema['attachments'], skin: Schema['skins'] = 'default'): Attachment | undefined {
     return this.skins.get(skin)?.get(slot)?.get(name) ?? this.skins.get('default')?.get(slot)?.get(name);
   }
 
@@ -849,3 +879,45 @@ export class SkeletonData<const E extends AnimationEvent = AnimationEvent> {
     }
   }
 }
+
+/**
+ * Engine-native skeleton files (`.skeleton.json`, a {@link SkeletonDefinition}).
+ * Every entry of `images` is loaded as a texture, resolved against the
+ * file's own location. The loader retains these dependencies while a scope
+ * claims the skeleton asset. Keep that claim while using the resulting
+ * {@link SkeletonData} or its instances; independently claimed images can
+ * outlive it.
+ */
+export class SkeletonAssetType extends AssetType<SkeletonDefinition, SkeletonData, undefined, string> {
+  public readonly id = skeletonFormat.id;
+  public override readonly extensions = skeletonFormat.extensions;
+  public override readonly _token = SkeletonData;
+  public override readonly codec: AssetSourceCodec<SkeletonDefinition, string> = {
+    fromResponse: (response, context) => jsonStringCodec.fromResponse(response, context),
+    fromBytes: (bytes, context) => jsonStringCodec.fromBytes(bytes, context),
+    decode: stored => Promise.resolve(decodeDefinition(JSON.parse(stored))),
+  };
+
+  public createFactory(): AssetFactory<SkeletonDefinition, SkeletonData> {
+    return {
+      async create(definition, context) {
+        const entries = Object.entries(definition.images ?? {});
+        const textures = await Promise.all(
+          entries.map(async ([, image]): Promise<Texture> =>
+            context.dependencies.load({ type: 'texture', source: resolveImageUrl(image, context.source) }),
+          ),
+        );
+        const regions: Record<string, Texture> = {};
+
+        for (const [index, [name]] of entries.entries()) {
+          regions[name] = textures[index]!;
+        }
+
+        return new SkeletonData(definition, { regions });
+      },
+    };
+  }
+}
+
+/** The skeleton asset type, installed on first use through {@link SkeletonData.assetType}. */
+export const skeletonType = new SkeletonAssetType();

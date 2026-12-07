@@ -68,7 +68,7 @@
       "members": [
         {
           "name": "createFactory",
-          "signature": "createFactory(): AssetFactory<SkeletonDefinition<AnimationEvent>, SkeletonData<AnimationEvent>>",
+          "signature": "createFactory(): AssetFactory<SkeletonDefinition<AnimationEvent>, SkeletonData<AnimationEvent, SkeletonSchema>>",
           "signatureTokens": [
             {
               "text": "createFactory",
@@ -127,6 +127,14 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SkeletonSchema",
+              "kind": "type"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             },
@@ -136,12 +144,12 @@
             }
           ],
           "params": [],
-          "returnType": "AssetFactory<SkeletonDefinition<AnimationEvent>, SkeletonData<AnimationEvent>>",
+          "returnType": "AssetFactory<SkeletonDefinition<AnimationEvent>, SkeletonData<AnimationEvent, SkeletonSchema>>",
           "description": "Creates the factory for one application, at install time. Called once per Loader, never per request and never at module import, so loader-local state a factory needs - a worker, a compiled module, a lookup shared across every resource of this type - can be built here and torn down with the loader."
         },
         {
           "name": "persistedOptions",
-          "signature": "persistedOptions?(resource: SkeletonData<AnimationEvent> | undefined, options: Readonly<Record<string, unknown>> | undefined, donor?: SkeletonData<AnimationEvent>): Readonly<Record<string, unknown>> | undefined",
+          "signature": "persistedOptions?(resource: SkeletonData<AnimationEvent, SkeletonSchema> | undefined, options: Readonly<Record<string, unknown>> | undefined, donor?: SkeletonData<AnimationEvent, SkeletonSchema>): Readonly<Record<string, unknown>> | undefined",
           "signatureTokens": [
             {
               "text": "persistedOptions",
@@ -173,6 +181,14 @@
             },
             {
               "text": "AnimationEvent",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SkeletonSchema",
               "kind": "type"
             },
             {
@@ -272,6 +288,14 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SkeletonSchema",
+              "kind": "type"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             },
@@ -331,7 +355,7 @@
           "params": [
             {
               "name": "resource",
-              "type": "SkeletonData<AnimationEvent> | undefined",
+              "type": "SkeletonData<AnimationEvent, SkeletonSchema> | undefined",
               "optional": false
             },
             {
@@ -341,7 +365,7 @@
             },
             {
               "name": "donor",
-              "type": "SkeletonData<AnimationEvent>",
+              "type": "SkeletonData<AnimationEvent, SkeletonSchema>",
               "optional": true
             }
           ],
@@ -667,7 +691,7 @@
         },
         {
           "name": "extensions",
-          "signature": "extensions: readonly string[]",
+          "signature": "extensions: readonly [\"skeleton.json\"]",
           "signatureTokens": [
             {
               "text": "extensions",
@@ -686,11 +710,15 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"skeleton.json\"",
               "kind": "keyword"
             },
             {
-              "text": "[]",
+              "text": "]",
               "kind": "punctuation"
             }
           ],
@@ -754,7 +782,7 @@
         },
         {
           "name": "leaf",
-          "signature": "leaf: AssetLeaf<SkeletonData<AnimationEvent>>",
+          "signature": "leaf: AssetLeaf<SkeletonData<AnimationEvent, SkeletonSchema>>",
           "signatureTokens": [
             {
               "text": "leaf",
@@ -785,6 +813,14 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SkeletonSchema",
+              "kind": "type"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             },
@@ -809,11 +845,11 @@
       "paragraphs": [],
       "importLine": null,
       "sourceLink": {
-        "label": "packages/exojs-skeleton/src/skeletonType.ts",
-        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-skeleton/src/skeletonType.ts"
+        "label": "packages/exojs-skeleton/src/SkeletonData.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-skeleton/src/SkeletonData.ts"
       }
     }
   ],
-  "sourcePath": "packages/exojs-skeleton/src/skeletonType.ts",
-  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-skeleton/src/skeletonType.ts"
+  "sourcePath": "packages/exojs-skeleton/src/SkeletonData.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-skeleton/src/SkeletonData.ts"
 }

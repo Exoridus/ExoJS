@@ -1,11 +1,12 @@
 import type { Extension, RendererBinding } from '@codexo/exojs/extensions';
-import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
-import { RenderBackendType } from '@codexo/exojs/renderer-sdk';
 
-import { WebGl2ParticleRenderer } from '#renderers/WebGl2ParticleRenderer';
-import { WebGpuParticleRenderer } from '#renderers/WebGpuParticleRenderer';
+import { ParticleSystem } from '#ParticleSystem';
+import { createParticleRenderer, defaultParticleBatchSize } from '#renderers/createParticleRenderer';
 
-import { ParticleSystem } from './ParticleSystem';
+const buildParticlesRendererBinding = (batchSize: number): RendererBinding => ({
+  targets: [ParticleSystem],
+  create: backend => createParticleRenderer(backend, batchSize),
+});
 
 /** Options for {@link createParticlesExtension}. */
 export interface ParticlesExtensionOptions {
@@ -21,35 +22,23 @@ export interface ParticlesExtensionOptions {
   readonly batchSize?: number;
 }
 
-const buildParticlesRendererBinding = (batchSize: number): RendererBinding => ({
-  targets: [ParticleSystem],
-  create(backend: RenderBackend) {
-    if (backend.backendType === RenderBackendType.WebGl2) {
-      return new WebGl2ParticleRenderer(batchSize);
-    }
-
-    if (backend.backendType === RenderBackendType.WebGpu) {
-      return new WebGpuParticleRenderer();
-    }
-
-    throw new Error(`Unsupported render backend: ${String(backend.backendType satisfies never)}`);
-  },
-});
-
 /**
- * Default immutable Particles extension descriptor.
- * Pass it to the application that should have it via
- * `ApplicationOptions.extensions`.
+ * Particles extension descriptor with the default renderer configuration.
+ *
+ * Not needed for ordinary use: {@link ParticleSystem} brings its renderers
+ * itself and every application creates them on first draw. Listing this
+ * descriptor only creates them eagerly at construction.
  */
 export const particlesExtension: Extension = Object.freeze({
   id: '@codexo/exojs-particles',
-  renderers: [buildParticlesRendererBinding(8192)],
+  renderers: [buildParticlesRendererBinding(defaultParticleBatchSize)],
 });
 
 /**
- * Create a Particles extension with custom configuration.
+ * Create a Particles extension with custom renderer configuration, overriding
+ * the renderers {@link ParticleSystem} would otherwise create on first draw.
  * Returns an application-local descriptor - safe to pass to one
- * `Application` only. For shared use, prefer {@link particlesExtension}.
+ * `Application` only.
  *
  * @example
  * ```ts
@@ -58,7 +47,7 @@ export const particlesExtension: Extension = Object.freeze({
  * ```
  */
 export const createParticlesExtension = (options: ParticlesExtensionOptions = {}): Extension => {
-  const batchSize = options.batchSize ?? 8192;
+  const batchSize = options.batchSize ?? defaultParticleBatchSize;
 
   if (!Number.isInteger(batchSize) || batchSize < 1) {
     throw new Error('createParticlesExtension: batchSize must be a positive integer.');

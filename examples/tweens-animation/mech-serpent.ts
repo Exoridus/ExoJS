@@ -14,7 +14,7 @@ import {
   Texture,
 } from '@codexo/exojs';
 import { LightmapLighting, PointLight } from '@codexo/exojs/lighting';
-import { AlphaFadeOverLifetime, Curve, particlesExtension, ParticleSystem, ScaleOverLifetime } from '@codexo/exojs/particles';
+import { AlphaFadeOverLifetime, Curve, ParticleSystem, ScaleOverLifetime } from '@codexo/exojs/particles';
 import {
   type BoneSocket,
   type ChainConstraint,
@@ -517,7 +517,6 @@ class SerpentScene extends Scene {
 
 const app = new Application({
   scenes: { SerpentScene },
-  extensions: [particlesExtension],
   canvas: { width: 1280, height: 720, mount: document.body, sizing: new FixedResolutionCanvasSizing() },
   clearColor: new Color(14, 18, 24),
 });

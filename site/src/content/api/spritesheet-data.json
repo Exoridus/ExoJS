@@ -1,6 +1,6 @@
 {
   "title": "SpritesheetData",
-  "description": "JSON-compatible descriptor that drives Spritesheet.parse. Matches the Aseprite / TexturePacker output format (subset).",
+  "description": "JSON-compatible descriptor that drives Spritesheet.parse. Matches the Aseprite / TexturePacker output format (subset). Written inline, `Frames` and `Animations` are inferred from the keys, and an animation naming a frame the table does not declare is a compile error.",
   "symbol": "SpritesheetData",
   "kind": "interface",
   "subsystem": "rendering",
@@ -19,7 +19,8 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "JSON-compatible descriptor that drives Spritesheet.parse. Matches the Aseprite / TexturePacker output format (subset)."
+        "JSON-compatible descriptor that drives Spritesheet.parse. Matches the Aseprite / TexturePacker output format (subset).",
+        "Written inline, `Frames` and `Animations` are inferred from the keys, and an animation naming a frame the table does not declare is a compile error."
       ],
       "importLine": "import { SpritesheetData } from '@codexo/exojs'",
       "sourceLink": null
@@ -30,7 +31,7 @@
       "members": [
         {
           "name": "animations",
-          "signature": "animations?: Record<string, string[]>",
+          "signature": "animations?: Record<Animations, readonly NoInfer<Frames>[]>",
           "signatureTokens": [
             {
               "text": "animations",
@@ -53,16 +54,36 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
+              "text": "Animations",
+              "kind": "type"
             },
             {
               "text": ", ",
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "readonly",
               "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "NoInfer",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Frames",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": "[]",
@@ -79,7 +100,7 @@
         },
         {
           "name": "frames",
-          "signature": "frames: Record<string, SpritesheetFrame>",
+          "signature": "frames: Record<Frames, SpritesheetFrame>",
           "signatureTokens": [
             {
               "text": "frames",
@@ -98,8 +119,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
-              "kind": "keyword"
+              "text": "Frames",
+              "kind": "type"
             },
             {
               "text": ", ",

@@ -1,0 +1,253 @@
+{
+  "title": "TileMapObjectTypes",
+  "description": "The objects an analyzer found on a map's object layers, collected into the per-layer object schemas of a `TileMapSchema`.",
+  "symbol": "TileMapObjectTypes",
+  "kind": "class",
+  "subsystem": "assets",
+  "importPath": "@codexo/exojs/formats",
+  "tier": "stable",
+  "memberCount": 4,
+  "counts": {
+    "constructors": 1,
+    "methods": 3,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "The objects an analyzer found on a map's object layers, collected into the per-layer object schemas of a `TileMapSchema`."
+      ],
+      "importLine": "import { TileMapObjectTypes } from '@codexo/exojs/formats'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(): TileMapObjectTypes",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TileMapObjectTypes",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "TileMapObjectTypes",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "add",
+          "signature": "add(layer: string, type: string, properties: TileMapObjectProperties): void",
+          "signatureTokens": [
+            {
+              "text": "add",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "layer",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "type",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "properties",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TileMapObjectProperties",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "layer",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "type",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "properties",
+              "type": "TileMapObjectProperties",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Adds one object of type with its properties to layer."
+        },
+        {
+          "name": "addLayer",
+          "signature": "addLayer(layer: string): void",
+          "signatureTokens": [
+            {
+              "text": "addLayer",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "layer",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "layer",
+              "type": "string",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Declares an object layer, so a layer without objects still appears in the schema."
+        },
+        {
+          "name": "toSchema",
+          "signature": "toSchema(): AssetSchemaType",
+          "signatureTokens": [
+            {
+              "text": "toSchema",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetSchemaType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "AssetSchemaType",
+          "description": "The objectLayers schema: per layer, per object type, the merged properties. A key every object of a type carries is required unless one declares it optional, any other is optional, and differing value types become a union."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "src/assets/formats/tileMapSchema.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/formats/tileMapSchema.ts"
+      }
+    }
+  ],
+  "sourcePath": "src/assets/formats/tileMapSchema.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/src/assets/formats/tileMapSchema.ts"
+}

@@ -1,0 +1,166 @@
+{
+  "title": "TileMapSchema",
+  "description": "The statically known names of a TileMap: its tile, image and object layers, its tilesets, and for each object layer the ObjectSchema of the objects it holds. Every member defaults to the unconstrained form, so a plain `TileMap` accepts any name.",
+  "symbol": "TileMapSchema",
+  "kind": "interface",
+  "subsystem": "tilemap",
+  "importPath": "@codexo/exojs/tilemap",
+  "tier": "stable",
+  "memberCount": 4,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 4,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "The statically known names of a TileMap: its tile, image and object layers, its tilesets, and for each object layer the ObjectSchema of the objects it holds. Every member defaults to the unconstrained form, so a plain `TileMap` accepts any name."
+      ],
+      "importLine": "import { TileMapSchema } from '@codexo/exojs/tilemap'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "imageLayers",
+          "signature": "imageLayers: string",
+          "signatureTokens": [
+            {
+              "text": "imageLayers",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "objectLayers",
+          "signature": "objectLayers: Readonly<Record<string, ObjectSchema>>",
+          "signatureTokens": [
+            {
+              "text": "objectLayers",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Record",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ObjectSchema",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "tileLayers",
+          "signature": "tileLayers: string",
+          "signatureTokens": [
+            {
+              "text": "tileLayers",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "tilesets",
+          "signature": "tilesets: string",
+          "signatureTokens": [
+            {
+              "text": "tilesets",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-tilemap/src/TileMap.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-tilemap/src/TileMap.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-tilemap/src/TileMap.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-tilemap/src/TileMap.ts"
+}

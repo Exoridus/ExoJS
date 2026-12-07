@@ -100,6 +100,40 @@ const renderScene = async (
 
 // ── basic rendering ─────────────────────────────────────────────────────
 
+describe('WebGPU tilemap — default renderer', () => {
+  test('renders with nothing wired, creating one chunk renderer per backend on first draw', async ctx => {
+    const first = await setupBackend(() => {});
+    const second = await setupBackend(() => {});
+    const texture = createSolidTexture('#ff0000');
+    const a = new TileMapNode(singleTileMap(texture));
+    const b = new TileMapNode(singleTileMap(texture));
+
+    try {
+      a.setPosition(16, 16);
+      b.setPosition(16, 16);
+
+      if (!(await renderScene(ctx, first, a)) || !(await renderScene(ctx, second, b))) {
+        return;
+      }
+
+      expectPixelNear(readWebGpuPixels(first, canvasSize)(24, 24), [255, 0, 0, 255]);
+      expectPixelNear(readWebGpuPixels(second, canvasSize)(24, 24), [255, 0, 0, 255]);
+
+      const [firstRenderer] = [...first.rendererRegistry.renderers()];
+      const [secondRenderer] = [...second.rendererRegistry.renderers()];
+
+      expect(firstRenderer).toBeDefined();
+      expect(firstRenderer).not.toBe(secondRenderer);
+    } finally {
+      a.destroy();
+      b.destroy();
+      texture.destroy();
+      first.destroy();
+      second.destroy();
+    }
+  });
+});
+
 describe('WebGPU tilemap — single tile', () => {
   test('renders one tile at the node position', async ctx => {
     const backend = await setupBackend();

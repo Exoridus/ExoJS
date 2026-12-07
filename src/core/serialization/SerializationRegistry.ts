@@ -1,5 +1,6 @@
 import { Registry } from '#core/Registry';
 import type { SceneNode } from '#core/SceneNode';
+import type { SerializerBinding } from '#extensions/Extension';
 
 import { ComponentTypeRegistry } from './ComponentTypeRegistry';
 import type { NodeSerializer } from './NodeSerializer';
@@ -21,6 +22,15 @@ export interface SerializerEntry {
   readonly serializer: NodeSerializer;
 }
 
+/** The binding a class declares as its OWN static `serializerBinding`, ignoring an inherited one and a binding for another class. */
+const ownSerializerBinding = (ctor: SceneNodeConstructor): SerializerBinding | undefined => {
+  const binding = Object.hasOwn(ctor, 'serializerBinding')
+    ? (ctor as { readonly serializerBinding?: SerializerBinding }).serializerBinding
+    : undefined;
+
+  return binding?.target === ctor ? binding : undefined;
+};
+
 /** Walk one step up the constructor's prototype chain, or stop at the base. */
 const walkPrototype = (ctor: SceneNodeConstructor): SceneNodeConstructor | null => {
   const parent = Object.getPrototypeOf(ctor) as unknown;
@@ -41,7 +51,9 @@ const walkPrototype = (ctor: SceneNodeConstructor): SceneNodeConstructor | null 
  * introduced by later fallback registrations throw when that name or a matching
  * node is resolved.
  * Core registers the built-in node types; extensions contribute their own via
- * the {@link Extension.serializers} binding.
+ * the {@link Extension.serializers} binding, and a node class can carry its own
+ * as a static `serializerBinding` (see {@link SceneNode.serializerBinding}),
+ * which a registry adopts the first time it serializes an instance.
  *
  * @see registerSerializer for the convenience entry point onto the
  * {@link defaultSerializationRegistry}.
@@ -71,7 +83,43 @@ export class SerializationRegistry {
    * different constructor in this registry or its fallback chain throws without
    * changing this registry.
    */
-  public register<T extends SceneNode>(typeName: string, ctor: SceneNodeConstructor<T>, serializer: NodeSerializer<T>): void {
+  public register<T extends SceneNode>(typeName: string, ctor: SceneNodeConstructor<T>, serializer: NodeSerializer<T>): void;
+  /**
+   * Register the serializer a node class declares as its static
+   * `serializerBinding`. Needed only to read documents containing that type
+   * before this registry has written one: serializing an instance registers
+   * it on its own.
+   *
+   * @example
+   * ```ts
+   * app.serializers.register(TileMapNode);
+   * await scene.deserialize(savedScene);
+   * ```
+   */
+  public register(ctor: SceneNodeConstructor): void;
+  public register<T extends SceneNode>(
+    typeNameOrCtor: string | SceneNodeConstructor<T>,
+    ctor?: SceneNodeConstructor<T>,
+    serializer?: NodeSerializer<T>,
+  ): void {
+    if (typeof typeNameOrCtor !== 'string') {
+      const binding = ownSerializerBinding(typeNameOrCtor);
+
+      if (binding === undefined) {
+        throw new Error(
+          `${typeNameOrCtor.name} declares no static serializerBinding; register it with a type name and serializer instead.`,
+        );
+      }
+
+      this._registerEntry(binding.typeName, binding.target, binding.serializer);
+
+      return;
+    }
+
+    this._registerEntry(typeNameOrCtor, ctor!, serializer!);
+  }
+
+  private _registerEntry(typeName: string, ctor: SceneNodeConstructor, serializer: NodeSerializer): SerializerEntry {
     const existing = this.resolveByName(typeName);
 
     if (existing !== undefined && existing.ctor !== ctor) {
@@ -82,6 +130,8 @@ export class SerializationRegistry {
 
     this._byCtor.set(ctor, entry);
     this._byName.set(typeName, entry);
+
+    return entry;
   }
 
   /**
@@ -102,7 +152,10 @@ export class SerializationRegistry {
     let ctor: SceneNodeConstructor | null = node.constructor as SceneNodeConstructor;
 
     while (ctor !== null) {
-      const entry = this._resolveExactCtor(ctor);
+      const binding = ownSerializerBinding(ctor);
+      const entry =
+        this._resolveExactCtor(ctor) ??
+        (binding === undefined ? undefined : this._registerEntry(binding.typeName, ctor, binding.serializer));
 
       if (entry !== undefined) {
         this.resolveByName(entry.typeName);

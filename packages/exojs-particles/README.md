@@ -2,19 +2,19 @@
 
 Particle emitters, modular simulation, and instanced rendering for ExoJS. Use the package for bounded visual effects rather than treating every particle as an independent gameplay object.
 
-## Install and activate
+## Install
 
 ```sh
 npm install --save-exact @codexo/exojs
 ```
 
-This module ships inside Core. Add `particlesExtension` to the application that renders the systems; importing the package has no global registration side effect.
+This module ships inside Core. `ParticleSystem` brings its own renderer, so a plain `new Application()` renders particles without an `extensions` entry.
 
 ## Minimal working example
 
 ```ts
 import { Application, Color, type RenderingContext, Scene } from '@codexo/exojs';
-import { ConeDirection, Constant, particlesExtension, ParticleSystem, RateSpawn } from '@codexo/exojs/particles';
+import { ConeDirection, Constant, ParticleSystem, RateSpawn } from '@codexo/exojs/particles';
 
 class ParticleScene extends Scene {
   private particles!: ParticleSystem;
@@ -40,7 +40,6 @@ class ParticleScene extends Scene {
 
 const app = new Application({
   scenes: { ParticleScene },
-  extensions: [particlesExtension],
   canvas: { width: 800, height: 600, mount: 'body' },
   clearColor: Color.black,
 });
@@ -63,6 +62,16 @@ Particle colours are authored sRGB `Color` values. Gradient keyframes and the co
 A scene system registry advances and destroys a registered system. A system outside such an owner needs explicit cleanup. The texture has its own ownership, and a custom render mode passed to a system is owned by that system; do not share the same owned mode between independent systems.
 
 Use `createParticlesExtension({ batchSize })` only when you need a deliberate renderer-batch configuration. Choose that descriptor instead of installing a second particle descriptor beside the default one.
+
+## Migrating from extension registration
+
+```diff
+- import { particlesExtension } from '@codexo/exojs/particles';
+- const app = new Application({ extensions: [particlesExtension] });
++ const app = new Application();
+```
+
+`particlesExtension` remains available as an optional eager installation.
 
 ## Custom modules and numerical parity
 

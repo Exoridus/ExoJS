@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "AssetTypeReference",
-          "signature": "AnyAssetType | AssetConstructor | AssetTypeName",
+          "signature": "AnyAssetType | AssetConstructor | AssetTypeClass | AssetTypeName",
           "signatureTokens": [
             {
               "text": "AnyAssetType",
@@ -42,6 +42,14 @@
             },
             {
               "text": "AssetConstructor",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "AssetTypeClass",
               "kind": "type"
             },
             {

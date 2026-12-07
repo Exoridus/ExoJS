@@ -23,7 +23,7 @@ import { Bone } from './Bone';
 import { BoneSocket, type BoneSocketOptions } from './BoneSocket';
 import { ChainConstraint, type ConstraintPose, IkConstraint, type SkeletonConstraint } from './constraints';
 import { apply, applyInverse, composeBone, degrees, inheritedBasis, multiply, writeLocal } from './math';
-import type { SkeletonData } from './SkeletonData';
+import type { SkeletonData, SkeletonSchema } from './SkeletonData';
 import { Slot } from './Slot';
 
 /** Options for a {@link Skeleton}. */
@@ -187,8 +187,11 @@ class SkeletonUpdater extends Component<Skeleton> {
  * const anim = titan.animate({ states: { idle: titanRig.animation('idle') } });
  * const muzzle = titan.attach('cannon', new PointLight({ radius: 120 }), { x: 64, inheritScale: false });
  * ```
+ *
+ * The instance takes its rig's {@link SkeletonSchema}, so {@link bone},
+ * {@link slot} and {@link attach} accept the rig's statically known names.
  */
-export class Skeleton extends Container implements AnimationTarget {
+export class Skeleton<Schema extends SkeletonSchema = SkeletonSchema> extends Container implements AnimationTarget {
   public readonly bones: readonly Bone[];
   public readonly slots: readonly Slot[];
   /** Applied in order after {@link onPose}; push your own {@link SkeletonConstraint}s. */
@@ -249,7 +252,7 @@ export class Skeleton extends Container implements AnimationTarget {
   private _skin: string;
 
   public constructor(
-    public readonly data: SkeletonData,
+    public readonly data: SkeletonData<AnimationEvent, Schema>,
     options: SkeletonOptions = {},
   ) {
     super();
@@ -357,7 +360,7 @@ export class Skeleton extends Container implements AnimationTarget {
   }
 
   /** @throws When the rig has no bone of that name. */
-  public bone(name: string): Bone {
+  public bone(name: Schema['bones']): Bone {
     const bone = this._boneByName.get(name);
 
     if (bone === undefined) {
@@ -368,7 +371,7 @@ export class Skeleton extends Container implements AnimationTarget {
   }
 
   /** @throws When the rig has no slot of that name. */
-  public slot(name: string): Slot {
+  public slot(name: Schema['slots']): Slot {
     const slot = this._slotByName.get(name);
 
     if (slot === undefined) {
@@ -419,7 +422,7 @@ export class Skeleton extends Container implements AnimationTarget {
    * Make `node` follow `bone`: returns a new {@link BoneSocket} holding it.
    * Pass no node to get an empty socket to fill later.
    */
-  public attach(bone: string | Bone, node?: RenderNode | null, options: BoneSocketOptions = {}): BoneSocket {
+  public attach(bone: Schema['bones'] | Bone, node?: RenderNode | null, options: BoneSocketOptions = {}): BoneSocket {
     const target = typeof bone === 'string' ? this.bone(bone) : bone;
 
     if (target !== this.bones[target.index]) {
@@ -601,7 +604,7 @@ export class Skeleton extends Container implements AnimationTarget {
   }
 
   /** The polygon of a box attachment in skeleton space, or `null` when the slot shows something else. */
-  public getBoxPolygon(slot: string | Slot, out: number[] = []): number[] | null {
+  public getBoxPolygon(slot: Schema['slots'] | Slot, out: number[] = []): number[] | null {
     const target = typeof slot === 'string' ? this.slot(slot) : slot;
     const attachment = target.attachment;
 

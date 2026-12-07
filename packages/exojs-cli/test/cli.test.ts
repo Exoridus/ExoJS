@@ -128,7 +128,10 @@ describe('exo command dispatch', () => {
     const { err } = captureOutput();
 
     await expect(runCli(['assets'])).resolves.toBe(1);
-    expect(err).toEqual(['exo: assets needs a subcommand', 'The only one is `exo assets pack <pack-description>`.']);
+    expect(err).toEqual([
+      'exo: assets needs a subcommand',
+      'Use `exo assets pack <pack-description>` or `exo assets types <asset-root> --out <file>`.',
+    ]);
   });
 
   test('an unknown assets subcommand names it', async () => {

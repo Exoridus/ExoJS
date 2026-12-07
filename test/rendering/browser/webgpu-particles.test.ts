@@ -43,6 +43,7 @@ import {
   RibbonParticles,
   TrailParticles,
 } from '../../../packages/exojs-particles/src/index';
+import { WebGpuParticleRenderer } from '../../../packages/exojs-particles/src/renderers/WebGpuParticleRenderer';
 import { readWebGpuPixels } from './_backendSetup';
 import { wireCoreRenderers } from './_coreRenderers';
 import { expectPixelNear } from './_pixels';
@@ -63,7 +64,7 @@ const makeApp = (canvas: HTMLCanvasElement): Application =>
     },
   }) as unknown as Application;
 
-const setupBackend = async (): Promise<WebGpuBackend> => {
+const setupBackend = async (wireParticles = true): Promise<WebGpuBackend> => {
   const canvas = document.createElement('canvas');
 
   canvas.width = canvasSize;
@@ -73,12 +74,15 @@ const setupBackend = async (): Promise<WebGpuBackend> => {
 
   wireCoreRenderers(backend);
   await backend.initialize();
+
   // The particle renderer is not part of the core renderer bindings - the
   // `@codexo/exojs-particles` package materialises it itself via its
   // Extension descriptor. Browser tests construct a bare backend (bypassing
   // Application), so the particle binding must be wired explicitly, same as
   // `wireCoreRenderers` does for Sprite/Mesh/Text.
-  materializeRendererBindings(backend, particlesExtension.renderers!);
+  if (wireParticles) {
+    materializeRendererBindings(backend, particlesExtension.renderers!);
+  }
 
   return backend;
 };
@@ -168,6 +172,34 @@ const renderScene = async (ctx: { skip: (reason: string) => void }, backend: Web
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
+
+describe('WebGPU ParticleSystem — default renderer', () => {
+  test('renders with no particle extension wired, creating the renderer once on first draw', async ctx => {
+    const backend = await setupBackend(false);
+    const texture = createSolidTexture('#ff0000');
+    const system = new ParticleSystem(texture, { capacity: 4 });
+    const particleRenderers = (): unknown[] =>
+      [...backend.rendererRegistry.renderers()].filter(renderer => renderer instanceof WebGpuParticleRenderer);
+
+    try {
+      expect(particleRenderers()).toHaveLength(0);
+
+      system.emit();
+      system.setPosition(32, 32);
+
+      if (!(await renderScene(ctx, backend, system)) || !(await renderScene(ctx, backend, system))) {
+        return;
+      }
+
+      expectPixelNear(readWebGpuPixels(backend, canvasSize)(32, 32), [255, 0, 0, 255]);
+      expect(particleRenderers()).toHaveLength(1);
+    } finally {
+      system.destroy();
+      texture.destroy();
+      backend.destroy();
+    }
+  });
+});
 
 describe('WebGPU ParticleSystem — solid color', () => {
   test('a spawned particle renders at its fixed position, clear color elsewhere', async ctx => {

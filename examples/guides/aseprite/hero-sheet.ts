@@ -1,5 +1,5 @@
 import { type AnimatedSprite, Scene } from '@codexo/exojs';
-import type { AsepriteSheet } from '@codexo/exojs-aseprite';
+import { AsepriteSheet } from '@codexo/exojs-aseprite';
 
 class HeroScene extends Scene {
   private sheet!: AsepriteSheet;
@@ -7,7 +7,7 @@ class HeroScene extends Scene {
 
   // #region guide:aseprite-scene
   override async load(): Promise<void> {
-    this.sheet = await this.loader.load({ type: 'asepriteSheet', source: 'sprites/hero.json' });
+    this.sheet = await this.loader.load({ type: AsepriteSheet, source: 'sprites/hero.json' });
   }
 
   override init(): void {

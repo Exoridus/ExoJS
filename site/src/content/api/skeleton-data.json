@@ -6,11 +6,11 @@
   "subsystem": "skeleton",
   "importPath": "@codexo/exojs/skeleton",
   "tier": "stable",
-  "memberCount": 16,
+  "memberCount": 17,
   "counts": {
     "constructors": 2,
     "methods": 7,
-    "properties": 7,
+    "properties": 8,
     "events": 0
   },
   "sections": [
@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(definition: SkeletonDefinition<E>, options?: SkeletonDataOptions): SkeletonData<E>",
+          "signature": "new(definition: SkeletonDefinition<E>, options?: SkeletonDataOptions): SkeletonData<E, Schema>",
           "signatureTokens": [
             {
               "text": "new",
@@ -105,6 +105,14 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             }
@@ -121,12 +129,12 @@
               "optional": true
             }
           ],
-          "returnType": "SkeletonData<E>",
+          "returnType": "SkeletonData<E, Schema>",
           "description": ""
         },
         {
           "name": "new",
-          "signature": "new(definition: SkeletonDefinition<AnimationEvent> & AnimationEvent extends NoInfer<E> ? unknown : never, options?: SkeletonDataOptions): SkeletonData<E>",
+          "signature": "new(definition: SkeletonDefinition<AnimationEvent> & AnimationEvent extends NoInfer<E> ? unknown : never, options?: SkeletonDataOptions): SkeletonData<E, Schema>",
           "signatureTokens": [
             {
               "text": "new",
@@ -253,6 +261,14 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
               "text": ">",
               "kind": "punctuation"
             }
@@ -269,7 +285,7 @@
               "optional": true
             }
           ],
-          "returnType": "SkeletonData<E>",
+          "returnType": "SkeletonData<E, Schema>",
           "description": "Heterogeneous definitions without a shared event schema keep the untyped event contract."
         }
       ],
@@ -283,7 +299,7 @@
       "members": [
         {
           "name": "animation",
-          "signature": "animation(name: string): AnimationClip<E>",
+          "signature": "animation(name: Schema[\"animations\"]): AnimationClip<E>",
           "signatureTokens": [
             {
               "text": "animation",
@@ -302,8 +318,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"animations\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -333,7 +361,7 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Schema[\"animations\"]",
               "optional": false
             }
           ],
@@ -342,7 +370,7 @@
         },
         {
           "name": "boneIndex",
-          "signature": "boneIndex(name: string): number",
+          "signature": "boneIndex(name: Schema[\"bones\"]): number",
           "signatureTokens": [
             {
               "text": "boneIndex",
@@ -361,8 +389,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"bones\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -380,7 +420,7 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Schema[\"bones\"]",
               "optional": false
             }
           ],
@@ -389,7 +429,7 @@
         },
         {
           "name": "findAttachment",
-          "signature": "findAttachment(slot: number, name: string, skin?: string): Attachment | undefined",
+          "signature": "findAttachment(slot: number, name: Schema[\"attachments\"], skin?: Schema[\"skins\"]): Attachment | undefined",
           "signatureTokens": [
             {
               "text": "findAttachment",
@@ -424,8 +464,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"attachments\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -444,8 +496,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"skins\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -476,12 +540,12 @@
             },
             {
               "name": "name",
-              "type": "string",
+              "type": "Schema[\"attachments\"]",
               "optional": false
             },
             {
               "name": "skin",
-              "type": "string",
+              "type": "Schema[\"skins\"]",
               "optional": true
             }
           ],
@@ -490,7 +554,7 @@
         },
         {
           "name": "findBone",
-          "signature": "findBone(name: string): BoneData | undefined",
+          "signature": "findBone(name: Schema[\"bones\"]): BoneData | undefined",
           "signatureTokens": [
             {
               "text": "findBone",
@@ -509,8 +573,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"bones\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -536,7 +612,7 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Schema[\"bones\"]",
               "optional": false
             }
           ],
@@ -545,7 +621,7 @@
         },
         {
           "name": "findConstraint",
-          "signature": "findConstraint(name: string): ConstraintData | undefined",
+          "signature": "findConstraint(name: Schema[\"constraints\"]): ConstraintData | undefined",
           "signatureTokens": [
             {
               "text": "findConstraint",
@@ -564,8 +640,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"constraints\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -591,7 +679,7 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Schema[\"constraints\"]",
               "optional": false
             }
           ],
@@ -600,7 +688,7 @@
         },
         {
           "name": "findSlot",
-          "signature": "findSlot(name: string): SlotData | undefined",
+          "signature": "findSlot(name: Schema[\"slots\"]): SlotData | undefined",
           "signatureTokens": [
             {
               "text": "findSlot",
@@ -619,8 +707,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"slots\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -646,7 +746,7 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Schema[\"slots\"]",
               "optional": false
             }
           ],
@@ -655,7 +755,7 @@
         },
         {
           "name": "slotIndex",
-          "signature": "slotIndex(name: string): number",
+          "signature": "slotIndex(name: Schema[\"slots\"]): number",
           "signatureTokens": [
             {
               "text": "slotIndex",
@@ -674,8 +774,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"slots\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -693,7 +805,7 @@
           "params": [
             {
               "name": "name",
-              "type": "string",
+              "type": "Schema[\"slots\"]",
               "optional": false
             }
           ],
@@ -711,7 +823,7 @@
       "members": [
         {
           "name": "animations",
-          "signature": "animations: ReadonlyMap<string, AnimationClip<E>>",
+          "signature": "animations: ReadonlyMap<Schema[\"animations\"], AnimationClip<E>>",
           "signatureTokens": [
             {
               "text": "animations",
@@ -730,8 +842,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"animations\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -872,7 +996,7 @@
         },
         {
           "name": "skins",
-          "signature": "skins: ReadonlyMap<string, ReadonlyMap<number, ReadonlyMap<string, Attachment>>>",
+          "signature": "skins: ReadonlyMap<Schema[\"skins\"], ReadonlyMap<number, ReadonlyMap<Schema[\"attachments\"], Attachment>>>",
           "signatureTokens": [
             {
               "text": "skins",
@@ -891,8 +1015,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"skins\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -923,8 +1059,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "string",
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"attachments\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             },
             {
               "text": ", ",
@@ -983,6 +1131,27 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "assetType",
+          "signature": "assetType: SkeletonAssetType",
+          "signatureTokens": [
+            {
+              "text": "assetType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SkeletonAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The asset type that loads native skeleton files with their images. Naming the class in a descriptor is enough to load one; no extension is needed: load({ type: SkeletonData, source: 'titan.skeleton.json' })."
         }
       ],
       "paragraphs": [],
