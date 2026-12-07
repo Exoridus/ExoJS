@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -10,9 +11,11 @@ import { INDEPENDENT_PACKAGES } from '../../scripts/release/lockstep-packages';
 import {
   assertReadOnly,
   executeSteps,
+  guardRunner,
   packedManifestIssues,
   preflightSteps,
   readPackedManifest,
+  removeWorktree,
   type StepSpec,
 } from '../../scripts/release/preflight';
 
@@ -40,8 +43,33 @@ describe('assertReadOnly', () => {
     ['pnpm', ['release:publish', '--execute']],
     ['pnpm', ['release:bootstrap', '@codexo/exojs-cli', '--execute']],
     ['pnpm', ['release:cut', '--version', '0.22.0']],
+    ['pnpm', ['exec', 'node', 'publish.js']],
+    ['pnpm', ['publish']],
+    ['git', ['update-ref', 'refs/heads/main', 'abc']],
+    ['git', ['worktree', 'remove', '--force', '/repo']],
+    ['git', ['-c', 'user.name=x', 'push']],
+    ['gh', ['api', '-X', 'DELETE', 'repos/x/y/git/refs/tags/v0.22.0']],
   ])('refuses %s %j', (command, args) => {
-    expect(() => assertReadOnly({ command, args })).toThrow(/refused a mutating command/);
+    expect(() => assertReadOnly({ command, args })).toThrow(/does not know to be read-only/);
+  });
+
+  it('keeps Git and pnpm inside the worktree, except the command that creates it', () => {
+    const worktree = '/tmp/exojs-preflight-0.22.0-x/repo';
+
+    expect(() => assertReadOnly({ command: 'git', args: ['checkout', '--', '.'], cwd: '/repo' }, worktree)).toThrow(/outside its worktree/);
+    expect(() => assertReadOnly({ command: 'pnpm', args: ['build'] }, worktree)).toThrow(/outside its worktree/);
+    expect(() => assertReadOnly({ command: 'git', args: ['checkout', '--', '.'], cwd: `${worktree}/packages/x` }, worktree)).not.toThrow();
+    expect(() =>
+      assertReadOnly({ command: 'git', args: ['worktree', 'add', '--detach', worktree, 'abc'], cwd: '/repo' }, worktree),
+    ).not.toThrow();
+  });
+
+  it('screens every call of a guarded runner, including those of in-process steps', () => {
+    const inner = createRecordingRunner(() => ok());
+    const guarded = guardRunner(inner, '/w');
+
+    expect(() => guarded.run({ command: 'git', args: ['push'], cwd: '/w' })).toThrow();
+    expect(inner.invocations).toEqual([]);
   });
 
   it.each([
@@ -50,7 +78,8 @@ describe('assertReadOnly', () => {
     ['pnpm', ['release:publish']],
     ['pnpm', ['release:bootstrap', '@codexo/exojs-demo-assets']],
     ['git', ['worktree', 'add', '--detach', '/tmp/x', 'abc']],
-    ['gh', ['run', 'list', '--workflow', 'release.yml']],
+    ['git', ['-c', 'user.name=x', '-c', 'user.email=y', 'commit', '--no-verify', '-m', 'projection']],
+    ['pnpm', ['--filter', '@codexo/exojs-tiled', 'build']],
   ])('allows %s %j', (command, args) => {
     expect(() => assertReadOnly({ command, args })).not.toThrow();
   });
@@ -112,22 +141,24 @@ describe('executeSteps', () => {
     id,
     title: id,
     critical,
-    commands: [{ command: 'pnpm', args: [id], cwd: '/w' }],
+    commands: [{ command: 'pnpm', args: [`verify:${id}`], cwd: '/w' }],
     ...(code === 0 ? {} : { run: () => undefined }),
   });
 
   it('skips everything after a critical failure and reports its output', () => {
-    const runner = createRecordingRunner(invocation => (invocation.args[0] === 'build' ? fail('rollup: cannot resolve ./missing') : ok()));
+    const runner = createRecordingRunner(invocation =>
+      invocation.args[0] === 'verify:build' ? fail('rollup: cannot resolve ./missing') : ok(),
+    );
     const results = executeSteps([step('install', true), step('build', true), step('prepare', true), step('consumers', false)], runner);
 
     expect(results.map(result => result.status)).toEqual(['passed', 'failed', 'skipped', 'skipped']);
     expect(results[1]?.detail).toContain('cannot resolve ./missing');
     expect(results[2]?.detail).toBe('skipped after build failed');
-    expect(runner.invocations.map(invocation => invocation.args[0])).toEqual(['install', 'build']);
+    expect(runner.invocations.map(invocation => invocation.args[0])).toEqual(['verify:install', 'verify:build']);
   });
 
   it('records a non-critical failure and keeps qualifying', () => {
-    const runner = createRecordingRunner(invocation => (invocation.args[0] === 'consumers' ? fail('ERESOLVE') : ok()));
+    const runner = createRecordingRunner(invocation => (invocation.args[0] === 'verify:consumers' ? fail('ERESOLVE') : ok()));
     const results = executeSteps([step('consumers', false), step('release-dist', false)], runner);
 
     expect(results.map(result => result.status)).toEqual(['failed', 'passed']);
@@ -140,8 +171,23 @@ describe('executeSteps', () => {
       runner,
     );
 
-    expect(results[0]).toMatchObject({ status: 'failed', detail: expect.stringContaining('refused a mutating command') });
+    expect(results[0]).toMatchObject({ status: 'failed', detail: expect.stringContaining('does not know to be read-only') });
     expect(runner.invocations).toEqual([]);
+  });
+
+  it('stops at an interruption and reports the rest as skipped', () => {
+    let calls = 0;
+    const results = executeSteps(
+      [step('a', false), step('b', false)],
+      createRecordingRunner(() => ok()),
+      undefined,
+      () => calls++ > 0,
+    );
+
+    expect(results.map(result => [result.status, result.detail])).toEqual([
+      ['passed', undefined],
+      ['skipped', 'skipped after an interruption'],
+    ]);
   });
 
   it('reports in-process failures and exceptions', () => {
@@ -226,5 +272,55 @@ describe('packed manifests', () => {
     expect(
       packedManifestIssues({ name: '@codexo/exojs-tiled', version: '0.21.0', peerDependencies: { '@codexo/exojs': '0.21.x' } }, '0.21.0'),
     ).toEqual([]);
+  });
+});
+
+describe('removeWorktree', () => {
+  let root: string | undefined;
+
+  afterEach(() => {
+    if (root) {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  const repository = (): string => {
+    root = mkdtempSync(join(tmpdir(), 'exo-remove-worktree-'));
+    const repo = join(root, 'main');
+
+    mkdirSync(repo);
+    execFileSync('git', ['init', '--quiet'], { cwd: repo });
+    writeFileSync(join(repo, 'file.txt'), 'x');
+    execFileSync('git', ['add', '.'], { cwd: repo });
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@invalid', 'commit', '--quiet', '--no-verify', '-m', 'init'], {
+      cwd: repo,
+    });
+
+    return repo;
+  };
+
+  it('removes its own linked worktree, the Git entry and the temporary parent', () => {
+    const repo = repository();
+    const dir = join(root!, 'exojs-preflight-0.22.0-abc', 'repo');
+
+    execFileSync('git', ['worktree', 'add', '--quiet', '--detach', dir, 'HEAD'], { cwd: repo });
+    writeFileSync(join(dir, 'untracked.txt'), 'build output');
+
+    expect(removeWorktree(dir, repo)).toBeUndefined();
+    expect(existsSync(join(root!, 'exojs-preflight-0.22.0-abc'))).toBe(false);
+    expect(execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd: repo, encoding: 'utf8' })).not.toContain('exojs-preflight');
+  });
+
+  it('deletes nothing that is not a linked worktree of the repository', () => {
+    const repo = repository();
+    const stranger = join(root!, 'exojs-preflight-0.22.0-def', 'repo');
+
+    mkdirSync(stranger, { recursive: true });
+    writeFileSync(join(stranger, '.git'), `gitdir: ${join(repo, '.git')}\n`);
+    writeFileSync(join(stranger, 'keep.txt'), 'keep');
+
+    expect(removeWorktree(stranger, repo)).toMatch(/not a linked worktree/);
+    expect(existsSync(join(stranger, 'keep.txt'))).toBe(true);
+    expect(existsSync(join(repo, '.git', 'HEAD'))).toBe(true);
   });
 });

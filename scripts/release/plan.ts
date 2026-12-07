@@ -96,6 +96,8 @@ export interface ReleaseFacts {
   readonly githubRelease: { readonly url: string; readonly assets: readonly string[] } | null | Unknown;
   readonly pages: { readonly status: string; readonly conclusion: string; readonly url: string } | null | Unknown;
   readonly nextContainsTag: boolean | Unknown;
+  /** Whether the Release workflow can publish an independent package (its `independent_package` input). */
+  readonly independentDispatch: boolean;
 }
 
 export type ReleasePhase = 'invalid' | 'pre-cut' | 'cut' | 'tagged' | 'publishing' | 'partially-published' | 'published' | 'complete';
@@ -135,8 +137,27 @@ export const assessRelease = (facts: ReleaseFacts): Assessment => {
     findings.push(finding);
   };
 
+  const independentAction = (name: string): string =>
+    facts.independentDispatch
+      ? `gh workflow run release.yml --ref ${tag} -f tag=${tag} -f independent_package=${name}`
+      : `pnpm release:publish-independent ${name} --execute`;
+
+  // A due package without a readable registry state is unknown, never "not published".
+  const dueNames = projection.packages.filter(pkg => pkg.publish).map(pkg => pkg.name);
   const due = published(facts);
+  const registryRead = !facts.offline && dueNames.every(name => due.some(state => state.name === name && state.published !== 'unknown'));
   const onRegistry = due.filter(state => state.published === true);
+
+  if (!registryRead) {
+    add({
+      severity: 'warning',
+      code: 'registry-unread',
+      message: facts.offline
+        ? 'offline: the registry state of the release was not read'
+        : 'the registry state of some packages could not be read',
+      action: 'Run pnpm release:plan online before acting on publication state.',
+    });
+  }
 
   for (const state of due) {
     const local = facts.artifacts?.integrity[state.name];
@@ -191,18 +212,13 @@ export const assessRelease = (facts: ReleaseFacts): Assessment => {
         code: 'independent-unpublished',
         package: pkg.name,
         message: `${pkg.version} is not on the registry; publish it after the coordinated release`,
-        action: `gh workflow run release.yml --ref ${tag} -f tag=${tag} -f independent_package=${pkg.name}`,
+        action: independentAction(pkg.name),
       });
     }
   }
 
-  let phase: ReleasePhase;
-
-  if (projection.findings.some(finding => finding.severity === 'error')) {
-    phase = 'invalid';
-  } else if (projection.kind !== 'current') {
-    phase = 'pre-cut';
-
+  /** What the cut itself checks before it writes anything. */
+  const cutRequirements = (): void => {
     if (facts.head.dirty.length > 0) {
       add({
         severity: 'required',
@@ -212,32 +228,11 @@ export const assessRelease = (facts: ReleaseFacts): Assessment => {
       });
     }
 
-    if (facts.tag.local !== undefined || (typeof facts.tag.remote === 'string' && facts.tag.remote !== 'unknown')) {
+    if (facts.tag.remote === 'unknown') {
       add({
-        severity: 'error',
-        code: 'tag-exists',
-        message: `${tag} already exists before the cut`,
-        action: 'Choose the next unused version.',
-      });
-    }
-
-    for (const state of due.filter(entry => entry.published === true)) {
-      add({
-        severity: 'error',
-        code: 'version-on-registry',
-        package: state.name,
-        message: `${state.name}@${version} is already on the registry`,
-        action: 'Choose the next unused version.',
-      });
-    }
-
-    for (const state of due.filter(entry => entry.exists === false)) {
-      add({
-        severity: 'required',
-        code: 'bootstrap-required',
-        package: state.name,
-        message: 'does not exist on the registry; Trusted Publishing cannot create it',
-        action: `pnpm release:bootstrap ${state.name} --execute, then configure its Trusted Publisher`,
+        severity: 'warning',
+        code: 'remote-tag-unknown',
+        message: `could not read the remote tags; ${tag} may already exist on origin`,
       });
     }
 
@@ -280,26 +275,62 @@ export const assessRelease = (facts: ReleaseFacts): Assessment => {
     }
 
     if (facts.verdict === false) {
+      add({ severity: 'warning', code: 'verdict-missing', message: `no green verdict check on ${facts.head.claimHead.slice(0, 9)} yet` });
+    }
+  };
+
+  const cutActions = (cut: string): void => {
+    const blockers = blockingFindings(findings);
+
+    actions.push(
+      ...(blockers.length === 0
+        ? [cut, `git push origin HEAD:main, wait for the green verdict, then git push origin refs/tags/${tag}`]
+        : blockers.map(finding => finding.action ?? finding.message)),
+    );
+  };
+
+  let phase: ReleasePhase;
+
+  if (projection.findings.some(finding => finding.severity === 'error')) {
+    phase = 'invalid';
+  } else if (projection.kind !== 'current') {
+    phase = 'pre-cut';
+
+    if (facts.tag.local !== undefined || (typeof facts.tag.remote === 'string' && facts.tag.remote !== 'unknown')) {
       add({
-        severity: 'warning',
-        code: 'verdict-missing',
-        message: `no green verdict check on ${facts.head.claimHead.slice(0, 9)} yet`,
+        severity: 'error',
+        code: 'tag-exists',
+        message: `${tag} already exists before the cut`,
+        action: 'Choose the next unused version.',
       });
     }
 
-    const blockers = blockingFindings(findings);
-
-    if (blockers.length === 0) {
-      actions.push(
-        `pnpm release:cut --version ${version}`,
-        `git push origin HEAD:main, wait for the green verdict, then git push origin refs/tags/${tag}`,
-      );
-    } else {
-      actions.push(...blockers.map(finding => finding.action ?? finding.message));
+    for (const state of due.filter(entry => entry.published === true)) {
+      add({
+        severity: 'error',
+        code: 'version-on-registry',
+        package: state.name,
+        message: `${state.name}@${version} is already on the registry`,
+        action: 'Choose the next unused version.',
+      });
     }
+
+    for (const state of due.filter(entry => entry.exists === false)) {
+      add({
+        severity: 'required',
+        code: 'bootstrap-required',
+        package: state.name,
+        message: 'does not exist on the registry; Trusted Publishing cannot create it',
+        action: `pnpm release:bootstrap ${state.name} --execute, then configure its Trusted Publisher`,
+      });
+    }
+
+    cutRequirements();
+    cutActions(`pnpm release:cut --version ${version}`);
   } else if (facts.tag.local === undefined && (facts.tag.remote === null || facts.tag.remote === 'unknown')) {
     phase = 'cut';
-    actions.push(`pnpm release:cut --version ${version} (the packages already carry ${version}; the cut stamps and tags)`);
+    cutRequirements();
+    cutActions(`pnpm release:cut --version ${version} (the packages already carry ${version}; the cut stamps and tags)`);
   } else if (facts.tag.remote === null || facts.tag.remote === 'unknown') {
     phase = 'tagged';
 
@@ -322,10 +353,12 @@ export const assessRelease = (facts: ReleaseFacts): Assessment => {
       });
     }
 
-    const pending = due.filter(state => state.published !== true);
+    const pending = registryRead ? due.filter(state => state.published !== true) : [];
+    const allPublished = registryRead && pending.length === 0;
     const run = facts.workflow;
+    const release = facts.githubRelease;
 
-    if (onRegistry.length === 0) {
+    if (!registryRead || onRegistry.length === 0) {
       phase = 'publishing';
     } else if (pending.length > 0) {
       phase = 'partially-published';
@@ -335,13 +368,14 @@ export const assessRelease = (facts: ReleaseFacts): Assessment => {
         message: `published: ${onRegistry.map(state => state.name).join(', ')}; pending: ${pending.map(state => state.name).join(', ')}`,
         action: 'npm publication is per package, never atomic: resume it, which skips the identical versions already published.',
       });
-    } else if (facts.githubRelease === null) {
-      phase = 'published';
     } else {
-      phase = facts.nextContainsTag === false ? 'published' : 'complete';
+      const releaseComplete =
+        release !== null && release !== 'unknown' && releaseAssets(version).every(asset => release.assets.includes(asset));
+
+      phase = releaseComplete && facts.nextContainsTag === true ? 'complete' : 'published';
     }
 
-    if (pending.length > 0 && run !== 'unknown') {
+    if (registryRead && pending.length > 0 && run !== 'unknown') {
       if (run === null) {
         actions.push(`gh workflow run release.yml --ref ${tag} -f tag=${tag}`);
       } else if (run.status !== 'completed') {
@@ -351,31 +385,28 @@ export const assessRelease = (facts: ReleaseFacts): Assessment => {
       }
     }
 
-    const release = facts.githubRelease;
+    if (allPublished) {
+      if (release === 'unknown') {
+        add({ severity: 'warning', code: 'github-release-unknown', message: `could not read the GitHub release for ${tag}` });
+      } else {
+        const missing = release === null ? releaseAssets(version) : releaseAssets(version).filter(asset => !release.assets.includes(asset));
+        const rerun =
+          run !== null && run !== 'unknown' ? `gh run rerun ${run.id} --failed` : `gh workflow run release.yml --ref ${tag} -f tag=${tag}`;
 
-    if (pending.length === 0 && release !== 'unknown') {
-      const missing = release === null ? releaseAssets(version) : releaseAssets(version).filter(asset => !release.assets.includes(asset));
-
-      if (missing.length > 0) {
-        add({
-          severity: 'warning',
-          code: 'github-release-incomplete',
-          message: release === null ? `no GitHub release for ${tag}` : `the GitHub release lacks ${missing.join(', ')}`,
-          action:
-            run !== null && run !== 'unknown'
-              ? `gh run rerun ${run.id} --failed`
-              : `gh workflow run release.yml --ref ${tag} -f tag=${tag} (republishing is skipped for identical versions)`,
-        });
-        actions.push(
-          run !== null && run !== 'unknown' ? `gh run rerun ${run.id} --failed` : `gh workflow run release.yml --ref ${tag} -f tag=${tag}`,
-        );
+        if (missing.length > 0) {
+          add({
+            severity: 'warning',
+            code: 'github-release-incomplete',
+            message: release === null ? `no GitHub release for ${tag}` : `the GitHub release lacks ${missing.join(', ')}`,
+            action: `${rerun} (republishing is skipped for identical versions)`,
+          });
+          actions.push(rerun);
+        }
       }
-    }
 
-    if (facts.pages !== 'unknown' && pending.length === 0) {
       if (facts.pages === null) {
         add({ severity: 'info', code: 'pages-not-deployed', message: `no Deploy Pages run for ${tag} yet` });
-      } else if (facts.pages.status === 'completed' && facts.pages.conclusion !== 'success') {
+      } else if (facts.pages !== 'unknown' && facts.pages.status === 'completed' && facts.pages.conclusion !== 'success') {
         add({
           severity: 'warning',
           code: 'pages-failed',
@@ -383,17 +414,17 @@ export const assessRelease = (facts: ReleaseFacts): Assessment => {
           action: `inspect and re-run ${facts.pages.url}`,
         });
       }
-    }
 
-    if (pending.length === 0 && facts.nextContainsTag === false) {
-      actions.push('git switch next && git pull && git merge --ff-only main && git push');
-    }
+      if (facts.nextContainsTag === false) {
+        actions.push('git switch next && git pull && git merge --ff-only main && git push');
+      }
 
-    for (const pkg of facts.independent) {
-      const state = facts.registry.find(entry => entry.name === pkg.name && entry.version === pkg.version);
+      for (const pkg of facts.independent) {
+        const state = facts.registry.find(entry => entry.name === pkg.name && entry.version === pkg.version);
 
-      if (pending.length === 0 && state?.published === false && state.exists === true) {
-        actions.push(`gh workflow run release.yml --ref ${tag} -f tag=${tag} -f independent_package=${pkg.name}`);
+        if (state?.published === false && state.exists === true) {
+          actions.push(independentAction(pkg.name));
+        }
       }
     }
   }
@@ -495,7 +526,8 @@ export const gatherReleaseFacts = async (options: GatherOptions): Promise<Releas
   const { rootDir, version, offline } = options;
   const runner = options.runner ?? createAsyncExecRunner();
   const tag = `v${version}`;
-  const projection = projectRelease(readProjectionInput(rootDir, version));
+  const input = readProjectionInput(rootDir, version);
+  const projection = projectRelease(input);
   const sha = gitText(rootDir, ['rev-parse', 'HEAD']) ?? 'unknown';
   const claimHead = resolveClaimHead(rootDir);
   const dirty = (gitText(rootDir, ['diff', '--name-only', 'HEAD', '--']) ?? '').split('\n').filter(Boolean);
@@ -518,8 +550,7 @@ export const gatherReleaseFacts = async (options: GatherOptions): Promise<Releas
           removed: taggedExports.filter(key => !currentExports.includes(key)),
         };
 
-  const independentInput = readProjectionInput(rootDir, version).independent;
-  const independent: IndependentState[] = independentInput.map(pkg => {
+  const independent: IndependentState[] = input.independent.map(pkg => {
     const atTag = lastTag
       ? parseJson<{ version: string }>(gitText(rootDir, ['show', `${lastTag}:${pkg.dir}/package.json`]) ?? '')
       : undefined;
@@ -585,6 +616,7 @@ export const gatherReleaseFacts = async (options: GatherOptions): Promise<Releas
     changelog: { cuttable: hasCuttableChangelog(changelogText, version), pendingEntries },
     parity: { stale: staleEvidenceReasons(readEvidence(rootDir), shortClaim) },
     preflight: { path: reportPath, ...(mismatch ? { mismatch } : {}), ...(report ? { finishedAt: report.finishedAt } : {}) },
+    independentDispatch: /^\s+independent_package:/m.test(readFileSync(resolve(rootDir, '.github', 'workflows', 'release.yml'), 'utf8')),
     ...(artifacts ? { artifacts } : {}),
   };
 
@@ -613,18 +645,22 @@ export const gatherReleaseFacts = async (options: GatherOptions): Promise<Releas
   const [registry, remote, workflowRuns, githubRelease, pagesRuns] = await Promise.all([
     Promise.all(targets.map(target => registryState(runner, target.name, target.version))),
     remoteTags,
-    ghJson<Array<{ databaseId: number; status: string; conclusion: string; url: string; attempt: number }>>(runner, rootDir, [
-      'run',
-      'list',
-      '--workflow',
-      'release.yml',
-      '--branch',
-      tag,
-      '--limit',
-      '1',
-      '--json',
-      'databaseId,status,conclusion,url,attempt',
-    ]),
+    ghJson<Array<{ databaseId: number; status: string; conclusion: string; url: string; attempt: number; event: string }>>(
+      runner,
+      rootDir,
+      [
+        'run',
+        'list',
+        '--workflow',
+        'release.yml',
+        '--branch',
+        tag,
+        '--limit',
+        '10',
+        '--json',
+        'databaseId,status,conclusion,url,attempt,event',
+      ],
+    ),
     ghJson<{ url: string; assets: Array<{ name: string }> }>(runner, rootDir, ['release', 'view', tag, '--json', 'url,assets']),
     ghJson<Array<{ headSha: string; status: string; conclusion: string; url: string }>>(runner, rootDir, [
       'run',
@@ -652,7 +688,8 @@ export const gatherReleaseFacts = async (options: GatherOptions): Promise<Releas
     ],
     cwd: rootDir,
   });
-  const run = Array.isArray(workflowRuns) ? (workflowRuns[0] ?? null) : workflowRuns;
+  // The tag push starts the coordinated run; a dispatch may also publish one independent package.
+  const run = Array.isArray(workflowRuns) ? (workflowRuns.find(entry => entry.event === 'push') ?? workflowRuns[0] ?? null) : workflowRuns;
   const pages = Array.isArray(pagesRuns) ? (pagesRuns.find(entry => entry.headSha === taggedCommit) ?? null) : pagesRuns;
 
   return {

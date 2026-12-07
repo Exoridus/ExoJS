@@ -25,7 +25,7 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
@@ -37,26 +37,57 @@ import { applyProjection, blockingFindings, CORE_NAME, projectRelease, readProje
 /** A dependency specifier npm cannot resolve for a consumer of the published tarball. */
 const UNPUBLISHABLE_SPECIFIER = /^(?:workspace|link|file|catalog|portal):/;
 
-/** Commands that change a registry, a remote or a shared ref. The preflight never runs one. */
-export const assertReadOnly = (invocation: CommandInvocation): void => {
-  const [first = '', second = ''] = invocation.args;
-  const joined = invocation.args.join(' ');
-  const refused =
-    (invocation.command === 'npm' && first === 'publish' && !invocation.args.includes('--dry-run')) ||
-    (invocation.command === 'npm' && ['dist-tag', 'deprecate', 'unpublish', 'owner', 'access'].includes(first)) ||
-    (invocation.command === 'git' && ['push', 'tag', 'fetch', 'pull'].includes(first)) ||
-    (invocation.command === 'git' && first === 'branch') ||
-    (invocation.command === 'gh' &&
-      !(first === 'api' || (first === 'run' && second === 'list') || (first === 'release' && second === 'view'))) ||
-    (invocation.command === 'pnpm' &&
-      /\brelease:(?:cut|publish|publish-independent|bootstrap)\b/.test(joined) &&
-      invocation.args.includes('--execute')) ||
-    (invocation.command === 'pnpm' && /\brelease:cut\b/.test(joined));
+const PNPM_SCRIPTS =
+  /^(?:install|build|pack|site:build|legacy-shims:check|test:release-dist|verify:[a-z-]+|release:(?:prepare|publish|publish-independent|bootstrap|registry-plan))$/;
+const GIT_COMMANDS = new Set(['checkout', 'commit', 'diff', 'rev-parse', 'show', 'status']);
 
-  if (refused) {
-    throw new Error(`preflight refused a mutating command: ${invocation.command} ${joined}`);
+/**
+ * The preflight runs only the commands it knows to be read-only outside its
+ * worktree: an allowlist, not a denylist, checked for every invocation it makes,
+ * including those inside in-process steps. With `worktree`, every Git and pnpm
+ * command must also run inside it, except the one that creates it.
+ */
+export const assertReadOnly = (invocation: CommandInvocation, worktree?: string): void => {
+  const { command, args } = invocation;
+  let allowed = false;
+  let createsWorktree = false;
+
+  if (command === 'npm') {
+    allowed = args[0] === 'view' || args[0] === 'pack' || (args[0] === 'publish' && args.includes('--dry-run'));
+  } else if (command === 'pnpm') {
+    const script = args[0] === '--filter' ? args[2] : args[0];
+
+    allowed = script !== undefined && PNPM_SCRIPTS.test(script) && !args.includes('--execute');
+  } else if (command === 'git') {
+    let index = 0;
+
+    while (args[index] === '-c') {
+      index += 2;
+    }
+
+    createsWorktree = args[index] === 'worktree' && args[index + 1] === 'add';
+    allowed = createsWorktree || GIT_COMMANDS.has(args[index] ?? '');
+  }
+
+  const inside = (path: string | undefined): boolean =>
+    path !== undefined && worktree !== undefined && resolve(path).startsWith(resolve(worktree));
+  const placed = worktree === undefined || command === 'npm' || createsWorktree || inside(invocation.cwd);
+
+  if (!allowed || !placed) {
+    throw new Error(
+      `preflight refused ${allowed ? 'a command outside its worktree' : 'a command it does not know to be read-only'}: ${command} ${args.join(' ')}`,
+    );
   }
 };
+
+/** `runner` with every invocation screened by {@link assertReadOnly}. */
+export const guardRunner = (runner: CommandRunner, worktree: string): CommandRunner => ({
+  run: invocation => {
+    assertReadOnly(invocation, worktree);
+
+    return runner.run(invocation);
+  },
+});
 
 /** The `package.json` inside a packed npm tarball. */
 export const readPackedManifest = (tarball: string): Record<string, unknown> => {
@@ -340,6 +371,7 @@ export const executeSteps = (
   steps: readonly StepSpec[],
   runner: CommandRunner,
   onStep?: (step: PreflightStep) => void,
+  interrupted: () => boolean = () => false,
 ): PreflightStep[] => {
   const results: PreflightStep[] = [];
   let stoppedBy: string | undefined;
@@ -347,8 +379,14 @@ export const executeSteps = (
   for (const step of steps) {
     const command = step.commands?.map(invocation => `${invocation.command} ${invocation.args.join(' ')}`).join(' && ') ?? '(in process)';
 
+    if (stoppedBy === undefined && interrupted()) {
+      stoppedBy = 'interrupt';
+    }
+
     if (stoppedBy !== undefined) {
-      results.push({ id: step.id, title: step.title, command, status: 'skipped', ms: 0, detail: `skipped after ${stoppedBy} failed` });
+      const detail = stoppedBy === 'interrupt' ? 'skipped after an interruption' : `skipped after ${stoppedBy} failed`;
+
+      results.push({ id: step.id, title: step.title, command, status: 'skipped', ms: 0, detail });
       onStep?.(results.at(-1)!);
       continue;
     }
@@ -397,25 +435,40 @@ export const executeSteps = (
 };
 
 /**
- * Removes the disposable worktree: the directory through Node, which unlinks
- * pnpm's junctions instead of following them, then exactly its own Git
- * administrative entry.
+ * Removes the disposable worktree `dir` of the repository at `rootDir` and the
+ * temporary directory that holds it. Deletes nothing unless `dir`'s `.git` file
+ * names an administrative entry below the common directory's `worktrees/` that
+ * points back at `dir`. The directory goes through Node, which unlinks pnpm's
+ * junctions instead of following them; then exactly its own Git entry.
  */
-export const removeWorktree = (dir: string): string | undefined => {
-  let adminDir: string | undefined;
+export const removeWorktree = (dir: string, rootDir: string): string | undefined => {
+  const parent = dirname(dir);
 
-  try {
-    adminDir = execFileSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: dir, encoding: 'utf8', stdio: 'pipe' }).trim();
-  } catch {
-    adminDir = undefined;
+  const removeParent = (): void => {
+    if (basename(parent).startsWith('exojs-preflight-')) {
+      rmSync(parent, { recursive: true, force: true });
+    }
+  };
+
+  if (!existsSync(dir)) {
+    removeParent();
+
+    return undefined;
   }
 
   try {
-    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+    const pointer = /^gitdir: (.+)$/m.exec(readFileSync(join(dir, '.git'), 'utf8'))?.[1]?.trim();
+    const commonDir = resolve(rootDir, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: rootDir, encoding: 'utf8' }).trim());
+    const adminDir = pointer === undefined ? undefined : resolve(dir, pointer);
+    const linked = adminDir !== undefined && dirname(adminDir) === join(commonDir, 'worktrees') && existsSync(join(adminDir, 'gitdir'));
 
-    if (adminDir !== undefined && /[\\/]worktrees[\\/][^\\/]+$/.test(adminDir)) {
-      rmSync(adminDir, { recursive: true, force: true });
+    if (!linked || resolve(readFileSync(join(adminDir, 'gitdir'), 'utf8').trim()) !== resolve(dir, '.git')) {
+      return `not removing ${dir}: it is not a linked worktree of ${rootDir}`;
     }
+
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+    rmSync(adminDir, { recursive: true, force: true });
+    removeParent();
 
     return undefined;
   } catch (error) {
@@ -446,10 +499,13 @@ if (isMain) {
   const sourceRevision = resolveClaimHead(rootDir, ref);
   const worktree = join(mkdtempSync(join(tmpdir(), `exojs-preflight-${version}-`)), 'repo');
   const logDirectory = join(dirname(preflightReportPath(rootDir, version)), `preflight-v${version}-logs`);
-  const runner = createExecRunner({ logDirectory });
+  const runner = guardRunner(createExecRunner({ logDirectory }), worktree);
+
+  // Unlogged: an unknown name answers E404, which is the expected outcome here, not a failure.
+  const quiet = guardRunner(createExecRunner(), worktree);
 
   const onRegistry = (name: string): boolean => {
-    const result = runner.run({ command: 'npm', args: ['view', name, 'name'] });
+    const result = quiet.run({ command: 'npm', args: ['view', name, 'name'] });
 
     return result.code === 0 && result.stdout.trim() === name;
   };
@@ -460,15 +516,27 @@ if (isMain) {
   process.stdout.write(`release:preflight ${version} at ${sourceRevision.slice(0, 12)} (from ${ref}) in ${worktree}\n\n`);
 
   const state: PreflightState = {};
-  const steps = executeSteps(preflightSteps(options, sourceRevision, state), runner, step => {
-    const mark = step.status === 'passed' ? 'ok  ' : step.status === 'failed' ? 'FAIL' : 'skip';
+  let interrupted = false;
 
-    process.stdout.write(`  ${mark} ${step.id.padEnd(40)} ${(step.ms / 1000).toFixed(1).padStart(6)} s  ${step.title}\n`);
-
-    if (step.status === 'failed') {
-      process.stdout.write(`${(step.detail ?? '').replace(/^/gm, '         | ')}\n${step.log ? `         full log: ${step.log}\n` : ''}`);
-    }
+  process.once('SIGINT', () => {
+    interrupted = true;
+    process.stdout.write('\n  interrupted: finishing the current step, then cleaning up\n');
   });
+
+  const steps = executeSteps(
+    preflightSteps(options, sourceRevision, state),
+    runner,
+    step => {
+      const mark = step.status === 'passed' ? 'ok  ' : step.status === 'failed' ? 'FAIL' : 'skip';
+
+      process.stdout.write(`  ${mark} ${step.id.padEnd(40)} ${(step.ms / 1000).toFixed(1).padStart(6)} s  ${step.title}\n`);
+
+      if (step.status === 'failed') {
+        process.stdout.write(`${(step.detail ?? '').replace(/^/gm, '         | ')}\n${step.log ? `         full log: ${step.log}\n` : ''}`);
+      }
+    },
+    () => interrupted,
+  );
 
   const ok = steps.every(step => step.status === 'passed');
   const report: PreflightReport = {
@@ -491,7 +559,7 @@ if (isMain) {
     cpSync(join(worktree, '.workspace', 'logs'), join(logDirectory, 'worktree'), { recursive: true });
   }
 
-  const cleanup = argv.includes('--keep') ? `kept ${worktree}` : (removeWorktree(worktree) ?? 'worktree removed');
+  const cleanup = argv.includes('--keep') ? `kept ${worktree}` : (removeWorktree(worktree, rootDir) ?? 'worktree removed');
 
   process.stdout.write(
     `\n${ok ? 'PASSED' : 'FAILED'}: release:preflight ${version} at ${sourceRevision.slice(0, 12)}\n  report: ${reportPath}\n  ${cleanup}\n`,

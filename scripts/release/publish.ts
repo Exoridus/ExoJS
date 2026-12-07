@@ -79,48 +79,35 @@ export const npmErrorLine = (output: string): string => {
 
 /** Classifies npm's output for a failed publish of `name` and names the recovery. */
 export const classifyPublishFailure = (output: string, name: string): { kind: PublishFailureKind; advice: string } => {
-  if (/cannot publish over|previously published version/i.test(output)) {
-    return {
-      kind: 'version-exists',
-      advice:
-        'The version appeared on the registry meanwhile. Re-run: the resume compares its integrity and skips it only when the bytes match.',
-    };
-  }
+  const code = /npm (?:error|ERR!) code (E[A-Z0-9]+)/.exec(output)?.[1] ?? '';
+  const advice = {
+    'version-exists':
+      'The version appeared on the registry meanwhile. Re-run: the resume compares its integrity and skips it only when the bytes match.',
+    authentication:
+      'npm received no credentials. Publish from the Release workflow, whose job grants id-token: write for Trusted Publishing; never add a long-lived token to make this pass.',
+    permission: `npm refused ${name}. Check its Trusted Publisher on npmjs.com: repository Exoridus/ExoJS, workflow release.yml, publish allowed.`,
+    'missing-package': `${name} does not exist on the registry yet: pnpm release:bootstrap ${name}, then configure its Trusted Publisher.`,
+    network: 'Transient network failure. Re-run the failed job; published versions are verified and skipped.',
+    registry: 'The registry failed. Re-run the failed job once npm is healthy; published versions are verified and skipped.',
+    unknown: 'Read the full npm output before re-running.',
+  } satisfies Record<PublishFailureKind, string>;
+  const kind: PublishFailureKind = /cannot publish over|previously published version/i.test(output)
+    ? 'version-exists'
+    : code === 'ENEEDAUTH' || code === 'E401'
+      ? 'authentication'
+      : code === 'E403'
+        ? 'permission'
+        : code === 'E404'
+          ? 'missing-package'
+          : /^E(?:TIMEDOUT|CONNRESET|CONNREFUSED|AI_AGAIN|NOTFOUND|PIPE)$/.test(code)
+            ? 'network'
+            : /^E5\d\d$/.test(code)
+              ? 'registry'
+              : code === '' && /socket hang up|network request .* failed/i.test(output)
+                ? 'network'
+                : 'unknown';
 
-  if (/ENEEDAUTH|E401|need auth|unauthori[sz]ed|OIDC|id-token/i.test(output)) {
-    return {
-      kind: 'authentication',
-      advice:
-        'npm received no credentials. Publish from the Release workflow, whose job grants id-token: write for Trusted Publishing; never add a long-lived token to make this pass.',
-    };
-  }
-
-  if (/E403|forbidden/i.test(output)) {
-    return {
-      kind: 'permission',
-      advice: `npm refused ${name}. Check its Trusted Publisher on npmjs.com: repository Exoridus/ExoJS, workflow release.yml, publish allowed.`,
-    };
-  }
-
-  if (/E404|not found/i.test(output)) {
-    return {
-      kind: 'missing-package',
-      advice: `${name} does not exist on the registry yet: pnpm release:bootstrap ${name}, then configure its Trusted Publisher.`,
-    };
-  }
-
-  if (/ETIMEDOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ENOTFOUND|socket hang up|network/i.test(output)) {
-    return { kind: 'network', advice: 'Transient network failure. Re-run the failed job; published versions are verified and skipped.' };
-  }
-
-  if (/E5\d\d|\b50[0-9]\b|Service Unavailable|Bad Gateway/i.test(output)) {
-    return {
-      kind: 'registry',
-      advice: 'The registry failed. Re-run the failed job once npm is healthy; published versions are verified and skipped.',
-    };
-  }
-
-  return { kind: 'unknown', advice: 'Read the full npm output before re-running.' };
+  return { kind, advice: advice[kind] };
 };
 
 export interface PublishReport {
@@ -143,12 +130,23 @@ const isAlreadyPublished = (runner: CommandRunner, pkg: TarballRecord): boolean 
   return result.code === 0 && result.stdout.trim() === pkg.version;
 };
 
-/** The `dist.integrity` the registry records for the version, or `undefined` when it cannot be read. */
+/**
+ * The `dist.integrity` the registry records for the version, or `undefined`
+ * when it cannot be read. Read up to three times: right after a publish, one
+ * registry edge may already answer the version while another fails the
+ * metadata.
+ */
 const registryIntegrity = (runner: CommandRunner, pkg: TarballRecord): string | undefined => {
-  const result = runner.run({ command: 'npm', args: ['view', `${pkg.name}@${pkg.version}`, 'dist.integrity'] });
-  const integrity = result.stdout.trim();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const result = runner.run({ command: 'npm', args: ['view', `${pkg.name}@${pkg.version}`, 'dist.integrity'] });
+    const integrity = result.stdout.trim();
 
-  return result.code === 0 && integrity.startsWith('sha') ? integrity : undefined;
+    if (result.code === 0 && integrity.startsWith('sha')) {
+      return integrity;
+    }
+  }
+
+  return undefined;
 };
 
 const publishTarball = (runner: CommandRunner, _pkg: TarballRecord, absoluteTarball: string, options: PublishOptions): CommandResult => {
@@ -220,11 +218,20 @@ export const publishRelease = (
         continue;
       }
 
+      if (published === undefined) {
+        // Unproven is not identical, but it is not a conflict either: a later re-run can still read it.
+        outcome.publish = 'failed';
+        outcome.detail = 'the version is on the registry but its integrity could not be read, so it cannot be proven identical';
+        outcome.failure = {
+          kind: 'registry',
+          advice: 'Re-run once npm answers dist.integrity again; nothing after this package was attempted.',
+        };
+
+        return report;
+      }
+
       outcome.publish = 'conflict';
-      outcome.detail =
-        published === undefined
-          ? 'the version is on the registry but its integrity could not be read, so it cannot be proven identical'
-          : `the registry holds different bytes for this version (${published.slice(0, 22)}..., prepared ${local.slice(0, 22)}...)`;
+      outcome.detail = `the registry holds different bytes for this version (${published.slice(0, 22)}..., prepared ${local.slice(0, 22)}...)`;
 
       return report;
     }

@@ -80,8 +80,25 @@ export interface PreflightReport {
 export const preflightReportPath = (rootDir: string, version: string): string =>
   resolve(rootDir, git(rootDir, ['rev-parse', '--git-common-dir']), 'exojs-release', `preflight-v${version}.json`);
 
-export const readPreflightReport = (path: string): PreflightReport | undefined =>
-  existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as PreflightReport) : undefined;
+/** The report at `path`; `undefined` when it is missing, unreadable or not a complete schema-1 report. */
+export const readPreflightReport = (path: string): PreflightReport | undefined => {
+  if (!existsSync(path)) {
+    return undefined;
+  }
+
+  try {
+    const report = JSON.parse(readFileSync(path, 'utf8')) as Partial<PreflightReport>;
+
+    return report.schema === 1 &&
+      typeof report.projectionFingerprint === 'string' &&
+      report.projectionFingerprint.length > 0 &&
+      Array.isArray(report.steps)
+      ? (report as PreflightReport)
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 export const writePreflightReport = (path: string, report: PreflightReport): void => {
   mkdirSync(dirname(path), { recursive: true });

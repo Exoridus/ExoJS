@@ -182,7 +182,7 @@ const fingerprintOf = (version: string, packages: readonly ProjectedPackage[]): 
   for (const pkg of packages) {
     hash.update(`\0${pkg.name}\0${pkg.to}\0${pkg.publish ? 1 : 0}`);
 
-    for (const [dep, { to }] of Object.entries(pkg.peers).sort(([a], [b]) => a.localeCompare(b))) {
+    for (const [dep, { to }] of Object.entries(pkg.peers).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
       hash.update(`\0${dep}=${to}`);
     }
   }
@@ -283,9 +283,12 @@ export const projectRelease = (input: ProjectionInput): ReleaseProjection => {
       forwarderChanged: shim.forwarderChanged,
     });
     const to = decision.action === 'set' ? decision.version : shim.version;
-    const range = shim.peerDependencies?.[CORE_NAME] ?? shimPeerRange(shim.version);
+    const declared = shim.peerDependencies?.[CORE_NAME];
+    const range = declared ?? shimPeerRange(shim.version);
     const peers: Record<string, { from: string; to: string }> =
-      decision.action === 'set' && range !== decision.peerRange ? { [CORE_NAME]: { from: range, to: decision.peerRange } } : {};
+      decision.action === 'set' && declared !== decision.peerRange
+        ? { [CORE_NAME]: { from: declared ?? '(none)', to: decision.peerRange } }
+        : {};
 
     versions.set(shim.name, to);
     packages.push({

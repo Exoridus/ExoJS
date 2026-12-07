@@ -43,6 +43,7 @@ const preCut = (overrides: Partial<ReleaseFacts> = {}): ReleaseFacts => ({
   githubRelease: null,
   pages: null,
   nextContainsTag: 'unknown',
+  independentDispatch: true,
   ...overrides,
 });
 
@@ -122,6 +123,19 @@ describe('assessRelease - before the cut', () => {
     });
 
     expect(assessRelease(facts).blockers).toEqual([expect.objectContaining({ code: 'subpath-removed', severity: 'required' })]);
+  });
+
+  it('warns when the remote tags could not be read', () => {
+    expect(assessRelease(preCut({ tag: { remote: 'unknown' } })).warnings.map(finding => finding.code)).toEqual(['remote-tag-unknown']);
+  });
+
+  it('a manual bump still needs the preflight before the cut tags it', () => {
+    const facts = afterCut({ tag: { remote: null }, preflight: { path: '/x', mismatch: 'no preflight report for 0.22.0' } });
+    const assessment = assessRelease(facts);
+
+    expect(assessment.phase).toBe('cut');
+    expect(assessment.blockers.map(finding => finding.code)).toEqual(['preflight-missing']);
+    expect(assessment.nextActions).toEqual(['pnpm release:preflight --version 0.22.0']);
   });
 
   it('suggests filling the changelog first, which saves the stop inside the cut', () => {
@@ -215,6 +229,32 @@ describe('assessRelease - after the cut', () => {
 
     expect(assessment.phase).toBe('published');
     expect(assessment.nextActions).toEqual(['git switch next && git pull && git merge --ff-only main && git push']);
+  });
+
+  it('an unreadable GitHub release never completes the release', () => {
+    const assessment = assessRelease(afterCut({ registry: registry(true, true), githubRelease: 'unknown', nextContainsTag: true }));
+
+    expect(assessment.phase).toBe('published');
+    expect(assessment.warnings.map(finding => finding.code)).toEqual(['github-release-unknown']);
+  });
+
+  it('an unreadable registry suppresses every publishing action', () => {
+    const assessment = assessRelease(afterCut({ registry: registry(true, 'unknown'), workflow: null }));
+
+    expect(assessment.phase).toBe('publishing');
+    expect(assessment.warnings.map(finding => finding.code)).toEqual(['registry-unread']);
+    expect(assessment.nextActions).toEqual([]);
+  });
+
+  it('publishes independent packages locally when the workflow cannot', () => {
+    const facts = afterCut({
+      registry: [...registry(true, true).slice(0, 2), { name: '@codexo/exojs-build', version: '0.1.0', exists: true, published: false }],
+      githubRelease: { url: 'u', assets: releaseAssets('0.22.0') },
+      nextContainsTag: true,
+      independentDispatch: false,
+    });
+
+    expect(assessRelease(facts).nextActions).toEqual(['pnpm release:publish-independent @codexo/exojs-build --execute']);
   });
 
   it('offline facts never count as published', () => {

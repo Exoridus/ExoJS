@@ -158,7 +158,7 @@ describe('publishRelease — idempotent resume', () => {
     expect(publishCalls(runner.invocations)).toHaveLength(0);
   });
 
-  it('treats an unreadable integrity as unproven, never as identical', () => {
+  it('treats an unreadable integrity as unproven and retryable, never as identical or as a conflict', () => {
     const runner = registry(
       () => true,
       () => undefined,
@@ -166,7 +166,13 @@ describe('publishRelease — idempotent resume', () => {
     const report = publishRelease(manifest, liveOptions(), runner, resolveArtifact);
 
     expect(report.ok).toBe(false);
-    expect(report.packages[0]).toMatchObject({ publish: 'conflict', detail: expect.stringMatching(/cannot be proven identical/) });
+    expect(report.packages[0]).toMatchObject({
+      publish: 'failed',
+      detail: expect.stringMatching(/cannot be proven identical/),
+      failure: { kind: 'registry' },
+    });
+    expect(runner.invocations.filter(inv => inv.args[2] === 'dist.integrity')).toHaveLength(3);
+    expect(publishCalls(runner.invocations)).toHaveLength(0);
   });
 });
 
@@ -217,7 +223,9 @@ describe('publishRelease — failure diagnostics', () => {
     const partial = publishRelease(
       manifest,
       liveOptions(),
-      createRecordingRunner(inv => (inv.args[0] === 'view' ? runner.run(inv) : fail('ETIMEDOUT'))),
+      createRecordingRunner(inv =>
+        inv.args[0] === 'view' ? runner.run(inv) : fail('npm error code ETIMEDOUT\nnpm error network request failed'),
+      ),
       resolveArtifact,
     );
     const summary = renderPublishSummary(partial, 'a1b2c3d');
