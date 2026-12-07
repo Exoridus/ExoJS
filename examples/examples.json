@@ -942,6 +942,86 @@
       "tags": ["rendering", "advanced", "custom", "webgpu"],
       "capabilities": ["webgpu"],
       "level": "advanced"
+    },
+    {
+      "slug": "black-hole",
+      "path": "vfx/black-hole.js",
+      "language": "typescript",
+      "title": "Black Hole",
+      "description": "Bend a procedural star chart through one shared distortion field, with an accretion-inspired HDR surface and an undistorted foreground frame.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"],
+      "featured": true
+    },
+    {
+      "slug": "inferno",
+      "path": "vfx/inferno.js",
+      "language": "typescript",
+      "title": "Inferno",
+      "description": "GPU smoke, rising heat, transported density, temperature-colored fire, bloom and shared temperature-gradient refraction.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"],
+      "featured": true
+    },
+    {
+      "slug": "living-fog",
+      "path": "vfx/living-fog.js",
+      "language": "typescript",
+      "title": "Living Fog",
+      "description": "A moving traveler and analytic pillars disturb a GPU fog field. Stir the fog with the pointer and compare simulation resolutions.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"],
+      "featured": true
+    },
+    {
+      "slug": "arcane-portal",
+      "path": "vfx/arcane-portal.js",
+      "language": "typescript",
+      "title": "Arcane Portal",
+      "description": "A moving procedural aperture combines curved refraction, a swirling interior and animated HDR filaments.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "shockwave-impact-lab",
+      "path": "vfx/shockwave-impact-lab.js",
+      "language": "typescript",
+      "title": "Shockwave & Impact Lab",
+      "description": "Overlapping pressure waves share one GPU distortion field and one captured background. Click to add simultaneous impacts.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "energy-shield",
+      "path": "vfx/energy-shield.js",
+      "language": "typescript",
+      "title": "Energy Shield",
+      "description": "Local refraction and an analytic emissive shield respond to multiple simultaneous interactive impacts.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "fluid-playground",
+      "path": "vfx/fluid-playground.js",
+      "language": "typescript",
+      "title": "Fluid Playground",
+      "description": "Inject colored dye and momentum into a GPU fluid, adjust quality and wind, and inspect density, temperature and velocity separately.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
     }
   ],
   "lighting": [

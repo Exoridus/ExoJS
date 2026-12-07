@@ -1,6 +1,6 @@
 /**
  * The Core tarball alone carries every runtime module: installed with nothing
- * else, it resolves all eight subpaths and the debug entry at runtime and under
+ * else, it resolves all runtime subpaths and the debug entry at runtime and under
  * both TypeScript module resolutions, ships every file its `exports` map names,
  * and its module declarations need no source checkout to resolve.
  */
@@ -21,7 +21,17 @@ import { RETIRED_RUNTIME_MODULES, RUNTIME_MODULES } from '../../scripts/release/
 import { workspaceSkeletonSource } from '../../site/scripts/workspace-skeleton-fixture';
 import { type InstalledConsumer, installHybridConsumer, repoRoot, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
-const RUNTIME_SUBPATHS = ['tilemap', 'particles', 'audio-fx', 'physics', 'tilemap-physics', 'lighting', 'pathfinding', 'skeleton'] as const;
+const RUNTIME_SUBPATHS = [
+  'tilemap',
+  'particles',
+  'audio-fx',
+  'physics',
+  'tilemap-physics',
+  'lighting',
+  'pathfinding',
+  'skeleton',
+  'vfx',
+] as const;
 const ENTRY_SUBPATHS = [...RUNTIME_SUBPATHS, 'skeleton/spine'] as const;
 const RETIRED_PACKAGES = RETIRED_RUNTIME_MODULES.map(module => module.legacyName);
 
@@ -92,7 +102,7 @@ describe.runIf(runsAgainstBuild(['dist/esm/index.js']))('hybrid runtime: Core ta
     expect(checks.filter(check => !check.ok)).toEqual([]);
   }, 120_000);
 
-  it('lists exactly the eight runtime modules in the release matrix', () => {
+  it('lists every declared runtime module in the release matrix', () => {
     expect(RUNTIME_MODULES.map(module => module.subpath)).toEqual([...RUNTIME_SUBPATHS]);
   });
 

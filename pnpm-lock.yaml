@@ -432,6 +432,15 @@ importers:
         specifier: workspace:*
         version: link:../exojs-config
 
+  packages/exojs-vfx:
+    devDependencies:
+      '@codexo/exojs':
+        specifier: workspace:*
+        version: link:../..
+      '@codexo/exojs-config':
+        specifier: workspace:*
+        version: link:../exojs-config
+
   packages/exojs-tiled:
     devDependencies:
       '@codexo/exojs':

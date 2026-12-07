@@ -251,6 +251,12 @@ describe('local validation policy', () => {
     expect(particles.browser).toEqual(['webgl', 'webgpu']);
     expect(particles.bench).toBe(true);
 
+    const vfx = selectLocalPolicy(['packages/exojs-vfx/src/GpuField.ts']);
+    expect(vfx.packageTypechecks).toContain('@codexo/exojs-module-vfx');
+    expect(vfx.browser).toEqual(['webgl', 'webgpu']);
+    expect(vfx.smoke).toBe(true);
+    expect(vfx.needsDist).toBe(true);
+
     const audio = selectLocalPolicy(['packages/exojs-audio-fx/src/AudioFx.ts']);
     expect(audio.browser).toEqual(['audio']);
     expect(audio.unitProjects).toContain('exojs*');

@@ -67,6 +67,13 @@ describe('curated curriculum preservation', () => {
         'examples/audio-fx/audio-calibration.ts',
         'examples/audio-fx/record-and-replay.ts',
         'examples/audio-fx/source-effects-and-emitters.ts',
+        'examples/vfx/black-hole.ts',
+        'examples/vfx/inferno.ts',
+        'examples/vfx/living-fog.ts',
+        'examples/vfx/arcane-portal.ts',
+        'examples/vfx/shockwave-impact-lab.ts',
+        'examples/vfx/energy-shield.ts',
+        'examples/vfx/fluid-playground.ts',
       ].sort(),
     );
 

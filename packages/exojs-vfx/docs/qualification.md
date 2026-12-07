@@ -1,0 +1,103 @@
+# Native VFX qualification
+
+The maintained runner is [`scripts/qualification/vfx-performance.ts`](../../../scripts/qualification/vfx-performance.ts). It serves the built public Core and VFX modules, imports the actual Playground examples, and changes their native controls through `window.__EXO_VFX_EXAMPLE__`. It measures the complete scene: background, distortion composition, fluid simulation, field presentation, glow, foreground, and the native control panel. It does not substitute a stand-alone fluid shader or change the application's frame scheduling.
+
+## Prepare a reproducible candidate
+
+Use the candidate branch and a clean, committed checkout for hardware qualification. Install the repository's existing dependencies and Chromium, then build the runtime and generate the examples:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm build
+pnpm examples:generate
+git rev-parse HEAD
+```
+
+Pass the complete 40-character result from `git rev-parse HEAD` as `--sha` below. The runner verifies HEAD, the Core/runtime-module source stamp, generated-example synchronization, and every served runtime file's SHA-256. It rejects stale dist and checks that sources and served bytes remain unchanged through the run. It records the browser observer, report policy, host environment, exact settings, browser version, launch arguments, and actual device identity. A failed run preserves its report and fails the command.
+
+The output directory must be new and below `.workspace`. Its default name includes a timestamp. Reports contain `report.json` with raw frame observations and `summary.md`. Preserve the entire JSON when publishing comparisons. Screenshots and videos are separate visual evidence and must not run concurrently with timing.
+
+## RTX 5070 Ti hardware profiles
+
+```sh
+node --import tsx scripts/qualification/vfx-performance.ts \
+  --sha <full-candidate-head> \
+  --expect-adapter "RTX 5070 Ti" \
+  --backends webgl2,webgpu \
+  --scenarios black-hole,inferno,living-fog \
+  --qualities low,balanced,high \
+  --repeats 3 --warmup-frames 180 --frames 300 \
+  --output .workspace/vfx-qualification/rtx5070ti-primary
+```
+
+Hardware runs use headed Chromium by default. Keep the application visible, use the same display refresh rate, and run no other GPU benchmarks or video captures concurrently. `--executable-path` can select an installed Chromium executable; its browser version and path are retained. `--headless` is explicit and must remain consistent across compared runs.
+
+Adapter verification uses the **active ExoJS device**: `WEBGL_debug_renderer_info` on its WebGL2 context or `GPUDevice.adapterInfo` on its WebGPU device. It does not request another adapter and assume that ExoJS selected it. The device description must explicitly contain the expected model. Missing, privacy-masked, mismatched, software, and fallback identities fail hardware qualification. A WebGPU fallback to WebGL2 also fails a requested WebGPU profile. Browser privacy settings that hide the device label must be changed locally before hardware qualification; a guessed identity is insufficient.
+
+`--expect-adapter` defaults to `RTX 5070 Ti`. It can name another physical GPU for a separate, accurately labeled hardware run. Do not combine data from different adapters, browser builds, headedness, display refresh rates, power states, or driver configurations as matched measurements. Record the driver version and local power/thermal conditions alongside the report; portable browser APIs do not expose a complete driver inventory.
+
+Each profile uses a fresh browser context. Browser and driver shader caches are not purged, so startup observations describe a new application/context inside the same browser session, not a guaranteed cold driver. Quality order rotates across repetitions to expose simple ordering effects. The effects remain dynamic during the post-warmup sample window; the runner does not claim that a gaseous simulation reached a physical steady state.
+
+## Matched distortion source counts
+
+The native Shockwave & Impact Lab has a bounded qualification control that keeps a chosen number of moving analytic contributions visible. It uses the same shared distortion field, background acquisition, scene rendering, and native presentation as the interactive example. It disables its automatic impact schedule for these profiles so the source count stays fixed.
+
+```sh
+node --import tsx scripts/qualification/vfx-performance.ts \
+  --sha <full-candidate-head> --expect-adapter "RTX 5070 Ti" \
+  --backends webgl2,webgpu --scenarios shockwave-impact-lab \
+  --qualities low,balanced,high --source-counts 0,8,32 \
+  --repeats 3 --warmup-frames 120 --frames 300 \
+  --output .workspace/vfx-qualification/rtx5070ti-distortion-counts
+```
+
+`--source-counts` is valid only for the sole `shockwave-impact-lab` scenario, with distinct integer counts from 0 to 32. The report verifies the active count from the scene's public qualification metrics. The zero-source case retains the native composition boundary and captures its baseline cost. This compares contribution cost within the shared composition path; it is not a measured comparison against per-effect background copies or a performance claim about another implementation.
+
+## Software diagnostic profiles
+
+Software rendering is useful for execution, correctness, and reproducibility checks. It does not establish physical GPU throughput. The explicit `--software` switch uses the repository's diagnostic Chromium recipes and labels every report as diagnostic, even if a driver happens to provide a physical adapter under that recipe. `--allow-dirty` is allowed only with this switch; the report retains the diff hash and complete runtime/example source hashes.
+
+```sh
+node --import tsx scripts/qualification/vfx-performance.ts \
+  --sha <full-current-head> --software --allow-dirty \
+  --backends webgl2,webgpu --scenarios inferno,living-fog \
+  --qualities low,balanced,high --repeats 1 \
+  --warmup-frames 4 --frames 8 --timeout-ms 120000 \
+  --output .workspace/vfx-qualification/software-primary
+```
+
+For a restricted environment, add `--executable-path <chromium-path>` and run one scenario/backend/quality at a time. Software frames can take seconds. Four warmup and eight measured frames are intentionally bounded diagnostics; their percentiles do not characterize a sustained workload. Preserve failed or incomplete profiles instead of presenting a selected successful cell as a complete matrix. The runner applies a per-profile deadline and records the failure.
+
+To retain a completed software result in the repository, copy its raw JSON into `scripts/qualification/results/vfx/` with an accurate source/head and backend description. Keep visual captures untracked under the repository's visual-review workflow. The runner itself never publishes or uploads results.
+
+## Metrics and their limits
+
+| Metric                                                                                  | What is measured                                                                                                                                                                                                                                      |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bridgeReadyMs`, `firstFrameObservedMs`, `firstFrames`                                  | Native initialization and first five completed engine-frame observations. Native quality/reset controls are applied before the first draw. These timestamps start at page navigation; `navigationWallMs` separately records host-observed navigation. |
+| `cpuFrameMs`                                                                            | The engine's complete CPU frame duration, after its render submission and backend flush. The observer reads completed frames rather than the earlier `Application.onFrame` signal.                                                                    |
+| `fluidSubmissionMs`                                                                     | CPU time measured by `FluidField.execute`, including that call's preparation and GPU command submission. It is not GPU completion time.                                                                                                               |
+| `rafDeltaMs`, `rawFrameDeltaMs`                                                         | Real RAF observation spacing and the engine's unclamped incoming wall delta. Frame pacing includes scheduling, backpressure, presentation, and host load.                                                                                             |
+| `latestAvailableGpuFrameMs`                                                             | A real backend timer result when supported and resolved. It is null otherwise. Results arrive asynchronously, can repeat in successive observations, and are not aligned to that row's CPU or pass counters.                                          |
+| `renderPasses`, `drawCalls`, `renderTargetChanges`, `batches`                           | Backend counters for the complete native scene. `fluidPasses` and `fluidSteps` separately identify solver work.                                                                                                                                       |
+| `gpuMemoryBytes`                                                                        | Engine-accounted live texture/buffer bytes, including resources used outside VFX. It is not queried driver VRAM.                                                                                                                                      |
+| Scene ownership metrics and `fluid.renderTextures`                                      | Logical owned field/capture/presentation bytes and the exact number of fluid render-texture resources. Borrowed filters and backend pools are excluded from scene ownership metrics.                                                                  |
+| `textureUploadBytes`, `bufferUploadBytes`, `downloadBytes`, `downloadCount`             | The engine's counted transfers. The timing runner performs no scene texture readback or screenshot capture.                                                                                                                                           |
+| `wallSeconds`, `sceneAdvanceSeconds`, `simulationAdvanceSeconds`, `fluidDroppedSeconds` | Separate wall time, native scene time, solver time, and solver-reported dropped catchup time. These must be considered together.                                                                                                                      |
+
+WebGL2 GPU timers bracket the complete GL command stream, including uploads. WebGPU timers sum the frame's render passes and exclude queue-side uploads. Their coverage differs; do not directly subtract the two as equivalent end-to-end GPU costs. A software adapter's timer, if available, still describes that software execution environment. CPU frame time is never substituted for an unavailable GPU timer.
+
+`RenderStats` currently provides no texture/buffer creation counter. The report explicitly leaves actual GPU allocation count unavailable rather than equating logical `RenderTexture` instances with driver allocations. Ownership and resident-byte timelines are useful evidence for resource reuse, but a flat byte count alone does not prove that no same-sized resources were replaced. Add an appropriate independent allocation capture outside the timed run if that distinction is material.
+
+The native examples clamp incoming simulation time to bound catchup work, and the solver also has bounded fixed-step catchup. Under severe slowdown, simulation time advances less than wall time. A small or zero `fluidDroppedSeconds` value alone does not establish real-time simulation because the scene may already have clamped the delta. The report preserves both advances and raw frame deltas for this reason.
+
+Real RAF scheduling can produce different substep counts in different profiles. Compare `fluidSteps` and `fluidPasses` before attributing an observed cost ratio solely to resolution. These profiles measure the ordinary complete-effect workload with its actual catchup policy; they do not hold simulation work artificially constant. A separate controlled numerical fixture is appropriate when isolating one solver pass or one time step.
+
+The observer stores one small sample object per measured frame and uses the native RAF queue without replacing it. This adds measurement overhead to scheduling, while the engine's CPU duration excludes the observer. No screenshots, synchronous GPU drains, or artificially repeated simulation steps are used inside the measured window. Numerical readbacks belong in the separate WebGL2/WebGPU regression suites.
+
+## Native quality settings
+
+The runner invokes the native `Low`, `Balanced`, and `High` choices instead of constructing a separate benchmark configuration. Current fluid controls select 96 x 48, 160 x 69, and 256 x 111 simulation grids over the same 1200 x 520 scene domain, with 32 pressure iterations. The native canvas is 1200 x 720 at DPR 1 in the qualification context. Presentation and distortion sizes are recorded from the live scene because they can differ from simulation resolution. Each report records actual dimensions, solver controls, input values, ownership metrics, and the active backend; use those values when comparing a future implementation.
+
+Run `node --import tsx scripts/qualification/vfx-performance.ts --help` for the complete current CLI. `--scenarios all` includes the seven native examples. Hardware claims require complete successful profiles with verified device identities; software or incomplete profiles remain explicitly limited evidence.
