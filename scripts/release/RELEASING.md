@@ -57,7 +57,7 @@ The coordinated release publishes the lockstep packages at one shared version vi
    git push
    ```
 
-The workflow checks out the **tag commit**, so fixes to release _scripts_ must be on the tag — re-point it (`git tag -d` + `git tag -a` + `git push --force-with-lease origin refs/tags/vx.y.z`) after merging the fix to `main`. For workflow-YAML-only fixes, a `workflow_dispatch` from `main` is sufficient.
+The workflow builds and attests the **tag commit**. For a retry, dispatch the Release workflow with both `--ref` and `tag` set to the release tag. Fixes to release scripts or the workflow must be part of the qualified commit before its first publication.
 
 ## Adding a NEW package to the lockstep set (do this BEFORE its first release)
 
@@ -85,10 +85,10 @@ Packages listed in `INDEPENDENT_PACKAGES` in `scripts/release/lockstep-packages.
 
 ```bash
 pnpm release:publish-independent @codexo/exojs-build
-gh workflow run release.yml --ref main -f tag=v0.21.0 -f independent_package=@codexo/exojs-build
+gh workflow run release.yml --ref v0.21.0 -f tag=v0.21.0 -f independent_package=@codexo/exojs-build
 ```
 
-The first command is a local dry run. The workflow publishes through npm Trusted Publishing with provenance. The helper accepts existing independent packages and skips already published versions. For a new name, use `release:bootstrap` and then configure its Trusted Publisher on npm. Publish `@codexo/exojs-cli` after both `@codexo/exojs-build` and `create-exo-app` are available at the versions referenced by the CLI tarball.
+The first command is a local dry run. The workflow publishes through npm Trusted Publishing with provenance. The helper accepts existing independent packages and skips already published versions. For a new name, use `release:bootstrap` and then configure its Trusted Publisher on npm. Wait for the coordinated release to finish, then dispatch and verify one independent package at a time. Publish `@codexo/exojs-cli` after both `@codexo/exojs-build` and `create-exo-app` are available at the versions referenced by the CLI tarball.
 
 ## Legacy shims
 
