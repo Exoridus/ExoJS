@@ -4,11 +4,19 @@ The coordinated release publishes the lockstep packages at one shared version vi
 
 ## Normal release
 
-`main` always reflects the last released version; `next` is where feature and fix PRs land between releases (see `CONTRIBUTING.md`). The version bump and git tag are created atomically by `release:cut`. This prevents the failure mode where a bump PR lands but the tag is never pushed (leaving an untagged version in the tree indefinitely).
+`main` always reflects the last released version; `next` is where feature and fix PRs land between releases (see `CONTRIBUTING.md`). Feature PRs merge without version bumps and never touch `CHANGELOG.md` (`lint:changelog` refuses a branch that does).
 
-1. **Land everything on `next`.** Feature PRs merge without version bumps — the packages stay at the previous version throughout development.
+Three commands carry the release; everything else is a push or a wait:
 
-2. **Let the cut write the CHANGELOG.** Pull requests do not touch `CHANGELOG.md` (`lint:changelog` refuses a branch that does). `release:cut` assembles the `## [Unreleased]` section from the squash commits since the last tag - the Conventional Commits type files the entry under a heading and the subject becomes the line, linked to its pull request - writes it, and stops so you can review the wording; the pull request description is deliberately not copied in, because the changelog is the quick read and the pull request is where the detail lives; commit the result and run the cut again, which then dates the section and opens a fresh empty one. `pnpm release:changelog` previews the entries at any time; a hand-written entry that already names a pull request is kept and never duplicated.
+| Command                              | Changes                                                           | Role                                                                                         |
+| ------------------------------------ | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `pnpm release:plan [--version X]`    | nothing                                                           | What the release of X writes, publishes and still needs, and where a started release stands. |
+| `pnpm release:preflight --version X` | nothing outside a disposable worktree                             | Qualifies the projected release before the cut.                                              |
+| `pnpm release:cut --version X`       | the manifests, changelog and parity claim; one commit and one tag | Writes exactly the qualified projection and tags it.                                         |
+
+1. **Plan.** On `next` (or `main` after the merge), `pnpm release:plan --version x.y.z` lists the packages and peer ranges the cut will write, the legacy shims it keeps or publishes, the publish order, the registry state of every package, the evidence that exists and the blockers. An independent package whose engine peer excludes the new version, a name that needs `release:bootstrap`, stale parity evidence and a missing preflight all show up here, before any version changes. Resolve the blockers it names; it exits non-zero while any remain.
+
+2. **Fill the changelog.** `pnpm release:changelog --write` assembles the `## [Unreleased]` section from the squash commits since the last tag - the Conventional Commits type files the entry under a heading and the subject becomes the line, linked to its pull request. Review the wording and commit it on `main`. (`release:cut` does this itself when entries are missing, and then stops for the review.) A hand-written entry that already names a pull request is kept and never duplicated.
 
 3. **Merge `next` into `main`.** Fast-forward if `main` has taken no patch commits since the last release; otherwise a regular merge commit:
 
@@ -17,39 +25,33 @@ The coordinated release publishes the lockstep packages at one shared version vi
    git merge --ff-only next || git merge next   # ff-only first, merge commit if that fails
    ```
 
-4. **Run `release:cut` locally, on `main`.** This bumps every lockstep `package.json` file and peer ranges, runs the lockstep and release-matrix gates, commits, and creates the annotated tag — all in one step:
+4. **Preflight.** `pnpm release:preflight --version x.y.z` checks the claim head out into a disposable worktree below the system temporary directory, installs from the lockfile, writes and commits the cut's projection there, and runs the release qualification against the projected tree: lockstep, matrix and shim gates; the release build; pack, attw and consumer smoke; the publish stage as a dry run; the external consumers with the legacy shims; the `release-dist` suites; export and declaration checks; publint; the scaffolder; and the single-package path of every independent package as a dry run. Every tarball a release would hand to npm is inspected for `workspace:` and similar specifiers and for engine peers that exclude the new Core. `--site` adds the production site build and the Full ZIP. Failed steps print their last output and keep a full log; the worktree is removed afterwards (`--keep` keeps it for diagnosis). The report is written below the Git common directory, so a preflight from any linked worktree serves the cut on `main`. Nothing in the original working tree, its branches, its tags or the registry changes.
+
+5. **Record parity** if the plan calls it stale: `pnpm test:parity && pnpm test:parity:firefox`, then commit `test/rendering/parity/evidence.json`. Commits that touch only `CHANGELOG.md` or the parity evidence do not invalidate a preflight or a parity measurement, so steps 2, 4 and 5 can happen in any order.
+
+6. **Cut, locally on `main`:**
 
    ```bash
    pnpm release:cut --version x.y.z
    ```
 
-   The script verifies the CHANGELOG section exists, the tree is clean, and the tag does not yet exist before touching anything.
-
-5. **Run the local dry-run** to catch pack/attw/consumer regressions before pushing:
-
-   ```bash
-   pnpm release:prepare --build --skip-zip
-   ```
+   The cut refuses a dirty tree, an existing tag, a missing changelog section, stale parity evidence, any blocking finding of the projection, and a missing or failed preflight - or one that qualified another commit or other manifests than the ones it is about to write. It then dates the changelog, writes the projection (lockstep versions, extension peers, the shims `planShimCut` sets), runs `verify:lockstep` and `verify:release-matrix`, commits and creates the annotated tag.
 
    For hardware qualification, use [`pnpm bench:release`](../../packages/exojs-bench/docs/release-benchmark.md) on the finished local tag after all selected candidates have landed. Keep the raw evidence and promote the reviewed profile separately; including the profile in the measured commit would change its identity. The release and Pages workflows do not run or promote hardware measurements on shared CI hosts.
 
-6. **Push both the commit and the tag:**
+7. **Push, then wait for the verdict, then push the tag:**
 
    ```bash
-   git push && git push origin refs/tags/vx.y.z
+   pnpm build                                   # dist must carry the new version for the pre-push hook
+   git push origin main
+   git push origin refs/tags/vx.y.z             # once CI's verdict on the bump commit is green
    ```
 
-7. **Watch the CI.** The pre-push hook already ran `scripts/ci/trust.ts` on the tag: the tagged commit carries the package.json version, sits on `main` and has a green `verdict` check. The `Release` workflow repeats that check in its `trust` job instead of re-running CI, then checks out the **tag commit**, builds once, packs/hashes/attw/consumer-tests the tarballs, and publishes them directly to the `latest` dist-tag via OIDC in lockstep order (Core first, then the extensions). Every tarball is `attw`-checked; the offline consumer smoke covers all packages **except `@codexo/exojs-react`** (its `react`/`react-dom` peers are not resolvable in the offline throwaway project — it is still bumped and published). A GitHub release with the Full ZIP is created automatically.
+   The pre-push hook runs `scripts/ci/trust.ts` on the tag: the tagged commit carries the package.json version, sits on `main` and has a green `verdict` check. The `Release` workflow repeats that check in its `trust` job instead of re-running CI, then builds the **tag commit** once, packs, hashes, attw- and consumer-checks the tarballs, publishes them to `latest` via OIDC in publish order, and creates the GitHub release with the Full ZIP. Its run summary lists every package's publish result.
 
-8. **Confirm the release.** After CI completes, verify:
+8. **Follow it with `pnpm release:plan`.** After the cut the command reports the release of the current version: whether the tag is on origin, the Release run, which packages are on the registry with which integrity, the GitHub release and its assets, the Pages deployment, and whether `next` contains the release. It names the next action - a re-run, the fast-forward of `next`, the independent packages to publish - and nothing else.
 
-   ```bash
-   npm view @codexo/exojs version           # should show x.y.z
-   npm view @codexo/exojs-physics version   # should show x.y.z
-   # repeat for every lockstep package
-   ```
-
-9. **Fast-forward `next` past the release commit**, so the version bump and parity-claim commits are on both lines and `next`'s next feature PR diffs against the released state, not against it plus an unmerged bump:
+9. **Fast-forward `next` past the release commit**, so `next`'s next feature PR diffs against the released state:
 
    ```sh
    git switch next && git pull
@@ -57,7 +59,25 @@ The coordinated release publishes the lockstep packages at one shared version vi
    git push
    ```
 
-The workflow checks out the **tag commit**, so fixes to release _scripts_ must be on the tag — re-point it (`git tag -d` + `git tag -a` + `git push --force-with-lease origin refs/tags/vx.y.z`) after merging the fix to `main`. For workflow-YAML-only fixes, a `workflow_dispatch` from `main` is sufficient.
+### Pull requests
+
+A pull request that changes the release tooling or a manifest it packs runs the `release` lane, which packs the build job's `dist` with `release:prepare --skip-zip` and prints `release:plan --check`: the projections of the next patch and minor cut. The check fails only on errors that are wrong whatever happens before the cut; what a future cut will require is reported, not failed. The full projected qualification stays with `release:preflight`, once per release candidate rather than once per pull request.
+
+## Recovering an interrupted release
+
+npm publishes one package at a time; a coordinated release is never atomic. `release:publish` therefore resumes rather than restarts: it re-hashes the prepared tarballs against the manifest, skips a version the registry already holds only when its `dist.integrity` equals the prepared tarball's, and stops at the first version the registry holds with different bytes. It never republishes a version. `pnpm release:plan` shows which state a release is in and the command that continues it.
+
+| Failure                                                  | State                                              | Recovery                                                                                                                                                                                                                                                                               |
+| -------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `trust` fails (no green verdict yet)                     | nothing built or published                         | Wait for CI on `main`, then `gh run rerun <id> --failed`.                                                                                                                                                                                                                              |
+| `prepare` fails, or the run fails to start               | nothing published                                  | Fix the cause on `main`. The workflow builds and attests the tag commit, so the fix needs a new cut: delete the unpublished tag (`git tag -d vx.y.z`, `git push origin :refs/tags/vx.y.z`) only after `release:plan` confirms no package is published, then preflight and cut again.   |
+| `publish` fails part-way (network, registry, permission) | a prefix of the publish order is on npm            | `gh run rerun <id> --failed`. The re-run reuses the prepared artifact of the same run, verifies the published versions byte for byte and publishes the rest. A permission or authentication failure names the Trusted Publisher setting to check; never substitute a long-lived token. |
+| `publish` reports `conflict`                             | the registry holds different bytes under a version | Do not prepare new artifacts for that version. Publish the remaining packages from the artifacts of the run that published it, or release the next patch version.                                                                                                                      |
+| GitHub release creation fails                            | every package is on npm                            | `gh run rerun <id> --failed`; the publish step skips the identical versions and the release step runs again.                                                                                                                                                                           |
+| Deploy Pages fails                                       | the release is complete on npm and GitHub          | Re-run the Deploy Pages run; it ships the Stable site artifact the Release run uploaded.                                                                                                                                                                                               |
+| A second dispatch for the same tag                       | -                                                  | Runs are serialised per tag; the second waits for the first and then finds every identical version already published.                                                                                                                                                                  |
+
+To retry by hand, dispatch the Release workflow from the tag itself so npm attests the built commit: `gh workflow run release.yml --ref vx.y.z -f tag=vx.y.z`.
 
 ## Adding a NEW package to the lockstep set (do this BEFORE its first release)
 
