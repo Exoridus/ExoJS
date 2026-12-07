@@ -102,6 +102,38 @@ describe('asset types named by a request', () => {
     loader.destroy();
   });
 
+  it('rejects an incompatible same-id application type for a typed path-backed ref and catalog entry', async () => {
+    class Gadget {}
+
+    const unrelated = testAssetType<string, Gadget>({
+      id: 'test.widget',
+      token: Gadget,
+      acquires: false,
+      create: async () => new Gadget(),
+    });
+    const loader = createLoader(unrelated);
+    const message = 'which neither extends TestAssetType nor produces the same resource class';
+
+    await expect(async () => loader.load(new AssetRef(widgetType, 'p.widget'))).rejects.toThrow(message);
+    await expect(async () => loader.load(Assets.from({ widget: { type: widgetType, source: 'q.widget' } }))).rejects.toThrow(message);
+    loader.destroy();
+  });
+
+  it('keeps a compatible same-id application type for a typed path-backed ref and catalog entry', async () => {
+    const override = testAssetType<string, Widget>({
+      id: 'test.widget',
+      token: Widget,
+      acquires: false,
+      create: async (_source, context) => new Widget(`override:${context.source}`),
+    });
+    const loader = createLoader(override);
+    const ref = new AssetRef(widgetType, 'r.widget');
+
+    expect((await loader.load(ref)).name).toBe('override:r.widget');
+    expect((await loader.load(Assets.from({ widget: { type: widgetType, source: 's.widget' } }))).widget.name).toBe('override:s.widget');
+    loader.destroy();
+  });
+
   it('loads one frozen descriptor through several applications, each with its own resource', async () => {
     const descriptor = Object.freeze({ type: widgetType, source: 'm.widget' });
     const first = createLoader();

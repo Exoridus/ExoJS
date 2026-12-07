@@ -389,18 +389,13 @@ export class AssetTypeRegistry {
   }
 
   /**
-   * The dispatch token a stamped handle names: the installed type with its
-   * `kind`, or else the type the handle carries, installed on first use.
+   * The dispatch token a stamped handle names: for a handle carrying its type,
+   * that type under the same override rules as a descriptor naming it;
+   * otherwise the type installed with its `kind`.
    * @internal
    */
   public _resolveMeta(meta: AssetMeta): AssetConstructor | undefined {
-    const installed = this.resolveTypeName(meta.kind);
-
-    if (installed !== undefined || meta.type?.id !== meta.kind) {
-      return installed;
-    }
-
-    return this._installReferenced(meta.type)?.token;
+    return meta.type?.id === meta.kind ? this._installReferenced(meta.type)?.token : this.resolveTypeName(meta.kind);
   }
 
   /** What the type named `name` hands out as a catalog leaf, or `undefined` when no such type is installed. @internal */
