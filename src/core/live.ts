@@ -1,4 +1,5 @@
 import { derive, isObservable, type ReadonlyObservable } from './Observable';
+import { runPureProjection } from './reactivity';
 
 type LiveKind<V> = 0 extends 1 & V
   ? 'maybe'
@@ -82,7 +83,8 @@ export function live(strings: TemplateStringsArray, ...values: readonly unknown[
     let text = texts[0]!;
 
     for (let i = 0; i < slots.length; i++) {
-      text += String(sources[slots[i]!]!.value) + texts[i + 1]!;
+      const value = sources[slots[i]!]!.value;
+      text += runPureProjection(() => String(value)) + texts[i + 1]!;
     }
 
     return text;

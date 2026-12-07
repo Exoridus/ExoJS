@@ -420,6 +420,22 @@ describe('TextEditingModel', () => {
       expect(model.composing).toBe(false);
       expect(model.renderedText).toBe('ab');
       expect(model.value).toBe('ab');
+      expect([model.anchor, model.focus]).toEqual([2, 2]);
+    });
+
+    test('cancel restores the insertion point before untouched trailing text', () => {
+      const model = new TextEditingModel();
+      model.insert('abcd');
+      model.setSelection(1, 1);
+      model.setComposition({ phase: 'start' });
+      model.setComposition({ phase: 'update', text: '日本', caret: 2 });
+      expect([model.anchor, model.focus]).toEqual([3, 3]);
+      model.setComposition(null);
+      expect(model.value).toBe('abcd');
+      expect([model.anchor, model.focus]).toEqual([1, 1]);
+      model.setSelection(1, 3);
+      model.setComposition(null);
+      expect([model.anchor, model.focus]).toEqual([1, 3]);
     });
   });
 

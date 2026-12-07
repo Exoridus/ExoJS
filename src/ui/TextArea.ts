@@ -1,3 +1,5 @@
+import { jsxFunctionProps } from '#jsx/jsxFunctionProps';
+
 import { Scrollbar } from './Scrollbar';
 import type { TextEditWidgetOptions } from './TextEditWidget';
 import { TextEditWidget } from './TextEditWidget';
@@ -58,6 +60,8 @@ export interface TextAreaOptions extends Omit<TextEditWidgetOptions, 'multiline'
  * ```
  */
 export class TextArea extends TextEditWidget {
+  public static readonly [jsxFunctionProps] = ['filter'] as const;
+
   /**
    * Left undefined rather than null on purpose: the base constructor sizes the
    * field, and that reaches {@link TextArea._onScrollUpdated} before this

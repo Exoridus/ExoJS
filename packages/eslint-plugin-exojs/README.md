@@ -6,7 +6,7 @@ ESLint rules for the mistakes ExoJS cannot reject at compile time and will not r
 npm install --save-dev @codexo/eslint-plugin-exojs
 ```
 
-No runtime dependencies. No type information: every rule works on the parsed file alone, so adding this plugin does not put the TypeScript checker in your lint path.
+The default rule tiers work on the parsed file alone. The optional `exoTypedPlugin` requires TypeScript parser services and the optional `typescript`/`typescript-eslint` peers; it is separate from the syntax-only presets and Oxlint entries.
 
 ## Setup
 
@@ -125,6 +125,32 @@ Configure with `pattern`, `registry`, `registerMethod` and `lifecycleMethods`.
 Flags an import of a name the engine's own JSDoc marks `@deprecated`, with that tag's replacement note as the message. In the `strict` tier only.
 
 Import specifiers only, matched against the imported name rather than the local binding, so an aliased import is caught too. A namespace import (`import * as Exo`) is not tracked.
+
+## Typed native JSX callbacks
+
+`exoTypedPlugin` adds `exojs-types/no-unbound-jsx-callback`. It delegates the existing `typescript-eslint` `unbound-method` rule and suppresses only a method that is proven to carry ExoJS's imported `@bound` symbol and is passed directly to a native JSX callback slot. The checker resolves import aliases, namespace imports, and supported inherited bound methods/overrides. An unrelated decorator named `bound` does not qualify. Arrow fields, wrappers, explicit `.bind()`, and `this: void` retain the general rule's normal behavior.
+
+```ts
+import { exoTypedPlugin } from '@codexo/eslint-plugin-exojs';
+
+// Add after your existing type-checked TypeScript configuration.
+export default [
+  {
+    files: ['src/native/**/*.tsx'],
+    plugins: { 'exojs-types': exoTypedPlugin },
+    rules: {
+      '@typescript-eslint/unbound-method': 'off',
+      'exojs-types/no-unbound-jsx-callback': 'error',
+    },
+  },
+];
+```
+
+This scoped replacement retains the general method check in the selected files; it does not turn off unbound-method validation. Only proven safe native `@bound` JSX slots are exempted. Other expressions and React files retain the delegated check. The `ignoreStatic` option is forwarded to the existing rule. Type information must be enabled through `parserOptions.project` or `projectService`. Native JSX is identified by the file-level `@jsxImportSource` or the program's `jsxImportSource`, not by tag names. Runtime code cannot reliably identify arbitrary unbound functions.
+
+Native inline value readers are intentional. Apply React-specific callback-allocation rules only to React files, and use separate JSX source contexts; this rule does not warn about plain snapshots or readers with no observed dependencies.
+
+Decorator recognition requires the method's source declaration in the TypeScript program. Published declaration files normally omit decorators; when that proof is unavailable, the rule conservatively requires a wrapper, an explicit bind, or a suitable `this: void` signature.
 
 ## Engine-internal rules
 

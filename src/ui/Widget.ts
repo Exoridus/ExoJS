@@ -1,3 +1,6 @@
+import { DemandPhase, queueNodeDemand, registerLayoutRoot, synchronizeNode } from '#core/nodeDemand';
+import { requireSynchronousHook } from '#core/syncHooks';
+import type { Synchronous } from '#core/types';
 import type { InteractionEvent } from '#input/InteractionEvent';
 import { Container } from '#rendering/Container';
 import type { RenderNode } from '#rendering/RenderNode';
@@ -44,6 +47,19 @@ const anchorFactors = (anchor: WidgetAnchor): readonly [number, number] => {
  * {@link Widget._onEnabledChanged}.
  */
 export abstract class Widget extends ThemedContainer {
+  private readonly _prepareLayout = (): void => {
+    const result = this._relayout();
+    requireSynchronousHook(result, 'Widget._relayout()', 'Complete asynchronous work before invalidating layout.');
+
+    if (this._uiAnchorRoot !== null) {
+      this._applyAnchor(this._anchorWidth, this._anchorHeight);
+    }
+  };
+  private readonly _preparePaint = (): void => {
+    const result = this._repaint();
+    requireSynchronousHook(result, 'Widget._repaint()', 'Complete asynchronous work before invalidating paint.');
+  };
+
   protected _uiWidth = 0;
   protected _uiHeight = 0;
   /** The state this widget's skins are resolved for; see {@link Widget._setSkinState}. */
@@ -56,6 +72,8 @@ export abstract class Widget extends ThemedContainer {
   private _uiAnchorOffsetX = 0;
   private _uiAnchorOffsetY = 0;
   private _uiAnchorRoot: UIRoot | null = null;
+  private _anchorWidth = 0;
+  private _anchorHeight = 0;
   private _focusedNow = false;
   private readonly _onPointerFocus = (event: InteractionEvent): void => {
     if (event.target === this && this.effectiveEnabled) {
@@ -74,29 +92,68 @@ export abstract class Widget extends ThemedContainer {
     this._applyAnchor(width, height);
   };
 
+  public constructor() {
+    super();
+    registerLayoutRoot(this);
+  }
+
   /** Explicit layout width in pixels (not derived from children or scale). */
   public get uiWidth(): number {
+    synchronizeNode(this);
+
     return this._uiWidth;
   }
 
   /** Explicit layout height in pixels (not derived from children or scale). */
   public get uiHeight(): number {
+    synchronizeNode(this);
+
     return this._uiHeight;
   }
 
   /** Set the widget's layout size; triggers a redraw and re-anchors if anchored. */
   public setSize(width: number, height: number): this {
-    const w = Math.max(0, width);
-    const h = Math.max(0, height);
-
-    if (this._uiWidth !== w || this._uiHeight !== h) {
-      this._uiWidth = w;
-      this._uiHeight = h;
-      this._invalidateLayout();
-      this._requestParentLayout();
-    }
+    this._setSize(width, height, true);
 
     return this;
+  }
+
+  /** Commit an already-arranged layout output without scheduling its layout again. @internal */
+  protected _commitLayoutSize(width: number, height: number): void {
+    this._setSize(width, height, false);
+  }
+
+  private _setSize(width: number, height: number, relayout: boolean): void {
+    const w = Math.max(0, width);
+    const h = Math.max(0, height);
+    const changed = this._uiWidth !== w || this._uiHeight !== h;
+
+    if (changed) {
+      this._uiWidth = w;
+      this._uiHeight = h;
+      this.setLocalBounds(0, 0, w, h);
+
+      if (relayout) {
+        this._invalidateLayout();
+      } else {
+        this._invalidatePaint();
+      }
+    }
+
+    this._requestParentLayout(w, h, changed);
+  }
+
+  /** Hit-test the layout box without requiring background paint resources. */
+  public override contains(x: number, y: number): boolean {
+    synchronizeNode(this);
+
+    if (this.hitArea !== null) {
+      return super.contains(x, y);
+    }
+
+    const local = this._toLocalPoint(x, y);
+
+    return local !== null && local.x >= 0 && local.y >= 0 && local.x <= this._uiWidth && local.y <= this._uiHeight;
   }
 
   /** This widget's own theme overrides, or `null` when it purely inherits. */
@@ -179,6 +236,9 @@ export abstract class Widget extends ThemedContainer {
   }
 
   protected _applyAnchor(containerWidth: number, containerHeight: number): void {
+    this._anchorWidth = containerWidth;
+    this._anchorHeight = containerHeight;
+
     if (this._uiAnchor === null) {
       return;
     }
@@ -195,7 +255,7 @@ export abstract class Widget extends ThemedContainer {
    * Redraw this widget's own painted surfaces for the current size and skin.
    * Override in subclasses that draw a background.
    */
-  protected _repaint(): void {
+  protected _repaint(): Synchronous {
     // Overridden by subclasses that paint a sized surface.
   }
 
@@ -203,16 +263,16 @@ export abstract class Widget extends ThemedContainer {
    * Re-place size-dependent content and repaint. Override in subclasses that
    * position children; call `super._relayout()` to keep the repaint.
    */
-  protected _relayout(): void {
-    this._repaint();
+  protected _relayout(): Synchronous {
+    this._invalidatePaint();
   }
 
   /**
    * Repaint without re-laying out - for a change that cannot move anything,
-   * such as a colour or a state flip. Applied immediately, not batched.
+   * such as a colour change. Repeated invalidations coalesce until paint demand.
    */
   protected _invalidatePaint(): void {
-    this._repaint();
+    queueNodeDemand(this, DemandPhase.Paint, this._preparePaint);
   }
 
   /**
@@ -221,11 +281,7 @@ export abstract class Widget extends ThemedContainer {
    * every size change.
    */
   protected _invalidateLayout(): void {
-    this._relayout();
-
-    if (this._uiAnchorRoot !== null) {
-      this._applyAnchor(this._uiAnchorRoot.screenWidth, this._uiAnchorRoot.screenHeight);
-    }
+    queueNodeDemand(this, DemandPhase.Layout, this._prepareLayout);
   }
 
   /**
@@ -268,7 +324,8 @@ export abstract class Widget extends ThemedContainer {
   protected _setSkinState(state: UIWidgetState): void {
     if (this._skinState !== state) {
       this._skinState = state;
-      this._invalidatePaint();
+      // A state-specific skin can change insets and typography as well as color.
+      this._invalidateLayout();
     }
   }
 
@@ -281,11 +338,25 @@ export abstract class Widget extends ThemedContainer {
     // Overridden by layout containers.
   }
 
+  /** A child's requested size, including a request equal to its current imposed box. @internal */
+  protected _onChildSizeRequested(_child: Widget, _width: number, _height: number, _changed: boolean): void {
+    // Constraint owners distinguish an intrinsic request from their own arrangement.
+  }
+
+  /** Release parent-owned layout constraints after an actual parent change. @internal */
+  protected _onChildDetached(_child: Widget): void {
+    // Same-parent reordering never reaches this hook.
+  }
+
   /** Tell the nearest Widget ancestor that this widget's layout size changed. */
-  private _requestParentLayout(): void {
+  private _requestParentLayout(width: number, height: number, changed: boolean): void {
     for (let current = this.parent; current !== null; current = current.parent) {
       if (current instanceof Widget) {
-        current._onChildResized();
+        current._onChildSizeRequested(this, width, height, changed);
+
+        if (changed) {
+          current._onChildResized();
+        }
 
         return;
       }
@@ -407,9 +478,14 @@ export abstract class Widget extends ThemedContainer {
    * being touched.
    */
   public override _setParent(parent: Container | null): void {
+    const previous = this.parent;
     const apply: Array<() => void> = [];
     this._prepareInheritedTheme(resolveThemeAt(parent), apply);
     super._setParent(parent);
+
+    if (previous !== parent && previous instanceof Widget) {
+      previous._onChildDetached(this);
+    }
 
     for (const commit of apply) {
       commit();

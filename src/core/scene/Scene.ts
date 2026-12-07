@@ -706,6 +706,10 @@ export class Scene<Data = void, AppLike extends ApplicationLike = Application> {
   private _publishUI(root: UIRoot): UIRoot {
     this._ui = this._destroyScope.track(root);
 
+    if (this._app !== null) {
+      root._resizeViewport(this._app.width, this._app.height);
+    }
+
     // The director binds inactive scenes on activation. Active scenes must
     // bind here, before adding children so they inherit the UI stage.
     if (this._root._getStage() !== null) {

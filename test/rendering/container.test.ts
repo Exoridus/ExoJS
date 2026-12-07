@@ -266,7 +266,7 @@ describe('Container children view', () => {
       onKeyUp: { add() {}, remove() {} },
       onAnyGamepadButtonDown: { add() {}, remove() {} },
     };
-    const focusApp = { input: stubInput } as unknown as Application;
+    const focusApp = { input: stubInput, scenes: { currentScene: null } } as unknown as Application;
     const focus = new FocusController(focusApp);
     const stage: Stage = { interaction: noopInteraction, focus };
 
@@ -797,6 +797,7 @@ describe('SceneNode.destroy() detaches the node from its parent', () => {
         onKeyUp: { add() {}, remove() {} },
         onAnyGamepadButtonDown: { add() {}, remove() {} },
       },
+      scenes: { currentScene: null },
     } as unknown as Application);
     const interaction = {
       _notifyNodeAdded() {},

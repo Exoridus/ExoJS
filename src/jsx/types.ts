@@ -1,4 +1,4 @@
-import type { BindableSource, WritableKeys } from '#core/bindProperty';
+import type { BindableSource } from '#core/bindProperty';
 import type { Color } from '#core/Color';
 import type { ComponentFor } from '#core/Component';
 import type { ReadonlyObservable } from '#core/Observable';
@@ -8,7 +8,9 @@ import type { Drawable } from '#rendering/Drawable';
 import type { RenderNode } from '#rendering/RenderNode';
 import type { BlendModes } from '#rendering/types';
 
+import type { ForEach } from './ForEach';
 import type { jsxConstruct } from './jsxConstruct';
+import type { jsxFunctionProps } from './jsxFunctionProps';
 
 /**
  * What a JSX child position may hold: a scene node, a list of children, or
@@ -27,34 +29,51 @@ export type JsxFunction<P = never> = (props: P) => RenderNode;
 export type JsxVectorInput = number | { readonly x: number; readonly y: number };
 
 /**
- * A prop value, or an observable whose value JSX assigns to the property now
- * and after every change, until the node is destroyed.
+ * A snapshot, a tracked synchronous reader, or an explicit observable handle.
+ * Live values are applied initially, then validated at native demand boundaries
+ * until the node is destroyed. Function-valued data uses an explicit handle or
+ * a property classified with {@link jsxFunctionProps}.
  */
-export type JsxBindable<T> = T | ReadonlyObservable<T>;
+export type JsxBindable<T> = Exclude<T, (...args: never[]) => unknown> | (() => T) | ReadonlyObservable<T>;
+
+type Equal<X, Y, Yes, No> = (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2 ? Yes : No;
+
+type WritableOptionKeys<T> = {
+  [K in keyof T]-?: Equal<Pick<T, K>, { -readonly [P in K]: T[P] }, K, never>;
+}[keyof T];
 
 /**
  * Construction props that name a writable property of the same type on the
- * instance, through a setter. Such a prop also accepts an observable: the
- * constructor receives its current value, and the setter is called after every
- * change. A `text` or `label` property of type `string` also accepts an
- * observable number, converted with `String`.
+ * instance, through a setter. Such a prop also accepts a tracked synchronous
+ * reader or observable: the constructor receives its current value, and later
+ * changed values reach the setter at native demand. A `text` or `label`
+ * property of type `string` also accepts a reactive number, converted with
+ * `String`.
  *
  * An option whose own type accepts observables is an observable argument, not
  * a binding, and keeps its type. JSX tells the two apart at runtime by the
  * setter: an observable for an option without a property setter of the same
- * name, such as a plain field, reaches the constructor unchanged.
+ * name, such as a plain field, reaches the constructor unchanged. TypeScript
+ * cannot distinguish a writable field from a setter; only an actual setter
+ * creates a live construction-option binding. Declare writable function-data
+ * fields with {@link jsxFunctionProps} as well, so their callbacks keep their
+ * literal constructor type instead of being interpreted as value readers.
  */
-export type JsxBindableOptions<P, I> = {
-  [K in keyof P]: K extends WritableKeys<I>
+export type JsxBindableOptions<P, I, FunctionKeys = never> = {
+  [K in keyof P]: K extends WritableOptionKeys<I>
     ? [Extract<P[K], ReadonlyObservable<unknown>>] extends [never]
       ? Exclude<P[K], undefined> extends I[K]
-        ? P[K] | (K extends JsxTextKey ? BindableSource<I[K]> : ReadonlyObservable<I[K]>)
+        ? K extends FunctionKeys
+          ? P[K] | ReadonlyObservable<I[K]>
+          : | Exclude<P[K], (...args: never[]) => unknown>
+            | (() => I[K])
+            | (K extends JsxTextKey ? BindableSource<I[K]> : ReadonlyObservable<I[K]>)
         : P[K]
       : P[K]
     : P[K];
 };
 
-/** Text properties that accept observable numbers, converted with `String`. */
+/** Text properties that accept reactive numbers, converted with `String`. */
 export type JsxTextKey = 'text' | 'label';
 
 /**
@@ -180,6 +199,8 @@ export interface JsxReservedOptionName<Names> {
 /** The `children` prop: containers take {@link JsxChildren}, every other node none. */
 export type JsxChildrenProp<I> = I extends Container ? { readonly children?: JsxChildren } : { readonly children?: never };
 
+type FunctionProps<C> = C extends { readonly [jsxFunctionProps]: ReadonlyArray<infer Key> } ? Key : never;
+
 /**
  * Everything an element of class `C` accepts: its construction props, the
  * shared node properties, its signal handlers, children when it is a container,
@@ -187,7 +208,7 @@ export type JsxChildrenProp<I> = I extends Container ? { readonly children?: Jsx
  * instance.
  */
 export type JsxElementProps<C extends JsxNodeClass> = ([ReservedName<C>] extends [never]
-  ? JsxBindableOptions<JsxConstructionProps<C>, InstanceType<C>>
+  ? JsxBindableOptions<JsxConstructionProps<C>, InstanceType<C>, FunctionProps<C>>
   : JsxReservedOptionName<ReservedName<C>>) &
   JsxNodeProps &
   (InstanceType<C> extends Drawable ? JsxDrawableProps : Record<never, never>) &
@@ -230,5 +251,9 @@ export declare namespace JSX {
   /** ExoJS has no intrinsic (lowercase) elements. */
   type IntrinsicElements = Record<never, never>;
   /** Computes the props of a class element; a function element takes the type of its first parameter. */
-  type LibraryManagedAttributes<C, P> = C extends JsxNodeClass ? JsxElementProps<C> : P;
+  type LibraryManagedAttributes<C, P> = C extends typeof ForEach
+    ? P & { readonly ref?: (instance: InstanceType<C>) => void }
+    : C extends JsxNodeClass
+      ? JsxElementProps<C>
+      : P;
 }

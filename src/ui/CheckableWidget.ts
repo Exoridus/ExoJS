@@ -1,3 +1,5 @@
+import { assertPropertyWritable, isBindingCommit, syncProperty } from '#core/bindProperty';
+import { synchronizeNode } from '#core/nodeDemand';
 import { Signal } from '#core/Signal';
 import type { InteractionEvent } from '#input/InteractionEvent';
 import type { KeyEvent } from '#input/KeyEvent';
@@ -5,6 +7,8 @@ import { Keyboard } from '#input/types';
 import { Text } from '#rendering/text/Text';
 import type { TextStyleOptions } from '#rendering/text/TextStyle';
 
+import { recordControlAssignment, requestControlInput } from './controlInput';
+import { sameTextStyleInputs, snapshotTextStyleInputs } from './textStyleInputs';
 import type { UIThemeRole, UIWidgetState } from './theme';
 import { assertSkinSetTextEffects, resolveUISkin, themeSkinSet, type UITheme } from './theme';
 import { Widget } from './Widget';
@@ -31,7 +35,10 @@ export interface CheckableOptions {
  * the label its measured one.
  */
 export abstract class CheckableWidget extends Widget {
-  /** Fires whenever {@link checked} changes, however it changed. */
+  /** Synchronous user proposal. A bound control accepts the value its source retains after the handlers. */
+  public readonly onInput = new Signal<[checked: boolean, widget: CheckableWidget]>();
+
+  /** Fires for imperative assignments and accepted user changes. Model-to-view binding updates are silent. */
   public readonly onChange = new Signal<[checked: boolean, widget: CheckableWidget]>();
 
   protected _checked: boolean;
@@ -53,8 +60,8 @@ export abstract class CheckableWidget extends Widget {
     if (options.label === undefined) {
       this._labelNode = null;
     } else {
-      this._appliedText = resolveUISkin(themeSkinSet(this.theme, textRole), 'normal').text;
-      this._labelNode = new Text(options.label, { ...this._appliedText, ...this._textStyle });
+      this._appliedText = snapshotTextStyleInputs(resolveUISkin(themeSkinSet(this.theme, textRole), 'normal').text, this._textStyle);
+      this._labelNode = new Text(options.label, this._appliedText);
 
       this._labelNode._onLayout = () => {
         if (!this._layingOutLabel) {
@@ -80,20 +87,48 @@ export abstract class CheckableWidget extends Widget {
 
   /** Whether the control is on. Assigning fires {@link onChange}. */
   public get checked(): boolean {
+    syncProperty(this, 'checked');
+
     return this._checked;
   }
 
   public set checked(value: boolean) {
+    assertPropertyWritable(this, 'checked');
+    recordControlAssignment(this, 'checked');
+
+    if (this._checked !== value) {
+      this._applyChecked(value);
+
+      if (!isBindingCommit(this, 'checked')) {
+        this.onChange.dispatch(value, this);
+      }
+    }
+  }
+
+  private _applyChecked(value: boolean): void {
     if (this._checked !== value) {
       this._checked = value;
       this._invalidateLayout();
-      this.onChange.dispatch(value, this);
     }
+  }
+
+  private _requestToggle(): void {
+    const proposed = !this.checked;
+
+    requestControlInput(
+      this,
+      'checked',
+      proposed,
+      () => this._checked,
+      value => this._applyChecked(value),
+      value => this.onInput.dispatch(value, this),
+      value => this.onChange.dispatch(value, this),
+    );
   }
 
   /** Flip {@link checked}. */
   public toggle(): this {
-    this.checked = !this._checked;
+    this.checked = !this.checked;
 
     return this;
   }
@@ -110,12 +145,14 @@ export abstract class CheckableWidget extends Widget {
   public set label(value: string) {
     if (this._labelNode !== null && this._labelNode.text !== value) {
       this._labelNode.text = value;
-      this._labelNode.syncDirty();
+      this._invalidateLayout();
     }
   }
 
   /** The {@link Text} node drawing the label, or `null` when there is none. */
   public get labelNode(): Text | null {
+    synchronizeNode(this, true);
+
     return this._labelNode;
   }
 
@@ -202,6 +239,7 @@ export abstract class CheckableWidget extends Widget {
   }
 
   public override destroy(): void {
+    this.onInput.destroy();
     this.onChange.destroy();
     super.destroy();
   }
@@ -216,12 +254,12 @@ export abstract class CheckableWidget extends Widget {
 
     const skinText = resolveUISkin(themeSkinSet(this.theme, this._textRole()), this._skinState).text;
 
-    if (skinText === this._appliedText) {
+    if (sameTextStyleInputs(this._appliedText, skinText, this._textStyle)) {
       return false;
     }
 
-    this._appliedText = skinText;
-    this._labelNode.style = { ...skinText, ...this._textStyle };
+    this._appliedText = snapshotTextStyleInputs(skinText, this._textStyle);
+    this._labelNode.style = this._appliedText;
 
     return true;
   }
@@ -248,7 +286,7 @@ export abstract class CheckableWidget extends Widget {
 
   private readonly _onTap = (event: InteractionEvent): void => {
     if (this.effectiveEnabled && event.button === 0) {
-      this.toggle();
+      this._requestToggle();
     }
   };
 
@@ -260,7 +298,7 @@ export abstract class CheckableWidget extends Widget {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison -- widening casts are redundant here, so the suppression is the only honest option
     if (this.effectiveEnabled && (channel === Keyboard.Enter || channel === Keyboard.Space)) {
       event.preventDefault();
-      this.toggle();
+      this._requestToggle();
     }
   };
 

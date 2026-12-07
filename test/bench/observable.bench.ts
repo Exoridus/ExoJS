@@ -1,5 +1,6 @@
 import { describe, test } from 'vitest';
 
+import { computed } from '../../src/core/computed';
 import { live } from '../../src/core/live';
 import { Observable } from '../../src/core/Observable';
 import { ObservableVector, type ObservableVectorOwner } from '../../src/math/ObservableVector';
@@ -78,7 +79,7 @@ describe('observable values', { timeout: benchTimeoutMs }, () => {
     }).run(benchRunOptions);
     await bench('Observable.struct, 3 members', () => {
       for (let i = 0; i < instances; i++) {
-        sink += Observable.struct({ health: i, ammo: 30, level: 1 }).health.value;
+        sink += Observable.struct({ health: i, ammo: 30, level: 1 }).health;
       }
     }).run(benchRunOptions);
     await bench('Container (4 observable vectors each)', () => {
@@ -122,7 +123,7 @@ describe('observable values', { timeout: benchTimeoutMs }, () => {
 
   test('batching (10k rounds)', async ({ bench }) => {
     const player = Observable.struct({ health: 100, stats: Observable.struct({ ammo: 30, level: 1 }) });
-    const text = live`HP: ${player.health} | Ammo: ${player.stats.ammo} | Lv ${player.stats.level}`;
+    const text = computed(() => `HP: ${player.health} | Ammo: ${player.stats.ammo} | Lv ${player.stats.level}`);
     const vector = new ObservableVector(new CountingOwner(), 0);
 
     text.subscribe(count);
@@ -130,17 +131,17 @@ describe('observable values', { timeout: benchTimeoutMs }, () => {
 
     await bench('3 writes, individual', () => {
       for (let i = 0; i < 10_000; i++) {
-        player.health.value = i;
-        player.stats.ammo.value = i;
-        player.stats.level.value = i;
+        player.health = i;
+        player.stats.ammo = i;
+        player.stats.level = i;
       }
     }).run(benchRunOptions);
     await bench('3 writes, batched', () => {
       for (let i = 0; i < 10_000; i++) {
         Observable.batch(() => {
-          player.health.value = i + 1;
-          player.stats.ammo.value = i + 1;
-          player.stats.level.value = i + 1;
+          player.health = i + 1;
+          player.stats.ammo = i + 1;
+          player.stats.level = i + 1;
         });
       }
     }).run(benchRunOptions);
@@ -148,7 +149,7 @@ describe('observable values', { timeout: benchTimeoutMs }, () => {
       for (let i = 0; i < 10_000; i++) {
         Observable.batch(() => {
           for (let j = 0; j < 10; j++) {
-            player.health.value = i * 10 + j;
+            player.health = i * 10 + j;
           }
         });
       }

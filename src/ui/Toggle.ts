@@ -67,7 +67,7 @@ export class Toggle extends CheckableWidget {
     const travel = Math.max(0, this._trackWidth - knobSize - this._knobInset * 2);
 
     this._track.apply(this._skin('toggleTrack').background, this._trackWidth, this._trackHeight);
-    this._fill.apply(this._checked ? this._skin('toggleFill').background : noFill, this._trackWidth, this._trackHeight);
+    this._fill.apply(this._skin('toggleFill').background, this._trackWidth, this._trackHeight, this._checked);
     this._knob.apply(this._skin('toggleKnob').background, knobSize, knobSize);
     this._knob.node?.setPosition(this._knobInset + (this._checked ? travel : 0), this._knobInset);
   }
@@ -79,5 +79,3 @@ export class Toggle extends CheckableWidget {
     super.destroy();
   }
 }
-
-const noFill = { kind: 'none' } as const;

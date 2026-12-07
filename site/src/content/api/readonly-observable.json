@@ -1,6 +1,6 @@
 {
   "title": "ReadonlyObservable",
-  "description": "The shared observation contract: a current value, change notifications through subscribe, and read-only derivation through map. Implemented by Observable, the values map and live derive, ObservableVector and ObservableSize. A notification means the value may have changed: observed objects that are mutated in place notify with the same object identity.",
+  "description": "A current value, public change notifications, and lazy read-only derivation. Notifications can report an explicit in-place mutation with unchanged identity. Native implementations register reads with the active reactive calculation. Foreign implementations need an explicit handle adapter; their getters alone do not track.",
   "symbol": "ReadonlyObservable",
   "kind": "interface",
   "subsystem": "core",
@@ -19,8 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "The shared observation contract: a current value, change notifications through subscribe, and read-only derivation through map. Implemented by Observable, the values map and live derive, ObservableVector and ObservableSize.",
-        "A notification means the value may have changed: observed objects that are mutated in place notify with the same object identity."
+        "A current value, public change notifications, and lazy read-only derivation. Notifications can report an explicit in-place mutation with unchanged identity. Native implementations register reads with the active reactive calculation. Foreign implementations need an explicit handle adapter; their getters alone do not track."
       ],
       "importLine": "import { ReadonlyObservable } from '@codexo/exojs'",
       "sourceLink": null
@@ -106,7 +105,7 @@
             }
           ],
           "returnType": "ReadonlyObservable<U>",
-          "description": "A read-only value computed from this one by project, which must depend on its argument only. It subscribes to this value only while it has subscribers itself, and notifies only when the result differs from the last one it notified (Object.is), or when the result is a newly computed object, which may have been mutated in place. The result is computed lazily and reused while nothing it depends on changed, whether or not it has subscribers. Derived from writable Observables, each change computes every affected derived value at most once, also across chains and shared dependencies, and never from a mix of old and new values. Vectors, sizes and observables implemented outside the engine cannot report changes while unobserved: a value derived from one recomputes on every read while nothing observes the source."
+          "description": "Derive a cached value. Upstream observation lasts only while this result is observed."
         },
         {
           "name": "subscribe",
@@ -173,7 +172,7 @@
             }
           ],
           "returnType": "() => void",
-          "description": "Calls listener after every change until the returned function is called. Listeners run in subscription order. Subscribing the same function again has no effect, and calling the returned function more than once is safe."
+          "description": "Listeners run synchronously in subscription order after the outermost batch."
         }
       ],
       "paragraphs": [],
@@ -203,7 +202,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "The current value."
+          "description": ""
         }
       ],
       "paragraphs": [],

@@ -1,3 +1,5 @@
+import { assertPropertyWritable, isBindingCommit, reapplyProperty, syncProperty } from '#core/bindProperty';
+import { registerLayoutRoot, synchronizeNode } from '#core/nodeDemand';
 import { Signal } from '#core/Signal';
 import type { InteractionEvent } from '#input/InteractionEvent';
 import type { KeyEvent } from '#input/KeyEvent';
@@ -8,6 +10,8 @@ import { Graphics } from '#rendering/primitives/Graphics';
 import { Text } from '#rendering/text/Text';
 import type { TextStyleOptions } from '#rendering/text/TextStyle';
 
+import { recordControlAssignment, requestControlInput } from './controlInput';
+import { sameTextStyleInputs, snapshotTextStyleInputs } from './textStyleInputs';
 import type { UIWidgetState } from './theme';
 import { assertSkinSetTextEffects, resolveUISkin, themeSkinSet, type UITheme } from './theme';
 import { UIRoot } from './UIRoot';
@@ -60,8 +64,8 @@ class DropdownRow extends Widget {
 
     this._padding = padding;
     this._textStyle = style;
-    this._appliedText = this._skin('dropdownItem').text;
-    this._text = new Text(label, { ...this._appliedText, ...style });
+    this._appliedText = snapshotTextStyleInputs(this._skin('dropdownItem').text, style);
+    this._text = new Text(label, this._appliedText);
     this._text._onLayout = this._positionText;
     this.addChild(this._text);
 
@@ -93,20 +97,19 @@ class DropdownRow extends Widget {
   }
 
   protected override _repaint(): void {
-    const text = this._skin('dropdownItem').text;
-
-    if (text !== this._appliedText) {
-      this._appliedText = text;
-      this._text.style = { ...text, ...this._textStyle };
-      this._positionText();
-    }
-
     this._surface.apply(this._skin('dropdownItem').background, this._uiWidth, this._uiHeight);
   }
 
   protected override _relayout(): void {
-    super._relayout();
+    const text = this._skin('dropdownItem').text;
 
+    if (!sameTextStyleInputs(this._appliedText, text, this._textStyle)) {
+      this._appliedText = snapshotTextStyleInputs(text, this._textStyle);
+      this._text.style = this._appliedText;
+    }
+
+    this._text.syncDirty();
+    super._relayout();
     this._positionText();
   }
 
@@ -139,6 +142,9 @@ class DropdownRow extends Widget {
  * closing restores their previous order without changing layout or tab order.
  */
 export class Dropdown<T = string> extends Widget {
+  /** Synchronous proposed selection index. A bound selectedIndex source decides whether it is accepted. */
+  public readonly onInput = new Signal<[index: number, dropdown: Dropdown<T>]>();
+
   /** Fires when the selection moves to another entry, with its value and index; clearing the selection does not fire. */
   public readonly onChange = new Signal<[value: T, index: number, dropdown: Dropdown<T>]>();
 
@@ -156,6 +162,7 @@ export class Dropdown<T = string> extends Widget {
   private _appliedText: TextStyleOptions;
   private _rowHeight: number;
   private _selectedIndex: number;
+  private _reapplyingSelection = 0;
   private _highlightIndex = -1;
   private _open = false;
   private _pointerInside = false;
@@ -164,6 +171,7 @@ export class Dropdown<T = string> extends Widget {
 
   public constructor(options: DropdownOptions<T> = {}) {
     super();
+    registerLayoutRoot(this);
 
     this._items = [...(options.items ?? [])];
     this._placeholder = options.placeholder ?? 'Select...';
@@ -175,8 +183,8 @@ export class Dropdown<T = string> extends Widget {
         ? options.selectedIndex
         : -1;
 
-    this._appliedText = resolveUISkin(this.theme.button, 'normal').text;
-    this._label = new Text(this._labelText(), { ...this._appliedText, align: 'left', ...this._textStyle });
+    this._appliedText = snapshotTextStyleInputs(resolveUISkin(this.theme.button, 'normal').text, this._textStyle);
+    this._label = new Text(this._labelText(), { ...this._appliedText, align: this._textStyle?.align ?? 'left' });
     this._label._onLayout = this._positionLabel;
     this.addChild(this._label);
     this.addChild(this._arrow);
@@ -202,6 +210,8 @@ export class Dropdown<T = string> extends Widget {
 
   /** The entries to choose from. Assigning replaces them through {@link setItems}. */
   public get items(): ReadonlyArray<DropdownItem<T>> {
+    syncProperty(this, 'items');
+
     return this._items;
   }
 
@@ -213,6 +223,8 @@ export class Dropdown<T = string> extends Widget {
    * Replace the entries without firing {@link onChange} or closing the list.
    * Selection and highlight indices beyond the new list clamp to its last entry;
    * an empty list clears both. Passing {@link items} refreshes the existing entries.
+   * A bound selection is revalidated from its source: an absent entry clears the
+   * display, and restoring that entry restores its selection without an event.
    */
   public setItems(items: ReadonlyArray<DropdownItem<T>>): this {
     const replacement = items === this._items ? [...items] : items;
@@ -226,20 +238,48 @@ export class Dropdown<T = string> extends Widget {
     this._label.text = this._labelText();
     this._invalidateLayout();
 
+    if (!isBindingCommit(this, 'selectedIndex')) {
+      this._reapplyingSelection++;
+
+      try {
+        reapplyProperty(this, 'selectedIndex');
+      } finally {
+        this._reapplyingSelection--;
+      }
+    }
+
     return this;
   }
 
   /** Index of the selected entry, or `-1` while nothing is selected. */
   public get selectedIndex(): number {
+    this._syncSelection();
+
     return this._selectedIndex;
   }
 
   public set selectedIndex(index: number) {
+    assertPropertyWritable(this, 'selectedIndex');
+    recordControlAssignment(this, 'selectedIndex');
+
+    if (this._reapplyingSelection === 0) {
+      // Reapplying a constraint already has its intended items, including a
+      // direct target assignment that overrides a pending one-way source.
+      syncProperty(this, 'items');
+    }
+
+    const previous = this._selectedIndex;
     this._select(index);
+
+    if (previous !== this._selectedIndex && !isBindingCommit(this, 'selectedIndex')) {
+      this._announceSelection();
+    }
   }
 
   /** The selected value, or `null` while nothing is selected. */
   public get selectedValue(): T | null {
+    this._syncSelection();
+
     return this._items[this._selectedIndex]?.value ?? null;
   }
 
@@ -250,11 +290,15 @@ export class Dropdown<T = string> extends Widget {
 
   /** Index the arrow keys have moved to while the list is open, or `-1`. */
   public get highlightedIndex(): number {
+    syncProperty(this, 'items');
+
     return this._highlightIndex;
   }
 
   /** Show the list, highlighting the current selection. */
   public open(): this {
+    this._syncSelection();
+
     if (!this._open && this.effectiveEnabled && this._items.length > 0) {
       this._open = true;
       this._highlightIndex = this._selectedIndex;
@@ -266,6 +310,11 @@ export class Dropdown<T = string> extends Widget {
     }
 
     return this;
+  }
+
+  private _syncSelection(): void {
+    syncProperty(this, 'items');
+    syncProperty(this, 'selectedIndex');
   }
 
   /** Hide the list, leaving the selection as it is. */
@@ -302,6 +351,8 @@ export class Dropdown<T = string> extends Widget {
 
   /** The container holding the open list, for placement or clipping by a caller. */
   public get listNode(): Container {
+    synchronizeNode(this, true);
+
     return this._list;
   }
 
@@ -310,14 +361,6 @@ export class Dropdown<T = string> extends Widget {
   }
 
   protected override _repaint(): void {
-    const text = resolveUISkin(this.theme.button, this._skinState).text;
-
-    if (text !== this._appliedText) {
-      this._appliedText = text;
-      this._label.style = { ...text, align: 'left', ...this._textStyle };
-      this._positionLabel();
-    }
-
     this._arrow.clear();
     this._arrow.fillColor = this._label.style.fillColor;
     this._arrow.drawPolygon(this._open ? [0, 5, 5, 0, 10, 5] : [0, 0, 10, 0, 5, 5]);
@@ -333,6 +376,14 @@ export class Dropdown<T = string> extends Widget {
   }
 
   protected override _relayout(): void {
+    const text = resolveUISkin(this.theme.button, this._skinState).text;
+
+    if (!sameTextStyleInputs(this._appliedText, text, this._textStyle)) {
+      this._appliedText = snapshotTextStyleInputs(text, this._textStyle);
+      this._label.style = { ...this._appliedText, align: this._textStyle?.align ?? 'left' };
+    }
+
+    this._label.syncDirty();
     super._relayout();
 
     this._controlHitArea.set(0, 0, this._uiWidth, this._uiHeight);
@@ -420,6 +471,7 @@ export class Dropdown<T = string> extends Widget {
   };
 
   public override destroy(): void {
+    this.onInput.destroy();
     this.close();
     this.onChange.destroy();
     this._surface.destroy();
@@ -444,7 +496,7 @@ export class Dropdown<T = string> extends Widget {
       const row = new DropdownRow(item.label, this._padding, this._textStyle ?? {});
 
       row.onPick.add(picked => {
-        this._select(this._rows.indexOf(picked));
+        this._requestSelection(this._rows.indexOf(picked));
         this.close();
       });
 
@@ -453,7 +505,7 @@ export class Dropdown<T = string> extends Widget {
     }
   }
 
-  /** Select `index`, announcing it only when it actually changed. */
+  /** Select silently; the caller owns the change cause. */
   private _select(index: number): void {
     const next = index >= 0 && index < this._items.length ? index : -1;
 
@@ -464,12 +516,29 @@ export class Dropdown<T = string> extends Widget {
     this._selectedIndex = next;
     this._label.text = this._labelText();
     this._invalidateLayout();
+  }
 
+  private _announceSelection(): void {
+    const next = this._selectedIndex;
     const item = this._items[next];
 
     if (item !== undefined) {
       this.onChange.dispatch(item.value, next, this);
     }
+  }
+
+  private _requestSelection(index: number): void {
+    const proposed = index >= 0 && index < this._items.length ? index : -1;
+
+    requestControlInput(
+      this,
+      'selectedIndex',
+      proposed,
+      () => this._selectedIndex,
+      value => this._select(value),
+      value => this.onInput.dispatch(value, this),
+      () => this._announceSelection(),
+    );
   }
 
   /** Move the open list's highlight, or the selection itself while it is closed. */
@@ -479,7 +548,7 @@ export class Dropdown<T = string> extends Widget {
     }
 
     if (!this._open) {
-      this._select(clampIndex(this._selectedIndex + direction, this._items.length));
+      this._requestSelection(clampIndex(this.selectedIndex + direction, this._items.length));
 
       return;
     }
@@ -511,6 +580,8 @@ export class Dropdown<T = string> extends Widget {
   };
 
   private readonly _onKey = (event: KeyEvent): void => {
+    this._syncSelection();
+
     if (!this.effectiveEnabled) {
       return;
     }
@@ -532,7 +603,7 @@ export class Dropdown<T = string> extends Widget {
       this.close();
     } else if (channel === Keyboard.Enter || channel === Keyboard.Space) {
       if (this._open) {
-        this._select(this._highlightIndex);
+        this._requestSelection(this._highlightIndex);
         this.close();
       } else {
         this.open();

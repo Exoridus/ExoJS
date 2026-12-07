@@ -65,7 +65,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "exo-tsc -p tsconfig.build.json",
+    "build": "exo-tsc -p tsconfig.build.json --removeComments && exo-tsc -p tsconfig.build.json --emitDeclarationOnly",
     "typecheck": "exo-tsc --noEmit && exo-tsc --noEmit -p tsconfig.test.json && exo-tsc --noEmit -p tsconfig.worklets.json",
     "lint": "eslint \"src/**/*.ts\"",
     "test": "vitest run --root ../.. --project=exojs-build"

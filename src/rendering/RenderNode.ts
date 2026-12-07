@@ -27,7 +27,7 @@ import type { Container } from './Container';
 import type { Drawable } from './Drawable';
 import type { RenderBackend } from './RenderBackend';
 import type { ColorTextureFormat, TargetResolution } from './types';
-import { BlendModes, isAdvancedBlendMode, TextureFormat } from './types';
+import { blendModeNeedsBackdrop, BlendModes, isAdvancedBlendMode, TextureFormat } from './types';
 import { View } from './View';
 
 /** One synchronous, already-preflighted asset scope propagation. @internal */
@@ -36,6 +36,35 @@ export interface AssetScopeValidation {
   readonly ownershipRevision: number;
   readonly revisions: Map<RenderNode, number>;
 }
+
+/** @internal */
+export const enum RenderBarrierFlags {
+  None = 0,
+  Effect = 1 << 0,
+  OpaqueBackdrop = 1 << 1,
+  TransparentBackdrop = 1 << 2,
+  CustomClip = 1 << 3,
+}
+
+const customClipPrototypes = new WeakMap<object, boolean>();
+
+const authoredClipFlags = (node: RenderNode): RenderBarrierFlags => {
+  const prototype = Object.getPrototypeOf(node) as object;
+  let custom = customClipPrototypes.get(prototype);
+
+  if (custom === undefined) {
+    let owner = prototype;
+
+    while (!Object.hasOwn(owner, 'clip')) {
+      owner = Object.getPrototypeOf(owner) as object;
+    }
+
+    custom = owner !== RenderNode.prototype;
+    customClipPrototypes.set(prototype, custom);
+  }
+
+  return custom ? RenderBarrierFlags.CustomClip : RenderBarrierFlags.None;
+};
 
 /**
  * The cache sprite, described structurally so this module never imports the
@@ -126,15 +155,41 @@ export abstract class RenderNode extends SceneNode {
   public _viewGeometryNodes = 0;
   private _viewGeometryEnabled = false;
 
+  /** Classification of applied effects, safe to read during native preparation. @internal */
+  public _renderBarrierFlags = authoredClipFlags(this);
+
+  /** @internal */
+  public _readRenderBarrierFlags(): RenderBarrierFlags {
+    const flags = this._renderBarrierFlags;
+
+    if ((flags & RenderBarrierFlags.CustomClip) === 0) {
+      return flags;
+    }
+
+    return this._renderPlanHasBarrierEffects() ? flags | RenderBarrierFlags.Effect : flags & ~RenderBarrierFlags.Effect;
+  }
+
+  /** @internal */
+  public _hasPotentialRenderBarriers(): boolean {
+    return this._renderBarrierFlags !== RenderBarrierFlags.None;
+  }
+
   /** @internal */
   public override _setParent(parent: Container | null): void {
-    if (parent === this.parent) {
+    const previous = this.parent;
+
+    if (parent === previous) {
       return;
     }
 
-    this.parent?._adjustViewGeometryNodes(-this._viewGeometryNodes);
+    previous?._adjustViewGeometryNodes(-this._viewGeometryNodes);
     super._setParent(parent);
     parent?._adjustViewGeometryNodes(this._viewGeometryNodes);
+
+    if (this._hasPotentialRenderBarriers()) {
+      previous?._updateChildRenderBarriers(this, false);
+      parent?._updateChildRenderBarriers(this, true);
+    }
   }
 
   /** @internal */
@@ -260,6 +315,7 @@ export abstract class RenderNode extends SceneNode {
   public set clip(clip: boolean) {
     if (this._clip !== clip) {
       this._clip = clip;
+      this._updateRenderBarrierFlags();
       this.invalidateCache();
       this._markStructureDirty();
     }
@@ -540,6 +596,7 @@ export abstract class RenderNode extends SceneNode {
       }
     }
 
+    this._updateRenderBarrierFlags();
     this._invalidateEffect();
   }
 
@@ -585,6 +642,7 @@ export abstract class RenderNode extends SceneNode {
 
     if (this._mask !== mask) {
       this._mask = mask;
+      this._updateRenderBarrierFlags();
       this._invalidateEffect();
     }
   }
@@ -848,6 +906,7 @@ export abstract class RenderNode extends SceneNode {
   public set cacheAsTexture(cacheAsTexture: boolean) {
     if (this._cacheAsTexture !== cacheAsTexture) {
       this._cacheAsTexture = cacheAsTexture;
+      this._updateRenderBarrierFlags();
       this._invalidateEffect();
 
       if (!cacheAsTexture) {
@@ -886,6 +945,8 @@ export abstract class RenderNode extends SceneNode {
     // state reaches back here without the application having to re-add it.
     filter._attachOwner(this);
 
+    this._updateRenderBarrierFlags();
+
     return this._invalidateEffect();
   }
 
@@ -895,6 +956,7 @@ export abstract class RenderNode extends SceneNode {
     if (index !== -1) {
       this._filters!.splice(index, 1);
       filter._detachOwner(this);
+      this._updateRenderBarrierFlags();
       this._invalidateEffect();
     }
 
@@ -927,6 +989,7 @@ export abstract class RenderNode extends SceneNode {
     if (this._filters !== null && this._filters.length > 0) {
       this._detachFilterOwnership();
       this._filters.length = 0;
+      this._updateRenderBarrierFlags();
       this._invalidateEffect();
     }
 
@@ -994,6 +1057,28 @@ export abstract class RenderNode extends SceneNode {
     this._markContentDirty(DirtyChannel.Tint);
 
     return this;
+  }
+
+  /** @internal */
+  protected _updateRenderBarrierFlags(): void {
+    const mode = this._renderPlanGetBlendMode();
+    const advanced = isAdvancedBlendMode(mode);
+    let flags: RenderBarrierFlags = this._renderBarrierFlags & RenderBarrierFlags.CustomClip;
+
+    if (this._clip || this._mask !== null || this._cacheAsTexture || (this._filters?.length ?? 0) > 0 || advanced) {
+      flags |= RenderBarrierFlags.Effect;
+    }
+
+    if (advanced) {
+      flags |= RenderBarrierFlags.OpaqueBackdrop;
+    } else if (blendModeNeedsBackdrop(mode, false)) {
+      flags |= RenderBarrierFlags.TransparentBackdrop;
+    }
+
+    if (flags !== this._renderBarrierFlags) {
+      this._renderBarrierFlags = flags;
+      this.parent?._updateChildRenderBarriers(this, this._hasPotentialRenderBarriers());
+    }
   }
 
   /** @internal */

@@ -4,6 +4,8 @@ export * from '#audio/index';
 export * from '#core/index';
 export type { Extension, ExtensionDisposer } from '#extensions/index';
 export * from '#input/index';
+export { Conditional, type ConditionalOptions } from '#jsx/Conditional';
+export { ForEach, type ForEachOptions } from '#jsx/ForEach';
 export * from '#math/index';
 export * from '#platform/index';
 export * from '#rendering/public';

@@ -189,6 +189,7 @@ export class Drawable extends RenderNode {
   public setBlendMode(blendMode: BlendModes): this {
     if (this._blendMode !== blendMode) {
       this._blendMode = blendMode;
+      this._updateRenderBarrierFlags();
       this.invalidateCache();
     }
 

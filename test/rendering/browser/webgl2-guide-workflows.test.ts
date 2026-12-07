@@ -2,6 +2,8 @@
  * Run the authored guide modules, including their real Application, media,
  * shaders, input transports and physics. These sources are intentionally not
  * in the Playground catalog, so importing a recreated fixture would miss them.
+ * A focused native UI scenario also exercises reactive controls and keyed rows
+ * through the same browser input and visual capture paths.
  *
  * The only replacement selects this project's real WebGL2 backend before the
  * Application constructor runs. Capability checks and backend creation are
@@ -29,6 +31,13 @@ import { Button } from '#ui/Button';
 import { Label } from '#ui/Label';
 import { TextInput } from '#ui/TextInput';
 
+import {
+  createReactiveUiVisual,
+  destroyReactiveUiVisual,
+  exerciseReactiveUiVisual,
+  publishReactiveUiSnapshots,
+  type ReactiveUiSnapshot,
+} from './_reactiveUiVisual';
 import type { GuideMotionId, GuideMotionObservation } from './guideMotionCommands';
 
 vi.mock(import('#core/application/backendSelection'), async importOriginal => ({
@@ -299,6 +308,28 @@ const rendered = async (app: Application, id: string, regions: readonly Region[]
 };
 
 describe('actual guide workflows on WebGL2', { concurrent: false }, () => {
+  test('captures accepted and rejected native control requests with stable keyed rows', async () => {
+    const fixture = await createReactiveUiVisual('webgl2');
+    let snapshots: readonly ReactiveUiSnapshot[] = [];
+
+    try {
+      expect(applications).toEqual([fixture.app]);
+      await withMotion(fixture.app, 'reactive-native-ui', async observe => {
+        snapshots = await exerciseReactiveUiVisual(fixture, observe);
+      });
+      await publishReactiveUiSnapshots(snapshots, 'webgl2');
+      expect(fixture.errors).toEqual([]);
+    } finally {
+      const index = applications.indexOf(fixture.app);
+
+      if (index >= 0) {
+        applications.splice(index, 1);
+      }
+
+      await destroyReactiveUiVisual(fixture);
+    }
+  }, 30_000);
+
   test('sprite animation renders real textures and pauses/resumes through scene input', async () => {
     const app = await boot(() => import('../../../examples/guides/animation/sprite-animation'), 'SpriteAnimationScene');
     const scene = currentScene(app);
