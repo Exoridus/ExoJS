@@ -6,6 +6,88 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING: Integrate reactive core and native JSX.** Observable readers and owned effects update persistent scene nodes. `Conditional` manages branch lifetime and `ForEach` preserves keyed rows. Widget bindings coalesce work until reads, layout, input or rendering demand it. ([#1261](https://github.com/Exoridus/ExoJS/pull/1261))
+- **BREAKING: Native asset integration, typed asset contents and asset type generation.** The loader accepts class-based descriptors and typed path-backed `AssetRef` handles. Vite and Rollup imports expose authored names for configured formats. `exo assets types` generates declarations or typed descriptor modules for Tiled, LDtk, Aseprite, native skeletons, spritesheets and sound sprites. ([#1262](https://github.com/Exoridus/ExoJS/pull/1262))
+- **BREAKING: Integrate native inheritance, mesh shapes, clipping and slot blend modes.** ([#1215](https://github.com/Exoridus/ExoJS/pull/1215))
+- **BREAKING: Render at the displayed canvas density and integrate the Guide milestones.** ([#1183](https://github.com/Exoridus/ExoJS/pull/1183))
+- **BREAKING: Construct native behaviors.** ([#1178](https://github.com/Exoridus/ExoJS/pull/1178))
+- **BREAKING: Compose rigs and native completion.**
+- **BREAKING: Scene-owned lighting, automatic light registration and OccluderComponent.** ([#1157](https://github.com/Exoridus/ExoJS/pull/1157))
+
+### Added
+
+- **Qualify exact release builds and publish benchmark provenance.** Profiles can record the measured release commit, source tree and production executable fingerprint. ([#1265](https://github.com/Exoridus/ExoJS/pull/1265))
+- **Ship native TypeScript Basis transcoding.** Universal KTX2 textures use a lazy TypeScript worker. ETC1S/BasisLZ and UASTC LDR 4x4 keep authored mip levels, transfer and alpha metadata, with supported Zstd payloads and an RGBA8 fallback. ([#1263](https://github.com/Exoridus/ExoJS/pull/1263))
+- **Integrate v0.21 native APIs and recipes.** Scene-owned physics, movement and navigation, camera rigs and scene-clock sequences support native gameplay workflows. ([#1241](https://github.com/Exoridus/ExoJS/pull/1241))
+- **Integrate adaptive geometry and native strokes.** `Graphics` supports local and screen widths, minimum screen widths, caps, joins and dash patterns. ([#1246](https://github.com/Exoridus/ExoJS/pull/1246))
+- **Integrate v0.21 shadows, surface lighting and transmission.** Scene lighting adds native shadows, normal surfaces and transmission. ([#1242](https://github.com/Exoridus/ExoJS/pull/1242))
+- **Compose source effects, scene emitters and reusable recordings.** ([#1244](https://github.com/Exoridus/ExoJS/pull/1244))
+- **Integrate native capture, analysis and scheduling.** ([#1240](https://github.com/Exoridus/ExoJS/pull/1240))
+- **Support native multisampled color targets.** ([#1245](https://github.com/Exoridus/ExoJS/pull/1245))
+- **Integrate runtime lifecycle, native APIs and asset reload.** ([#1214](https://github.com/Exoridus/ExoJS/pull/1214))
+- **Integrate native animation, skeleton runtime and Spine support.** ([#1190](https://github.com/Exoridus/ExoJS/pull/1190))
+- **Integrate the example-first workspace.** ([#1184](https://github.com/Exoridus/ExoJS/pull/1184))
+- **Native property bindings and observable JSX props.** ([#1163](https://github.com/Exoridus/ExoJS/pull/1163))
+- **Compose scene-owned components.** ([#1166](https://github.com/Exoridus/ExoJS/pull/1166))
+- **Generator-first Sequencer for orchestration on the scene clock.** ([#1158](https://github.com/Exoridus/ExoJS/pull/1158))
+- **Observable values with struct, batch and live templates.** ([#1162](https://github.com/Exoridus/ExoJS/pull/1162))
+- **Native JSX construction runtime.** ([#1161](https://github.com/Exoridus/ExoJS/pull/1161))
+- **System lifecycle context and component query filters.** ([#1156](https://github.com/Exoridus/ExoJS/pull/1156))
+- **Typed scene-graph search with Container.find and findAll.** ([#1160](https://github.com/Exoridus/ExoJS/pull/1160))
+
+### Fixed
+
+- **Keep demo asset exports installable.** Runnable Playground exports include the demo-assets tarball for projects that use the catalog. The package accepts projects pinned to either the 0.20 or 0.21 engine line. The Full ZIP also includes this tarball.
+- **Bind provenance to the exact tag.**
+- **Pack publishable workspace archives.** The `@codexo/exojs-build`, `@codexo/exojs-cli` and `@codexo/eslint-plugin-exojs` tools advance to 0.2.0. The build preset composes decorator lowering before asset imports and the shader, worker and worklet plugins, with strict Rollup option typing.
+- Preserve fractional edges while projecting rectangular clips before scissor rounding. Both backends keep thin borders at fractional positions.
+- **Reuse circle fill authoring templates.** ([#1254](https://github.com/Exoridus/ExoJS/pull/1254))
+- **Reuse WebGPU passes for cached quads.** ([#1253](https://github.com/Exoridus/ExoJS/pull/1253))
+- **Render defaulted parameters with compiler arity.** ([#1249](https://github.com/Exoridus/ExoJS/pull/1249))
+- **Define Forward illumination at light apexes.** ([#1250](https://github.com/Exoridus/ExoJS/pull/1250))
+- **Consolidate v0.21 compatible runtime corrections.** ([#1239](https://github.com/Exoridus/ExoJS/pull/1239))
+- **Preserve audio progress and scene task lifetimes.** ([#1219](https://github.com/Exoridus/ExoJS/pull/1219))
+- **Preserve movement, native UI and recovery lifecycles.** ([#1218](https://github.com/Exoridus/ExoJS/pull/1218))
+- **Hash gallery runtime files in repository path order.**
+- **Release texture lifetime subscriptions on eviction.** ([#1202](https://github.com/Exoridus/ExoJS/pull/1202))
+- **Reduce rectangle bounds transform allocations.** ([#1197](https://github.com/Exoridus/ExoJS/pull/1197))
+- **Reduce fractional transform allocation.** ([#1193](https://github.com/Exoridus/ExoJS/pull/1193))
+- **Guard camera and sequence gameplay lifecycles.** ([#1192](https://github.com/Exoridus/ExoJS/pull/1192))
+- **Track occluder ownership per source.** ([#1191](https://github.com/Exoridus/ExoJS/pull/1191))
+- **Run skeleton allocations outside coverage.** ([#1195](https://github.com/Exoridus/ExoJS/pull/1195))
+- **Oversample the distance field of small text by default.** ([#1177](https://github.com/Exoridus/ExoJS/pull/1177))
+- **Let a WebGL2 retained Text group re-record after its first recording.** ([#1155](https://github.com/Exoridus/ExoJS/pull/1155))
+
+### Performance
+
+- **Expand eligible strokes automatically on the GPU.** Existing `Graphics` calls use native WebGL2 and WebGPU expansion for supported projected solid strokes. Other strokes use native CPU geometry. In the matched RTX 5070 Ti zoom-line workload with 4,000 strokes, CPU submission fell by 3.10-3.40 ms on WebGL2 and 2.60-2.80 ms on WebGPU. ([#1264](https://github.com/Exoridus/ExoJS/pull/1264))
+- In the RTX 5070 Ti comparison with the native asset integration as its baseline, observable fanout fell from 107-112 ms to 13-14 ms under WebGL2 and from 108-114 ms to 14-16 ms under WebGPU across two repetitions. The measured widget workload eliminated `Graphics.clear()` calls for background updates. [Measurement evidence](https://github.com/Exoridus/ExoJS/pull/1261#issuecomment-7488794531)
+
+### Security and dependencies
+
+- Update the relevant patch dependencies and use DOMPurify 3.5.1 through Monaco's ESM path in the Playground. Pin compatible patched versions of affected private build and verification dependencies. ([#1275](https://github.com/Exoridus/ExoJS/pull/1275))
+
+### Migration
+
+- Rename Tiled's `TileMapAssetType` to `TiledTileMapAssetType`. Register the corresponding adapter explicitly when loading bare `.tmj` or `.ldtk` paths by suffix. Use a string-wide collection type for editable tables that may drop declared names. [Typed asset contents](https://exoridus.github.io/ExoJS/en/guide/assets/typed-asset-contents/)
+- Select `jsx: 'react-jsx'` and `jsxImportSource: '@codexo/exojs'` for native scene JSX. Keep React's JSX runtime in React host files. Use file-level `@jsxImportSource` or separate TypeScript projects when an application uses both. Lower standard decorators with `exojs()` or TypeScript. [Native JSX guide](https://exoridus.github.io/ExoJS/en/guide/runtime/jsx-construction/)
+- Move two-way control writes from `onChange` to `onInput`. Write to the source while it owns the control value. Remove the binding before assigning the control value directly. Model-to-view commits are silent. [Native JSX guide](https://exoridus.github.io/ExoJS/en/guide/runtime/jsx-construction/)
+- Use `Tween.play()` for fluent calls or pass `Tween.start()`'s `TweenRun` to `waitFor` in place of `tweenOperation`. Instantiate camera behavior classes directly. Re-test pixel-dependent layouts because responsive and capped sizing follow the displayed canvas density.
+- Register lighting systems with `scene.systems` and attach `OccluderComponent` to geometry. Give concurrent voices distinct effect instances or route them through one shared bus. Structural `Voice` adapters must expose `effects`, `effectsReady`, `onEffectError` and `processedOutput`.
+- Keep existing `.ktx2` load calls. Same-origin deployments can omit the Basis-specific WASM CSP permission. The native worker uses `worker-src 'self'` and loads from the package or Full ZIP.
+
+### Limitations
+
+- The Basis transcoder supports universal 2D KTX2 in ETC1S or UASTC LDR. Asset pipelines targeting HDR, arrays, cubemaps or standalone Basis streams need a different format or loader.
+- The bundler infers names for configured asset formats and emits descriptors relative to the configured asset root. Set the application's asset base URL accordingly on subpath deployments.
+
+### Documentation
+
+- **Update native transcoder CSP guidance.**
+- **Permanent package-size and visual-evidence policy.** ([#1167](https://github.com/Exoridus/ExoJS/pull/1167))
+
 ## [0.20.0] - 2026-11-27
 
 ### Changed
