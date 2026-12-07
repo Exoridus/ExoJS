@@ -12,7 +12,10 @@ let root: string;
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'exojs-release-test-'));
 });
-afterEach(() => rmSync(root, { recursive: true, force: true }));
+afterEach(() => {
+  vi.unstubAllEnvs();
+  rmSync(root, { recursive: true, force: true });
+});
 
 test('excludes a concurrent run and releases the lock after an ordinary failure', async () => {
   const path = join(root, 'bench.lock');
@@ -75,6 +78,13 @@ test('can cancel lock waiting without releasing a live owner or reclaiming ambig
 });
 
 test('records the Git tree and hashes executable files, rejecting mixed builds and legacy inputs', () => {
+  // Git hooks export repository-specific variables that would redirect the fixture's Git commands.
+  for (const key of Object.keys(process.env)) {
+    if (key.startsWith('GIT_')) {
+      vi.stubEnv(key, undefined);
+    }
+  }
+
   const git = (...args: string[]): string => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
   git('init', '-q');
   writeFileSync(join(root, 'pnpm-lock.yaml'), 'lock\n');
@@ -92,10 +102,5 @@ test('records the Git tree and hashes executable files, rejecting mixed builds a
   expect(() => assertReportExecution(first, readExecutionStamp(root, true))).toThrow(/runtime identity changed/);
   expect(() => assertReportExecution(first, undefined)).toThrow(/unrecorded/);
   vi.stubEnv('EXOJS_BENCH_EXPECTED_EXECUTION', executionIdentity(first));
-
-  try {
-    expect(() => readExecutionStamp(root, true)).toThrow(/release supervisor and benchmark child see different/);
-  } finally {
-    vi.unstubAllEnvs();
-  }
+  expect(() => readExecutionStamp(root, true)).toThrow(/release supervisor and benchmark child see different/);
 });
