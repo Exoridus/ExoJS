@@ -4,7 +4,7 @@
   "symbol": "ParticleSurfaceOptions",
   "kind": "interface",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Area-weighted triangle sampling controls for ParticleShape.fromTriangles."
       ],
-      "importLine": "import { ParticleSurfaceOptions } from '@codexo/exojs/particles'",
+      "importLine": "import { ParticleSurfaceOptions } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

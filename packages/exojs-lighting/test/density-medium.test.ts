@@ -1,0 +1,144 @@
+import { type RenderBatch, RenderTexture, Texture, TextureFormat } from '@codexo/exojs';
+import { type RenderBackend, RenderBackendType } from '@codexo/exojs/renderer-sdk';
+import { describe, expect, test, vi } from 'vitest';
+
+import { LightQuads } from '../src/backends/lightQuads';
+import { type DensityFieldSource, DensityMedium } from '../src/DensityMedium';
+
+const source = () => {
+  const first = new RenderTexture(8, 8);
+  const second = new RenderTexture(8, 8);
+  let current = first;
+  const field: DensityFieldSource = {
+    get texture() {
+      return current;
+    },
+    bounds: { x: -40, y: 20, width: 200, height: 100 },
+    layout: 'center',
+    units: 'scalar',
+    orientation: -1,
+    destroyed: false,
+    prepare: vi.fn(),
+  };
+
+  return {
+    field,
+    first,
+    second,
+    publish: () => {
+      current = second;
+    },
+  };
+};
+
+describe('borrowed dynamic density medium', () => {
+  test('validates units, sample budget and numeric optical properties', () => {
+    const { field, first, second } = source();
+    expect(() => new DensityMedium({ ...field, layout: 'staggered' })).toThrow('centered scalar');
+    expect(() => new DensityMedium({ ...field, units: 'domain' })).toThrow('centered scalar');
+    expect(() => new DensityMedium(field, { samples: 65 })).toThrow('samples');
+    expect(() => new DensityMedium(field, { densityScale: Infinity })).toThrow('densityScale');
+    expect(() => new DensityMedium(field, { extinction: [-1, 0, 1] })).toThrow('extinction');
+    const medium = new DensityMedium(field);
+    expect(() => {
+      medium.samples = 2.5;
+    }).toThrow();
+    expect(() => {
+      medium.extinction = NaN;
+    }).toThrow();
+    first.destroy();
+    second.destroy();
+  });
+
+  test('resolves publication at draw time and keeps borrowed textures alive', () => {
+    const { field, first, second, publish } = source();
+    const medium = new DensityMedium(field, { extinction: [0.01, 0.02, 0.04], samples: 32, channel: 1 });
+    const quads = new LightQuads();
+    const material = quads.createMaterial(first, first, Texture.empty, medium);
+    const bind = vi.spyOn(material, 'setTexture');
+    const batches = [{ material } as unknown as RenderBatch];
+    const backend = {} as RenderBackend;
+    medium._bind(backend, batches);
+    expect(field.prepare).toHaveBeenCalledWith(backend);
+    expect(bind).toHaveBeenLastCalledWith('u_density', first);
+    publish();
+    medium.densityScale = 3;
+    medium._bind(backend, batches);
+    expect(bind).toHaveBeenLastCalledWith('u_density', second);
+    quads.destroy();
+    material.destroy();
+    expect(first.destroyed).toBe(false);
+    expect(second.destroyed).toBe(false);
+    first.destroy();
+    second.destroy();
+  });
+
+  test('does no field work without a medium and rejects a destroyed borrowed field', () => {
+    const { field, first, second } = source();
+    const quads = new LightQuads();
+    const material = quads.createMaterial(first, first, Texture.empty);
+    expect(material.shader.wgsl).not.toContain('mediumTransmission');
+    material.destroy();
+    expect(field.prepare).not.toHaveBeenCalled();
+    const destroyed = new DensityMedium({ ...field, destroyed: true });
+    expect(() => destroyed._bind({} as RenderBackend, [])).toThrow('destroyed');
+    quads.destroy();
+    first.destroy();
+    second.destroy();
+  });
+
+  test('states the native WebGPU float32 texture-binding capability boundary explicitly', () => {
+    const { field, first, second } = source();
+    const fullFloat = new RenderTexture(8, 8, { format: TextureFormat.Rgba32F });
+    const medium = new DensityMedium({ ...field, texture: fullFloat });
+    const backend = {
+      backendType: RenderBackendType.WebGpu,
+      getColorFormatCapabilities: () => ({ filterable: false }),
+    } as unknown as RenderBackend;
+    expect(() => medium._bind(backend, [])).toThrow('float32-filterable');
+    expect(fullFloat.destroyed).toBe(false);
+    fullFloat.destroy();
+    first.destroy();
+    second.destroy();
+  });
+
+  test.each([
+    { x: 1e9, y: 0, width: 32, height: 100 },
+    { x: 0, y: -1e9, width: 100, height: 16 },
+    { x: 3e38, y: 0, width: 3e38, height: 100 },
+    { x: 0, y: 3e38, width: 100, height: 3e38 },
+    { x: 0, y: 0, width: 2 ** -130, height: 100 },
+    { x: 0, y: 0, width: 100, height: 2 ** -130 },
+  ])('rejects unusable absolute shader domains before field preparation: %o', bounds => {
+    const { field, first, second } = source();
+    const medium = new DensityMedium({ ...field, bounds });
+    expect(() => medium._bind({} as RenderBackend, [])).toThrow('float32');
+    expect(field.prepare).not.toHaveBeenCalled();
+    first.destroy();
+    second.destroy();
+  });
+
+  test.each([
+    { x: 1e9, y: -1e9, width: 128, height: 128 },
+    { x: 0, y: 0, width: 2 ** -126, height: 2 ** -126 },
+  ])('accepts distinct float32 corners and normal denominator extents: %o', bounds => {
+    const { field, first, second } = source();
+    const medium = new DensityMedium({ ...field, bounds });
+    const backend = {} as RenderBackend;
+    expect(() => medium._bind(backend, [])).not.toThrow();
+    expect(field.prepare).toHaveBeenCalledWith(backend);
+    first.destroy();
+    second.destroy();
+  });
+
+  test('validates addition of rounded shader operands, not only the CPU endpoint', () => {
+    const { field, first, second } = source();
+    const bounds = { x: 3.4028234663852886e38 - 0.49 * 2 ** 104, y: 0, width: 0.51 * 2 ** 104, height: 100 };
+    expect(Number.isFinite(Math.fround(bounds.x + bounds.width))).toBe(true);
+    const medium = new DensityMedium({ ...field, bounds });
+    expect(() => medium._bind({} as RenderBackend, [])).toThrow('float32');
+    expect(field.prepare).not.toHaveBeenCalled();
+    first.destroy();
+    second.destroy();
+  });
+});

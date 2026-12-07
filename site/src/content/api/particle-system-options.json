@@ -4,13 +4,13 @@
   "symbol": "ParticleSystemOptions",
   "kind": "interface",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 7,
+  "memberCount": 8,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 7,
+    "properties": 8,
     "events": 0
   },
   "sections": [
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for ParticleSystem's constructor - orthogonal config that's independent of the texture source. Texture / frames / spritesheet live in positional arguments to enforce mutual exclusivity at the type level (you can't pass both a texture and a spritesheet by accident)."
       ],
-      "importLine": "import { ParticleSystemOptions } from '@codexo/exojs/particles'",
+      "importLine": "import { ParticleSystemOptions } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {
@@ -102,6 +102,75 @@
           "params": [],
           "returnType": null,
           "description": "Maximum accepted event deliveries per update, including explicit events. Defaults to 256."
+        },
+        {
+          "name": "gpuProgram",
+          "signature": "gpuProgram?: GpuParticleProgram<Readonly<Record<string, GpuParticleAttributeType>>>",
+          "signatureTokens": [
+            {
+              "text": "gpuProgram",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleProgram",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Record",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleAttributeType",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Explicit device-owned population. Requires WebGPU and ordinary QuadParticles; host modules are not mixed into this strategy."
         },
         {
           "name": "maxEventDepth",

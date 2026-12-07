@@ -4,7 +4,7 @@
   "symbol": "ParticleInheritance",
   "kind": "interface",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 7,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Attribute composition for a child burst; positions are offsets in a shared simulation space."
       ],
-      "importLine": "import { ParticleInheritance } from '@codexo/exojs/particles'",
+      "importLine": "import { ParticleInheritance } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

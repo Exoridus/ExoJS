@@ -4,7 +4,7 @@
   "symbol": "ShapeSpawn",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 10,
   "counts": {
@@ -22,7 +22,7 @@
         "Emits every source sample once, preserving its color and assigning its sample index as the stable particle seed. Pair it with a MorphToShape using the same ShapeCorrespondence.source. A partial capacity resumes next update; it never overwrites live particles or allocates an unbounded pending queue.",
         "Increase progress to move a dissolve boundary through the shape. reset() rearms emission but deliberately leaves already emitted particles owned by the system."
       ],
-      "importLine": "import { ShapeSpawn } from '@codexo/exojs/particles'",
+      "importLine": "import { ShapeSpawn } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

@@ -4,7 +4,7 @@
   "symbol": "TrailParticlesOptions",
   "kind": "interface",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 11,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for TrailParticles."
       ],
-      "importLine": "import { TrailParticlesOptions } from '@codexo/exojs/particles'",
+      "importLine": "import { TrailParticlesOptions } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

@@ -12,11 +12,17 @@ import { Texture } from '@codexo/exojs';
 import type { RendererBinding } from '@codexo/exojs/extensions';
 import type { RenderPlanBuilder } from '@codexo/exojs/renderer-sdk';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
+import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
 import { ParticleEventDispatcher } from '#events/ParticleEventDispatcher';
 import type { ParticleEventModule } from '#events/ParticleEventModule';
 import { ParticleGlState } from '#gpu/ParticleGlState';
+import type { ParticleGpuPopulation } from '#gpu/ParticleGpuPopulation';
 import { ParticleGpuState } from '#gpu/ParticleGpuState';
+import { validateGpuParticleEmission } from '#gpu/validateGpuParticleEmission';
+import { validateGpuParticleStep } from '#gpu/validateGpuParticleStep';
+import type { GpuParticleFieldBindings } from '#GpuParticleFieldBindings';
+import type { GpuParticleDiagnostics, GpuParticleEmissionOptions, GpuParticleProgram } from '#GpuParticleProgram';
 import type { DeathModule } from '#modules/DeathModule';
 import type { SpawnModule } from '#modules/SpawnModule';
 import type { UpdateModule } from '#modules/UpdateModule';
@@ -25,6 +31,7 @@ import { ParticleSlotWriter, ParticleStorage } from '#ParticleStorage';
 import { createParticleRenderer, defaultParticleBatchSize } from '#renderers/createParticleRenderer';
 import type { ParticleRenderMode } from '#renderModes/ParticleRenderMode';
 import { QuadParticles } from '#renderModes/QuadParticles';
+import { validateParticleOptions } from '#validateParticleOptions';
 
 const defaultCapacity = 4096;
 
@@ -102,6 +109,8 @@ const getDefaultRenderMode = (): ParticleRenderMode => {
  * level (you can't pass both a texture and a spritesheet by accident).
  */
 export interface ParticleSystemOptions {
+  /** Explicit device-owned population. Requires WebGPU and ordinary QuadParticles; host modules are not mixed into this strategy. */
+  readonly gpuProgram?: GpuParticleProgram;
   /**
    * Coordinates of particle attributes and module parameters. Local follows the node, world stays fixed when it moves or is reparented.
    * `emit()` writes directly in this space; `emitFrom()` and AttachedSpawn convert source-local positions and velocities explicitly.
@@ -230,6 +239,13 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
   private _deathGeneration = 0;
   private _storageGeneration = 0;
   private _gpuState: ParticleGpuState | null = null;
+  private _gpuPopulation: ParticleGpuPopulation | null = null;
+  private readonly _gpuProgram: GpuParticleProgram | null;
+  private readonly _gpuEmissions: Array<{ count: number; options: GpuParticleEmissionOptions }> = [];
+  private _gpuRequested = 0;
+  private _gpuFields: GpuParticleFieldBindings | null = null;
+  private _gpuDiagnostics: GpuParticleDiagnostics | null = null;
+  private _gpuDiagnosticRequest = 0;
   private _glState: ParticleGlState | null = null;
   private readonly _backendSignals: Signal[] = [];
   private readonly _onBackendReset = (): void => {
@@ -326,17 +342,15 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
 
     const capacity = options.capacity ?? defaultCapacity;
 
-    if (capacity <= 0 || !Number.isInteger(capacity)) {
-      throw new Error(`ParticleSystem capacity must be a positive integer (got ${capacity}).`);
-    }
+    const eventOptions = validateParticleOptions(options, frames, capacity);
 
+    this._gpuProgram = options.gpuProgram ?? null;
     this.capacity = capacity;
     this.simulationSpace = options.simulationSpace ?? 'local';
-    const eventOptions = getEventOptions(options);
 
     this._eventCapacity = eventOptions.capacity;
     this._maxEventDepth = eventOptions.depth;
-    this._storage = new ParticleStorage(capacity);
+    this._storage = new ParticleStorage(this._gpuProgram === null ? capacity : 1);
     this._writer = new ParticleSlotWriter(this._storage);
 
     this._device = options.device ?? null;
@@ -553,6 +567,76 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     return this._gpuState;
   }
 
+  /** Device-owned state borrowed by native renderers and qualification tools. @internal */
+  public get gpuPopulation(): ParticleGpuPopulation | null {
+    return this._gpuPopulation;
+  }
+
+  /** Whether live slots and lifetime are owned by the device or the existing host strategy. */
+  public get populationOwnership(): 'host' | 'device' {
+    return this._gpuProgram === null ? 'host' : 'device';
+  }
+
+  /** Borrow fields without transferring ownership; sample their latest published textures on each update. */
+  public setGpuFields(bindings: GpuParticleFieldBindings | null): this {
+    if (this._gpuProgram === null) {
+      throw new Error('GPU field bindings require a device-owned particle program.');
+    }
+
+    this._gpuFields = bindings === null ? null : { ...bindings };
+
+    return this;
+  }
+
+  /** Most recently requested device snapshot, or null until one completes. Never refreshed implicitly. */
+  public get gpuDiagnostics(): GpuParticleDiagnostics | null {
+    return this._gpuDiagnostics;
+  }
+
+  /** Queue at most 16 bounded initialization commands per step. No particle objects or host lifetime clocks are created. */
+  public emitGpu(count: number, options: GpuParticleEmissionOptions = {}): this {
+    if (this._gpuProgram === null || this.destroyed) {
+      throw new Error('emitGpu requires a live ParticleSystem with a GpuParticleProgram.');
+    }
+
+    validateGpuParticleEmission(this.capacity, this._gpuProgram.stageCount, count, options);
+
+    if (count === 0) {
+      return this;
+    }
+
+    if (this._gpuEmissions.length === 16 || this._gpuRequested + count > this.capacity) {
+      throw new RangeError('emitGpu exceeds the bounded per-step command or particle budget.');
+    }
+
+    this._gpuEmissions.push({ count, options: { ...options } });
+    this._gpuRequested += count;
+
+    return this;
+  }
+
+  /** Explicit asynchronous count/overflow inspection. Simulation and indirect drawing never wait for it. */
+  public async readGpuDiagnostics(): Promise<GpuParticleDiagnostics> {
+    const population = this._gpuPopulation;
+
+    if (population === null) {
+      throw new Error('Device particle population has not been prepared. Attach to WebGPU and update first.');
+    }
+
+    const request = ++this._gpuDiagnosticRequest;
+    const diagnostics = await population.readDiagnostics();
+
+    if (population !== this._gpuPopulation) {
+      throw new Error('Particle population inspection was cancelled by backend replacement.');
+    }
+
+    if (request === this._gpuDiagnosticRequest) {
+      this._gpuDiagnostics = diagnostics;
+    }
+
+    return diagnostics;
+  }
+
   /** Epoch for cancelling stale package-owned emissions after a simulation step, clear or backend replacement. @internal */
   public get _particleGeneration(): number {
     return this._storageGeneration;
@@ -566,11 +650,19 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
    * holes that future emissions fill; {@link aliveCount} counts the live ones.
    */
   public get liveCount(): number {
-    return this._storage.count;
+    if (this.destroyed) {
+      return 0;
+    }
+
+    return this._gpuProgram === null ? this._storage.count : this.capacity;
   }
 
-  /** Actual count of live particles. May be below {@link liveCount} on the GPU path. */
+  /** Host live count; device-owned programs return the latest explicit diagnostic snapshot, or zero before inspection. */
   public get aliveCount(): number {
+    if (this._gpuProgram !== null) {
+      return this._gpuDiagnostics?.alive ?? 0;
+    }
+
     const { alive, count } = this._storage;
     let live = 0;
 
@@ -597,17 +689,17 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
 
   /** Buffer bytes uploaded by the last GPU update; excludes allocation, lookup tables and death downloads. */
   public get lastUploadBytes(): number {
-    return this._simulationState?.lastUploadBytes ?? 0;
+    return this._gpuPopulation?.lastUploadBytes ?? this._simulationState?.lastUploadBytes ?? 0;
   }
 
   /** Buffer upload calls made by the last GPU update. */
   public get lastUploadCount(): number {
-    return this._simulationState?.lastUploadCount ?? 0;
+    return this._gpuPopulation?.lastUploadCount ?? this._simulationState?.lastUploadCount ?? 0;
   }
 
   /** Compute or transform-feedback passes submitted by the last GPU update. */
   public get lastDispatchCount(): number {
-    return this._simulationState?.lastDispatchCount ?? 0;
+    return this._gpuPopulation?.lastDispatchCount ?? this._simulationState?.lastDispatchCount ?? 0;
   }
 
   /** Total synchronous event deliveries dropped at the queue or recursion limit. */
@@ -625,6 +717,8 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
    * Existing DeathModule callbacks retain their asynchronous GPU behavior when no event module is present.
    */
   public addEventModule(module: ParticleEventModule): this {
+    this._assertHostPopulation();
+
     const events = this._events ?? new ParticleEventDispatcher(this, this._eventCapacity, this._maxEventDepth);
 
     events.add(module);
@@ -734,6 +828,8 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
    * be shared between systems.
    */
   public addSpawnModule(mod: SpawnModule): this {
+    this._assertHostPopulation();
+
     this._spawnModules.push(mod);
 
     return this;
@@ -756,6 +852,8 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
    * or destroying the system destroys the module instance it was given.
    */
   public addUpdateModule(mod: UpdateModule): this {
+    this._assertHostPopulation();
+
     this._updateModules.push(mod);
     this._invalidateProgram();
 
@@ -768,6 +866,8 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
    * shared between systems.
    */
   public addDeathModule(mod: DeathModule): this {
+    this._assertHostPopulation();
+
     const hadNone = this._deathModules.length === 0;
 
     this._deathModules.push(mod);
@@ -843,6 +943,8 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
    * ```
    */
   public emit(): ParticleWriter | null {
+    this._assertHostPopulation();
+
     if (this.destroyed) {
       return null;
     }
@@ -872,6 +974,8 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
    * @internal
    */
   public _spawnSlot(): number {
+    this._assertHostPopulation();
+
     const slot = this._gpuMode ? this._spawnGpu() : this._spawnCpu();
 
     if (slot >= 0) {
@@ -937,6 +1041,10 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
 
   /** Clears particles and pending death callbacks while retaining allocated simulation resources. */
   public clearParticles(): this {
+    this._gpuPopulation?.clear();
+    this._gpuEmissions.length = 0;
+    this._gpuRequested = 0;
+    this._gpuDiagnostics = null;
     this._deathGeneration++;
     this._storageGeneration++;
     this._gpuDirtySlots.clear();
@@ -955,6 +1063,8 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
   }
 
   private _releaseSimulation(): void {
+    this._gpuPopulation?.destroy();
+    this._gpuPopulation = null;
     this._simulationState?.destroy();
     this._gpuState = null;
     this._glState = null;
@@ -972,7 +1082,19 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
    * reference changes (device-loss recovery) or the same backend resets.
    */
   public override collect(builder: RenderPlanBuilder, seq?: number): void {
-    const backend = builder.backend;
+    this.prepareParticleBackend(builder.backend);
+    super.collect(builder, seq);
+  }
+
+  /** Bind the one native simulation backend before any primary or borrowed output is drawn. @internal */
+  public prepareParticleBackend(backend: RenderBackend): void {
+    if (this._gpuProgram !== null) {
+      const device = (backend as { device?: GPUDevice }).device;
+
+      if (device === undefined || (this._device !== null && this._device !== device)) {
+        throw new Error('GpuParticleProgram requires the same WebGPU device for simulation and rendering.');
+      }
+    }
 
     if (this._backend !== backend) {
       for (const signal of this._backendSignals) {
@@ -995,15 +1117,17 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
         }
       }
 
-      if (this._simulationState !== null) {
+      if (this._gpuPopulation?.device === (backend as { device?: GPUDevice }).device && this._gpuPopulation !== null) {
+        return;
+      }
+
+      if (this._simulationState !== null || this._gpuPopulation !== null) {
         this._releaseSimulation();
       }
 
       this._gpuMode = false;
       this._compiled = false;
     }
-
-    super.collect(builder, seq);
   }
 
   /** Per-frame entry point. Reentrant calls during a module or event callback do not start a second step. */
@@ -1026,6 +1150,38 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
       }
 
       const dt = delta;
+
+      if (this._gpuProgram !== null) {
+        validateGpuParticleStep(dt);
+        const population = this._gpuPopulation;
+
+        if (population !== null) {
+          const frame = this._frames[0] ?? this._textureFrame;
+          const width = Math.max(1, this._texture.width);
+          const height = Math.max(1, this._texture.height);
+          const minY = frame.y / height;
+          const maxY = (frame.y + frame.height) / height;
+
+          population.setUv(
+            frame.x / width,
+            this._texture.flipY ? maxY : minY,
+            (frame.x + frame.width) / width,
+            this._texture.flipY ? minY : maxY,
+          );
+          population.setFields(this._backend as WebGpuBackend | null, this._gpuFields);
+          this._backend?.flush();
+
+          for (const command of this._gpuEmissions) {
+            population.emit(command.count, command.options);
+          }
+
+          this._gpuEmissions.length = 0;
+          this._gpuRequested = 0;
+          population.update(dt);
+        }
+
+        return this;
+      }
 
       // 1. Emit (CPU writes storage in both modes).
       for (let i = 0; i < this._spawnModules.length; i++) {
@@ -1078,6 +1234,12 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
       this._resetPendingDeaths();
     }
 
+    this._gpuPopulation?.destroy();
+    this._gpuPopulation = null;
+    this._gpuEmissions.length = 0;
+    this._gpuDiagnostics = null;
+    this._gpuFields = null;
+
     for (const frame of this._frames) {
       frame.destroy();
     }
@@ -1102,7 +1264,41 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     this._compiled = false;
   }
 
+  private _assertHostPopulation(): void {
+    if (this._gpuProgram !== null) {
+      throw new Error(
+        'Device-owned programs use emitGpu and program stages; host writers, modules and synchronous callbacks require a host-owned population.',
+      );
+    }
+  }
+
+  private _compilePopulation(): void {
+    const backendDevice = (this._backend as { device?: GPUDevice } | null)?.device ?? null;
+    const device = this._device ?? backendDevice;
+
+    if (this._device !== null && backendDevice !== null && this._device !== backendDevice) {
+      throw new Error('Particle population device does not match the rendering backend.');
+    }
+
+    if (device === null) {
+      if (this._backend !== null) {
+        throw new Error('GpuParticleProgram requires a WebGPU backend. Use the ordinary host strategy on WebGL2 or CPU.');
+      }
+
+      return;
+    }
+
+    this._gpuPopulation ??= this._gpuProgram!.createPopulation(device, this.capacity, this._renderMode.gpuTrail);
+    this._gpuMode = true;
+  }
+
   private _compile(): void {
+    if (this._gpuProgram !== null) {
+      this._compilePopulation();
+
+      return;
+    }
+
     const gl = (this._backend as unknown as { context?: WebGL2RenderingContext } | null)?.context;
 
     if (gl !== undefined && typeof gl.createTransformFeedback === 'function' && this._device === null) {
@@ -1497,14 +1693,3 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     });
   }
 }
-
-const getEventOptions = (options: ParticleSystemOptions): { capacity: number; depth: number } => {
-  const capacity = options.eventCapacity ?? 256;
-  const depth = options.maxEventDepth ?? 4;
-
-  if (!Number.isSafeInteger(capacity) || capacity <= 0 || !Number.isInteger(depth) || depth < 1 || depth > 65535) {
-    throw new RangeError('Particle event capacity must be positive and maxEventDepth must be in 1..65535.');
-  }
-
-  return { capacity, depth };
-};

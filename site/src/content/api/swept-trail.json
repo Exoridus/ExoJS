@@ -4,13 +4,13 @@
   "symbol": "SweptTrail",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 110,
+  "memberCount": 112,
   "counts": {
     "constructors": 1,
     "methods": 44,
-    "properties": 51,
+    "properties": 53,
     "events": 14
   },
   "sections": [
@@ -23,7 +23,7 @@
         "Call `update(dt)` once per simulation step, then `sample(base, tip)`. The points are copied in this drawable's local space. Keep the trail under an unmoving world parent for a weapon's detached wake; transform socket positions into that space before sampling. Moving or reparenting the trail moves its existing geometry just like an ordinary Mesh. Call clear to break a teleport or a cut.",
         "Samples interpolate linearly between observed endpoint poses, using the faster endpoint's travel distance. Work and memory are bounded by capacity even after a large step. Rotation between samples is a chord, so callers should still sample each simulation step. History advances without rendering, expires when sampling stops, and never requires a GPU readback. Geometry is built on the CPU and uses the ordinary WebGL2/WebGPU mesh paths. Texture, material and attachment nodes remain caller-owned."
       ],
-      "importLine": "import { SweptTrail } from '@codexo/exojs/particles'",
+      "importLine": "import { SweptTrail } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {
@@ -2533,6 +2533,80 @@
           "params": [],
           "returnType": null,
           "description": "Texture phase in repetitions. Change it before update or sample to scroll the trail."
+        },
+        {
+          "name": "rendererBinding",
+          "signature": "rendererBinding?: RendererBinding<Drawable>",
+          "signatureTokens": [
+            {
+              "text": "rendererBinding",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RendererBinding",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Drawable",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The renderer this class brings with it, so an application can draw its instances without registering anything first. Each backend creates the renderer once, the first time it draws an instance of the class (or of a subclass without a binding of its own), and owns it from then on: recovery, teardown and per-application isolation are the same as for a renderer an extension registers. A renderer registered explicitly for the class before that first draw wins. Declare it as an own static of the class it renders; inherited values are ignored."
+        },
+        {
+          "name": "serializerBinding",
+          "signature": "serializerBinding?: SerializerBinding<SceneNode>",
+          "signatureTokens": [
+            {
+              "text": "serializerBinding",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SerializerBinding",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SceneNode",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The scene serializer this class brings with it. A serialization registry adopts it the first time it writes an instance, so the type round-trips without an extension. Reading a document before any instance was written needs app.serializers.register(NodeClass) first. Declare it as an own static whose target is the class itself; inherited values are ignored."
         },
         {
           "name": "anchor",

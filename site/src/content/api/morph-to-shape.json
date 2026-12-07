@@ -4,7 +4,7 @@
   "symbol": "MorphToShape",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 17,
   "counts": {
@@ -22,7 +22,7 @@
         "Prescribes each particle's position along a source-to-target morph, addressed by its stable seed modulo correspondence.count. Uses smoothstep motion and a seeded polynomial scatter arc: both endpoints are exact and evaluation does not depend on frame rate, previous positions, or slot compaction.",
         "This module owns position and resets velocity to zero. Place it before any desired visual offsets; integrating forces before it has no effect on the prescribed path. Source/target offsets and motion controls are live uniforms. The correspondence and its numeric/color tables are immutable and may be shared; GPU resources belong to the particle system. CPU, WebGL2 and WebGPU use the same formulas, with ordinary floating-point differences. No CPU readback is needed."
       ],
-      "importLine": "import { MorphToShape } from '@codexo/exojs/particles'",
+      "importLine": "import { MorphToShape } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

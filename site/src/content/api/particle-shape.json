@@ -4,7 +4,7 @@
   "symbol": "ParticleShape",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 15,
   "counts": {
@@ -22,7 +22,7 @@
         "An owned, immutable snapshot of colored sample points in local coordinates.",
         "Constructors copy their inputs. Reuse a shape across correspondences and emitters; it has no device resources or destruction requirement. Pixel colors remain authored straight-alpha sRGB and are converted by the ordinary particle renderer exactly once."
       ],
-      "importLine": "import { ParticleShape } from '@codexo/exojs/particles'",
+      "importLine": "import { ParticleShape } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

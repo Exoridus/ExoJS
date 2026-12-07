@@ -4,7 +4,7 @@
   "symbol": "ParticleEvent",
   "kind": "interface",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 17,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A bounded synchronous CPU event. Attribute values use the emitting system's simulation space."
       ],
-      "importLine": "import { ParticleEvent } from '@codexo/exojs/particles'",
+      "importLine": "import { ParticleEvent } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

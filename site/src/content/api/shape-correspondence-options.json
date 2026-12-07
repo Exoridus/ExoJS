@@ -4,7 +4,7 @@
   "symbol": "ShapeCorrespondenceOptions",
   "kind": "interface",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Pairing controls for ShapeCorrespondence."
       ],
-      "importLine": "import { ShapeCorrespondenceOptions } from '@codexo/exojs/particles'",
+      "importLine": "import { ShapeCorrespondenceOptions } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

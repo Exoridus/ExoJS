@@ -50,8 +50,10 @@ import { composeParticleGlSource } from '../../../packages/exojs-particles/src/g
 import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../../../packages/exojs-tilemap/src/tileWord';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
+import { densityMediumShaderSources } from '../densityMediumShaderSources';
 import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
 import { particleGlShaderSources } from '../particleShaderSources';
+import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
 
 // Core shaders plus the extension packages' own - the particle stage ships
 // from `@codexo/exojs-particles`, so a glob over `src/` alone would leave the
@@ -93,6 +95,8 @@ const analyticProgramPairs = [
   ...analyticGraphicsShaderSources,
   ...analyticGraphicsStrokeShaderSources,
   ...gpuGraphicsStrokeShaderSources,
+  ...densityMediumShaderSources,
+  ...particleTransitionShaderSources,
 ].map(({ name }): readonly [string, string] => [`${name}.vert`, `${name}.frag`]);
 const analyticStageNames = new Set(analyticProgramPairs.flat());
 const particleProgramPairs = particleGlShaderSources.map(({ name }): readonly [string, string] => [
@@ -268,22 +272,26 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
       ),
       stage: 'fragment',
     } satisfies ShaderEntry,
-    ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources, ...gpuGraphicsStrokeShaderSources].flatMap(
-      ({ name, glsl }): ShaderEntry[] => [
-        {
-          name: `${name}.vert`,
-          source: glsl.vertex,
-          runtimeSource: composeRuntimeSource(`${name}.vert`, glsl.vertex),
-          stage: 'vertex',
-        },
-        {
-          name: `${name}.frag`,
-          source: glsl.fragment,
-          runtimeSource: composeRuntimeSource(`${name}.frag`, glsl.fragment),
-          stage: 'fragment',
-        },
-      ],
-    ),
+    ...[
+      ...analyticGraphicsShaderSources,
+      ...analyticGraphicsStrokeShaderSources,
+      ...gpuGraphicsStrokeShaderSources,
+      ...densityMediumShaderSources,
+      ...particleTransitionShaderSources,
+    ].flatMap(({ name, glsl }): ShaderEntry[] => [
+      {
+        name: `${name}.vert`,
+        source: glsl.vertex,
+        runtimeSource: composeRuntimeSource(`${name}.vert`, glsl.vertex),
+        stage: 'vertex',
+      },
+      {
+        name: `${name}.frag`,
+        source: glsl.fragment,
+        runtimeSource: composeRuntimeSource(`${name}.frag`, glsl.fragment),
+        stage: 'fragment',
+      },
+    ]),
   ])
   .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -339,6 +347,10 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   ['default-vertex.vert', 'lut-3d.frag'],
   ['default-vertex.vert', 'lut-rgb1d.frag'],
   ['default-vertex.vert', 'output.frag'],
+  ['default-vertex.vert', 'vfx-density-surface.frag'],
+  ['default-vertex.vert', 'vfx-metaball-field.frag'],
+  ['default-vertex.vert', 'vfx-transition.frag'],
+  ['default-vertex.vert', 'vfx-field-copy.frag'],
   // The lighting package's shadow march runs on the same fullscreen quad: the
   // occluder mask in, one shadow row per light out.
   ['default-vertex.vert', 'shadow-march.frag'],

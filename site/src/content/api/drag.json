@@ -4,7 +4,7 @@
   "symbol": "Drag",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -23,7 +23,7 @@
         "`drag = 0` is no damping; `drag = 1` removes about 63% of velocity per second in the small-step limit, and the exact factor depends on the frame rate. Damping is monotonic only while `0 <= drag * dt <= 1`; beyond that the factor changes sign, and past 2 its magnitude grows. Negative values accelerate (don't do that unless you mean it).",
         "GPU-eligible."
       ],
-      "importLine": "import { Drag } from '@codexo/exojs/particles'",
+      "importLine": "import { Drag } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

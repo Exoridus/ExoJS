@@ -4,7 +4,7 @@
   "symbol": "MorphToShapeOptions",
   "kind": "interface",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Motion and color controls for MorphToShape."
       ],
-      "importLine": "import { MorphToShapeOptions } from '@codexo/exojs/particles'",
+      "importLine": "import { MorphToShapeOptions } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

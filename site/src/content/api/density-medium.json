@@ -1,0 +1,294 @@
+{
+  "title": "DensityMedium",
+  "description": "A borrowed participating-medium density consumed directly by LightmapLighting. Point and spot lights integrate bounded world-space optical depth through the field; transmittance multiplies existing shadow and thin-sheet terms. This is extinction of direct light, not multiple scattering or a replacement for fog presentation. Line and Sun lights currently retain their existing behavior. ForwardLighting and RadianceLighting do not accept this option. A centered scalar GpuField, including FluidField.scalars, satisfies the source contract directly. Advance its producer before lighting accumulation. The live texture is resolved at draw time after publication; no texture is copied or read back. The owner retains reset, resize and destruction responsibility.",
+  "symbol": "DensityMedium",
+  "kind": "class",
+  "subsystem": "lighting",
+  "importPath": "@codexo/exojs/lighting",
+  "tier": "stable",
+  "memberCount": 6,
+  "counts": {
+    "constructors": 1,
+    "methods": 0,
+    "properties": 5,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "A borrowed participating-medium density consumed directly by LightmapLighting.",
+        "Point and spot lights integrate bounded world-space optical depth through the field; transmittance multiplies existing shadow and thin-sheet terms. This is extinction of direct light, not multiple scattering or a replacement for fog presentation. Line and Sun lights currently retain their existing behavior. ForwardLighting and RadianceLighting do not accept this option.",
+        "A centered scalar GpuField, including FluidField.scalars, satisfies the source contract directly. Advance its producer before lighting accumulation. The live texture is resolved at draw time after publication; no texture is copied or read back. The owner retains reset, resize and destruction responsibility."
+      ],
+      "importLine": "import { DensityMedium } from '@codexo/exojs/lighting'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(field: DensityFieldSource, options?: DensityMediumOptions): DensityMedium",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "field",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "DensityFieldSource",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "DensityMediumOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "DensityMedium",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "field",
+              "type": "DensityFieldSource",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "DensityMediumOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "DensityMedium",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "channel",
+          "signature": "channel: 0 | 1 | 2 | 3",
+          "signatureTokens": [
+            {
+              "text": "channel",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "0",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "1",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "2",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "3",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "field",
+          "signature": "field: DensityFieldSource",
+          "signatureTokens": [
+            {
+              "text": "field",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "DensityFieldSource",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "densityScale",
+          "signature": "densityScale: number",
+          "signatureTokens": [
+            {
+              "text": "densityScale",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "extinction",
+          "signature": "extinction: readonly [number, number, number]",
+          "signatureTokens": [
+            {
+              "text": "extinction",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "samples",
+          "signature": "samples: number",
+          "signatureTokens": [
+            {
+              "text": "samples",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-lighting/src/DensityMedium.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-lighting/src/DensityMedium.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-lighting/src/DensityMedium.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-lighting/src/DensityMedium.ts"
+}

@@ -135,7 +135,12 @@
       "import": "./dist/esm/vfx/index.js",
       "default": "./dist/esm/vfx/index.js"
     },
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./vfx/formats": {
+      "types": "./dist/esm/vfx/formats/index.d.ts",
+      "import": "./dist/esm/vfx/formats/index.js",
+      "default": "./dist/esm/vfx/formats/index.js"
+    }
   },
   "imports": {
     "#physics-debug": {

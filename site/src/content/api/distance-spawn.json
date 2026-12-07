@@ -4,7 +4,7 @@
   "symbol": "DistanceSpawn",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Emits uniformly along observed movement segments and carries fractional distance across frames. The first observation establishes the origin; `reset()` deliberately breaks a trail after teleporting. Configured positions are offsets from each sampled point. Long-frame work and capacity overflow are bounded. Segment interpolation is linear; curved attachment motion requires sufficiently frequent observations."
       ],
-      "importLine": "import { DistanceSpawn } from '@codexo/exojs/particles'",
+      "importLine": "import { DistanceSpawn } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

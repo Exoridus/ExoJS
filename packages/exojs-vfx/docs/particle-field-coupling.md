@@ -1,0 +1,60 @@
+# Shared particle / field resources
+
+`GpuField` remains an optional native VFX resource. The particle sampler and Lighting density consumer depend on structural numeric-field contracts, not on its implementation or on each other. Core does not import VFX. This keeps one resource identity usable across these systems without introducing another mandatory resource manager or moving an optional simulation into Core.
+
+The shared contract retains a top-left domain, explicit channel semantics and units, centered or staggered layouts, backend texture orientation, distinct read/write publications, history generations and externally owned resources. Origins and extents remain separate values. Consumers validate the coordinates they actually upload: camera-relative renderers and particle deposition rebase on the CPU, while the absolute-coordinate particle sampler requires distinguishable Float32 domain corners.
+
+## Native device coupling
+
+`ParticleSystem.setGpuFields()` samples the producer's latest publication on each device update. A velocity field uses domain units per second; a fluid MAC field stores right-face velocity in R and bottom-face velocity in G. Centered scalar R/G channels supply density and temperature to declared Float32 particle attributes. The particle module imports no VFX runtime.
+
+`ParticleFieldContribution` supplies the opposite direction. It borrows an ordinary `ParticleSystem` using `gpuProgram` and a centered scalar `GpuField`. The instance buffer and indexed indirect count feed one native additive draw; no CPU particle objects, field download or population-count readback are needed.
+
+```ts
+import { FluidField, GpuParticleProgram, ParticleFieldContribution, ParticleSystem } from '@codexo/exojs/vfx';
+
+const fluid = new FluidField({
+  width: 144,
+  height: 72,
+  bounds: { x: 0, y: 0, width: 1200, height: 560 },
+});
+const particles = new ParticleSystem({
+  capacity: 2048,
+  simulationSpace: 'world',
+  gpuProgram: new GpuParticleProgram({
+    attributes: { density: 'f32', temperature: 'f32' },
+    stages: [{ lifetime: 2, velocityY: -80 }],
+  }),
+});
+particles.setGpuFields({
+  velocity: fluid.velocity,
+  scalars: fluid.scalars,
+  densityAttribute: 'density',
+  temperatureAttribute: 'temperature',
+  velocityInfluence: 1.4,
+});
+const contribution = new ParticleFieldContribution(particles, fluid.scalars, {
+  radius: 18,
+  rates: [2.8, 680, 0, 0],
+});
+```
+
+Execute pending fluid work, then update particles, then call `contribution.deposit(backend, delta)`. The next fluid step transports the resulting density and temperature. Rendering and Lighting may immediately sample the publication. Multiple cameras reuse it; they must not each call `deposit` for the same simulation step. The native `vfx/particle-fluid-coupling` example consumes a pending step only once in its draw phase and demonstrates this ordering.
+
+The producer copies the old publication into the distinct write surface, closes that pass, deposits kernels and submits the native draw before swapping field surfaces. No pass samples a texture it is writing. Feedback has an explicit one-step delay. Sources destroyed during their lifetime suppress subsequent deposition; device replacement resolves the new population and recreates only the contribution's owned buffers. Destroying the contribution leaves both the particle system and field alive.
+
+## Numeric and ownership boundaries
+
+The compact radial kernel is `max(0, 1 - distance² / radius²)²`. Each channel rate specifies its peak increment per second per particle. It is not a resolution-independent total mass specification. Radius is measured in world/domain units, so local particle positions first receive the source's native world transform. World simulation uses the identity transform and remains independent of later attachment motion.
+
+Before deposition the prior scalar values are limited to ±16000. The shader uses the actual device population count to limit aggregate peak increments to ±4096 per call. This is a bounded visual saturation policy that keeps dense overlap finite in RGBA16F; it is not a conservative fluid pressure or energy solver. Delta must be finite in `[0, 1]`; zero changes no field publication. Rates are copied and lie in ±4096, and radius lies in `[0.0001, 1000000]`.
+
+Affine coefficients are limited to ±1e15 and field-relative translations to ±1e30. Combined with the particle program's numeric position envelope, these leave a Float32 arithmetic margin. Field extents must be normal positive Float32 values (at least `2^-126`), because shader implementations may flush subnormal values to zero. The kernel rectangle is clipped in domain space before UV division. Invalid mappings reject before submitting copy or draw commands. Rebasing the transform translation against the field origin in JavaScript preserves narrow local domains even at a billion-unit world offset.
+
+The contribution owns a copy filter, one uniform buffer and one tiny index buffer. Shader pipeline caches and bind groups use native WebGPU resources. It borrows the population buffers only while the system exposes that population; it resolves them again on every call. Field history, particle history and native rendering ownership remain separate.
+
+WebGL2 and host-authored particle populations are explicitly unsupported by this deposition strategy. Their ordinary simulation and rendering paths remain available. This implementation contributes centered scalar density, temperature or other declared numeric channels. It does not claim staggered velocity injection, event-weighted deposition, tilemap/SDF collision or mass-conserving fluid forcing. Those require additional qualified kernels.
+
+## Evidence
+
+`test/rendering/browser/webgpu-particle-field.test.ts` evaluates the independent radial formula at exact texel centers, verifies signed multi-channel accumulation and repeated publication, checks rotated/scaled local coordinates, rejects invalid mappings, and exercises dense saturation, cancellation, reset and borrowed ownership on a real WebGPU adapter. Readbacks in this file are explicit test observations; the runtime does not call them. See the integration report for the exact adapter and revision used.

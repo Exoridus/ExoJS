@@ -4,7 +4,7 @@
   "symbol": "SpawnOnEvent",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 8,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Bounded CPU sub-emission with parent attribute inheritance. The target is borrowed; the spawner is owned. Source and target must use the same simulation coordinates. Use world-space systems for independent attachments. Custom spawners must emit through the supplied emitter to preserve the bound and lifecycle guards. The target starts children on its next update. A self-target cannot recursively simulate newborn children in this step."
       ],
-      "importLine": "import { SpawnOnEvent } from '@codexo/exojs/particles'",
+      "importLine": "import { SpawnOnEvent } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

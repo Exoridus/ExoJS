@@ -1,0 +1,73 @@
+import { RenderTexture, Shader, Texture } from '@codexo/exojs';
+import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
+
+import { materialUniformGroup } from '#rendering/uniforms/uniformLayout';
+
+import { LightQuads, lightQuadUniforms } from '../../packages/exojs-lighting/src/backends/lightQuads';
+import { DensityMedium } from '../../packages/exojs-lighting/src/DensityMedium';
+
+interface DensityMediumShaderSource {
+  readonly name: string;
+  readonly glsl: { readonly vertex: string; readonly fragment: string };
+  readonly wgsl: string;
+}
+
+/**
+ * Exact opt-in material assembly, including production-stripped input composition.
+ * The chunks have no entry points and live below shaders/chunks; only these fully
+ * composed sources belong in native shader compiler and linker inventories.
+ */
+export const densityMediumShaderSources: readonly DensityMediumShaderSource[] = (() => {
+  const fieldTexture = new RenderTexture(4, 4);
+  const medium = new DensityMedium({
+    texture: fieldTexture,
+    bounds: { x: 0, y: 0, width: 4, height: 4 },
+    layout: 'center',
+    units: 'scalar',
+    orientation: 1,
+    destroyed: false,
+    prepare: () => undefined,
+  });
+  const ordinaryQuads = new LightQuads();
+  const densityQuads = new LightQuads();
+  const base = ordinaryQuads.createMaterial(Texture.empty, Texture.empty, Texture.empty);
+  const material = densityQuads.createMaterial(Texture.empty, Texture.empty, Texture.empty, medium);
+  const baseGlsl = base.shader.glsl;
+  const baseWgsl = base.shader.wgsl;
+
+  if (!baseGlsl?.vertex || baseWgsl === null) {
+    throw new Error('Density shader coverage requires the complete native light shader.');
+  }
+
+  const stripped = medium._createLightMaterial(
+    new Shader({
+      uniforms: lightQuadUniforms,
+      glsl: { vertex: stripShaderSource(baseGlsl.vertex), fragment: stripShaderSource(baseGlsl.fragment) },
+      wgsl: stripShaderSource(baseWgsl),
+    }),
+    { u_shadow: Texture.empty, u_normal: Texture.empty, u_cookie: Texture.empty, u_transmission: Texture.empty },
+  );
+
+  try {
+    return [
+      { name: 'lighting-density-medium', shader: material.shader },
+      { name: 'lighting-density-medium-stripped-input', shader: stripped.shader },
+    ].map(({ name, shader }) => {
+      const glsl = shader._resolveGlsl();
+      const wgsl = shader._resolveWgsl(materialUniformGroup);
+
+      if (!glsl?.vertex || wgsl === null) {
+        throw new Error(`${name} must supply both native shader languages and a GLSL vertex stage.`);
+      }
+
+      return { name, glsl: { vertex: glsl.vertex, fragment: glsl.fragment }, wgsl };
+    });
+  } finally {
+    stripped.destroy();
+    material.destroy();
+    base.destroy();
+    ordinaryQuads.destroy();
+    densityQuads.destroy();
+    fieldTexture.destroy();
+  }
+})();

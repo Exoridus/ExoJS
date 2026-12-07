@@ -20,3 +20,22 @@ export type { OpticalGlowMode, OpticalGlowOptions } from './OpticalGlow';
 export { OpticalGlow } from './OpticalGlow';
 export type { RefractionFilterOptions } from './RefractionFilter';
 export { RefractionFilter } from './RefractionFilter';
+// Particle classes keep their canonical implementation and lazy native bindings.
+export * from './composition';
+export { DensitySurface, type DensitySurfaceOptions } from './DensitySurface';
+export { EnergyBeam, type EnergyBeamOptions } from './EnergyBeam';
+export { type Metaball, MetaballField, type MetaballFieldOptions } from './MetaballField';
+export { ParticleFieldContribution, type ParticleFieldContributionOptions } from './ParticleFieldContribution';
+export { BurnAwaySceneTransition } from './transitions/BurnAwaySceneTransition';
+export { ParticleDissolveSceneTransition } from './transitions/ParticleDissolveSceneTransition';
+export { ParticleReconstructSceneTransition } from './transitions/ParticleReconstructSceneTransition';
+export type { ParticleSceneTransitionOptions } from './transitions/ParticleSceneTransition';
+export { PixelDissolveSceneTransition } from './transitions/PixelDissolveSceneTransition';
+export { PortalSceneTransition } from './transitions/PortalSceneTransition';
+export {
+  ProceduralSceneTransition,
+  type ProceduralSceneTransitionOptions,
+  type ProceduralTransitionStyle,
+} from './transitions/ProceduralSceneTransition';
+export { StarIrisSceneTransition } from './transitions/StarIrisSceneTransition';
+export * from '@codexo/exojs/particles';

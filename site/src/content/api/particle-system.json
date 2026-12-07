@@ -4,13 +4,13 @@
   "symbol": "ParticleSystem",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 132,
+  "memberCount": 139,
   "counts": {
     "constructors": 4,
-    "methods": 56,
-    "properties": 58,
+    "methods": 59,
+    "properties": 62,
     "events": 14
   },
   "sections": [
@@ -26,7 +26,7 @@
         "**Per-frame order in update (CPU mode):** 1. Run every spawn module. 2. Integrate position from velocity, rotation from rotationSpeed, advance `elapsed`. 3. Run every update module on the live range. 4. Compact: scan `[0, liveCount)` forward, fire death modules on expired slots, copy survivors down. `liveCount` shrinks to the survivor count.",
         "**GPU update order:** spawn and upload initial values, advance CPU expiry clocks, mark terminal slots, then integrate and apply modules on the GPU. Terminal snapshots include that step's module results. Death callbacks are asynchronous and bounded; see ParticleDeathContext. Clearing or destroying the system cancels pending callbacks."
       ],
-      "importLine": "import { ParticleSystem } from '@codexo/exojs/particles'",
+      "importLine": "import { ParticleSystem } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {
@@ -1263,6 +1263,78 @@
           "description": "Emits in a node's local coordinates, converting position and velocity into this system's simulation space. Scale and rotation remain authored in simulation units. The initializer must finish this writer before another emission. Returns false at capacity, after destruction, or when a local target transform is singular."
         },
         {
+          "name": "emitGpu",
+          "signature": "emitGpu(count: number, options?: GpuParticleEmissionOptions): this",
+          "signatureTokens": [
+            {
+              "text": "emitGpu",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "count",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleEmissionOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "count",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "GpuParticleEmissionOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "this",
+          "description": "Queue at most 16 bounded initialization commands per step. No particle objects or host lifetime clocks are created."
+        },
+        {
           "name": "focus",
           "signature": "focus(): this",
           "signatureTokens": [
@@ -1927,6 +1999,47 @@
           "description": "Project this shape onto axis and write the scalar min/max into interval. Used internally by the SAT solver."
         },
         {
+          "name": "readGpuDiagnostics",
+          "signature": "readGpuDiagnostics(): Promise<GpuParticleDiagnostics>",
+          "signatureTokens": [
+            {
+              "text": "readGpuDiagnostics",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleDiagnostics",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": "Promise<GpuParticleDiagnostics>",
+          "description": "Explicit asynchronous count/overflow inspection. Simulation and indirect drawing never wait for it."
+        },
+        {
           "name": "removeComponent",
           "signature": "removeComponent(target: C | ComponentClass<C>): C | null",
           "signatureTokens": [
@@ -2289,6 +2402,61 @@
           ],
           "returnType": "this",
           "description": "Change the blend mode. No-ops if the value is unchanged. Invalidates the render cache when the blend mode actually changes."
+        },
+        {
+          "name": "setGpuFields",
+          "signature": "setGpuFields(bindings: GpuParticleFieldBindings | null): this",
+          "signatureTokens": [
+            {
+              "text": "setGpuFields",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "bindings",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleFieldBindings",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "bindings",
+              "type": "GpuParticleFieldBindings | null",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Borrow fields without transferring ownership; sample their latest published textures on each update."
         },
         {
           "name": "setLocalBounds",
@@ -3342,7 +3510,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Actual count of live particles. May be below liveCount on the GPU path."
+          "description": "Host live count; device-owned programs return the latest explicit diagnostic snapshot, or zero before inspection."
         },
         {
           "name": "anchor",
@@ -3744,6 +3912,35 @@
           "description": "Atlas frames declared on this system, or empty when the texture is used as a single frame. Each particle's textureIndex selects an entry from this list; anything out of range shows frame 0."
         },
         {
+          "name": "gpuDiagnostics",
+          "signature": "gpuDiagnostics: GpuParticleDiagnostics | null",
+          "signatureTokens": [
+            {
+              "text": "gpuDiagnostics",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleDiagnostics",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Most recently requested device snapshot, or null until one completes. Never refreshed implicitly."
+        },
+        {
           "name": "gpuMode",
           "signature": "gpuMode: boolean",
           "signatureTokens": [
@@ -4023,6 +4220,35 @@
           "params": [],
           "returnType": null,
           "description": "Render-only pixel-snapping policy for this drawable. Aligns the rendered origin (PixelSnapMode.Position) or origin plus shared geometry boundaries (PixelSnapMode.Geometry) to the active render target's device-pixel grid. Purely visual: logical x/y, transforms, bounds, collision, tween and physics state are never affected, and getBounds/getGlobalTransform keep returning logical values. PixelSnapMode.Geometry is guaranteed only for axis-aligned transforms; rotation or skew (on this node, an ancestor, or the view) downgrade it to PixelSnapMode.Position for the affected frame, with no logical-state change. Snapping targets device pixels (× view scale × pixel ratio), not integer world units. Setting the current value is a no-op. Setting a value outside the PixelSnapMode enum throws and leaves the prior mode unchanged."
+        },
+        {
+          "name": "populationOwnership",
+          "signature": "populationOwnership: \"device\" | \"host\"",
+          "signatureTokens": [
+            {
+              "text": "populationOwnership",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"device\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"host\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Whether live slots and lifetime are owned by the device or the existing host strategy."
         },
         {
           "name": "position",

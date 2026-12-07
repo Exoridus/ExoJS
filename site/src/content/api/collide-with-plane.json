@@ -4,7 +4,7 @@
   "symbol": "CollideWithPlane",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 14,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Visual particle collision with the half-plane dot(position, normal) >= offset + radius. Supports CPU, transform feedback and compute; event subscribers select CPU simulation. Resolves penetration, reflects inward velocity and applies tangential friction without PhysicsBody objects."
       ],
-      "importLine": "import { CollideWithPlane } from '@codexo/exojs/particles'",
+      "importLine": "import { CollideWithPlane } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

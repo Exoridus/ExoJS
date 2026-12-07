@@ -4,7 +4,7 @@
   "symbol": "ShapeSpawnOptions",
   "kind": "interface",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Initial values and a bounded reveal for ShapeSpawn."
       ],
-      "importLine": "import { ShapeSpawnOptions } from '@codexo/exojs/particles'",
+      "importLine": "import { ShapeSpawnOptions } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

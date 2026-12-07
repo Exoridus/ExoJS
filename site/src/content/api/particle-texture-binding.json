@@ -4,7 +4,7 @@
   "symbol": "ParticleTextureBinding",
   "kind": "interface",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "A numeric or authored-color lookup table, uploaded once when the module program is compiled."
       ],
-      "importLine": "import { ParticleTextureBinding } from '@codexo/exojs/particles'",
+      "importLine": "import { ParticleTextureBinding } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

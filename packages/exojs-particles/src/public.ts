@@ -5,7 +5,20 @@ export * from './distributions';
 export type { ParticleEvent, ParticleEventTrigger } from './events/ParticleEvent';
 export { ParticleEventModule } from './events/ParticleEventModule';
 export { ParticleModuleKeyCollisionError } from './gpu/ParticleModuleKeyCollisionError';
+export type { GpuParticleFieldBindings, GpuParticleFieldSource } from './GpuParticleFieldBindings';
+export {
+  type GpuParticleAttributes,
+  type GpuParticleAttributeType,
+  type GpuParticleDiagnostics,
+  type GpuParticleEmissionOptions,
+  type GpuParticleEvent,
+  GpuParticleProgram,
+  type GpuParticleProgramOptions,
+  type GpuParticleRange,
+  type GpuParticleStage,
+} from './GpuParticleProgram';
 export * from './modules';
+export { ParticleRenderOutput, type ParticleRenderOutputOptions } from './ParticleRenderOutput';
 export type { ParticlesBuildInfo } from './particlesBuildInfo';
 export { particlesBuildInfo } from './particlesBuildInfo';
 export type { ParticlesExtensionOptions } from './particlesExtension';
@@ -22,6 +35,7 @@ export type {
 } from './ParticleStorage';
 export type { ParticleSystemOptions } from './ParticleSystem';
 export { ParticleSystem } from './ParticleSystem';
+export { GpuTrailParticles, type GpuTrailParticlesOptions } from './renderModes/GpuTrailParticles';
 export type { MeshParticlesOptions } from './renderModes/MeshParticles';
 export { MeshParticles } from './renderModes/MeshParticles';
 export type { ParticleBufferLayoutOptions } from './renderModes/ParticleBufferLayout';

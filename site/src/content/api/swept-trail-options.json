@@ -4,7 +4,7 @@
   "symbol": "SweptTrailOptions",
   "kind": "interface",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 9,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Construction options for SweptTrail."
       ],
-      "importLine": "import { SweptTrailOptions } from '@codexo/exojs/particles'",
+      "importLine": "import { SweptTrailOptions } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

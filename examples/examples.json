@@ -1022,6 +1022,72 @@
       "tags": ["vfx", "fields", "gpu", "procedural"],
       "level": "advanced",
       "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "native-transitions",
+      "path": "vfx/native-transitions.js",
+      "language": "typescript",
+      "title": "Native Procedural Transitions",
+      "description": "Native Burn Away, Pixel Dissolve, Star Iris and Portal transitions with safe slow-loading holds and borrowed scene captures.",
+      "backend": "core",
+      "tags": ["vfx", "native", "composition"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "density-lighting",
+      "path": "vfx/density-lighting.js",
+      "language": "typescript",
+      "title": "Live Density & Light Transmission",
+      "description": "A shared GPU fluid density field attenuates native point and spot lights while moving obstacles and wind shape the fog.",
+      "backend": "core",
+      "tags": ["vfx", "native", "composition"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "analytic-energy-surfaces",
+      "path": "vfx/analytic-energy-surfaces.js",
+      "language": "typescript",
+      "title": "Analytic Energy & Implicit Surfaces",
+      "description": "Moving attachment connections, branching multi-layer energy ribbons, GPU metaball fields and antialiased implicit surfaces with reversible analytic playback.",
+      "backend": "core",
+      "tags": ["vfx", "native", "composition"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "native-effect-assets",
+      "path": "vfx/native-effect-assets.js",
+      "language": "typescript",
+      "title": "Reusable Native VFX Assets",
+      "description": "Load, edit, save and replay canonical versioned effects with typed parameters, independent map instances and moving native attachments.",
+      "backend": "core",
+      "tags": ["vfx", "particles", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "gpu-native-fireworks",
+      "path": "vfx/gpu-native-fireworks.js",
+      "language": "typescript",
+      "title": "GPU Native Fireworks",
+      "description": "Device-owned spawning, bounded multistage GPU events, GPU ribbon history and a shared quad output from one particle population.",
+      "backend": "webgpu",
+      "tags": ["vfx", "particles", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "particle-fluid-coupling",
+      "path": "vfx/particle-fluid-coupling.js",
+      "language": "typescript",
+      "title": "Particle / Fluid Coupling",
+      "description": "Native GPU particles sample fluid velocity and deposit density and temperature into the same shared field without playback readbacks.",
+      "backend": "webgpu",
+      "tags": ["vfx", "particles", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
     }
   ],
   "lighting": [

@@ -106,6 +106,29 @@ describe('GpuField resource contract', () => {
     field.destroy();
   });
 
+  test('preserves separate domain origins and extents for consumers that rebase before float32 conversion', () => {
+    const bounds = { x: 1e9, y: -1e9, width: 32, height: 16 };
+    const field = new GpuField({ width: 16, height: 16, bounds });
+    const uv = field.toUv(bounds.x + 16, bounds.y + 8, new Vector());
+    expect(uv.x).toBe(0.5);
+    expect(uv.y).toBe(0.5);
+    expect(Math.fround(bounds.x + bounds.width)).toBe(Math.fround(bounds.x));
+
+    // A field stores an origin and extent, not absolute float32 endpoints.
+    // Consumers that upload absolute coordinates must validate their own math.
+    for (const domain of [
+      { x: 3e38, y: 0, width: 3e38, height: 1 },
+      { x: 0, y: 3e38, width: 1, height: 3e38 },
+      { x: 1e20, y: 0, width: 1, height: 1 },
+      { x: 0, y: -1e20, width: 1, height: 1 },
+    ]) {
+      field.setBounds(domain);
+      expect(field.bounds).toEqual(domain);
+    }
+
+    field.destroy();
+  });
+
   test('rejects malformed metadata from JavaScript callers instead of mislabeling shader data', () => {
     const malformed: unknown[] = [
       { width: 16, height: 16, layout: 'faces' },

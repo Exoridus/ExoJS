@@ -4,7 +4,7 @@
   "symbol": "ShapeCorrespondence",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -22,7 +22,7 @@
         "A deterministic fixed-count pairing between two sampled shapes.",
         "Spatial ordering normalizes each shape's bounds and sorts 16-bit Morton keys in O(n log n), preserving nearby neighborhoods without a quadratic assignment matrix. It is a visual correspondence, not a globally minimal-distance match. Equal Morton keys retain source index order. Empty input produces an empty pairing. The resulting shapes own their data and can be shared by multiple systems."
       ],
-      "importLine": "import { ShapeCorrespondence } from '@codexo/exojs/particles'",
+      "importLine": "import { ShapeCorrespondence } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

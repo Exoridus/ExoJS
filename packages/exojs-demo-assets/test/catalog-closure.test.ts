@@ -57,10 +57,10 @@ describe('profiles: standard and extended are separate deliveries', () => {
 });
 
 describe('source layout', () => {
-  test('the authoring tree contains exactly the catalog files in six flat directories', () => {
+  test('the authoring tree contains exactly the catalog files in seven flat directories', () => {
     const directories = readdirSync(catalog.sourceRoot);
 
-    expect(directories.sort()).toEqual(['audio', 'fonts', 'images', 'licenses', 'maps', 'video']);
+    expect(directories.sort()).toEqual(['audio', 'fonts', 'images', 'licenses', 'maps', 'vfx', 'video']);
 
     const paths = directories.flatMap(directory =>
       readdirSync(resolve(catalog.sourceRoot, directory), { withFileTypes: true }).map(file => {
@@ -75,7 +75,7 @@ describe('source layout', () => {
 
   test('published files use one directory level by media type', () => {
     for (const file of catalog.files) {
-      expect(file.path).toMatch(/^(?:images|audio|fonts|maps|video|licenses)\/[^/]+$/);
+      expect(file.path).toMatch(/^(?:images|audio|fonts|maps|video|licenses|vfx)\/[^/]+$/);
     }
   });
 

@@ -4,7 +4,7 @@
   "symbol": "WgslContribution",
   "kind": "interface",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -24,7 +24,7 @@
         "The first `sim.capacity` timing entries retain the `vec2<f32>` channel layout. Its reserved trailing storage carries seed data; do not address it or use `arrayLength(&timing)` as the particle capacity. Read the `seed` local and `sim.capacity` instead.",
         "The body should not declare new functions or top-level statements; it runs inline in the main function. Use comments and parentheses generously - composition concatenates several module bodies and any syntax mistake surfaces only at pipeline-creation time."
       ],
-      "importLine": "import { WgslContribution } from '@codexo/exojs/particles'",
+      "importLine": "import { WgslContribution } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

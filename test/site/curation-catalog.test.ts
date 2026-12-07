@@ -80,6 +80,12 @@ describe('curated curriculum preservation', () => {
         'examples/vfx/shockwave-impact-lab.ts',
         'examples/vfx/energy-shield.ts',
         'examples/vfx/fluid-playground.ts',
+        'examples/vfx/native-transitions.ts',
+        'examples/vfx/density-lighting.ts',
+        'examples/vfx/analytic-energy-surfaces.ts',
+        'examples/vfx/native-effect-assets.ts',
+        'examples/vfx/gpu-native-fireworks.ts',
+        'examples/vfx/particle-fluid-coupling.ts',
       ].sort(),
     );
 

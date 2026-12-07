@@ -4,7 +4,7 @@
   "symbol": "TrailParticles",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 15,
   "counts": {
@@ -28,7 +28,7 @@
         "**One instance per system.** The history is per-particle state carried across frames and addressed by simulation slot, so two systems sharing one instance would overwrite each other's trails.",
         "**The strips are built on the CPU**, so this mode is not GPU-eligible and a system using it stays on the CPU simulation path (observable through `ParticleSystem.gpuMode`). That is also what lets the history survive a death: CPU-mode slots are dense and compaction copies survivors forward stably, which is what build re-aligns the history rows against. It tracks each particle across slot reuse, so a replacement starts a new trail. An update module that rewrites a live particle's lifetime also restarts its trail."
       ],
-      "importLine": "import { TrailParticles } from '@codexo/exojs/particles'",
+      "importLine": "import { TrailParticles } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {
@@ -537,7 +537,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "WebGl2Shader pair plus uniforms/textures for this mode."
+          "description": "Shader pair and textures for this mode. Native modes consume a draw-wide tint in linear RGB with straight alpha: GLSL offers u_systemTint; WGSL appends a vec4<f32> at byte 176 after the original projection/transform/flags/bounds prefix. Custom shaders that use only the original 176 bytes remain compatible. A custom shader opts into tint by consuming this field and applying its alpha once when associating color, before ordinary premultiplied-alpha blending."
         }
       ],
       "paragraphs": [],

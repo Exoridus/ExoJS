@@ -4,7 +4,7 @@
   "symbol": "ParticleEventTrigger",
   "kind": "type",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 0,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Birth captures spawn state; other conditions observe integration and update modules before CPU compaction."
       ],
-      "importLine": "import { ParticleEventTrigger } from '@codexo/exojs/particles'",
+      "importLine": "import { ParticleEventTrigger } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

@@ -74,9 +74,11 @@ import { transportCascadeShader, transportGatherShader } from '../../../packages
 import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
+import { densityMediumShaderSources } from '../densityMediumShaderSources';
 import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
 import { particleWgslShaderSources } from '../particleShaderSources';
-import { vfxShaderSources } from '../vfxShaderSources';
+import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
+import { particleFieldShaderSources, vfxShaderSources } from '../vfxShaderSources';
 
 interface ShaderEntry {
   readonly name: string;
@@ -96,6 +98,8 @@ const litSpriteWgsl = `${spriteMaterialPrologueWgsl}\n${litSpriteShader._resolve
 
 const shaders: readonly ShaderEntry[] = [
   ...particleWgslShaderSources,
+  ...particleFieldShaderSources,
+  ...[...densityMediumShaderSources, ...particleTransitionShaderSources].map(({ name, wgsl }) => ({ name, source: wgsl })),
   ...vfxShaderSources.map(({ name, shader }) => ({ name, source: shader.wgsl! })),
   { name: 'WebGpuBackend mipmap pipeline', source: mipmapWgsl },
   { name: 'WebGpuTextureNormalizer', source: textureNormalizeWgsl },

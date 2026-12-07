@@ -4,7 +4,7 @@
   "symbol": "AttachedSpawn",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 5,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Samples a borrowed SceneNode or BoneSocket transform for an owned spawner. Positions and velocities are source-local; scale and rotation remain in target simulation units. World-space targets retain emitted particles when the source moves, rotates or is reparented."
       ],
-      "importLine": "import { AttachedSpawn } from '@codexo/exojs/particles'",
+      "importLine": "import { AttachedSpawn } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

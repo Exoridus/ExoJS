@@ -1,4 +1,6 @@
-# @codexo/exojs/particles
+# @codexo/exojs/vfx
+
+> In v0.22, native particles are part of `@codexo/exojs/vfx`. The deprecated `/particles` subpath remains an identity-preserving compatibility entry until v0.23.
 
 Particle emitters, modular simulation, and instanced rendering for ExoJS. Use the package for bounded visual effects rather than treating every particle as an independent gameplay object.
 
@@ -14,7 +16,7 @@ This module ships inside Core. `ParticleSystem` brings its own renderer, so a pl
 
 ```ts
 import { Application, Color, type RenderingContext, Scene } from '@codexo/exojs';
-import { ConeDirection, Constant, ParticleSystem, RateSpawn } from '@codexo/exojs/particles';
+import { ConeDirection, Constant, ParticleSystem, RateSpawn } from '@codexo/exojs/vfx';
 
 class ParticleScene extends Scene {
   private particles!: ParticleSystem;
@@ -66,7 +68,7 @@ Use `createParticlesExtension({ batchSize })` only when you need a deliberate re
 ## Migrating from extension registration
 
 ```diff
-- import { particlesExtension } from '@codexo/exojs/particles';
+- import { particlesExtension } from '@codexo/exojs/vfx';
 - const app = new Application({ extensions: [particlesExtension] });
 + const app = new Application();
 ```
@@ -90,7 +92,7 @@ Death records contain position, velocity, rotation, scale, color, elapsed and or
 `ParticleShape` owns sampled points and authored straight-alpha colors. Construct it from explicit points, CPU-owned RGBA pixels, an arc-length path or an area-weighted triangle surface. `ShapeCorrespondence` pairs sources and destinations using deterministic spatial Morton order, existing index order or seeded shuffling. It handles different point counts without a global assignment matrix.
 
 ```ts
-import { MorphToShape, ParticleShape, ParticleSystem, ShapeCorrespondence, ShapeSpawn } from '@codexo/exojs/particles';
+import { MorphToShape, ParticleShape, ParticleSystem, ShapeCorrespondence, ShapeSpawn } from '@codexo/exojs/vfx';
 
 const source = ParticleShape.fromPath([-80, -80, 80, -80, 80, 80, -80, 80], { count: 1024, closed: true });
 const target = ParticleShape.fromTriangles([-100, 80, 0, -100, 100, 80], { count: 1024, seed: 29 });

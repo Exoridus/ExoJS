@@ -68,7 +68,7 @@ interface ExtensionPackage {
 
 const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
   {
-    importPath: '@codexo/exojs/particles',
+    importPath: '@codexo/exojs/vfx',
     subsystem: 'particles',
     entryPoint: 'packages/exojs-particles/src/index.ts',
     tsconfig: 'packages/exojs-particles/tsconfig.json',

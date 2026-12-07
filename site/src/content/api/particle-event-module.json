@@ -4,7 +4,7 @@
   "symbol": "ParticleEventModule",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Owns one synchronous CPU event subscription. Register with `addEventModule`. A system with an event module uses CPU simulation, including on a GPU renderer. Delivery follows simulation and compaction; children begin simulation on their target's next update. The system owns this module. Target systems referenced by a module remain borrowed."
       ],
-      "importLine": "import { ParticleEventModule } from '@codexo/exojs/particles'",
+      "importLine": "import { ParticleEventModule } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

@@ -1,6 +1,35 @@
 # @codexo/exojs/vfx
 
-Shared distortion, two-dimensional GPU gas simulation and reusable numeric fields for ExoJS. The optional module uses the existing `RenderTexture`, `DataTexture`, `ShaderFilter`, `RenderPass` and scene rendering infrastructure on WebGL2 and WebGPU. Importing Core alone does not import these effects. No external fluid engine, assets, runtime dependency or manual shader compilation is required.
+The unified optional native visual-effects entry point for ExoJS v0.22: particles, reusable effect assets, GPU numeric fields, gas simulation, distortion, procedural geometry and native scene transitions. It uses the existing scene hierarchy, asset loader, renderer, animation and system contracts on WebGL2 and WebGPU. Importing Core alone does not import VFX. Individual named imports retain optional-module isolation.
+
+`@codexo/exojs/particles` remains a deprecated compatibility re-export during v0.22. Both paths expose the same classes, renderer bindings and runtime objects. Removal is planned for v0.23; see [migration guidance](docs/migration-v022.md).
+
+## Reusable definitions and independent playback
+
+```ts
+import { VisualEffect, VisualEffectSystem } from '@codexo/exojs/vfx';
+
+const effects = new VisualEffectSystem();
+scene.systems.add(effects);
+const campfire = await scene.loader.load({ type: VisualEffect, source: 'effects/campfire.vfx.json' });
+const instance = effects.play(campfire, { position: { x: 200, y: 400 }, seed: 42 });
+// Generated asset descriptors additionally preserve the authored parameter keys and types.
+// instance.stop() stops emission and drains residuals; instance.cancel() cancels immediately.
+const result = await instance.finished;
+instance.destroy();
+```
+
+The canonical `EffectTimeline` and declarative timeline array normalize into one versioned, validated document. Definitions are reusable; instances own playback, parameters, layer nodes and completion. The optional `VisualEffectSystem` integrates through `scene.systems`, without a mandatory Scene manager. Low-level `ParticleSystem` and field usage remain independent of composition.
+
+- [Composition, typed parameters and lifecycle](docs/composition.md)
+- [Native VFX asset format and generated parameter types](docs/asset-format.md)
+- [Device-owned GPU populations, events, typed attributes and trails](../exojs-particles/docs/gpu-populations.md)
+- [Shared fields and bidirectional particle/fluid coupling](docs/particle-field-coupling.md)
+- [Analytic energy connections and implicit surfaces](docs/procedural-primitives.md)
+- [Particle and procedural scene transitions](docs/native-transitions.md)
+- [Native Lighting density extinction](../exojs-lighting/docs-density-medium.md)
+
+The current asset schema implements native particle layers, analytic rings and explicitly registered custom layer data. GPU programs, fluids and Lighting remain independently usable native APIs; their full serialized composition graphs are not yet builtin asset layer types. The integration report records remaining work and qualification boundaries.
 
 ## Shared distortion
 
@@ -131,7 +160,7 @@ The [solver contract](docs/solver.md) describes the MAC grid, compatible pressur
 
 `FeedbackField` can borrow `fluid.velocity` directly and reconstruct its staggered components. This is an implemented dynamic-field consumer without CPU readback. Its source is a continuous rate and its output is numeric history, suitable for heat accumulation, advected marks or energy fields; a display shader gives those values their visual meaning. See [feedback](docs/feedback.md).
 
-The [field integration contract](docs/fields.md) defines live sampling, coordinate conventions and future particle integration. Future particle backends can follow velocity, read density/heat or contribute GPU fields without changing the root renderer. This module does not add dynamic field bindings to the particle package and does not depend on unpublished particle APIs.
+The [field integration contract](docs/fields.md) defines live sampling and coordinate conventions. Device-owned particles can now borrow velocity and scalar fields directly; `ParticleFieldContribution` deposits density or heat into a centered field through the same GPU population. [Bidirectional coupling](docs/particle-field-coupling.md) describes the explicit order, numeric limits and one-step feedback rule. The optional Lighting `DensityMedium` can borrow the same density publication for Lightmap point/spot extinction.
 
 ## Capabilities, limits and ownership
 
@@ -142,6 +171,13 @@ Fluid dimensions are bounded to 16-512 cells per axis, pressure iterations to 4-
 Track owned resources with `Scene.track`, or destroy them explicitly. A presentation pass borrows its field, camera, background and filters. Destroying a renderer does not destroy the simulation. Reset, resize, domain replacement and backend loss invalidate numeric history; camera movement across a fixed world domain does not. Ordinary submission pauses during backend loss and rebuilds cleared history after recovery. No render texture is allocated per ordinary simulation step.
 
 ## Native Playground examples
+
+- `vfx/native-effect-assets`: load, edit, save and replay campfire, explosion and shockwave assets; independent map instances and attachments.
+- `vfx/gpu-native-fireworks`: device-owned multistage allocation/events, GPU trails and a second quad output from one population.
+- `vfx/particle-fluid-coupling`: fluid velocity sampling and direct particle density/temperature deposition.
+- `vfx/analytic-energy-surfaces`: moving attachments, branching multilayer beams and GPU metaball surfaces.
+- `vfx/native-transitions`: native capture particles for dissolve/reconstruction, Burn Away, Pixel Dissolve, Star Iris and Portal.
+- `vfx/density-lighting`: evolving fog density with native lights, moving obstacles and colored extinction.
 
 - `vfx/black-hole`: lensing of a visible star chart, accretion surface and HDR glow.
 - `vfx/inferno`: buoyant fire, transported smoke, temperature haze and ordinary ember geometry.

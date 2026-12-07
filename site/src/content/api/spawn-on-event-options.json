@@ -4,7 +4,7 @@
   "symbol": "SpawnOnEventOptions",
   "kind": "interface",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 3,
   "counts": {
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [],
-      "importLine": "import { SpawnOnEventOptions } from '@codexo/exojs/particles'",
+      "importLine": "import { SpawnOnEventOptions } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {
