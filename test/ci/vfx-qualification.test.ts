@@ -5,8 +5,14 @@ import { runInNewContext } from 'node:vm';
 import { buildSync } from 'esbuild';
 import { describe, expect, test } from 'vitest';
 
+import { runVfxPerformance } from '../../scripts/qualification/vfx-performance.ts';
 import type { VfxBrowserObservation, VfxObserverOptions } from '../../scripts/qualification/vfx-performance-browser.ts';
-import { type AdapterIdentity, summarizeVfxSamples, verifyVfxAdapter } from '../../scripts/qualification/vfx-performance-report.ts';
+import {
+  type AdapterIdentity,
+  getVfxLaunchArgs,
+  summarizeVfxSamples,
+  verifyVfxAdapter,
+} from '../../scripts/qualification/vfx-performance-report.ts';
 
 const device = (changes: Partial<AdapterIdentity> = {}): AdapterIdentity => ({
   backend: 'webgpu',
@@ -32,6 +38,34 @@ const compileObserver = (): string =>
   }).outputFiles[0].text;
 
 describe('native VFX hardware qualification policy', () => {
+  test('preserves hardware and standard software launch defaults', () => {
+    expect(getVfxLaunchArgs('webgl2', false)).toEqual(['--enable-webgl']);
+    expect(getVfxLaunchArgs('webgpu', false)).toEqual([]);
+    expect(getVfxLaunchArgs('webgl2', true)).toEqual(['--enable-webgl', '--use-angle=swiftshader']);
+    expect(getVfxLaunchArgs('webgpu', true)).toEqual(['--enable-unsafe-webgpu', '--ignore-gpu-blocklist']);
+  });
+
+  test('applies the explicit Vulkan software recipe only to WebGPU launches', () => {
+    expect(getVfxLaunchArgs('webgpu', true, true)).toEqual([
+      '--enable-unsafe-webgpu',
+      '--ignore-gpu-blocklist',
+      '--use-angle=swiftshader',
+      '--enable-unsafe-swiftshader',
+      '--use-vulkan=swiftshader',
+      '--enable-features=Vulkan',
+    ]);
+    expect(getVfxLaunchArgs('webgl2', true, true)).toEqual(['--enable-webgl', '--use-angle=swiftshader']);
+    expect(getVfxLaunchArgs('webgpu', true)).toEqual(['--enable-unsafe-webgpu', '--ignore-gpu-blocklist']);
+  });
+
+  test('rejects the Vulkan recipe outside explicit software mode before any run starts', async () => {
+    expect(() => getVfxLaunchArgs('webgl2', false, true)).toThrow('--software-vulkan requires --software.');
+    expect(() => getVfxLaunchArgs('webgpu', false, true)).toThrow('--software-vulkan requires --software.');
+    await expect(runVfxPerformance(['--sha', '0'.repeat(40), '--software-vulkan'])).rejects.toThrow(
+      '--software-vulkan requires --software.',
+    );
+  });
+
   test('qualifies only an explicit active-device target label', () => {
     expect(verifyVfxAdapter(device(), 'RTX 5070 Ti', false).verified).toBe(true);
     expect(

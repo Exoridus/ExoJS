@@ -12,11 +12,11 @@ import { parseArgs } from 'node:util';
 import { buildSync } from 'esbuild';
 import { type Browser, chromium, type Page } from 'playwright';
 
-import { CHROMIUM_WEBGL2_ARGS, CHROMIUM_WEBGPU_ARGS } from '../ci/browser-profiles.ts';
 import { coreSourceRoots, hashSourceTree, readSourceStamp } from '../source-hash.ts';
 import type { VfxBrowserObservation } from './vfx-performance-browser.ts';
 import {
   type AdapterVerification,
+  getVfxLaunchArgs,
   summarizeVfxFrames,
   verifyVfxAdapter,
   VFX_QUALITIES,
@@ -39,6 +39,7 @@ interface Settings {
   readonly timeoutMs: number;
   readonly requiredAdapter: string;
   readonly software: boolean;
+  readonly softwareVulkan: boolean;
   readonly allowDirty: boolean;
   readonly headless: boolean;
   readonly executablePath?: string;
@@ -92,6 +93,8 @@ clean checkout and the active device's explicit RTX 5070 Ti label by default.
   --executable-path <path>       Optional Chromium executable
   --output <directory>          New directory below .workspace
   --software                    Explicit diagnostic run; no physical GPU claim
+  --software-vulkan             Explicit WebGPU Vulkan/SwiftShader canvas recipe;
+                                requires --software, leaves WebGL2 unchanged
   --allow-dirty                 Permit dirty source only with --software
   --help                        Print this message
 
@@ -135,6 +138,7 @@ const parseSettings = (args: readonly string[]): Settings | null => {
       'expect-adapter': { type: 'string', default: 'RTX 5070 Ti' },
       'executable-path': { type: 'string' },
       software: { type: 'boolean', default: false },
+      'software-vulkan': { type: 'boolean', default: false },
       'allow-dirty': { type: 'boolean', default: false },
       headless: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
@@ -149,6 +153,7 @@ const parseSettings = (args: readonly string[]): Settings | null => {
 
   assert(values.sha !== undefined && /^[a-f\d]{40}$/i.test(values.sha), '--sha must be the full 40-character current HEAD.');
   assert(values.software || !values['allow-dirty'], '--allow-dirty is restricted to explicit software diagnostic runs.');
+  assert(values.software || !values['software-vulkan'], '--software-vulkan requires --software.');
   assert(
     values['expect-adapter'].replaceAll(/[^a-z0-9]/gi, '').length >= 3,
     '--expect-adapter must identify a concrete device with at least three letters or digits.',
@@ -178,6 +183,7 @@ const parseSettings = (args: readonly string[]): Settings | null => {
     timeoutMs: positiveInteger(values['timeout-ms'], 'timeout-ms', 1000, 600000),
     requiredAdapter: values['expect-adapter'].trim(),
     software: values.software,
+    softwareVulkan: values['software-vulkan'],
     allowDirty: values['allow-dirty'],
     headless: values.software || values.headless,
     executablePath: values['executable-path'],
@@ -188,6 +194,9 @@ const readBrowserState = (page: Page): Promise<VfxBrowserObservation> =>
   page.evaluate(() => (window as unknown as { __VFX_QUALIFICATION__: VfxBrowserObservation }).__VFX_QUALIFICATION__);
 
 const summaryMarkdown = (settings: Settings, profiles: readonly Profile[]): string => {
+  const recipe = settings.softwareVulkan
+    ? 'WebGPU uses the explicitly selected Vulkan/SwiftShader software canvas recipe. WebGL2 uses its standard software recipe.'
+    : 'Selected backends use their standard software recipes.';
   const rows = profiles.map(profile => {
     const summary = profile.summary;
     const fixed = (value: number | undefined): string => (value === undefined ? 'n/a' : value.toFixed(2));
@@ -195,7 +204,7 @@ const summaryMarkdown = (settings: Settings, profiles: readonly Profile[]): stri
     return `| ${profile.backend} | ${profile.scenario} | ${profile.quality} | ${profile.sourceCount ?? 'native'} | ${profile.repeat} | ${profile.status} | ${fixed(summary?.rafDeltaMs?.median)} | ${fixed(summary?.cpuFrameMs?.median)} | ${fixed(summary?.latestAvailableGpuFrameMs?.median)} | ${fixed(summary?.renderPasses?.median)} |`;
   });
 
-  return `# Native VFX qualification\n\n${settings.software ? 'Explicit software diagnostic run. These observations do not qualify physical GPU performance.' : `Requested physical adapter: ${settings.requiredAdapter}. See each active-device identity and verification in report.json.`}\n\n| Backend | Native example | Quality | Sources | Repeat | Status | RAF median ms | CPU median ms | Latest GPU observation median ms | Render passes median |\n| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |\n${rows.join('\n')}\n\nRaw per-frame observations, startup samples, device labels, exact served-byte hashes and failures are retained in report.json. GPU observations resolve asynchronously and can repeat; they are not aligned to the other columns. WebGL2 times the GL command stream, including uploads; WebGPU sums render passes, excluding queue uploads. A null value means unavailable, never an estimated GPU duration. Engine-accounted GPU bytes are not driver VRAM.\n\nEach profile uses a fresh browser context, but browser/driver caches are not purged. Real RAF scheduling is unchanged. The native examples clamp incoming simulation time; compare wallSeconds, sceneAdvanceSeconds and simulationAdvanceSeconds before drawing any real-time conclusion. Samples shorter than a sustained workload must be treated as diagnostics.\n`;
+  return `# Native VFX qualification\n\n${settings.software ? `Explicit software diagnostic run. These observations do not qualify physical GPU performance. ${recipe}` : `Requested physical adapter: ${settings.requiredAdapter}. See each active-device identity and verification in report.json.`}\n\n| Backend | Native example | Quality | Sources | Repeat | Status | RAF median ms | CPU median ms | Latest GPU observation median ms | Render passes median |\n| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |\n${rows.join('\n')}\n\nRaw per-frame observations, startup samples, device labels, exact served-byte hashes and failures are retained in report.json. GPU observations resolve asynchronously and can repeat; they are not aligned to the other columns. WebGL2 times the GL command stream, including uploads; WebGPU sums render passes, excluding queue uploads. A null value means unavailable, never an estimated GPU duration. Engine-accounted GPU bytes are not driver VRAM.\n\nEach profile uses a fresh browser context, but browser/driver caches are not purged. Real RAF scheduling is unchanged. The native examples clamp incoming simulation time; compare wallSeconds, sceneAdvanceSeconds and simulationAdvanceSeconds before drawing any real-time conclusion. Samples shorter than a sustained workload must be treated as diagnostics.\n`;
 };
 
 export const runVfxPerformance = async (args: readonly string[]): Promise<void> => {
@@ -369,13 +378,18 @@ export const runVfxPerformance = async (args: readonly string[]): Promise<void> 
     save();
 
     for (const backend of settings.backends) {
-      const launchArgs = settings.software
-        ? [...(backend === 'webgl2' ? CHROMIUM_WEBGL2_ARGS : CHROMIUM_WEBGPU_ARGS)]
-        : backend === 'webgl2'
-          ? ['--enable-webgl']
-          : [];
+      const launchArgs = getVfxLaunchArgs(backend, settings.software, settings.softwareVulkan);
 
-      report[`launch-${backend}`] = { headless: settings.headless, executablePath: settings.executablePath ?? null, args: launchArgs };
+      report[`launch-${backend}`] = {
+        headless: settings.headless,
+        executablePath: settings.executablePath ?? null,
+        recipe: settings.software
+          ? backend === 'webgpu' && settings.softwareVulkan
+            ? 'software-vulkan'
+            : 'standard-software'
+          : 'hardware',
+        args: launchArgs,
+      };
       browser = await chromium.launch({ headless: settings.headless, executablePath: settings.executablePath, args: launchArgs });
 
       for (let repeat = 1; repeat <= settings.repeats; repeat++) {
