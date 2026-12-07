@@ -60,7 +60,7 @@ export interface AssetImportPlugin {
   resolveId(this: PluginContext, source: string, importer: string | undefined): Promise<string | null>;
   load(this: PluginContext, id: string): string | null;
   configureServer(server: DevServer): void;
-  writeBundle(options: { readonly dir?: string }): void;
+  writeBundle(options: { readonly dir?: string | undefined }): void;
 }
 
 const PREFIX = '\0exojs-asset:';
