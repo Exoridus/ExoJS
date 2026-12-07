@@ -13,7 +13,7 @@ import type { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
 import { RetainedPlanCache } from '#rendering/plan/RetainedPlanCache';
 import { blendModeNeedsBackdrop } from '#rendering/types';
 
-import { type AssetScopeValidation, type RenderBarrierFlags, RenderNode } from './RenderNode';
+import { type AssetScopeValidation, RenderBarrierFlags, RenderNode } from './RenderNode';
 
 /** Narrows {@link Container.find} and {@link Container.findAll} beyond the node type. */
 export interface FindNodeOptions<T extends RenderNode> {
@@ -90,7 +90,9 @@ export class Container extends RenderNode {
   public _hasDescendantRenderBarriers(mask: RenderBarrierFlags): boolean {
     if (this._renderBarrierChildren !== null) {
       for (const child of this._renderBarrierChildren) {
-        if ((child._renderBarrierFlags & mask) !== 0 || (child instanceof Container && child._hasDescendantRenderBarriers(mask))) {
+        const flags = mask === RenderBarrierFlags.CustomClip ? child._renderBarrierFlags : child._readRenderBarrierFlags();
+
+        if ((flags & mask) !== 0 || (child instanceof Container && child._hasDescendantRenderBarriers(mask))) {
           return true;
         }
       }

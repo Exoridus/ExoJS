@@ -1,7 +1,7 @@
 import { synchronizeNode } from '#core/nodeDemand';
 import type { Container } from '#rendering/Container';
 import { Graphics } from '#rendering/primitives/Graphics';
-import type { RenderNode } from '#rendering/RenderNode';
+import { GraphicsMesh } from '#rendering/primitives/GraphicsMesh';
 import type { AnimatedSpriteClipDefinition } from '#rendering/sprite/AnimatedSprite';
 import { AnimatedSprite } from '#rendering/sprite/AnimatedSprite';
 import type { NineSliceInsets, NineSliceModes } from '#rendering/sprite/nineSlice';
@@ -31,7 +31,8 @@ const sameInsets = (a: number | Partial<NineSliceInsets>, b: number | Partial<Ni
   (typeof a === 'number' ? a : (a.right ?? 0)) === (typeof b === 'number' ? b : (b.right ?? 0)) &&
   (typeof a === 'number' ? a : (a.bottom ?? 0)) === (typeof b === 'number' ? b : (b.bottom ?? 0));
 
-const fillMeshRevision = (mesh: RenderNode): number => Math.max(mesh._contentRevision, mesh._structureRevision, mesh._transformRevision);
+const fillMeshRevision = (mesh: GraphicsMesh): number =>
+  Math.max(mesh._authoredContentRevision, mesh._structureRevision, mesh._transformRevision);
 
 const sides = ['top', 'right', 'bottom', 'left'] as const;
 const edgeMode = (modes: NineSliceModes | undefined, side: (typeof sides)[number]): string => modes?.[side] ?? modes?.edges ?? 'stretch';
@@ -178,7 +179,7 @@ export class WidgetBackground {
   private readonly _index: number;
   private _node: UIBackgroundNode | null = null;
   private _painted: BackgroundSnapshot | null = null;
-  private _fillMesh: RenderNode | null = null;
+  private _fillMesh: GraphicsMesh | null = null;
   private _fillMeshRevision = -1;
   private _width = -1;
   private _height = -1;
@@ -285,7 +286,8 @@ export class WidgetBackground {
 
     graphics.fillColor = background.color;
     graphics.drawRoundedRectangle(inset, inset, width - borderWidth, height - borderWidth, radius);
-    this._fillMesh = borderWidth === 0 ? (graphics.children[0] ?? null) : null;
+    const drawn = borderWidth === 0 ? graphics.children[0] : undefined;
+    this._fillMesh = drawn instanceof GraphicsMesh ? drawn : null;
     this._fillMeshRevision = this._fillMesh === null ? -1 : fillMeshRevision(this._fillMesh);
   }
 

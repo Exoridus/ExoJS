@@ -444,15 +444,22 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
         }
       }
     } else {
+      const transformOnly = options.scenario === 'fanout-transform';
+      const sharedSource = options.scenario === 'fanout' || transformOnly;
+
       for (let index = 0; index < options.objects; index++) {
         const bar = new CountedBar();
         bar.setPosition((index % 32) * 22, Math.floor(index / 32) * 12);
+
+        if (transformOnly) {
+          bar.rotation = 0.5;
+        }
+
         root.addChild(bar);
         bars.push(bar);
-        const sharedSource = options.scenario === 'fanout' || options.scenario === 'fanout-transform';
         const source = sharedSource ? shared : new exo.Observable(0.5);
         sources.push(source);
-        connect(bar, options.scenario === 'fanout-transform' ? 'rotation' : 'value', source, sharedSource);
+        connect(bar, transformOnly ? 'rotation' : 'value', source, sharedSource);
       }
     }
 
@@ -519,6 +526,10 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
 
     const validate = (before: typeof counters): void => {
       const work = difference(snapshot(), before);
+
+      if (options.scenario === 'fanout-transform' && bars.some(bar => bar.rotation !== (step % 2 ? 0.7 : 0.3))) {
+        throw new Error('The transform fanout did not publish the expected rotation.');
+      }
 
       if (
         options.scenario === 'unchanged' &&
@@ -679,6 +690,7 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
           lifetime,
           final: {
             firstValue: bars[0]?.value ?? null,
+            firstRotation: bars[0]?.rotation ?? null,
             measuredWidth: measuredBar?.measureWidth ?? null,
             rowCount: (range?.rangeChildren ?? manualOrder).length,
             rowFactories: counters.rowFactories,
@@ -885,6 +897,7 @@ const browserFixture = async (suppliedEngine?: object): Promise<void> => {
         lifetime,
         final: {
           firstValue: bars[0]?.value ?? null,
+          firstRotation: bars[0]?.rotation ?? null,
           label: label?.text ?? null,
           rowCount: rows.length,
           rowFactories: counters.rowFactories,

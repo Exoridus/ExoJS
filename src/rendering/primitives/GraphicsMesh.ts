@@ -62,6 +62,8 @@ export class GraphicsMesh extends Mesh {
   private _pendingRenderFlush: (() => void) | null = null;
   private _activeRenderFlush: (() => void) | null = null;
   private _dataRevision = 0;
+  private _selectionContentRevision = -1;
+  private _preSelectionContentRevision = -1;
   private _strokeSource: GraphicsStrokeSource | undefined;
   private _projectedStroke: ProjectedGraphicsStroke | null = null;
   private _analyticStroke: AnalyticGraphicsStroke | null = null;
@@ -206,6 +208,13 @@ export class GraphicsMesh extends Mesh {
 
   public override get _renderDataRevision(): number {
     return this._dataRevision;
+  }
+
+  /** @internal */
+  public get _authoredContentRevision(): number {
+    const revision = this._contentRevision;
+
+    return revision === this._selectionContentRevision ? this._preSelectionContentRevision : revision;
   }
 
   public override _retainRenderData(flush: () => void): void {
@@ -438,10 +447,10 @@ export class GraphicsMesh extends Mesh {
         this.pixelSnapMode === PixelSnapMode.None &&
         (this._analytic?.update(a, b, c, d) ?? false);
 
+      let updated = false;
+
       if (this._analyticActive) {
-        if (!previousAnalytic || previousVersion !== this._analytic!.geometry.version) {
-          this.invalidateContent();
-        }
+        updated = !previousAnalytic || previousVersion !== this._analytic!.geometry.version;
       } else if (this._factory !== undefined) {
         const scale = graphicsDetailScale(graphicsPixelScale(a, b, c, d), this._detailScale);
 
@@ -449,12 +458,25 @@ export class GraphicsMesh extends Mesh {
           this._detailScale = scale;
           this._selected =
             this._variants.find(variant => variant.scale === scale) ?? this._createVariant(scale, this._factory(pixelTolerance / scale));
-          this.invalidateContent();
+          updated = true;
         }
       }
 
-      if (previousAnalytic !== this._analyticActive) {
-        this.invalidateCache();
+      const changedRepresentation = previousAnalytic !== this._analyticActive;
+
+      if (updated || changedRepresentation) {
+        // Capture revisions must not disqualify an authored fill from resizing.
+        this._preSelectionContentRevision = this._authoredContentRevision;
+
+        if (updated) {
+          this.invalidateContent();
+        }
+
+        if (changedRepresentation) {
+          this.invalidateCache();
+        }
+
+        this._selectionContentRevision = this._contentRevision;
       }
     }
 

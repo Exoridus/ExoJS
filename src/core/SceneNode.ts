@@ -685,6 +685,7 @@ export class SceneNode implements Collidable {
    * RetainedContainer's deep-barrier sub-branch escape.
    */
   public getWorldTransform(): Matrix {
+    synchronizeNode(this);
     const anchor = this._resolveTransformGroupAnchor();
 
     if (anchor === null) {
@@ -748,6 +749,7 @@ export class SceneNode implements Collidable {
       if (parent._isTransformGroupBoundary) {
         // A binding elsewhere in the branch can change its render space or move this node.
         if (synchronizeNodeStructure(node ?? this)) {
+          synchronizeNode(this);
           node = null;
           parent = this._parentNode;
           continue;

@@ -561,6 +561,9 @@ export class RetainedContainer extends Container {
   }
 
   private _escapeCheckRevision = -1;
+  private _escapeCheckCustomClip = false;
+  private _escapeCheckContent = -1;
+  private _escapeCheckStructure = -1;
   /**
    * The destination coverage guarantee {@link _refreshBranchEscapes} last
    * observed, and the key the refresh is held to. `true` until a collect
@@ -624,12 +627,28 @@ export class RetainedContainer extends Container {
    */
   private _refreshBranchEscapes(builder?: RenderPlanBuilder): void {
     const destinationOpaque = builder === undefined ? this._escapeDestinationOpaque : builder._destinationOpaque();
+    const changedBarriers = this._escapeCheckRevision !== this._renderBarrierRevision;
 
-    if (this._escapeCheckRevision === this._renderBarrierRevision && this._escapeDestinationKey === destinationOpaque) {
+    if (changedBarriers) {
+      this._escapeCheckCustomClip = this._hasDescendantRenderBarriers(RenderBarrierFlags.CustomClip);
+    }
+
+    // An overridden clip accessor can depend on state outside the native setter.
+    const content = this._escapeCheckCustomClip ? this._contentRevision : -1;
+    const structure = this._escapeCheckCustomClip ? this._structureRevision : -1;
+
+    if (
+      !changedBarriers &&
+      this._escapeDestinationKey === destinationOpaque &&
+      this._escapeCheckContent === content &&
+      this._escapeCheckStructure === structure
+    ) {
       return;
     }
 
     this._escapeCheckRevision = this._renderBarrierRevision;
+    this._escapeCheckContent = content;
+    this._escapeCheckStructure = structure;
     this._escapeDestinationKey = destinationOpaque;
     this._escapeDestinationOpaque = destinationOpaque;
 
@@ -640,7 +659,7 @@ export class RetainedContainer extends Container {
 
     if (branches !== null) {
       for (const child of branches) {
-        const flags = child._renderBarrierFlags;
+        const flags = child._readRenderBarrierFlags();
         const backdropEscapes = (flags & backdropMask) !== 0;
         const deepEscapes = (flags & barrierMask) === 0 && child instanceof Container && child._hasDescendantRenderBarriers(barrierMask);
         const backdropChanged = backdropEscapes !== this._backdropEscapedChildren.has(child);

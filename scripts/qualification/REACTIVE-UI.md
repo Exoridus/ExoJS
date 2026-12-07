@@ -158,14 +158,15 @@ not a reason to reinterpret Node results as browser evidence.
 | `multiple-passes`     | Browser: render, change a source, render with a second view, render to a RenderTexture, and render again. Node: make corresponding repeated geometry/resource requests. |
 
 Each scenario compares the base and candidate's imperative setters and explicit
-Observable `.map()` bindings. Candidate-only cells add direct readers and
-`computed()`-backed readers. This is six cells per scenario per runtime/backend,
-54 cells in the default Node matrix, and 108 in the two-backend browser matrix.
-Select subsets with comma-separated `--scenario` and `--mode` values.
+Observable `.map()` bindings. Direct readers and `computed()`-backed readers run
+on bundles with native JSX. With an earlier baseline this gives 54 default Node
+cells and 108 cells across both browser backends. With native JSX in both builds
+the default gives 72 Node cells and 144 browser cells. Select subsets with
+comma-separated `--scenario` and `--mode` values.
 
-The baseline has no `ForEach`, so imperative/explicit-Observable list cells use a
-local keyed map, move existing children with `addChildAt`, and explicitly invoke
-`Stack.layout()`. Candidate reader/computed list cells use `ForEach`. Both paths
+Imperative and explicit Observable list cells use a local keyed map, move
+existing children with `addChildAt`, and explicitly invoke `Stack.layout()`.
+Reader and computed list cells use `ForEach`. Both paths
 must produce the same key order and row positions. The fixture owns all nodes
 it constructs, including factory results created outside JSX ownership capture,
 and explicitly destroys any of those rows left after range disposal.

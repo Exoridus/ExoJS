@@ -306,6 +306,31 @@ describe('RetainedContainer reparenting: retained fragment invalidation', () => 
 });
 
 describe('RetainedContainer reparenting: escaped deep-barrier branch', () => {
+  test('tracks computed clip accessors on custom descendants', () => {
+    class CustomClip extends Container {
+      public enabled = true;
+
+      public override get clip(): boolean {
+        return this.enabled;
+      }
+    }
+
+    const group = new RetainedContainer().setPosition(40, 0);
+    const branch = new Container().setPosition(10, 0);
+    const effect = new CustomClip();
+    branch.addChild(effect);
+    group.addChild(branch);
+
+    expect(branch.getGlobalTransform().x).toBe(50);
+    effect.enabled = false;
+    effect.invalidateContent();
+    expect(branch.getGlobalTransform().x).toBe(10);
+    effect.enabled = true;
+    effect.invalidateContent();
+    expect(branch.getGlobalTransform().x).toBe(50);
+    group.destroy();
+  });
+
   test('ordinary geometry replacement does not revisit sibling barriers', () => {
     const group = new RetainedContainer();
     const branch = new Container();
@@ -350,7 +375,7 @@ describe('RetainedContainer reparenting: escaped deep-barrier branch', () => {
     group.destroy();
   });
 
-  test('a descendant world transform follows a reparent during branch preparation', () => {
+  test.each(['sibling', 'boundary'])('a descendant world transform follows a reparent during %s preparation', location => {
     const world = new Container();
     const group = new RetainedContainer().setPosition(40, 0);
     const outside = new Container().setPosition(100, 0);
@@ -361,7 +386,7 @@ describe('RetainedContainer reparenting: escaped deep-barrier branch', () => {
     branch.addChild(leaf, sibling);
     group.addChild(branch);
     world.addChild(group, outside);
-    const dispose = bindProperty(sibling, 'clip', () => {
+    const dispose = bindProperty(location === 'sibling' ? sibling : group, 'clip', () => {
       if (move.value) {
         outside.addChild(leaf);
       }

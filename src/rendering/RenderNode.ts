@@ -43,7 +43,28 @@ export const enum RenderBarrierFlags {
   Effect = 1 << 0,
   OpaqueBackdrop = 1 << 1,
   TransparentBackdrop = 1 << 2,
+  CustomClip = 1 << 3,
 }
+
+const customClipPrototypes = new WeakMap<object, boolean>();
+
+const authoredClipFlags = (node: RenderNode): RenderBarrierFlags => {
+  const prototype = Object.getPrototypeOf(node) as object;
+  let custom = customClipPrototypes.get(prototype);
+
+  if (custom === undefined) {
+    let owner = prototype;
+
+    while (!Object.hasOwn(owner, 'clip')) {
+      owner = Object.getPrototypeOf(owner) as object;
+    }
+
+    custom = owner !== RenderNode.prototype;
+    customClipPrototypes.set(prototype, custom);
+  }
+
+  return custom ? RenderBarrierFlags.CustomClip : RenderBarrierFlags.None;
+};
 
 /**
  * The cache sprite, described structurally so this module never imports the
@@ -135,7 +156,18 @@ export abstract class RenderNode extends SceneNode {
   private _viewGeometryEnabled = false;
 
   /** Classification of applied effects, safe to read during native preparation. @internal */
-  public _renderBarrierFlags = RenderBarrierFlags.None;
+  public _renderBarrierFlags = authoredClipFlags(this);
+
+  /** @internal */
+  public _readRenderBarrierFlags(): RenderBarrierFlags {
+    const flags = this._renderBarrierFlags;
+
+    if ((flags & RenderBarrierFlags.CustomClip) === 0) {
+      return flags;
+    }
+
+    return this._renderPlanHasBarrierEffects() ? flags | RenderBarrierFlags.Effect : flags & ~RenderBarrierFlags.Effect;
+  }
 
   /** @internal */
   public _hasPotentialRenderBarriers(): boolean {
@@ -1031,7 +1063,7 @@ export abstract class RenderNode extends SceneNode {
   protected _updateRenderBarrierFlags(): void {
     const mode = this._renderPlanGetBlendMode();
     const advanced = isAdvancedBlendMode(mode);
-    let flags = RenderBarrierFlags.None;
+    let flags: RenderBarrierFlags = this._renderBarrierFlags & RenderBarrierFlags.CustomClip;
 
     if (this._clip || this._mask !== null || this._cacheAsTexture || (this._filters?.length ?? 0) > 0 || advanced) {
       flags |= RenderBarrierFlags.Effect;
