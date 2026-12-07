@@ -4,11 +4,11 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { typecheckConsumer } from '../../scripts/release/external-consumers';
 import { type InstalledConsumer, installHybridConsumer, runsAgainstBuild } from '../support/hybrid-runtime-package';
 
-const transitionConsumer = `import { Color, type PhasedSceneTransition, type SceneTransition, type SceneTransitionSelection } from '@codexo/exojs';
+const transitionConsumer = `import { Color, Time, type PhasedSceneTransition, type SceneTransition, type SceneTransitionSelection } from '@codexo/exojs';
 import { ParticleDissolveSceneTransition, ParticleReconstructSceneTransition, type ParticleSceneTransitionOptions } from '@codexo/exojs/vfx';
 
 const options: ParticleSceneTransitionOptions = {
-  duration: 2,
+  duration: Time.seconds(2),
   particleCount: 32768,
   dispersion: 200,
   seed: 42,
@@ -29,6 +29,8 @@ export const exposesImplementationShader: 'particleTransitionShader' extends key
 
 // @ts-expect-error Published transition options retain numeric particle counts.
 new ParticleDissolveSceneTransition({ particleCount: 'many' });
+// @ts-expect-error Native phased duration keeps its branded Seconds contract.
+new ParticleDissolveSceneTransition({ duration: 2 });
 // @ts-expect-error Readonly particle settings survive the retained base declaration.
 exit.particleCount = 1;
 // @ts-expect-error The package export map keeps implementation modules private.
