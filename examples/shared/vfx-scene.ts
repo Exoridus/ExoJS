@@ -471,6 +471,12 @@ void main() {
   };
 
   private readonly onMove = (_pointer: unknown, x: number, y: number): void => {
+    if (this.isOverUi(x, y)) {
+      this.pointerActive = false;
+
+      return;
+    }
+
     const point = this.app.rendering.view.screenToWorld(x, y);
 
     if (point.y < 0 || point.y > worldHeight || point.x < 0 || point.x > width) {
@@ -514,6 +520,20 @@ void main() {
   private readonly onUp = (): void => {
     this.pointerDown = false;
   };
+
+  private isOverUi(x: number, y: number): boolean {
+    if (this.panel.element.contains(x, y) || this.laboratoryPanel?.element.contains(x, y)) {
+      return true;
+    }
+
+    for (let node = this.app.interaction.nodeAt(x, y); node !== null; node = node.parent) {
+      if (node === this.ui) {
+        return true;
+      }
+    }
+
+    return false;
+  }
 
   private fit(): void {
     const viewport = this.panel.fit(this.app, this.app.canvas as HTMLCanvasElement);
