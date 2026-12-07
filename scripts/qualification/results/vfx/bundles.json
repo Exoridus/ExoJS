@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-07T16:40:01.619Z",
+  "generatedAt": "2026-12-07T16:45:29.331Z",
   "environment": {
     "node": "v24.22.3",
     "platform": "linux",
@@ -17,7 +17,7 @@
     "buildCommand": "pnpm build"
   },
   "candidate": {
-    "head": "098d51e6b4b752bae3ce4a7feb4d9ff11e0d5443",
+    "head": "ed44a2223558625b44abf9ac2488c63783244cd9",
     "sourceStamp": "5fa39cdd0064f384755bc50b958a5092f5168a1f",
     "lockfileSha256": "326eb73853b96d05f5b9f68640d1b4d072ca83485f878fa3b3f584dd640c4907",
     "freshness": "check-dist-fresh: 4 build unit(s) up to date.",
@@ -31,13 +31,13 @@
       "sha256": "15175583ea08514d5c81f1bbdbf6898ba5c914a22b8dc54a05e05f231fba921e"
     },
     "candidate": {
-      "bytes": 1771822,
-      "gzipBytes": 474687,
-      "sha256": "8ac21dd46b69c56d08a4cd98c27c99359b09d581dce2c0352d57e3468b31dcd3"
+      "bytes": 1771816,
+      "gzipBytes": 474684,
+      "sha256": "49a2d1f1b167c9df0f14ea4e4b3be5f8faf9e28d8719c1d3a758273d5fd6721f"
     },
     "identical": false,
-    "bytesDelta": 0,
-    "gzipBytesDelta": -1
+    "bytesDelta": -6,
+    "gzipBytesDelta": -4
   },
   "bundles": [
     {

@@ -1,0 +1,302 @@
+{
+  "schema": 1,
+  "kind": "retained-native-vfx-software-evidence",
+  "measuredCleanCandidate": "93048e1d19c40de1fc084387984fa6af5da2e561",
+  "runtimeSourceHash": "5fa39cdd0064f384755bc50b958a5092f5168a1f",
+  "nativeExampleSourceAndGeneratedHash": "e6ec44f093c0650e4da1d119ceb83f511d23504f",
+  "coverage": {
+    "completedPrimaryCells": 12,
+    "completedShockwaveCells": 18,
+    "measuredFramesPerCompletedCell": 8,
+    "warmupFramesPerCompletedCell": 24,
+    "repeatsPerCell": 1,
+    "originalDeadlineFailuresRetained": 2,
+    "primarySingleInvocationPassed": false,
+    "completedHighWebGpuRetryDeadlineMs": 300000,
+    "allFinalCandidateServedBytesCheckedAgainstCurrentFiles": true,
+    "engineCountedSceneFieldDownloadBytesAcrossCompletedCells": 0,
+    "engineCountedSceneFieldDownloadCallsAcrossCompletedCells": 0,
+    "physicalGpuQualification": false
+  },
+  "preservation": "Raw JSON values, source heads, settings and failures are unchanged. JSON formatting is allowed only after parsed/canonical equality checks. Text logs and wrapper copies remain byte-identical.",
+  "artifacts": [
+    {
+      "file": "primary-120s.raw.json",
+      "category": "final-candidate",
+      "originalPath": ".workspace/vfx-qualification/final-primary-software/report.json",
+      "originalBytes": 276501,
+      "originalSha256": "488016d44118e38958ed584be7af4c28a139bf08f5ede479294fd9da4878f4b8",
+      "retainedBytes": 276411,
+      "retainedSha256": "61c905df0b9922a90b07e6462d2a36d58f8550beb1d343395fd8fa866230c940",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "6219e2cee4ca2bbe394755df0089a4ad87cba68815b4f11f40f4740d0eedafc2"
+    },
+    {
+      "file": "inferno-high-webgpu-300s.raw.json",
+      "category": "final-candidate",
+      "originalPath": ".workspace/vfx-qualification/final-inferno-high-webgpu-300s/report.json",
+      "originalBytes": 144552,
+      "originalSha256": "ec2f0c45d07fc39f9dae7440730101d60147d7a58969cdaeb9aa1c1f49eba208",
+      "retainedBytes": 144504,
+      "retainedSha256": "36c4173865683d94d5fd5ea61f44e88d8dd6db6edf42ca3f2b743b77d500bb8e",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "e01a6121e901bad6fcea61faf087a3d7f7a8f94ef9280ce44a9a30f2e9b193c8"
+    },
+    {
+      "file": "fog-webgpu-120s.raw.json",
+      "category": "final-candidate",
+      "originalPath": ".workspace/vfx-qualification/final-fog-webgpu/report.json",
+      "originalBytes": 169457,
+      "originalSha256": "d28a85b5be2342a5b27e28d8deb7fb30bfd74a8c8af3ae457a6353fc3aa3fff0",
+      "retainedBytes": 169397,
+      "retainedSha256": "ae752f78d4cd828fed4c9b0fedae54ed6b198678b3838516918c29790c30fcc2",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "161e11b85b2e575d3b4c7da77a6ac84a7fcb1e359ecafcb644de644018ecee60"
+    },
+    {
+      "file": "fog-high-webgpu-300s.raw.json",
+      "category": "final-candidate",
+      "originalPath": ".workspace/vfx-qualification/final-fog-high-webgpu-300s/report.json",
+      "originalBytes": 144550,
+      "originalSha256": "2b23147dfa9eacc30049b78282563076fdcc86f781a68aa553cf509856e0a850",
+      "retainedBytes": 144502,
+      "retainedSha256": "962505914dbf7b798a191890505fc33f8eb4c6f55902e42812eedbbb8a03e8eb",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "09c65c394b2635dbe195b8006e3e8b54a093f6bd52ab3b7f431c71a0b89e6632"
+    },
+    {
+      "file": "shockwaves-120s.raw.json",
+      "category": "final-candidate",
+      "originalPath": ".workspace/vfx-qualification/final-shockwave-software/report.json",
+      "originalBytes": 421437,
+      "originalSha256": "e058c051064da5403690a968335ac0b27e6916c46258c4ea62e15c73e8d4d030",
+      "retainedBytes": 421341,
+      "retainedSha256": "1f175728cc7a6129d49c78094b6dc2dd099fcc007483eacff17b4e38f5ada20c",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "b8da9516a789870c61c077d688987e456705204bcae97bc5ff931680f5db0f52"
+    },
+    {
+      "file": "diagnostics/startup-smoke-098d51e.raw.json",
+      "category": "diagnostic-history",
+      "originalPath": ".workspace/vfx-qualification/candidate-inferno-low-webgl2/report.json",
+      "originalBytes": 144070,
+      "originalSha256": "9b1dae0a795b5fadc28009944ac468afd5dbb4f990a4acfbb33f9d486798f0fd",
+      "retainedBytes": 144004,
+      "retainedSha256": "223163ce4139eb557a27b285116f03cd34797e8ef17ae28dddcabf77fe48ef52",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "3341a83cc7870b495e2b505c4c71c2aec3556d7238cd99e7e0ff7fe936d798d2"
+    },
+    {
+      "file": "diagnostics/initial-primary-098d51e.raw.json",
+      "category": "diagnostic-history",
+      "originalPath": ".workspace/vfx-qualification/candidate-primary-software/report.json",
+      "originalBytes": 243574,
+      "originalSha256": "5f33c9a7b626d56760c2ac62dcd4ad964ed45cd7a2d449832796cf9376b8cd71",
+      "retainedBytes": 243466,
+      "retainedSha256": "d4d8f8624907e6f25119545df0f3c8511bc701ff65caf7f2b14c1bfad6261e64",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "4251741b99e2be4d4d728ec185bb4af26aab2f8cde8528a70af2da53f94d5d62"
+    },
+    {
+      "file": "diagnostics/standard-webgpu-inferno-ed44.raw.json",
+      "category": "diagnostic-history",
+      "originalPath": ".workspace/vfx-qualification/candidate-ed44a222-webgpu-inferno-low/report.json",
+      "originalBytes": 137644,
+      "originalSha256": "287aff0b9d82a76e67280594d4632d45d90047626b3ac32f438b8a08bddeb6d7",
+      "retainedBytes": 137578,
+      "retainedSha256": "ae42f24d8f6a119f4329e42ec86ab0153453aa446326c2bd85e24141a712f2ee",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "4bd8f754300f25a50bcd611f9a306df3c234d69c4581ae079d81f586c061a8a2"
+    },
+    {
+      "file": "diagnostics/standard-webgpu-inferno-debug-ed44.raw.json",
+      "category": "diagnostic-history",
+      "originalPath": ".workspace/vfx-qualification/candidate-ed44a222-webgpu-inferno-debug/report.json",
+      "originalBytes": 136791,
+      "originalSha256": "97e6f1d0899aea74c42ec17684cc9380534c5afeeabd02929e9dff46d99b5b55",
+      "retainedBytes": 136725,
+      "retainedSha256": "84f6af0db2450ba2ce6460eeb3ba45b797a3f253a557fe0b53f4036f96946886",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "8ebfb3f9dc7195983bb1de34e9450b80b05260b5c20f5d5c61045c33991c8815"
+    },
+    {
+      "file": "diagnostics/angle-only-webgpu-inferno-ed44.raw.json",
+      "category": "diagnostic-history",
+      "originalPath": ".workspace/vfx-qualification/candidate-ed44a222-webgpu-angle-only/report.json",
+      "originalBytes": 132475,
+      "originalSha256": "52ebe2e16c91e5460550dee92ecf64c1fe412e29d8a02e738b70279efac4d69d",
+      "retainedBytes": 132409,
+      "retainedSha256": "63577775d75cd0dadab12bfaf70019e399ecb860dd2de7155fd9445eb553ecec",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "a7420c1605b2324f6784ac43efb3749c75e726a92452240b3bbc25a548a257b7"
+    },
+    {
+      "file": "diagnostics/vulkan-probe-webgpu-inferno-ed44.raw.json",
+      "category": "diagnostic-history",
+      "originalPath": ".workspace/vfx-qualification/candidate-ed44a222-webgpu-vulkan-software/report.json",
+      "originalBytes": 144452,
+      "originalSha256": "15269488143f6e067b52bbec1ed982eb09b06e240156c163190a094a7cbb0afd",
+      "retainedBytes": 144386,
+      "retainedSha256": "b60563a75d2f5724d88dbfe82b87c44bcb335ef169bf67bff72e17f4af714b7a",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "8d104860064ff50b23cd2667467867e686bb5a83ecb0fdd03040eff1f93d36db"
+    },
+    {
+      "file": "diagnostics/angle-only-launch.json",
+      "category": "launch-provenance",
+      "originalPath": ".workspace/vfx-qualification/candidate-ed44a222-webgpu-angle-only/actual-browser-launch.json",
+      "originalBytes": 2432,
+      "originalSha256": "209ce98d88ac26502f60fd700155c0bc25fac27118e998864bdeb2df995b9942",
+      "retainedBytes": 2424,
+      "retainedSha256": "dc0478779731a567305a8d571c283c6cff7bbbdd09c91c38fcf08a23ffca7cad",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "12915fe67fd5782257a0a8f95e96db7e6f4f686964d76cf377f9b7d42b2dc19d"
+    },
+    {
+      "file": "diagnostics/angle-only-wrapper.txt",
+      "category": "launch-provenance",
+      "originalPath": ".workspace/vfx-qualification/candidate-ed44a222-webgpu-angle-only/diagnostic-wrapper.py",
+      "originalBytes": 964,
+      "originalSha256": "101dc75234c78e5e857b6a51dd53e5d046650c6c1ee8f3a606661f2f66bc6ec2",
+      "retainedBytes": 964,
+      "retainedSha256": "101dc75234c78e5e857b6a51dd53e5d046650c6c1ee8f3a606661f2f66bc6ec2",
+      "byteIdentical": true,
+      "jsonSemanticEqualityVerified": null
+    },
+    {
+      "file": "diagnostics/vulkan-probe-launch.json",
+      "category": "launch-provenance",
+      "originalPath": ".workspace/vfx-qualification/candidate-ed44a222-webgpu-vulkan-software/actual-browser-launch.json",
+      "originalBytes": 2635,
+      "originalSha256": "0697e7fe2138c0af555f65e53aa66c038c5b907fb9e52fc56405fd24f64064fe",
+      "retainedBytes": 2615,
+      "retainedSha256": "3bc6205287abb917f92e880ae5125d77d8d4d18fad83a28fc21fcacfbe404da4",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "b1eb9dedc3626267ab491b6c0cbf54e6234665ec91a01444916ae916fc9a2b4c"
+    },
+    {
+      "file": "diagnostics/vulkan-probe-wrapper.txt",
+      "category": "launch-provenance",
+      "originalPath": ".workspace/vfx-qualification/candidate-ed44a222-webgpu-vulkan-software/diagnostic-wrapper.py",
+      "originalBytes": 1077,
+      "originalSha256": "5bce94b9b25127e4bcff475722c14d419bef93f46ab4596767c2c0302a80ca4e",
+      "retainedBytes": 1077,
+      "retainedSha256": "5bce94b9b25127e4bcff475722c14d419bef93f46ab4596767c2c0302a80ca4e",
+      "byteIdentical": true,
+      "jsonSemanticEqualityVerified": null
+    },
+    {
+      "file": "diagnostics/standard-webgpu-process.log",
+      "category": "chromium-stderr",
+      "originalPath": ".workspace/vfx/webgpu-inferno-process.log",
+      "originalBytes": 4521,
+      "originalSha256": "b04d8ab8d138b0fb60bb8c135233751dd3c24f2bcbbd194cc3a9c920a8dfdc42",
+      "retainedBytes": 4521,
+      "retainedSha256": "b04d8ab8d138b0fb60bb8c135233751dd3c24f2bcbbd194cc3a9c920a8dfdc42",
+      "byteIdentical": true,
+      "jsonSemanticEqualityVerified": null
+    },
+    {
+      "file": "diagnostics/angle-only-webgpu-process.log",
+      "category": "chromium-stderr",
+      "originalPath": ".workspace/vfx/webgpu-inferno-angle-only-process.log",
+      "originalBytes": 6417,
+      "originalSha256": "9e3c293cc531d8fcbbf5566b2b2bb8d8c41a4e69c0aa286a5b4235932ffc21d6",
+      "retainedBytes": 6417,
+      "retainedSha256": "9e3c293cc531d8fcbbf5566b2b2bb8d8c41a4e69c0aa286a5b4235932ffc21d6",
+      "byteIdentical": true,
+      "jsonSemanticEqualityVerified": null
+    },
+    {
+      "file": "diagnostics/vulkan-probe-webgpu-process.log",
+      "category": "chromium-stderr",
+      "originalPath": ".workspace/vfx/webgpu-inferno-vulkan-software-process.log",
+      "originalBytes": 5158,
+      "originalSha256": "09c059b6c2949552aff56d4fc2987c58a40645377e448571d72c530646cbacd5",
+      "retainedBytes": 5158,
+      "retainedSha256": "09c059b6c2949552aff56d4fc2987c58a40645377e448571d72c530646cbacd5",
+      "byteIdentical": true,
+      "jsonSemanticEqualityVerified": null
+    },
+    {
+      "file": "diagnostics/final-primary-performance.log",
+      "category": "campaign-log",
+      "originalPath": ".workspace/vfx/final-primary-performance.log",
+      "originalBytes": 1841,
+      "originalSha256": "e511036c0289439a77379cea32af57278fda6a2249245ea4fb59b391f54795f6",
+      "retainedBytes": 1841,
+      "retainedSha256": "e511036c0289439a77379cea32af57278fda6a2249245ea4fb59b391f54795f6",
+      "byteIdentical": true,
+      "jsonSemanticEqualityVerified": null
+    },
+    {
+      "file": "diagnostics/final-inferno-high-webgpu-300s.log",
+      "category": "campaign-log",
+      "originalPath": ".workspace/vfx/final-inferno-high-webgpu-300s.log",
+      "originalBytes": 195,
+      "originalSha256": "a3ffbd8a8587449dd86531ea2c0caf3c2499dd3b0241fc6f5cbfeb3f2dbf35f1",
+      "retainedBytes": 195,
+      "retainedSha256": "a3ffbd8a8587449dd86531ea2c0caf3c2499dd3b0241fc6f5cbfeb3f2dbf35f1",
+      "byteIdentical": true,
+      "jsonSemanticEqualityVerified": null
+    },
+    {
+      "file": "diagnostics/final-fog-webgpu-performance.log",
+      "category": "campaign-log",
+      "originalPath": ".workspace/vfx/final-fog-webgpu-performance.log",
+      "originalBytes": 1098,
+      "originalSha256": "0e09d49d7ee6e1dae42d75f3744e33217fb87d6595363e4d4b713cc0ebc4c5de",
+      "retainedBytes": 1098,
+      "retainedSha256": "0e09d49d7ee6e1dae42d75f3744e33217fb87d6595363e4d4b713cc0ebc4c5de",
+      "byteIdentical": true,
+      "jsonSemanticEqualityVerified": null
+    },
+    {
+      "file": "diagnostics/final-fog-high-webgpu-300s.log",
+      "category": "campaign-log",
+      "originalPath": ".workspace/vfx/final-fog-high-webgpu-300s.log",
+      "originalBytes": 197,
+      "originalSha256": "a45d0947cea817583514a817813232b146dd3462d2429c15647c3eb21df97629",
+      "retainedBytes": 197,
+      "retainedSha256": "a45d0947cea817583514a817813232b146dd3462d2429c15647c3eb21df97629",
+      "byteIdentical": true,
+      "jsonSemanticEqualityVerified": null
+    },
+    {
+      "file": "diagnostics/final-shockwave-performance.log",
+      "category": "campaign-log",
+      "originalPath": ".workspace/vfx/final-shockwave-performance.log",
+      "originalBytes": 2648,
+      "originalSha256": "41c778b76475aa8560e86b9caeea67883549e5dcb09e6344023d65e38a1a8c0c",
+      "retainedBytes": 2648,
+      "retainedSha256": "41c778b76475aa8560e86b9caeea67883549e5dcb09e6344023d65e38a1a8c0c",
+      "byteIdentical": true,
+      "jsonSemanticEqualityVerified": null
+    }
+  ],
+  "derivedArtifacts": [
+    {
+      "file": "README.md",
+      "sha256": "5963f325add1204825456624fe04ddaf2801c7a9ce7cd25bb3061f4cc8740d2b",
+      "bytes": 13748
+    },
+    {
+      "file": "completed-cells.csv",
+      "sha256": "e415d2e095b48a277decde436d0e244320d1322a9af5c3594ea4480faa56b05a",
+      "bytes": 10745
+    }
+  ]
+}
