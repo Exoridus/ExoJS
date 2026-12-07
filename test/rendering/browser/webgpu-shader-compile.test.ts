@@ -74,6 +74,7 @@ import { transportCascadeShader, transportGatherShader } from '../../../packages
 import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
+import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
 import { vfxShaderSources } from '../vfxShaderSources';
 
 interface ShaderEntry {
@@ -100,7 +101,9 @@ const shaders: readonly ShaderEntry[] = [
   { name: 'WebGpuMaskCompositor', source: maskCompositorWgsl },
   { name: 'WebGpuMeshRenderer (default)', source: meshShaderSource },
   { name: 'WebGpuMeshRenderer (instanced)', source: instancedMeshShaderSource },
-  ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources].map(({ name, wgsl }) => ({ name, source: wgsl })),
+  ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources, ...gpuGraphicsStrokeShaderSources].map(
+    ({ name, wgsl }) => ({ name, source: wgsl }),
+  ),
   { name: 'WebGpuOutputPass', source: outputPassShaderSource },
   // Combined exactly as `onConnect` feeds `createShaderModule`: shared struct/
   // binding declarations + both entry-point sets in one module.

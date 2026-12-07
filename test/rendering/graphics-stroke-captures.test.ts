@@ -4,8 +4,10 @@ import type { Mesh } from '#rendering/mesh/Mesh';
 import { RenderEntryKind } from '#rendering/plan/renderCommand';
 import { RenderPlanBuilder } from '#rendering/plan/RenderPlanBuilder';
 import { inheritedScreenProjection } from '#rendering/plan/screenProjection';
+import { gpuGraphicsStrokeBatchMaterial } from '#rendering/primitives/gpuGraphicsStroke';
 import { Graphics } from '#rendering/primitives/Graphics';
 import type { RenderBackend } from '#rendering/RenderBackend';
+import { RenderBackendType } from '#rendering/RenderBackendType';
 import { RenderTarget } from '#rendering/RenderTarget';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 
@@ -27,11 +29,11 @@ const extentY = (vertices: Float32Array): number => {
   return high - low;
 };
 
-const runtime = () => {
+const runtime = (backendType = RenderBackendType.WebGl2, rootResolution = 1) => {
   const root = new RenderTarget(100, 100, true);
   let target: RenderTarget = root;
   const backend: RenderBackend = {
-    ...createRenderBackendDouble({ renderTarget: root }),
+    ...createRenderBackendDouble({ renderTarget: root, backendType, rootResolution }),
     get renderTarget() {
       return target;
     },
@@ -88,8 +90,13 @@ describe('Graphics stroke capture projections', () => {
     }
   });
 
-  test('a detached node mask inherits the enclosing screen metric and restores explicit-target semantics', () => {
-    const { root, backend } = runtime();
+  test.each([
+    { backendType: RenderBackendType.WebGl2, rootResolution: 1 },
+    { backendType: RenderBackendType.WebGl2, rootResolution: 2 },
+    { backendType: RenderBackendType.WebGpu, rootResolution: 1 },
+    { backendType: RenderBackendType.WebGpu, rootResolution: 2 },
+  ])('a detached node mask restores explicit-target GPU geometry and metric on $backendType at DPR $rootResolution', settings => {
+    const { root, backend } = runtime(settings.backendType, settings.rootResolution);
     root.view.setZoom(10);
     const drawing = new Graphics();
     drawing.fillColor = Color.white;
@@ -100,14 +107,47 @@ describe('Graphics stroke capture projections', () => {
     mask.drawPath([40, 50, 50, 50, 60, 50]);
     drawing.mask = mask;
     const explicit = new RenderTexture(100, 100);
+    const mesh = mask.getChildAt(0);
 
     try {
       drawing.render(backend);
-      expect(extentY(mask.getChildAt(0)._renderVertices)).toBeCloseTo(0.2, 4);
+      expect(mesh._renderMaterial).toBeNull();
+      expect(extentY(mesh._renderVertices)).toBeCloseTo(0.2, 4);
+      const captureVertices = mesh._renderVertices;
       expect(inheritedScreenProjection(backend)).toBeUndefined();
       backend.setRenderTarget(explicit);
       mask.render(backend);
-      expect(extentY(mask.getChildAt(0)._renderVertices)).toBeCloseTo(2, 5);
+      const geometry = mesh._renderGeometry!;
+      const material = mesh._renderMaterial!;
+      const vertices = mesh._renderVertices;
+      const version = geometry.version;
+      expect(gpuGraphicsStrokeBatchMaterial(material)).not.toBeNull();
+      expect(geometry.usage).toBe('static');
+      expect(vertices).not.toBe(captureVertices);
+      expect(extentY(vertices)).toBe(0);
+
+      // The GPU stream contains the centerline and a signed logical width,
+      // not an already expanded outline. Explicit targets use one texel per
+      // screen pixel, independently of the enclosing root's zoom and DPR.
+      const colors = mesh._renderColors!;
+      expect(new Float32Array(colors.buffer, colors.byteOffset, colors.length).every(width => width === -2)).toBe(true);
+      expect(material._blocks[0]!.float32.slice(0, 2)).toEqual(new Float32Array([1, 0]));
+
+      for (const zoom of [2, 4, 1]) {
+        explicit.view.setZoom(zoom);
+        mask.render(backend);
+        expect(mesh._renderGeometry).toBe(geometry);
+        expect(geometry.version).toBe(version);
+        expect(mesh._renderVertices).toBe(vertices);
+        expect(mesh._renderMaterial).toBe(material);
+        expect(inheritedScreenProjection(backend)).toBeUndefined();
+      }
+
+      backend.setRenderTarget(root);
+      drawing.render(backend);
+      expect(mesh._renderMaterial).toBeNull();
+      expect(extentY(mesh._renderVertices)).toBeCloseTo(0.2, 4);
+      expect(inheritedScreenProjection(backend)).toBeUndefined();
     } finally {
       drawing.destroy();
       mask.destroy();

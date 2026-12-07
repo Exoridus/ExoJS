@@ -3,8 +3,9 @@ import { LinearGradient } from '#rendering/gradient/LinearGradient';
 import { Graphics } from '#rendering/primitives/Graphics';
 import { GraphicsPath } from '#rendering/primitives/GraphicsPath';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
-import { TextureFormat } from '#rendering/types';
+import { BufferTypes, TextureFormat } from '#rendering/types';
 import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
+import { WebGl2RenderBuffer } from '#rendering/webgl2/WebGl2RenderBuffer';
 import { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 
 import { isDeviceLoss } from './_backendSetup';
@@ -138,6 +139,33 @@ const release = (backend: Backend, graphics: Graphics, target: RenderTexture): v
   backend.destroy();
 };
 
+const observeGeometryUploads = (backend: Backend): { count(): number; restore(): void } => {
+  if (backend instanceof WebGpuBackend) {
+    const uploads = vi.spyOn(backend.device.queue, 'writeBuffer');
+
+    return {
+      count: () =>
+        uploads.mock.calls.filter(([buffer]) => /^mesh:(?:cached-geometry-|material-)?(?:vertex|index)-buffer$/.test(buffer.label)).length,
+      restore: () => uploads.mockRestore(),
+    };
+  }
+
+  // Native immutable geometry uses StaticDraw; transform/node-index streams
+  // have independent dynamic storage and are allowed to change every frame.
+  const uploads = vi.spyOn(WebGl2RenderBuffer.prototype, 'upload');
+
+  return {
+    count: () =>
+      uploads.mock.contexts.filter(
+        buffer =>
+          buffer instanceof WebGl2RenderBuffer &&
+          (buffer.type === Number(BufferTypes.ElementArrayBuffer) ||
+            (buffer.type === Number(BufferTypes.ArrayBuffer) && buffer.data instanceof Float32Array)),
+      ).length,
+    restore: () => uploads.mockRestore(),
+  };
+};
+
 export const graphicsStrokeSuite = (fixture: StrokeFixture): void => {
   test('round endpoint coverage matches a supersampled capsule through every quarter-pixel phase', async () => {
     const backend = await fixture.create(size);
@@ -232,6 +260,29 @@ export const graphicsStrokeSuite = (fixture: StrokeFixture): void => {
     }
   });
 
+  test('a tiny nonzero square stroke preserves its authored tangent when shader squared length would underflow', async () => {
+    const backend = await fixture.create(size);
+    const target = new RenderTexture(size, size);
+    const graphics = new Graphics();
+    graphics.lineColor = Color.white;
+    graphics.lineWidth = 8;
+    graphics.strokeOptions = { widthSpace: 'screen', cap: 'square' };
+    graphics.setPosition(64, 64);
+    graphics.drawLine(0, 0, 1e-24, 1e-24);
+
+    try {
+      const pixels = await render(backend, graphics, target);
+      // The limiting square has 45-degree edges and |x| + |y| <= 4*sqrt(2).
+      // Its corner cuts a triangle from this pixel with the two equal legs below.
+      const cornerLeg = 6 - 4 * Math.SQRT2;
+      expect(Math.abs(alpha(pixels, 64, 68) - (1 - cornerLeg ** 2 / 2))).toBeLessThan(1 / 255);
+      expect(alpha(pixels, 67, 67)).toBe(0);
+      expect(Math.abs(area(pixels) - 64)).toBeLessThan(0.2);
+    } finally {
+      release(backend, graphics, target);
+    }
+  });
+
   test('diagonal subpixel strokes conserve area and interior coverage across pixel phases', async () => {
     const backend = await fixture.create(size);
     const target = new RenderTexture(size, size);
@@ -303,6 +354,44 @@ export const graphicsStrokeSuite = (fixture: StrokeFixture): void => {
         }
       }
     } finally {
+      release(backend, graphics, target);
+    }
+  });
+
+  test('a default quadratic stroke that starts as two points follows its curve after zoom', async () => {
+    const backend = await fixture.create(size);
+    const target = new RenderTexture(size, size);
+    const graphics = new Graphics();
+    const fixed = new Graphics();
+    const path = new GraphicsPath().moveTo(-1, 0).quadraticCurveTo(0, 0.2, 1, 0);
+    target.view.resize(size, size).setCenter(0, 0).setZoom(1);
+
+    for (const drawing of [graphics, fixed]) {
+      drawing.lineColor = Color.white;
+      drawing.lineWidth = 2;
+      drawing.strokeOptions = { widthSpace: 'screen' };
+    }
+
+    graphics.drawShape(path);
+    fixed.drawShape(path, 0.25);
+
+    try {
+      expect(path.contours()[0]!.points).toEqual([-1, 0, 1, 0]);
+      const initial = await render(backend, graphics, target);
+      expect(alpha(initial, 64, 64)).toBe(1);
+      target.view.setZoom(50);
+      const control = await render(backend, fixed, target);
+      expect(alpha(control, 64, 64), 'explicit local tolerance keeps the authored chord').toBe(1);
+      expect(alpha(control, 64, 69)).toBe(0);
+
+      const enlarged = await render(backend, graphics, target);
+      // B(1/2) = (0, 0.1), so the true midpoint is five target texels
+      // from the chord at zoom 50. The pixel centers at (64.5, 69.5) and
+      // (64.5, 64.5) lie inside and outside the width-two stroke respectively.
+      expect(alpha(enlarged, 64, 69), 'opaque interior at the true quadratic midpoint').toBe(1);
+      expect(alpha(enlarged, 64, 64), 'the chord midpoint is outside the enlarged curve stroke').toBe(0);
+    } finally {
+      fixed.destroy();
       release(backend, graphics, target);
     }
   });
@@ -432,6 +521,205 @@ export const graphicsStrokeSuite = (fixture: StrokeFixture): void => {
       release(backend, graphics, target);
     }
   });
+
+  test('miter-limit boundaries remain distinct when authored limits share one Float32 value', async () => {
+    const backend = await fixture.create(size);
+    const target = new RenderTexture(size, size);
+    const graphics = new Graphics();
+    const path = new GraphicsPath().moveTo(-200, 0).lineTo(0, 0).lineTo(0, 200);
+    const cases = [
+      { label: 'at-limit', miterLimit: Math.SQRT2, expectedAlpha: 1 },
+      { label: 'below-limit', miterLimit: Math.SQRT2 - 1e-9, expectedAlpha: 0 },
+    ] as const;
+    const probes: number[] = [];
+    target.view.resize(size, size).setCenter(0, 0).setZoom(1);
+
+    try {
+      for (const entry of cases) {
+        graphics.clear();
+        graphics.lineColor = Color.white;
+        graphics.lineWidth = 20;
+        graphics.strokeOptions = { widthSpace: 'screen', cap: 'butt', join: 'miter', miterLimit: entry.miterLimit };
+        graphics.drawShape(path);
+        const pixels = await render(backend, graphics, target);
+        const probe = alpha(pixels, 72, 56);
+        probes.push(probe);
+
+        // Record both native results before asserting. Strategy is diagnostic;
+        // an automatic CPU fallback is a valid way to preserve the boundary.
+        const child = graphics.getChildAt(0);
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        canvas.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(pixels), size, size), 0, 0);
+        console.info(
+          `GRAPHICS_MITER_BOUNDARY ${JSON.stringify({
+            backend: backend instanceof WebGpuBackend ? 'webgpu' : 'webgl2',
+            label: entry.label,
+            miterLimit: entry.miterLimit,
+            float32MiterLimit: Math.fround(entry.miterLimit),
+            selectedGpuStroke: '_gpuStrokeActive' in child ? child._gpuStrokeActive === true : null,
+            probe: { x: 72, y: 56, alpha: probe, expectedAlpha: entry.expectedAlpha },
+            pngBase64: canvas.toDataURL('image/png').split(',')[1],
+          })}`,
+        );
+      }
+
+      // The exact outer corner is (10, -10), with ratio hypot(10, 10) / 10
+      // equal to sqrt(2). Pixel center (8.5, -7.5) lies inside that miter but
+      // outside the bevel triangle x - y <= 10; it is away from either edge.
+      expect(probes).toEqual(cases.map(entry => entry.expectedAlpha));
+    } finally {
+      release(backend, graphics, target);
+    }
+  });
+
+  test('transparent simple paths retain one layer of alpha across joins and a closed seam', async () => {
+    const backend = await fixture.create(size);
+    const target = new RenderTexture(size, size);
+    const graphics = new Graphics();
+    const opacity = 0.4;
+    const open = new GraphicsPath().moveTo(-35, 25).lineTo(0, -25).lineTo(35, 25);
+    const closed = new GraphicsPath().moveTo(-35, -25).lineTo(35, -25).lineTo(35, 25).lineTo(-35, 25).closePath();
+    target.view.resize(size, size).setCenter(64, 64);
+
+    try {
+      for (const join of ['miter', 'bevel'] as const) {
+        for (const path of [open, closed]) {
+          graphics.clear();
+          graphics.lineColor = new Color(31, 117, 185, opacity);
+          graphics.lineWidth = 3;
+          graphics.strokeOptions = { widthSpace: 'screen', join, miterLimit: 4 };
+          graphics.drawShape(path);
+
+          for (const zoom of [0.75, 1, 1.25]) {
+            target.view.setZoom(zoom);
+            graphics
+              .setPosition(64, 64)
+              .setScale(zoom === 1 ? -1 : 1, 1)
+              .setRotation(23);
+            const pixels = await render(backend, graphics, target);
+            let maximum = 0;
+            let interiorPixels = 0;
+
+            for (let index = 3; index < pixels.length; index += 4) {
+              const value = pixels[index]! / 255;
+              maximum = Math.max(maximum, value);
+              interiorPixels += Number(Math.abs(value - opacity) <= 1 / 255);
+            }
+
+            expect(maximum, `${join} path at zoom ${zoom}: overlapping join triangles`).toBeLessThanOrEqual(opacity + 1 / 255);
+            expect(interiorPixels, `${join} path at zoom ${zoom}: intact stroke interiors`).toBeGreaterThan(40);
+          }
+        }
+      }
+    } finally {
+      release(backend, graphics, target);
+    }
+  });
+
+  test('independent transparent strokes retain their authored tints and compound alpha only where they overlap', async () => {
+    const backend = await fixture.create(size);
+    const target = new RenderTexture(size, size);
+    const graphics = new Graphics();
+
+    try {
+      for (const opacity of [0.4, 128 / 255]) {
+        graphics.clear();
+        graphics.lineColor = new Color(31, 117, 185, opacity);
+        graphics.strokeOptions = { widthSpace: 'screen' };
+        graphics.lineWidth = 4;
+        graphics.drawLine(24, 64, 104, 64);
+        graphics.lineWidth = 9;
+        graphics.drawLine(64, 24, 64, 104);
+        const pixels = await render(backend, graphics, target);
+        expect(Math.abs(alpha(pixels, 40, 64) - opacity)).toBeLessThan(1 / 255);
+        expect(Math.abs(alpha(pixels, 64, 40) - opacity)).toBeLessThan(1 / 255);
+        expect(Math.abs(alpha(pixels, 64, 64) - (1 - (1 - opacity) ** 2))).toBeLessThan(2 / 255);
+        expect(pixels[(64 * size + 40) * 4 + 2]!).toBeGreaterThan(pixels[(64 * size + 40) * 4]!);
+      }
+    } finally {
+      release(backend, graphics, target);
+    }
+  });
+
+  for (const { count, opacity } of [
+    { count: 8, opacity: 1 },
+    { count: 1, opacity: 0.4 },
+  ]) {
+    test(`${count} eligible straight strokes retain geometry and GPU buffers through projection changes`, async () => {
+      const backend = await fixture.create(size);
+      const target = new RenderTexture(size, size);
+      const graphics = new Graphics();
+      graphics.lineColor = new Color(31, 117, 185, opacity);
+      graphics.strokeOptions = { widthSpace: 'screen', cap: 'round' };
+      graphics.setPosition(64, 64);
+      target.view.resize(size, size).setCenter(64, 64);
+
+      for (let index = 0; index < count; index++) {
+        const y = (index - (count - 1) / 2) * 10;
+        graphics.lineWidth = 0.75 + index * 0.5;
+        graphics.drawLine(-20, y, 20, y);
+      }
+
+      let uploads: ReturnType<typeof observeGeometryUploads> | null = null;
+
+      try {
+        await render(backend, graphics, target);
+        const snapshots = Array.from({ length: graphics.children.length }, (_value, index) => {
+          const mesh = graphics.getChildAt(index);
+          expect(mesh._renderColors, 'native stroke encoding must be active').not.toBeNull();
+          expect(mesh._renderGeometry).not.toBeNull();
+
+          return {
+            mesh,
+            geometry: mesh._renderGeometry!,
+            version: mesh._renderGeometry!.version,
+            vertices: mesh._renderVertices,
+            uvs: mesh._renderUvs,
+            indices: mesh._renderIndices,
+            colors: mesh._renderColors,
+          };
+        });
+        uploads = observeGeometryUploads(backend);
+
+        for (const zoom of [0.5, 0.75, 1.25, 1]) {
+          target.view.setZoom(zoom);
+          graphics.setRotation(zoom * 12).setScale(zoom === 1 ? -1 : 1, zoom === 0.75 ? 0.8 : 1);
+          const pixels = await render(backend, graphics, target);
+          // All lines stay unclipped and separate. Their rectangular bodies
+          // alone cover length * width * opacity; caps add coverage. Allow a
+          // quarter of that body area for subpixel rasterization while ruling
+          // out invisible geometry during this buffer-reuse check.
+          const summedWidths = count * 0.75 + (count * (count - 1)) / 4;
+          const projectedBodyArea = 40 * zoom * summedWidths * opacity;
+          expect(area(pixels)).toBeGreaterThan(projectedBodyArea * 0.75);
+
+          for (const snapshot of snapshots) {
+            expect(snapshot.mesh._renderGeometry).toBe(snapshot.geometry);
+            expect(snapshot.geometry.version).toBe(snapshot.version);
+            expect(snapshot.mesh._renderVertices).toBe(snapshot.vertices);
+            expect(snapshot.mesh._renderUvs).toBe(snapshot.uvs);
+            expect(snapshot.mesh._renderIndices).toBe(snapshot.indices);
+            expect(snapshot.mesh._renderColors).toBe(snapshot.colors);
+          }
+        }
+
+        target.setSize(size * 2, size * 2);
+        target.view.resize(size, size).setCenter(64, 64);
+        await render(backend, graphics, target);
+        expect(uploads.count(), 'only existing transform/uniform streams may upload after warmup').toBe(0);
+
+        for (const snapshot of snapshots) {
+          expect(snapshot.mesh._renderGeometry).toBe(snapshot.geometry);
+          expect(snapshot.geometry.version).toBe(snapshot.version);
+        }
+      } finally {
+        uploads?.restore();
+        release(backend, graphics, target);
+      }
+    });
+  }
 
   test('dash phase continues across a joined path corner', async () => {
     const backend = await fixture.create(size);

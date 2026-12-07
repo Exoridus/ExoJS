@@ -21,6 +21,7 @@ export interface PathContour {
 
 interface IdentifiedPathContour extends PathContour {
   readonly subpathId: number;
+  readonly curved: boolean;
 }
 
 interface RenderPathContour extends IdentifiedPathContour, GraphicsStrokeTangents {}
@@ -528,6 +529,7 @@ export class GraphicsPath extends ShapeRevision {
 
     let points: number[] = [];
     let closed = false;
+    let curved = false;
     let cursorX = 0;
     let cursorY = 0;
     let startX = 0;
@@ -556,10 +558,10 @@ export class GraphicsPath extends ShapeRevision {
     const flush = (): void => {
       if (points.length >= 4) {
         if (exact) {
-          const contour: RenderPathContour = { points, closed, subpathId, startTangentX, startTangentY, endTangentX, endTangentY };
+          const contour: RenderPathContour = { points, closed, subpathId, curved, startTangentX, startTangentY, endTangentX, endTangentY };
           contours.push(contour);
         } else if (identify) {
-          const contour: IdentifiedPathContour = { points, closed, subpathId };
+          const contour: IdentifiedPathContour = { points, closed, subpathId, curved };
           contours.push(contour);
         } else {
           contours.push({ points, closed });
@@ -571,6 +573,7 @@ export class GraphicsPath extends ShapeRevision {
       subpathId++;
       points = [];
       closed = false;
+      curved = false;
       hasTangent = false;
       startTangentX = startTangentY = endTangentX = endTangentY = 0;
     };
@@ -579,6 +582,10 @@ export class GraphicsPath extends ShapeRevision {
       const at = read;
 
       read += ARITY[op];
+
+      if (op === PathOp.Quadratic || op === PathOp.Cubic || op === PathOp.Arc || op === PathOp.Ellipse) {
+        curved = true;
+      }
 
       switch (op) {
         case PathOp.Move:
