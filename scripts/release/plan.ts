@@ -334,7 +334,8 @@ export const assessRelease = (facts: ReleaseFacts): Assessment => {
   } else if (facts.tag.remote === null || facts.tag.remote === 'unknown') {
     phase = 'tagged';
 
-    if (facts.verdict === false) {
+    // Unknown includes a bump commit GitHub has not seen yet: it still has to reach main first.
+    if (facts.verdict !== true) {
       actions.push(`git push origin HEAD:main and wait for the green verdict on ${facts.tag.local?.slice(0, 9) ?? 'the tag commit'}`);
     }
 

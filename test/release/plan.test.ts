@@ -156,6 +156,12 @@ describe('assessRelease - after the cut', () => {
     });
   });
 
+  it('a fresh bump commit GitHub has not seen yet goes to main before the tag', () => {
+    const assessment = assessRelease(afterCut({ tag: { local: TAG_SHA, remote: null }, verdict: 'unknown' }));
+
+    expect(assessment.nextActions).toEqual([expect.stringContaining('git push origin HEAD:main'), 'git push origin refs/tags/v0.22.0']);
+  });
+
   it('a remote tag that cannot be read is never treated as absent', () => {
     const assessment = assessRelease(afterCut({ tag: { local: TAG_SHA, remote: 'unknown' } }));
 
