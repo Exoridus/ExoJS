@@ -202,7 +202,10 @@ describe('native VFX hardware qualification policy', () => {
   });
 
   test('retains the actual device loss reason after the generic application loss signal', async () => {
-    const loss = Promise.withResolvers<{ reason: string; message: string }>();
+    let resolveLoss!: (info: { reason: string; message: string }) => void;
+    const loss = new Promise<{ reason: string; message: string }>(resolve => {
+      resolveLoss = resolve;
+    });
     const target: { __VFX_QUALIFICATION__?: VfxBrowserObservation; __EXO_VFX_EXAMPLE__?: unknown } = {};
     const globals = {
       window: target,
@@ -232,7 +235,7 @@ describe('native VFX hardware qualification policy', () => {
           backendType: 'webgpu',
           stats,
           device: {
-            lost: loss.promise,
+            lost: loss,
             adapterInfo: { vendor: 'google', description: '', architecture: 'swiftshader', device: '', isFallbackAdapter: true },
           },
           setGpuTimingEnabled: () => true,
@@ -264,8 +267,8 @@ describe('native VFX hardware qualification policy', () => {
     expect(observation.ready).toBe(true);
     applicationLoss();
     stats.frame = 0;
-    loss.resolve({ reason: 'unknown', message: 'Independent test device failure.' });
-    await loss.promise;
+    resolveLoss({ reason: 'unknown', message: 'Independent test device failure.' });
+    await loss;
     expect(observation.failure).toBe('Backend loss invalidated the measurement.');
     expect(observation.metadata['deviceLoss']).toEqual({
       reason: 'unknown',

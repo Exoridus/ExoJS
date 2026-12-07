@@ -71,6 +71,40 @@ The [qualification guide](qualification.md) provides the maintained native perfo
 
 The execution environment provides Chromium with SwiftShader. It does not provide an RTX 5070 Ti or any verified physical GPU. Software results establish shader execution and reproducibility on that adapter, not hardware throughput. The local hardware procedure requires checking the adapter reported by the selected backend and refuses to label an unidentified or software adapter as the requested device.
 
+## Recorded qualification
+
+The runtime implementation was built and checked at `ed44a2223558625b44abf9ac2488c63783244cd9`, with source stamp `5fa39cdd0064f384755bc50b958a5092f5168a1f`. The final performance campaign used clean candidate `93048e1d19c40de1fc084387984fa6af5da2e561`, which adds explicit diagnostic launch tooling and documentation without changing the runtime or examples. Later report-only changes and the test-target-compatible deferred Promise fixture do not alter those measured production sources.
+
+The final named checks passed 82 VFX resource/numerical unit tests, 13 qualification-policy/observer tests, 256 WebGL2 field/GLSL tests and 119 WebGPU field/WGSL tests. The final complete `exojs*` and `rendering-perf` unit inventory passed 22,899 tests with 82 skipped, across 1,333 passed files and one skipped file (22,981 tests and 1,334 files total); it completed in 656.38 seconds on an otherwise idle host. The full test typecheck passed 1,585 source files with zero errors, and the independent Node process-supervision tests passed 62 cases. Separate rendering-allocation checks passed 18 tests in two files, and physics-performance qualification passed two tests in one file. No test budget or numerical tolerance was relaxed.
+
+Local browser qualification used nonpinned Chromium 158.0.8127.0 and SwiftShader. The environment could not install the pinned Playwright Chromium build because its download returned HTTP 403, and no local Naga executable was available. The benchmark package typecheck passed, but the existing structural benchmark gate could not launch that missing pinned browser and is not recorded as a local pass. Required pinned-browser, Naga and full-matrix results must therefore be read from exact-head CI, separately from these local results. Some standard local wrapper commands could not start the `tsx` CLI because this environment forbids its Unix-domain IPC socket. The corresponding documented script entry points were run with `node --import tsx` instead; no socket policy, script gate or security setting was changed.
+
+### Complete-scene software measurements
+
+The [retained performance evidence](../../../scripts/qualification/results/vfx/performance/README.md) contains 30 completed native scene profiles: 12 Inferno/Living Fog quality/backend combinations and 18 Shockwave quality/backend/source-count combinations. Every completed cell has 24 observed warmup frames, eight measured frames and one repeat. Raw JSON, unrounded CSV, launch provenance, historical failures and a hash index are retained together. These short software windows do not establish sustained physical GPU performance.
+
+The original High/WebGPU profiles exceeded their 120-second deadlines after 19 of 24 Inferno warmup frames and 22 of 24 Living Fog warmup frames. Those invocations remain failed. Separate runs with 300-second budgets preserved the same candidate, workload, warmup and sample inventory and completed both profiles. Their eight-frame observation windows took 45.65 and 58.32 wall seconds while simulation advanced approximately 0.467 seconds. The bounded catch-up policy deliberately does not pretend that this slow software execution is real time.
+
+All 18 Shockwave profiles completed under the original 120-second deadline. Across 0, 8 and 32 active contributors, the sampled complete scene retained 35 draw calls and four WebGL2 or 16 WebGPU backend passes. This confirms the measured shared-composition submission inventory; it is not a timing comparison against separate per-source captures, nor proof that shader arithmetic is constant with source count. GPU timer observations arrive asynchronously and can repeat, and backend timer coverage differs. The report therefore provides ranges, step counts, pass counts, wall time and simulation advancement rather than a backend ranking.
+
+Every completed profile recorded zero engine-counted scene/field downloads. Small asynchronous timer-result reads remain enabled. The simulation owns 12 persistent render textures; field and descriptor storage is 446,976 bytes at 96 x 48, 1,064,448 at 160 x 69 and 2,732,544 at 256 x 111. Complete scene residency is recorded separately as engine-accounted bytes, not queried driver VRAM. Actual driver allocation counts are unavailable.
+
+Chromium's standard headless software WebGPU recipe failed native canvas shared-image creation on this host even though offscreen numerical tests passed. The preserved process log identifies a `WebgpuSwapChainTexture` backing failure before device loss. Adding only an ANGLE software flag also failed. The explicit Vulkan/SwiftShader recipe completed the unchanged native scene; the maintained `--software-vulkan` option records that choice, requires `--software`, and leaves hardware launches and shared CI profiles unchanged. [Chromium issue 575926500](https://issues.chromium.org/issues/575926500) documents a closely matching independent reproduction. A successful explicit-recipe profile does not mean the standard recipe passed.
+
+### Matched bundle measurements
+
+The [matched bundle report](../../../scripts/qualification/results/vfx/bundles.json), [stock size-budget output](../../../scripts/qualification/results/vfx/size-limit.json) and [Core revision comparison](../../../scripts/qualification/results/vfx/core-revision-comparison.json) retain the original bytes and hashes. Both baseline and candidate were built with the same installed Rolldown 1.2.19 tooling; the custom comparison uses gzip level 9.
+
+| Measurement                                 |                             Result | Interpretation                                                                              |
+| ------------------------------------------- | ---------------------------------: | ------------------------------------------------------------------------------------------- |
+| Full optional VFX, stock size check         |                  21,404 gzip bytes | Below the new 21,500-byte budget; no overshoot                                              |
+| Field-resource selection, stock size check  |                   2,070 gzip bytes | Below the new 2,200-byte budget; no overshoot                                               |
+| Full optional VFX, custom incremental entry |                  21,598 gzip bytes | Different generated entry from the stock size wrapper; includes all optional implementation |
+| Ordinary Application bundle                 | 1,561,674 raw / 418,021 gzip bytes | Baseline and candidate are byte-identical                                                   |
+| Core entry                                  |             -6 raw / -4 gzip bytes | Only the embedded `4b3e6e0-dirty` versus `ed44a22` revision string differs                  |
+
+Replacing that single Core revision string in memory makes the two Core files byte-identical. This is a provenance difference, not a rendering optimization. All nine stock budgets pass, and no pre-existing budget was increased. The two new optional-entry budgets are the only new budget requests.
+
 ## Deferred capabilities and integration requirements
 
 - General particle dynamic-field bindings, GPU event queues, GPU-resident trail history and particle scatter into shared fields remain with the particle architecture assignment. The new field contract supports a later native adapter without mandatory readback.
