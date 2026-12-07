@@ -1,6 +1,6 @@
 {
   "name": "@codexo/exojs-cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Command line tools for ExoJS projects: a cross-origin-isolated static server, the app scaffolder, an environment check, the .exoa asset container packer, and typed asset descriptors generated from authored files.",
   "keywords": [
     "asset-pipeline",

@@ -81,14 +81,14 @@ From then on every publish (including the new package's first real release) flow
 
 ## Packages off the lockstep line
 
-Packages listed in `INDEPENDENT_PACKAGES` in `scripts/release/lockstep-packages.ts` are published on their own version lines. They are build, lint, CLI, or scaffolding tools whose versions do not describe compatibility with one engine release. None is in `PUBLISH_ORDER`, so **the coordinated release never publishes them** - release one explicitly whenever its own version is bumped:
+Packages listed in `INDEPENDENT_PACKAGES` in `scripts/release/lockstep-packages.ts` are published on their own version lines. They are build, lint, CLI, or content packages whose versions do not describe compatibility with one engine release. Publish each bumped version using the Release workflow with the qualified `tag` and its npm name as `independent_package`. For example:
 
 ```bash
-pnpm release:publish-independent create-exo-app              # dry-run
-pnpm release:publish-independent create-exo-app --execute    # publishes with --provenance
+pnpm release:publish-independent @codexo/exojs-build
+gh workflow run release.yml --ref main -f tag=v0.21.0 -f independent_package=@codexo/exojs-build
 ```
 
-The command refuses a lockstep package (the coordinated release owns those), is a no-op for a version already on the registry, and points at `release:bootstrap` when the name does not exist yet. The very first publish of one of these names goes through `release:bootstrap` like any other new package, followed by its Trusted Publisher config on npmjs.com.
+The first command is a local dry run. The workflow publishes through npm Trusted Publishing with provenance. The helper accepts existing independent packages and skips already published versions. For a new name, use `release:bootstrap` and then configure its Trusted Publisher on npm. Publish `@codexo/exojs-cli` after both `@codexo/exojs-build` and `create-exo-app` are available at the versions referenced by the CLI tarball.
 
 ## Legacy shims
 
