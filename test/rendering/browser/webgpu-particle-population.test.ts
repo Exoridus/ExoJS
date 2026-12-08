@@ -310,6 +310,8 @@ test('GPU ribbon history follows stable slots through compaction and starts fres
   const readRibbon = async (): Promise<Float32Array> => {
     const size = 2 * 4 * 6 * 20;
     const staging = device.createBuffer({ size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    // Direct buffer consumers publish recorded population steps before their own submission.
+    system.gpuPopulation!.publish();
     const encoder = device.createCommandEncoder();
     encoder.copyBufferToBuffer(system.gpuPopulation!.trailBuffer, 0, staging, 0, size);
     device.queue.submit([encoder.finish()]);

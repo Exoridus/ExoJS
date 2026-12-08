@@ -400,6 +400,8 @@ export const runParticlePopulationCell = async (options: ParticlePopulationCellO
 
       try {
         system.update(core.Time.seconds(scenario === 'expiry' ? 0.25 : scenario === 'dense' ? 0 : 1 / 120));
+        // Populations may defer their submission to a consumer; older builds submit inside update.
+        (system.gpuPopulation as { publish?: () => void } | null)?.publish?.();
         updateMs = performance.now() - startUpdate;
       } finally {
         computeTimer?.end();

@@ -132,6 +132,8 @@ export class ParticleFieldContribution {
       throw new Error('Particles and their contribution field must use the same WebGPU device.');
     }
 
+    population.publish();
+
     const transform = this.particles.getParticleTransform();
     const bounds = this.field.bounds;
     const relativeX = transform.x - bounds.x;

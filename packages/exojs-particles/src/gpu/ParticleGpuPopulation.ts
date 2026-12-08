@@ -16,6 +16,36 @@ const arenaHeaderBytes = 160;
 const workgroupSize = 64;
 type Entry = 'initialize' | 'begin' | 'simulate' | 'reserveEvents' | 'spawnEvents' | 'reserveHost' | 'spawnHost' | 'finalize' | 'trails';
 
+interface SharedProgram {
+  readonly shader: GPUShaderModule;
+  readonly layout: GPUBindGroupLayout;
+  readonly fieldLayout: GPUBindGroupLayout;
+  readonly pipelineLayout: GPUPipelineLayout;
+  readonly pipelines: Map<Entry, GPUComputePipeline>;
+}
+
+interface SharedDeviceResources {
+  readonly zeroFieldView: GPUTextureView;
+  readonly programs: Map<string, SharedProgram>;
+  /** Steps of every population on this device since the last submission; one queue.submit for all of them. */
+  encoder: GPUCommandEncoder | null;
+  submission: number;
+}
+
+const submitShared = (device: GPUDevice, shared: SharedDeviceResources): void => {
+  const encoder = shared.encoder;
+
+  if (encoder !== null) {
+    shared.encoder = null;
+    shared.submission++;
+    device.queue.submit([encoder.finish()]);
+  }
+};
+
+// Immutable compiled programs and layouts are shared per device and exact specialization, so
+// repeated effects create only their own buffers. Entries live as long as the device.
+const sharedResources = new WeakMap<GPUDevice, SharedDeviceResources>();
+
 const populationBufferType = (binding: number): GPUBufferBindingType => {
   if (binding === 0) {
     return 'uniform';
@@ -47,13 +77,11 @@ export class ParticleGpuPopulation {
   private readonly _attributes: GPUBuffer;
   private readonly _frame: GPUBuffer;
   private readonly _buffers: GPUBuffer[] = [];
-  private readonly _pipelines = new Map<Entry, GPUComputePipeline>();
-  private readonly _shader: GPUShaderModule;
-  private readonly _pipelineLayout: GPUPipelineLayout;
+  private readonly _shared: SharedProgram;
+  private readonly _deviceResources: SharedDeviceResources;
+  private _recordedSubmission = -1;
   private readonly _softwareAdapter: boolean;
   private readonly _bindGroup: GPUBindGroup;
-  private readonly _fieldLayout: GPUBindGroupLayout;
-  private readonly _zeroField: GPUTexture;
   private readonly _zeroFieldView: GPUTextureView;
   private _fieldBindGroup: GPUBindGroup;
   private readonly _fieldGroups = new WeakMap<GPUTextureView, WeakMap<GPUTextureView, GPUBindGroup>>();
@@ -129,32 +157,55 @@ export class ParticleGpuPopulation {
 
     this._softwareAdapter = adapterInfo?.isFallbackAdapter ?? false;
     const code = composeParticlePopulationSource(program, trail, this._softwareAdapter ? 'software' : 'hardware');
-    this._shader = device.createShaderModule({ label: 'particle-population', code });
-    const layout = device.createBindGroupLayout({
-      label: 'particle-population',
-      entries: sizes.map((size, binding) => ({
-        binding,
-        visibility: GPUShaderStage.COMPUTE,
-        buffer: { type: populationBufferType(binding), minBindingSize: size },
-      })),
-    });
-    this._fieldLayout = device.createBindGroupLayout({
-      entries: [0, 1].map(binding => ({
-        binding,
-        visibility: GPUShaderStage.COMPUTE,
-        texture: { sampleType: 'unfilterable-float' as const },
-      })),
-    });
-    this._zeroField = device.createTexture({
-      label: 'particle-zero-field',
-      size: [1, 1],
-      format: 'rgba16float',
-      usage: GPUTextureUsage.TEXTURE_BINDING,
-    });
-    this._zeroFieldView = this._zeroField.createView();
+    let deviceResources = sharedResources.get(device);
+
+    if (deviceResources === undefined) {
+      const zeroField = device.createTexture({
+        label: 'particle-zero-field',
+        size: [1, 1],
+        format: 'rgba16float',
+        usage: GPUTextureUsage.TEXTURE_BINDING,
+      });
+
+      deviceResources = { zeroFieldView: zeroField.createView(), programs: new Map(), encoder: null, submission: 0 };
+      sharedResources.set(device, deviceResources);
+    }
+
+    let shared = deviceResources.programs.get(code);
+
+    if (shared === undefined) {
+      // No minBindingSize: capacity-dependent sizes would prevent sharing; dispatch validates them.
+      const layout = device.createBindGroupLayout({
+        label: 'particle-population',
+        entries: sizes.map((_size, binding) => ({
+          binding,
+          visibility: GPUShaderStage.COMPUTE,
+          buffer: { type: populationBufferType(binding) },
+        })),
+      });
+      const fieldLayout = device.createBindGroupLayout({
+        entries: [0, 1].map(binding => ({
+          binding,
+          visibility: GPUShaderStage.COMPUTE,
+          texture: { sampleType: 'unfilterable-float' as const },
+        })),
+      });
+
+      shared = {
+        shader: device.createShaderModule({ label: 'particle-population', code }),
+        layout,
+        fieldLayout,
+        pipelineLayout: device.createPipelineLayout({ bindGroupLayouts: [layout, fieldLayout] }),
+        pipelines: new Map(),
+      };
+      deviceResources.programs.set(code, shared);
+    }
+
+    this._shared = shared;
+    this._deviceResources = deviceResources;
+    this._zeroFieldView = deviceResources.zeroFieldView;
     this._fieldBindGroup = this._fieldGroup(this._zeroFieldView, this._zeroFieldView);
     this._words.set([0, 0, 0xffffffff, 0xffffffff], 156);
-    this._pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [layout, this._fieldLayout] });
 
     const resources = [
       this._frame,
@@ -168,7 +219,10 @@ export class ParticleGpuPopulation {
       this.trailBuffer,
     ];
 
-    this._bindGroup = device.createBindGroup({ layout, entries: resources.map((buffer, binding) => ({ binding, resource: { buffer } })) });
+    this._bindGroup = device.createBindGroup({
+      layout: shared.layout,
+      entries: resources.map((buffer, binding) => ({ binding, resource: { buffer } })),
+    });
     this._floats.set([0, 0, 1, 1], 12);
     this.clear();
   }
@@ -286,7 +340,7 @@ export class ParticleGpuPopulation {
     validateGpuParticleStep(dt);
 
     this._writeFrame(dt);
-    const encoder = this.device.createCommandEncoder({ label: 'particle-population-step' });
+    const encoder = this._encoder();
 
     this.lastDispatchCount = 0;
     this._dispatch(encoder, 'begin', 1);
@@ -308,7 +362,6 @@ export class ParticleGpuPopulation {
       this._dispatch(encoder, 'trails', null, 96);
     }
 
-    this.device.queue.submit([encoder.finish()]);
     this._readBank = 1 - this._readBank;
     this._commandCount = 0;
     this._requested = 0;
@@ -327,10 +380,15 @@ export class ParticleGpuPopulation {
     this._commandCount = 0;
     this._requested = 0;
     this._writeFrame(0);
-    const encoder = this.device.createCommandEncoder({ label: 'particle-population-clear' });
+    this._dispatch(this._encoder(), 'initialize', Math.ceil(this.capacity / workgroupSize));
+  }
 
-    this._dispatch(encoder, 'initialize', Math.ceil(this.capacity / workgroupSize));
-    this.device.queue.submit([encoder.finish()]);
+  /**
+   * Submits recorded steps of every population on this device. Consumers call this before their own
+   * submission reads population buffers; otherwise steps submit together at the next microtask.
+   */
+  public publish(): void {
+    submitShared(this.device, this._deviceResources);
   }
 
   public async readDiagnostics(): Promise<GpuParticleDiagnostics> {
@@ -368,6 +426,8 @@ export class ParticleGpuPopulation {
       return;
     }
 
+    // Recorded commands may still reference these buffers.
+    this.publish();
     this._destroyed = true;
     this._epoch++;
 
@@ -375,9 +435,7 @@ export class ParticleGpuPopulation {
       buffer.destroy();
     }
 
-    this._zeroField.destroy();
     this._buffers.length = 0;
-    this._pipelines.clear();
   }
 
   private _interleave(soa: ArrayBuffer): ArrayBuffer {
@@ -406,7 +464,7 @@ export class ParticleGpuPopulation {
 
     if (group === undefined) {
       group = this.device.createBindGroup({
-        layout: this._fieldLayout,
+        layout: this._shared.fieldLayout,
         entries: [
           { binding: 0, resource: velocity },
           { binding: 1, resource: scalars },
@@ -420,15 +478,16 @@ export class ParticleGpuPopulation {
 
   // Created on first use: a program without events, trails or host emission never compiles those entry points.
   private _pipeline(entry: Entry): GPUComputePipeline {
-    let pipeline = this._pipelines.get(entry);
+    const { pipelines, pipelineLayout, shader } = this._shared;
+    let pipeline = pipelines.get(entry);
 
     if (pipeline === undefined) {
       pipeline = this.device.createComputePipeline({
         label: `particle-${entry}`,
-        layout: this._pipelineLayout,
-        compute: { module: this._shader, entryPoint: entry },
+        layout: pipelineLayout,
+        compute: { module: shader, entryPoint: entry },
       });
-      this._pipelines.set(entry, pipeline);
+      pipelines.set(entry, pipeline);
     }
 
     return pipeline;
@@ -442,7 +501,26 @@ export class ParticleGpuPopulation {
     return buffer;
   }
 
+  private _encoder(): GPUCommandEncoder {
+    const shared = this._deviceResources;
+
+    if (shared.encoder === null) {
+      shared.encoder = this.device.createCommandEncoder({ label: 'particle-populations' });
+      queueMicrotask(() => submitShared(this.device, shared));
+    }
+
+    this._recordedSubmission = shared.submission;
+
+    return shared.encoder;
+  }
+
   private _writeFrame(dt: number): void {
+    // writeBuffer takes effect at once in queue order; a still-recorded step of this population must
+    // be submitted first or it would read this step's frame data.
+    if (this._deviceResources.encoder !== null && this._recordedSubmission === this._deviceResources.submission) {
+      this.publish();
+    }
+
     this._words.set([this.capacity, this._readBank, this._requested, this._commandCount], 0);
     this._words.set([this.program.eventCapacity, this.program.maxDepth, this.program.maxCrossings, this._step], 4);
     this._floats[8] = dt;
@@ -483,6 +561,7 @@ export class ParticleGpuPopulation {
     });
 
     try {
+      this.publish();
       const encoder = this.device.createCommandEncoder();
 
       encoder.copyBufferToBuffer(sourceBuffer, 0, buffer, 0, size);

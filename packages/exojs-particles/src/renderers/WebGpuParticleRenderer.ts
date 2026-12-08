@@ -394,6 +394,7 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
     // CPU work, so it runs up front and gives the checks below the byte count
     // this draw will append.
     const gpuState = owner.gpuMode ? (owner.gpuPopulation ?? owner.gpuState) : null;
+    owner.gpuPopulation?.publish();
     let drawCount = system.liveCount;
 
     if (gpuState !== null && !mode.gpuEligible && mode.gpuTrail === null) {
