@@ -16,6 +16,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 
+import type { BenchmarkEvidence } from './benchmark-evidence.ts';
 import { CHANGELOG_PATH } from './changelog.ts';
 import { INDEPENDENT_PACKAGES } from './lockstep-packages.ts';
 import { EVIDENCE_PATH } from './parity-evidence.ts';
@@ -82,6 +83,8 @@ export interface PreflightReport {
   readonly finishedAt: string;
   readonly host: { readonly platform: string; readonly node: string };
   readonly steps: readonly PreflightStep[];
+  /** Optional candidate-source evidence, revalidated independently of projected package checks. */
+  readonly benchmark?: BenchmarkEvidence;
 }
 
 /** Coverage required before a report can be used by the cut, regardless of its `ok` flag. */
@@ -207,6 +210,10 @@ export const preflightMismatch = (
 
   if (new Set(ids).size !== ids.length || missing.length > 0 || report.steps.some(step => step.status !== 'passed')) {
     return `the preflight coverage is incomplete${missing.length ? ` (missing ${missing.join(', ')})` : ' (duplicate, failed or skipped steps)'}`;
+  }
+
+  if (report.benchmark !== undefined && (report.benchmark.status !== 'qualified' || !ids.includes('benchmark-evidence'))) {
+    return 'the explicitly supplied benchmark evidence did not qualify';
   }
 
   return undefined;

@@ -23,6 +23,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { type BenchmarkEvidence, readBenchmarkEvidence } from './benchmark-evidence.ts';
 import { CHANGELOG_PATH, hasCuttableChangelog } from './changelog.ts';
 import { latestReleaseTag } from './changelogFromCommits.ts';
 import { type AsyncCommandRunner, createAsyncExecRunner } from './command-runner.ts';
@@ -86,6 +87,7 @@ export interface ReleaseFacts {
   readonly changelog: { readonly cuttable: boolean; readonly pendingEntries: number | Unknown };
   readonly parity: { readonly stale: readonly string[] };
   readonly preflight: { readonly path: string; readonly mismatch?: string; readonly finishedAt?: string };
+  readonly benchmark?: BenchmarkEvidence;
   readonly tag: { readonly local?: string; readonly remote: string | null | Unknown };
   /** Green `verdict` check on the commit the release tags (the tag, or the claim head before the cut). */
   readonly verdict: boolean | Unknown;
@@ -136,6 +138,17 @@ export const assessRelease = (facts: ReleaseFacts): Assessment => {
   const add = (finding: Finding): void => {
     findings.push(finding);
   };
+
+  if (facts.benchmark && facts.benchmark.status !== 'qualified') {
+    add({
+      severity: facts.benchmark.requested ? 'required' : 'warning',
+      code: 'benchmark-evidence',
+      message: facts.benchmark.blockers.join('; '),
+      action: facts.benchmark.path
+        ? `pnpm bench --qualify=${JSON.stringify(facts.benchmark.path)} (${facts.benchmark.missingCellIds.length} mandatory cells missing; acquisition requires an explicit pnpm bench --complete request)`
+        : 'Run pnpm bench on the selected production executable when hardware qualification is required, then pass --benchmark-evidence PATH. Release planning never starts measurements.',
+    });
+  }
 
   const independentAction = (name: string): string =>
     facts.independentDispatch
@@ -520,6 +533,7 @@ export interface GatherOptions {
   readonly version: string;
   readonly offline: boolean;
   readonly runner?: AsyncCommandRunner;
+  readonly benchmarkEvidence?: string;
 }
 
 /** Reads every fact {@link assessRelease} needs. Network facts are `unknown` when offline or unreadable. */
@@ -577,6 +591,12 @@ export const gatherReleaseFacts = async (options: GatherOptions): Promise<Releas
   const report = readPreflightReport(reportPath);
   const mismatch = preflightMismatch(report, { version, claimHead, fingerprint: projection.fingerprint });
   const localTag = gitText(rootDir, ['rev-parse', '--verify', '--quiet', `refs/tags/${tag}^{commit}`]);
+  const benchmark = await readBenchmarkEvidence({
+    rootDir,
+    revision: localTag ?? sha,
+    version: localTag ? version : projection.currentVersion,
+    path: options.benchmarkEvidence,
+  });
 
   let artifacts: ReleaseFacts['artifacts'];
   const manifestPath = resolve(rootDir, '.release', 'artifacts', 'release-manifest.json');
@@ -616,6 +636,7 @@ export const gatherReleaseFacts = async (options: GatherOptions): Promise<Releas
     changelog: { cuttable: hasCuttableChangelog(changelogText, version), pendingEntries },
     parity: { stale: staleEvidenceReasons(readEvidence(rootDir), claimChain(rootDir)) },
     preflight: { path: reportPath, ...(mismatch ? { mismatch } : {}), ...(report ? { finishedAt: report.finishedAt } : {}) },
+    benchmark,
     independentDispatch: /^\s+independent_package:/m.test(readFileSync(resolve(rootDir, '.github', 'workflows', 'release.yml'), 'utf8')),
     ...(artifacts ? { artifacts } : {}),
   };
@@ -729,6 +750,11 @@ export const renderPlan = (facts: ReleaseFacts, assessment: Assessment): string 
     `  HEAD ${facts.head.sha.slice(0, 12)} on ${facts.head.branch}; claim head ${facts.head.claimHead.slice(0, 12)}; dirty files ${facts.head.dirty.length}; on origin/main ${show(facts.head.onMain)}`,
     `  tag local ${facts.tag.local?.slice(0, 12) ?? 'none'}, origin ${show(facts.tag.remote === null ? 'none' : facts.tag.remote)}; verdict ${show(facts.verdict)}`,
     `  projection ${projection.fingerprint.slice(0, 16)}; preflight ${facts.preflight.mismatch ?? `qualified (${facts.preflight.finishedAt ?? '?'})`}`,
+    ...(facts.benchmark
+      ? [
+          `  benchmark ${facts.benchmark.status}; runtime ${facts.benchmark.runtimeRevision ?? 'unqualified'}; harness ${facts.benchmark.harnessRevision ?? 'unknown'}; missing mandatory cells ${facts.benchmark.missingCellIds.length}`,
+        ]
+      : []),
     '',
     'Packages (publish order):',
   ];
@@ -836,7 +862,19 @@ if (isMain) {
       versionIndex === -1
         ? (JSON.parse(readFileSync(resolve(rootDir, 'package.json'), 'utf8')) as { version: string }).version
         : (argv[versionIndex + 1] ?? '');
-    const facts = await gatherReleaseFacts({ rootDir, version, offline: argv.includes('--offline') });
+    const benchmarkIndex = argv.indexOf('--benchmark-evidence');
+    const benchmarkEvidence = benchmarkIndex === -1 ? undefined : argv[benchmarkIndex + 1];
+
+    if (benchmarkIndex !== -1 && (!benchmarkEvidence || benchmarkEvidence.startsWith('--'))) {
+      throw new Error('--benchmark-evidence requires a benchmark.json path');
+    }
+
+    const facts = await gatherReleaseFacts({
+      rootDir,
+      version,
+      offline: argv.includes('--offline'),
+      ...(benchmarkEvidence ? { benchmarkEvidence } : {}),
+    });
     const assessment = assessRelease(facts);
 
     process.stdout.write(argv.includes('--json') ? `${JSON.stringify({ facts, assessment }, null, 2)}\n` : renderPlan(facts, assessment));

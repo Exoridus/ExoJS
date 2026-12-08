@@ -29,6 +29,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:pat
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
+import { type BenchmarkEvidence, readBenchmarkEvidence } from './benchmark-evidence.ts';
 import { type CommandInvocation, type CommandRunner, createExecRunner } from './command-runner.ts';
 import {
   preflightMismatch,
@@ -182,6 +183,7 @@ export interface PreflightOptions {
   readonly runner: CommandRunner;
   /** Whether the registry knows a package name, for choosing its single-package path. */
   readonly onRegistry: (name: string) => boolean;
+  readonly benchmark?: BenchmarkEvidence;
 }
 
 const pnpm = (cwd: string, ...args: string[]): CommandInvocation => ({
@@ -294,6 +296,15 @@ export const preflightSteps = (options: PreflightOptions, sourceRevision: string
       ],
     },
   ];
+
+  if (options.benchmark !== undefined) {
+    steps.push({
+      id: 'benchmark-evidence',
+      title: 'validate supplied candidate benchmark evidence without acquisition',
+      critical: false,
+      run: () => (options.benchmark?.status === 'qualified' ? undefined : options.benchmark?.blockers.join('\n')),
+    });
+  }
 
   if (options.site) {
     steps.push({ id: 'site', title: 'production site build', critical: true, commands: [pnpm(dir, 'site:build')] });
@@ -523,12 +534,27 @@ if (isMain) {
   const version = option('--version');
 
   if (version === undefined || !/^\d+\.\d+\.\d+$/.test(version)) {
-    process.stderr.write('Usage: pnpm release:preflight --version X.Y.Z [--ref <revision>] [--site] [--keep]\n');
+    process.stderr.write(
+      'Usage: pnpm release:preflight --version X.Y.Z [--ref <revision>] [--site] [--keep] [--fresh] [--benchmark-evidence PATH]\n',
+    );
     process.exit(1);
   }
 
   const ref = option('--ref') ?? 'HEAD';
   const sourceRevision = resolveClaimHead(rootDir, ref);
+  const benchmarkPath = option('--benchmark-evidence');
+
+  if (argv.includes('--benchmark-evidence') && (!benchmarkPath || benchmarkPath.startsWith('--'))) {
+    throw new Error('--benchmark-evidence requires a benchmark.json path');
+  }
+
+  const sourceVersion = (
+    JSON.parse(execFileSync('git', ['show', `${sourceRevision}:package.json`], { cwd: rootDir, encoding: 'utf8' })) as { version: string }
+  ).version;
+  const benchmark =
+    benchmarkPath === undefined
+      ? undefined
+      : await readBenchmarkEvidence({ rootDir, revision: sourceRevision, version: sourceVersion, path: benchmarkPath });
   const reportPath = preflightReportPath(rootDir, version);
   const previous = readPreflightReport(reportPath);
 
@@ -540,6 +566,8 @@ if (isMain) {
     previous !== undefined &&
     previous.host.platform === `${process.platform}-${process.arch}` &&
     previous.host.node === process.version &&
+    benchmark?.documentSha256 === previous.benchmark?.documentSha256 &&
+    (benchmark === undefined || benchmark.status === 'qualified') &&
     execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: rootDir, encoding: 'utf8' }).trim() === ''
   ) {
     const projection = projectRelease(readProjectionInput(rootDir, version));
@@ -575,7 +603,16 @@ if (isMain) {
     return result.state === 'found' && result.value === name;
   };
 
-  const options: PreflightOptions = { rootDir, version, ref, site: argv.includes('--site'), worktree, runner, onRegistry };
+  const options: PreflightOptions = {
+    rootDir,
+    version,
+    ref,
+    site: argv.includes('--site'),
+    worktree,
+    runner,
+    onRegistry,
+    ...(benchmark ? { benchmark } : {}),
+  };
   const startedAt = new Date().toISOString();
 
   process.stdout.write(`release:preflight ${version} at ${sourceRevision.slice(0, 12)} (from ${ref}) in ${worktree}\n\n`);
@@ -614,6 +651,7 @@ if (isMain) {
     finishedAt: new Date().toISOString(),
     host: { platform: `${process.platform}-${process.arch}`, node: process.version },
     steps,
+    ...(benchmark ? { benchmark } : {}),
   };
 
   writePreflightReport(reportPath, report);

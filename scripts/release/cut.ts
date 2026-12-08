@@ -36,6 +36,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { readBenchmarkEvidence } from './benchmark-evidence.ts';
 import { CHANGELOG_PATH, dateChangelogFile, hasCuttableChangelog, UNRELEASED_HEADING } from './changelog.ts';
 import { claimChain, preflightMismatch, preflightReportPath, readPreflightReport, resolveClaimHead } from './evidence.ts';
 import { generateChangelog } from './generate-changelog.ts';
@@ -198,7 +199,8 @@ if (blockers.length > 0) {
 
 const claimHead = resolveClaimHead(repoRoot);
 const preflightPath = preflightReportPath(repoRoot, version);
-const preflightProblem = preflightMismatch(readPreflightReport(preflightPath), { version, claimHead, fingerprint: projection.fingerprint });
+const preflightReport = readPreflightReport(preflightPath);
+const preflightProblem = preflightMismatch(preflightReport, { version, claimHead, fingerprint: projection.fingerprint });
 
 if (preflightProblem !== undefined) {
   die(
@@ -206,6 +208,21 @@ if (preflightProblem !== undefined) {
       `  pnpm release:preflight --version ${version}\n` +
       `Report: ${preflightPath}`,
   );
+}
+
+if (preflightReport?.benchmark !== undefined) {
+  const checked = await readBenchmarkEvidence({
+    rootDir: repoRoot,
+    revision: claimHead,
+    version: projection.currentVersion,
+    path: preflightReport.benchmark.path,
+  });
+
+  if (checked.status !== 'qualified' || checked.documentSha256 !== preflightReport.benchmark.documentSha256) {
+    die(
+      `The supplied candidate benchmark evidence changed or no longer qualifies: ${checked.blockers.join('; ') || 'document digest differs'}. Revalidate it with release:preflight; no acquisition is started by the cut.`,
+    );
+  }
 }
 
 log(

@@ -64,6 +64,22 @@ const registry = (core: boolean | 'unknown', tiled: boolean | 'unknown', integri
 const run = { id: 42, status: 'completed', conclusion: 'failure', url: 'https://example.invalid/runs/42', attempt: 1 };
 
 describe('assessRelease - before the cut', () => {
+  it('blocks explicitly requested incomplete benchmark evidence without scheduling measurements', () => {
+    const assessment = assessRelease(
+      preCut({
+        benchmark: {
+          path: '/evidence/benchmark.json',
+          requested: true,
+          status: 'blocked',
+          blockers: ['missing evidence'],
+          missingCellIds: ['cell'],
+        },
+      }),
+    );
+    expect(assessment.blockers.map(finding => finding.code)).toContain('benchmark-evidence');
+    expect(assessment.nextActions.join(' ')).not.toContain('bench:release');
+  });
+
   it('a qualified, clean release has no blocker and names the cut and the push', () => {
     const assessment = assessRelease(preCut());
 
