@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ExoJS Spatial Lab</title>
+    <link rel="stylesheet" href="./lab.css" />
+  </head>
+  <body>
+    <header>
+      <a class="wordmark" href="./">ExoJS <span>Spatial Lab</span></a>
+      <div class="backend">
+        <strong id="backend-name">Connecting</strong><a id="backend-switch" href="?backend=webgpu">Switch backend</a>
+      </div>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <h1>One engine. Another dimension.</h1>
+          <p>Explore where projection ends and spatial rendering begins.</p>
+        </div>
+        <span class="research">Experimental research</span>
+      </div>
+      <nav aria-label="Rendering experiments" class="modes">
+        <button data-mode="projected">A <span>Projected sprites</span></button
+        ><button data-mode="hybrid" aria-pressed="true">B <span>Depth &amp; occlusion</span></button>
+        <button data-mode="meshes">C <span>Native geometry</span></button
+        ><button data-mode="mixed">D <span>Composition &amp; scale</span></button>
+      </nav>
+      <div class="workspace">
+        <section class="stage" aria-label="Interactive rendered scene">
+          <div class="canvas-wrap">
+            <canvas id="viewport" aria-label="Spatial scene. Drag to orbit, scroll to zoom, click to pick." tabindex="0"></canvas>
+          </div>
+          <div class="stage-toolbar">
+            <span>Drag to orbit · Scroll to zoom · Click to pick</span><button id="pause">Pause</button
+            ><button id="reset-camera">Reset view</button>
+          </div>
+          <p id="scene-note"></p>
+          <p id="pick">Picking returns a conservative object bound and the ground-plane position.</p>
+        </section>
+        <aside aria-label="Experiment controls">
+          <h2>Scene controls</h2>
+          <label class="check"><input type="checkbox" data-setting="diagnostic" checked /> Bridge diagnostic</label>
+          <label>Population <input type="number" data-setting="count" min="1" max="131072" step="128" value="128" /></label>
+          <label>Texture identities <input type="number" data-setting="textureCount" min="1" max="128" value="1" /></label>
+          <label class="check"><input type="checkbox" data-setting="depth" checked /> Test and write depth</label>
+          <label class="check"><input type="checkbox" data-setting="orthographic" /> Orthographic camera</label>
+          <label class="check"><input type="checkbox" data-setting="dynamic" /> Animate transforms</label>
+          <label class="check"><input type="checkbox" data-setting="orbit" /> Orbit camera</label>
+          <label class="check"><input type="checkbox" data-setting="transparent" /> Transparent population</label>
+          <label class="check"><input type="checkbox" data-setting="culling" /> Sphere frustum culling</label>
+          <label class="check"><input type="checkbox" data-setting="ui" checked /> Native ExoJS UI</label>
+          <div class="actions"><button id="verify">Run diagnostic checks</button><button id="export">Export one sample</button></div>
+          <p class="note">
+            For population comparisons, turn off the bridge diagnostic. Object sorting cannot fully resolve intersecting glass surfaces.
+          </p>
+        </aside>
+      </div>
+      <section class="readout">
+        <h2>Observed frame</h2>
+        <p id="live-stats">Preparing native renderer…</p>
+        <p class="note">
+          Live values are diagnostic CPU submissions. Reproducible measurements use the scripted runner with warmup, raw samples and adapter
+          identity.
+        </p>
+        <pre id="result" aria-live="polite"></pre>
+      </section>
+      <footer>Research APIs remain outside stable exports. <a href="./native.html?manual=1">Open the ordinary 2D reference</a></footer>
+    </main>
+    <script type="module" src="./lab.js"></script>
+  </body>
+</html>
