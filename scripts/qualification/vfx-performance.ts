@@ -543,21 +543,18 @@ export const runVfxPerformance = async (args: readonly string[]): Promise<void> 
                   if (settings.captureSteps !== null) {
                     // Deterministic still: the same reset state advanced by identical fixed steps, one
                     // presented frame per step, so captures differ only by the selected profile.
-                    await page.evaluate(async steps => {
-                      const scene = (window as unknown as { __EXO_VFX_EXAMPLE__: { scene: { reset(): void; step(): void } } })
-                        .__EXO_VFX_EXAMPLE__.scene;
-                      const frame = (): Promise<void> =>
-                        new Promise(resolveFrame => requestAnimationFrame(() => requestAnimationFrame(() => resolveFrame())));
-
+                    // A string keeps tsx helpers such as __name out of the page.
+                    await page.evaluate(`(async () => {
+                    const scene = window.__EXO_VFX_EXAMPLE__.scene;
+                    const frame = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+                    scene.step();
+                    await frame();
+                    scene.reset();
+                    for (let index = 0; index < ${settings.captureSteps}; index++) {
                       scene.step();
                       await frame();
-                      scene.reset();
-
-                      for (let index = 0; index < steps; index++) {
-                        scene.step();
-                        await frame();
-                      }
-                    }, settings.captureSteps);
+                    }
+                  })()`);
                     const capture = join(settings.output, `${backend}-${scenario}-${quality}-${transport}-r${repeat}.png`);
 
                     await page.locator('canvas').first().screenshot({ path: capture });
