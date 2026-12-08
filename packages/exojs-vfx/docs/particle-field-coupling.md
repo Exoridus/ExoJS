@@ -35,7 +35,7 @@ particles.setGpuFields({
 });
 const contribution = new ParticleFieldContribution(particles, fluid.scalars, {
   radius: 18,
-  rates: [2.8, 680, 0, 0],
+  rates: [0.3, 0.35, 0, 0],
 });
 ```
 
@@ -45,7 +45,7 @@ The producer copies the old publication into the distinct write surface, closes 
 
 ## Numeric and ownership boundaries
 
-The compact radial kernel is `max(0, 1 - distance² / radius²)²`. Each channel rate specifies its peak increment per second per particle. It is not a resolution-independent total mass specification. Radius is measured in world/domain units, so local particle positions first receive the source's native world transform. World simulation uses the identity transform and remains independent of later attachment motion.
+The compact radial kernel is `max(0, 1 - distance² / radius²)²`. Each channel rate specifies its peak scalar increment per second per particle. The fluid density and temperature channels are dimensionless visual scalars; temperature is not measured in Kelvin. For example, a heat rate of `0.35` adds `0.35 * delta` at one particle's kernel center before contributions from overlapping particles. It is not a resolution-independent total mass specification. Radius is measured in world/domain units, so local particle positions first receive the source's native world transform. World simulation uses the identity transform and remains independent of later attachment motion.
 
 Before deposition the prior scalar values are limited to ±16000. The shader uses the actual device population count to limit aggregate peak increments to ±4096 per call. This is a bounded visual saturation policy that keeps dense overlap finite in RGBA16F; it is not a conservative fluid pressure or energy solver. Delta must be finite in `[0, 1]`; zero changes no field publication. Rates are copied and lie in ±4096, and radius lies in `[0.0001, 1000000]`.
 

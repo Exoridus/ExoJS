@@ -52,8 +52,16 @@ class DensityLightingScene extends Scene {
     }
 
     this.marker.fillColor = new Color(0x243345);
-    this.marker.drawCircle(0, 0, 42);
-    this.marker.addComponent(new OccluderComponent());
+    this.marker.drawCircle(0, 0, this.obstacle.radius);
+    this.marker.addComponent(
+      new OccluderComponent({
+        points: Array.from({ length: 32 }, (_, index) => {
+          const angle = (index / 32) * Math.PI * 2;
+
+          return { x: Math.cos(angle) * this.obstacle.radius, y: Math.sin(angle) * this.obstacle.radius };
+        }),
+      }),
+    );
     this.lampMarker.fillColor = new Color(0xfff0cc);
     this.lampMarker.drawCircle(0, 0, 12);
     this.root.addChild(floor, this.marker, this.lamp, this.fill, this.lampMarker);

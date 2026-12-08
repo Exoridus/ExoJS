@@ -62,7 +62,8 @@ class NativeEffectAssetsScene extends Scene {
         this.elapsed += delta;
 
         if (this.panel?.values.move === true) {
-          this.attachment.setPosition(870 + Math.sin(this.elapsed * 0.6) * 150, 410 + Math.cos(this.elapsed * 0.7) * 35);
+          const baseY = this.selection === 'Campfire' ? 410 : 335;
+          this.attachment.setPosition(870 + Math.sin(this.elapsed * 0.6) * 150, baseY + Math.cos(this.elapsed * 0.7) * 35);
           this.attachment.setRotation(Math.sin(this.elapsed * 0.4) * 15);
         }
       },
@@ -142,8 +143,11 @@ class NativeEffectAssetsScene extends Scene {
   public playSelection(): void {
     this.loadRevision++;
     this.instance?.destroy();
+    const campfire = this.selection === 'Campfire';
+    this.attachment.setPosition(870, campfire ? 410 : 335);
     this.instance = this.effects.play(this.definitions[this.selection], {
       attachment: this.attachment,
+      scale: campfire ? 1 : 0.6,
       seed: 42,
       parameters: { intensity: this.panel?.values.intensity ?? 1, color: colors[this.panel?.values.color ?? 'Amber'] },
     });

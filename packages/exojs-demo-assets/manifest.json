@@ -5,7 +5,7 @@
   "profiles": {
     "standard": {
       "files": 203,
-      "bytes": 34793974
+      "bytes": 34794039
     },
     "extended": {
       "files": 1,
@@ -1839,8 +1839,8 @@
       "category": "vfx",
       "profile": "standard",
       "path": "vfx/shockwave.vfx.json",
-      "bytes": 901,
-      "sha256": "dbd99efe5a5e099f838afe18fcf4f1a1c676bd4539ffe1026edc6d694778e7c8",
+      "bytes": 966,
+      "sha256": "57ba0b259c7c0c341bb8f92be2dbef271f57e570acfadbefa8ece1ead4cfbae3",
       "provenance": "exojs"
     }
   ],
@@ -3447,8 +3447,8 @@
     },
     {
       "path": "vfx/shockwave.vfx.json",
-      "bytes": 901,
-      "sha256": "dbd99efe5a5e099f838afe18fcf4f1a1c676bd4539ffe1026edc6d694778e7c8",
+      "bytes": 966,
+      "sha256": "57ba0b259c7c0c341bb8f92be2dbef271f57e570acfadbefa8ece1ead4cfbae3",
       "role": "entry",
       "profile": "standard",
       "provenance": "exojs"

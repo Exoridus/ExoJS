@@ -17,8 +17,8 @@ import { demoPanel, slider, startExample } from '@examples/runtime';
 const controls = {
   wind: slider('Shared wind', { min: -100, max: 100, step: 1, value: 32 }),
   influence: slider('Fluid -> particles', { min: 0, max: 4, step: 0.1, value: 1.4 }),
-  density: slider('Particles -> density', { min: 0, max: 8, step: 0.2, value: 2.8 }),
-  temperature: slider('Particles -> heat', { min: 0, max: 1200, step: 20, value: 680 }),
+  density: slider('Particles -> density', { min: 0, max: 2, step: 0.05, value: 0.3 }),
+  temperature: slider('Particles -> heat', { min: 0, max: 4, step: 0.05, value: 0.35 }),
 };
 
 class ParticleFluidCouplingScene extends Scene {
@@ -34,7 +34,7 @@ class ParticleFluidCouplingScene extends Scene {
     vorticity: 10,
   });
   private readonly wind = new FluidSource({ x: 290, y: 380, radius: 100, density: 0, velocityY: -90 });
-  private readonly display = new FluidRenderer(this.fluid, { mode: 'fire', opacity: 1.1, exposure: 2.8, resolution: 0.6 });
+  private readonly display = new FluidRenderer(this.fluid, { mode: 'fire', opacity: 1.1, exposure: 0.35, resolution: 0.6 });
   private readonly particles = new ParticleSystem({
     capacity: 2048,
     simulationSpace: 'world',
