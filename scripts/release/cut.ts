@@ -1,5 +1,5 @@
 /**
- * Atomic release-cut: bumps all six lockstep packages, commits, and tags in one
+ * Atomic release-cut: bumps every lockstep package, commits, and tags in one
  * step so `main` can never have a bumped-but-untagged version.
  *
  *   pnpm release:cut --version 0.15.0
@@ -9,38 +9,36 @@
  *   - CHANGELOG.md has an `## [Unreleased]` section (or one already dated for
  *     the target version, for a re-cut).
  *   - No git tag vVERSION already exists.
- *   - Parity evidence for Chromium and Firefox was measured on the current HEAD
+ *   - The release projection (`projection.ts`) has no blocking finding.
+ *   - A passing `release:preflight` report qualifies exactly this projection at
+ *     the current claim head (`evidence.ts`).
+ *   - Parity evidence for Chromium and Firefox was measured on the claim head
  *     (the published matrix claims the release, so it must describe it).
  *
  * What it does:
  *   1. Dates `## [Unreleased]` as `## [VERSION] - <today>`, leaving an empty
  *      `Unreleased` above it.
- *   2. Bumps `version` in all six lockstep package.json files.
- *   2. Updates every official peer range - the core and any sibling extension -
- *      to `"MAJOR.MINOR.x"` in the extension packages.
- *   2. Sets a legacy shim to VERSION only when the cut opens the shim's line or
- *      its forwarders changed since the version it is on (`planShimCut`); an
- *      unchanged shim keeps its version and is not republished.
+ *   2. Writes the projection: lockstep versions, the extensions' peer ranges,
+ *      and the legacy shims `planShimCut` sets.
  *   3. Runs `pnpm verify:lockstep` and `pnpm verify:release-matrix` as a gate.
- *   4. Stages the six package.json files and commits.
+ *   4. Stages the manifests, changelog and parity evidence and commits.
  *   5. Creates an annotated git tag `vVERSION`.
  *
  * If the packages are already at the target version (e.g. bumped manually earlier),
- * steps 1-4 are skipped and only the tag is created.
+ * the projection writes nothing and only the claim is committed and tagged.
  *
  * After this script succeeds, push both:
  *   git push && git push origin refs/tags/vVERSION
  */
 
 import { execSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { CHANGELOG_PATH, dateChangelogFile, hasCuttableChangelog, UNRELEASED_HEADING } from './changelog.ts';
+import { claimChain, preflightMismatch, preflightReportPath, readPreflightReport, resolveClaimHead } from './evidence.ts';
 import { generateChangelog } from './generate-changelog.ts';
-import { lineOf, planShimCut, shimForwarderChanged } from './legacy-shims.ts';
-import { isEngineExtension, LEGACY_SHIMS, LOCKSTEP_PACKAGES } from './lockstep-packages.ts';
 import {
   EVIDENCE_PATH,
   type EvidenceDocument,
@@ -50,16 +48,9 @@ import {
   stampRelease,
   writeEvidence,
 } from './parity-evidence.ts';
+import { applyProjection, blockingFindings, projectRelease, readProjectionInput } from './projection.ts';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-
-const LOCKSTEP_DIRS: Array<{ name: string; dir: string }> = LOCKSTEP_PACKAGES.map(p => ({ name: p.name, dir: p.dir }));
-
-// `LOCKSTEP_PACKAGES` is `as const`, so mapping its names yields a literal
-// union and `Set.has` would accept only those literals - but the caller tests
-// names read back from a package manifest, which are plain strings.
-const EXTENSION_NAMES: ReadonlySet<string> = new Set(LOCKSTEP_PACKAGES.filter(isEngineExtension).map(p => p.name));
-const LOCKSTEP_NAMES: ReadonlySet<string> = new Set(LOCKSTEP_PACKAGES.map(p => p.name));
 
 const log = (msg: string): void => {
   process.stdout.write(`${msg}\n`);
@@ -83,17 +74,6 @@ const parseVersionArg = (argv: string[]): string => {
   }
 
   return version;
-};
-
-const readPackageJson = (absDir: string): Record<string, unknown> => {
-  const path = resolve(absDir, 'package.json');
-
-  return JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
-};
-
-const writePackageJson = (absDir: string, pkg: Record<string, unknown>): void => {
-  const path = resolve(absDir, 'package.json');
-  writeFileSync(path, `${JSON.stringify(pkg, null, 2)}\n`, 'utf8');
 };
 
 const run = (cmd: string, opts: { cwd?: string } = {}): void => {
@@ -142,44 +122,6 @@ const assertTagAbsent = (version: string): void => {
 };
 
 /**
- * The commit `staleEvidenceReasons` checks the evidence against.
- *
- * The measurement stamps the HEAD it ran against, then the result is
- * committed - which moves HEAD one commit past whatever it recorded. Literal
- * HEAD would therefore reject every evidence commit ever made, including a
- * correct one: walk back over commits that touch only `EVIDENCE_PATH`, since
- * those carry no source change and cannot invalidate a measurement of their
- * own parent.
- */
-const resolveEvidenceHead = (): string => {
-  let head = execSync('git rev-parse --short HEAD', { encoding: 'utf8', cwd: repoRoot }).trim();
-
-  for (;;) {
-    let parent: string;
-
-    try {
-      // `~1` rather than `^`: on Windows, execSync's default shell is cmd.exe,
-      // which treats a trailing `^` as its own escape character and strips it
-      // before git ever sees the argument.
-      parent = execSync(`git rev-parse --short ${head}~1`, { encoding: 'utf8', cwd: repoRoot }).trim();
-    } catch {
-      return head;
-    }
-
-    const changed = execSync(`git diff --name-only ${parent} ${head}`, { encoding: 'utf8', cwd: repoRoot })
-      .trim()
-      .split('\n')
-      .filter(Boolean);
-
-    if (changed.length !== 1 || changed[0] !== EVIDENCE_PATH) {
-      return head;
-    }
-
-    head = parent;
-  }
-};
-
-/**
  * The published parity matrix must describe the commit being released - it is
  * linked from the deployment and troubleshooting guides, and the release states
  * it holds as of this version.
@@ -192,8 +134,9 @@ const resolveEvidenceHead = (): string => {
  * gets published, not to every push.
  */
 const assertEvidenceFresh = (doc: EvidenceDocument): void => {
-  const head = resolveEvidenceHead();
-  const stale = staleEvidenceReasons(doc, head);
+  const chain = claimChain(repoRoot);
+  const head = chain.at(-1)!.slice(0, 9);
+  const stale = staleEvidenceReasons(doc, chain);
 
   if (stale.length > 0) {
     die(
@@ -205,80 +148,6 @@ const assertEvidenceFresh = (doc: EvidenceDocument): void => {
         `  pnpm test:parity:firefox`,
     );
   }
-};
-
-// ── Bump ───────────────────────────────────────────────────────────────────
-
-const bumpPackages = (version: string): boolean => {
-  const peerRange = `${version.split('.').slice(0, 2).join('.')}.x`;
-  let anyChanged = false;
-
-  for (const { name, dir } of LOCKSTEP_DIRS) {
-    const absDir = resolve(repoRoot, dir);
-    const pkg = readPackageJson(absDir);
-
-    let changed = false;
-
-    if (pkg['version'] !== version) {
-      pkg['version'] = version;
-      changed = true;
-    }
-
-    if (EXTENSION_NAMES.has(name)) {
-      // Every official peer, not only the core one: an extension that depends
-      // on a sibling (tiled and ldtk on tilemap, tilemap-physics on both)
-      // would otherwise ship a range a minor behind, which no install of the
-      // published package can satisfy.
-      const peer = pkg['peerDependencies'] as Record<string, string> | undefined;
-
-      for (const dep of Object.keys(peer ?? {})) {
-        if (peer && LOCKSTEP_NAMES.has(dep) && peer[dep] !== peerRange) {
-          peer[dep] = peerRange;
-          changed = true;
-        }
-      }
-    }
-
-    if (changed) {
-      writePackageJson(absDir, pkg);
-      log(`  bumped ${name} → ${version}`);
-      anyChanged = true;
-    } else {
-      log(`  ${name} already at ${version} (skipped)`);
-    }
-  }
-
-  return anyChanged;
-};
-
-/** Applies `planShimCut` to every legacy shim and returns the manifests it rewrote. */
-const cutShims = (version: string): string[] => {
-  const written: string[] = [];
-
-  for (const shim of LEGACY_SHIMS) {
-    const absDir = resolve(repoRoot, shim.dir);
-    const pkg = readPackageJson(absDir);
-    const currentVersion = String(pkg['version']);
-    const decision = planShimCut({
-      line: shim.line,
-      currentVersion,
-      releaseVersion: version,
-      forwarderChanged: lineOf(currentVersion) === shim.line && shimForwarderChanged(repoRoot, shim.dir, currentVersion),
-    });
-
-    if (decision.action === 'keep') {
-      log(`  ${shim.name} stays at ${currentVersion} (${decision.reason})`);
-      continue;
-    }
-
-    pkg['version'] = decision.version;
-    pkg['peerDependencies'] = { ...(pkg['peerDependencies'] as Record<string, string>), '@codexo/exojs': decision.peerRange };
-    writePackageJson(absDir, pkg);
-    written.push(`${shim.dir}/package.json`);
-    log(`  set ${shim.name} → ${decision.version} (${decision.reason})`);
-  }
-
-  return written;
 };
 
 // ── Main ───────────────────────────────────────────────────────────────────
@@ -312,7 +181,36 @@ assertTagAbsent(version);
 const evidence = readEvidence(repoRoot);
 
 assertEvidenceFresh(evidence);
-log(`  ✓ tree clean, changelog section present, tag absent, parity evidence current (${GUARANTEED_BROWSERS.join(' + ')})`);
+
+const projection = projectRelease(readProjectionInput(repoRoot, version));
+const blockers = blockingFindings(projection.findings);
+
+if (blockers.length > 0) {
+  die(
+    `The release projection has ${blockers.length} blocking finding(s):\n${blockers
+      .map(
+        finding =>
+          `  - ${finding.package ? `${finding.package}: ` : ''}${finding.message}${finding.action ? `\n    -> ${finding.action}` : ''}`,
+      )
+      .join('\n')}\n\npnpm release:plan --version ${version} lists everything the release still needs.`,
+  );
+}
+
+const claimHead = resolveClaimHead(repoRoot);
+const preflightPath = preflightReportPath(repoRoot, version);
+const preflightProblem = preflightMismatch(readPreflightReport(preflightPath), { version, claimHead, fingerprint: projection.fingerprint });
+
+if (preflightProblem !== undefined) {
+  die(
+    `The cut needs a passing preflight of exactly what it releases: ${preflightProblem}.\n` +
+      `  pnpm release:preflight --version ${version}\n` +
+      `Report: ${preflightPath}`,
+  );
+}
+
+log(
+  `  ✓ tree clean, changelog section present, tag absent, parity evidence current (${GUARANTEED_BROWSERS.join(' + ')}), preflight qualified ${claimHead.slice(0, 9)}`,
+);
 
 log('\n→ dating the changelog section…');
 
@@ -324,12 +222,20 @@ log('\n→ stamping the release onto the parity evidence…');
 writeEvidence(repoRoot, stampRelease(evidence, version));
 log(`  ✓ ${EVIDENCE_PATH} now claims ${version}`);
 
-log('\n→ bumping lockstep packages…');
-const bumpedLockstep = bumpPackages(version);
+log('\n→ writing the release projection…');
 
-log('\n→ legacy shims…');
-const shimManifests = cutShims(version);
-const bumped = bumpedLockstep || shimManifests.length > 0;
+for (const pkg of projection.packages) {
+  const peers = Object.entries(pkg.peers).map(([dep, range]) => `${dep} ${range.to}`);
+
+  log(
+    pkg.from === pkg.to && peers.length === 0
+      ? `  ${pkg.name} stays at ${pkg.from}${pkg.publish ? '' : ` (${pkg.reason})`}`
+      : `  ${pkg.name} → ${pkg.to}${peers.length ? ` (peer ${peers.join(', ')})` : ''}`,
+  );
+}
+
+const manifests = applyProjection(repoRoot, projection);
+const bumped = manifests.length > 0;
 
 if (bumped) {
   log('\n→ verifying lockstep + release-matrix…');
@@ -342,8 +248,7 @@ if (bumped) {
   }
 
   log('\n→ committing version bump…');
-  const packageJsonPaths = [...LOCKSTEP_DIRS.map(({ dir }) => resolve(dir, 'package.json')), ...shimManifests].join(' ');
-  run(`git add ${packageJsonPaths} ${EVIDENCE_PATH} ${CHANGELOG_PATH}`);
+  run(`git add ${manifests.join(' ')} ${EVIDENCE_PATH} ${CHANGELOG_PATH}`);
   run(`git commit -m "chore(release): bump to ${version}"`);
   log(`  ✓ committed`);
 } else {

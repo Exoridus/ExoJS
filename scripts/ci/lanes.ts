@@ -323,7 +323,12 @@ export const LANES: readonly Lane[] = [
     id: 'release',
     stage: 'verify',
     when: 'releaseDryRun',
-    run: 'pnpm release:prepare --build --skip-zip',
+    // Packs the build job's dist rather than building it a second time; the
+    // Release workflow and `release:preflight` still run the release build
+    // itself. The projection check reports what the next patch and minor cut
+    // would write and require.
+    run: 'pnpm release:prepare --skip-zip && pnpm release:plan --check',
+    dist: true,
     pullRequestOnly: true,
     minimumOutput: 'normal',
   },

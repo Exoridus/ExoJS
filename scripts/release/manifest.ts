@@ -58,6 +58,13 @@ export const sha256File = (absolutePath: string): { sha256: string; bytes: numbe
   return { sha256, bytes: statSync(absolutePath).size };
 };
 
+/**
+ * The Subresource Integrity string npm records for a tarball
+ * (`npm view <name>@<version> dist.integrity`).
+ */
+export const integrityOf = (absolutePath: string): string =>
+  `sha512-${createHash('sha512').update(readFileSync(absolutePath)).digest('base64')}`;
+
 export interface DriftIssue {
   file: string;
   reason: 'missing' | 'size-mismatch' | 'hash-mismatch';

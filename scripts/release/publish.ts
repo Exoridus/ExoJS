@@ -10,12 +10,17 @@
  *     OIDC Trusted Publishing only mints tokens for `npm publish`, so the former
  *     two-phase staging→promote approach failed with E401 on `npm dist-tag add`.
  *   - Idempotent resume: a version already on the registry is skipped, not
- *     re-published; a re-run completes a partially-finished release.
+ *     re-published, when its `dist.integrity` equals the prepared tarball's; a
+ *     re-run completes a partially-finished release. Different bytes under the
+ *     same version are a conflict that stops the chain: npm versions are
+ *     immutable, and a resume must never pretend otherwise.
+ *   - Not atomic: the registry publishes one package at a time, so a failure
+ *     leaves a prefix published. The report names it and what remains.
  *   - No false success: any failed step yields `ok === false`.
  *   - Dry-run: every npm mutation carries `--dry-run`.
  */
 import type { CommandResult, CommandRunner } from './command-runner.ts';
-import { PUBLISH_ORDER, type ReleaseManifest, type TarballRecord, verifyManifestArtifacts } from './manifest.ts';
+import { integrityOf, PUBLISH_ORDER, type ReleaseManifest, type TarballRecord, verifyManifestArtifacts } from './manifest.ts';
 
 export interface PublishOptions {
   /** Append `--dry-run` to every npm mutation. */
@@ -35,14 +40,75 @@ export const defaultPublishOptions = (_version: string): PublishOptions => ({
   provenance: false,
 });
 
-export type PublishState = 'published' | 'already-published' | 'failed' | 'not-attempted';
+export type PublishState = 'published' | 'already-published' | 'conflict' | 'failed' | 'not-attempted';
+
+export type PublishFailureKind =
+  | 'authentication'
+  | 'permission'
+  | 'missing-package'
+  | 'version-exists'
+  | 'network'
+  | 'registry'
+  | 'unknown';
 
 export interface PackageOutcome {
   name: string;
   version: string;
   publish: PublishState;
   detail?: string;
+  /** Why a failed publish failed and what recovers it. */
+  failure?: { kind: PublishFailureKind; advice: string };
 }
+
+/**
+ * The line of npm's output that says what went wrong. npm ends every failure
+ * with a pointer to its debug log, which is useless in a CI log once the
+ * runner is gone.
+ */
+export const npmErrorLine = (output: string): string => {
+  const lines = output
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean);
+  const errors = lines.filter(
+    line => /^npm (?:error|ERR!)/.test(line) && !/complete log of this run|for a full report see|^npm (?:error|ERR!)\s*$/i.test(line),
+  );
+
+  return (errors.find(line => !/ code /.test(line)) ?? errors[0] ?? lines.at(-1) ?? '').replace(/^npm (?:error|ERR!)\s*/, '');
+};
+
+/** Classifies npm's output for a failed publish of `name` and names the recovery. */
+export const classifyPublishFailure = (output: string, name: string): { kind: PublishFailureKind; advice: string } => {
+  const code = /npm (?:error|ERR!) code (E[A-Z0-9]+)/.exec(output)?.[1] ?? '';
+  const advice = {
+    'version-exists':
+      'The version appeared on the registry meanwhile. Re-run: the resume compares its integrity and skips it only when the bytes match.',
+    authentication:
+      'npm received no credentials. Publish from the Release workflow, whose job grants id-token: write for Trusted Publishing; never add a long-lived token to make this pass.',
+    permission: `npm refused ${name}. Check its Trusted Publisher on npmjs.com: repository Exoridus/ExoJS, workflow release.yml, publish allowed.`,
+    'missing-package': `${name} does not exist on the registry yet: pnpm release:bootstrap ${name}, then configure its Trusted Publisher.`,
+    network: 'Transient network failure. Re-run the failed job; published versions are verified and skipped.',
+    registry: 'The registry failed. Re-run the failed job once npm is healthy; published versions are verified and skipped.',
+    unknown: 'Read the full npm output before re-running.',
+  } satisfies Record<PublishFailureKind, string>;
+  const kind: PublishFailureKind = /cannot publish over|previously published version/i.test(output)
+    ? 'version-exists'
+    : code === 'ENEEDAUTH' || code === 'E401'
+      ? 'authentication'
+      : code === 'E403'
+        ? 'permission'
+        : code === 'E404'
+          ? 'missing-package'
+          : /^E(?:TIMEDOUT|CONNRESET|CONNREFUSED|AI_AGAIN|NOTFOUND|PIPE)$/.test(code)
+            ? 'network'
+            : /^E5\d\d$/.test(code)
+              ? 'registry'
+              : code === '' && /socket hang up|network request .* failed/i.test(output)
+                ? 'network'
+                : 'unknown';
+
+  return { kind, advice: advice[kind] };
+};
 
 export interface PublishReport {
   ok: boolean;
@@ -62,6 +128,25 @@ const isAlreadyPublished = (runner: CommandRunner, pkg: TarballRecord): boolean 
 
   // `npm view` prints the version on stdout when it exists, errors otherwise.
   return result.code === 0 && result.stdout.trim() === pkg.version;
+};
+
+/**
+ * The `dist.integrity` the registry records for the version, or `undefined`
+ * when it cannot be read. Read up to three times: right after a publish, one
+ * registry edge may already answer the version while another fails the
+ * metadata.
+ */
+const registryIntegrity = (runner: CommandRunner, pkg: TarballRecord): string | undefined => {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const result = runner.run({ command: 'npm', args: ['view', `${pkg.name}@${pkg.version}`, 'dist.integrity'] });
+    const integrity = result.stdout.trim();
+
+    if (result.code === 0 && integrity.startsWith('sha')) {
+      return integrity;
+    }
+  }
+
+  return undefined;
 };
 
 const publishTarball = (runner: CommandRunner, _pkg: TarballRecord, absoluteTarball: string, options: PublishOptions): CommandResult => {
@@ -125,15 +210,40 @@ export const publishRelease = (
     const outcome = outcomes[i];
 
     if (options.checkExisting && isAlreadyPublished(runner, pkg)) {
-      outcome.publish = 'already-published';
-      continue;
+      const published = registryIntegrity(runner, pkg);
+      const local = integrityOf(resolveArtifact(pkg.file));
+
+      if (published === local) {
+        outcome.publish = 'already-published';
+        continue;
+      }
+
+      if (published === undefined) {
+        // Unproven is not identical, but it is not a conflict either: a later re-run can still read it.
+        outcome.publish = 'failed';
+        outcome.detail = 'the version is on the registry but its integrity could not be read, so it cannot be proven identical';
+        outcome.failure = {
+          kind: 'registry',
+          advice: 'Re-run once npm answers dist.integrity again; nothing after this package was attempted.',
+        };
+
+        return report;
+      }
+
+      outcome.publish = 'conflict';
+      outcome.detail = `the registry holds different bytes for this version (${published.slice(0, 22)}..., prepared ${local.slice(0, 22)}...)`;
+
+      return report;
     }
 
     const result = publishTarball(runner, pkg, resolveArtifact(pkg.file), options);
 
     if (result.code !== 0) {
+      const output = `${result.stderr}\n${result.stdout}`;
+
       outcome.publish = 'failed';
-      outcome.detail = (result.stderr || result.stdout).trim().split('\n').slice(-1)[0];
+      outcome.detail = npmErrorLine(output);
+      outcome.failure = classifyPublishFailure(output, pkg.name);
 
       // Stop the chain immediately - later packages are never attempted.
       return report;
@@ -145,4 +255,25 @@ export const publishRelease = (
   report.ok = true;
 
   return report;
+};
+
+/** The publish outcome as Markdown, for the workflow run summary. */
+export const renderPublishSummary = (report: PublishReport, revision: string): string => {
+  const rows = report.packages.map(
+    p => `| \`${p.name}\` | ${p.version} | ${p.publish} | ${(p.failure?.advice ?? p.detail ?? '').replaceAll('|', '\\|')} |`,
+  );
+
+  return [
+    `### npm publish ${report.dryRun ? '(dry run) ' : ''}v${report.version} from ${revision}`,
+    '',
+    ...(report.abortReason ? [`Aborted before any registry call: ${report.abortReason}`, ''] : []),
+    '| Package | Version | Result | Detail |',
+    '| --- | --- | --- | --- |',
+    ...rows,
+    '',
+    report.ok
+      ? 'Every package of the release is on the registry with the prepared bytes.'
+      : 'npm publication is per package and not atomic. Re-run the failed jobs of this run: they reuse the prepared artifacts, skip every version whose integrity matches, and never publish different bytes under a published version.',
+    '',
+  ].join('\n');
 };

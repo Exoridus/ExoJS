@@ -133,11 +133,16 @@ const renderEntry = (entry: ChangelogEntry, repoUrl: string): string => {
  * Render `entries` grouped under Keep a Changelog headings, breaking changes
  * first within `Changed`. Entries whose pull request already appears in
  * `existingSection` are skipped, so a hand-written entry wins and a cut that
- * was interrupted after a partial write does not duplicate anything.
+ * was interrupted after a partial write does not duplicate anything. An entry
+ * without a pull request - a commit made directly on the release line - is
+ * skipped once its rendered line is in the section; otherwise every run of the
+ * cut would add it again and the cut could never pass its own changelog check.
  */
 export const renderUnreleasedEntries = (entries: readonly ChangelogEntry[], existingSection: string, repoUrl: string): string => {
   const present = mentionedPullRequests(existingSection);
-  const fresh = entries.filter(entry => entry.pullRequest === null || !present.has(entry.pullRequest));
+  const fresh = entries.filter(entry =>
+    entry.pullRequest === null ? !existingSection.includes(renderEntry(entry, repoUrl)) : !present.has(entry.pullRequest),
+  );
   const blocks: string[] = [];
 
   for (const heading of HEADING_ORDER) {

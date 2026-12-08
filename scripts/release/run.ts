@@ -30,7 +30,7 @@
  * why the others are not republished. It is a dry run only: it reads the
  * working tree and release tags and has no execute mode.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -45,7 +45,7 @@ import { shimReleaseStatus } from './legacy-shims.ts';
 import { LEGACY_SHIMS, LOCKSTEP_PACKAGES } from './lockstep-packages.ts';
 import { type ReleaseManifest, renderChecksums, serializeManifest } from './manifest.ts';
 import { prepareRelease } from './prepare.ts';
-import { defaultPublishOptions, publishRelease } from './publish.ts';
+import { defaultPublishOptions, publishRelease, renderPublishSummary } from './publish.ts';
 import { buildRegistryPlan, RegistryPlanError, renderRegistryPlan, writeRegistryPlan } from './registry-plan.ts';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -295,6 +295,11 @@ const doPublish = (): void => {
   log(`\n→ Publish (${options.dryRun ? 'DRY-RUN' : 'EXECUTE'}) — dist-tag ${options.distTag}`);
   log(`  revision: ${manifest.shortRevision}`);
   const report = publishRelease(manifest, options, runner, file => resolve(stagingDir, file));
+  const summaryPath = process.env['GITHUB_STEP_SUMMARY'];
+
+  if (summaryPath) {
+    appendFileSync(summaryPath, renderPublishSummary(report, manifest.shortRevision));
+  }
 
   if (report.abortReason) {
     die(`publish aborted: ${report.abortReason}`);
@@ -302,10 +307,26 @@ const doPublish = (): void => {
 
   for (const p of report.packages) {
     log(`  ${p.name}@${p.version}: publish=${p.publish}${p.detail ? ` — ${p.detail}` : ''}`);
+
+    if (p.failure) {
+      log(`    ${p.failure.kind}: ${p.failure.advice}`);
+    }
   }
 
   if (!report.ok) {
-    die('publish reported failure.');
+    const done = report.packages.filter(p => p.publish === 'published' || p.publish === 'already-published').map(p => p.name);
+    const remaining = report.packages.filter(p => p.publish !== 'published' && p.publish !== 'already-published').map(p => p.name);
+
+    die(
+      [
+        'publish reported failure.',
+        `  on the registry: ${done.join(', ') || 'nothing'}`,
+        `  remaining:       ${remaining.join(', ')}`,
+        report.packages.some(p => p.publish === 'conflict')
+          ? '  A published version differs from the prepared tarball. Do not retry with new artifacts; publish the rest from the run that published it, or release a new patch version.'
+          : '  Resume with the same artifacts (re-run the failed job); identical published versions are skipped.',
+      ].join('\n'),
+    );
   }
 
   log(`\n✓ publish ${options.dryRun ? 'dry-run' : 'run'} complete (ok).`);

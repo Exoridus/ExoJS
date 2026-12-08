@@ -74,9 +74,15 @@ export const readEvidence = (repoRoot: string): EvidenceDocument => parseEvidenc
  * browser. Empty means it is current and the cut may proceed.
  *
  * `head` is HEAD as it stands *before* the release script creates its bump
- * commit - that is the tree the measurement ran against.
+ * commit - that is the tree the measurement ran against - or every commit that
+ * describes that tree (`evidence.ts#claimChain`), claim head last; a stamp
+ * naming any of them, in full or abbreviated, is current.
  */
-export const staleEvidenceReasons = (doc: EvidenceDocument, head: string): string[] => {
+export const staleEvidenceReasons = (doc: EvidenceDocument, head: string | readonly string[]): string[] => {
+  const heads = typeof head === 'string' ? [head] : head;
+  const current = (commit: string): boolean =>
+    commit.length > 0 && heads.some(candidate => candidate.startsWith(commit) || commit.startsWith(candidate));
+  const shown = typeof head === 'string' ? head : (heads.at(-1) ?? '').slice(0, 9);
   const reasons: string[] = [];
 
   for (const browser of GUARANTEED_BROWSERS) {
@@ -92,8 +98,8 @@ export const staleEvidenceReasons = (doc: EvidenceDocument, head: string): strin
       continue;
     }
 
-    if (stamp.commit !== head) {
-      reasons.push(`${browser}: measured at ${stamp.commit}, HEAD is ${head}`);
+    if (!current(stamp.commit)) {
+      reasons.push(`${browser}: measured at ${stamp.commit}, HEAD is ${shown}`);
     }
   }
 
