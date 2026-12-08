@@ -63,7 +63,7 @@ export class VisualEffect<const D extends EffectParameterDeclarations = EffectPa
     const types = new Map<string, EffectLayerType>();
 
     for (const type of options.layerTypes ?? []) {
-      if (!/^custom:[A-Za-z][A-Za-z0-9_.-]{0,127}$/.test(type.type) || types.has(type.type)) {
+      if ((type.type !== 'gpu-particles' && !/^custom:[A-Za-z][A-Za-z0-9_.-]{0,127}$/.test(type.type)) || types.has(type.type)) {
         throw new EffectFormatError('layerTypes', 'custom type names must be valid and unique');
       }
 
@@ -79,10 +79,13 @@ export class VisualEffect<const D extends EffectParameterDeclarations = EffectPa
         const type = types.get(entry.layer.type);
 
         if (type === undefined) {
-          throw new EffectFormatError(`timeline.${entry.id}.type`, `unregistered ${entry.layer.type}`);
+          throw new EffectFormatError(
+            `timeline.${entry.id}.type`,
+            entry.layer.type === 'gpu-particles' ? 'register GpuParticleEffectLayerType in layerTypes' : `unregistered ${entry.layer.type}`,
+          );
         }
 
-        type.validate(entry.layer.data);
+        type.validate(entry.layer.type === 'gpu-particles' ? (entry.layer as unknown as Record<string, unknown>) : entry.layer.data);
         analytic &&= type.analytic;
       }
     }

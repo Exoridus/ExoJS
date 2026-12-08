@@ -85,6 +85,12 @@ A track has `property` and `keys: [{t,v}, ...]`. Keys use normalized layer time 
 
 Parameter changes are live instance data. Structural changes, including capacity, resource names, module lists, space or timeline structure, require a new definition. A saved document stores authored defaults, not a running simulation or pending completion promise. The example deliberately writes edited parameter defaults before saving.
 
+## Device particle layer
+
+`{ "type": "gpu-particles", "capacity", "texture", "tint", "additive", "program", "emissions" }`. `capacity` is an integer in `[1,1048576]`, default 4096; `texture` names a resource; `tint` and `additive` behave as on `particles`. `program` is a `GpuParticleProgram` options object (`stages`, `attributes`, `eventCapacity`, `maxDepth`, `maxCrossings`), with packed colors as uint32 numbers. `emissions` holds at most 256 `{ at, count, stage?, x?, y?, velocityX?, velocityY?, seed? }` commands at layer-local seconds; `count` is at most `capacity`. Without a seed, each emission derives one from the playback seed. At most 16 emissions start per step; later ones follow on the next step.
+
+The document stores a bounded JSON copy. `GpuParticleEffectLayerType` must be registered to construct or load the definition; it rejects unknown stage, event, plane, curl and emission keys, and constructs the program, so its range and reference errors surface at load time rather than at playback.
+
 ## Canonical timeline entry
 
 | Property       | Meaning                                                                                        |
@@ -92,7 +98,7 @@ Parameter changes are live instance data. Structural changes, including capacity
 | `id`           | Required unique stable layer ID, also used to derive its seeded random stream.                 |
 | `at`           | Required start time in seconds, `[0,86400]`.                                                   |
 | `duration`     | Required finite emission/presentation window `[0.000001,86400]`, or exact string `continuous`. |
-| `layer`        | Required `particles`, `ring` or `custom:*` definition.                                         |
+| `layer`        | Required `particles`, `ring`, `gpu-particles` or `custom:*` definition.                        |
 | `renderOrder`  | Optional native `zIndex`, default 0, independent of start time.                                |
 | `bindings`     | Optional typed parameter bindings, default empty.                                              |
 | `tracks`       | Optional numeric curves, default empty.                                                        |

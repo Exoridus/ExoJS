@@ -1,6 +1,6 @@
 {
   "title": "EffectLayerType",
-  "description": "App-authored code for a named custom type. Registration belongs to a definition or configured VisualEffectAssetType; files contain data only, never code.",
+  "description": "Runtime code for a named layer type: an app-authored `custom:` type, or a built-in type whose runtime ships separately (`gpu-particles`, see GpuParticleEffectLayerType). Registration belongs to a definition or configured VisualEffectAssetType; files contain data only, never code.",
   "symbol": "EffectLayerType",
   "kind": "interface",
   "subsystem": "vfx",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "App-authored code for a named custom type. Registration belongs to a definition or configured VisualEffectAssetType; files contain data only, never code."
+        "Runtime code for a named layer type: an app-authored `custom:` type, or a built-in type whose runtime ships separately (`gpu-particles`, see GpuParticleEffectLayerType). Registration belongs to a definition or configured VisualEffectAssetType; files contain data only, never code."
       ],
       "importLine": "import { EffectLayerType } from '@codexo/exojs/vfx'",
       "sourceLink": null
@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "instantiate",
-          "signature": "instantiate(layer: CustomEffectLayer, context: EffectLayerContext): EffectLayerRuntime",
+          "signature": "instantiate(layer: CustomEffectLayer | GpuParticleEffectLayer, context: EffectLayerContext): EffectLayerRuntime",
           "signatureTokens": [
             {
               "text": "instantiate",
@@ -50,6 +50,14 @@
             },
             {
               "text": "CustomEffectLayer",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleEffectLayer",
               "kind": "type"
             },
             {
@@ -84,7 +92,7 @@
           "params": [
             {
               "name": "layer",
-              "type": "CustomEffectLayer",
+              "type": "CustomEffectLayer | GpuParticleEffectLayer",
               "optional": false
             },
             {
@@ -173,7 +181,7 @@
             }
           ],
           "returnType": "void",
-          "description": ""
+          "description": "Receives a custom layer's data, or the whole normalized built-in layer."
         }
       ],
       "paragraphs": [],
@@ -207,7 +215,7 @@
         },
         {
           "name": "type",
-          "signature": "type: templateLiteral",
+          "signature": "type: \"gpu-particles\" | templateLiteral",
           "signatureTokens": [
             {
               "text": "type",
@@ -215,6 +223,14 @@
             },
             {
               "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"gpu-particles\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
               "kind": "punctuation"
             },
             {

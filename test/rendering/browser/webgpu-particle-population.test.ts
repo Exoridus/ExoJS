@@ -9,6 +9,9 @@ import { particlesExtension } from '../../../packages/exojs-particles/src/partic
 import { ParticleSystem } from '../../../packages/exojs-particles/src/ParticleSystem';
 import { GpuTrailParticles } from '../../../packages/exojs-particles/src/renderModes/GpuTrailParticles';
 import { QuadParticles } from '../../../packages/exojs-particles/src/renderModes/QuadParticles';
+import { GpuParticleEffectLayerType } from '../../../packages/exojs-vfx/src/composition/GpuParticleEffectLayerType';
+import { VisualEffect } from '../../../packages/exojs-vfx/src/composition/VisualEffect';
+import { VisualEffectInstance } from '../../../packages/exojs-vfx/src/composition/VisualEffectInstance';
 import { GpuField } from '../../../packages/exojs-vfx/src/GpuField';
 import seedFragment from '../fixtures/vfx-seed.frag';
 import seedWgsl from '../fixtures/vfx-seed.wgsl';
@@ -289,6 +292,59 @@ test('native rendering consumes GPU indirect counts and live scalar/velocity fie
       resource.destroy();
     }
 
+    backend.destroy();
+  }
+});
+
+test('visual effects play scheduled device-owned populations through native rendering', async () => {
+  const backend = await createWebGpuTestBackend(64);
+  backend.device.pushErrorScope('validation');
+  materializeRendererBindings(backend, particlesExtension.renderers!);
+  const effect = new VisualEffect({
+    id: 'device-burst',
+    layerTypes: [new GpuParticleEffectLayerType()],
+    timeline: [
+      {
+        id: 'burst',
+        at: 0,
+        duration: 0.2,
+        position: { x: 32, y: 32 },
+        layer: {
+          type: 'gpu-particles',
+          capacity: 32,
+          program: { stages: [{ lifetime: 10, scaleX: 16, scaleY: 16, color: 0xff0000ff }] },
+          emissions: [
+            { at: 0, count: 3 },
+            { at: 0.1, count: 2 },
+          ],
+        },
+      },
+    ],
+  });
+  const instance = new VisualEffectInstance(effect, { seed: 3 });
+  const target = new RenderTexture(64, 64);
+
+  try {
+    instance.update(0);
+    instance.render(backend);
+    backend.flush();
+    instance.update(1 / 20);
+    const burst = instance.layer('burst') as ParticleSystem;
+    expect(await burst.readGpuDiagnostics()).toMatchObject({ alive: 3 });
+    instance.update(1 / 10);
+    expect(await burst.readGpuDiagnostics()).toMatchObject({ alive: 5 });
+    backend.setRenderTarget(target);
+    backend.clear(Color.black);
+    instance.render(backend);
+    backend.flush();
+    const pixel = await backend.readPixels(target, 32, 32, 1, 1);
+    expect(pixel[0]).toBeGreaterThan(240);
+    expect(pixel[1]).toBeLessThan(5);
+    expect(await backend.device.popErrorScope()).toBeNull();
+  } finally {
+    backend.setRenderTarget(null);
+    instance.destroy();
+    target.destroy();
     backend.destroy();
   }
 });

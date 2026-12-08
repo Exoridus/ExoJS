@@ -1,4 +1,5 @@
 import type { Color } from '@codexo/exojs';
+import type { GpuParticleProgramOptions } from '@codexo/exojs/particles';
 
 /** A bounded continuous parameter; live changes never resize a population. */
 export interface NumberEffectParameter {
@@ -99,7 +100,35 @@ export interface CustomEffectLayer {
   readonly data: Readonly<Record<string, unknown>>;
 }
 
-export type EffectLayerDefinition = ParticleEffectLayer | RingEffectLayer | CustomEffectLayer;
+/** One bounded host command of a device-owned population, at layer-local seconds. */
+export interface GpuParticleEffectEmission {
+  readonly at: number;
+  readonly count: number;
+  readonly stage?: number;
+  readonly x?: number;
+  readonly y?: number;
+  readonly velocityX?: number;
+  readonly velocityY?: number;
+  /** uint32; defaults to the playback seed mixed with the emission index. */
+  readonly seed?: number;
+}
+
+/**
+ * A device-owned WebGPU particle population: a native GpuParticleProgram (stages, events, typed
+ * attributes, curl noise) plus scheduled emissions. Its runtime is the separately imported
+ * GpuParticleEffectLayerType, so effects without this layer never bundle the device population.
+ */
+export interface GpuParticleEffectLayer {
+  readonly type: 'gpu-particles';
+  readonly capacity?: number;
+  readonly texture?: string;
+  readonly tint?: string;
+  readonly additive?: boolean;
+  readonly program: GpuParticleProgramOptions;
+  readonly emissions: readonly GpuParticleEffectEmission[];
+}
+
+export type EffectLayerDefinition = ParticleEffectLayer | RingEffectLayer | GpuParticleEffectLayer | CustomEffectLayer;
 
 /** The one canonical record for a layer's timing, painter order, dependencies and bindings. */
 export interface EffectTimelineEntry<K extends string = string> {

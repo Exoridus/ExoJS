@@ -4,6 +4,7 @@ import type {
   EffectParameterDefinition,
   EffectProperty,
   EffectTimelineEntry,
+  GpuParticleEffectLayer,
   ParticleEffectLayer,
   ParticleEffectModule,
   VisualEffectDocument,
@@ -122,7 +123,8 @@ const json = (value: unknown, path: string, depth = 0, budget?: { left: number }
   }
 
   if (typeof value === 'number') {
-    return number(value, path);
+    // Wide enough for packed uint32 values such as RGBA colors.
+    return number(value, path, -0xffffffff, 0xffffffff);
   }
 
   if (typeof value === 'string') {
@@ -235,6 +237,21 @@ const particleLayer = (item: Record<string, unknown>, path: string): ParticleEff
   };
 };
 
+/** Bounded data clone; GpuParticleEffectLayerType validates program and emission semantics. */
+const gpuParticleLayer = (item: Record<string, unknown>, path: string): GpuParticleEffectLayer => {
+  keys(item, ['type', 'capacity', 'texture', 'tint', 'additive', 'program', 'emissions'], path);
+
+  return {
+    type: 'gpu-particles',
+    capacity: integer(item.capacity ?? 4096, `${path}.capacity`, 1, 1048576),
+    ...(item.texture === undefined ? {} : { texture: id(item.texture, `${path}.texture`) }),
+    tint: tint(item.tint ?? '#ffffff', `${path}.tint`),
+    additive: boolean(item.additive ?? false, `${path}.additive`),
+    program: json(effectRecord(item.program, `${path}.program`), `${path}.program`) as GpuParticleEffectLayer['program'],
+    emissions: json(list(item.emissions, `${path}.emissions`, 256), `${path}.emissions`) as GpuParticleEffectLayer['emissions'],
+  };
+};
+
 const layer = (value: unknown, path: string): EffectLayerDefinition => {
   const item = effectRecord(value, path);
   const type = item.type;
@@ -259,6 +276,10 @@ const layer = (value: unknown, path: string): EffectLayerDefinition => {
       opacity: number(item.opacity ?? 1, `${path}.opacity`, 0, 1),
       additive: boolean(item.additive ?? false, `${path}.additive`),
     };
+  }
+
+  if (type === 'gpu-particles') {
+    return gpuParticleLayer(item, path);
   }
 
   if (type !== 'particles') {

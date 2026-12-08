@@ -2,7 +2,32 @@
 
 The v0.22 composition API is an optional layer over native scene nodes and particle systems. `VisualEffect` is reusable, immutable author data. Each `VisualEffectInstance` is a native `Container` with independent playback state, random streams, parameters, layer nodes and completion. `VisualEffectSystem` is an optional scene system that schedules those instances. It does not replace Rendering, Lighting, Physics, Animation, Audio or SceneDirector.
 
-The first asset implementation has working `particles`, analytic `ring`, and explicitly registered `custom:*` layers. Particle layers compose the existing `ParticleSystem`, spawn modules, lifetime modules and native renderers. They do not use a duplicate particle implementation. The dedicated device-owned `GpuParticleProgram`, fluid fields, lighting and procedural transition APIs remain independently usable; their definitions are not yet built-in composition asset layer types.
+The asset implementation has working `particles`, analytic `ring`, device-owned `gpu-particles`, and explicitly registered `custom:*` layers. Particle layers compose the existing `ParticleSystem`, spawn modules, lifetime modules and native renderers. They do not use a duplicate particle implementation. A `gpu-particles` layer stores a native `GpuParticleProgram` definition with scheduled emissions. Its runtime is the separately imported `GpuParticleEffectLayerType`, registered like a custom type, so effects without device populations never bundle it. Fluid fields, lighting and procedural transitions remain independently usable; their definitions are not yet built-in composition asset layer types.
+
+```ts
+const sparks = new VisualEffect({
+  id: 'device-sparks',
+  layerTypes: [new GpuParticleEffectLayerType()],
+  timeline: [
+    {
+      id: 'sparks',
+      at: 0,
+      duration: 0.5,
+      layer: {
+        type: 'gpu-particles',
+        capacity: 4096,
+        program: { stages: [{ lifetime: [0.4, 0.9], velocityY: [-160, -60], curl: { strength: 40 } }] },
+        emissions: [
+          { at: 0, count: 512 },
+          { at: 0.25, count: 256 },
+        ],
+      },
+    },
+  ],
+});
+```
+
+A device population cannot be read back without stalling, so a `gpu-particles` layer completes after its emission window plus the longest stage lifetime times `maxDepth + 1`, the longest possible event chain. Only `tint`, `opacity` and `enabled` are bindable.
 
 ## Author and play
 
