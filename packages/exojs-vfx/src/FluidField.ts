@@ -11,16 +11,23 @@ import { validateFluidNumber, validateFluidResolution } from './fluidValidation'
 import { GpuField, type GpuFieldBounds } from './GpuField';
 
 /**
- * Scalar transport for density, temperature and dye. `semi-lagrangian` is one bilinear backtrace.
- * `maccormack` adds a backward trace and corrects half the round-trip error, clamped to the
- * backtraced donor extrema: sharper plumes at one extra pass and one scratch field per step.
+ * Replaces the default one-pass semi-Lagrangian scalar transport. Implemented by
+ * {@link MacCormackAdvection}; a field owns the strategy assigned to it. @internal
  */
-export type FluidAdvection = 'semi-lagrangian' | 'maccormack';
+export interface FluidTransport {
+  readonly memoryBytes: number;
+  transportScalars(field: FluidField, backend: RenderBackend): void;
+  destroy(): void;
+}
 
 /** Bounded simulation controls; resolutions are independent of camera size and DPR. */
 export interface FluidFieldOptions {
-  /** Scalar transport scheme. Default `semi-lagrangian`. Velocity always uses semi-Lagrangian transport. */
-  readonly advection?: FluidAdvection;
+  /**
+   * Scalar transport for density, temperature and dye. `null` (default) is one bilinear
+   * semi-Lagrangian backtrace; a {@link MacCormackAdvection} sharpens plumes at extra cost. Velocity
+   * always uses semi-Lagrangian transport. The field takes ownership of the strategy.
+   */
+  readonly advection?: FluidTransport | null;
   readonly width?: number;
   readonly height?: number;
   readonly bounds?: GpuFieldBounds;
@@ -109,18 +116,22 @@ export class FluidField {
   public readonly fixedStep: number;
   public readonly maxSubsteps: number;
 
-  private readonly _fields: GpuField[];
-  private _scratch: GpuField | null = null;
-  private _advection: FluidAdvection;
+  private readonly _fields: readonly GpuField[];
+  private _advection: FluidTransport | null;
+  /** Uniforms of the native solver filter, shared with transport strategies. @internal */
+  public readonly _uniforms;
   private readonly _sources: FluidSource[] = [];
   private readonly _impulses: FluidSource[] = [];
   private readonly _obstacles: FluidObstacle[] = [];
   private readonly _sourceData = new DataTexture({ width: 4, height: sourceLimit * 2, format: TextureFormat.Rgba32F });
   private readonly _shapeData = new DataTexture({ width: 2, height: obstacleLimit, format: TextureFormat.Rgba32F });
-  private readonly _control = new Float32Array(4);
-  private readonly _step = new Float32Array(4);
+  /** @internal */
+  public readonly _control = new Float32Array(4);
+  /** @internal */
+  public readonly _step = new Float32Array(4);
   private readonly _domain = new Float32Array(4);
-  private readonly _rates = new Float32Array(4);
+  /** @internal */
+  public readonly _rates = new Float32Array(4);
   private readonly _forces = new Float32Array(4);
   private readonly _wind = new Float32Array(4);
   private readonly _filter: ShaderFilter;
@@ -151,7 +162,7 @@ export class FluidField {
     this.fixedStep = validateFluidNumber(options.fixedStep ?? 1 / 60, 'fixedStep', 1 / 240, 1 / 20);
     this.maxSubsteps = validateInteger(options.maxSubsteps ?? 4, 'maxSubsteps', 1, 8);
     this._pressureIterations = validateInteger(options.pressureIterations ?? 32, 'pressureIterations', 4, 128);
-    this._advection = validateAdvection(options.advection ?? 'semi-lagrangian');
+    this._advection = options.advection ?? null;
     this.velocityDissipation = options.velocityDissipation ?? 0.12;
     this.densityDissipation = options.densityDissipation ?? 0.2;
     this.temperatureDissipation = options.temperatureDissipation ?? 1.2;
@@ -187,34 +198,24 @@ export class FluidField {
 
     // Raw vec4 slots have the same order as the WGSL Uniforms struct. Source
     // controls use tiny numeric textures; simulation texels never visit the CPU.
-    this._filter = new ShaderFilter({
-      glsl: { fragment },
-      wgsl,
-      autoUpgrade: false,
-      uniforms: {
-        uControl: this._control,
-        uStep: this._step,
-        uDomain: this._domain,
-        uRates: this._rates,
-        uForces: this._forces,
-        uWind: this._wind,
-        uVelocity: this.velocity.texture,
-        uScalars: this.scalars.texture,
-        uPressure: this.pressure.texture,
-        uAux: this.diagnosticsField.texture,
-        uObstacles: this.obstacleField.texture,
-        uSources: this._sourceData,
-        uShapes: this._shapeData,
-        uDye: this.dye.texture,
-        uScratch: this.diagnosticsField.texture,
-      },
-    });
+    this._uniforms = {
+      uControl: this._control,
+      uStep: this._step,
+      uDomain: this._domain,
+      uRates: this._rates,
+      uForces: this._forces,
+      uWind: this._wind,
+      uVelocity: this.velocity.texture,
+      uScalars: this.scalars.texture,
+      uPressure: this.pressure.texture,
+      uAux: this.diagnosticsField.texture,
+      uObstacles: this.obstacleField.texture,
+      uSources: this._sourceData,
+      uShapes: this._shapeData,
+      uDye: this.dye.texture,
+    };
+    this._filter = new ShaderFilter({ glsl: { fragment }, wgsl, autoUpgrade: false, uniforms: this._uniforms });
     this._resources.track(this._filter);
-
-    if (this._advection === 'maccormack') {
-      this._ensureScratch();
-    }
-
     this._updateMemory();
   }
 
@@ -238,17 +239,17 @@ export class FluidField {
     return this._stats;
   }
 
-  public get advection(): FluidAdvection {
+  public get advection(): FluidTransport | null {
     return this._advection;
   }
 
-  /** Switching to `maccormack` allocates one scratch field; switching back keeps it until destruction. */
-  public set advection(value: FluidAdvection) {
+  /** Assigning takes ownership of the new strategy and destroys the replaced one. */
+  public set advection(value: FluidTransport | null) {
     this._assertLive();
-    this._advection = validateAdvection(value);
 
-    if (value === 'maccormack') {
-      this._ensureScratch();
+    if (value !== this._advection) {
+      this._advection?.destroy();
+      this._advection = value;
       this._updateMemory();
     }
   }
@@ -468,6 +469,7 @@ export class FluidField {
     this._sources.length = 0;
     this._obstacles.length = 0;
     this._impulses.length = 0;
+    this._advection?.destroy();
     this._resources.destroy();
   }
 
@@ -477,30 +479,12 @@ export class FluidField {
     this._run(backend, 3, this.velocity);
     this._project(backend);
 
-    if (this._advection === 'maccormack' && this._scratch !== null) {
-      this._run(backend, 10, this._scratch);
-      this._run(backend, 11, this.scalars);
-      this._run(backend, 13, this._scratch);
-      this._run(backend, 12, this.dye);
-    } else {
+    if (this._advection === null) {
       this._run(backend, 7, this.scalars);
       this._run(backend, 8, this.dye);
+    } else {
+      this._advection.transportScalars(this, backend);
     }
-  }
-
-  private _ensureScratch(): void {
-    if (this._scratch !== null) {
-      return;
-    }
-
-    this._scratch = new GpuField({
-      width: this.width,
-      height: this.height,
-      bounds: this.bounds,
-      channels: ['forward-transport', 'forward-transport', 'forward-transport', 'one'],
-    });
-    this._fields.push(this._scratch);
-    this._resources.track(this._scratch);
   }
 
   private _project(backend: RenderBackend): void {
@@ -540,16 +524,16 @@ export class FluidField {
     return false;
   }
 
-  private _run(backend: RenderBackend, operation: number, output: GpuField): void {
+  /** @internal */
+  public _run(backend: RenderBackend, operation: number, output: GpuField, filter = this._filter): void {
     this._control[0] = operation;
-    this._filter.setUniform('uVelocity', this.velocity.texture);
-    this._filter.setUniform('uScalars', this.scalars.texture);
-    this._filter.setUniform('uPressure', this.pressure.texture);
-    this._filter.setUniform('uAux', this.diagnosticsField.texture);
-    this._filter.setUniform('uObstacles', this.obstacleField.texture);
-    this._filter.setUniform('uDye', this.dye.texture);
-    this._filter.setUniform('uScratch', (this._scratch ?? this.diagnosticsField).texture);
-    this._filter.apply(backend, output.texture, output.writeTexture);
+    filter.setUniform('uVelocity', this.velocity.texture);
+    filter.setUniform('uScalars', this.scalars.texture);
+    filter.setUniform('uPressure', this.pressure.texture);
+    filter.setUniform('uAux', this.diagnosticsField.texture);
+    filter.setUniform('uObstacles', this.obstacleField.texture);
+    filter.setUniform('uDye', this.dye.texture);
+    filter.apply(backend, output.texture, output.writeTexture);
     output.swap();
     this._stats.lastPasses++;
   }
@@ -637,10 +621,11 @@ export class FluidField {
   }
 
   private _updateMemory(): void {
-    // Two RGBA16F textures per field.
+    const transport = this._advection?.memoryBytes ?? 0;
+
     this._stats.memoryBytes =
-      this.width * this.height * 16 * this._fields.length + this._sourceData.buffer.byteLength + this._shapeData.buffer.byteLength;
-    this._stats.renderTextures = this._fields.length * 2;
+      this.width * this.height * 96 + transport + this._sourceData.buffer.byteLength + this._shapeData.buffer.byteLength;
+    this._stats.renderTextures = transport ? 14 : 12;
   }
 
   private _assertLive(): void {
@@ -655,14 +640,6 @@ const validateInteger = (value: number, name: string, minimum: number, maximum: 
 
   if (!Number.isInteger(value)) {
     throw new RangeError(`FluidField ${name} must be an integer.`);
-  }
-
-  return value;
-};
-
-const validateAdvection = (value: string): FluidAdvection => {
-  if (value !== 'semi-lagrangian' && value !== 'maccormack') {
-    throw new RangeError('FluidField advection must be semi-lagrangian or maccormack.');
   }
 
   return value;

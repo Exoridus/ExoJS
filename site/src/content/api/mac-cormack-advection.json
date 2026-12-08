@@ -1,0 +1,147 @@
+{
+  "title": "MacCormackAdvection",
+  "description": "MacCormack scalar transport for a FluidField: predicts with the default backtrace, traces that prediction forward along the same velocity and adds half the round-trip difference, clamped to the extrema of the backtraced fluid donors so no new extremum appears. Density, temperature and dye keep visibly sharper plumes at two extra fullscreen passes and one additional field pair per step. Assign one instance to one field, which then owns it; importing this class is the only way the correction reaches a bundle.",
+  "symbol": "MacCormackAdvection",
+  "kind": "class",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 3,
+  "counts": {
+    "constructors": 1,
+    "methods": 1,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "MacCormack scalar transport for a FluidField: predicts with the default backtrace, traces that prediction forward along the same velocity and adds half the round-trip difference, clamped to the extrema of the backtraced fluid donors so no new extremum appears. Density, temperature and dye keep visibly sharper plumes at two extra fullscreen passes and one additional field pair per step. Assign one instance to one field, which then owns it; importing this class is the only way the correction reaches a bundle."
+      ],
+      "importLine": "import { MacCormackAdvection } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(): MacCormackAdvection",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "MacCormackAdvection",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "MacCormackAdvection",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "destroy",
+          "signature": "destroy(): void",
+          "signatureTokens": [
+            {
+              "text": "destroy",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "memoryBytes",
+          "signature": "memoryBytes: number",
+          "signatureTokens": [
+            {
+              "text": "memoryBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/MacCormackAdvection.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/MacCormackAdvection.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/MacCormackAdvection.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/MacCormackAdvection.ts"
+}

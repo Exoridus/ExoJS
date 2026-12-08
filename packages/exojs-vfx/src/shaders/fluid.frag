@@ -18,7 +18,6 @@ uniform sampler2D uObstacles;
 uniform sampler2D uSources;
 uniform sampler2D uShapes;
 uniform sampler2D uDye;
-uniform sampler2D uScratch;
 in vec2 vUv;
 out vec4 fragColor;
 
@@ -85,10 +84,10 @@ vec2 velocity(vec2 p) {
     vec2 g = (p-uDomain.xy) / spacing();
     return vec2(interpolateFace(g-vec2(1.0,0.5),0),interpolateFace(g-vec2(0.5,1.0),1));
 }
-vec2 traceDirection(vec2 p, float direction) {
+vec2 trace(vec2 p) {
     vec2 v = velocity(p);
     v *= min(1.0, uStep.z / max(length(v), 0.000001));
-    vec2 delta = direction * uStep.x * v;
+    vec2 delta = -uStep.x * v;
     vec2 result = p;
     // The velocity cap limits this trace to two cells. Four checks prevent
     // jumping a complete one-cell wall; solid donors are also excluded above.
@@ -99,19 +98,6 @@ vec2 traceDirection(vec2 p, float direction) {
         result = candidate;
     }
     return result;
-}
-vec2 trace(vec2 p) { return traceDirection(p, -1.0); }
-// Bounds of the fluid bilinear donors around p; a MacCormack correction outside them is clamped.
-void donorRange(sampler2D t, vec2 p, vec4 fallback, out vec4 lo, out vec4 hi) {
-    vec2 g = clamp((p - uDomain.xy) / spacing() - 0.5, vec2(0.0), uResolution - 1.0);
-    ivec2 c = ivec2(floor(g));
-    lo = vec4(1e30);
-    hi = vec4(-1e30);
-    for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
-        ivec2 n = c + ivec2(i,j);
-        if (solid(n).x < 0.5) { vec4 s = readCell(t,n); lo = min(lo,s); hi = max(hi,s); }
-    }
-    if (lo.x > hi.x) { lo = fallback; hi = fallback; }
 }
 float sourceWeight(vec2 p, vec4 shape) {
     vec2 d = (p-shape.xy) / shape.z;
@@ -210,31 +196,16 @@ void main() {
         float below = solid(c+ivec2(0,1)).x > 0.5 ? center : readCell(uPressure,c+ivec2(0,1)).r;
         vec2 gradient = vec2(right-center,below-center)*(min(h.x,h.y)/h)*uStep.z;
         value.rg = enforceFaces(c,face(c)-gradient);
-    } else if (operation == 10 || operation == 13) {
-        // Forward MacCormack prediction only; decay and sources follow the correction.
-        if (solid(c).x < 0.5) value = operation == 10 ? centered(uScalars,trace(p)) : centered(uDye,trace(p));
-        value.a = 1.0;
-    } else if (operation == 7 || operation == 8 || operation == 11 || operation == 12) {
+    } else if (operation == 7 || operation == 8) {
         if (solid(c).x < 0.5) {
-            bool scalars = operation == 7 || operation == 11;
             vec2 previous = trace(p);
-            if (operation >= 11) {
-                vec4 forward = readCell(uScratch,c);
-                vec4 original = scalars ? readCell(uScalars,c) : readCell(uDye,c);
-                vec4 corrected = forward + 0.5*(original - centered(uScratch,traceDirection(p,1.0)));
-                vec4 lo, hi;
-                if (scalars) donorRange(uScalars,previous,forward,lo,hi);
-                else donorRange(uDye,previous,forward,lo,hi);
-                value = clamp(corrected,lo,hi);
-            } else {
-                value = scalars ? centered(uScalars,previous) : centered(uDye,previous);
-            }
-            value *= exp(-(scalars ? vec4(uRates.y,uRates.z,0.0,0.0) : vec4(uRates.w))*uStep.x);
+            value = operation == 7 ? centered(uScalars,previous) : centered(uDye,previous);
+            value *= exp(-(operation == 7 ? vec4(uRates.y,uRates.z,0.0,0.0) : vec4(uRates.w))*uStep.x);
             for (int k = 0; k < 64; k++) {
                 if (float(k) >= uControl.y) break;
                 vec4 shape = texelFetch(uSources,ivec2(0,k),0);
                 vec2 amount = texelFetch(uSources,ivec2(2,k),0).rg * sourceWeight(p,shape);
-                if (scalars) value.rg += amount;
+                if (operation == 7) value.rg += amount;
                 else value.rgb += texelFetch(uSources,ivec2(3,k),0).rgb * amount.r;
             }
             value.rgb = clamp(value.rgb,vec3(0.0),vec3(uForces.w));

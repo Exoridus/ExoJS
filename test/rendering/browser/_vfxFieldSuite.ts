@@ -20,6 +20,7 @@ import {
   FluidObstacle,
   FluidRenderer,
   GpuField,
+  MacCormackAdvection,
   RefractionFilter,
 } from '@codexo/exojs/vfx';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
@@ -561,13 +562,13 @@ export const registerVfxFieldTests = (name: string, create: () => Promise<Backen
         }
       }
 
-      const run = async (advection: 'semi-lagrangian' | 'maccormack') => {
+      const run = async (scheme: 'semi-lagrangian' | 'maccormack') => {
         const simulation = fluid({
           width: size,
           height: size,
           bounds: { x: 0, y: 0, width: size, height: size },
           fixedStep: dt,
-          advection,
+          advection: scheme === 'maccormack' ? new MacCormackAdvection() : null,
         });
         seedField(simulation.velocity, velocity);
         seedField(simulation.scalars, scalars);

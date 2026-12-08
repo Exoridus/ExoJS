@@ -17,7 +17,6 @@ struct Uniforms {
 @group(1) @binding(11) var uSources: texture_2d<f32>;
 @group(1) @binding(13) var uShapes: texture_2d<f32>;
 @group(1) @binding(15) var uDye: texture_2d<f32>;
-@group(1) @binding(17) var uScratch: texture_2d<f32>;
 
 // Coordinates run right/down, independent of the attachment's storage order.
 fn storage(cell: vec2<i32>) -> vec2<i32> {
@@ -83,10 +82,10 @@ fn velocity(p: vec2<f32>) -> vec2<f32> {
     let g = (p-uniforms.uDomain.xy)/spacing();
     return vec2<f32>(interpolateFace(g-vec2<f32>(1.0,0.5),0),interpolateFace(g-vec2<f32>(0.5,1.0),1));
 }
-fn traceDirection(p: vec2<f32>, direction: f32) -> vec2<f32> {
+fn trace(p: vec2<f32>) -> vec2<f32> {
     var v = velocity(p);
     v *= min(1.0,uniforms.uStep.z/max(length(v),0.000001));
-    let delta = direction*uniforms.uStep.x*v;
+    let delta = -uniforms.uStep.x*v;
     var result = p;
     for (var k = 1; k <= 4; k++) {
         let candidate = p+delta*(f32(k)*0.25);
@@ -95,20 +94,6 @@ fn traceDirection(p: vec2<f32>, direction: f32) -> vec2<f32> {
         result = candidate;
     }
     return result;
-}
-fn trace(p: vec2<f32>) -> vec2<f32> { return traceDirection(p,-1.0); }
-// Bounds of the fluid bilinear donors around p; a MacCormack correction outside them is clamped.
-fn clampToDonors(t: texture_2d<f32>, p: vec2<f32>, value: vec4<f32>, fallback: vec4<f32>) -> vec4<f32> {
-    let g = clamp((p-uniforms.uDomain.xy)/spacing()-0.5,vec2<f32>(0.0),uResolution-1.0);
-    let c = vec2<i32>(floor(g));
-    var lo = vec4<f32>(1e30);
-    var hi = vec4<f32>(-1e30);
-    for (var j = 0; j < 2; j++) { for (var i = 0; i < 2; i++) {
-        let n = c+vec2<i32>(i,j);
-        if (solid(n).x < 0.5) { let s = readCell(t,n); lo = min(lo,s); hi = max(hi,s); }
-    }}
-    if (lo.x > hi.x) { return fallback; }
-    return clamp(value,lo,hi);
 }
 fn sourceWeight(p: vec2<f32>, shape: vec4<f32>) -> f32 {
     let d = (p-shape.xy)/shape.z;
@@ -215,39 +200,19 @@ fn fragmentMain(@location(0) vUv: vec2<f32>) -> @location(0) vec4<f32> {
         let below = select(readCell(uPressure,c+vec2<i32>(0,1)).r,center,solid(c+vec2<i32>(0,1)).x > 0.5);
         let gradient = vec2<f32>(right-center,below-center)*(min(h.x,h.y)/h)*uniforms.uStep.z;
         value = vec4<f32>(enforceFaces(c,face(c)-gradient),0.0,1.0);
-    } else if (operation == 10 || operation == 13) {
-        // Forward MacCormack prediction only; decay and sources follow the correction.
+    } else if (operation == 7 || operation == 8) {
         if (solid(c).x < 0.5) {
-            if (operation == 10) { value = centered(uScalars,trace(p)); } else { value = centered(uDye,trace(p)); }
-        }
-        value.a = 1.0;
-    } else if (operation == 7 || operation == 8 || operation == 11 || operation == 12) {
-        if (solid(c).x < 0.5) {
-            let scalars = operation == 7 || operation == 11;
             let previous = trace(p);
-            if (operation >= 11) {
-                let forward = readCell(uScratch,c);
-                let backward = centered(uScratch,traceDirection(p,1.0));
-                if (scalars) {
-                    value = clampToDonors(uScalars,previous,forward+0.5*(readCell(uScalars,c)-backward),forward);
-                } else {
-                    value = clampToDonors(uDye,previous,forward+0.5*(readCell(uDye,c)-backward),forward);
-                }
-            } else if (scalars) {
-                value = centered(uScalars,previous);
+            if (operation == 7) {
+                value = centered(uScalars,previous)*exp(-vec4<f32>(uniforms.uRates.y,uniforms.uRates.z,0.0,0.0)*uniforms.uStep.x);
             } else {
-                value = centered(uDye,previous);
-            }
-            if (scalars) {
-                value *= exp(-vec4<f32>(uniforms.uRates.y,uniforms.uRates.z,0.0,0.0)*uniforms.uStep.x);
-            } else {
-                value *= exp(-vec4<f32>(uniforms.uRates.w)*uniforms.uStep.x);
+                value = centered(uDye,previous)*exp(-vec4<f32>(uniforms.uRates.w)*uniforms.uStep.x);
             }
             for (var k = 0; k < 64; k++) {
                 if (f32(k) >= uniforms.uControl.y) { break; }
                 let shape = textureLoad(uSources,vec2<i32>(0,k),0);
                 let amount = textureLoad(uSources,vec2<i32>(2,k),0).rg*sourceWeight(p,shape);
-                if (scalars) { value = vec4<f32>(value.rg+amount,value.ba); }
+                if (operation == 7) { value = vec4<f32>(value.rg+amount,value.ba); }
                 else { value = vec4<f32>(value.rgb+textureLoad(uSources,vec2<i32>(3,k),0).rgb*amount.r,value.a); }
             }
             value = vec4<f32>(clamp(value.rgb,vec3<f32>(0.0),vec3<f32>(uniforms.uForces.w)),value.a);

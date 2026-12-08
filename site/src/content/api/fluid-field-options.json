@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "advection",
-          "signature": "advection?: FluidAdvection",
+          "signature": "advection?: FluidTransport | null",
           "signatureTokens": [
             {
               "text": "advection",
@@ -45,13 +45,21 @@
               "kind": "punctuation"
             },
             {
-              "text": "FluidAdvection",
+              "text": "FluidTransport",
               "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Scalar transport scheme. Default semi-lagrangian. Velocity always uses semi-Lagrangian transport."
+          "description": "Scalar transport for density, temperature and dye. null (default) is one bilinear semi-Lagrangian backtrace; a MacCormackAdvection sharpens plumes at extra cost. Velocity always uses semi-Lagrangian transport. The field takes ownership of the strategy."
         },
         {
           "name": "bounds",

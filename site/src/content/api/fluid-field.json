@@ -1096,7 +1096,7 @@
         },
         {
           "name": "advection",
-          "signature": "advection: FluidAdvection",
+          "signature": "advection: FluidTransport | null",
           "signatureTokens": [
             {
               "text": "advection",
@@ -1107,8 +1107,16 @@
               "kind": "punctuation"
             },
             {
-              "text": "FluidAdvection",
+              "text": "FluidTransport",
               "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
             }
           ],
           "params": [],

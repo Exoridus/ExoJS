@@ -343,4 +343,29 @@ describe('Independent pressure qualification reference', () => {
       expect(twice[index]).toBeCloseTo(result[index]!, 12);
     }
   });
+
+  test('owns its scalar transport strategy and accounts for its memory', () => {
+    const field = new FluidField({ width: 16, height: 16 });
+    const baseline = field.stats.memoryBytes;
+    const first = { memoryBytes: 512, transportScalars: vi.fn(), destroy: vi.fn() };
+    const second = { memoryBytes: 256, transportScalars: vi.fn(), destroy: vi.fn() };
+
+    field.advection = first;
+    expect(field.stats.memoryBytes).toBe(baseline + 512);
+    expect(field.stats.renderTextures).toBe(14);
+    field.advection = first;
+    expect(first.destroy).not.toHaveBeenCalled();
+    field.advection = second;
+    expect(first.destroy).toHaveBeenCalledOnce();
+    field.advection = null;
+    expect(second.destroy).toHaveBeenCalledOnce();
+    expect(field.stats.memoryBytes).toBe(baseline);
+    expect(field.stats.renderTextures).toBe(12);
+    field.advection = first;
+    field.destroy();
+    expect(first.destroy).toHaveBeenCalledTimes(2);
+    expect(() => {
+      field.advection = second;
+    }).toThrow('destroyed');
+  });
 });
