@@ -63,7 +63,9 @@ console.log('UNIFIED_VFX_OK');
       selected.filter(path => /\/vfx\/(?:Fluid|Distortion|Optical|composition\/VisualEffect|Metaball|DensitySurface)/.test(path)),
     ).toEqual([]);
     expect(selected.filter(path => path.includes('/lighting/'))).toEqual([]);
-    expect(selected.filter(path => path.includes('/particles/gpu/ParticleGpuPopulation'))).toEqual([]);
+    expect(
+      selected.filter(path => /\/particles\/(?:gpu\/ParticleGpu(?:Population|Driver)|events\/ParticleEventDispatcher)/.test(path)),
+    ).toEqual([]);
     expect(selected.length).toBe(new Set(selected).size);
   });
 

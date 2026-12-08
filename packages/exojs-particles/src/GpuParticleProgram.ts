@@ -1,3 +1,4 @@
+import { ParticleGpuDriver } from '#gpu/ParticleGpuDriver';
 import { ParticleGpuPopulation } from '#gpu/ParticleGpuPopulation';
 import type { GpuTrailSettings } from '#renderModes/ParticleRenderMode';
 
@@ -272,6 +273,11 @@ export class GpuParticleProgram<T extends GpuParticleAttributes = GpuParticleAtt
     }
 
     return eventIndex;
+  }
+
+  /** Creates the device execution owned by one ParticleSystem. @internal */
+  public _createDriver(capacity: number): ParticleGpuDriver {
+    return new ParticleGpuDriver(this, capacity);
   }
 
   /** Creates independently owned native execution resources. @internal */

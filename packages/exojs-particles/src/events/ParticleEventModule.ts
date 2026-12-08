@@ -1,6 +1,7 @@
 import type { ParticleSystem } from '#ParticleSystem';
 
 import type { ParticleEvent, ParticleEventTrigger } from './ParticleEvent';
+import { ParticleEventDispatcher } from './ParticleEventDispatcher';
 
 /**
  * Owns one synchronous CPU event subscription. Register with `addEventModule`.
@@ -16,6 +17,11 @@ export abstract class ParticleEventModule {
   }
 
   public abstract onEvent(system: ParticleSystem, event: ParticleEvent): void;
+
+  /** Systems create their dispatcher through their first module, so systems without event modules never retain it. @internal */
+  public _createDispatcher(system: ParticleSystem, capacity: number, maxDepth: number): ParticleEventDispatcher {
+    return new ParticleEventDispatcher(system, capacity, maxDepth);
+  }
 
   public destroy(): void {
     // Subclasses release their owned event resources here.

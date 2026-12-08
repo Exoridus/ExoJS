@@ -1,0 +1,139 @@
+/// <reference types="@webgpu/types" />
+
+import type { ReadonlyRectangle, Texture } from '@codexo/exojs';
+import type { RenderBackend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
+
+import type { GpuParticleFieldBindings } from '#GpuParticleFieldBindings';
+import type { GpuParticleDiagnostics, GpuParticleEmissionOptions, GpuParticleProgram } from '#GpuParticleProgram';
+import type { GpuTrailSettings } from '#renderModes/ParticleRenderMode';
+
+import type { ParticleGpuPopulation } from './ParticleGpuPopulation';
+import { validateGpuParticleEmission } from './validateGpuParticleEmission';
+import { validateGpuParticleStep } from './validateGpuParticleStep';
+
+/**
+ * Device-owned execution of one ParticleSystem. Created only through a GpuParticleProgram, so
+ * host-authored systems never retain it. Queues bounded commands until the device is known. @internal
+ */
+export class ParticleGpuDriver {
+  public population: ParticleGpuPopulation | null = null;
+  public diagnostics: GpuParticleDiagnostics | null = null;
+
+  private readonly _emissions: Array<{ count: number; options: GpuParticleEmissionOptions }> = [];
+  private _requested = 0;
+  private _fields: GpuParticleFieldBindings | null = null;
+  private _diagnosticRequest = 0;
+
+  public constructor(
+    public readonly program: GpuParticleProgram,
+    public readonly capacity: number,
+  ) {}
+
+  public emit(count: number, options: GpuParticleEmissionOptions): void {
+    validateGpuParticleEmission(this.capacity, this.program.stageCount, count, options);
+
+    if (count === 0) {
+      return;
+    }
+
+    if (this._emissions.length === 16 || this._requested + count > this.capacity) {
+      throw new RangeError('emitGpu exceeds the bounded per-step command or particle budget.');
+    }
+
+    this._emissions.push({ count, options: { ...options } });
+    this._requested += count;
+  }
+
+  public setFields(bindings: GpuParticleFieldBindings | null): void {
+    this._fields = bindings === null ? null : { ...bindings };
+  }
+
+  public async readDiagnostics(): Promise<GpuParticleDiagnostics> {
+    const population = this.population;
+
+    if (population === null) {
+      throw new Error('Device particle population has not been prepared. Attach to WebGPU and update first.');
+    }
+
+    const request = ++this._diagnosticRequest;
+    const diagnostics = await population.readDiagnostics();
+
+    if (population !== this.population) {
+      throw new Error('Particle population inspection was cancelled by backend replacement.');
+    }
+
+    if (request === this._diagnosticRequest) {
+      this.diagnostics = diagnostics;
+    }
+
+    return diagnostics;
+  }
+
+  /** Returns whether a population is ready; false before a backend is known. */
+  public compile(backend: RenderBackend | null, explicitDevice: GPUDevice | null, trail: GpuTrailSettings | null): boolean {
+    const backendDevice = (backend as { device?: GPUDevice } | null)?.device ?? null;
+    const device = explicitDevice ?? backendDevice;
+
+    if (explicitDevice !== null && backendDevice !== null && explicitDevice !== backendDevice) {
+      throw new Error('Particle population device does not match the rendering backend.');
+    }
+
+    if (device === null) {
+      if (backend !== null) {
+        throw new Error('GpuParticleProgram requires a WebGPU backend. Use the ordinary host strategy on WebGL2 or CPU.');
+      }
+
+      return false;
+    }
+
+    this.population ??= this.program.createPopulation(device, this.capacity, trail);
+
+    return true;
+  }
+
+  public update(dt: number, backend: RenderBackend | null, texture: Texture, frame: ReadonlyRectangle): void {
+    validateGpuParticleStep(dt);
+    const population = this.population;
+
+    if (population === null) {
+      return;
+    }
+
+    const width = Math.max(1, texture.width);
+    const height = Math.max(1, texture.height);
+    const minY = frame.y / height;
+    const maxY = (frame.y + frame.height) / height;
+
+    population.setUv(frame.x / width, texture.flipY ? maxY : minY, (frame.x + frame.width) / width, texture.flipY ? minY : maxY);
+    population.setFields(backend as WebGpuBackend | null, this._fields);
+    backend?.flush();
+
+    for (const command of this._emissions) {
+      population.emit(command.count, command.options);
+    }
+
+    this._emissions.length = 0;
+    this._requested = 0;
+    population.update(dt);
+  }
+
+  public clear(): void {
+    this.population?.clear();
+    this._emissions.length = 0;
+    this._requested = 0;
+    this.diagnostics = null;
+  }
+
+  public release(): void {
+    this.population?.destroy();
+    this.population = null;
+  }
+
+  public destroy(): void {
+    this.release();
+    this._emissions.length = 0;
+    this._requested = 0;
+    this.diagnostics = null;
+    this._fields = null;
+  }
+}
