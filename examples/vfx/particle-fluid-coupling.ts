@@ -12,14 +12,13 @@ import {
   Time,
 } from '@codexo/exojs';
 import { FluidField, FluidRenderer, FluidSource, GpuParticleProgram, ParticleFieldContribution, ParticleSystem } from '@codexo/exojs/vfx';
-import { demoPanel, slider, startExample, toggle } from '@examples/runtime';
+import { demoPanel, slider, startExample } from '@examples/runtime';
 
 const controls = {
   wind: slider('Shared wind', { min: -100, max: 100, step: 1, value: 32 }),
   influence: slider('Fluid -> particles', { min: 0, max: 4, step: 0.1, value: 1.4 }),
   density: slider('Particles -> density', { min: 0, max: 8, step: 0.2, value: 2.8 }),
   temperature: slider('Particles -> heat', { min: 0, max: 1200, step: 20, value: 680 }),
-  moving: toggle('Moving emitter', true),
 };
 
 class ParticleFluidCouplingScene extends Scene {
@@ -122,8 +121,8 @@ class ParticleFluidCouplingScene extends Scene {
     this.clock += dt;
     this.pendingDelta = Math.min(this.pendingDelta + dt, 1 / 15);
     this.fluid.windX = this.panel.values.wind;
-    this.wind.x = this.panel.values.moving ? 310 + Math.sin(this.clock * 0.7) * 145 : 310;
-    this.wind.y = this.panel.values.moving ? 430 + Math.sin(this.clock * 0.9) * 35 : 430;
+    this.wind.x = 310 + Math.sin(this.clock * 0.7) * 145;
+    this.wind.y = 430 + Math.sin(this.clock * 0.9) * 35;
     this.marker.setPosition(this.wind.x, this.wind.y);
     this.fluid.update(dt);
     this.display.time = this.clock;

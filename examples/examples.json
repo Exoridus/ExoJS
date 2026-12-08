@@ -1076,7 +1076,7 @@
       "backend": "webgpu",
       "tags": ["vfx", "particles", "native"],
       "level": "advanced",
-      "capabilities": ["pointer", "keyboard"]
+      "capabilities": ["pointer", "keyboard", "webgpu"]
     },
     {
       "slug": "particle-fluid-coupling",
@@ -1087,7 +1087,7 @@
       "backend": "webgpu",
       "tags": ["vfx", "particles", "native"],
       "level": "advanced",
-      "capabilities": ["pointer", "keyboard"]
+      "capabilities": ["pointer", "keyboard", "webgpu"]
     }
   ],
   "lighting": [
