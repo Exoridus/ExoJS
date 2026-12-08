@@ -15,6 +15,12 @@ const decide = (...files: readonly string[]) => {
 };
 
 describe('CI lane selection — engine/site areas', () => {
+  it.each(['.github/actions/setup/action.yml', '.nvmrc', '.npmrc', 'unknown/tool.ts', 'packages/new-runtime/src/index.ts'])(
+    'keeps every obligation when shared or unknown input changes: %s',
+    file => {
+      expect(Object.values(decide(file).areas).every(Boolean)).toBe(true);
+    },
+  );
   it('tilemap SOURCE change runs every engine lane (unit, coverage, package-verify, all browsers) and site', () => {
     const { areas, lanes } = decide('packages/exojs-tilemap/src/TileMap.ts');
     expect(areas).toMatchObject({ engine: true, site: true, audioFx: false, tilemapWorker: true });

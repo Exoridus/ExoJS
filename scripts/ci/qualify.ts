@@ -16,6 +16,7 @@
  * Exit code: nonzero only for a `required` row that failed. An `informational`
  * row reports UNSUPPORTED HOST or FAIL loudly and leaves the job's status alone.
  */
+import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -147,7 +148,15 @@ export const recordRow = (row: QualificationRow, directory = RECORD_DIRECTORY): 
 
   const path = resolve(directory, `${slug(row.row)}-${Date.now()}-${process.pid}.json`);
 
-  writeFileSync(path, `${JSON.stringify(row, null, 2)}\n`, { flag: 'wx' });
+  let revision: string | undefined;
+
+  try {
+    revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: row.cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    // A standalone reproduction may not have a repository. Never invent its revision.
+  }
+
+  writeFileSync(path, `${JSON.stringify({ ...row, ...(revision ? { revision } : {}) }, null, 2)}\n`, { flag: 'wx' });
 
   return path;
 };
@@ -171,6 +180,13 @@ const announce = (row: QualificationRow): void => {
 
   if (summary) {
     appendFileSync(summary, `- **${row.row}** (${row.policy}) - ${text}\n`);
+
+    if (row.command && row.status === 'FAIL') {
+      appendFileSync(
+        summary,
+        `  Reproduction argv: \`${JSON.stringify(row.command).replaceAll('`', "'")}\`. Log: ${row.logPath ?? 'probe output above'}.\n`,
+      );
+    }
   }
 
   if (process.env['GITHUB_ACTIONS'] === 'true' && row.status !== 'PASS') {
@@ -207,6 +223,7 @@ const verdictRow = (
   detail: verdict.detail,
   durationMs,
   finishedAt: new Date().toISOString(),
+  command: [...options.command],
   ...extra,
 });
 
@@ -288,6 +305,7 @@ export const qualify = async (options: QualifyOptions, context: QualifyContext =
   });
   const verdict = judgeRun(result, options.policy);
   const row = verdictRow(options, verdict, Date.now() - started, {
+    cwd: context.cwd ?? process.cwd(),
     ...(result.logPath === undefined ? {} : { logPath: result.logPath }),
     ...(browser === undefined ? {} : { browser }),
     ...(info === undefined ? {} : { info }),
