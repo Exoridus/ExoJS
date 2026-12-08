@@ -1,0 +1,83 @@
+{
+  "title": "AnyEffectLayerType",
+  "description": "Any registrable layer runtime: a custom type or a separately shipped built-in one.",
+  "symbol": "AnyEffectLayerType",
+  "kind": "type",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Any registrable layer runtime: a custom type or a separately shipped built-in one."
+      ],
+      "importLine": "import { AnyEffectLayerType } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "AnyEffectLayerType",
+          "signature": "EffectLayerType | EffectLayerType<GpuParticleEffectLayer>",
+          "signatureTokens": [
+            {
+              "text": "EffectLayerType",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "EffectLayerType",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleEffectLayer",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/composition/EffectLayerType.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/composition/EffectLayerType.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/composition/EffectLayerType.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/composition/EffectLayerType.ts"
+}

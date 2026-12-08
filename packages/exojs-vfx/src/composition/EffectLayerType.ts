@@ -25,11 +25,14 @@ export interface EffectLayerContext {
  * runtime ships separately (`gpu-particles`, see GpuParticleEffectLayerType). Registration belongs
  * to a definition or configured VisualEffectAssetType; files contain data only, never code.
  */
-export interface EffectLayerType {
-  readonly type: `custom:${string}` | 'gpu-particles';
+export interface EffectLayerType<L extends CustomEffectLayer | GpuParticleEffectLayer = CustomEffectLayer> {
+  readonly type: L['type'];
   /** True only when advance can directly evaluate any nonnegative elapsed time. */
   readonly analytic: boolean;
   /** Receives a custom layer's data, or the whole normalized built-in layer. */
   validate(data: Readonly<Record<string, unknown>>): void;
-  instantiate(layer: CustomEffectLayer | GpuParticleEffectLayer, context: EffectLayerContext): EffectLayerRuntime;
+  instantiate(layer: L, context: EffectLayerContext): EffectLayerRuntime;
 }
+
+/** Any registrable layer runtime: a custom type or a separately shipped built-in one. */
+export type AnyEffectLayerType = EffectLayerType | EffectLayerType<GpuParticleEffectLayer>;

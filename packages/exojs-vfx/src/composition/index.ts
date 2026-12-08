@@ -21,7 +21,7 @@ export type {
   VisualEffectDocument,
 } from './EffectDefinition';
 export { EffectFormatError } from './EffectFormatError';
-export type { EffectLayerContext, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
+export type { AnyEffectLayerType, EffectLayerContext, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
 export { EffectTimeline } from './EffectTimeline';
 export { GpuParticleEffectLayerType } from './GpuParticleEffectLayerType';
 export { VisualEffect, type VisualEffectOptions } from './VisualEffect';

@@ -154,7 +154,7 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
  * a VisualEffectAssetType to play device-owned WebGPU populations. Validation constructs the
  * GpuParticleProgram, so stage, event and attribute errors surface when the definition is built.
  */
-export class GpuParticleEffectLayerType implements EffectLayerType {
+export class GpuParticleEffectLayerType implements EffectLayerType<GpuParticleEffectLayer> {
   public readonly type = 'gpu-particles';
   public readonly analytic = false;
 

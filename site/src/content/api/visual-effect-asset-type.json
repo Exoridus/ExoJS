@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(_layerTypes?: readonly EffectLayerType[]): VisualEffectAssetType",
+          "signature": "new(_layerTypes?: readonly AnyEffectLayerType[]): VisualEffectAssetType",
           "signatureTokens": [
             {
               "text": "new",
@@ -61,7 +61,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "EffectLayerType",
+              "text": "AnyEffectLayerType",
               "kind": "type"
             },
             {
@@ -84,7 +84,7 @@
           "params": [
             {
               "name": "_layerTypes",
-              "type": "readonly EffectLayerType[]",
+              "type": "readonly AnyEffectLayerType[]",
               "optional": true
             }
           ],

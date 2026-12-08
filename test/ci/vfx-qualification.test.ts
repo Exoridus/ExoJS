@@ -127,7 +127,15 @@ describe('native VFX hardware qualification policy', () => {
     runInNewContext(compiled, globals);
     const observer = (globals as unknown as { ExoVfxObserver: { installVfxObserver(options: VfxObserverOptions): void } }).ExoVfxObserver;
 
-    observer.installVfxObserver({ backend: 'webgl2', quality: 'Low', warmupFrames: 1, frames: 2, timeoutMs: 1000, sourceCount: null });
+    observer.installVfxObserver({
+      backend: 'webgl2',
+      quality: 'Low',
+      warmupFrames: 1,
+      frames: 2,
+      timeoutMs: 1000,
+      sourceCount: null,
+      transport: 'native',
+    });
     const controls: string[] = [];
     const values: Record<string, string> = {};
     const stats = {
@@ -223,7 +231,15 @@ describe('native VFX hardware qualification policy', () => {
     runInNewContext(compileObserver(), globals);
     const observer = (globals as unknown as { ExoVfxObserver: { installVfxObserver(options: VfxObserverOptions): void } }).ExoVfxObserver;
 
-    observer.installVfxObserver({ backend: 'webgpu', quality: 'Low', warmupFrames: 24, frames: 8, timeoutMs: 1000, sourceCount: null });
+    observer.installVfxObserver({
+      backend: 'webgpu',
+      quality: 'Low',
+      warmupFrames: 24,
+      frames: 8,
+      timeoutMs: 1000,
+      sourceCount: null,
+      transport: 'native',
+    });
     const values: Record<string, string> = {};
     const stats = { frame: 27 };
     let applicationLoss = (): void => undefined;

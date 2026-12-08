@@ -3,7 +3,7 @@ import { type AssetFactory, type AssetSourceCodec, AssetType, jsonSourceCodec, t
 import { visualEffectFormat } from '#formats/visualEffectFormat';
 
 import type { VisualEffectDocument } from './EffectDefinition';
-import type { EffectLayerType } from './EffectLayerType';
+import type { AnyEffectLayerType } from './EffectLayerType';
 import { normalizeEffectDocument } from './effectValidation';
 import { VisualEffect } from './VisualEffect';
 
@@ -39,7 +39,7 @@ export class VisualEffectAssetType extends AssetType<VisualEffectDocument, Visua
     decode: stored => Promise.resolve(normalizeEffectDocument(JSON.parse(stored))),
   };
 
-  public constructor(private readonly _layerTypes: readonly EffectLayerType[] = []) {
+  public constructor(private readonly _layerTypes: readonly AnyEffectLayerType[] = []) {
     super();
   }
 

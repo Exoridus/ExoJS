@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "instantiate",
-          "signature": "instantiate(layer: CustomEffectLayer | GpuParticleEffectLayer, context: EffectLayerContext): EffectLayerRuntime",
+          "signature": "instantiate(layer: L, context: EffectLayerContext): EffectLayerRuntime",
           "signatureTokens": [
             {
               "text": "instantiate",
@@ -49,15 +49,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "CustomEffectLayer",
-              "kind": "type"
-            },
-            {
-              "text": " | ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "GpuParticleEffectLayer",
+              "text": "L",
               "kind": "type"
             },
             {
@@ -92,7 +84,7 @@
           "params": [
             {
               "name": "layer",
-              "type": "CustomEffectLayer | GpuParticleEffectLayer",
+              "type": "L",
               "optional": false
             },
             {
@@ -215,7 +207,7 @@
         },
         {
           "name": "type",
-          "signature": "type: \"gpu-particles\" | templateLiteral",
+          "signature": "type: L[\"type\"]",
           "signatureTokens": [
             {
               "text": "type",
@@ -226,16 +218,20 @@
               "kind": "punctuation"
             },
             {
-              "text": "\"gpu-particles\"",
-              "kind": "keyword"
+              "text": "L",
+              "kind": "type"
             },
             {
-              "text": " | ",
+              "text": "[",
               "kind": "punctuation"
             },
             {
-              "text": "templateLiteral",
+              "text": "\"type\"",
               "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
             }
           ],
           "params": [],

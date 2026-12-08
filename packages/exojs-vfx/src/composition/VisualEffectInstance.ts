@@ -3,7 +3,7 @@ import { Curve } from '@codexo/exojs/particles';
 
 import type { EffectParameterDeclarations, EffectParameterValues, EffectTimelineEntry } from './EffectDefinition';
 import { EffectFormatError } from './EffectFormatError';
-import type { EffectLayerRuntime } from './EffectLayerType';
+import type { EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
 import { EffectParameters } from './EffectParameters';
 import { ParticleEffectRuntime } from './ParticleEffectRuntime';
 import { RingEffectRuntime } from './RingEffectRuntime';
@@ -426,7 +426,8 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
         throw new EffectFormatError(`timeline.${entry.id}.type`, 'custom type is unavailable');
       }
 
-      runtime = type.instantiate(layer, context);
+      // Registration keys each type by its layer type name, so the layer matches its runtime.
+      runtime = (type as EffectLayerType<typeof layer>).instantiate(layer, context);
     }
 
     if (!this._isCurrent(run)) {

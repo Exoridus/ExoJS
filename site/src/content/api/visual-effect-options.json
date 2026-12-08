@@ -51,7 +51,7 @@
         },
         {
           "name": "layerTypes",
-          "signature": "layerTypes?: readonly EffectLayerType[]",
+          "signature": "layerTypes?: readonly AnyEffectLayerType[]",
           "signatureTokens": [
             {
               "text": "layerTypes",
@@ -74,7 +74,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "EffectLayerType",
+              "text": "AnyEffectLayerType",
               "kind": "type"
             },
             {

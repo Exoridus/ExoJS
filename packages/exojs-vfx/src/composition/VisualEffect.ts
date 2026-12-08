@@ -2,7 +2,7 @@ import type { Texture } from '@codexo/exojs';
 
 import type { EffectParameterDeclarations, EffectTimelineEntry, VisualEffectDocument } from './EffectDefinition';
 import { EffectFormatError } from './EffectFormatError';
-import type { EffectLayerType } from './EffectLayerType';
+import type { AnyEffectLayerType } from './EffectLayerType';
 import { EffectTimeline } from './EffectTimeline';
 import { normalizeEffectDocument } from './effectValidation';
 import { VisualEffectAssetType } from './VisualEffectAssetType';
@@ -17,7 +17,7 @@ export interface VisualEffectOptions<D extends EffectParameterDeclarations = Eff
   readonly metadata?: VisualEffectDocument['metadata'];
   /** Borrowed textures, retained by the caller or the native loader's dependency scope. */
   readonly textures?: ReadonlyMap<string, Texture>;
-  readonly layerTypes?: readonly EffectLayerType[];
+  readonly layerTypes?: readonly AnyEffectLayerType[];
 }
 
 const freeze = (value: object): void => {
@@ -47,7 +47,7 @@ export class VisualEffect<const D extends EffectParameterDeclarations = EffectPa
   public readonly duration: number;
   public readonly analytic: boolean;
   private readonly _textures: ReadonlyMap<string, Texture>;
-  private readonly _types: ReadonlyMap<string, EffectLayerType>;
+  private readonly _types: ReadonlyMap<string, AnyEffectLayerType>;
 
   public constructor(options: VisualEffectOptions<D>) {
     const document = normalizeEffectDocument({
@@ -60,7 +60,7 @@ export class VisualEffect<const D extends EffectParameterDeclarations = EffectPa
       resources: options.resources ?? {},
       ...(options.metadata === undefined ? {} : { metadata: options.metadata }),
     });
-    const types = new Map<string, EffectLayerType>();
+    const types = new Map<string, AnyEffectLayerType>();
 
     for (const type of options.layerTypes ?? []) {
       if ((type.type !== 'gpu-particles' && !/^custom:[A-Za-z][A-Za-z0-9_.-]{0,127}$/.test(type.type)) || types.has(type.type)) {
@@ -123,7 +123,7 @@ export class VisualEffect<const D extends EffectParameterDeclarations = EffectPa
   }
 
   /** @internal */
-  public _layerType(name: string): EffectLayerType | undefined {
+  public _layerType(name: string): AnyEffectLayerType | undefined {
     return this._types.get(name);
   }
 }
