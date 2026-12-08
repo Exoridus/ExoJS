@@ -25,6 +25,7 @@ export class LabScene extends Scene<Partial<LabSettings>> {
   private baselineY = new Float32Array(0);
   private cameraRevision = -1;
   private status: Label | null = null;
+  private hasUi = false;
   private readonly pickMatrix = identity();
 
   public override init(initial: Readonly<Partial<LabSettings>>): void {
@@ -40,10 +41,11 @@ export class LabScene extends Scene<Partial<LabSettings>> {
     this.native = new Container();
     this.sprites = [];
     this.population?.destroy();
-    for (const child of [...this.ui.children]) {
-      this.ui.removeChild(child);
-      child.destroy();
-    }
+    if (this.hasUi)
+      for (const child of [...this.ui.children]) {
+        this.ui.removeChild(child);
+        child.destroy();
+      }
     this.settings = { ...this.settings, ...settings };
     this.time = 0;
     this.settings.count = Math.min(131072, Math.max(1, Math.floor(this.settings.count)));
@@ -71,6 +73,7 @@ export class LabScene extends Scene<Partial<LabSettings>> {
       this.spatial = new SpatialRenderer(this.app.width, this.app.height, this.settings.depth);
     }
     if (this.settings.ui) {
+      this.hasUi = true;
       this.status = new Label('Native ExoJS UI', { fontSize: 17 });
       this.status.setPosition(20, 18);
       const progress = new ProgressBar({ width: 150, height: 7, value: 0.65 });
