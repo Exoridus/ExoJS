@@ -213,6 +213,12 @@ void main() {
       onChange: (key, _, values) => {
         if (key === 'quality') {
           const resolution = values.quality === 'Low' ? 96 : values.quality === 'High' ? 256 : 160;
+
+          // Low keeps one-pass semi-Lagrangian transport; the others pay two passes for sharper plumes.
+          if (this.fluid) {
+            this.fluid.advection = values.quality === 'Low' ? 'semi-lagrangian' : 'maccormack';
+          }
+
           this.fluid?.resize(resolution, Math.max(48, Math.round((resolution * worldHeight) / width)));
           this.field.field.resize(resolution * 2, resolution);
 
@@ -415,7 +421,7 @@ void main() {
       const fluid = this.fluid;
       this.panel.status(
         fluid
-          ? `${this.app.backend.backendType} | ${fluid.width} x ${fluid.height} simulation | ${fluid.pressureIterations} pressure iterations | ${fluid.stats.lastPasses} passes | ${(fluid.stats.memoryBytes / 1048576).toFixed(1)} MiB fields`
+          ? `${this.app.backend.backendType} | ${fluid.width} x ${fluid.height} simulation | ${fluid.advection} | ${fluid.pressureIterations} pressure iterations | ${fluid.stats.lastPasses} passes | ${(fluid.stats.memoryBytes / 1048576).toFixed(1)} MiB fields`
           : `${this.app.backend.backendType} | one shared field / one capture | ${this.field.size} bounded sources | foreground excluded`,
       );
     }
@@ -718,6 +724,7 @@ void main() {
         height: 69,
         bounds,
         pressureIterations: 32,
+        advection: 'maccormack',
         densityDissipation: inferno ? 0.28 : fog ? 0.04 : 0.1,
         temperatureDissipation: inferno ? 1.5 : 0.9,
         buoyancy: inferno ? 190 : 0,
