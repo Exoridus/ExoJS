@@ -1,0 +1,393 @@
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+
+import ts from 'typescript';
+
+interface PackageManifest {
+  name: string;
+  version: string;
+  types?: string;
+  exports?: string | Record<string, unknown>;
+  peerDependencies?: Record<string, string>;
+  peerDependenciesMeta?: Record<string, { optional?: boolean }>;
+}
+
+interface SymbolSurface {
+  kind: string;
+  value: boolean;
+  shape: string;
+  generics: string[];
+  calls: string[];
+  constructs: string[];
+  members: Record<string, string>;
+  deprecated: boolean;
+  internal: boolean;
+}
+
+export interface PackageSurface {
+  schemaVersion: 1;
+  name: string;
+  version: string;
+  fingerprint: string;
+  exports: Record<string, string[]>;
+  peers: Record<string, { range: string; optional: boolean }>;
+  symbols: Record<string, SymbolSurface>;
+}
+
+export interface SurfaceFinding {
+  classification: 'breaking' | 'review' | 'addition' | 'deprecation';
+  path: string;
+  detail: string;
+  before?: string;
+  after?: string;
+}
+
+const sha256 = (bytes: Uint8Array | string): string => createHash('sha256').update(bytes).digest('hex');
+const readManifest = (root: string): PackageManifest => JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as PackageManifest;
+
+const exportEntries = (manifest: PackageManifest): Record<string, unknown> => {
+  if (!manifest.exports) {
+    return manifest.types ? { '.': { types: manifest.types } } : {};
+  }
+
+  if (typeof manifest.exports === 'string') {
+    return { '.': manifest.exports };
+  }
+
+  return Object.keys(manifest.exports).some(key => key.startsWith('.')) ? manifest.exports : { '.': manifest.exports };
+};
+
+const exportLeaves = (value: unknown, conditions: string[] = []): Array<{ conditions: string[]; target: string }> => {
+  if (typeof value === 'string') {
+    return [{ conditions, target: value }];
+  }
+
+  if (Array.isArray(value)) {
+    return value.flatMap(item => exportLeaves(item, conditions));
+  }
+
+  if (value && typeof value === 'object') {
+    return Object.entries(value).flatMap(([condition, target]) => exportLeaves(target, [...conditions, condition]));
+  }
+
+  return [];
+};
+
+const publicMember = (symbol: ts.Symbol): boolean =>
+  !(symbol.declarations ?? []).some(declaration => {
+    const flags = ts.getCombinedModifierFlags(declaration);
+
+    return (
+      (flags & ts.ModifierFlags.Private) !== 0 ||
+      ('name' in declaration && declaration.name !== undefined && ts.isPrivateIdentifier(declaration.name as ts.Node))
+    );
+  });
+
+const typeFlags = ts.TypeFormatFlags.NoTruncation | ts.TypeFormatFlags.UseAliasDefinedOutsideCurrentScope | ts.TypeFormatFlags.InTypeAlias;
+
+/** Compiler-resolved exports: formatting and private members do not become API changes. */
+export const readPackageSurface = (root: string, dependencyRoot = root): PackageSurface => {
+  const manifest = readManifest(root);
+  const entries = exportEntries(manifest);
+  const typed = Object.entries(entries).flatMap(([subpath, target]) => {
+    const leaves = exportLeaves(target).filter(leaf => leaf.conditions.includes('types') || /\.d\.[cm]?ts$/.test(leaf.target));
+
+    return leaves.map(leaf => ({ subpath, path: resolve(root, leaf.target) }));
+  });
+
+  for (const entry of typed) {
+    if (!existsSync(entry.path) || relative(root, entry.path).startsWith('..') || entry.subpath.includes('*')) {
+      throw new Error(`Unsupported or missing declaration entry ${manifest.name}${entry.subpath}: ${entry.path}`);
+    }
+  }
+
+  const options: ts.CompilerOptions = {
+    strict: true,
+    noEmit: true,
+    skipLibCheck: true,
+    target: ts.ScriptTarget.ESNext,
+    module: ts.ModuleKind.ESNext,
+    moduleResolution: ts.ModuleResolutionKind.Bundler,
+    types: [],
+  };
+  const host = ts.createCompilerHost(options);
+  const unresolved = new Set<string>();
+  host.resolveModuleNames = (names, containingFile) =>
+    names.map(name => {
+      const resolved = ts.resolveModuleName(name, containingFile, options, host).resolvedModule;
+
+      const result =
+        resolved ||
+        (!name.startsWith('.') && !name.startsWith('#') && !name.startsWith('@codexo/')
+          ? ts.resolveModuleName(name, join(dependencyRoot, 'index.ts'), options, host).resolvedModule
+          : undefined);
+
+      if (!result) {
+        unresolved.add(`${name} from ${containingFile}`);
+      }
+
+      return result;
+    });
+  const program = ts.createProgram([...new Set(typed.map(entry => entry.path))], options, host);
+  const checker = program.getTypeChecker();
+
+  if (unresolved.size) {
+    throw new Error(`Unresolved declaration dependencies: ${[...unresolved].slice(0, 5).join('; ')}`);
+  }
+
+  const typeText = (type: ts.Type): string => checker.typeToString(type, undefined, typeFlags);
+  const signatures = (type: ts.Type, kind: ts.SignatureKind): string[] =>
+    checker
+      .getSignaturesOfType(type, kind)
+      .map(signature => checker.signatureToString(signature, undefined, typeFlags))
+      .sort();
+  const symbols: PackageSurface['symbols'] = {};
+
+  for (const entry of typed) {
+    const source = program.getSourceFile(entry.path);
+    const module = source && checker.getSymbolAtLocation(source);
+
+    if (!source || !module) {
+      throw new Error(`Declaration entry is not a module: ${entry.path}`);
+    }
+
+    const syntax = program.getSyntacticDiagnostics(source);
+
+    if (syntax.length) {
+      throw new Error(`Invalid declaration entry: ${entry.path}`);
+    }
+
+    for (const exported of checker.getExportsOfModule(module)) {
+      const symbol = (exported.flags & ts.SymbolFlags.Alias) !== 0 ? checker.getAliasedSymbol(exported) : exported;
+      const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
+
+      if (!declaration) {
+        throw new Error(`Unresolved public export: ${manifest.name}${entry.subpath}#${exported.name}`);
+      }
+
+      const type =
+        (symbol.flags & (ts.SymbolFlags.Class | ts.SymbolFlags.Interface | ts.SymbolFlags.TypeAlias)) !== 0
+          ? checker.getDeclaredTypeOfSymbol(symbol)
+          : checker.getTypeOfSymbolAtLocation(symbol, declaration);
+      const valueType = checker.getTypeOfSymbolAtLocation(symbol, declaration);
+      const kind = ts.SyntaxKind[declaration.kind];
+      const members: Record<string, string> = {};
+
+      for (const [prefix, owner] of [
+        ['', type],
+        ['static ', valueType],
+      ] as const) {
+        if (prefix && (symbol.flags & ts.SymbolFlags.Class) === 0) {
+          continue;
+        }
+
+        if (!prefix && (symbol.flags & (ts.SymbolFlags.Class | ts.SymbolFlags.Interface | ts.SymbolFlags.TypeAlias)) === 0) {
+          continue;
+        }
+
+        for (const member of checker.getPropertiesOfType(owner).filter(publicMember)) {
+          if (member.name === 'prototype') {
+            continue;
+          }
+
+          const memberDeclaration = member.valueDeclaration ?? member.declarations?.[0] ?? declaration;
+          const protectedMember = (ts.getCombinedModifierFlags(memberDeclaration) & ts.ModifierFlags.Protected) !== 0;
+          const readonly = (ts.getCombinedModifierFlags(memberDeclaration) & ts.ModifierFlags.Readonly) !== 0;
+          const optional = (member.flags & ts.SymbolFlags.Optional) !== 0;
+          const nameNode = (member.declarations?.[0] as ts.NamedDeclaration | undefined)?.name;
+          const memberName =
+            nameNode && ts.isComputedPropertyName(nameNode)
+              ? ts.createPrinter({ removeComments: true }).printNode(ts.EmitHint.Unspecified, nameNode, nameNode.getSourceFile())
+              : member.name;
+          members[`${prefix}${memberName}`] =
+            `${protectedMember ? 'protected ' : ''}${readonly ? 'readonly ' : ''}${optional ? 'optional ' : ''}${typeText(checker.getTypeOfSymbolAtLocation(member, memberDeclaration))}`;
+        }
+      }
+
+      const generics =
+        'typeParameters' in declaration
+          ? ((declaration.typeParameters ?? []) as readonly ts.TypeParameterDeclaration[]).map(
+              parameter =>
+                `${parameter.name.text}${parameter.constraint ? ` extends ${typeText(checker.getTypeFromTypeNode(parameter.constraint))}` : ''}${parameter.default ? ` = ${typeText(checker.getTypeFromTypeNode(parameter.default))}` : ''}`,
+            )
+          : [];
+      const tags = symbol.getJsDocTags(checker);
+      symbols[`${entry.subpath}#${exported.name}`] = {
+        kind,
+        value: (symbol.flags & ts.SymbolFlags.Value) !== 0,
+        shape: (symbol.flags & (ts.SymbolFlags.Class | ts.SymbolFlags.Interface)) !== 0 ? '' : typeText(type),
+        generics,
+        calls: signatures(type, ts.SignatureKind.Call),
+        constructs: signatures(valueType, ts.SignatureKind.Construct),
+        members,
+        deprecated: tags.some(tag => tag.name === 'deprecated'),
+        internal: tags.some(tag => tag.name === 'internal'),
+      };
+    }
+  }
+
+  const exports = Object.fromEntries(
+    Object.entries(entries).map(([name, value]) => [
+      name,
+      [...new Set(exportLeaves(value).map(leaf => leaf.conditions.join('/') || 'default'))].sort(),
+    ]),
+  );
+  const peers = Object.fromEntries(
+    Object.entries(manifest.peerDependencies ?? {}).map(([name, range]) => [
+      name,
+      { range, optional: manifest.peerDependenciesMeta?.[name]?.optional === true },
+    ]),
+  );
+  const content = { exports, peers, symbols };
+
+  return { schemaVersion: 1, name: manifest.name, version: manifest.version, fingerprint: sha256(JSON.stringify(content)), ...content };
+};
+
+/** Only provable removals are labelled breaking. Changed signatures/bounds need semantic review. */
+export const comparePackageSurfaces = (baseline: PackageSurface, candidate: PackageSurface): SurfaceFinding[] => {
+  if (baseline.name !== candidate.name) {
+    throw new Error('Cannot compare different packages.');
+  }
+
+  const findings: SurfaceFinding[] = [];
+
+  const add = (classification: SurfaceFinding['classification'], path: string, detail: string, before?: string, after?: string): void => {
+    findings.push({ classification, path, detail, ...(before === undefined ? {} : { before }), ...(after === undefined ? {} : { after }) });
+  };
+
+  for (const [path, conditions] of Object.entries(baseline.exports)) {
+    if (!(path in candidate.exports)) {
+      add('breaking', path, 'Public package subpath removed.');
+    } else {
+      for (const condition of conditions) {
+        if (!candidate.exports[path].includes(condition)) {
+          add('review', path, `Export condition removed: ${condition}. Check fallback resolution.`);
+        }
+      }
+    }
+  }
+
+  for (const path of Object.keys(candidate.exports)) {
+    if (!(path in baseline.exports)) {
+      add('addition', path, 'Public package subpath added.');
+    }
+  }
+
+  for (const [path, before] of Object.entries(baseline.symbols)) {
+    const after = candidate.symbols[path];
+
+    if (!after) {
+      add('breaking', path, `Public export removed${before.deprecated ? ' after deprecation' : ' without a recorded deprecation'}.`);
+      continue;
+    }
+
+    if (before.value && !after.value) {
+      add('breaking', path, 'Runtime value export became type-only.');
+    }
+
+    for (const member of Object.keys(before.members)) {
+      if (!(member in after.members)) {
+        add('breaking', `${path}.${member}`, 'Public member removed or made inaccessible.');
+      } else if (!before.members[member].startsWith('protected ') && after.members[member].startsWith('protected ')) {
+        add('breaking', `${path}.${member}`, 'Public member became protected and is no longer accessible to ordinary consumers.');
+      } else if (before.members[member] !== after.members[member]) {
+        add('review', `${path}.${member}`, 'Public member type or modifiers changed.', before.members[member], after.members[member]);
+      }
+    }
+
+    for (const member of Object.keys(after.members)) {
+      if (!(member in before.members)) {
+        add('review', `${path}.${member}`, 'Public member added; check implementing/subclassing consumers.');
+      }
+    }
+
+    for (const key of ['kind', 'shape', 'generics', 'calls', 'constructs'] as const) {
+      if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) {
+        add(
+          'review',
+          path,
+          `${key} changed; not classified as breaking from text alone.`,
+          JSON.stringify(before[key]),
+          JSON.stringify(after[key]),
+        );
+      }
+    }
+
+    if (before.deprecated !== after.deprecated) {
+      add('deprecation', path, after.deprecated ? 'Deprecation added.' : 'Deprecation removed.');
+    }
+  }
+
+  for (const [path, symbol] of Object.entries(candidate.symbols)) {
+    if (!(path in baseline.symbols)) {
+      add(
+        symbol.internal ? 'review' : 'addition',
+        path,
+        symbol.internal ? 'An @internal symbol became public; verify export intent.' : 'Public export added.',
+      );
+    }
+  }
+
+  for (const name of new Set([...Object.keys(baseline.peers), ...Object.keys(candidate.peers)])) {
+    if (JSON.stringify(baseline.peers[name]) !== JSON.stringify(candidate.peers[name])) {
+      add(
+        'review',
+        `peer:${name}`,
+        'Peer range or optionality changed; validate supported consumer installations.',
+        JSON.stringify(baseline.peers[name]),
+        JSON.stringify(candidate.peers[name]),
+      );
+    }
+  }
+
+  return findings;
+};
+
+/** Extract only declarations and the manifest; never execute or install baseline code. */
+export const extractPackageDeclarations = (archive: Uint8Array, output: string): void => {
+  const tar = gunzipSync(archive, { maxOutputLength: 256 * 1024 * 1024 });
+
+  for (let offset = 0; offset + 512 <= tar.length;) {
+    const header = tar.subarray(offset, offset + 512);
+
+    if (header.every(byte => byte === 0)) {
+      break;
+    }
+
+    const string = (start: number, length: number): string =>
+      header
+        .subarray(start, start + length)
+        .toString('utf8')
+        .replace(/\0.*$/s, '');
+    const name = [string(345, 155), string(0, 100)].filter(Boolean).join('/');
+    const size = Number.parseInt(string(124, 12).trim(), 8);
+
+    if (!Number.isSafeInteger(size) || size < 0 || offset + 512 + size > tar.length) {
+      throw new Error('Malformed baseline tarball.');
+    }
+
+    const file = name.replace(/^package\//, '');
+
+    if (!name.startsWith('package/') || isAbsolute(file) || file.includes('\\') || file.split('/').includes('..')) {
+      throw new Error('Unsafe baseline tarball path.');
+    }
+
+    if (file === 'package.json' || /\.d\.[cm]?ts$/.test(file)) {
+      if (![0, 48].includes(header[156])) {
+        throw new Error('Baseline declaration is not a regular file.');
+      }
+
+      const path = resolve(output, file);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, tar.subarray(offset + 512, offset + 512 + size), { flag: 'wx' });
+    }
+
+    offset += 512 + Math.ceil(size / 512) * 512;
+  }
+
+  if (!existsSync(join(output, 'package.json'))) {
+    throw new Error('Baseline tarball has no package manifest.');
+  }
+};

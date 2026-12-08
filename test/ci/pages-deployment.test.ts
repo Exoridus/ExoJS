@@ -24,7 +24,8 @@ import { planCi } from '../../scripts/ci/lanes.ts';
  */
 
 const repoRoot = resolve(import.meta.dirname!, '../..');
-const readWorkflow = (name: string) => readFileSync(resolve(repoRoot, '.github/workflows', name), 'utf8');
+const readWorkflow = (name: string) =>
+  readFileSync(resolve(repoRoot, '.github/workflows', name), 'utf8').replace(/@([a-f0-9]{40}) # (v[0-9.]+)/g, '@$2');
 
 const ci = readWorkflow('ci.yml');
 const release = readWorkflow('release.yml');

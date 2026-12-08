@@ -1,3 +1,5 @@
+import { INDEPENDENT_PACKAGES, LOCKSTEP_PACKAGES, RUNTIME_MODULES } from '../release/lockstep-packages.ts';
+
 /**
  * CI lane selection - the single source of truth for which validation lanes a
  * set of changed files must trigger.
@@ -9,8 +11,8 @@
  *     sets against `selectAreas` / `effectiveLanes`.
  *
  * Dependency-free ESM on purpose: the detector job runs this BEFORE any
- * dependency install, so it must not import anything outside `node:` built-ins.
- * Keep it that way - adding a runtime import here would force a `pnpm install`
+ * dependency install, so it may import only dependency-free local metadata or
+ * `node:` built-ins. Adding a third-party runtime import would force a `pnpm install`
  * into the always-on detector job. For the same reason the syntax has to stay
  * erasable (no enums, no parameter properties): node strips the types itself,
  * and there is no compiler in that job to fall back on.
@@ -58,40 +60,10 @@ export interface EffectiveLanes {
   createExoAppVerify: boolean;
 }
 
-/**
- * Runtime workspace packages whose CODE participates in the engine validation
- * lanes (unit tests, package build/verify, browser rendering tests).
- *
- *   - exojs-config    shared vitest/eslint/tsconfig/rollup presets - a change
- *                     here can alter how every package builds, types and tests.
- *   - exojs-particles / exojs-tilemap / exojs-tiled  runtime extension packages
- *                     whose source the in-repo unit and browser tests import.
- *
- * NOT listed: `create-exo-app` (a standalone scaffolding CLI with no engine /
- * browser impact) and `site` (the examples app - covered by the `site` area).
- *
- * Adding a new runtime extension package == add its directory name here. Keep in
- * sync with `LOCKSTEP_PACKAGES` in scripts/release/lockstep-packages.ts (this
- * file runs before any install, so it cannot import that module).
- */
-const RUNTIME_PACKAGES = [
-  'eslint-plugin-exojs',
-  'exojs-build',
-  'exojs-config',
-  'exojs-particles',
-  'exojs-tilemap',
-  'exojs-tiled',
-  'exojs-physics',
-  'exojs-audio-fx',
-  'exojs-aseprite',
-  'exojs-ldtk',
-  'exojs-react',
-  'exojs-tilemap-physics',
-  'exojs-lighting',
-  'exojs-pathfinding',
-  'exojs-cli',
-  'exojs-skeleton',
-];
+/** Runtime and tooling packages derive from the same dependency-free matrix as releases. */
+const RUNTIME_PACKAGES = [...LOCKSTEP_PACKAGES, ...RUNTIME_MODULES, ...INDEPENDENT_PACKAGES]
+  .filter(pkg => pkg.dir !== '.' && pkg.role !== 'content' && pkg.name !== 'create-exo-app')
+  .map(pkg => pkg.dir.slice('packages/'.length));
 
 /**
  * Prose and licence text, wherever it sits. No lane executes, imports, bundles
@@ -135,7 +107,7 @@ const isEnginePath = (file: string): boolean => {
     return true;
   }
 
-  if (file.startsWith('scripts/')) {
+  if (file.startsWith('scripts/') || file.startsWith('.husky/')) {
     return true;
   }
 
@@ -570,7 +542,7 @@ const isCreateExoAppPath = (file: string): boolean => {
 
 /**
  * Release area: the release tooling and every manifest it packs. Gates the
- * release dry run, which builds and packs everything a release would.
+ * release dry run, which packs the already verified production build.
  */
 const isReleasePath = (file: string): boolean => {
   if (isDocPath(file)) {
@@ -601,7 +573,52 @@ const isReleasePath = (file: string): boolean => {
   return false;
 };
 
+export const ALL_AREAS: Readonly<LaneAreas> = {
+  engine: true,
+  site: true,
+  audioFx: true,
+  tilemapWorker: true,
+  exampleCatalog: true,
+  benchStructural: true,
+  release: true,
+  guides: true,
+  siteData: true,
+  createExoApp: true,
+  authoredMapFixture: true,
+};
+
+/** A selector cannot prove impact outside known inputs; retain full qualification. */
+export const fullValidationReason = (raw: string): string | undefined => {
+  const file = raw.replaceAll('\\', '/').trim();
+
+  if (!file || isDocPath(file)) {
+    return undefined;
+  }
+
+  if (file.startsWith('.github/actions/') || ['.nvmrc', '.npmrc', '.pnpmfile.cjs', 'pnpm-workspace.yaml'].includes(file)) {
+    return `Shared environment or composite action changed: ${file}`;
+  }
+
+  if (/^(?:eslint|vitest|rollup|rolldown|vite|oxlint|oxfmt)\.config\.|^tsconfig.*\.json$/.test(file)) {
+    return `Shared build or test configuration changed: ${file}`;
+  }
+
+  const packageName = /^packages\/([^/]+)\//.exec(file)?.[1];
+
+  if (packageName && ![...RUNTIME_PACKAGES, 'exojs-bench', 'exojs-demo-assets', 'create-exo-app', 'legacy'].includes(packageName)) {
+    return `Package is absent from the release/workspace classification: ${packageName}`;
+  }
+
+  const known = isEnginePath(file) || isSitePath(file) || isBenchStructuralPath(file) || isReleasePath(file) || isSiteDataPath(file);
+
+  return known ? undefined : `Unclassified input; dependency impact is unknown: ${file}`;
+};
+
 export const selectAreas = (changedFiles: readonly string[]): LaneAreas => {
+  if (changedFiles.some(file => fullValidationReason(file) !== undefined)) {
+    return { ...ALL_AREAS };
+  }
+
   let engine = false;
   let site = false;
   let audioFx = false;
@@ -703,8 +720,7 @@ export const selectAreas = (changedFiles: readonly string[]): LaneAreas => {
  * reads these to decide what each stage's matrix contains:
  *   - typecheck + lint are ungated (always run, on every PR);
  *   - unit/coverage, package-verify and all three browser lanes gate on `engine`
- *     (the WebGPU + Firefox browser lanes still run when engine is true; they are
- *     merely `continue-on-error`, i.e. non-blocking, in the workflow);
+ *     (all required browser rows remain blocking);
  *   - site-build gates on `site`;
  *   - the browser-audio lane gates on `audioFx` (a narrow subset of engine);
  *   - example-smoke gates on `exampleCatalog` (a narrow subset of site) and

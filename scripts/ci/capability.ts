@@ -91,6 +91,8 @@ export const judgePreflight = (result: ProbeReport | ProbeFailure, requires: rea
 
 export interface RunOutcome {
   readonly status: number;
+  readonly signal?: string | null;
+  readonly logError?: string;
   readonly timedOut?: boolean;
   readonly aborted?: boolean;
   readonly cleanupError?: string;
@@ -127,6 +129,18 @@ export const judgeRun = (outcome: RunOutcome, policy: RowPolicy): RowVerdict => 
     return { status: 'FAIL', failure: 'infrastructure', detail: 'interrupted', proceed: false, exitCode: outcome.status || 130 };
   }
 
+  if (outcome.logError || outcome.signal) {
+    return {
+      status: 'FAIL',
+      failure: 'infrastructure',
+      detail: outcome.logError
+        ? `command evidence could not be preserved: ${outcome.logError}`
+        : `process terminated by ${outcome.signal}; inspect the retained log and host diagnostics (the signal alone does not prove resource exhaustion)`,
+      proceed: false,
+      exitCode: exit(outcome.status || 1),
+    };
+  }
+
   if (outcome.status !== 0) {
     return {
       status: 'FAIL',
@@ -152,6 +166,9 @@ export interface QualificationRow {
   readonly browser?: string;
   readonly info?: Readonly<Record<string, string>>;
   readonly finishedAt: string;
+  readonly revision?: string;
+  readonly command?: readonly string[];
+  readonly cwd?: string;
 }
 
 /** `PASS`, `UNSUPPORTED HOST: <reason>`, `FAIL (timeout): <reason>` - the form both logs and the step summary print. */
