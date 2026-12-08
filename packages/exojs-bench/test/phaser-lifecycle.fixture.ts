@@ -239,6 +239,33 @@ export const observeSuccessfulReinitialization = async () => {
   }
 };
 
+export const observeSpriteTeardown = async () => {
+  const harness = createHarness();
+  const { adapter, canvas } = harness;
+
+  try {
+    await adapter.init(canvas, 'webgl2');
+    const game = harness.game;
+    const spec = { ...picking, id: 'static-heavy', category: 'node-scaling', pointerQueriesPerFrame: 0 } satisfies ArchetypeSpec;
+
+    adapter.buildScene(spec, 3, 0xc0ffee);
+    const root = game.scene.getScene('bench').children.getAt(0) as Phaser.GameObjects.Container;
+    const sprites = [...root.list];
+    const event = Phaser.Animations.Events.REMOVE_ANIMATION;
+    const listenersBeforeTeardown = game.anims.listenerCount(event);
+    let listenersAfterFirstDestroy = -1;
+
+    sprites[0]!.once(Phaser.GameObjects.Events.DESTROY, () => {
+      listenersAfterFirstDestroy = game.anims.listenerCount(event);
+    });
+    adapter.teardown();
+
+    return { listenersBeforeTeardown, listenersAfterFirstDestroy, spritesDestroyed: sprites.every(sprite => sprite.scene === undefined) };
+  } finally {
+    harness.dispose();
+  }
+};
+
 export const observeNeverCreatedScene = async () => {
   const harness = createHarness();
   const prototype = Phaser.Scenes.SceneManager.prototype as unknown as { create(scene: Phaser.Scene): void };

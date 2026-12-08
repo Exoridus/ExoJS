@@ -118,6 +118,15 @@ describe('Phaser adapter lifecycle', () => {
     ]);
   }, 60_000);
 
+  test('teardown clears animation listeners in bulk before destroying sprites', async () => {
+    const result = await page.evaluate(() =>
+      (globalThis as unknown as { phaserLifecycle: BrowserFixture }).phaserLifecycle.observeSpriteTeardown(),
+    );
+
+    expect(result.listenersBeforeTeardown).toBeGreaterThanOrEqual(3);
+    expect(result).toMatchObject({ listenersAfterFirstDestroy: 0, spritesDestroyed: true });
+  }, 60_000);
+
   test('a scene that never creates rejects within a bound and releases the game before settling', async () => {
     const result = await page.evaluate(() =>
       (globalThis as unknown as { phaserLifecycle: BrowserFixture }).phaserLifecycle.observeNeverCreatedScene(),
