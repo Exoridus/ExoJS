@@ -23,6 +23,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { qualifiedMainRun, qualifiedVerdict, type ReleaseTrustJob, type ReleaseTrustRun } from '../ci/trust.ts';
 import { type BenchmarkEvidence, readBenchmarkEvidence } from './benchmark-evidence.ts';
 import { CHANGELOG_PATH, hasCuttableChangelog } from './changelog.ts';
 import { latestReleaseTag } from './changelogFromCommits.ts';
@@ -528,6 +529,49 @@ const ghJson = async <T>(runner: AsyncCommandRunner, rootDir: string, args: read
   return parseJson<T>(result.stdout) ?? 'unknown';
 };
 
+/** Planning applies the same exact-run trust policy as the publication gate. */
+export const readTrustedCiVerdict = async (runner: AsyncCommandRunner, rootDir: string, sha: string): Promise<boolean | Unknown> => {
+  const [repository, inventory] = await Promise.all([
+    ghJson<{ nameWithOwner: string }>(runner, rootDir, ['repo', 'view', '--json', 'nameWithOwner']),
+    ghJson<{ workflow_runs: ReleaseTrustRun[] }>(runner, rootDir, [
+      'api',
+      `repos/{owner}/{repo}/actions/runs?head_sha=${sha}&event=push&per_page=100`,
+    ]),
+  ]);
+
+  if (
+    !repository ||
+    repository === 'unknown' ||
+    !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository.nameWithOwner) ||
+    !inventory ||
+    inventory === 'unknown' ||
+    !Array.isArray(inventory.workflow_runs)
+  ) {
+    return 'unknown';
+  }
+
+  let unreadable = false;
+
+  for (const run of inventory.workflow_runs.filter(candidate => qualifiedMainRun(candidate, sha, repository.nameWithOwner))) {
+    const jobs = await ghJson<{ jobs: ReleaseTrustJob[] }>(runner, rootDir, [
+      'api',
+      `repos/${repository.nameWithOwner}/actions/runs/${run.id}/attempts/${run.run_attempt}/jobs?per_page=100`,
+    ]);
+
+    if (!jobs || jobs === 'unknown' || !Array.isArray(jobs.jobs)) {
+      unreadable = true;
+
+      continue;
+    }
+
+    if (jobs.jobs.some(job => qualifiedVerdict(job, run))) {
+      return true;
+    }
+  }
+
+  return unreadable ? 'unknown' : false;
+};
+
 export interface GatherOptions {
   readonly rootDir: string;
   readonly version: string;
@@ -699,16 +743,7 @@ export const gatherReleaseFacts = async (options: GatherOptions): Promise<Releas
   const peeled = remoteLines?.find(line => line.endsWith('^{}')) ?? remoteLines?.[0];
   const remoteSha: string | null | Unknown = remoteLines === undefined ? 'unknown' : peeled ? peeled.split(/\s+/)[0]! : null;
   const taggedCommit = typeof remoteSha === 'string' && remoteSha !== 'unknown' ? remoteSha : (localTag ?? claimHead);
-  const verdictResult = await runner.run({
-    command: 'gh',
-    args: [
-      'api',
-      `repos/{owner}/{repo}/commits/${taggedCommit}/check-runs?check_name=verdict&per_page=100`,
-      '--jq',
-      '[.check_runs[] | select(.conclusion == "success")] | length',
-    ],
-    cwd: rootDir,
-  });
+  const verdict = await readTrustedCiVerdict(runner, rootDir, taggedCommit);
   // The tag push starts the coordinated run; a dispatch may also publish one independent package.
   const run = Array.isArray(workflowRuns) ? (workflowRuns.find(entry => entry.event === 'push') ?? workflowRuns[0] ?? null) : workflowRuns;
   const pages = Array.isArray(pagesRuns) ? (pagesRuns.find(entry => entry.headSha === taggedCommit) ?? null) : pagesRuns;
@@ -716,7 +751,7 @@ export const gatherReleaseFacts = async (options: GatherOptions): Promise<Releas
   return {
     ...base,
     tag: { ...(localTag ? { local: localTag } : {}), remote: remoteSha },
-    verdict: verdictResult.code === 0 ? verdictResult.stdout.trim() !== '0' : 'unknown',
+    verdict,
     registry,
     workflow:
       run === null || run === 'unknown'

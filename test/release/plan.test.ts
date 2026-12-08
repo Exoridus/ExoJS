@@ -1,10 +1,63 @@
 import { describe, expect, it } from 'vitest';
 
-import { assessRelease, releaseAssets, type ReleaseFacts } from '../../scripts/release/plan';
+import { assessRelease, readTrustedCiVerdict, releaseAssets, type ReleaseFacts } from '../../scripts/release/plan';
 import { type ProjectionInput, projectRelease } from '../../scripts/release/projection';
 
 const SHA = 'a'.repeat(40);
 const TAG_SHA = 'b'.repeat(40);
+
+describe('release plan uses publication trust', () => {
+  const run = {
+    id: 123,
+    run_attempt: 2,
+    path: '.github/workflows/ci.yml',
+    head_sha: TAG_SHA,
+    head_branch: 'main',
+    event: 'push',
+    status: 'completed',
+    conclusion: 'success',
+    repository: { full_name: 'Exoridus/ExoJS' },
+    head_repository: { full_name: 'Exoridus/ExoJS' },
+  };
+
+  it('requires the verdict from the exact successful main-push attempt', async () => {
+    const calls: string[] = [];
+    const runner = {
+      run: async ({ args }: { args: readonly string[] }) => {
+        calls.push(args.join(' '));
+        const response =
+          args[0] === 'repo'
+            ? { nameWithOwner: 'Exoridus/ExoJS' }
+            : args[1]?.includes('/attempts/')
+              ? { jobs: [{ run_id: 123, head_sha: TAG_SHA, name: 'verdict', status: 'completed', conclusion: 'success' }] }
+              : { workflow_runs: [{ ...run, event: 'workflow_dispatch', id: 456 }, run] };
+
+        return { code: 0, stdout: JSON.stringify(response), stderr: '' };
+      },
+    };
+    expect(await readTrustedCiVerdict(runner, '.', TAG_SHA)).toBe(true);
+    expect(calls.some(call => call.includes('/runs/123/attempts/2/jobs'))).toBe(true);
+    expect(calls.some(call => call.includes('/runs/456/'))).toBe(false);
+    expect(calls.some(call => call.includes('check-runs'))).toBe(false);
+  });
+
+  it('reports inaccessible attempt jobs as unknown, never as a green check', async () => {
+    const runner = {
+      run: async ({ args }: { args: readonly string[] }) => {
+        if (args[1]?.includes('/attempts/')) {
+          return { code: 1, stdout: '', stderr: 'not authenticated' };
+        }
+
+        return {
+          code: 0,
+          stdout: JSON.stringify(args[0] === 'repo' ? { nameWithOwner: 'Exoridus/ExoJS' } : { workflow_runs: [run] }),
+          stderr: '',
+        };
+      },
+    };
+    expect(await readTrustedCiVerdict(runner, '.', TAG_SHA)).toBe('unknown');
+  });
+});
 
 const input = (version: string): Omit<ProjectionInput, 'version'> => ({
   lockstep: [

@@ -153,6 +153,12 @@ describe('preflightSteps', () => {
       'registry-plan',
     ]);
     expect(steps.find(step => step.id === 'prepare')?.commands?.[0]?.args).toEqual(['release:prepare', '--skip-zip']);
+    expect(steps.find(step => step.id === 'consumers')?.commands?.[0]?.args).toEqual([
+      'verify:external-consumers',
+      '--legacy-only',
+      '--prepared',
+      '.release/artifacts/release-manifest.json',
+    ]);
   });
 
   it('adds the production site and the Full ZIP on request', () => {

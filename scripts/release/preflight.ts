@@ -342,9 +342,9 @@ export const preflightSteps = (options: PreflightOptions, sourceRevision: string
     { id: 'publish-dry-run', title: 'publish stage as a dry run', critical: false, commands: [pnpm(dir, 'release:publish')] },
     {
       id: 'consumers',
-      title: 'external consumers, legacy shims included',
+      title: 'additional legacy consumers against the already qualified Core tarball',
       critical: false,
-      commands: [pnpm(dir, 'verify:external-consumers')],
+      commands: [pnpm(dir, 'verify:external-consumers', '--legacy-only', '--prepared', '.release/artifacts/release-manifest.json')],
     },
     {
       id: 'release-dist',
