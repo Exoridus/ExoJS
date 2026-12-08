@@ -365,6 +365,7 @@ describe('CI tooling scope', () => {
     'scripts/ci/file-progress-reporter.ts',
     'scripts/ci/verify-esm-importmap.ts',
     'scripts/ci/bundle-size-summary.ts',
+    'scripts/ci/trust.ts',
     'scripts/ci/brand-new-script.ts',
     'scripts/qualification/brand-new-script.ts',
     'scripts/lib/output.ts',
