@@ -177,6 +177,10 @@ jobs:
           path: .release
 
       - name: Publish coordinated release (build-once, dist-tag -> latest)
+        env:
+          # v0.22+ reads maintainer-approved benchmark assets from the draft release.
+          # Missing evidence blocks before any npm write; no acquisition runs here.
+          GH_TOKEN: ${{ github.token }}
         run: pnpm release:publish --execute
 
       - name: Generate release notes
@@ -200,6 +204,8 @@ jobs:
         with:
           body_path: .release/release-notes.md
           tag_name: ${{ env.TARGET_TAG }}
+          # Retain approved benchmark assets while publishing the reviewed draft.
+          draft: false
           files: |
             .release/exojs-${{ env.TARGET_TAG }}-full.zip
             .release/exojs-${{ env.TARGET_TAG }}-full.zip.sha256

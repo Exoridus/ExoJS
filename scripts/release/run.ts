@@ -35,13 +35,19 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { checkAllTarballTypes } from './attw.ts';
+import {
+  downloadApprovedBenchmarkEvidence,
+  type PublicationBenchmark,
+  qualifyPublicationBenchmark,
+  requiresBenchmarkEvidence,
+} from './benchmark-evidence.ts';
 import { bootstrapPublish, bootstrapTargets } from './bootstrap-publish.ts';
 import { createExecRunner } from './command-runner.ts';
 import { verifyExternalConsumers } from './external-consumers.ts';
 import { assembleFullReleaseTree, compressTree, treeBytes } from './full-zip.ts';
 import { shimReleaseStatus } from './legacy-shims.ts';
 import { LEGACY_SHIMS, LOCKSTEP_PACKAGES } from './lockstep-packages.ts';
-import { type ReleaseManifest, renderChecksums, serializeManifest } from './manifest.ts';
+import { type ReleaseManifest, renderChecksums, serializeManifest, verifyFullReleaseZip } from './manifest.ts';
 import { prepareRelease } from './prepare.ts';
 import { defaultPublishOptions, publishRelease, renderPublishSummary } from './publish.ts';
 import { buildRegistryPlan, RegistryPlanError, renderRegistryPlan, writeRegistryPlan } from './registry-plan.ts';
@@ -274,18 +280,65 @@ const doFullZip = (): void => {
   log(`✓ ${tree.treeName}.zip (${(zip.bytes / 1_048_576).toFixed(1)} MiB)`);
 };
 
-const doPublish = (): void => {
+const doPublish = async (): Promise<void> => {
   if (!existsSync(manifestPath)) {
     die('No manifest — run "release:prepare" first.');
   }
 
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ReleaseManifest;
 
+  if (has('--execute')) {
+    const zipIssues = verifyFullReleaseZip(manifest, file => resolve(releaseDir, file));
+
+    if (zipIssues.length > 0) {
+      die(
+        `Release assets are incomplete or changed: ${zipIssues.map(issue => `${issue.file} (${issue.reason})`).join(', ')}. Restore the prepared assets before publication.`,
+      );
+    }
+  }
+
+  let benchmark: PublicationBenchmark | undefined;
+
+  if (requiresBenchmarkEvidence(manifest.version)) {
+    const evidenceIndex = argv.indexOf('--benchmark-evidence');
+    let evidencePath = evidenceIndex === -1 ? undefined : argv[evidenceIndex + 1];
+
+    if (evidenceIndex !== -1 && (!evidencePath || evidencePath.startsWith('--'))) {
+      die('--benchmark-evidence requires a benchmark.json path.');
+    }
+
+    let downloaded: ReturnType<typeof downloadApprovedBenchmarkEvidence> | undefined;
+
+    try {
+      if (has('--execute') && !evidencePath && process.env['GITHUB_ACTIONS'] === 'true') {
+        downloaded = downloadApprovedBenchmarkEvidence(runner, repoRoot, manifest.version);
+        evidencePath = downloaded.path;
+      }
+
+      benchmark = await qualifyPublicationBenchmark({ rootDir: repoRoot, stagingDir, manifest, path: evidencePath });
+    } finally {
+      downloaded?.cleanup();
+    }
+
+    if (benchmark.status !== 'qualified') {
+      const message = `Final-runtime publication evidence is BLOCKED: ${benchmark.blockers.join('; ')}`;
+
+      if (has('--execute')) {
+        die(message);
+      }
+
+      log(`\n${message}\nContinuing package dry-run checks only. This projection does not qualify a real publication.`);
+    } else {
+      log(`\n✓ final-runtime benchmark evidence ${benchmark.evidence.documentSha256} matches the prepared production modules`);
+    }
+  }
+
   const options = {
     ...defaultPublishOptions(manifest.version),
     dryRun: !has('--execute'),
     checkExisting: !has('--no-check-existing'),
     provenance: has('--execute'),
+    ...(benchmark ? { benchmark } : {}),
   };
 
   log(`\n→ Publish (${options.dryRun ? 'DRY-RUN' : 'EXECUTE'}) — dist-tag ${options.distTag}`);
@@ -416,7 +469,7 @@ switch (command) {
     doFullZip();
     break;
   case 'publish':
-    doPublish();
+    await doPublish();
     break;
   case 'bootstrap':
     doSinglePackage('bootstrap');

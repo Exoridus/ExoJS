@@ -85,6 +85,7 @@ const preCut = (overrides: Partial<ReleaseFacts> = {}): ReleaseFacts => ({
   changelog: { cuttable: true, pendingEntries: 0 },
   parity: { stale: [] },
   preflight: { path: '/repo/.git/exojs-release/preflight-v0.22.0.json', finishedAt: '2026-12-07T00:00:00Z' },
+  benchmark: { requested: false, status: 'qualified', blockers: [], missingCellIds: [] },
   tag: { remote: null },
   verdict: true,
   registry: [
@@ -117,6 +118,14 @@ const registry = (core: boolean | 'unknown', tiled: boolean | 'unknown', integri
 const run = { id: 42, status: 'completed', conclusion: 'failure', url: 'https://example.invalid/runs/42', attempt: 1 };
 
 describe('assessRelease - before the cut', () => {
+  it('requires only final-tag hardware evidence, without adding a second mandatory candidate campaign', () => {
+    const before = assessRelease(preCut({ benchmark: undefined }));
+    expect(before.blockers.map(finding => finding.code)).not.toContain('benchmark-evidence');
+    expect(before.info.map(finding => finding.code)).toContain('benchmark-final-runtime');
+    const after = assessRelease(afterCut({ benchmark: undefined }));
+    expect(after.blockers.map(finding => finding.code)).toContain('benchmark-evidence');
+  });
+
   it('blocks explicitly requested incomplete benchmark evidence without scheduling measurements', () => {
     const assessment = assessRelease(
       preCut({

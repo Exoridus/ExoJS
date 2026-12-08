@@ -1,8 +1,20 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+import { extractReleaseArchive, MAX_RELEASE_ARCHIVE_BYTES } from './archive.ts';
+import type { CommandRunner } from './command-runner.ts';
+import { type ReleaseManifest, serializeManifest, verifyManifestArtifacts } from './manifest.ts';
+
+/** v0.21 retains its published policy; new publications require final-runtime evidence. */
+export const requiresBenchmarkEvidence = (version: string): boolean => {
+  const [major, minor] = version.split('.').map(Number);
+
+  return Number.isInteger(major) && Number.isInteger(minor) && (major! > 0 || minor! >= 22);
+};
 
 /** Release's view of the canonical benchmark validator; no acquisition is imported. */
 export interface BenchmarkEvidence {
@@ -43,14 +55,16 @@ export const readBenchmarkEvidence = async (options: BenchmarkEvidenceOptions, v
   const runs = resolve(options.rootDir, 'packages/exojs-bench/.runs');
   const paths =
     options.path === undefined
-      ? existsSync(runs)
-        ? readdirSync(runs, { withFileTypes: true })
-            .filter(entry => entry.isDirectory())
-            .map(entry => join(runs, entry.name, 'benchmark.json'))
-            .filter(existsSync)
-            .sort()
-            .reverse()
-        : []
+      ? [
+          resolve(options.rootDir, '.release/benchmark/benchmark.json'),
+          ...(existsSync(runs)
+            ? readdirSync(runs, { withFileTypes: true })
+                .filter(entry => entry.isDirectory())
+                .map(entry => join(runs, entry.name, 'benchmark.json'))
+                .sort()
+                .reverse()
+            : []),
+        ].filter(existsSync)
       : [resolve(options.rootDir, options.path)];
   const missing: BenchmarkEvidence = {
     requested,
@@ -157,4 +171,149 @@ export const readBenchmarkEvidence = async (options: BenchmarkEvidenceOptions, v
   }
 
   return blocked ?? missing;
+};
+
+export const benchmarkAssetNames = (version: string): { archive: string; checksum: string } => {
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
+    throw new Error('Invalid release version for benchmark assets.');
+  }
+
+  return { archive: `benchmark-evidence-v${version}.tar.gz`, checksum: `benchmark-evidence-v${version}.sha256` };
+};
+
+/**
+ * Named assets on the repository's draft release are an explicit maintainer
+ * review handoff. This reads them; it never creates, edits or publishes a release.
+ */
+export const downloadApprovedBenchmarkEvidence = (
+  runner: CommandRunner,
+  rootDir: string,
+  version: string,
+): { path: string; cleanup: () => void } => {
+  const names = benchmarkAssetNames(version);
+  const directory = mkdtempSync(join(tmpdir(), 'exo-release-benchmark-'));
+  const cleanup = (): void => rmSync(directory, { recursive: true, force: true });
+
+  try {
+    const result = runner.run({
+      command: 'gh',
+      args: ['release', 'download', `v${version}`, '--pattern', names.archive, '--pattern', names.checksum, '--dir', directory],
+      cwd: rootDir,
+    });
+
+    if (result.code !== 0 || !existsSync(join(directory, names.archive)) || !existsSync(join(directory, names.checksum))) {
+      throw new Error(
+        `Approved final-runtime benchmark assets are unavailable for v${version}. A maintainer must review and upload ${names.archive} and ${names.checksum} to its draft GitHub release, then re-run this failed publish job. Prepared npm tarballs are reused; no measurements are started. ${result.stderr.trim()}`,
+      );
+    }
+
+    if (
+      statSync(join(directory, names.archive)).size > MAX_RELEASE_ARCHIVE_BYTES ||
+      statSync(join(directory, names.checksum)).size > 1024
+    ) {
+      throw new Error('The benchmark archive or checksum sidecar exceeds its permitted size.');
+    }
+
+    const checksum = readFileSync(join(directory, names.checksum), 'utf8').trim();
+    const match = /^([a-f0-9]{64}) {2}([^\r\n]+)$/.exec(checksum);
+
+    if (
+      match?.[2] !== names.archive ||
+      match[1] !==
+        createHash('sha256')
+          .update(readFileSync(join(directory, names.archive)))
+          .digest('hex')
+    ) {
+      throw new Error('The approved benchmark archive and SHA-256 sidecar do not match. No publication was attempted.');
+    }
+
+    const extracted = join(directory, 'evidence');
+    extractReleaseArchive(join(directory, names.archive), extracted);
+    const path = join(extracted, 'benchmark.json');
+
+    if (!existsSync(path)) {
+      throw new Error('The approved benchmark archive must contain benchmark.json at its root.');
+    }
+
+    return { path, cleanup };
+  } catch (error) {
+    cleanup();
+
+    throw error;
+  }
+};
+
+/** Ephemeral authorization bound to the exact prepared manifest, never a stored qualification label. */
+export interface PublicationBenchmark {
+  readonly status: 'qualified' | 'blocked';
+  readonly manifestSha256: string;
+  readonly evidence: BenchmarkEvidence;
+  readonly blockers: readonly string[];
+}
+
+export const manifestFingerprint = (manifest: ReleaseManifest): string =>
+  createHash('sha256').update(serializeManifest(manifest)).digest('hex');
+
+export const qualifyPublicationBenchmark = async (
+  options: { rootDir: string; stagingDir: string; manifest: ReleaseManifest; path?: string },
+  validator?: EvidenceReader,
+  fingerprintExecutable?: (root: string) => string,
+): Promise<PublicationBenchmark> => {
+  const { rootDir, manifest, stagingDir } = options;
+  const evidence = await readBenchmarkEvidence(
+    { rootDir, revision: manifest.revision, version: manifest.version, path: options.path },
+    validator,
+  );
+  const blockers = [...evidence.blockers];
+  const drift = verifyManifestArtifacts(manifest, file => join(stagingDir, file));
+
+  if (drift.length > 0) {
+    blockers.push('Prepared npm artifacts are missing, malformed or differ from the release manifest.');
+  }
+
+  try {
+    const tagged = execFileSync('git', ['rev-parse', '--verify', `refs/tags/${manifest.tag}^{commit}`], {
+      cwd: rootDir,
+      encoding: 'utf8',
+      stdio: 'pipe',
+    }).trim();
+
+    if (tagged !== manifest.revision) {
+      blockers.push('The release tag does not identify the prepared and measured runtime revision.');
+    }
+  } catch {
+    blockers.push('The final release tag is absent; a package projection is not a tagged executable.');
+  }
+
+  if (evidence.status === 'qualified' && drift.length === 0) {
+    const temporary = mkdtempSync(join(tmpdir(), 'exo-release-executable-'));
+
+    try {
+      const extracted = join(temporary, 'tarball');
+      const core = manifest.packages.find(pkg => pkg.name === '@codexo/exojs')!;
+      extractReleaseArchive(join(stagingDir, core.file), extracted);
+      const fingerprint =
+        fingerprintExecutable ??
+        (
+          (await import(pathToFileURL(resolve(rootDir, 'packages/exojs-bench/src/shared/execution.ts')).href)) as {
+            fingerprintProductionExecutable(root: string): string;
+          }
+        ).fingerprintProductionExecutable;
+      const actual = fingerprint(join(extracted, 'package'));
+
+      if (actual !== evidence.executableFingerprint) {
+        blockers.push('The production modules in the prepared Core tarball do not match the measured executable fingerprint.');
+      }
+    } catch (error) {
+      blockers.push(`Could not verify the prepared production executable: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      rmSync(temporary, { recursive: true, force: true });
+    }
+  }
+
+  if (evidence.status !== 'qualified' && blockers.length === 0) {
+    blockers.push('The final-runtime benchmark evidence did not qualify.');
+  }
+
+  return { status: blockers.length === 0 ? 'qualified' : 'blocked', manifestSha256: manifestFingerprint(manifest), evidence, blockers };
 };

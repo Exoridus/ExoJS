@@ -164,6 +164,50 @@ export const verifyManifestArtifacts = (manifest: ReleaseManifest, resolve: (rel
   return issues;
 };
 
+/** GitHub assets must be complete and intact before the first npm publication. */
+export const verifyFullReleaseZip = (manifest: ReleaseManifest, resolve: (relativeFile: string) => string): DriftIssue[] => {
+  const zip = manifest.fullZip;
+
+  if (!zip) {
+    return [{ file: '(full release ZIP)', reason: 'missing' }];
+  }
+
+  if (
+    zip.file !== `exojs-v${manifest.version}-full.zip` ||
+    !/^[a-f0-9]{64}$/.test(zip.sha256) ||
+    !Number.isSafeInteger(zip.bytes) ||
+    zip.bytes < 1
+  ) {
+    return [{ file: '(full release ZIP)', reason: 'invalid-manifest' }];
+  }
+
+  try {
+    const actual = sha256File(resolve(zip.file));
+
+    if (actual.bytes !== zip.bytes) {
+      return [{ file: zip.file, reason: 'size-mismatch' }];
+    }
+
+    if (actual.sha256 !== zip.sha256) {
+      return [{ file: zip.file, reason: 'hash-mismatch' }];
+    }
+  } catch {
+    return [{ file: zip.file, reason: 'missing' }];
+  }
+
+  const sidecar = `${zip.file}.sha256`;
+
+  try {
+    if (readFileSync(resolve(sidecar), 'utf8').trim() !== `${zip.sha256}  ${zip.file}`) {
+      return [{ file: sidecar, reason: 'hash-mismatch' }];
+    }
+  } catch {
+    return [{ file: sidecar, reason: 'missing' }];
+  }
+
+  return [];
+};
+
 /** Serialises a manifest deterministically (sorted package order, trailing LF). */
 export const serializeManifest = (manifest: ReleaseManifest): string => `${JSON.stringify(manifest, null, 2)}\n`;
 

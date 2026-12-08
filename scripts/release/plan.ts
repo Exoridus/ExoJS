@@ -24,7 +24,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { qualifiedMainRun, qualifiedVerdict, type ReleaseTrustJob, type ReleaseTrustRun } from '../ci/trust.ts';
-import { type BenchmarkEvidence, readBenchmarkEvidence } from './benchmark-evidence.ts';
+import { type BenchmarkEvidence, readBenchmarkEvidence, requiresBenchmarkEvidence } from './benchmark-evidence.ts';
 import { CHANGELOG_PATH, hasCuttableChangelog } from './changelog.ts';
 import { latestReleaseTag } from './changelogFromCommits.ts';
 import { type AsyncCommandRunner, createAsyncExecRunner } from './command-runner.ts';
@@ -140,14 +140,30 @@ export const assessRelease = (facts: ReleaseFacts): Assessment => {
     findings.push(finding);
   };
 
-  if (facts.benchmark && facts.benchmark.status !== 'qualified') {
+  const finalBenchmarkRequired = requiresBenchmarkEvidence(version) && projection.kind === 'current';
+
+  if (requiresBenchmarkEvidence(version) && projection.kind !== 'current') {
     add({
-      severity: facts.benchmark.requested ? 'required' : 'warning',
+      severity: 'info',
+      code: 'benchmark-final-runtime',
+      message:
+        'Publication will require one qualified campaign on the final tagged production executable. Candidate evidence remains optional and cannot qualify the later version bump or rebuilt npm tarball.',
+    });
+  }
+
+  if (
+    facts.benchmark?.status !== 'qualified' &&
+    (facts.benchmark?.requested || finalBenchmarkRequired || (facts.benchmark !== undefined && !requiresBenchmarkEvidence(version)))
+  ) {
+    add({
+      severity: finalBenchmarkRequired || facts.benchmark?.requested ? 'required' : 'warning',
       code: 'benchmark-evidence',
-      message: facts.benchmark.blockers.join('; '),
-      action: facts.benchmark.path
+      message:
+        facts.benchmark?.blockers.join('; ') ||
+        'Canonical final-runtime hardware benchmark evidence is required before v0.22+ publication.',
+      action: facts.benchmark?.path
         ? `pnpm bench --qualify=${JSON.stringify(facts.benchmark.path)} (${facts.benchmark.missingCellIds.length} mandatory cells missing; acquisition requires an explicit pnpm bench --complete request)`
-        : 'Run pnpm bench on the selected production executable when hardware qualification is required, then pass --benchmark-evidence PATH. Release planning never starts measurements.',
+        : 'Run pnpm bench on the final tagged production executable, then pass --benchmark-evidence PATH and submit its bundle for maintainer review. Candidate evidence cannot qualify the final npm tarball. Release planning never starts measurements.',
     });
   }
 

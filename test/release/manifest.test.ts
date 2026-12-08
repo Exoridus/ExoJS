@@ -10,6 +10,7 @@ import {
   renderChecksums,
   serializeManifest,
   sha256File,
+  verifyFullReleaseZip,
   verifyManifestArtifacts,
 } from '../../scripts/release/manifest';
 
@@ -113,6 +114,36 @@ describe('renderChecksums', () => {
   it('applies a path prefix so checksums resolve from the tree root', () => {
     const body = renderChecksums(manifest, 'npm/');
     expect(body.split('\n').every(l => l === '' || l.includes('  npm/'))).toBe(true);
+  });
+});
+
+describe('full release assets before publication', () => {
+  const complete = (): ReleaseManifest => {
+    const file = 'exojs-v0.13.0-full.zip';
+    writeFileSync(resolveArtifact(file), 'prepared full archive');
+    const digest = sha256File(resolveArtifact(file));
+    writeFileSync(resolveArtifact(`${file}.sha256`), `${digest.sha256}  ${file}\n`);
+
+    return { ...manifest, fullZip: { file, ...digest } };
+  };
+
+  it('accepts the exact complete ZIP and checksum', () => {
+    expect(verifyFullReleaseZip(complete(), resolveArtifact)).toEqual([]);
+  });
+
+  it('refuses missing assets before an npm release can become partial', () => {
+    expect(verifyFullReleaseZip(manifest, resolveArtifact)).toEqual([{ file: '(full release ZIP)', reason: 'missing' }]);
+    const prepared = complete();
+    rmSync(resolveArtifact(`${prepared.fullZip!.file}.sha256`));
+    expect(verifyFullReleaseZip(prepared, resolveArtifact)[0]?.reason).toBe('missing');
+  });
+
+  it('refuses changed archive bytes or a mismatched sidecar', () => {
+    const prepared = complete();
+    writeFileSync(resolveArtifact(`${prepared.fullZip!.file}.sha256`), 'unrelated digest');
+    expect(verifyFullReleaseZip(prepared, resolveArtifact)[0]?.reason).toBe('hash-mismatch');
+    writeFileSync(resolveArtifact(prepared.fullZip!.file), 'changed');
+    expect(verifyFullReleaseZip(prepared, resolveArtifact)[0]?.reason).toBe('size-mismatch');
   });
 });
 

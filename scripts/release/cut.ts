@@ -210,19 +210,31 @@ if (preflightProblem !== undefined) {
   );
 }
 
-if (preflightReport?.benchmark !== undefined) {
+const benchmarkIndex = process.argv.indexOf('--benchmark-evidence');
+const benchmarkPath = benchmarkIndex === -1 ? preflightReport?.benchmark?.path : process.argv[benchmarkIndex + 1];
+
+if (benchmarkIndex !== -1 && (!benchmarkPath || benchmarkPath.startsWith('--'))) {
+  die('--benchmark-evidence requires a benchmark.json path.');
+}
+
+if (benchmarkPath !== undefined) {
   const checked = await readBenchmarkEvidence({
     rootDir: repoRoot,
     revision: claimHead,
     version: projection.currentVersion,
-    path: preflightReport.benchmark.path,
+    path: benchmarkPath,
   });
 
-  if (checked.status !== 'qualified' || checked.documentSha256 !== preflightReport.benchmark.documentSha256) {
+  if (
+    checked.status !== 'qualified' ||
+    (preflightReport?.benchmark !== undefined && checked.documentSha256 !== preflightReport.benchmark.documentSha256)
+  ) {
     die(
-      `The supplied candidate benchmark evidence changed or no longer qualifies: ${checked.blockers.join('; ') || 'document digest differs'}. Revalidate it with release:preflight; no acquisition is started by the cut.`,
+      `The candidate benchmark evidence required by this cut is missing, changed or unqualified: ${checked.blockers.join('; ') || 'document digest differs'}. Use pnpm bench --qualify and pass --benchmark-evidence PATH. No acquisition is started by the cut.`,
     );
   }
+
+  log(`  ✓ candidate benchmark evidence ${checked.documentSha256}; final-tag production ESM must qualify separately before publication`);
 }
 
 log(

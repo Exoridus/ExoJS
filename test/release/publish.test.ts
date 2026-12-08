@@ -61,6 +61,35 @@ const distTagCalls = (invocations: CommandInvocation[]): CommandInvocation[] =>
 const publishedPackages = (invocations: CommandInvocation[]): string[] => publishCalls(invocations).map(i => i.args[1]); // tarball path
 const liveOptions = (): PublishOptions => ({ ...defaultPublishOptions('0.13.0'), dryRun: false, checkExisting: true });
 
+describe('v0.22 publication evidence gate', () => {
+  it('refuses real publication before any registry operation without final executable qualification', () => {
+    const candidate = {
+      ...manifest,
+      version: '0.22.0',
+      tag: 'v0.22.0',
+      packages: manifest.packages.map(pkg => ({ ...pkg, version: '0.22.0' })),
+    };
+    const runner = createRecordingRunner(() => ok());
+    const report = publishRelease(candidate, liveOptions(), runner, resolveArtifact);
+    expect(report.ok).toBe(false);
+    expect(report.abortReason).toContain('final-tag hardware evidence');
+    expect(runner.invocations).toHaveLength(0);
+  });
+
+  it('keeps projected package dry runs possible without claiming release qualification', () => {
+    const candidate = {
+      ...manifest,
+      version: '0.22.0',
+      tag: 'v0.22.0',
+      packages: manifest.packages.map(pkg => ({ ...pkg, version: '0.22.0' })),
+    };
+    const runner = createRecordingRunner(invocation => (invocation.args[0] === 'view' ? fail('E404') : ok()));
+    const report = publishRelease(candidate, defaultPublishOptions('0.22.0'), runner, resolveArtifact);
+    expect(report.ok).toBe(true);
+    expect(publishCalls(runner.invocations).every(invocation => invocation.args.includes('--dry-run'))).toBe(true);
+  });
+});
+
 /**
  * A registry that holds `published` at 0.13.0. Their integrity is the prepared
  * tarball's unless `integrity` answers otherwise (`undefined`: unreadable).

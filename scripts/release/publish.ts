@@ -19,6 +19,7 @@
  *   - No false success: any failed step yields `ok === false`.
  *   - Dry-run: every npm mutation carries `--dry-run`.
  */
+import { manifestFingerprint, type PublicationBenchmark, requiresBenchmarkEvidence } from './benchmark-evidence.ts';
 import type { CommandResult, CommandRunner } from './command-runner.ts';
 import { integrityOf, PUBLISH_ORDER, type ReleaseManifest, type TarballRecord, verifyManifestArtifacts } from './manifest.ts';
 
@@ -31,6 +32,8 @@ export interface PublishOptions {
   checkExisting: boolean;
   /** Pass `--provenance` to `npm publish` (OIDC trusted publishing). */
   provenance: boolean;
+  /** Revalidated by the publication entrypoint against the final tag and packed executable. */
+  benchmark?: PublicationBenchmark;
 }
 
 export const defaultPublishOptions = (_version: string): PublishOptions => ({
@@ -211,6 +214,24 @@ export const publishRelease = (
     report.abortReason = `artifact drift since prepare: ${drift.map(issue => `${issue.file} (${issue.reason})${issue.actual ? `: ${issue.actual}` : ''}`).join(', ')}`;
 
     return report;
+  }
+
+  if (!options.dryRun && requiresBenchmarkEvidence(manifest.version)) {
+    const benchmark = options.benchmark;
+
+    if (
+      benchmark?.status !== 'qualified' ||
+      benchmark.manifestSha256 !== manifestFingerprint(manifest) ||
+      benchmark.evidence.status !== 'qualified' ||
+      benchmark.evidence.runtimeRevision !== manifest.revision ||
+      !/^[a-f0-9]{64}$/.test(benchmark.evidence.documentSha256 ?? '') ||
+      !/^[a-f0-9]{64}$/.test(benchmark.evidence.executableFingerprint ?? '')
+    ) {
+      report.abortReason =
+        'v0.22+ publication requires revalidated final-tag hardware evidence matching this exact prepared executable and manifest.';
+
+      return report;
+    }
   }
 
   // ── Publish each package directly to the target dist-tag, in order ─────────

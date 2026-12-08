@@ -29,7 +29,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:pat
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
-import { type BenchmarkEvidence, readBenchmarkEvidence } from './benchmark-evidence.ts';
+import { type BenchmarkEvidence, readBenchmarkEvidence, requiresBenchmarkEvidence } from './benchmark-evidence.ts';
 import { type CommandInvocation, type CommandRunner, createExecRunner } from './command-runner.ts';
 import {
   preflightMismatch,
@@ -666,5 +666,12 @@ if (isMain) {
   process.stdout.write(
     `\n${ok ? 'PASSED' : 'FAILED'}: release:preflight ${version} at ${sourceRevision.slice(0, 12)}\n  report: ${reportPath}\n  ${cleanup}\n`,
   );
+
+  if (requiresBenchmarkEvidence(version)) {
+    process.stdout.write(
+      '  Publication remains unqualified: this package projection is not a tagged executable. Final-tag hardware evidence and explicit review are required before npm publication.\n',
+    );
+  }
+
   process.exitCode = ok ? 0 : 1;
 }
