@@ -45,14 +45,7 @@ export const defaultPublishOptions = (_version: string): PublishOptions => ({
 
 export type PublishState = 'published' | 'already-published' | 'conflict' | 'failed' | 'not-attempted';
 
-export type PublishFailureKind =
-  | 'authentication'
-  | 'permission'
-  | 'missing-package'
-  | 'version-exists'
-  | 'network'
-  | 'registry'
-  | 'unknown';
+export type PublishFailureKind = 'authentication' | 'permission' | 'not-found' | 'version-exists' | 'network' | 'registry' | 'unknown';
 
 export interface PackageOutcome {
   name: string;
@@ -87,9 +80,9 @@ export const classifyPublishFailure = (output: string, name: string): { kind: Pu
     'version-exists':
       'The version appeared on the registry meanwhile. Re-run: the resume compares its integrity and skips it only when the bytes match.',
     authentication:
-      'npm received no credentials. Publish from the Release workflow, whose job grants id-token: write for Trusted Publishing; never add a long-lived token to make this pass.',
+      'npm could not authenticate. Read the full error and verify the Release workflow identity, its Trusted Publisher configuration and id-token: write permission; never add a long-lived token to make this pass.',
     permission: `npm refused ${name}. Check its Trusted Publisher on npmjs.com: repository Exoridus/ExoJS, workflow release.yml, publish allowed.`,
-    'missing-package': `${name} does not exist on the registry yet: pnpm release:bootstrap ${name}, then configure its Trusted Publisher.`,
+    'not-found': `npm returned not found for ${name}; this alone does not establish that the package name is absent. Read the full error, verify the package-name state on the configured registry, and check its Trusted Publisher and permissions. Only after confirming the whole name is absent and obtaining maintainer approval, use pnpm release:bootstrap ${name}.`,
     network: 'Transient network failure. Re-run the failed job; published versions are verified and skipped.',
     registry: 'The registry failed. Re-run the failed job once npm is healthy; published versions are verified and skipped.',
     unknown: 'Read the full npm output before re-running.',
@@ -101,7 +94,7 @@ export const classifyPublishFailure = (output: string, name: string): { kind: Pu
       : code === 'E403'
         ? 'permission'
         : code === 'E404'
-          ? 'missing-package'
+          ? 'not-found'
           : /^E(?:TIMEDOUT|CONNRESET|CONNREFUSED|AI_AGAIN|NOTFOUND|PIPE)$/.test(code)
             ? 'network'
             : /^E5\d\d$/.test(code)

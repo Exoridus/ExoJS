@@ -213,13 +213,41 @@ describe('publishRelease — failure diagnostics', () => {
   it.each([
     ['npm error code ENEEDAUTH\nnpm error need auth', 'authentication'],
     ['npm error code E403\nnpm error 403 Forbidden - PUT https://registry.npmjs.org/@codexo%2fexojs-tiled', 'permission'],
-    ['npm error code E404\nnpm error 404 Not Found - PUT https://registry.npmjs.org/@codexo%2fexojs-new', 'missing-package'],
+    ['npm error code E404\nnpm error 404 Not Found - PUT https://registry.npmjs.org/@codexo%2fexojs-new', 'not-found'],
     ['npm error code E403\nnpm error You cannot publish over the previously published versions: 0.13.0.', 'version-exists'],
     ['npm error code ETIMEDOUT\nnpm error network request failed', 'network'],
     ['npm error code E503\nnpm error 503 Service Unavailable', 'registry'],
     ['npm error something new', 'unknown'],
   ])('classifies %j as %s', (output, kind) => {
     expect(classifyPublishFailure(output, '@codexo/exojs-tiled').kind).toBe(kind);
+  });
+
+  it.each(['ENEEDAUTH', 'E401'])('preserves uncertainty about the cause of %s', code => {
+    const failure = classifyPublishFailure(`npm error code ${code}`, '@codexo/exojs');
+
+    expect(failure.kind).toBe('authentication');
+    expect(failure.advice).toContain('could not authenticate');
+    expect(failure.advice).not.toContain('received no credentials');
+    expect(failure.advice).toContain('Read the full error');
+  });
+
+  it('does not infer a missing package name or a publisher cause from a publish E404', () => {
+    const output = 'npm error code E404\nnpm error 404 Not Found - PUT https://registry.npmjs.org/@codexo%2fexojs';
+    const failure = classifyPublishFailure(output, '@codexo/exojs');
+
+    expect(failure.kind).toBe('not-found');
+    expect(failure.advice).toContain('does not establish that the package name is absent');
+    expect(failure.advice).toContain('Read the full error');
+    expect(failure.advice).toContain('configured registry');
+    expect(failure.advice).toContain('Trusted Publisher and permissions');
+    expect(failure.advice).toContain('Only after confirming the whole name is absent and obtaining maintainer approval');
+    const runner = createRecordingRunner(inv => (inv.args[0] === 'view' ? fail('E404') : fail(output)));
+    const report = publishRelease(manifest, liveOptions(), runner, resolveArtifact);
+
+    expect(report.ok).toBe(false);
+    expect(report.packages[0]?.detail).toBe('404 Not Found - PUT https://registry.npmjs.org/@codexo%2fexojs');
+    expect(report.packages[0]?.failure).toEqual(failure);
+    expect(publishCalls(runner.invocations)).toHaveLength(1);
   });
 
   it("reports npm's own error line rather than its debug-log pointer", () => {
