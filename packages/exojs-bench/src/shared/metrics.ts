@@ -1,5 +1,5 @@
-import { createRng } from '../shared/rng';
-import { median, percentile } from '../shared/timing';
+import { createRng } from './rng';
+import { median, percentile } from './timing';
 
 export type FrameTimeSource = 'webgl2-time-elapsed' | 'webgpu-render-pass-timestamps' | 'raf-cadence' | 'unavailable';
 

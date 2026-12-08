@@ -34,7 +34,7 @@ type SampleClock = Pick<LoadSample, 'time' | 'at'>;
 
 export const loadClock = (): SampleClock => ({ time: performance.now(), at: new Date().toISOString() });
 
-const continuous = (previous: SampleClock, next: SampleClock): boolean => {
+export const continuousLoadClock = (previous: SampleClock, next: SampleClock): boolean => {
   const elapsed = next.time - previous.time;
   const wallElapsed = Date.parse(next.at) - Date.parse(previous.at);
 
@@ -96,8 +96,9 @@ export const startLoadMonitor = (device: Omit<GpuReading, 'percent'>) => {
     const current = cpuTimes();
     const elapsed = current.total - previous.total;
     const idle = current.idle - previous.idle;
-    const cpu = continuous(previousClock, clock) && elapsed > 0 && idle >= 0 && idle <= elapsed ? (100 * (elapsed - idle)) / elapsed : null;
-    const sample: LoadSample = { ...clock, cpu, gpu: gpu !== undefined && continuous(gpu.clock, clock) ? gpu.reading : null };
+    const cpu =
+      continuousLoadClock(previousClock, clock) && elapsed > 0 && idle >= 0 && idle <= elapsed ? (100 * (elapsed - idle)) / elapsed : null;
+    const sample: LoadSample = { ...clock, cpu, gpu: gpu !== undefined && continuousLoadClock(gpu.clock, clock) ? gpu.reading : null };
     previous = current;
     previousClock = clock;
 
@@ -170,7 +171,7 @@ export const waitForIdle = async (
         return;
       }
 
-      if (!continuous(previous, sample)) {
+      if (!continuousLoadClock(previous, sample)) {
         samples.length = 0;
 
         if (Math.abs(Date.parse(sample.at) - Date.parse(previous.at)) >= MONITOR_FAILURE_MS) {
@@ -237,13 +238,13 @@ export class MeasurementCoverage {
   }
 
   public observe(sample: LoadSample): void {
-    this.interrupted ||= !continuous(this.previous, sample) || sample.cpu === null || sample.gpu === null;
+    this.interrupted ||= !continuousLoadClock(this.previous, sample) || sample.cpu === null || sample.gpu === null;
     this.previous = sample;
     this.observed = true;
   }
 
   public issue(end: SampleClock): string | null {
-    return this.interrupted || !this.observed || !continuous(this.previous, end)
+    return this.interrupted || !this.observed || !continuousLoadClock(this.previous, end)
       ? 'CPU/GPU monitoring coverage was lost during the attempt'
       : null;
   }
