@@ -403,7 +403,12 @@ export const runVfxPerformance = async (args: readonly string[]): Promise<void> 
           : 'hardware',
         args: launchArgs,
       };
-      browser = await chromium.launch({ headless: settings.headless, executablePath: settings.executablePath, args: launchArgs });
+      browser = await chromium.launch({
+        headless: settings.headless,
+        // The bundled headless shell has no WebGPU; the full Chromium channel does, headed or not.
+        ...(settings.executablePath === undefined ? { channel: 'chromium' } : { executablePath: settings.executablePath }),
+        args: launchArgs,
+      });
 
       for (let repeat = 1; repeat <= settings.repeats; repeat++) {
         // Rotate quality order across repetitions to expose simple warm-cache/thermal order bias.
