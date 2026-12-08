@@ -138,7 +138,7 @@ try {
             version,
             instances,
             capacity,
-            adapter: adapter!.info.architecture,
+            adapter: `${adapter!.info.vendor} ${adapter!.info.architecture} ${adapter!.info.description}`.trim(),
             fallbackAdapter: adapter!.info.isFallbackAdapter,
             startupMs,
             medianUpdateSubmitMs: median(update),

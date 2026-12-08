@@ -39,6 +39,37 @@ Adapter verification uses the **active ExoJS device**: `WEBGL_debug_renderer_inf
 
 Each profile uses a fresh browser context. Browser and driver shader caches are not purged, so startup observations describe a new application/context inside the same browser session, not a guaranteed cold driver. Quality order rotates across repetitions to expose simple ordering effects. The effects remain dynamic during the post-warmup sample window; the runner does not claim that a gaseous simulation reached a physical steady state.
 
+## Device particle population profiles
+
+The population benchmarks measure the WebGPU device-owned particle strategy in isolation; they complement the complete-scene runner above. [`gpu-particle-population-benchmark.ts`](../../../scripts/perf/gpu-particle-population-benchmark.ts) runs dense (one capacity-sized burst), sparse (128 survivors) and expiry-heavy cells with compute-pass timestamps. [`gpu-particle-instances-benchmark.ts`](../../../scripts/perf/gpu-particle-instances-benchmark.ts) runs many small systems that share one program. Both need two freshly built `dist` directories. Chromium only reports the GPU model and driver with WebGPU developer features enabled; without them, adapter verification sees an empty description.
+
+```sh
+# Matched device-population A/B (both arms run the device program)
+node --import tsx scripts/perf/gpu-particle-population-benchmark.ts \
+  --baseline <baseline-checkout>/dist --candidate dist --baseline-device \
+  --counts 4096,32768,131072,1048576 --repetitions 9 \
+  --require-hardware --expected-adapter "RTX 5070 Ti" \
+  --browser-args '["--enable-webgpu-developer-features"]' \
+  --output .workspace/vfx-qualification/population-device-ab-1.json
+
+# Host-authored baseline against the device program
+node --import tsx scripts/perf/gpu-particle-population-benchmark.ts \
+  --baseline <baseline-checkout>/dist --candidate dist \
+  --counts 4096,32768,131072,1048576 --repetitions 9 \
+  --require-hardware --expected-adapter "RTX 5070 Ti" \
+  --browser-args '["--enable-webgpu-developer-features"]' \
+  --output .workspace/vfx-qualification/population-host-vs-device-1.json
+
+# Many small systems sharing one program
+node --import tsx scripts/perf/gpu-particle-instances-benchmark.ts \
+  --baseline <baseline-checkout>/dist --candidate dist \
+  --instances 64,256,1024 --capacity 256 --repetitions 9 \
+  --browser-args '["--enable-webgpu-developer-features"]' \
+  --output .workspace/vfx-qualification/population-instances-1.json
+```
+
+Run each command in three independent processes (suffixes `-1`, `-2`, `-3`) on an otherwise idle machine and report the median of the per-run medians with the full range. Add `--browser-args '["--use-webgpu-adapter=swiftshader"]'` for the software diagnostic arm; it selects the software strategy and must be reported separately. GPU durations are compute-pass timestamps: they exclude `queue.writeBuffer` uploads, which the host-authored arm uses for its emission, so host and device GPU columns are not equivalent work. The CPU spawn and update columns carry that difference.
+
 ## Matched distortion source counts
 
 The native Shockwave & Impact Lab has a bounded qualification control that keeps a chosen number of moving analytic contributions visible. It uses the same shared distortion field, background acquisition, scene rendering, and native presentation as the interactive example. It disables its automatic impact schedule for these profiles so the source count stays fixed.

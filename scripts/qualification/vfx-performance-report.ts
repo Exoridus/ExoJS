@@ -23,7 +23,9 @@ export const getVfxLaunchArgs = (backend: VfxBackend, software: boolean, softwar
   }
 
   if (!software) {
-    return backend === 'webgl2' ? ['--enable-webgl'] : [];
+    // Without WebGPU developer features Chromium reports an empty adapter description, which
+    // the hardware identity check must reject.
+    return backend === 'webgl2' ? ['--enable-webgl'] : ['--enable-webgpu-developer-features'];
   }
 
   if (backend === 'webgl2') {

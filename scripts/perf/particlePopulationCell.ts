@@ -30,6 +30,8 @@ export const runParticlePopulationCell = async (options: ParticlePopulationCellO
     architecture: info.architecture,
     device: info.device,
     description: info.description,
+    // Exposed only with --enable-webgpu-developer-features; null otherwise.
+    driver: (info as GPUAdapterInfo & { driver?: string }).driver ?? null,
     isFallbackAdapter: info.isFallbackAdapter,
   };
   const adapterText = JSON.stringify(adapterInfo).toLowerCase();

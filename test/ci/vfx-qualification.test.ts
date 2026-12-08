@@ -40,7 +40,7 @@ const compileObserver = (): string =>
 describe('native VFX hardware qualification policy', () => {
   test('preserves hardware and standard software launch defaults', () => {
     expect(getVfxLaunchArgs('webgl2', false)).toEqual(['--enable-webgl']);
-    expect(getVfxLaunchArgs('webgpu', false)).toEqual([]);
+    expect(getVfxLaunchArgs('webgpu', false)).toEqual(['--enable-webgpu-developer-features']);
     expect(getVfxLaunchArgs('webgl2', true)).toEqual(['--enable-webgl', '--use-angle=swiftshader']);
     expect(getVfxLaunchArgs('webgpu', true)).toEqual(['--enable-unsafe-webgpu', '--ignore-gpu-blocklist']);
   });
