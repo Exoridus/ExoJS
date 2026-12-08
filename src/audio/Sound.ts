@@ -725,6 +725,20 @@ export class Sound<const Sprites extends string = string> implements Playable {
     };
   }
 
+  /** @internal Borrow the current decoded buffer and its clip window without touching the Sound pool. */
+  public _instrumentSample(): { readonly buffer: AudioBuffer; readonly base: number; readonly end: number } | null {
+    const buffer = this.destroyed ? null : this._rootBuffer;
+
+    if (!buffer) {
+      return null;
+    }
+
+    const base = clamp(this._clipStart, 0, buffer.duration);
+    const end = clamp(this._clipEnd, base, buffer.duration);
+
+    return end > base ? { buffer, base, end } : null;
+  }
+
   private _validateStartAt(startAt: number | undefined): void {
     if (startAt !== undefined && (!Number.isFinite(startAt) || startAt < 0)) {
       throw new RangeError('Sound startAt must be finite, nonnegative AudioContext seconds.');
