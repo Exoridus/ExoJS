@@ -4,6 +4,7 @@ import { composeParticleWgslSource } from '../../packages/exojs-particles/src/gp
 import particleExpireWgsl from '../../packages/exojs-particles/src/gpu/shaders/particle-expire.wgsl';
 import { GpuParticleProgram } from '../../packages/exojs-particles/src/GpuParticleProgram';
 import { CollideWithPlane } from '../../packages/exojs-particles/src/modules/CollideWithPlane';
+import { CurlNoise } from '../../packages/exojs-particles/src/modules/CurlNoise';
 import { MorphToShape } from '../../packages/exojs-particles/src/modules/MorphToShape';
 import { ParticleShape } from '../../packages/exojs-particles/src/sampling/ParticleShape';
 import { ShapeCorrespondence } from '../../packages/exojs-particles/src/sampling/ShapeCorrespondence';
@@ -17,6 +18,7 @@ const programs = [
   { name: 'particle-morph', modules: [morph] },
   { name: 'particle-collision', modules: [collision] },
   { name: 'particle-morph-collision', modules: [morph, collision] },
+  { name: 'particle-curl-noise', modules: [new CurlNoise(30, 0.07, 0.6)] },
 ] as const;
 
 const deviceProgram = new GpuParticleProgram({

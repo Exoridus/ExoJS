@@ -8,6 +8,7 @@ export type { ParticleCollisionOptions } from './CollideWithPlane';
 export { CollideWithPlane } from './CollideWithPlane';
 export { ColorOverLifetime } from './ColorOverLifetime';
 export { ColorOverSpeed } from './ColorOverSpeed';
+export { CurlNoise } from './CurlNoise';
 export { DeathModule } from './DeathModule';
 export type { DistanceSpawnConfig } from './DistanceSpawn';
 export { DistanceSpawn } from './DistanceSpawn';
