@@ -35,8 +35,7 @@ on:
 
 permissions:
   contents: read
-  # Codecov posts its coverage comment on pull requests.
-  pull-requests: write
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -68,14 +67,14 @@ jobs:
       fullQualification: ${{ steps.plan.outputs.fullQualification }}
       guideMotion: ${{ steps.changed.outputs.guide_motion }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       # Large file lists exceed Linux's per-environment-entry limit before the shell starts.
       - run: ': > "$RUNNER_TEMP/changed-files"'
 
       - if: github.event_name == 'pull_request'
         id: changed
-        uses: dorny/paths-filter@v4
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         with:
           list-files: json
           filters: |
@@ -116,7 +115,7 @@ jobs:
           printf '%s' "$files" > "$RUNNER_TEMP/changed-files"
 
       # No install: the planner is dependency-free TypeScript that node strips.
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: .nvmrc
 
@@ -139,7 +138,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.gates) }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/setup
       - name: Fetch source hygiene base
         if: matrix.id == 'lint' && github.event_name != 'workflow_dispatch'
@@ -173,7 +172,7 @@ jobs:
       - run: ${{ matrix.run }}
       - name: Upload tooling logs on failure
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: tooling-logs-${{ matrix.id }}
           path: .workspace/logs/
@@ -182,6 +181,10 @@ jobs:
           if-no-files-found: warn
 
   test:
+    permissions:
+      contents: read
+      # Scoped to the only job using the Codecov PR integration.
+      pull-requests: write
     name: test (${{ matrix.id }})
     needs: plan
     if: needs.plan.outputs.hasTest == 'true'
@@ -197,7 +200,7 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.test) }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/setup
         with:
           browser: ${{ matrix.browser }}
@@ -284,7 +287,7 @@ jobs:
 
       - name: Keep dependency-selection evidence
         if: ${{ !cancelled() && matrix.affectedMode != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: affected-tests-${{ matrix.id }}
           path: .workspace/affected-tests/
@@ -294,7 +297,7 @@ jobs:
 
       - name: Keep the JUnit reports for the skip budget
         if: ${{ matrix.junit && !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: junit-${{ matrix.id }}
           path: test-results/*.junit.xml
@@ -307,7 +310,7 @@ jobs:
       # Vitest keeps the screenshots of failed browser tests under `.vitest`.
       - name: Keep the command logs, qualification records and failure screenshots on failure
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: tooling-logs-${{ matrix.id }}
           path: |
@@ -320,7 +323,7 @@ jobs:
 
       - name: Keep focused visual review evidence
         if: ${{ !cancelled() && (matrix.id == 'webgl' || matrix.id == 'webgpu' || matrix.id == 'firefox') }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: visual-review-${{ matrix.id }}
           path: .workspace/visual-review/current/
@@ -329,7 +332,7 @@ jobs:
           if-no-files-found: ignore
 
       - if: ${{ matrix.junit && !cancelled() }}
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           report_type: test_results
           directory: ./test-results
@@ -338,7 +341,7 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
 
       - if: ${{ matrix.coverage }}
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           files: ./coverage/lcov.info
           flags: ${{ matrix.id }}
@@ -354,14 +357,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
-      - uses: ./.github/actions/setup
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: junit-*
           path: test-results
           merge-multiple: true
-      - run: pnpm test:skips:check
+      - run: node scripts/check-skipped-tests.ts
 
   # Built once; everything downstream consumes the artifact.
   build:
@@ -370,7 +376,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/setup
         with:
           browser: chromium
@@ -397,7 +403,7 @@ jobs:
 
       - name: Keep the JUnit report for the skip budget
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: junit-build
           path: test-results/*.junit.xml
@@ -407,7 +413,10 @@ jobs:
       - name: Verify the built ESM tree through a browser import map
         run: pnpm test:esm-importmap
 
-      - uses: actions/upload-artifact@v7
+      - name: Record exact build identity and output hashes
+        run: node scripts/ci/build-artifact.ts create
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: dist
           # The demo-assets build copies its standard media into media/, which
@@ -430,11 +439,29 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.verify) }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/setup
         with:
           dist: ${{ matrix.dist }}
       - run: ${{ matrix.run }}
+      - name: Preserve package compatibility findings
+        if: ${{ !cancelled() && matrix.id == 'package' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: package-surface
+          path: .workspace/reports/package-surface.*
+          include-hidden-files: true
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Preserve verification failures
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: tooling-logs-verify-${{ matrix.id }}
+          path: .workspace/logs/
+          include-hidden-files: true
+          retention-days: 3
+          if-no-files-found: ignore
 
   site:
     needs: [plan, build]
@@ -446,7 +473,7 @@ jobs:
       # and the publisher find the candidate by this name, not by recomputing it.
       candidate: site-${{ steps.channel.outputs.channel }}-${{ github.sha }}-${{ github.run_attempt }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/setup
         with:
           dist: 'true'
@@ -479,7 +506,7 @@ jobs:
 
       - name: Upload tooling logs on failure
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: tooling-logs-site
           path: .workspace/logs/
@@ -490,7 +517,7 @@ jobs:
       # Deploy Pages ships exactly this artifact; it builds nothing itself. A
       # push to main or next is a publishable channel candidate and is kept for
       # 90 days, so the publisher never depends on a short-lived download.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: site-${{ steps.channel.outputs.channel }}-${{ github.sha }}-${{ github.run_attempt }}
           path: site/dist/
@@ -515,13 +542,13 @@ jobs:
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.smokeMatrix) }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - uses: ./.github/actions/setup
         with:
           browser: chromium
           apt: ${{ matrix.id == 'playground-shell' && 'ffmpeg' || '' }}
       # The exact candidate tree, served at the base its site-build.json names.
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: ${{ needs.site.outputs.candidate }}
           path: site/dist
@@ -532,7 +559,7 @@ jobs:
 
       - name: Keep the example smoke report
         if: ${{ matrix.suite == 'examples' && !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: smoke-${{ matrix.id }}
           path: |
@@ -544,7 +571,7 @@ jobs:
 
       - name: Keep the Playground E2E report
         if: ${{ matrix.suite == 'playground' && !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: smoke-${{ matrix.id }}
           path: .workspace/reports/playground-e2e
@@ -560,8 +587,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version-file: .nvmrc
       - env:
