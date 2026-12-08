@@ -80,6 +80,7 @@ export class ParticleGpuPopulation {
   private readonly _shared: SharedProgram;
   private readonly _deviceResources: SharedDeviceResources;
   private _recordedSubmission = -1;
+  private _borrowsFields = false;
   private readonly _softwareAdapter: boolean;
   private readonly _bindGroup: GPUBindGroup;
   private readonly _zeroFieldView: GPUTextureView;
@@ -255,6 +256,7 @@ export class ParticleGpuPopulation {
   /** Resolves live borrowed publications; the producing field must be stepped before this call. */
   public setFields(backend: WebGpuBackend | null, bindings: GpuParticleFieldBindings | null): void {
     this._words.set([0, 0, 0xffffffff, 0xffffffff], 156);
+    this._borrowsFields = bindings !== null;
 
     if (bindings === null) {
       this._fieldBindGroup = this._fieldGroup(this._zeroFieldView, this._zeroFieldView);
@@ -360,6 +362,12 @@ export class ParticleGpuPopulation {
 
     if (this._trail !== null) {
       this._dispatch(encoder, 'trails', null, 96);
+    }
+
+    // A borrowed field can be destroyed or resized before a deferred submission, which would
+    // invalidate the steps of every population sharing it; such steps submit at once.
+    if (this._borrowsFields) {
+      this.publish();
     }
 
     this._readBank = 1 - this._readBank;
