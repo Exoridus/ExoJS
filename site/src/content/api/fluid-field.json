@@ -6,11 +6,11 @@
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 38,
+  "memberCount": 39,
   "counts": {
     "constructors": 1,
     "methods": 13,
-    "properties": 24,
+    "properties": 25,
     "events": 0
   },
   "sections": [
@@ -1088,6 +1088,27 @@
             {
               "text": "number",
               "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "advection",
+          "signature": "advection: FluidAdvection",
+          "signatureTokens": [
+            {
+              "text": "advection",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FluidAdvection",
+              "kind": "type"
             }
           ],
           "params": [],

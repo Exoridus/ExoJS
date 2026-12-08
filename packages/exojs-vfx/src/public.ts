@@ -6,7 +6,7 @@ export type { DistortionKind, DistortionSourceOptions } from './DistortionSource
 export { DistortionSource } from './DistortionSource';
 export type { FeedbackFieldOptions, FeedbackFieldStats } from './FeedbackField';
 export { FeedbackField } from './FeedbackField';
-export type { FluidFieldOptions, FluidFieldStats } from './FluidField';
+export type { FluidAdvection, FluidFieldOptions, FluidFieldStats } from './FluidField';
 export { FluidField } from './FluidField';
 export type { FluidObstacleOptions } from './FluidObstacle';
 export { FluidObstacle } from './FluidObstacle';

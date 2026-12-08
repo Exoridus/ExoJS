@@ -34,6 +34,12 @@ The velocity cap and four-segment backtrace prevent transport through a complete
 
 Velocity interpolation extends tangential components evenly across outer walls, omits face donors wholly inside an obstacle, and renormalizes the remaining weights. A face between a fluid and solid cell retains the prescribed normal wall velocity. Curl derivatives use the adjacent fluid value for tangential ghosts at both outer and obstacle walls. Setting those ghosts to zero would manufacture curl from uniform tangential flow and allow confinement to amplify alternating rows. These sampling and curl boundary rules leave the normal-face divergence and pressure-gradient operators unchanged.
 
+## Scalar transport schemes
+
+`advection: 'semi-lagrangian'` (default) transports density, temperature and dye with one bilinear backtrace per step. `advection: 'maccormack'` predicts with the same backtrace into a scratch field, traces that prediction forward along the same velocity and adds half the round-trip difference. The corrected value is clamped to the extrema of the fluid donors of the backtrace, so it cannot create new maxima or minima; solid donors are excluded as in the plain scheme. Decay and source injection follow the correction. Velocity self-advection stays semi-Lagrangian in both modes.
+
+The browser suite compares both schemes on both backends against an independent oracle: a Gaussian bump (sigma 2 cells) transported for 20 steps of 1/20 s by the steady cellular flow `psi = A sin(pi x / L) sin(pi y / L)` on a 32x32 grid, with each reference value traced back along the analytic velocity by RK4. On the local qualification run, the interior L1 error fell from 6.68 to 2.92 on WebGPU and from 6.64 to 2.78 on WebGL2. The transported peak rose from 0.70 to 0.91 (initial 1.0), with no value below 0 or above 1. The scheme costs two fullscreen passes per step (from 139 to 141 in that configuration with 128 pressure iterations) and one additional field pair of GPU memory, allocated only once MacCormack is selected.
+
 ## Why the pressure operators agree
 
 The packed MAC representation places each velocity component between its two adjacent pressure cells. Let `hx`, `hy` be cell extents. At cell `(i,j)`, the discrete divergence is:

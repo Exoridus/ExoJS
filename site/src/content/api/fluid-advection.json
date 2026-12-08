@@ -1,0 +1,71 @@
+{
+  "title": "FluidAdvection",
+  "description": "Scalar transport for density, temperature and dye. `semi-lagrangian` is one bilinear backtrace. `maccormack` adds a backward trace and corrects half the round-trip error, clamped to the backtraced donor extrema: sharper plumes at one extra pass and one scratch field per step.",
+  "symbol": "FluidAdvection",
+  "kind": "type",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 0,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 0,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Scalar transport for density, temperature and dye. `semi-lagrangian` is one bilinear backtrace. `maccormack` adds a backward trace and corrects half the round-trip error, clamped to the backtraced donor extrema: sharper plumes at one extra pass and one scratch field per step."
+      ],
+      "importLine": "import { FluidAdvection } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "definition",
+      "title": "Definition",
+      "members": [
+        {
+          "name": "FluidAdvection",
+          "signature": "\"maccormack\" | \"semi-lagrangian\"",
+          "signatureTokens": [
+            {
+              "text": "\"maccormack\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"semi-lagrangian\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/FluidField.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/FluidField.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/FluidField.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/FluidField.ts"
+}

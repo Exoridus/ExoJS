@@ -512,6 +512,97 @@ export const registerVfxFieldTests = (name: string, create: () => Promise<Backen
       expect(largestTransport).toBeGreaterThan(0.025);
     });
 
+    test('reduces MacCormack transport error against an RK4 characteristic reference without new extrema', async () => {
+      // A steady Euler cellular flow, psi = A sin(pi x / L) sin(pi y / L), has no normal wall velocity,
+      // so projection leaves it intact. The oracle traces each cell center back along the analytic
+      // velocity with RK4 and samples the initial Gaussian there; no production stencil is reused.
+      const size = 32;
+      const amplitude = 6;
+      const omega = Math.PI / size;
+      const center = [10, 16];
+      const sigma = 2;
+      const steps = 20;
+      const dt = 1 / 20;
+      const bump = (x: number, y: number): number => Math.exp(-((x - center[0]!) ** 2 + (y - center[1]!) ** 2) / (2 * sigma * sigma));
+      const flow = (x: number, y: number): [number, number] => [
+        amplitude * Math.sin(omega * x) * Math.cos(omega * y),
+        -amplitude * Math.cos(omega * x) * Math.sin(omega * y),
+      ];
+      const velocity = new Float32Array(size * size * 4);
+      const scalars = new Float32Array(size * size * 4);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const index = (y * size + x) * 4;
+          velocity[index] = flow(x + 1, y + 0.5)[0];
+          velocity[index + 1] = flow(x + 0.5, y + 1)[1];
+          scalars[index] = bump(x + 0.5, y + 0.5);
+        }
+      }
+
+      const exact = new Float64Array(size * size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          let px = x + 0.5;
+          let py = y + 0.5;
+          const h = -(steps * dt) / 200;
+
+          for (let k = 0; k < 200; k++) {
+            const [ax, ay] = flow(px, py);
+            const [bx, by] = flow(px + (h / 2) * ax, py + (h / 2) * ay);
+            const [cx, cy] = flow(px + (h / 2) * bx, py + (h / 2) * by);
+            const [dx, dy] = flow(px + h * cx, py + h * cy);
+            px += (h / 6) * (ax + 2 * bx + 2 * cx + dx);
+            py += (h / 6) * (ay + 2 * by + 2 * cy + dy);
+          }
+
+          exact[y * size + x] = bump(px, py);
+        }
+      }
+
+      const run = async (advection: 'semi-lagrangian' | 'maccormack') => {
+        const simulation = fluid({
+          width: size,
+          height: size,
+          bounds: { x: 0, y: 0, width: size, height: size },
+          fixedStep: dt,
+          advection,
+        });
+        seedField(simulation.velocity, velocity);
+        seedField(simulation.scalars, scalars);
+
+        for (let step = 0; step < steps; step++) {
+          simulation.simulate(backend, dt);
+        }
+
+        const density = await read(simulation.scalars.texture);
+        let error = 0;
+        let minimum = Infinity;
+        let maximum = -Infinity;
+
+        for (let y = 1; y < size - 1; y++) {
+          for (let x = 1; x < size - 1; x++) {
+            const value = density[(y * size + x) * 4]!;
+            error += Math.abs(value - exact[y * size + x]!);
+            minimum = Math.min(minimum, value);
+            maximum = Math.max(maximum, value);
+          }
+        }
+
+        return { error, minimum, maximum, passes: simulation.stats.lastPasses };
+      };
+
+      const semiLagrangian = await run('semi-lagrangian');
+      const macCormack = await run('maccormack');
+
+      expect(macCormack.error).toBeLessThan(semiLagrangian.error * 0.75);
+      expect(macCormack.maximum).toBeLessThanOrEqual(1.001);
+      expect(macCormack.minimum).toBeGreaterThanOrEqual(-0.001);
+      expect(macCormack.maximum).toBeGreaterThan(semiLagrangian.maximum);
+      expect(macCormack.passes).toBe(semiLagrangian.passes + 2);
+    });
+
     test('injects one-shot amounts once across substeps and maps a translated domain correctly', async () => {
       const simulation = fluid({ bounds: { x: 100, y: -40, width: 16, height: 16 }, pressureIterations: 4 });
       simulation.impulse({ x: 108.5, y: -31.5, radius: 2, density: 2, temperature: 3, color: [0.25, 0.5, 1] });
