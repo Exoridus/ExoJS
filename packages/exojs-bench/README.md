@@ -1,44 +1,52 @@
 # @codexo/exojs-bench
 
-The repository's rendering and physics comparison harness. This is development tooling, not a game-runtime dependency. It produces versioned measurements and provenance for the [benchmark site](https://exoridus.github.io/ExoJS/en/benchmarks/).
-
-## What the results mean
-
-Rendering scenarios measure CPU-side frame work in the harness's declared region. Structural counters describe submissions and resource operations where an adapter can observe them. Physics scenarios measure CPU time per simulation step. These instruments are not interchangeable with GPU execution time, display latency, memory use, or complete-game frame rate.
-
-A scenario compares supported, equivalent work at its declared load. Unsupported cells are absent, not zero. The headline scenario order is fixed independently of the result. There is no overall score or engine winner.
-
-## Set up and reproduce
-
-Use [`pnpm bench:release`](docs/release-benchmark.md) for release qualification. It runs the existing reference and competitive plans against the production ESM build, records hardware and load evidence, and stages a release-specific profile for review. `--dry-run` prints the stages; `--smoke` checks the workflow without producing hardware evidence.
-
-From the repository root:
+One acquisition command produces evidence for ExoJS analysis, cross-engine and backend comparisons, scaling, regressions and release qualification:
 
 ```sh
-pnpm bootstrap:dev
-pnpm bench:reference --out run-1
-pnpm bench:reference --out run-2
-pnpm bench:reference --out run-3
+pnpm build
+pnpm bench
 ```
 
-Use the platform declaration required by your host, as described in the [results instructions](results/README.md). Each invocation is independent; three repetitions inside one warmed process are not the same acquisition procedure. Competitor libraries are devDependencies of the benchmark package and never reach the public runtime packages.
+The default measures **225 cells**: 190 rendering cells and 35 physics cells, covering every implemented scenario at its primary load. It uses the normal adapter configurations, one independent repetition, 300 timed rendering frames after 90 warmup frames, and the established physics step budgets. The 74,100 rendering frames correspond to about 20.6 minutes at a stable 60 Hz before initialization, physics, slow frames and teardown. This is a sampling-budget projection, not a measured runtime guarantee. Each domain has a 45-minute process deadline. `--runs=3` obtains independent repetitions; a single regular pass is not enough for release qualification or a stable cross-run ranking.
 
-[Publish a machine profile](results/README.md) only after the required runs pass compatibility and provenance checks. Diagnostic runs with a narrowed workload are useful locally but do not become an unrestricted published profile merely by changing their filename.
+Production ESM is the default. No command silently builds or substitutes source modules. Run `pnpm build` once when the executable is missing or stale. On supported NVIDIA hosts the regular production command automatically records idle and load evidence; elsewhere it produces explicitly diagnostic data. `--monitor` requires monitoring rather than accepting its absence. Host telemetry does not establish that every external competing workload was absent.
 
-## Results and the colour pipeline
+## Select work, not benchmark modes
 
-Every profile in `results/` and both baselines were measured before the linear-light colour pipeline became the engine default, and they remain labelled by the engine version and timestamp in their provenance. They are preserved as evidence of the earlier pipeline and are not regenerated to reflect the current one. A colour-pipeline run is written to its own output directory and stays a diagnostic run until it has passed the same three-run acquisition as any profile. How its cost is split into deterministic counts, steady-state timing and estimated owned GPU bytes is described in [Measuring colour-pipeline cost](docs/harness.md#measuring-colour-pipeline-cost).
+```sh
+pnpm bench --help
+pnpm bench --list
+pnpm bench --dry-run
+pnpm bench --engine=exojs --backend=webgpu
+pnpm bench --domain=physics --scenario=raycast --load=low
+pnpm bench --scenario=particles --load=all --runs=3
+pnpm bench --scenario=dirty-10 --instrumentation=timing,gpu,deep
+pnpm bench --scenario=lifecycle-churn --engine=exojs --cycles=20
+pnpm bench --smoke
+pnpm bench --domain=rendering --engine=exojs --backend=webgl2 --scenario=dirty-10 --cpu-profile
+```
 
-## Read before changing a comparison
+Selectors combine orthogonally. `--load` accepts `low`, `primary`, `high`, `all`, or explicit comma-separated values. Physics accepts only its existing seeded load ladder. `--config=all` includes retained/culling investigation variants; the regular configurations are `current`, `default`, `webgl2` and `native`. Unsupported adapters appear in the plan with a reason and never as zero-cost results. `--browser=webkit` preserves existing WebKit diagnostics where the host supports it. `--runtime=source` is available for development diagnostics and has a distinct executable identity. `--capture` retains separate visual diagnostic evidence and cannot qualify release timing.
 
-The ExoJS competitive adapter now measures the working-target render **and** the real output transform (including final sRGB encoding) in each `renderFrame()`; older runs captured a direct-to-canvas path that omitted presentation. Their CPU/GPU timing and draw counters are **not comparable** to color-correct runs. Keep historical profiles and structural baselines as evidence, and requalify new runs with their engine commit, visual evidence, and measurement boundary rather than rewriting earlier results.
+## Continue and analyze existing evidence
 
-The additive `pnpm bench:competitive` command provides repeated raw-sample acquisitions, a seven-rate dirty-scene experiment, optional GPU/API profiling, long-run scene cycles and local JSON/CSV/Markdown/HTML reports. Read the [competitive methodology](docs/competitive-methodology.md) for commands, measurement boundaries and qualification limits, and the [architecture and historical review](docs/competitive-review.md) for existing work, open integration dependencies and past claims. These outputs remain diagnostic; the command does not publish a machine profile.
+The default output is `packages/exojs-bench/.runs/<timestamp>/`. An explicit `--out` is relative to the package working directory; use an absolute path when invoking from another directory. Existing output directories cannot be overwritten.
 
-The [harness methodology](docs/harness.md) owns measurement regions, pooling, workload selection, fairness, and publication rules. The [adapter contract](src/rendering/adapters/README.md) owns how another rendering library joins the harness. The [results README](results/README.md) owns acquisition and profile provenance. The site reads their generated results; do not copy volatile ratios into unrelated documentation.
+```sh
+pnpm bench --resume=/absolute/path/benchmark.json
+pnpm bench --report=/absolute/path/benchmark.json
+pnpm bench --report=/absolute/path/new/benchmark.json --baseline=/absolute/path/old/benchmark.json
+pnpm bench --qualify=/absolute/path/benchmark.json
+pnpm bench --complete=/absolute/path/benchmark.json --dry-run
+pnpm bench --complete=/absolute/path/benchmark.json
+```
 
-Counters can explain a plausible mechanism, but a draw-count difference alone does not prove the cause of a timing difference. Measure the proposed mechanism or identify it as an interpretation. A content hash detects inconsistent profile content; it is not an external attestation that a benchmark was run on the claimed hardware.
+`--report` and `--qualify` never launch a browser or reacquire data. `--resume` refreshes the checkpoint under machine-wide ownership and selects only missing or invalid cells. Completed unfavorable budget exits remain evidence. `--complete` requires a monitored production hardware bundle and explicitly adds the missing release-policy cells, using the same planner and runner. Compatible regular cells retain their original acquisition identities; independent repetitions and different instrumentation remain separate.
 
-## Contributing
+The explicit `--cpu-profile` investigation uses the selected rendering cells in a separate V8 sampling pass after their ordinary frames. Raw CDP nodes/time deltas and attributed self time remain in the bundle and report; they never populate timing/GPU ratios or qualify a release.
 
-Typecheck and test a changed adapter or measurement rule before acquiring new results. CI validates the harness and its policies; shared CI timing is not substituted for the controlled reference measurements. Do not alter measured result data to make a prose claim or a regression gate pass.
+Each bundle contains `benchmark.json`, immutable per-attempt `result.json` and supervisor `attempt.json` receipts, command logs, incremental raw cells, and monitored load logs where available. Hashes bind the summarized observations and their acceptance to the original files. Keep the whole directory when moving evidence. A partially interrupted domain may have raw checkpoints without a finalized provenance envelope; those observations are retained but must be reacquired before acceptance.
+
+Reports include `report.html`, `summary.md`, `analysis.json`, `observations.csv` and optional `regression.json`. They preserve failed attempts and report unsupported metrics. Original historical profiles remain unchanged. Historical competitive session JSON can be regenerated with `pnpm bench --report=<competitive.json>`; the internal `runComparison.ts` reader remains for archived pooled reference inputs and never acquires data.
+
+See [measurement methodology](docs/harness.md), [release evidence](docs/release-benchmark.md), [migration and deterministic evidence](docs/unified-migration.md), [report interpretation](docs/unified-reports.md), and the [adapter contract](src/rendering/adapters/README.md).

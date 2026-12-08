@@ -1,5 +1,5 @@
-import type { FrameTimeSource } from '../competitive/metrics';
 import type { ClockReport } from '../shared/clock';
+import type { FrameTimeSource } from '../shared/metrics';
 import type { BaseCellResult } from '../shared/result';
 import type { CellTelemetry, MeasurementOptions } from './telemetry';
 

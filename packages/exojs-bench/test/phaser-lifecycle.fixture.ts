@@ -239,6 +239,64 @@ export const observeSuccessfulReinitialization = async () => {
   }
 };
 
+export const observeSpriteTeardown = async () => {
+  const harness = createHarness();
+  const { adapter, canvas } = harness;
+
+  try {
+    await adapter.init(canvas, 'webgl2');
+    const game = harness.game;
+    const spec = { ...picking, id: 'static-heavy', category: 'node-scaling', pointerQueriesPerFrame: 0 } satisfies ArchetypeSpec;
+
+    const event = Phaser.Animations.Events.REMOVE_ANIMATION;
+    const anims = game.anims;
+    const baselineListeners = anims.listenerCount(event);
+    let animationRemoved = false;
+
+    anims.on(event, () => {
+      animationRemoved = true;
+    });
+    adapter.buildScene(spec, 5, 0xc0ffee);
+    const scene = game.scene.getScene('bench');
+    const previousRoot = scene.children.getAt(0) as Phaser.GameObjects.Container;
+    const previousSprites = [...previousRoot.list] as Phaser.GameObjects.Sprite[];
+    const listenersBeforeRebuild = anims.listenerCount(event) - baselineListeners;
+
+    adapter.buildScene(spec, 3, 0xc0ffee);
+    const root = scene.children.getAt(0) as Phaser.GameObjects.Container;
+    const sprites = [...root.list] as Phaser.GameObjects.Sprite[];
+    const texture = game.textures.get('bench-tex-0');
+    const sources = [...texture.source];
+    const listenersBeforeTeardown = anims.listenerCount(event) - baselineListeners;
+
+    anims.create({ key: 'test-removal', frames: [{ key: texture.key }] });
+    anims.remove('test-removal');
+    let listenersAfterFirstDestroy = -1;
+
+    sprites[0]!.once(Phaser.GameObjects.Events.DESTROY, () => {
+      listenersAfterFirstDestroy = game.anims.listenerCount(event);
+    });
+    adapter.teardown();
+
+    return {
+      listenersBeforeRebuild,
+      listenersBeforeTeardown,
+      listenersAfterFirstDestroy,
+      listenersAfterTeardown: anims.listenerCount(event),
+      animationRemoved,
+      previousSpritesDestroyed: previousSprites.every(sprite => sprite.scene === undefined && sprite.anims === undefined),
+      spritesDestroyed: sprites.every(sprite => sprite.scene === undefined && sprite.anims === undefined),
+      textureReleased: texture.manager === null && texture.source.length === 0,
+      textureSourcesReleased: sources.every(source => source.glTexture === null && source.image === null),
+      rendererReleased: (game.renderer as Phaser.Renderer.WebGL.WebGLRenderer).gl === null,
+      scenesReleased: game.scene.scenes.length === 0,
+      canvasConnected: canvas.isConnected,
+    };
+  } finally {
+    harness.dispose();
+  }
+};
+
 export const observeNeverCreatedScene = async () => {
   const harness = createHarness();
   const prototype = Phaser.Scenes.SceneManager.prototype as unknown as { create(scene: Phaser.Scene): void };
