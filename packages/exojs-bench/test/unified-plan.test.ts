@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { PHYSICS_ARCHETYPES } from '../src/physics/archetypes';
+import { PHYSICS_ARMS } from '../src/physics/arms';
 import { ARCHETYPES } from '../src/rendering/archetypes';
 import { WORKLOAD_CATALOG } from '../src/unified/catalog';
 import { parseBenchmarkOptions } from '../src/unified/options';
@@ -76,6 +77,24 @@ describe('unified acquisition planning', () => {
     const selected = plan('--engine=exojs', '--domain=physics');
     expect(selected.cells).toHaveLength(7);
     expect(selected.cells.every(cell => cell.engine === 'exojs-physics')).toBe(true);
+  });
+
+  test('plans every canonical physics arm with its original configuration identity', () => {
+    const selected = plan('--domain=physics');
+    const identities = PHYSICS_ARMS.map(arm => `${arm.engine}/${arm.config}`);
+
+    expect(new Set(identities).size).toBe(PHYSICS_ARMS.length);
+    expect(new Set(selected.cells.map(cell => `${cell.engine}/${cell.config}`))).toEqual(new Set(identities));
+
+    for (const arm of PHYSICS_ARMS) {
+      const cells = selected.cells.filter(cell => cell.engine === arm.engine && cell.config === arm.config);
+
+      expect(cells).toHaveLength(PHYSICS_ARCHETYPES.length);
+      expect(new Set(cells.map(cell => cell.scenario))).toEqual(new Set(PHYSICS_ARCHETYPES.map(archetype => archetype.id)));
+      expect(cells.every(cell => cell.domain === 'physics' && cell.spec.engine === arm.engine && cell.spec.config === arm.config)).toBe(
+        true,
+      );
+    }
   });
 
   test('keeps instrumentation passes separate while physics is acquired only once', () => {

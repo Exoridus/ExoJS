@@ -37,6 +37,7 @@ The former release sequence acquired reference rendering, competitive rendering 
 | `pnpm bench:competitive`             | `pnpm bench`; select engines, scenarios, backends and loads as needed                                                               |
 | `pnpm bench:release`                 | `pnpm bench --qualify=/absolute/path/benchmark.json`; explicitly use `--complete` only when missing mandatory acquisition is wanted |
 | Package `perf:baseline` alias        | `pnpm bench` with the desired selectors                                                                                             |
+| `pnpm bench:micro` alias             | Removed; the source microbenchmark files under `test/bench/` remain available to Vitest                                             |
 | Quick                                | `--smoke` for the deliberately small functional check, or explicit selectors for a small timing campaign                            |
 | Focused                              | `--engine`, `--backend`, `--domain`, `--scenario`, `--config` and `--load`                                                          |
 | Standard                             | The regular default; add `--runs=3` when independent repetitions are required                                                       |
@@ -48,6 +49,8 @@ The former release sequence acquired reference rendering, competitive rendering 
 | Compare compatible unified results   | `pnpm bench --report=/absolute/path/current/benchmark.json --baseline=/absolute/path/baseline/benchmark.json`                       |
 
 These mappings preserve the useful controls rather than promising identical historical mode defaults. In particular, smoke is a small ExoJS functional campaign and a regular single repetition is not release qualification. Lifecycle cycles are not independent repetitions.
+
+The existing source microbenchmarks under `test/bench/` and `pnpm perf` diagnostics remain unchanged. `pnpm perf` selects the in-process harnesses under `test/perf/` and specific renderer probes. These development diagnostics remain outside canonical production evidence and do not qualify a release; their results cannot substitute for measurements of the recorded production executable.
 
 Chromium and WebKit remain selectable with `--browser=chromium` and `--browser=webkit`. Browser builds and launch settings are part of comparison provenance. The release policy requires Chromium and supported physical-device monitoring; WebKit remains a diagnostic capability. No Firefox acquisition adapter is introduced.
 
@@ -72,6 +75,7 @@ The ordinary frames run first; a separate CDP profiler pass then records V8 attr
 | `src/competitive/metrics.ts`, `hostProbe.ts`                  | Moved to `src/shared/metrics.ts` and `hostProbe.ts`; historical and unified consumers share the implementations                                           |
 | `src/release/acquisition.ts`, `loadGuard.ts`                  | Moved to `src/shared/acquisition.ts` and `loadGuard.ts`; monitoring and retry supervision are acquisition concerns                                        |
 | Rendering and physics driver result contracts                 | Extracted to pure domain type modules so reporting does not import browser drivers                                                                        |
+| `src/physics/arms.ts` and `src/physics/page/harness.ts`       | One canonical arm metadata list serves planning and validation; only the acquisition page loads adapter implementations                                   |
 | Competitive mode/catalog/acquisition tests                    | Replaced by canonical option, plan, identity, acquisition/evidence and reporting regression coverage; shared metric and historical-reader tests remain    |
 | `docs/competitive-methodology.md`                             | Removed; current methodology lives in `harness.md` and the unified documents                                                                              |
 | Historical result schemas and readers                         | Retained for interpretation of original evidence; they do not acquire measurements                                                                        |
