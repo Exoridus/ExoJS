@@ -1,5 +1,5 @@
 /** Browser-side observer, bundled separately and injected without changing native example scheduling. */
-import type { AdapterIdentity, VfxBackend, VfxFrameSample, VfxQuality } from './vfx-performance-report.ts';
+import type { AdapterIdentity, VfxBackend, VfxFrameSample, VfxQuality, VfxTransport } from './vfx-performance-report.ts';
 
 interface NativeStats {
   readonly frame: number;
@@ -59,6 +59,7 @@ interface NativeBridge {
         readonly memoryBytes: number;
         readonly renderTextures: number;
       };
+      advection: unknown;
     } | null;
     playing: boolean;
     reset(): void;
@@ -89,6 +90,7 @@ export interface VfxObserverOptions {
   readonly frames: number;
   readonly timeoutMs: number;
   readonly sourceCount: number | null;
+  readonly transport: VfxTransport;
 }
 
 export const installVfxObserver = (options: VfxObserverOptions): void => {
@@ -232,6 +234,17 @@ export const installVfxObserver = (options: VfxObserverOptions): void => {
         value.scene.panel.set('quality', options.quality);
         value.scene.panel.set('view', 'Showcase');
         value.scene.reset();
+
+        if (options.transport === 'semi-lagrangian') {
+          if (value.scene.fluid === null) {
+            throw new Error('A forced fluid transport requires a fluid example.');
+          }
+
+          value.scene.fluid.advection = null;
+        }
+
+        state.metadata['transport'] =
+          value.scene.fluid === null ? null : value.scene.fluid.advection === null ? 'semi-lagrangian' : 'maccormack';
 
         if (options.sourceCount !== null) {
           value.scene.setQualificationSourceCount(options.sourceCount);

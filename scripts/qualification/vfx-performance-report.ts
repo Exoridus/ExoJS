@@ -17,6 +17,9 @@ export type VfxQuality = (typeof VFX_QUALITIES)[number];
 export type VfxBackend = 'webgl2' | 'webgpu';
 
 /** Explicit software canvas recipe; the shared CI profiles and hardware launches stay unchanged. */
+/** Fluid scalar transport: the native example's own choice, or forced semi-Lagrangian. */
+export type VfxTransport = 'native' | 'semi-lagrangian';
+
 export const getVfxLaunchArgs = (backend: VfxBackend, software: boolean, softwareVulkan = false): string[] => {
   if (softwareVulkan && !software) {
     throw new RangeError('--software-vulkan requires --software.');

@@ -24,6 +24,7 @@ import {
   type VfxBackend,
   type VfxQuality,
   type VfxScenario,
+  type VfxTransport,
 } from './vfx-performance-report.ts';
 
 interface Settings {
@@ -33,6 +34,8 @@ interface Settings {
   readonly scenarios: readonly VfxScenario[];
   readonly qualities: readonly VfxQuality[];
   readonly sourceCounts: ReadonlyArray<number | null>;
+  readonly transports: readonly VfxTransport[];
+  readonly captureSteps: number | null;
   readonly repeats: number;
   readonly warmupFrames: number;
   readonly frames: number;
@@ -49,7 +52,9 @@ interface Profile {
   readonly backend: VfxBackend;
   readonly scenario: VfxScenario;
   readonly quality: VfxQuality;
+  readonly transport: VfxTransport;
   readonly repeat: number;
+  capture?: string;
   readonly sourceCount: number | null;
   status: 'running' | 'passed' | 'failed';
   failure: string | null;
@@ -84,6 +89,10 @@ clean checkout and the active device's explicit RTX 5070 Ti label by default.
   --scenarios black-hole,inferno,living-fog   Native examples, or all
   --qualities low,balanced,high  Native quality controls (default all)
   --source-counts 0,8,32         Controlled Shockwave Lab contributors (sole scenario)
+  --transports native,semi-lagrangian   Fluid scalar transport: the example's own, or forced
+                                 semi-Lagrangian; everything else stays identical (default native)
+  --capture-steps 240            After measuring, reset and advance this many fixed 1/60 s steps,
+                                 one per presented frame, then save a canvas PNG per profile
   --repeats 3                   Independent contexts per profile
   --warmup-frames 60            Real native frames before measurement
   --frames 120                  Measured native frames per profile
@@ -131,6 +140,8 @@ const parseSettings = (args: readonly string[]): Settings | null => {
       scenarios: { type: 'string', default: 'black-hole,inferno,living-fog' },
       qualities: { type: 'string', default: 'low,balanced,high' },
       'source-counts': { type: 'string' },
+      transports: { type: 'string', default: 'native' },
+      'capture-steps': { type: 'string' },
       repeats: { type: 'string', default: '3' },
       'warmup-frames': { type: 'string', default: '60' },
       frames: { type: 'string', default: '120' },
@@ -177,6 +188,8 @@ const parseSettings = (args: readonly string[]): Settings | null => {
     scenarios,
     qualities: selections(values.qualities, VFX_QUALITIES, 'qualities'),
     sourceCounts,
+    transports: selections(values.transports, ['native', 'semi-lagrangian'] as const, 'transports'),
+    captureSteps: values['capture-steps'] === undefined ? null : positiveInteger(values['capture-steps'], 'capture-steps', 1, 3600),
     repeats: positiveInteger(values.repeats, 'repeats', 1, 10),
     warmupFrames: positiveInteger(values['warmup-frames'], 'warmup-frames', 0, 3600),
     frames: positiveInteger(values.frames, 'frames', 2, 3600),
@@ -201,10 +214,10 @@ const summaryMarkdown = (settings: Settings, profiles: readonly Profile[]): stri
     const summary = profile.summary;
     const fixed = (value: number | undefined): string => (value === undefined ? 'n/a' : value.toFixed(2));
 
-    return `| ${profile.backend} | ${profile.scenario} | ${profile.quality} | ${profile.sourceCount ?? 'native'} | ${profile.repeat} | ${profile.status} | ${fixed(summary?.rafDeltaMs?.median)} | ${fixed(summary?.cpuFrameMs?.median)} | ${fixed(summary?.latestAvailableGpuFrameMs?.median)} | ${fixed(summary?.renderPasses?.median)} |`;
+    return `| ${profile.backend} | ${profile.scenario} | ${profile.quality} | ${profile.transport} | ${profile.sourceCount ?? 'native'} | ${profile.repeat} | ${profile.status} | ${fixed(summary?.rafDeltaMs?.median)} | ${fixed(summary?.cpuFrameMs?.median)} | ${fixed(summary?.latestAvailableGpuFrameMs?.median)} | ${fixed(summary?.renderPasses?.median)} |`;
   });
 
-  return `# Native VFX qualification\n\n${settings.software ? `Explicit software diagnostic run. These observations do not qualify physical GPU performance. ${recipe}` : `Requested physical adapter: ${settings.requiredAdapter}. See each active-device identity and verification in report.json.`}\n\n| Backend | Native example | Quality | Sources | Repeat | Status | RAF median ms | CPU median ms | Latest GPU observation median ms | Render passes median |\n| --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |\n${rows.join('\n')}\n\nRaw per-frame observations, startup samples, device labels, exact served-byte hashes and failures are retained in report.json. GPU observations resolve asynchronously and can repeat; they are not aligned to the other columns. WebGL2 times the GL command stream, including uploads; WebGPU sums render passes, excluding queue uploads. A null value means unavailable, never an estimated GPU duration. Engine-accounted GPU bytes are not driver VRAM.\n\nEach profile uses a fresh browser context, but browser/driver caches are not purged. Real RAF scheduling is unchanged. The native examples clamp incoming simulation time; compare wallSeconds, sceneAdvanceSeconds and simulationAdvanceSeconds before drawing any real-time conclusion. Samples shorter than a sustained workload must be treated as diagnostics.\n`;
+  return `# Native VFX qualification\n\n${settings.software ? `Explicit software diagnostic run. These observations do not qualify physical GPU performance. ${recipe}` : `Requested physical adapter: ${settings.requiredAdapter}. See each active-device identity and verification in report.json.`}\n\n| Backend | Native example | Quality | Transport | Sources | Repeat | Status | RAF median ms | CPU median ms | Latest GPU observation median ms | Render passes median |\n| --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: |\n${rows.join('\n')}\n\nRaw per-frame observations, startup samples, device labels, exact served-byte hashes and failures are retained in report.json. GPU observations resolve asynchronously and can repeat; they are not aligned to the other columns. WebGL2 times the GL command stream, including uploads; WebGPU sums render passes, excluding queue uploads. A null value means unavailable, never an estimated GPU duration. Engine-accounted GPU bytes are not driver VRAM.\n\nEach profile uses a fresh browser context, but browser/driver caches are not purged. Real RAF scheduling is unchanged. The native examples clamp incoming simulation time; compare wallSeconds, sceneAdvanceSeconds and simulationAdvanceSeconds before drawing any real-time conclusion. Samples shorter than a sustained workload must be treated as diagnostics.\n`;
 };
 
 export const runVfxPerformance = async (args: readonly string[]): Promise<void> => {
@@ -400,144 +413,179 @@ export const runVfxPerformance = async (args: readonly string[]): Promise<void> 
         for (const scenario of settings.scenarios) {
           for (const quality of qualities) {
             for (const sourceCount of settings.sourceCounts) {
-              const profile: Profile = {
-                backend,
-                scenario,
-                quality,
-                repeat,
-                sourceCount,
-                status: 'running',
-                failure: null,
-                startedAt: new Date().toISOString(),
-                finishedAt: null,
-                navigationWallMs: null,
-                browserVersion: browser.version(),
-                observation: null,
-                adapterVerification: null,
-                summary: null,
-                pageErrors: [],
-                consoleErrors: [],
-              };
-
-              profiles.push(profile);
-              save();
-              console.log(`VFX ${backend} ${scenario} ${quality} sources ${sourceCount ?? 'native'} repeat ${repeat}: starting`);
-              const context = await browser.newContext({ viewport: { width: 1200, height: 720 }, deviceScaleFactor: 1 });
-              let page: Page | undefined;
-
-              try {
-                const observerOptions = {
+              for (const transport of settings.transports) {
+                const profile: Profile = {
                   backend,
+                  scenario,
                   quality,
-                  warmupFrames: settings.warmupFrames,
-                  frames: settings.frames,
-                  timeoutMs: settings.timeoutMs,
+                  transport,
+                  repeat,
                   sourceCount,
+                  status: 'running',
+                  failure: null,
+                  startedAt: new Date().toISOString(),
+                  finishedAt: null,
+                  navigationWallMs: null,
+                  browserVersion: browser.version(),
+                  observation: null,
+                  adapterVerification: null,
+                  summary: null,
+                  pageErrors: [],
+                  consoleErrors: [],
                 };
 
-                await context.addInitScript({
-                  content: `${observer}\nExoVfxObserver.installVfxObserver(${JSON.stringify(observerOptions)});`,
-                });
-                page = await context.newPage();
-
-                page.on('pageerror', error => profile.pageErrors.push(error.message));
-                page.on('console', message => {
-                  if (message.type() === 'error') {
-                    profile.consoleErrors.push(message.text());
-                  }
-                });
-                const navigationStart = performance.now();
-
-                await page.goto(`http://127.0.0.1:${address.port}/vfx.html?scenario=${scenario}`, {
-                  waitUntil: 'domcontentloaded',
-                  timeout: settings.timeoutMs,
-                });
-                profile.navigationWallMs = performance.now() - navigationStart;
-                await page.waitForFunction(
-                  () => {
-                    const state = (window as unknown as { __VFX_QUALIFICATION__?: VfxBrowserObservation }).__VFX_QUALIFICATION__;
-
-                    return state?.ready || state?.done;
-                  },
-                  undefined,
-                  { timeout: settings.timeoutMs, polling: 100 },
-                );
-                profile.observation = await readBrowserState(page);
-                assert.equal(profile.observation.failure, null);
-                assert(profile.observation.adapter !== null, 'The active backend did not report adapter metadata.');
-                profile.adapterVerification = verifyVfxAdapter(profile.observation.adapter, settings.requiredAdapter, settings.software);
-                assert(settings.software || profile.adapterVerification.verified, profile.adapterVerification.reason);
+                profiles.push(profile);
                 save();
-                await page.waitForFunction(
-                  () => (window as unknown as { __VFX_QUALIFICATION__: VfxBrowserObservation }).__VFX_QUALIFICATION__.done,
-                  undefined,
-                  { timeout: settings.timeoutMs + 1000, polling: 100 },
+                console.log(
+                  `VFX ${backend} ${scenario} ${quality} ${transport} sources ${sourceCount ?? 'native'} repeat ${repeat}: starting`,
                 );
-                profile.observation = await readBrowserState(page);
-                assert.equal(profile.observation.failure, null);
-                assert.equal(profile.observation.samples.length, settings.frames, 'The sample inventory is incomplete.');
-                assert.equal(
-                  profile.observation.metadata['quality'],
-                  quality,
-                  'The native quality control did not match the requested profile.',
-                );
+                const context = await browser.newContext({ viewport: { width: 1200, height: 720 }, deviceScaleFactor: 1 });
+                let page: Page | undefined;
 
-                if (sourceCount !== null) {
-                  const metrics = profile.observation.metadata['ownedResourcesAtEnd'] as Record<string, number>;
+                try {
+                  const observerOptions = {
+                    backend,
+                    quality,
+                    warmupFrames: settings.warmupFrames,
+                    frames: settings.frames,
+                    timeoutMs: settings.timeoutMs,
+                    sourceCount,
+                    transport,
+                  };
+
+                  await context.addInitScript({
+                    content: `${observer}\nExoVfxObserver.installVfxObserver(${JSON.stringify(observerOptions)});`,
+                  });
+                  page = await context.newPage();
+
+                  page.on('pageerror', error => profile.pageErrors.push(error.message));
+                  page.on('console', message => {
+                    if (message.type() === 'error') {
+                      profile.consoleErrors.push(message.text());
+                    }
+                  });
+                  const navigationStart = performance.now();
+
+                  await page.goto(`http://127.0.0.1:${address.port}/vfx.html?scenario=${scenario}`, {
+                    waitUntil: 'domcontentloaded',
+                    timeout: settings.timeoutMs,
+                  });
+                  profile.navigationWallMs = performance.now() - navigationStart;
+                  await page.waitForFunction(
+                    () => {
+                      const state = (window as unknown as { __VFX_QUALIFICATION__?: VfxBrowserObservation }).__VFX_QUALIFICATION__;
+
+                      return state?.ready || state?.done;
+                    },
+                    undefined,
+                    { timeout: settings.timeoutMs, polling: 100 },
+                  );
+                  profile.observation = await readBrowserState(page);
+                  assert.equal(profile.observation.failure, null);
+                  assert(profile.observation.adapter !== null, 'The active backend did not report adapter metadata.');
+                  profile.adapterVerification = verifyVfxAdapter(profile.observation.adapter, settings.requiredAdapter, settings.software);
+                  assert(settings.software || profile.adapterVerification.verified, profile.adapterVerification.reason);
+                  save();
+                  await page.waitForFunction(
+                    () => (window as unknown as { __VFX_QUALIFICATION__: VfxBrowserObservation }).__VFX_QUALIFICATION__.done,
+                    undefined,
+                    { timeout: settings.timeoutMs + 1000, polling: 100 },
+                  );
+                  profile.observation = await readBrowserState(page);
+                  assert.equal(profile.observation.failure, null);
+                  assert.equal(profile.observation.samples.length, settings.frames, 'The sample inventory is incomplete.');
+                  assert.equal(
+                    profile.observation.metadata['quality'],
+                    quality,
+                    'The native quality control did not match the requested profile.',
+                  );
+
+                  if (sourceCount !== null) {
+                    const metrics = profile.observation.metadata['ownedResourcesAtEnd'] as Record<string, number>;
+
+                    assert.equal(
+                      metrics['activeDistortionSources'],
+                      sourceCount,
+                      'Active native distortion source count does not match the profile.',
+                    );
+                  }
 
                   assert.equal(
-                    metrics['activeDistortionSources'],
-                    sourceCount,
-                    'Active native distortion source count does not match the profile.',
+                    profile.observation.errors.length + profile.pageErrors.length + profile.consoleErrors.length,
+                    0,
+                    'The native example reported rendering errors.',
                   );
-                }
-
-                assert.equal(
-                  profile.observation.errors.length + profile.pageErrors.length + profile.consoleErrors.length,
-                  0,
-                  'The native example reported rendering errors.',
-                );
-                assert.deepEqual(profile.observation.metadata['engineErrorsAtEnd'], [], 'The engine retained rendering errors.');
-                assert.deepEqual(
-                  profile.observation.metadata['controlsAtEnd'],
-                  profile.observation.metadata['controls'],
-                  'Native example controls changed during measurement.',
-                );
-
-                for (const sample of profile.observation.samples) {
-                  assert(
-                    Object.values(sample).every(value => value === null || Number.isFinite(value)),
-                    'A non-finite frame observation was recorded.',
+                  assert.deepEqual(profile.observation.metadata['engineErrorsAtEnd'], [], 'The engine retained rendering errors.');
+                  assert.deepEqual(
+                    profile.observation.metadata['controlsAtEnd'],
+                    profile.observation.metadata['controls'],
+                    'Native example controls changed during measurement.',
                   );
-                }
 
-                profile.summary = summarizeVfxFrames(profile.observation.samples);
-                profile.status = 'passed';
-                console.log(
-                  `VFX ${backend} ${scenario} ${quality} repeat ${repeat}: ${settings.frames} frames, ${profile.summary.wallSeconds.toFixed(2)} wall seconds`,
-                );
-              } catch (error) {
-                profile.status = 'failed';
-                profile.failure = errorMessage(error);
-
-                if (page !== undefined) {
-                  // Preserve partial observations even when the frame deadline expires.
-                  // A stuck renderer must not make failure reporting wait indefinitely.
-                  const partial = await Promise.race([
-                    readBrowserState(page).catch(() => undefined),
-                    new Promise<undefined>(resolvePartial => setTimeout(() => resolvePartial(undefined), 1000)),
-                  ]);
-
-                  if (partial !== undefined) {
-                    profile.observation = partial;
+                  for (const sample of profile.observation.samples) {
+                    assert(
+                      Object.values(sample).every(value => value === null || Number.isFinite(value)),
+                      'A non-finite frame observation was recorded.',
+                    );
                   }
-                }
 
-                throw error;
-              } finally {
-                profile.finishedAt = new Date().toISOString();
-                save();
-                await context.close();
+                  if (transport === 'semi-lagrangian') {
+                    assert.equal(profile.observation.metadata['transport'], 'semi-lagrangian', 'The forced transport did not apply.');
+                  }
+
+                  profile.summary = summarizeVfxFrames(profile.observation.samples);
+
+                  if (settings.captureSteps !== null) {
+                    // Deterministic still: the same reset state advanced by identical fixed steps, one
+                    // presented frame per step, so captures differ only by the selected profile.
+                    await page.evaluate(async steps => {
+                      const scene = (window as unknown as { __EXO_VFX_EXAMPLE__: { scene: { reset(): void; step(): void } } })
+                        .__EXO_VFX_EXAMPLE__.scene;
+                      const frame = (): Promise<void> =>
+                        new Promise(resolveFrame => requestAnimationFrame(() => requestAnimationFrame(() => resolveFrame())));
+
+                      scene.step();
+                      await frame();
+                      scene.reset();
+
+                      for (let index = 0; index < steps; index++) {
+                        scene.step();
+                        await frame();
+                      }
+                    }, settings.captureSteps);
+                    const capture = join(settings.output, `${backend}-${scenario}-${quality}-${transport}-r${repeat}.png`);
+
+                    await page.locator('canvas').first().screenshot({ path: capture });
+                    profile.capture = relative(settings.output, capture).replaceAll('\\', '/');
+                  }
+
+                  profile.status = 'passed';
+                  console.log(
+                    `VFX ${backend} ${scenario} ${quality} ${transport} repeat ${repeat}: ${settings.frames} frames, ${profile.summary.wallSeconds.toFixed(2)} wall seconds`,
+                  );
+                } catch (error) {
+                  profile.status = 'failed';
+                  profile.failure = errorMessage(error);
+
+                  if (page !== undefined) {
+                    // Preserve partial observations even when the frame deadline expires.
+                    // A stuck renderer must not make failure reporting wait indefinitely.
+                    const partial = await Promise.race([
+                      readBrowserState(page).catch(() => undefined),
+                      new Promise<undefined>(resolvePartial => setTimeout(() => resolvePartial(undefined), 1000)),
+                    ]);
+
+                    if (partial !== undefined) {
+                      profile.observation = partial;
+                    }
+                  }
+
+                  throw error;
+                } finally {
+                  profile.finishedAt = new Date().toISOString();
+                  save();
+                  await context.close();
+                }
               }
             }
           }
