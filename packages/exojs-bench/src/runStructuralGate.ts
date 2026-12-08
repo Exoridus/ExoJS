@@ -3,8 +3,16 @@ import { dirname, resolve } from 'node:path';
 
 import { runMatrix, SOFTWARE_LAUNCH_FLAGS } from './rendering/driver';
 import type { CellResult } from './rendering/EngineAdapter';
+import { resolveMatrixCells } from './rendering/plan';
 import type { GateBaseline } from './rendering/structuralGate';
-import { compareToBaseline, formatGateOutcome, isGateFailure, recordBaseline, UNGUARDED_ARCHETYPES } from './rendering/structuralGate';
+import {
+  compareToBaseline,
+  formatGateOutcome,
+  isGateFailure,
+  recordBaseline,
+  selectGateCells,
+  UNGUARDED_ARCHETYPES,
+} from './rendering/structuralGate';
 import { parseArgs } from './shared/args';
 import { withBenchmarkLock } from './shared/benchmarkLock';
 
@@ -55,44 +63,57 @@ const main = async (): Promise<void> => {
   const args = parseArgs(process.argv.slice(2));
   const update = args.get('update') !== undefined;
   const baselinePath = resolve(args.get('baseline') ?? BASELINE_PATH);
+  let baseline: GateBaseline | undefined;
+
+  if (!update) {
+    if (!existsSync(baselinePath)) {
+      throw new Error(`No baseline at '${baselinePath}'. Record one with --update, then commit it.`);
+    }
+
+    baseline = JSON.parse(readFileSync(baselinePath, 'utf8')) as GateBaseline;
+  }
+
+  const cells = selectGateCells(
+    resolveMatrixCells({
+      backends: ['webgl2'],
+      selection: { engines: ['exojs'], configs: GATE_CONFIGS, nodeCounts: [GATE_NODE_COUNT] },
+      timedFramesOverride: GATE_TIMED_FRAMES,
+    }),
+    baseline,
+  );
 
   console.log(`Structural gate: software rasterizer, exojs arms [${GATE_CONFIGS.join(', ')}], webgl2, n=${String(GATE_NODE_COUNT)}.`);
   console.log(`Unguarded archetypes: ${Object.keys(UNGUARDED_ARCHETYPES).join(', ')} (see structuralGate.ts for why).`);
+  console.log(`Acquiring ${cells.length} guarded cell(s).`);
 
   const outcome = await runMatrix({
     backends: ['webgl2'],
-    selection: { engines: ['exojs'], configs: GATE_CONFIGS, nodeCounts: [GATE_NODE_COUNT] },
-    timedFramesOverride: GATE_TIMED_FRAMES,
+    cells,
     launchFlags: SOFTWARE_LAUNCH_FLAGS,
   });
 
   const results: readonly CellResult[] = outcome.results;
   const adapter = outcome.provenance[0]?.adapter ?? 'unknown';
 
-  if (update) {
-    const baseline = recordBaseline(results, {
+  if (baseline === undefined) {
+    const updated = recordBaseline(results, {
       at: new Date().toISOString(),
       engineVersion: outcome.provenance[0]?.engineVersion ?? 'unknown',
       adapter,
     });
 
-    if (baseline.cells.length === 0) {
+    if (updated.cells.length === 0) {
       throw new Error('Cannot update the structural baseline: no guarded cells were measured.');
     }
 
     mkdirSync(dirname(baselinePath), { recursive: true });
-    writeFileSync(baselinePath, `${JSON.stringify(baseline, null, 2)}\n`);
+    writeFileSync(baselinePath, `${JSON.stringify(updated, null, 2)}\n`);
 
-    console.log(`Recorded ${String(baseline.cells.length)} cell(s) to ${baselinePath} on adapter "${adapter}".`);
+    console.log(`Recorded ${String(updated.cells.length)} cell(s) to ${baselinePath} on adapter "${adapter}".`);
 
     return;
   }
 
-  if (!existsSync(baselinePath)) {
-    throw new Error(`No baseline at '${baselinePath}'. Record one with --update, then commit it.`);
-  }
-
-  const baseline = JSON.parse(readFileSync(baselinePath, 'utf8')) as GateBaseline;
   const comparison = compareToBaseline(baseline, results);
 
   console.log(formatGateOutcome(comparison));

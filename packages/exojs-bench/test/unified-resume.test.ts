@@ -14,8 +14,10 @@ const resources = vi.hoisted(() => ({
   build: vi.fn(),
   segment: vi.fn(),
   version: vi.fn(),
+  hardware: vi.fn(),
 }));
 
+vi.mock('node:child_process', async importOriginal => ({ ...(await importOriginal<object>()), execFileSync: resources.hardware }));
 vi.mock('../src/shared/benchmarkLock', () => ({ withBenchmarkLock: resources.lock }));
 vi.mock('../src/shared/acquisition', () => ({ acquireSegment: resources.segment }));
 vi.mock('../src/shared/host', () => ({ hostStamp: resources.host }));
@@ -91,4 +93,27 @@ test('a concurrent plan change is rejected without replacing its checkpoint', as
   await expect(acquireBenchmark(session.plan, directory, session)).rejects.toThrow('saved plan or host changed');
   expect(readFileSync(path, 'utf8')).toBe(checkpoint);
   expect(resources.segment).not.toHaveBeenCalled();
+});
+
+test('default production diagnostics remain usable with dirty sources on a monitor-capable host', async () => {
+  const session = reportSession();
+  const execution = { ...session.execution, source: { ...session.execution.source, dirty: true } };
+  resources.execution.mockReturnValue(execution);
+  resources.hardware.mockReturnValue('Fixture GPU, 621.47, 2');
+  resources.segment.mockResolvedValue([{ status: 'unverified', reason: 'diagnostic fixture' }]);
+  const plan = { ...session.plan, settings: { ...session.plan.settings, smoke: false } };
+  const result = await acquireBenchmark(plan, join(directory, 'dirty'));
+  expect(result.plan.settings.monitored).toBe(false);
+  expect(result.host).toEqual(session.host);
+  expect(resources.build).toHaveBeenCalledWith(execution, session.engineVersion, true);
+});
+
+test('explicit monitored acquisition still rejects dirty sources before creating evidence', async () => {
+  const session = reportSession();
+  resources.execution.mockReturnValue({ ...session.execution, source: { ...session.execution.source, dirty: true } });
+  resources.hardware.mockReturnValue('Fixture GPU, 621.47, 2');
+  const plan = { ...session.plan, settings: { ...session.plan.settings, smoke: false, monitored: true } };
+  await expect(acquireBenchmark(plan, join(directory, 'required'))).rejects.toThrow('Commit the harness');
+  expect(resources.segment).not.toHaveBeenCalled();
+  expect(resources.lock).not.toHaveBeenCalled();
 });

@@ -6,7 +6,7 @@ import { REPO_ROOT } from './shared/execution';
 import { WORKLOAD_CATALOG } from './unified/catalog';
 import { missingCells, readBenchmarkSession, validateUnifiedEvidence } from './unified/evidence';
 import { BENCHMARK_HELP, parseBenchmarkOptions } from './unified/options';
-import { buildAcquisitionPlan, fingerprint, requiredPlan, unionPlans } from './unified/plan';
+import { buildAcquisitionPlan, completePlan } from './unified/plan';
 
 const main = async (): Promise<void> => {
   const options = parseBenchmarkOptions(process.argv.slice(2));
@@ -82,27 +82,7 @@ const main = async (): Promise<void> => {
   let plan = previous?.plan ?? buildAcquisitionPlan(options.settings);
 
   if (options.complete !== undefined) {
-    if (
-      !plan.settings.monitored ||
-      plan.settings.runtime !== 'production-esm' ||
-      plan.settings.software ||
-      plan.settings.smoke ||
-      plan.settings.capture ||
-      plan.settings.cpuProfile
-    ) {
-      throw new Error(
-        'Mandatory completion requires an existing monitored production hardware campaign. Diagnostic evidence remains preserved; start a fresh pnpm bench --monitor campaign.',
-      );
-    }
-
-    const mandatory = requiredPlan(plan.settings);
-    const cells = unionPlans([plan, mandatory]);
-    plan = {
-      ...mandatory,
-      cells,
-      hash: fingerprint(cells.map(cell => cell.id)),
-      summary: { ...mandatory.summary, cells: cells.length, uniqueWorkloads: new Set(cells.map(cell => cell.workloadHash)).size },
-    };
+    plan = completePlan(plan);
   }
 
   if (options.dryRun) {

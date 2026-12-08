@@ -336,6 +336,10 @@ export const validateUnifiedEvidence = (session: BenchmarkSession): EvidenceQual
   const browsers = new Set<string>();
 
   for (const attempt of accepted) {
+    if (!attempt.evidence.commandSha256 || !attempt.evidence.logSha256) {
+      blockers.push(`Attempt ${attempt.id} has no immutable process-completion and log evidence.`);
+    }
+
     if (!attempt.evidence.loadSha256) {
       blockers.push(`Attempt ${attempt.id} has no monitored load evidence.`);
     }
@@ -516,6 +520,36 @@ export const readBenchmarkSession = (path: string): BenchmarkSession => {
 
   for (const attempt of session.attempts) {
     const root = dirname(file);
+
+    for (const [artifact, digest] of [
+      ['command.json', attempt.evidence.commandSha256],
+      ['command.log', attempt.evidence.logSha256],
+    ] as const) {
+      if (
+        digest !== undefined &&
+        (!hex(digest) || sha256(readFileSync(contained(root, `${attempt.evidence.path}/${artifact}`))) !== digest)
+      ) {
+        throw new Error(`Command evidence digest mismatch for attempt ${attempt.id}.`);
+      }
+    }
+
+    if (attempt.evidence.commandSha256 !== undefined && ['accepted', 'unverified'].includes(attempt.status)) {
+      const command = JSON.parse(readFileSync(contained(root, `${attempt.evidence.path}/command.json`), 'utf8')) as Record<string, unknown>;
+
+      if (
+        command.status !== 0 ||
+        command.signal !== null ||
+        command.aborted ||
+        command.timedOut ||
+        command.cleanupError ||
+        command.logError ||
+        !Number.isFinite(command.durationMs) ||
+        Number(command.durationMs) < 0
+      ) {
+        throw new Error(`Attempt ${attempt.id} has no successful process completion.`);
+      }
+    }
+
     const resultPath = contained(root, `${attempt.evidence.path}/result.json`);
 
     if (!existsSync(resultPath) || sha256(readFileSync(resultPath)) !== attempt.evidence.resultSha256) {

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, constants, copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 
 import { runCommand } from '../../../../scripts/lib/run-command.ts';
@@ -160,6 +160,7 @@ export const acquireWorker = async (requestPath: string): Promise<void> => {
 };
 
 export const acquireBenchmark = async (plan: AcquisitionPlan, out: string, previous?: BenchmarkSession): Promise<BenchmarkSession> => {
+  const requireMonitoring = plan.settings.monitored;
   let settings = plan.settings;
   let gpu: ReturnType<typeof hardware> | undefined;
 
@@ -186,12 +187,19 @@ export const acquireBenchmark = async (plan: AcquisitionPlan, out: string, previ
   const execution = readExecutionStamp();
   const version = readEngineVersion();
 
-  if (settings.runtime === 'production-esm') {
-    await assertProductionBuild(execution, version, !settings.monitored);
+  if (settings.monitored && execution.source.dirty) {
+    if (requireMonitoring) {
+      throw new Error('Commit the harness before acquiring monitored release evidence.');
+    }
+
+    gpu = undefined;
+    settings = { ...settings, monitored: false };
+    plan = { ...plan, settings };
+    console.log('The checkout has uncommitted changes; this campaign will remain diagnostic.');
   }
 
-  if (settings.monitored && execution.source.dirty) {
-    throw new Error('Commit the harness before acquiring monitored release evidence.');
+  if (settings.runtime === 'production-esm') {
+    await assertProductionBuild(execution, version, !settings.monitored);
   }
 
   const observedHost = () => {
@@ -317,6 +325,12 @@ export const acquireBenchmark = async (plan: AcquisitionPlan, out: string, previ
                     retain();
                   }
 
+                  if (result.logPath !== undefined && existsSync(result.logPath)) {
+                    copyFileSync(result.logPath, join(directory, 'command.log'), constants.COPYFILE_EXCL);
+
+                    return { ...result, logPath: 'command.log' };
+                  }
+
                   return result;
                 },
                 validate: directory => {
@@ -372,6 +386,12 @@ export const acquireBenchmark = async (plan: AcquisitionPlan, out: string, previ
                       path: relative(out, directory).replaceAll('\\', '/'),
                       resultSha256: sha256(readFileSync(resultPath)),
                       receiptSha256: '',
+                      ...(existsSync(join(directory, 'command.json')) && {
+                        commandSha256: sha256(readFileSync(join(directory, 'command.json'))),
+                      }),
+                      ...(existsSync(join(directory, 'command.log')) && {
+                        logSha256: sha256(readFileSync(join(directory, 'command.log'))),
+                      }),
                       ...(attempt.loadSha256 !== undefined && { loadSha256: attempt.loadSha256 }),
                     },
                   };

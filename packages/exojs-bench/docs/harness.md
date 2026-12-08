@@ -28,6 +28,18 @@ Raw samples are retained. The report computes medians and tail percentiles withi
 
 Physics preserves the established per-load warmup/step budgets, fixed timestep, seeded scene descriptors, per-arm solver settings and clock-floor batching. Body/contact counters are engine-specific proxies and are disclosed by the driver. Numerical scene divergence is a failure, not an unsupported capability. Increasing sample counts does not make different solver semantics equivalent.
 
+## Measuring colour-pipeline cost
+
+The engine renders in linear light by default. Managed colour textures are normalized on upload; rendering uses sRGB-encoded or half-float working surfaces and an output pass. Historical profiles that predate this default describe the earlier pipeline. Read their original engine version, timestamp and executable provenance; never relabel an old ratio as a result for the current pipeline.
+
+These costs have separate measurement boundaries:
+
+- Deterministic draw/pass counts, upload bytes and one-time normalization are asserted by `test/rendering/color-pipeline-perf.test.ts`. `test/rendering/color-memory-accounting.test.ts` checks owned-allocation formulas. The colour-managed moving-sprite allocation scenario checks per-frame allocations. These correctness tests do not require idle hardware.
+- Steady-state timings come from the canonical benchmark. Warmup excludes first-upload normalization, scratch allocation and mip generation. Relevant existing scenarios include `filter-chain-1`, `filter-chain-2`, `filter-chain-4`, `composite`, `mixed-blend`, `overdraw` and the `static-heavy` retained-replay control. First-upload, resize and device-loss latency have no dedicated timed archetype; this implementation does not invent a wall-clock measurement for them.
+- `RenderStats.gpuMemoryBytes` is the engine's estimate of owned storage. The harness does not currently sample it. Texture/target formulas account for texel formats, mip levels, multisampling, depth, compressed blocks and normalization staging; driver padding and implementation-specific layouts remain outside that estimate. Browser heap and observed upload traffic must not be presented as this metric or as total VRAM.
+
+Use a fresh output directory and explicit scenario selectors for colour-pipeline investigations. Keep production executable, harness, browser, hardware and sampling identities alongside every before/after comparison. Retain the deterministic correctness results with the timing evidence. Existing historical timing baselines and signed profiles remain unchanged; re-recording and publication require separate deliberate review.
+
 ## Cancellation, contamination and failures
 
 All measurement entry points share the existing machine-wide ownership lease. Ctrl+C cancels lock/idle waits and supervises the active child process tree. An uncertain cleanup retains the lease for explicit inspection. `pnpm bench --unlock` only recovers a dead owner; age never authorizes stealing a live or unreadable lease.

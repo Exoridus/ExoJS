@@ -67,6 +67,23 @@ const loadsFor = (workload: Workload, settings: AcquisitionSettings, required: b
   }
 };
 
+const summarizePlan = (cells: readonly PlannedCell[], duplicateRequestsRemoved = 0, cpuProfile = false): AcquisitionPlan['summary'] => ({
+  cells: cells.length,
+  uniqueWorkloads: new Set(cells.map(cell => cell.workloadHash)).size,
+  independentRepetitions: new Set(cells.map(cell => cell.repetition)).size,
+  acquisitionBatches: new Set(cells.map(cell => `${cell.domain}/${cell.repetition}/${cell.instrumentation}`)).size,
+  duplicateRequestsRemoved,
+  ...(cpuProfile && {
+    cpuProfiling: {
+      cells: cells.filter(cell => cell.domain === 'rendering').length,
+      timedFrames: cells.reduce((sum, cell) => sum + (cell.domain === 'rendering' ? cell.spec.timedFrames : 0), 0),
+      warmupFrames: cells.reduce((sum, cell) => sum + (cell.domain === 'rendering' ? cell.spec.warmupFrames : 0), 0),
+    },
+  }),
+  renderingFrames: cells.reduce((sum, cell) => sum + (cell.domain === 'rendering' ? cell.spec.timedFrames + cell.spec.warmupFrames : 0), 0),
+  physicsSteps: cells.reduce((sum, cell) => sum + (cell.domain === 'physics' ? cell.spec.timedSteps + cell.spec.warmupSteps : 0), 0),
+});
+
 /** One canonical planner for acquisition, resumption, comparisons and release coverage. */
 export const buildAcquisitionPlan = (settings: AcquisitionSettings, required = false): AcquisitionPlan => {
   for (const [label, selected, known] of [
@@ -208,7 +225,6 @@ export const buildAcquisitionPlan = (settings: AcquisitionSettings, required = f
   }
 
   const sorted = cells.sort((a, b) => a.id.localeCompare(b.id));
-  const batches = new Set(sorted.map(cell => `${cell.domain}/${cell.repetition}/${cell.instrumentation}`));
 
   return {
     schemaVersion: 1,
@@ -218,23 +234,7 @@ export const buildAcquisitionPlan = (settings: AcquisitionSettings, required = f
     cells: sorted,
     unsupported,
     summary: {
-      cells: sorted.length,
-      uniqueWorkloads: new Set(sorted.map(cell => cell.workloadHash)).size,
-      independentRepetitions: settings.runs,
-      acquisitionBatches: batches.size,
-      duplicateRequestsRemoved,
-      ...(settings.cpuProfile && {
-        cpuProfiling: {
-          cells: sorted.filter(cell => cell.domain === 'rendering').length,
-          timedFrames: sorted.reduce((sum, cell) => sum + (cell.domain === 'rendering' ? cell.spec.timedFrames : 0), 0),
-          warmupFrames: sorted.reduce((sum, cell) => sum + (cell.domain === 'rendering' ? cell.spec.warmupFrames : 0), 0),
-        },
-      }),
-      renderingFrames: sorted.reduce(
-        (sum, cell) => sum + (cell.domain === 'rendering' ? cell.spec.timedFrames + cell.spec.warmupFrames : 0),
-        0,
-      ),
-      physicsSteps: sorted.reduce((sum, cell) => sum + (cell.domain === 'physics' ? cell.spec.timedSteps + cell.spec.warmupSteps : 0), 0),
+      ...summarizePlan(sorted, duplicateRequestsRemoved, settings.cpuProfile),
     },
   };
 };
@@ -280,4 +280,36 @@ export const unionPlans = (plans: readonly AcquisitionPlan[]): readonly PlannedC
   }
 
   return [...cells.values()].sort((a, b) => a.id.localeCompare(b.id));
+};
+
+/** Complete a compatible campaign with mandatory work, retaining every earlier observation and its exact cell spec. */
+export const completePlan = (previous: AcquisitionPlan): AcquisitionPlan => {
+  const settings = previous.settings;
+
+  if (
+    !settings.monitored ||
+    settings.runtime !== 'production-esm' ||
+    settings.browser !== 'chromium' ||
+    settings.software ||
+    settings.smoke ||
+    settings.capture ||
+    settings.cpuProfile
+  ) {
+    throw new Error(
+      'Mandatory completion requires an existing monitored Chromium production hardware campaign. Diagnostic evidence remains preserved; start a fresh pnpm bench --monitor campaign.',
+    );
+  }
+
+  const mandatory = requiredPlan(settings);
+  const cells = unionPlans([previous, mandatory]);
+  const summary = summarizePlan(cells);
+
+  return {
+    ...mandatory,
+    cells,
+    hash: fingerprint(cells.map(cell => cell.id)),
+    summary,
+    settings: { ...mandatory.settings, runs: summary.independentRepetitions },
+    unsupported: [...new Map([...previous.unsupported, ...mandatory.unsupported].map(cell => [canonicalJson(cell), cell])).values()],
+  };
 };

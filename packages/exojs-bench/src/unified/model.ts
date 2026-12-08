@@ -100,6 +100,8 @@ export interface AcquisitionAttempt {
     readonly path: string;
     readonly resultSha256: string;
     readonly receiptSha256: string;
+    readonly commandSha256?: string;
+    readonly logSha256?: string;
     readonly loadSha256?: string;
   };
 }

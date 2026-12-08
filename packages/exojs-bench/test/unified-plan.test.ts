@@ -3,7 +3,7 @@ import { PHYSICS_ARCHETYPES } from '../src/physics/archetypes';
 import { ARCHETYPES } from '../src/rendering/archetypes';
 import { WORKLOAD_CATALOG } from '../src/unified/catalog';
 import { parseBenchmarkOptions } from '../src/unified/options';
-import { buildAcquisitionPlan, requiredPlan, unionPlans } from '../src/unified/plan';
+import { buildAcquisitionPlan, completePlan, requiredPlan, unionPlans } from '../src/unified/plan';
 
 const plan = (...args: string[]) => buildAcquisitionPlan(parseBenchmarkOptions(args).settings);
 
@@ -138,6 +138,27 @@ describe('unified acquisition planning', () => {
     expect(profiled.settings.cpuProfile).toBe(true);
     expect(unionPlans([ordinary, profiled])).toHaveLength(ordinary.cells.length * 2);
     expect(requiredPlan(profiled.settings).settings.cpuProfile).toBe(false);
+  });
+
+  test('mandatory completion counts retained diagnostic passes and higher repetition counts accurately', () => {
+    const previous = plan(
+      '--monitor',
+      '--domain=rendering',
+      '--engine=exojs',
+      '--scenario=static-heavy',
+      '--instrumentation=gpu',
+      '--runs=4',
+    );
+    const completed = completePlan(previous);
+    expect(completed.summary.cells).toBe(1134 + 8);
+    expect(completed.summary.acquisitionBatches).toBe(10);
+    expect(completed.summary.independentRepetitions).toBe(4);
+    expect(completed.settings.runs).toBe(4);
+    expect(completed.summary.renderingFrames).toBe(
+      completed.cells.reduce((sum, cell) => sum + (cell.domain === 'rendering' ? cell.spec.warmupFrames + cell.spec.timedFrames : 0), 0),
+    );
+    expect(() => completePlan(plan('--smoke'))).toThrow(/monitored Chromium/);
+    expect(() => completePlan(plan('--monitor', '--browser=webkit'))).toThrow(/monitored Chromium/);
   });
 
   test('does not silently invent a differently seeded physics world', () => {

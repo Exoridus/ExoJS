@@ -237,6 +237,22 @@ describe('unified evidence compatibility and integrity', () => {
     expect(() => readBenchmarkSession(path)).toThrow(/digest mismatch/);
   });
 
+  test('preserves portable command logs and rejects process failures even with internally matching hashes', () => {
+    const session = fixture();
+    const original = session.attempts[0]!;
+    const command = JSON.stringify({ status: 1, signal: null, durationMs: 200, logPath: 'command.log' });
+    const log = 'original browser initialization failure\n';
+    mkdirSync(join(directory, 'attempt-1'));
+    writeFileSync(join(directory, 'attempt-1/command.json'), command);
+    writeFileSync(join(directory, 'attempt-1/command.log'), log);
+    const path = persist({
+      ...session,
+      attempts: [{ ...original, evidence: { ...original.evidence, commandSha256: digest(command), logSha256: digest(log) } }],
+    });
+    expect(() => readBenchmarkSession(path)).toThrow(/successful process completion/);
+    expect(readFileSync(join(directory, 'attempt-1/command.log'), 'utf8')).toBe(log);
+  });
+
   test.each(['status', 'reason', 'repetition', 'domain', 'startedAt'] as const)(
     'rejects a relabeled %s without rewriting preserved receipts',
     field => {
