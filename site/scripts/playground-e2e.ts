@@ -1757,13 +1757,13 @@ app.onError.add(error => (globalThis as any).__videoErrors.push(error.message));
       const canvas = frame.locator('canvas').first();
       const nextFrames = () => frame.evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))');
 
-      const pressUntil = async (key: string, condition: string, argument?: number): Promise<void> => {
+      const pressUntil = async (key: string, condition: string): Promise<void> => {
         // Commands act on press. A slow render or a held key must not turn
         // Play/Pause into a timing-dependent tap gesture.
         await page.keyboard.down(key);
 
         try {
-          await frame.waitForFunction(condition, argument);
+          await frame.waitForFunction(condition);
         } finally {
           await page.keyboard.up(key);
         }
@@ -1782,11 +1782,10 @@ app.onError.add(error => (globalThis as any).__videoErrors.push(error.message));
       ] as const) {
         await pressUntil(
           key,
-          `index => {
+          `(() => {
             const scene = globalThis.__videoApp.scenes.currentScene;
-            return scene.videoIdx === index && !scene.loading && scene.video.duration > 0;
-          }`,
-          expected,
+            return scene.videoIdx === ${expected} && !scene.loading && scene.video.duration > 0;
+          })()`,
         );
       }
 
