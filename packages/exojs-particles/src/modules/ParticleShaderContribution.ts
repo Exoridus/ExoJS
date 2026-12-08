@@ -7,10 +7,14 @@ export interface ParticleUniformField {
   type: ParticleUniformPrimitive;
 }
 
-/** A 256-sample lookup table. Float curves contain 256 values; RGBA tables contain 1024 bytes. */
+/** A numeric or authored-color lookup table, uploaded once when the module program is compiled. */
 export interface ParticleTextureBinding {
   name: string;
-  format: 'r32float' | 'rgba8unorm';
+  format: 'r32float' | 'rgba8unorm' | 'rgba32float';
+  /** Texels per row. Defaults to 256 for existing curve and gradient tables. */
+  width?: number;
+  /** Number of rows. An explicit value selects a 2D WGSL texture, including 1; omission retains the legacy 1D binding. */
+  height?: number;
 }
 
 /** Resource schema shared by explicitly authored WGSL and GLSL implementations. */

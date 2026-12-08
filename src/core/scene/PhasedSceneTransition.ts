@@ -361,13 +361,15 @@ export class PhasedSceneTransitionSession implements SceneTransitionSession {
  * wrapper on each instance, then merged - never via the
  * `protected` `getPhaseRequirements()` hook directly.
  */
-export const composePhasedSceneTransition = (exit: PhasedSceneTransition, enter: PhasedSceneTransition): SceneTransition =>
-  new ComposedPhasedSceneTransition(exit, enter);
+export const composePhasedSceneTransition = (
+  exit: PhasedSceneTransition<unknown>,
+  enter: PhasedSceneTransition<unknown>,
+): SceneTransition => new ComposedPhasedSceneTransition(exit, enter);
 
 class ComposedPhasedSceneTransition extends SceneTransition {
   public constructor(
-    private readonly _exitPhase: PhasedSceneTransition,
-    private readonly _enterPhase: PhasedSceneTransition,
+    private readonly _exitPhase: PhasedSceneTransition<unknown>,
+    private readonly _enterPhase: PhasedSceneTransition<unknown>,
   ) {
     super();
   }
@@ -407,6 +409,6 @@ const noOpPhasedSceneTransition = new NoOpPhasedSceneTransition({ duration: seco
  * {@link SceneTransition}, ready to hand to {@link SceneTransition.beginSession}.
  */
 export const resolvePhasedSelection = (
-  exit: PhasedSceneTransition | undefined,
-  enter: PhasedSceneTransition | undefined,
+  exit: PhasedSceneTransition<unknown> | undefined,
+  enter: PhasedSceneTransition<unknown> | undefined,
 ): SceneTransition => composePhasedSceneTransition(exit ?? noOpPhasedSceneTransition, enter ?? noOpPhasedSceneTransition);

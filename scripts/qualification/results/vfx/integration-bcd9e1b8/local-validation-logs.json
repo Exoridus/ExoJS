@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "publishedSourceCommit": "5e6b6e691f4e3c44ac7d07bd514c4af0afc56d63",
+  "publishedSourceTree": "7aa88337b7bc5028727fa0cba3d65885b27a51c8",
+  "base": "bcd9e1b8a395a8dec6c26502048dbffbc8eb749b",
+  "runtimeSourceStamp": "a5fced6361964eb1477856b60cbf9b001f9a5df2",
+  "provenance": "These local checks ran after the rebase, before Git API publication. Their original timestamps are preserved. Runtime and numerical-test source is identical to the published source; the later 20-line example-only UI guard was qualified separately by native input sequences and its source hashes. Commit metadata differs after the tree-identical API transfer; consult source-provenance.json.",
+  "notes": [
+    "The initial concurrent WebGPU connection closure ran no assertions; the later unchanged serial retry passed 119.",
+    "The initial full test typecheck ended without compiler diagnostics; the later unchanged isolated retry checked 1,607 files with 0 known errors. No OS OOM cause was proved.",
+    "Stock site tsx launcher could not bind its forbidden Unix socket; the same script ran through node --import tsx and passed. No security or gate changes.",
+    "Full local lint logs retain the wrapper failure, not a fictional successful group status. Engine/package/native lint completed before that launcher failure.",
+    "All logs are UTF-8 encoded unchanged inside JSON; escape sequences are reversible. sha256 identifies original log bytes.",
+    "Browser checks use nonpinned /tmp/chromium 158 SwiftShader. These are separate from exact-head pinned browser/Naga CI and any physical GPU qualification."
+  ],
+  "logs": [
+    {
+      "name": "unit-vfx-rebased.log",
+      "sha256": "a8e00d6658beff5d6fd60fd114241127ff7c7f458c1ffe47b48536c2addf8b16",
+      "bytes": 205,
+      "text": "\n RUN  v5.1.2 /workspace/scratch/f7f7e538fba1/exojs\n\n\n Test Files  6 passed (6)\n      Tests  82 passed (82)\n   Start at  19:15:14\n   Duration  30.58s (transform 82%, import 10%, environment 8%, tests 1%)\n\n"
+    },
+    {
+      "name": "policy-rebased.log",
+      "sha256": "550111ddc5c656dca153e0e81f2ab578f7e254d472e4b3dd9b1f716c0db1e141",
+      "bytes": 199,
+      "text": "\n RUN  v5.1.2 /workspace/scratch/f7f7e538fba1/exojs\n\n\n Test Files  1 passed (1)\n      Tests  13 passed (13)\n   Start at  19:15:49\n   Duration  2.46s (tests 41%, import 29%, transform 28%, setup 1%)\n\n"
+    },
+    {
+      "name": "rebased-webgl2.log",
+      "sha256": "8a9e22eb77a10bd88b9006893db9cd869ef989ebc1e93f1ea9ad2c4a55332ec9",
+      "bytes": 886,
+      "text": "\n RUN  v5.1.2 /workspace/scratch/f7f7e538fba1/exojs\n\n[progress] 2026-12-07T18:15:48.502Z RUN_START browser-webgl-chromium (chromium) files=2\n[progress] 2026-12-07T18:16:02.239Z FILE_START browser-webgl-chromium (chromium) test/rendering/browser/webgl2-vfx-fields.test.ts\n[progress] 2026-12-07T18:16:35.048Z FILE_END browser-webgl-chromium (chromium) test/rendering/browser/webgl2-vfx-fields.test.ts PASS 32809ms\n[progress] 2026-12-07T18:16:37.455Z FILE_START browser-webgl-chromium (chromium) test/rendering/browser/webgl2-shader-compile.test.ts\n[progress] 2026-12-07T18:16:39.911Z FILE_END browser-webgl-chromium (chromium) test/rendering/browser/webgl2-shader-compile.test.ts PASS 2456ms\n\n Test Files  2 passed (2)\n      Tests  256 passed (256)\n   Start at  19:15:48\n   Duration  51.48s (tests 76%, import 13%, worker 7%, setup 4%)\n\n[progress] 2026-12-07T18:16:39.993Z RUN_END passed\n"
+    },
+    {
+      "name": "rebased-webgpu.log",
+      "sha256": "8a8159c3543741a0c281490f4a6f535d32afa142ec3924eedf5d17b7cfb45ab8",
+      "bytes": 2874,
+      "text": "\n RUN  v5.1.2 /workspace/scratch/f7f7e538fba1/exojs\n\n[progress] 2026-12-07T18:16:48.488Z RUN_START browser-webgpu (chromium) files=2\n⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯\n\nVitest caught 1 unhandled error during the test run.\nThis might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.\n\n⎯⎯⎯⎯⎯⎯ Unhandled Error ⎯⎯⎯⎯⎯⎯⎯\nError: Failed to run the test /workspace/scratch/f7f7e538fba1/exojs/test/rendering/browser/webgpu-shader-compile.test.ts.\n ❯ node_modules/.pnpm/vitest@5.1.2_@types+node@26.6.11_@vitest+browser-playwright@5.1.2_@vitest+browser-webdr_e879745234d43d830e778e7ea440c131/node_modules/vitest/dist/chunks/index.6pLw0FLK.js:4824:17\n\nCaused by: Error: [vitest] Browser connection was closed while running tests. Was the page closed unexpectedly?\n ❯ WebSocket.<anonymous> node_modules/.pnpm/@vitest+browser@5.1.2_vite@8.3.8_@types+node@26.6.11_esbuild@0.28.2_jiti@2.7.0_sass@1.1_3d2b76ff8214b69e69b8219bc847bda0/node_modules/@vitest/browser/dist/index.js:3105:16\n ❯ WebSocket.emit node:events:526:24\n ❯ WebSocket.emit node:domain:489:12\n ❯ WebSocket.emitClose node_modules/.pnpm/ws@8.23.0/node_modules/ws/lib/websocket.js:300:10\n ❯ Socket.socketOnClose node_modules/.pnpm/ws@8.23.0/node_modules/ws/lib/websocket.js:1424:15\n ❯ Socket.emit node:events:526:24\n ❯ Socket.emit node:domain:489:12\n ❯ TCP.<anonymous> node:net:362:12\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯\nSerialized Error: { code: 'VITEST_BROWSER_CONNECTION_CLOSED' }\nCaused by: Error: [birpc] rpc is closed, cannot call \"createTesters\"\n ❯ node_modules/.pnpm/@vitest+browser@5.1.2_vite@8.3.8_@types+node@26.6.11_esbuild@0.28.2_jiti@2.7.0_sass@1.1_3d2b76ff8214b69e69b8219bc847bda0/node_modules/@vitest/browser/dist/index.js:2726:34\n ❯ Proxy.$close node_modules/.pnpm/@vitest+browser@5.1.2_vite@8.3.8_@types+node@26.6.11_esbuild@0.28.2_jiti@2.7.0_sass@1.1_3d2b76ff8214b69e69b8219bc847bda0/node_modules/@vitest/browser/dist/index.js:2725:18\n ❯ WebSocket.<anonymous> node_modules/.pnpm/@vitest+browser@5.1.2_vite@8.3.8_@types+node@26.6.11_esbuild@0.28.2_jiti@2.7.0_sass@1.1_3d2b76ff8214b69e69b8219bc847bda0/node_modules/@vitest/browser/dist/index.js:3105:9\n ❯ WebSocket.emit node:events:526:24\n ❯ WebSocket.emit node:domain:489:12\n ❯ WebSocket.emitClose node_modules/.pnpm/ws@8.23.0/node_modules/ws/lib/websocket.js:300:10\n ❯ Socket.socketOnClose node_modules/.pnpm/ws@8.23.0/node_modules/ws/lib/websocket.js:1424:15\n ❯ Socket.emit node:events:526:24\n ❯ Socket.emit node:domain:489:12\n\n⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯\n\n\n Test Files   (2)\n      Tests  no tests\n     Errors  1 error\n   Start at  19:16:48\n   Duration  40.93s\n\n[progress] 2026-12-07T18:17:29.435Z RUN_END failed\n"
+    },
+    {
+      "name": "rebased-webgpu-isolated.log",
+      "sha256": "33b957efde770aca36298ac86d82b536323a767035ce72c28467fadcfbd88111",
+      "bytes": 846,
+      "text": "\n RUN  v5.1.2 /workspace/scratch/f7f7e538fba1/exojs\n\n[progress] 2026-12-07T18:23:47.028Z RUN_START browser-webgpu (chromium) files=2\n[progress] 2026-12-07T18:24:02.815Z FILE_START browser-webgpu (chromium) test/rendering/browser/webgpu-vfx-fields.test.ts\n[progress] 2026-12-07T18:24:07.814Z FILE_END browser-webgpu (chromium) test/rendering/browser/webgpu-vfx-fields.test.ts PASS 4999ms\n[progress] 2026-12-07T18:24:08.547Z FILE_START browser-webgpu (chromium) test/rendering/browser/webgpu-shader-compile.test.ts\n[progress] 2026-12-07T18:24:09.256Z FILE_END browser-webgpu (chromium) test/rendering/browser/webgpu-shader-compile.test.ts PASS 709ms\n\n Test Files  2 passed (2)\n      Tests  119 passed (119)\n   Start at  19:23:47\n   Duration  22.24s (import 30%, setup 28%, tests 28%, worker 14%)\n\n[progress] 2026-12-07T18:24:09.271Z RUN_END passed\n"
+    },
+    {
+      "name": "typecheck-vfx-rebased-corrected.log",
+      "sha256": "7d64653590febdc980a12284bafadbb8b559150b9568f348fe50b5cdd6849619",
+      "bytes": 61,
+      "text": "$ exo-tsc --noEmit && exo-tsc --noEmit -p tsconfig.test.json\n"
+    },
+    {
+      "name": "typecheck-core-rebased.log",
+      "sha256": "d1b9439670afa7cb4388280fd00711e4a4272b6e2b69b7511087cc2709fbc70d",
+      "bytes": 19,
+      "text": "$ exo-tsc --noEmit\n"
+    },
+    {
+      "name": "typecheck-examples-rebased.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0,
+      "text": ""
+    },
+    {
+      "name": "typecheck-scripts-rebased.log",
+      "sha256": "7e9745e80bfff90444ebd16103f4f1cbb2a1ece4244027845ba180b2727d4fa3",
+      "bytes": 44,
+      "text": "$ exo-tsc --noEmit -p tsconfig.scripts.json\n"
+    },
+    {
+      "name": "typecheck-test-rebased.log",
+      "sha256": "0f6ecaba7c76d6059e239ccdfe3254e27ddc6bbad42b6984eb7fcd51afb0f137",
+      "bytes": 793,
+      "text": "$ node --import tsx scripts/typecheck-tests.ts\n/workspace/scratch/f7f7e538fba1/exojs/scripts/lib/native-compiler-diagnostics.ts:43\n    throw new Error(`Native TypeScript check failed without parseable diagnostics:\\n${result.output}`);\n          ^\n\nError: Native TypeScript check failed without parseable diagnostics:\n\n    at checkNativeProject (/workspace/scratch/f7f7e538fba1/exojs/scripts/lib/native-compiler-diagnostics.ts:43:11)\n    at <anonymous> (/workspace/scratch/f7f7e538fba1/exojs/scripts/typecheck-tests.ts:73:16)\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5)\n\nNode.js v24.22.3\n[ELIFECYCLE] Command failed with exit code 1.\n"
+    },
+    {
+      "name": "typecheck-test-rebased-isolated.log",
+      "sha256": "ef7bdd5067ab38b752c0caaffca24e7148fb0d87f545dab81559482a84423fe6",
+      "bytes": 146,
+      "text": "$ node --import tsx scripts/typecheck-tests.ts\ntypecheck:test: 1607 source file(s) checked, 0 known error(s) across 0 file(s), all within budget.\n"
+    },
+    {
+      "name": "api-generate-rebased.log",
+      "sha256": "1583e44e9f95e24f027826fbba7bb72f5169c01f696b940ab258880647a5ca3c",
+      "bytes": 582,
+      "text": "$ pnpm --filter @codexo/exojs-examples build:api\n$ node --import tsx scripts/build-api.ts\n[build:api] Generated 1625 API page(s) (1034 core, 69 @codexo/exojs/particles, 89 @codexo/exojs/audio-fx, 98 @codexo/exojs/tilemap, 45 @codexo/exojs-tiled, 57 @codexo/exojs/physics, 19 @codexo/exojs-aseprite, 11 @codexo/exojs/tilemap-physics, 61 @codexo/exojs/lighting, 27 @codexo/exojs/pathfinding, 31 @codexo/exojs/vfx, 41 @codexo/exojs/skeleton, 5 @codexo/exojs/skeleton/spine, 12 @codexo/exojs/formats, 26 @codexo/exojs-ldtk) in /workspace/scratch/f7f7e538fba1/exojs/site/src/content/api\n"
+    },
+    {
+      "name": "api-check-rebased.log",
+      "sha256": "7e231b14709e61c3dcb4906b62a6052a921bd2535e497578982cc278a4d10ea9",
+      "bytes": 216,
+      "text": "$ node --import tsx scripts/check-api-docs-sync.ts\nChecking API doc synchronization...\n\nRegenerating API docs...\n\nComparing regenerated output against committed content...\n\u001b[32m\nAPI docs are in sync with source.\u001b[0m\n"
+    },
+    {
+      "name": "examples-generate-rebased.log",
+      "sha256": "26bb4831e0bdc216676e2c9d67be3097d754ba1e64d2073638963c60ec41e342",
+      "bytes": 53,
+      "text": "[examples:generate] 220 sources, 1 written, 0 pruned\n"
+    },
+    {
+      "name": "examples-check-rebased.log",
+      "sha256": "a60742e2befa07a6ecb7c839f09af39a3efba2c034d22a1fba878134d3630919",
+      "bytes": 91,
+      "text": "\u001b[32m220 example sources generate deterministically; no tracked or orphaned .js files.\u001b[0m\n"
+    },
+    {
+      "name": "lint-rebased.log",
+      "sha256": "d6791d05be392dfd631427d8f93106a1f8808721f29046447a8068ea3cb0da70",
+      "bytes": 5462,
+      "text": "$ node ./scripts/ci/gates.ts lint\nRunning 12 gate(s) from group(s): lint\n\nRUN gates-lint:changelog; PID 28; timeout no deadline; log .workspace/logs/gates-lint-changelog-1796667310083-20-bc25dbbf-f2e8-4d8b-b817-ad7f25ac170d.log\nPASS gates-lint:changelog 1.0s\nRUN gates-lint:shaders; PID 59; timeout no deadline; log .workspace/logs/gates-lint-shaders-1796667311115-20-fd852b3a-e5cd-44bd-8a50-c1f2001ca75f.log\nPASS gates-lint:shaders 3.0s\nRUN gates-verify:bench-results; PID 86; timeout no deadline; log .workspace/logs/gates-verify-bench-results-1796667314075-20-4e7b83c4-29df-40a5-8264-e8b54ddd926c.log\nPASS gates-verify:bench-results 1.6s\nRUN gates-lint:file-symbols; PID 109; timeout no deadline; log .workspace/logs/gates-lint-file-symbols-1796667315705-20-d5940000-69bf-4a5e-bdad-a63c0368f680.log\nPASS gates-lint:file-symbols 3.7s\nRUN gates-lint:config-paths; PID 150; timeout no deadline; log .workspace/logs/gates-lint-config-paths-1796667319426-20-e45d1f49-091b-4a74-baf1-604b39b95f9b.log\nPASS gates-lint:config-paths 18.0s\nRUN gates-lint:js-files; PID 177; timeout no deadline; log .workspace/logs/gates-lint-js-files-1796667337459-20-ae384947-9052-4a29-a491-d3d10aad74f4.log\nPASS gates-lint:js-files 1.3s\nRUN gates-lint:inline-source; PID 201; timeout no deadline; log .workspace/logs/gates-lint-inline-source-1796667338786-20-2cdcfb42-c7b4-47b1-8dfb-c92df93c89c7.log\nPASS gates-lint:inline-source 15.3s\nRUN gates-lint:source-hygiene; PID 243; timeout no deadline; log .workspace/logs/gates-lint-source-hygiene-1796667354045-20-f6d2e87a-05ec-4b56-9f4f-783aedd982df.log\nPASS gates-lint:source-hygiene 3.4s\nRUN gates-format:check; PID 314; timeout no deadline; log .workspace/logs/gates-format-check-1796667357463-20-69584efb-2f86-4c23-a400-7ac1243e7586.log\nPASS gates-format:check 4.8s\nRUN gates-lint:react:shadow; PID 392; timeout no deadline; log .workspace/logs/gates-lint-react-shadow-1796667362241-20-ccab5000-7aa6-418c-9e2a-3e35f20b9e84.log\nPASS gates-lint:react:shadow 2.0s\nRUN gates-lint:exojs:shadow; PID 449; timeout no deadline; log .workspace/logs/gates-lint-exojs-shadow-1796667364244-20-4e690c9c-0b37-4726-90d8-65905b7036aa.log\nPASS gates-lint:exojs:shadow 6.1s\nRUN gates-lint:all; PID 659; timeout no deadline; log .workspace/logs/gates-lint-all-1796667370318-20-b5ee9a81-f94f-4850-8d4f-1e3e5b9109a8.log\nRUN gates-lint:all 30.0s / no deadline; PID 659; log .workspace/logs/gates-lint-all-1796667370318-20-b5ee9a81-f94f-4850-8d4f-1e3e5b9109a8.log\nRUN gates-lint:all 60.0s / no deadline; PID 659; log .workspace/logs/gates-lint-all-1796667370318-20-b5ee9a81-f94f-4850-8d4f-1e3e5b9109a8.log\nRUN gates-lint:all 90.0s / no deadline; PID 659; log .workspace/logs/gates-lint-all-1796667370318-20-b5ee9a81-f94f-4850-8d4f-1e3e5b9109a8.log\nRUN gates-lint:all 120.0s / no deadline; PID 659; log .workspace/logs/gates-lint-all-1796667370318-20-b5ee9a81-f94f-4850-8d4f-1e3e5b9109a8.log\nRUN gates-lint:all 150.0s / no deadline; PID 659; log .workspace/logs/gates-lint-all-1796667370318-20-b5ee9a81-f94f-4850-8d4f-1e3e5b9109a8.log\nRUN gates-lint:all 180.0s / no deadline; PID 659; log .workspace/logs/gates-lint-all-1796667370318-20-b5ee9a81-f94f-4850-8d4f-1e3e5b9109a8.log\nRUN gates-lint:all 210.0s / no deadline; PID 659; log .workspace/logs/gates-lint-all-1796667370318-20-b5ee9a81-f94f-4850-8d4f-1e3e5b9109a8.log\nRUN gates-lint:all 240.1s / no deadline; PID 659; log .workspace/logs/gates-lint-all-1796667370318-20-b5ee9a81-f94f-4850-8d4f-1e3e5b9109a8.log\nRUN gates-lint:all 270.2s / no deadline; PID 659; log .workspace/logs/gates-lint-all-1796667370318-20-b5ee9a81-f94f-4850-8d4f-1e3e5b9109a8.log\nRUN gates-lint:all 300.2s / no deadline; PID 659; log .workspace/logs/gates-lint-all-1796667370318-20-b5ee9a81-f94f-4850-8d4f-1e3e5b9109a8.log\nRUN gates-lint:all 330.2s / no deadline; PID 659; log .workspace/logs/gates-lint-all-1796667370318-20-b5ee9a81-f94f-4850-8d4f-1e3e5b9109a8.log\nFAIL gates-lint:all (exit 1, 337.6s)\n--- diagnostic tail ---\n$ pnpm lint && pnpm lint:site\n$ node ./scripts/lint.ts\n\n=== lint: native (3400 files; original ESLint retained elsewhere) ===\n\n\n=== lint: engine ===\n\n\n=== lint: packages ===\n\n$ pnpm --filter @codexo/exojs-examples lint\n$ tsx scripts/lint.ts\nnode:net:2368\n      const error = new UVExceptionWithHostPort(rval, 'listen', address, port);\n                    ^\n\nError: listen EPERM: operation not permitted /tmp/tsx-1000/917.pipe\n    at Server.setupListenHandle [as _listen2] (node:net:2368:21)\n    at listenInCluster (node:net:2499:12)\n    at Server.listen (node:net:2641:5)\n    at file:///workspace/scratch/f7f7e538fba1/exojs/node_modules/.pnpm/tsx@4.23.15/node_modules/tsx/dist/cli.mjs:53:32174\n    at new Promise (<anonymous>)\n    at createIpcServer (file:///workspace/scratch/f7f7e538fba1/exojs/node_modules/.pnpm/tsx@4.23.15/node_modules/tsx/dist/cli.mjs:53:32152)\n    at async file:///workspace/scratch/f7f7e538fba1/exojs/node_modules/.pnpm/tsx@4.23.15/node_modules/tsx/dist/cli.mjs:55:542 {\n  code: 'EPERM',\n  errno: -1,\n  syscall: 'listen',\n  address: '/tmp/tsx-1000/917.pipe',\n  port: -1\n}\n\nNode.js v24.22.3\n/workspace/scratch/f7f7e538fba1/exojs/site:\n[ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL] @codexo/exojs-examples@0.0.0 lint: `tsx scripts/lint.ts`\nExit status 1\n[ELIFECYCLE] Command failed with exit code 1.\n[ELIFECYCLE] Command failed with exit code 1.\n\nFull log: .workspace/logs/gates-lint-all-1796667370318-20-b5ee9a81-f94f-4850-8d4f-1e3e5b9109a8.log\n[ELIFECYCLE] Command failed with exit code 1.\n"
+    },
+    {
+      "name": "lint-site-rebased-loader.log",
+      "sha256": "5093be66a5a83b42cde48b3c34cf7cebdc061e8601f3f97e52b8aa49e8c3ef3d",
+      "bytes": 49,
+      "text": "\n=== lint: eslint ===\n\n\n=== lint: stylelint ===\n\n"
+    },
+    {
+      "name": "pre-push-api-transfer.log",
+      "sha256": "e2b379b8225c399b852ec16c5f024ea9ffaa52acbd65d549241349ee93b8097e",
+      "bytes": 2346,
+      "text": "[pre-push] validation base bcd9e1b8a395a8dec6c26502048dbffbc8eb749b\n[pre-push] fast static validation\nnpm warn Unknown env config \"http-proxy\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.\n\n> @codexo/exojs@0.20.0 gates\n> node ./scripts/ci/gates.ts affected-fast bcd9e1b8a395a8dec6c26502048dbffbc8eb749b b80e127a3005b7a82b59754407eb12aee5b619d2\n\nRunning 9 gate(s) from pushed paths\n\nRUN gates-lint:changelog; PID 49; timeout no deadline; log .workspace/logs/gates-lint-changelog-1796668511405-39-d187b089-2ca7-47c8-aa13-af772a725edf.log\nPASS gates-lint:changelog 1.3s\nRUN gates-lint:shaders; PID 80; timeout no deadline; log .workspace/logs/gates-lint-shaders-1796668512689-39-5b7f95e5-9c54-4418-b350-24ac6454cca7.log\nPASS gates-lint:shaders 2.7s\nRUN gates-verify:bench-results; PID 107; timeout no deadline; log .workspace/logs/gates-verify-bench-results-1796668515358-39-32d131ca-51df-41d3-8eb2-8d85cc99adb9.log\nPASS gates-verify:bench-results 1.0s\nRUN gates-lint:file-symbols; PID 130; timeout no deadline; log .workspace/logs/gates-lint-file-symbols-1796668516343-39-755644d4-d6ab-4726-85f7-ddb241a05e0e.log\nPASS gates-lint:file-symbols 3.3s\nRUN gates-lint:config-paths; PID 171; timeout no deadline; log .workspace/logs/gates-lint-config-paths-1796668519646-39-0aca8fc2-4907-4905-af4d-64eee2f77a88.log\nPASS gates-lint:config-paths 4.9s\nRUN gates-lint:js-files; PID 198; timeout no deadline; log .workspace/logs/gates-lint-js-files-1796668524578-39-a33d9289-5e46-4c35-b134-0ec49927460d.log\nPASS gates-lint:js-files 0.9s\nRUN gates-lint:inline-source; PID 222; timeout no deadline; log .workspace/logs/gates-lint-inline-source-1796668525453-39-3b896c82-9575-48f3-a798-77196ffff5d6.log\nPASS gates-lint:inline-source 8.0s\nRUN gates-lint:source-hygiene; PID 263; timeout no deadline; log .workspace/logs/gates-lint-source-hygiene-1796668533411-39-27ac984a-86c4-465b-afcd-22b2cdefe77c.log\nPASS gates-lint:source-hygiene 2.0s\nRUN gates-format:check; PID 332; timeout no deadline; log .workspace/logs/gates-format-check-1796668535442-39-8bbbde0d-0e39-40b3-8550-16002a34e315.log\nPASS gates-format:check 2.7s\n\nAll 9 gate(s) passed.\n[pre-push] CI-first: expensive local build/typechecks/tests deferred to PR CI\n[pre-push] open a Draft PR early; feature-branch pushes alone do not trigger CI\n"
+    },
+    {
+      "name": "gh-attach-attempt.log",
+      "sha256": "9922ffd4d12ed67a144df5e0c1cefa73e9db0de1d609f94b9bec279c77656b58",
+      "bytes": 447,
+      "text": "unknown flag: --attach\n\nUsage:  gh pr comment [<number> | <url> | <branch>] [flags]\n\nFlags:\n  -b, --body text        The comment body text\n  -F, --body-file file   Read body text from file (use \"-\" to read from standard input)\n      --edit-last        Edit the last comment of the same author\n  -e, --editor           Skip prompts and open the text editor to write the body in\n  -w, --web              Open the web browser to write the comment\n  \n"
+    }
+  ]
+}

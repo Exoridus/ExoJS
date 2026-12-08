@@ -206,6 +206,9 @@ Files:
 - `maps/ownership-workshop-map.tmj`
 - `maps/physics-room-map.tmj`
 - `maps/tiny-dungeon-map.tmj`
+- `vfx/campfire.vfx.json`
+- `vfx/explosion.vfx.json`
+- `vfx/shockwave.vfx.json`
 
 ## Kenney Interface Sounds
 

@@ -45,7 +45,7 @@
     // resolve through the package's `types` condition to `dist/esm/*.d.ts`, so
     // the program type-checks against whatever build output happens to be lying
     // around, and fails outright on a clean checkout that has none.
-    "customConditions": ["@codexo/exojs-source"],
+    "customConditions": ["@codexo/exojs-source", "@codexo/exojs-particles-source", "@codexo/exojs-vfx-source"],
     "allowImportingTsExtensions": true,
     "allowJs": true,
     "checkJs": true,

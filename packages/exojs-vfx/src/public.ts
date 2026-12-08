@@ -1,0 +1,41 @@
+export type { DistortionFieldOptions, DistortionMapOptions } from './DistortionField';
+export { DistortionField } from './DistortionField';
+export type { DistortionPassOptions } from './DistortionPass';
+export { DistortionPass } from './DistortionPass';
+export type { DistortionKind, DistortionSourceOptions } from './DistortionSource';
+export { DistortionSource } from './DistortionSource';
+export type { FeedbackFieldOptions, FeedbackFieldStats } from './FeedbackField';
+export { FeedbackField } from './FeedbackField';
+export type { FluidFieldOptions, FluidFieldStats } from './FluidField';
+export { FluidField } from './FluidField';
+export type { FluidObstacleOptions } from './FluidObstacle';
+export { FluidObstacle } from './FluidObstacle';
+export type { FluidDisplayMode, FluidRendererOptions } from './FluidRenderer';
+export { FluidRenderer } from './FluidRenderer';
+export type { FluidSourceOptions } from './FluidSource';
+export { FluidSource } from './FluidSource';
+export type { GpuFieldBounds, GpuFieldLayout, GpuFieldOptions, GpuFieldUnits } from './GpuField';
+export { GpuField } from './GpuField';
+export type { OpticalGlowMode, OpticalGlowOptions } from './OpticalGlow';
+export { OpticalGlow } from './OpticalGlow';
+export type { RefractionFilterOptions } from './RefractionFilter';
+export { RefractionFilter } from './RefractionFilter';
+// Particle classes keep their canonical implementation and lazy native bindings.
+export * from './composition';
+export { DensitySurface, type DensitySurfaceOptions } from './DensitySurface';
+export { EnergyBeam, type EnergyBeamOptions } from './EnergyBeam';
+export { type Metaball, MetaballField, type MetaballFieldOptions } from './MetaballField';
+export { ParticleFieldContribution, type ParticleFieldContributionOptions } from './ParticleFieldContribution';
+export { BurnAwaySceneTransition } from './transitions/BurnAwaySceneTransition';
+export { ParticleDissolveSceneTransition } from './transitions/ParticleDissolveSceneTransition';
+export { ParticleReconstructSceneTransition } from './transitions/ParticleReconstructSceneTransition';
+export type { ParticleSceneTransitionOptions } from './transitions/ParticleSceneTransition';
+export { PixelDissolveSceneTransition } from './transitions/PixelDissolveSceneTransition';
+export { PortalSceneTransition } from './transitions/PortalSceneTransition';
+export {
+  ProceduralSceneTransition,
+  type ProceduralSceneTransitionOptions,
+  type ProceduralTransitionStyle,
+} from './transitions/ProceduralSceneTransition';
+export { StarIrisSceneTransition } from './transitions/StarIrisSceneTransition';
+export * from '@codexo/exojs/particles';

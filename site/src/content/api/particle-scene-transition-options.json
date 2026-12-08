@@ -1,0 +1,233 @@
+{
+  "title": "ParticleSceneTransitionOptions",
+  "description": "Native scene-capture particle settings. No CPU sampling or simulation is required.",
+  "symbol": "ParticleSceneTransitionOptions",
+  "kind": "interface",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 7,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 7,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Native scene-capture particle settings. No CPU sampling or simulation is required."
+      ],
+      "importLine": "import { ParticleSceneTransitionOptions } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "coverColor",
+          "signature": "coverColor?: Color",
+          "signatureTokens": [
+            {
+              "text": "coverColor",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Color",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Authored sRGB loading cover, copied and forced opaque. Default black."
+        },
+        {
+          "name": "dispersion",
+          "signature": "dispersion?: number",
+          "signatureTokens": [
+            {
+              "text": "dispersion",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Travel scale in logical screen pixels, independent of DPR. Default 200."
+        },
+        {
+          "name": "duration",
+          "signature": "duration?: Seconds",
+          "signatureTokens": [
+            {
+              "text": "duration",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Seconds",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Duration of *each* phase (enter and exit run this long independently). Default 0.22 seconds."
+        },
+        {
+          "name": "easing",
+          "signature": "easing?: EasingFunction",
+          "signatureTokens": [
+            {
+              "text": "easing",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "EasingFunction",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Applied to both phases' progress to produce easedProgress. Default Ease.linear."
+        },
+        {
+          "name": "particleCount",
+          "signature": "particleCount?: number",
+          "signatureTokens": [
+            {
+              "text": "particleCount",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Exact number of source cells/particles, 1..65536. Default 8192."
+        },
+        {
+          "name": "placement",
+          "signature": "placement?: \"scene\" | \"screen\"",
+          "signatureTokens": [
+            {
+              "text": "placement",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"scene\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"screen\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Which render layer this transition's output composites against. Default 'screen'."
+        },
+        {
+          "name": "seed",
+          "signature": "seed?: number",
+          "signatureTokens": [
+            {
+              "text": "seed",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Stable uint32 trajectory seed. Default 1."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/transitions/ParticleSceneTransition.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/transitions/ParticleSceneTransition.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/transitions/ParticleSceneTransition.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/transitions/ParticleSceneTransition.ts"
+}

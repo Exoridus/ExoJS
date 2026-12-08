@@ -22,6 +22,7 @@ import {
   View,
 } from '@codexo/exojs';
 
+import type { DensityMedium } from '../DensityMedium';
 import type { LightingDebugView, LightingQuality } from '../Lighting';
 import type { LightingHost } from '../LightingHost';
 import type { Light } from '../lights/Light';
@@ -164,6 +165,8 @@ export type ShadowFillerOption = 'auto' | 'cpu' | 'gpu';
 
 /** Construction options for every renderer that lights the application's frame. */
 export interface FrameLightingBackendOptions {
+  /** Borrowed direct-light extinction field, consumed by the lightmap path only. */
+  readonly densityMedium?: DensityMedium | undefined;
   /** The host whose frame is lit. The backend installs its passes in `app.framePasses`. */
   readonly app: LightingHost;
   /**
@@ -314,6 +317,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
   private readonly _ambientClear: Color = Color.black.clone();
   private _shadowMap: DataTexture<TextureFormat.Rgba32F>;
   private readonly _lightQuads = new LightQuads();
+  private readonly _densityMedium: DensityMedium | undefined;
   /**
    * The directional lights' rows, in a texture of their own. A sun's row is
    * linear where a point light's is polar, so the two are numbered per texture
@@ -344,6 +348,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
   private _attached = false;
 
   protected constructor(options: FrameLightingBackendOptions) {
+    this._densityMedium = options.densityMedium;
     this._app = options.app;
     this._resolution = options.resolution;
     this._shadowResolution = options.shadowResolution;
@@ -1165,6 +1170,8 @@ export abstract class FrameLightingBackend implements LightingBackend {
    * moved.
    */
   private _drawLights(pass: PassContext): void {
+    this._densityMedium?._bind(pass.backend, this._lightBatches.values());
+
     for (const batch of this._lightBatches.values()) {
       if (batch.count > 0) {
         pass.drawBatch(batch, { view: this._app.rendering.view });
@@ -1328,7 +1335,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
 
     releaseDestroyedBatches(this._lightBatches);
 
-    const material = this._lightQuads.createMaterial(this._boundShadows(), this._boundNormals(), cookie);
+    const material = this._lightQuads.createMaterial(this._boundShadows(), this._boundNormals(), cookie, this._densityMedium);
     this._bindShadows(material);
 
     const batch = new RenderBatch(this._lightGeometry, material, {

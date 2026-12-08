@@ -18,6 +18,7 @@ it('snapshots only supported editable helpers without retaining the caller recor
   expect(isEditableSharedFile('shared/runtime.js')).toBe(false);
   expect(isEditableSharedFile(null)).toBe(false);
   expect(isEditableSharedFile('shared/graphics-lab.ts')).toBe(true);
+  expect(isEditableSharedFile('shared/vfx-scene.ts')).toBe(true);
 });
 
 const loadPreview = (snapshot: string | null) => {

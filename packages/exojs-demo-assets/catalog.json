@@ -1599,6 +1599,27 @@
       "path": "images/pixelfx-star-iris.png",
       "category": "textures",
       "provenance": "pixelfx-transitions"
+    },
+    {
+      "key": "vfxCampfire",
+      "type": "json",
+      "path": "vfx/campfire.vfx.json",
+      "category": "vfx",
+      "provenance": "exojs"
+    },
+    {
+      "key": "vfxExplosion",
+      "type": "json",
+      "path": "vfx/explosion.vfx.json",
+      "category": "vfx",
+      "provenance": "exojs"
+    },
+    {
+      "key": "vfxShockwave",
+      "type": "json",
+      "path": "vfx/shockwave.vfx.json",
+      "category": "vfx",
+      "provenance": "exojs"
     }
   ],
   "blocked": [

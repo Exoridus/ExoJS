@@ -279,7 +279,7 @@
       "nodeCount": 200,
       "drawCalls": 9,
       "textureBinds": 27,
-      "bufferUploads": 10,
+      "bufferUploads": 8,
       "countBasis": "total",
       "frames": 3
     },
@@ -639,7 +639,7 @@
       "nodeCount": 200,
       "drawCalls": 9,
       "textureBinds": 27,
-      "bufferUploads": 10,
+      "bufferUploads": 8,
       "countBasis": "total",
       "frames": 3
     },

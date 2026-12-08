@@ -1,13 +1,20 @@
 ﻿export { AlphaFadeOverLifetime } from './AlphaFadeOverLifetime';
 export { ApplyForce } from './ApplyForce';
+export { AttachedSpawn } from './AttachedSpawn';
 export { AttractToPoint } from './AttractToPoint';
 export type { BurstSchedule, BurstSpawnConfig } from './BurstSpawn';
 export { BurstSpawn } from './BurstSpawn';
+export type { ParticleCollisionOptions } from './CollideWithPlane';
+export { CollideWithPlane } from './CollideWithPlane';
 export { ColorOverLifetime } from './ColorOverLifetime';
 export { ColorOverSpeed } from './ColorOverSpeed';
 export { DeathModule } from './DeathModule';
+export type { DistanceSpawnConfig } from './DistanceSpawn';
+export { DistanceSpawn } from './DistanceSpawn';
 export { Drag } from './Drag';
 export type { GlslContribution } from './GlslContribution';
+export type { MorphToShapeOptions } from './MorphToShape';
+export { MorphToShape } from './MorphToShape';
 export { OrbitalForce } from './OrbitalForce';
 export type {
   ParticleShaderContribution,
@@ -20,9 +27,13 @@ export { RateSpawn } from './RateSpawn';
 export { RepelFromPoint } from './RepelFromPoint';
 export { RotateOverLifetime } from './RotateOverLifetime';
 export { ScaleOverLifetime } from './ScaleOverLifetime';
+export type { ShapeSpawnOptions } from './ShapeSpawn';
+export { ShapeSpawn } from './ShapeSpawn';
 export type { ParticleSpawnFields } from './spawnFields';
 export { SpawnModule } from './SpawnModule';
 export { SpawnOnDeath } from './SpawnOnDeath';
+export type { ParticleInheritance, SpawnOnEventOptions } from './SpawnOnEvent';
+export { SpawnOnEvent } from './SpawnOnEvent';
 export { Turbulence } from './Turbulence';
 export { UpdateModule } from './UpdateModule';
 export { VelocityOverLifetime } from './VelocityOverLifetime';

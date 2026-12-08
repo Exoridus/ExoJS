@@ -1,0 +1,9 @@
+VFX webgpu inferno Low sources native repeat 1: starting
+VFX webgpu inferno Low repeat 1: 8 frames, 13.42 wall seconds
+VFX webgpu inferno Balanced sources native repeat 1: starting
+VFX webgpu inferno Balanced repeat 1: 8 frames, 19.17 wall seconds
+VFX webgpu living-fog Low sources native repeat 1: starting
+VFX webgpu living-fog Low repeat 1: 8 frames, 12.12 wall seconds
+VFX webgpu living-fog Balanced sources native repeat 1: starting
+VFX webgpu living-fog Balanced repeat 1: 8 frames, 20.91 wall seconds
+VFX evidence: .workspace/vfx-qualification/integration-bcd9e1b8/primary-webgpu-low-balanced

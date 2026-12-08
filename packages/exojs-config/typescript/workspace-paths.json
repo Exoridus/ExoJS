@@ -20,6 +20,8 @@
       "@codexo/exojs/tilemap-physics": ["../../exojs-tilemap-physics/src/index.ts"],
       "@codexo/exojs/lighting": ["../../exojs-lighting/src/index.ts"],
       "@codexo/exojs/pathfinding": ["../../exojs-pathfinding/src/index.ts"],
+      "@codexo/exojs/vfx/formats": ["../../exojs-vfx/src/formats/index.ts"],
+      "@codexo/exojs/vfx": ["../../exojs-vfx/src/index.ts"],
       "@codexo/exojs/skeleton/spine": ["../../exojs-skeleton/src/spine.ts"],
       "@codexo/exojs/skeleton/formats": ["../../exojs-skeleton/src/formats.ts"],
       "@codexo/exojs/skeleton": ["../../exojs-skeleton/src/index.ts"],

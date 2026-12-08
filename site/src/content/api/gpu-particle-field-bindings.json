@@ -1,0 +1,175 @@
+{
+  "title": "GpuParticleFieldBindings",
+  "description": "Device-local sampling in the particle population's simulation coordinates. All field resources remain borrowed. This strategy uploads absolute Float32 origins: domain endpoints must remain finite and distinguishable, and extents must be normal positive Float32 values (at least 2**-126) for shader division. Rebase a narrow domain and its particle coordinates before sampling at very large world translations. Camera-relative consumers of the same generic field may have a different precision contract.",
+  "symbol": "GpuParticleFieldBindings",
+  "kind": "interface",
+  "subsystem": "particles",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 5,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 5,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Device-local sampling in the particle population's simulation coordinates. All field resources remain borrowed. This strategy uploads absolute Float32 origins: domain endpoints must remain finite and distinguishable, and extents must be normal positive Float32 values (at least 2**-126) for shader division. Rebase a narrow domain and its particle coordinates before sampling at very large world translations. Camera-relative consumers of the same generic field may have a different precision contract."
+      ],
+      "importLine": "import { GpuParticleFieldBindings } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "densityAttribute",
+          "signature": "densityAttribute?: string",
+          "signatureTokens": [
+            {
+              "text": "densityAttribute",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Declared f32 channels receiving the current samples."
+        },
+        {
+          "name": "scalars",
+          "signature": "scalars?: GpuParticleFieldSource",
+          "signatureTokens": [
+            {
+              "text": "scalars",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleFieldSource",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Centered R density and G temperature."
+        },
+        {
+          "name": "temperatureAttribute",
+          "signature": "temperatureAttribute?: string",
+          "signatureTokens": [
+            {
+              "text": "temperatureAttribute",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "velocity",
+          "signature": "velocity?: GpuParticleFieldSource",
+          "signatureTokens": [
+            {
+              "text": "velocity",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleFieldSource",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Centered RG velocity or fluid face layout: R at right face, G at bottom face."
+        },
+        {
+          "name": "velocityInfluence",
+          "signature": "velocityInfluence?: number",
+          "signatureTokens": [
+            {
+              "text": "velocityInfluence",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Relaxation toward the field velocity in inverse seconds. Defaults to 1."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-particles/src/GpuParticleFieldBindings.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/GpuParticleFieldBindings.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-particles/src/GpuParticleFieldBindings.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/GpuParticleFieldBindings.ts"
+}

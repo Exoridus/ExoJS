@@ -4,13 +4,13 @@
   "symbol": "ParticleSystemOptions",
   "kind": "interface",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 4,
+  "memberCount": 8,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 4,
+    "properties": 8,
     "events": 0
   },
   "sections": [
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Options for ParticleSystem's constructor - orthogonal config that's independent of the texture source. Texture / frames / spritesheet live in positional arguments to enforce mutual exclusivity at the type level (you can't pass both a texture and a spritesheet by accident)."
       ],
-      "importLine": "import { ParticleSystemOptions } from '@codexo/exojs/particles'",
+      "importLine": "import { ParticleSystemOptions } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {
@@ -77,6 +77,125 @@
           "params": [],
           "returnType": null,
           "description": "Direct GPU device. Lets advanced consumers wire a GPUDevice owned outside an Application (or a mock device in tests). When omitted, the backend reference is captured automatically on the first ParticleSystem.render call - WebGpuBackend selects compute and eligible WebGL2 quad systems select transform feedback. An explicitly supplied device is for unattached simulation; do not render its state through an unrelated backend."
+        },
+        {
+          "name": "eventCapacity",
+          "signature": "eventCapacity?: number",
+          "signatureTokens": [
+            {
+              "text": "eventCapacity",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Maximum accepted event deliveries per update, including explicit events. Defaults to 256."
+        },
+        {
+          "name": "gpuProgram",
+          "signature": "gpuProgram?: GpuParticleProgram<Readonly<Record<string, GpuParticleAttributeType>>>",
+          "signatureTokens": [
+            {
+              "text": "gpuProgram",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleProgram",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Record",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleAttributeType",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Explicit device-owned population. Requires WebGPU and ordinary QuadParticles; host modules are not mixed into this strategy."
+        },
+        {
+          "name": "maxEventDepth",
+          "signature": "maxEventDepth?: number",
+          "signatureTokens": [
+            {
+              "text": "maxEventDepth",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Maximum sub-emitter event generations. Defaults to 4; ordinary emissions start at depth 0."
         },
         {
           "name": "render",
@@ -135,6 +254,39 @@
           "params": [],
           "returnType": null,
           "description": "auto selects an eligible GPU path after attachment. cpu always runs CPU simulation."
+        },
+        {
+          "name": "simulationSpace",
+          "signature": "simulationSpace?: \"local\" | \"world\"",
+          "signatureTokens": [
+            {
+              "text": "simulationSpace",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"local\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"world\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Coordinates of particle attributes and module parameters. Local follows the node, world stays fixed when it moves or is reparented. emit() writes directly in this space; emitFrom() and AttachedSpawn convert source-local positions and velocities explicitly."
         }
       ],
       "paragraphs": [],

@@ -50,7 +50,10 @@ import { composeParticleGlSource } from '../../../packages/exojs-particles/src/g
 import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../../../packages/exojs-tilemap/src/tileWord';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
+import { densityMediumShaderSources } from '../densityMediumShaderSources';
 import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
+import { particleGlShaderSources } from '../particleShaderSources';
+import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
 
 // Core shaders plus the extension packages' own - the particle stage ships
 // from `@codexo/exojs-particles`, so a glob over `src/` alone would leave the
@@ -92,8 +95,14 @@ const analyticProgramPairs = [
   ...analyticGraphicsShaderSources,
   ...analyticGraphicsStrokeShaderSources,
   ...gpuGraphicsStrokeShaderSources,
+  ...densityMediumShaderSources,
+  ...particleTransitionShaderSources,
 ].map(({ name }): readonly [string, string] => [`${name}.vert`, `${name}.frag`]);
 const analyticStageNames = new Set(analyticProgramPairs.flat());
+const particleProgramPairs = particleGlShaderSources.map(({ name }): readonly [string, string] => [
+  `${name}.vert`,
+  'particle-simulate.frag',
+]);
 
 // Values for the `{{NAME}}` placeholders a source cannot state for itself,
 // keyed by file. Imported from the module that owns each value rather than
@@ -248,6 +257,12 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
     };
   })
   .concat([
+    ...particleGlShaderSources.map(({ name, source }): ShaderEntry => ({
+      name: `${name}.vert`,
+      source,
+      runtimeSource: source,
+      stage: 'vertex',
+    })),
     {
       name: 'gallery-dissolve.frag',
       source: galleryDissolveShader.glsl!.fragment,
@@ -256,23 +271,27 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
         generateGlslUniformDeclarations(galleryDissolveShader.uniformSchema!),
       ),
       stage: 'fragment',
-    },
-    ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources, ...gpuGraphicsStrokeShaderSources].flatMap(
-      ({ name, glsl }): ShaderEntry[] => [
-        {
-          name: `${name}.vert`,
-          source: glsl.vertex,
-          runtimeSource: composeRuntimeSource(`${name}.vert`, glsl.vertex),
-          stage: 'vertex',
-        },
-        {
-          name: `${name}.frag`,
-          source: glsl.fragment,
-          runtimeSource: composeRuntimeSource(`${name}.frag`, glsl.fragment),
-          stage: 'fragment',
-        },
-      ],
-    ),
+    } satisfies ShaderEntry,
+    ...[
+      ...analyticGraphicsShaderSources,
+      ...analyticGraphicsStrokeShaderSources,
+      ...gpuGraphicsStrokeShaderSources,
+      ...densityMediumShaderSources,
+      ...particleTransitionShaderSources,
+    ].flatMap(({ name, glsl }): ShaderEntry[] => [
+      {
+        name: `${name}.vert`,
+        source: glsl.vertex,
+        runtimeSource: composeRuntimeSource(`${name}.vert`, glsl.vertex),
+        stage: 'vertex',
+      },
+      {
+        name: `${name}.frag`,
+        source: glsl.fragment,
+        runtimeSource: composeRuntimeSource(`${name}.frag`, glsl.fragment),
+        stage: 'fragment',
+      },
+    ]),
   ])
   .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -286,6 +305,12 @@ const sourceByName: Record<string, string> = Object.fromEntries(shaders.map(entr
 // dead `.vert`/`.frag` cannot sit in the folder being compiled-but-never-used:
 // it has to be wired, declared or removed.
 const programPairs: ReadonlyArray<readonly [string, string]> = [
+  ['default-vertex.vert', 'fluid.frag'],
+  ['default-vertex.vert', 'vfx-distortion-field.frag'],
+  ['default-vertex.vert', 'vfx-feedback.frag'],
+  ['default-vertex.vert', 'vfx-fluid-display.frag'],
+  ['default-vertex.vert', 'vfx-optical-glow.frag'],
+  ['default-vertex.vert', 'vfx-refraction.frag'],
   ['sprite.vert', 'sprite.frag'],
   // Persistent-indexed sprite variant: same fragment stage, slot-fetching vertex stage.
   ['sprite-indexed.vert', 'sprite.frag'],
@@ -293,6 +318,8 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   ...analyticProgramPairs,
   ['particle.vert', 'particle.frag'],
   ['particle-simulate.vert', 'particle-simulate.frag'],
+  // Composed simulation variants share the transform-feedback fragment stage.
+  ...particleProgramPairs,
   ['ribbon.vert', 'ribbon.frag'],
   ['trail.vert', 'trail.frag'],
   ['text.vert', 'text-color.frag'],
@@ -320,6 +347,10 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   ['default-vertex.vert', 'lut-3d.frag'],
   ['default-vertex.vert', 'lut-rgb1d.frag'],
   ['default-vertex.vert', 'output.frag'],
+  ['default-vertex.vert', 'vfx-density-surface.frag'],
+  ['default-vertex.vert', 'vfx-metaball-field.frag'],
+  ['default-vertex.vert', 'vfx-transition.frag'],
+  ['default-vertex.vert', 'vfx-field-copy.frag'],
   // The lighting package's shadow march runs on the same fullscreen quad: the
   // occluder mask in, one shadow row per light out.
   ['default-vertex.vert', 'shadow-march.frag'],
@@ -345,6 +376,7 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
 const programLinkCases = [
   ...programPairs.map(([vertex, fragment]) => [vertex, fragment, 'as authored'] as const),
   ...analyticProgramPairs.map(([vertex, fragment]) => [vertex, fragment, 'stripped'] as const),
+  ...particleProgramPairs.map(([vertex, fragment]) => [vertex, fragment, 'stripped'] as const),
 ];
 
 const referencedShaderFiles = new Set(programPairs.flat());

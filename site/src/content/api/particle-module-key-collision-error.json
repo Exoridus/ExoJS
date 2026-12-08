@@ -4,7 +4,7 @@
   "symbol": "ParticleModuleKeyCollisionError",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 6,
   "counts": {
@@ -23,7 +23,7 @@
         "A key names exactly one struct and one member of the composite compute shader's uniform block, so two contributions under it cannot be told apart: both bodies would read the same uniforms and only one instance's values would ever reach the device. Give one of them a distinct key, or combine them into a single module.",
         "The WebGPU and WebGL2 paths both build one combined simulation shader, so both reject the duplicate with this error. Only the CPU path is unaffected: it runs each module's `apply()` independently, one module at a time."
       ],
-      "importLine": "import { ParticleModuleKeyCollisionError } from '@codexo/exojs/particles'",
+      "importLine": "import { ParticleModuleKeyCollisionError } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

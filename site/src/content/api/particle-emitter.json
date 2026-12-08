@@ -4,13 +4,13 @@
   "symbol": "ParticleEmitter",
   "kind": "interface",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 1,
+  "memberCount": 2,
   "counts": {
     "constructors": 0,
     "methods": 1,
-    "properties": 0,
+    "properties": 1,
     "events": 0
   },
   "sections": [
@@ -22,7 +22,7 @@
         "The emitting face of a particle system: the only supported way to bring particles into existence.",
         "Emission is the one per-particle write that is true on every backend, because spawn values always originate on the CPU and are uploaded from there."
       ],
-      "importLine": "import { ParticleEmitter } from '@codexo/exojs/particles'",
+      "importLine": "import { ParticleEmitter } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {
@@ -65,6 +65,40 @@
           "params": [],
           "returnType": "ParticleWriter | null",
           "description": "Emits one particle at its default values, or returns null when the system is at capacity."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "particleSystem",
+          "signature": "particleSystem?: ParticleSystem",
+          "signatureTokens": [
+            {
+              "text": "particleSystem",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleSystem",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Borrowed native target, when this emitting face delegates to a ParticleSystem. Preserves attachment composition through bounded emitters."
         }
       ],
       "paragraphs": [],

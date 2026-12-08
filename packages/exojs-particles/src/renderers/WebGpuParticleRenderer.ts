@@ -9,11 +9,13 @@ import { AbstractWebGpuRenderer } from '@codexo/exojs/renderer-sdk';
 import { getWebGpuBlendState } from '@codexo/exojs/renderer-sdk';
 import { stencilContentDepthStencilState, WebGpuStencilMode } from '@codexo/exojs/renderer-sdk';
 
+import type { ParticleRenderOutput } from '#ParticleRenderOutput';
 import type { ParticleSystem } from '#ParticleSystem';
 import { assertVertexGeometryCompatible } from '#renderModes/ParticleBufferLayout';
 import type { ParticleRenderMode } from '#renderModes/ParticleRenderMode';
 
-const uniformByteLength = 176;
+// Preserve the original 176-byte prefix; the final vec4 is linear, straight-alpha draw tint.
+const uniformByteLength = 192;
 /**
  * Stride of one draw call's slot in the uniform ring. `setBindGroup`'s dynamic
  * offset must be a multiple of the device's `minUniformBufferOffsetAlignment`,
@@ -107,7 +109,7 @@ interface ParticleModeResources {
 }
 
 interface WebGpuParticleDrawCall {
-  system: ParticleSystem;
+  system: ParticleSystem | ParticleRenderOutput;
   texture: Texture;
   blendMode: BlendModes;
 }
@@ -138,7 +140,7 @@ interface WebGpuParticleDrawCall {
  * its compute pipeline has already written the interleaved instance data
  * GPU-side, so that buffer is bound directly.
  */
-export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSystem> {
+export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSystem | ParticleRenderOutput> {
   /**
    * The particle system's transform is bound as a uniform and each particle is
    * positioned system-locally, so this renderer never reads the shared transform
@@ -189,7 +191,8 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
    */
   private readonly _disposeListenerRegistered = new WeakSet<Material>();
 
-  public render(system: ParticleSystem): void {
+  public render(system: ParticleSystem | ParticleRenderOutput): void {
+    const owner = system.particleSystem;
     const backend = this._backend;
     const texture = system.texture;
 
@@ -199,6 +202,10 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
     // particle texture renders as nothing here while WebGL2, which has no such
     // guard, draws it.
     if (backend === null || !(texture instanceof Texture) || !isSampleableTexture(texture) || system.liveCount === 0) {
+      return;
+    }
+
+    if (owner.populationOwnership === 'device' && owner.gpuPopulation === null) {
       return;
     }
 
@@ -370,6 +377,7 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
    */
   private _drawSystem(backend: WebGpuBackend, device: GPUDevice, drawCall: WebGpuParticleDrawCall): void {
     const system = drawCall.system;
+    const owner = system.particleSystem;
     const mode = system.renderMode;
     const resources = this._getOrCreateResources(mode, device);
     const coordinator = backend.passCoordinator;
@@ -385,12 +393,17 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
     // system drawing that mode, so that one takes the cursor. The build is pure
     // CPU work, so it runs up front and gives the checks below the byte count
     // this draw will append.
-    const gpuState = system.gpuMode ? system.gpuState : null;
+    const gpuState = owner.gpuMode ? (owner.gpuPopulation ?? owner.gpuState) : null;
     let drawCount = system.liveCount;
+
+    if (gpuState !== null && !mode.gpuEligible && mode.gpuTrail === null) {
+      throw new Error('This particle output cannot consume the live GPU instance layout.');
+    }
+
     let appendBytes = 0;
 
     if (gpuState === null) {
-      mode.build(system, system._storage);
+      mode.build(owner, owner._storage);
       drawCount = mode.count;
       // At least one stride, so a zero-element build still leaves the cursor on
       // the 4-byte boundary `setVertexBuffer` and `writeBuffer` require.
@@ -428,10 +441,17 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
 
     this._writeUniformData(backend, system, drawCall.texture);
 
-    const vertexBuffer =
-      gpuState !== null
-        ? gpuState.instanceBuffer
-        : this._uploadModeData(device, resources, mode, targetVertexBytes, vertexByteOffset, drawCount);
+    let vertexBuffer: GPUBuffer;
+
+    if (gpuState === null) {
+      vertexBuffer = this._uploadModeData(device, resources, mode, targetVertexBytes, vertexByteOffset, drawCount);
+    } else {
+      vertexBuffer = gpuState.instanceBuffer;
+
+      if (mode.gpuTrail !== null && owner.gpuPopulation !== null) {
+        vertexBuffer = owner.gpuPopulation.trailBuffer;
+      }
+    }
 
     device.queue.writeBuffer(
       this._uniformBuffer!,
@@ -457,16 +477,7 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
       pass.setVertexBuffer(1, resources.meshBuffer);
     }
 
-    // `mode.count` is instance count for an instanced mode and vertex count
-    // otherwise, so it drives exactly one of the two draw arguments.
-    const instanceCount = resources.instanced ? drawCount : 1;
-
-    if (resources.indexBuffer !== null) {
-      pass.setIndexBuffer(resources.indexBuffer, resources.indexFormat);
-      pass.drawIndexed(resources.indexCount, instanceCount, 0, 0, 0);
-    } else {
-      pass.draw(resources.instanced ? resources.indexCount : drawCount, instanceCount, 0, 0);
-    }
+    this._drawPopulation(pass, resources, owner, mode, drawCount);
 
     coordinator.markPassDraws();
     backend.stats.batches++;
@@ -480,6 +491,34 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
     this._uniformPassSlots = uniformSlot + 1;
     resources.passRef = active;
     resources.vertexPassBytes = vertexByteOffset + appendBytes;
+  }
+
+  private _drawPopulation(
+    pass: GPURenderPassEncoder,
+    resources: ParticleModeResources,
+    owner: ParticleSystem,
+    mode: ParticleRenderMode,
+    drawCount: number,
+  ): void {
+    // `mode.count` is instance count for an instanced mode and vertex count
+    // otherwise, so it drives exactly one of the two draw arguments.
+    const instanceCount = resources.instanced ? drawCount : 1;
+
+    if (resources.indexBuffer !== null) {
+      pass.setIndexBuffer(resources.indexBuffer, resources.indexFormat);
+
+      if (owner.gpuPopulation !== null) {
+        pass.drawIndexedIndirect(owner.gpuPopulation.indirectBuffer, owner.gpuPopulation.instanceIndirectOffset);
+      } else {
+        pass.drawIndexed(resources.indexCount, instanceCount, 0, 0, 0);
+      }
+    } else {
+      if (owner.gpuPopulation !== null && mode.gpuTrail !== null) {
+        pass.drawIndirect(owner.gpuPopulation.indirectBuffer, owner.gpuPopulation.trailIndirectOffset);
+      } else {
+        pass.draw(resources.instanced ? resources.indexCount : drawCount, instanceCount, 0, 0);
+      }
+    }
   }
 
   /**
@@ -830,12 +869,12 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
     });
   }
 
-  private _writeUniformData(backend: WebGpuBackend, system: ParticleSystem, texture: Texture): void {
+  private _writeUniformData(backend: WebGpuBackend, system: ParticleSystem | ParticleRenderOutput, texture: Texture): void {
     const projection = backend.view.getTransform().toArray(false);
-    const transform = system.getGlobalTransform().toArray(false);
+    const transform = system.getParticleTransform().toArray(false);
     const shouldPremultiplySample = backend.shouldPremultiplyTextureSample(texture);
-    const vertices = system.vertices;
-    const texCoords = system.texCoords;
+    const vertices = system.particleSystem.vertices;
+    const texCoords = system.particleSystem.texCoords;
     const quadMinX = vertices[0]!;
     const quadMinY = vertices[1]!;
     const quadSizeX = vertices[2]! - vertices[0]!;
@@ -900,6 +939,10 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
     u[41] = uvMinY;
     u[42] = uvMaxX;
     u[43] = uvMaxY;
+
+    // One draw-wide tint for both host and device populations. Changing it never
+    // rewrites particle attributes or the shared simulation/instance buffers.
+    system.tint.writeLinear(u, 44);
   }
 
   private _getPipeline(

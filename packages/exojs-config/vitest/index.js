@@ -10,7 +10,15 @@ import { createWorkerPlugin, createWorkletPlugin } from '@codexo/exojs-build';
  * imports condition so `#*` resolves to ./src during tests, plus the standard
  * conditions that keep normal dependency resolution intact (browser-first).
  */
-export const srcConditions = ['@codexo/exojs-source', '@codexo/exojs-particles-source', 'module', 'browser', 'import', 'default'];
+export const srcConditions = [
+  '@codexo/exojs-source',
+  '@codexo/exojs-particles-source',
+  '@codexo/exojs-vfx-source',
+  'module',
+  'browser',
+  'import',
+  'default',
+];
 
 /**
  * Transpiles `*.worklet.ts?worklet` imports to a real, functioning JS string

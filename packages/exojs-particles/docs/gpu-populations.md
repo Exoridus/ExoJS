@@ -1,0 +1,117 @@
+# Device-owned particle populations
+
+`GpuParticleProgram` selects an explicit WebGPU execution strategy inside the existing `ParticleSystem`. Core and ordinary host-authored particles do not import its shader/runtime. The definition contains validated numeric stages and bounded event links; independent systems share the definition while owning independent GPU resources.
+
+```ts
+import { GpuParticleProgram, GpuTrailParticles, ParticleRenderOutput, ParticleSystem, QuadParticles } from '@codexo/exojs/vfx';
+
+const program = new GpuParticleProgram({
+  attributes: { temperature: 'f32', material: 'u32' },
+  eventCapacity: 1024,
+  maxDepth: 3,
+  stages: [
+    {
+      lifetime: 0.75,
+      velocityY: [-300, -250],
+      attributes: { temperature: 1200, material: 2 },
+      events: [{ on: 'death', stage: 1, count: 24, inheritAttributes: ['temperature', 'material'] }],
+    },
+    { lifetime: [0.5, 1.5], velocityX: [-180, 180], velocityY: [-150, 150], accelerationY: 100 },
+  ],
+});
+const particles = new ParticleSystem({
+  capacity: 8192,
+  gpuProgram: program,
+  render: new GpuTrailParticles({ points: 8, width: 2, interval: 1 / 30 }),
+});
+const points = new ParticleRenderOutput(particles, { render: new QuadParticles() });
+scene.root.addChild(particles, points);
+particles.emitGpu(1, { x: 400, y: 500, seed: 42 });
+// Advance particles once from the scene update. Drawing points does not advance it.
+```
+
+A device program supports one texture frame, native quad presentation, and native GPU ribbons. It cannot be combined with host spawn/update/death modules or synchronous event subscribers. Unsupported combinations fail explicitly. The existing CPU and WebGL2 transform-feedback strategies remain available without this option; WebGL2 is not presented as a compute allocator fallback.
+
+## Allocation, identity and ordering
+
+The device owns all particle initialization, clocks, stable slots, free lists, active index lists and compact instance output. Host commands contain a count, stage, origin, inherited initial velocity and uint32 seed. No CPU particle arrays are allocated for the device population; the existing host storage is a one-slot compatibility shell.
+
+A step uses ordered GPU passes:
+
+1. Reset per-step diagnostics and prepare indirect simulation work.
+2. Simulate the compact active list. Survivors append to the next active list; dead slots enter the free list. Event records copy parent attributes before reuse.
+3. Reserve a bounded range of free slots for accepted GPU child events, then initialize children in a separate indirect dispatch.
+4. Reserve the remaining free slots for host emission commands and initialize their particles on the device.
+5. Publish the compact population and indirect draw arguments; generate optional ribbons from device history.
+
+GPU child requests have priority over host requests in the same step. Simultaneous events from different invocations have no promised order. Per-parent rule traversal and child ordinal are stable, but workgroup ordering can change slot assignment and alpha-compositing order. This strategy does not promise deterministic slot placement or byte-identical cross-device particle sequences. The persistent identity is slot plus uint32 generation; compaction changes draw order only. Generation overflow retires a slot rather than reusing an old identity.
+
+Producer and consumer passes are separate. An atomic append counter never acts as a device-wide publication fence. Dispatch arguments are copied device-to-device into a distinct indirect buffer because one buffer cannot be writable storage and an indirect dispatch argument in the same synchronization scope. Rendering reads indirect draw arguments after compute publication.
+
+Host commands are bounded to 16 per step and at most population capacity total requested particles. The command queue rejects over-budget calls before mutation. GPU events are bounded to the configured event capacity, eight links per stage, at most 32 children per event, and a maximum child depth of 16. The population capacity is at most 1,048,576, additionally constrained by the active device's buffer and dispatch limits. Exhausted capacity drops child or host requests without an unbounded retry queue.
+
+## Numerical and event semantics
+
+Stages support uniform scalar intervals for positions, velocities, scales, rotations and lifetimes; constant acceleration; exponential velocity drag; and a visual plane collision. The step uses semi-implicit Euler. A terminal step is clipped to the particle's remaining lifetime. This differs deliberately from the existing host module pipeline's terminal overshoot contract.
+
+New host particles and GPU children are initialized at the end of the step and begin integration in the next step. Birth links are evaluated at that next observation. Death, inward plane collision, normalized-lifetime threshold, periodic-time and traveled-distance links run on the device. Periodic/distance crossings are bounded per rule per step. Event positions use the observed end-of-step snapshot; they do not reconstruct an unobserved trajectory or continuous time of impact. Recursion never simulates newly allocated children again within the current step.
+
+Accepted events carry copied parent position, velocity, color, scale, seed, stage, slot, generation and selected typed attributes. Reusing the parent's slot cannot change those snapshots. Event links may inherit scaled velocity, color, scale and a declared subset of custom attributes. A program allocates only its declared f32/u32 scalar channels, at most 16. Schema names are normalized lexically; f32 and exact uint32 values use distinct wire representations. These bounded channels are not a second ECS or arbitrary runtime shader language.
+
+Steps must be finite and between zero and 60 seconds. Practical fixed/subdivided simulation steps remain preferable for quality. A particle that exceeds the finite numerical envelope is hidden and recycled, with `invalidParticles` diagnostics, rather than producing invalid geometry or contaminating child events. This is a visual numerical safeguard, not gameplay collision or authoritative simulation.
+
+## Diagnostics and cancellation
+
+`readGpuDiagnostics()` explicitly reads a small asynchronous counter snapshot. Playback, child allocation, rendering and field contributions do not call it or wait for it. Diagnostics include alive/free/retired counts, births/deaths, accepted events, dropped event/allocation requests, depth-limited events, truncated crossing rules and invalid particle states. Counts describe the copied step, not an instantaneous CPU view of a moving GPU queue. `aliveCount` exposes the most recent requested snapshot, or zero before one completes; `liveCount` is the conservative capacity bound for this strategy. Ordinary host-path count semantics are unchanged.
+
+`clearParticles()` cancels pending host commands and diagnostic snapshots, clears the device population and retains allocations. It preserves per-slot generations for future reuse. Destroying a system releases its device buffers. Device replacement or loss invalidates the device population; restoration creates a fresh empty population rather than claiming to preserve numerical trajectories. First attachment to the same explicitly selected device preserves an already simulated population. A source must use the same device as its renderer and sampled fields. Invalid step durations or unavailable field bindings reject the step before consuming queued host commands, allowing correction and retry.
+
+## Fields and shared outputs
+
+`setGpuFields()` borrows the structural native field contract without importing the VFX field runtime. It prepares the producer, resolves the current texture after every publication, and closes pending native rendering before compute samples it. Supported velocity input has domain-per-second units, with centered RG vectors or fluid R-right-face/G-bottom-face staggering. Scalar input is centered R density/G temperature. World/domain coordinates, sample offsets and texture orientation are explicit; out-of-domain samples return zero. This particle consumer uploads absolute Float32 origins: domain extents must stay finite, positive and normal (at least `2**-126`) for shader division, and each pair of endpoints must stay finite and distinguishable. Rebase narrow domains and particle simulation coordinates at large world translations. This local consumer restriction does not prohibit camera-relative consumers from using the same generic field contract with domains that they rebase before upload.
+
+Velocity coupling relaxes the particle velocity toward the sampled fluid velocity with `1 - exp(-influence * dt)`. Density and temperature can be written into declared f32 channels without readback. The application must express field domains in the particle simulation space and establish producer order. For cyclic coupling, step the fluid, update particles using its published fields, then publish particle contributions for the next fluid step. No same-pass read/write alias is permitted.
+
+`ParticleRenderOutput` is an ordinary Drawable borrowing the same population. All outputs resolve to the existing native particle renderer instance. An output owns only an explicitly supplied render mode; omitted or explicitly identical source modes remain borrowed. Textures and the source stay borrowed. A texture override must use the source's normalized atlas layout and flip orientation; source frame dimensions and packed UVs remain shared. Scene order and blend mode are independent. The default transform follows the source simulation transform; `transform: 'node'` uses the output's own native world transform. Destroying a source suppresses its outputs. Destroying an output leaves source simulation active.
+
+A GPU trail source can feed quad and ribbon outputs simultaneously. Histories are allocated once, addressed by stable slot/generation, and observed during update even when rendering is culled. At most one history point is recorded per step after the configured interval; long steps retain a chord, not imaginary curvature. Ribbon geometry is device-generated, with butt-ended segment quads and a linear tail fade. Geometry work is bounded by alive population times configured points. Reused slots start a new history. Trails expire with their particle; detached post-death trails are not retained. Additional trail outputs must share the source's history/geometry configuration.
+
+## Live draw tint and opacity
+
+Every built-in particle presentation (quads, meshes, ribbons and trails) multiplies the particle's authored color by the drawing node's `tint`. RGB is decoded from sRGB once, multiplied in linear light and associated with the combined alpha once. `setTint(new Color(r, g, b, opacity))` changes a draw-wide uniform; it does not rewrite the population's color attributes or advance simulation. A `ParticleRenderOutput` has its own tint and opacity, independently of its source and other outputs. The ordinary texture alpha-association policy still applies.
+
+The GLSL renderer offers optional `u_systemTint`, a linear RGB/straight-alpha vec4. The WGSL draw block appends the equivalent `tint: vec4<f32>` at byte 176, making the block 192 bytes. Its existing 176-byte projection/transform/flags/bounds prefix is unchanged, so custom shaders using that prefix remain valid. Custom shaders opt into the new field explicitly. These uniforms describe presentation, not shared material or particle storage.
+
+Native pixel regressions use colored translucent textures, nonwhite per-particle colors, fractional node alpha and independent borrowed outputs. They cover CPU rendering on both backends, WebGL2 transform feedback, host-authored WebGPU, device-owned WebGPU and all four built-in presentation shader families. The device paths verify that tint-only redraws neither dispatch simulation nor write their population instance buffers.
+
+## Qualification
+
+Named regression commands:
+
+```sh
+pnpm --filter @codexo/exojs-module-particles typecheck
+pnpm exec vitest run --project=exojs-particles packages/exojs-particles/test/gpu-particle-program.test.ts packages/exojs-particles/test/particle-gpu.test.ts packages/exojs-particles/test/particle-system-lifecycle.test.ts packages/exojs-particles/test/renderer-conformance.test.ts packages/exojs-particles/test/render-mode-sharing.test.ts
+pnpm exec vitest run --project=browser-webgpu test/rendering/browser/webgpu-particle-population.test.ts
+```
+
+The native browser suite checks independent free/alive partition expectations, full and sparse populations, stable generations, capacity/queue overflow, parent snapshots after reuse, typed uint32/f32 inheritance, bounded event depth, cancellation, independent instances, direct fluid field publications, indirect rendering, history reset and shared renderer/population identity. Shader inventories use the exact runtime `composeParticlePopulationSource` specialization, including attribute and trail variants.
+
+Build a frozen baseline and candidate using the same production pipeline, then run:
+
+```sh
+node --import tsx scripts/perf/gpu-particle-population-benchmark.ts --baseline /path/to/baseline/dist --candidate ./dist --counts 128,4096,32768,131072 --repetitions 5 --output /path/to/particle-populations.json
+```
+
+The harness compares baseline host-authored WebGPU population submission with the candidate's device-owned strategy. Constant-velocity workloads keep the numerical comparison straightforward. Dense initialization, sparse survivors in high baseline slots, and mass expiry are separate cells. Source revision, dirty state, complete production ESM fingerprints, adapter identity, raw samples, startup allocation and failed attempts belong in the retained report. CPU emission/submission and asynchronous queue-completion waits are reported separately. Queue waits are not GPU duration measurements, and this harness does not measure rendered frame pacing.
+
+When the adapter advertises `timestamp-query`, both arms request it and the benchmark instruments each measured update's native compute passes. `gpuDurationMs` is the median sum of those pass durations; per-pass uint64 nanosecond pairs are retained as decimal strings. The [WebGPU timestamp contract](https://www.w3.org/TR/webgpu/#timestamp) permits coarse timestamps and occasional counter resets: equal timestamps contribute zero, while negative or non-representable deltas retain their raw values and invalidate that sample's GPU duration. Valid and invalid sample counts accompany the median. An unsupported adapter reports null GPU durations and an explicit capability reason.
+
+The timer measures compute-pass execution only. It excludes `queue.writeBuffer` uploads, copies between passes, rendering, timestamp resolution and readback. CPU update measurements include timer wrappers and per-pass record creation when supported; this overhead scales with each arm's pass count and is not subtracted. Installing and restoring the hooks happens outside that interval. Query resolution is submitted after the independently measured workload-completion wait, and its CPU submission time and asynchronous mapping wait have separate raw columns. Timer resources (one 128-entry query set and two 1,024-byte buffers) are reported separately from population startup allocation. `startupMs` includes population construction, its initial zero-time update and the initial queue-completion wait; it excludes timer resources. Each cell retains one untimed warmup, including the timer path. Caller-owned timestamp queries, more than 64 compute passes per update, missing or repeated submissions, and GPU validation errors fail the run rather than producing a partial duration. These measurements do not establish rendered FPS or physical hardware performance on a software adapter.
+
+Physical qualification uses `--require-hardware --expected-adapter "5070 Ti"` and records the real adapter. An alternate local browser may be supplied with `--browser`; additional flags use `--browser-args` as an explicit JSON array and are retained in the report. Software/Vulkan/SwiftShader runs establish executable correctness and comparative submission diagnostics only. They are not physical NVIDIA throughput evidence.
+
+## Remaining boundaries
+
+This implementation does not supply unrestricted GPU update modules, arbitrary dynamic image/text/mesh extraction, animated skeleton sampling, GPU tilemap/SDF collision, a general curl-noise library, cross-system allocation pools, independent per-output simulation, automatic analytic execution selection, adaptive-quality policy or asynchronous GPU spatial bounds. Existing low-level host modules and shape APIs remain available with their established fallback rules. A shared multi-stage GPU population is a useful pool within one system; it is not claimed to batch unrelated systems or materials automatically.
+
+The native showcase `vfx/gpu-native-fireworks` exercises three device-local event stages, retained GPU ribbons, independent quad output, native controls and bounded asynchronous diagnostics. The broader integrated VFX examples exercise composition, asset playback and bidirectional fields separately. Qualification of those integrations and physical/visual acceptance remain separate from this particle contract.

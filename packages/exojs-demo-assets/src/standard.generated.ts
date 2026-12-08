@@ -184,4 +184,7 @@ export const demoAssets: DemoAssetDefinitions = Object.freeze<DemoAssetDefinitio
   pixelfxBurnAway: { type: 'texture', source: new URL('../media/images/pixelfx-burn-away.png', import.meta.url).href },
   pixelfxPixelDissolve: { type: 'texture', source: new URL('../media/images/pixelfx-pixel-dissolve.png', import.meta.url).href },
   pixelfxStarIris: { type: 'texture', source: new URL('../media/images/pixelfx-star-iris.png', import.meta.url).href },
+  vfxCampfire: { type: 'json', source: new URL('../media/vfx/campfire.vfx.json', import.meta.url).href },
+  vfxExplosion: { type: 'json', source: new URL('../media/vfx/explosion.vfx.json', import.meta.url).href },
+  vfxShockwave: { type: 'json', source: new URL('../media/vfx/shockwave.vfx.json', import.meta.url).href },
 });

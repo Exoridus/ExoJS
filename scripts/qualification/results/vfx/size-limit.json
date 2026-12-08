@@ -1,0 +1,56 @@
+[
+  {
+    "name": "dist/exo.esm.js",
+    "passed": true,
+    "size": 473843,
+    "sizeLimit": 700000
+  },
+  {
+    "name": "@codexo/exojs/skeleton",
+    "passed": true,
+    "size": 12554,
+    "sizeLimit": 12600
+  },
+  {
+    "name": "@codexo/exojs/skeleton/spine",
+    "passed": true,
+    "size": 6466,
+    "sizeLimit": 6500
+  },
+  {
+    "name": "@codexo/exojs/lighting",
+    "passed": true,
+    "size": 44155,
+    "sizeLimit": 44200
+  },
+  {
+    "name": "@codexo/exojs/lighting (lightmap, no cascades)",
+    "passed": true,
+    "size": 22067,
+    "sizeLimit": 22090
+  },
+  {
+    "name": "@codexo/exojs/lighting (forward, no occluder tracing)",
+    "passed": true,
+    "size": 5574,
+    "sizeLimit": 5600
+  },
+  {
+    "name": "@codexo/exojs/vfx",
+    "passed": true,
+    "size": 21404,
+    "sizeLimit": 21500
+  },
+  {
+    "name": "@codexo/exojs/vfx (field resource)",
+    "passed": true,
+    "size": 2070,
+    "sizeLimit": 2200
+  },
+  {
+    "name": "dist/exo.debug.esm.js",
+    "passed": true,
+    "size": 4875,
+    "sizeLimit": 5000
+  }
+]

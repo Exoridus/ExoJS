@@ -63,7 +63,11 @@ import { shadowMarchShader, sunShadowMarchShader } from '../../packages/exojs-li
 import { litSpriteShader } from '../../packages/exojs-lighting/src/LitMaterial';
 import { analyticGraphicsShaderSources } from './analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from './analyticGraphicsStrokeShaderSources';
+import { densityMediumShaderSources } from './densityMediumShaderSources';
 import { gpuGraphicsStrokeShaderSources } from './gpuGraphicsStrokeShaderSources';
+import { particleWgslShaderSources } from './particleShaderSources';
+import { particleTransitionShaderSources } from './particleTransitionShaderSources';
+import { particleFieldShaderSources, vfxShaderSources } from './vfxShaderSources';
 
 // Match FrameLightingBackend's instanced material and WebGpuSpriteRenderer's
 // custom sprite-material composition, including their generated uniform blocks.
@@ -72,6 +76,10 @@ const litSpriteWgsl = `${spriteMaterialPrologueWgsl}\n${litSpriteShader._resolve
 
 /** Kept in step with the entries in `test/rendering/browser/webgpu-shader-compile.test.ts`. */
 const shaders: ReadonlyArray<readonly [name: string, source: string]> = [
+  ...particleFieldShaderSources.map(({ name, source }): readonly [string, string] => [name, source]),
+  ...[...densityMediumShaderSources, ...particleTransitionShaderSources].map(({ name, wgsl }): readonly [string, string] => [name, wgsl]),
+  ...particleWgslShaderSources.map(({ name, source }): readonly [string, string] => [name, source]),
+  ...vfxShaderSources.map(({ name, shader }): readonly [string, string] => [name, shader.wgsl!]),
   ['WebGpuBackend mipmap pipeline', mipmapWgsl],
   ['WebGpuTextureNormalizer', textureNormalizeWgsl],
   ['WebGpuBackdropBlendCompositor', backdropBlendCompositorWgsl],

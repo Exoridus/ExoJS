@@ -4,7 +4,7 @@
   "symbol": "Range",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
   "memberCount": 4,
   "counts": {
@@ -21,7 +21,7 @@
       "paragraphs": [
         "Uniform random number from `min + Math.random() * (max - min)`. Each `sample()` returns a fresh roll. `Math.random()` is on `[0, 1)`, so the result is below `max` mathematically, but floating-point rounding can land on `max` for some bounds - do not rely on an exclusive upper bound."
       ],
-      "importLine": "import { Range } from '@codexo/exojs/particles'",
+      "importLine": "import { Range } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {

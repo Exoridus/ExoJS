@@ -26,6 +26,7 @@ const batch = (): ParticleBatch => ({
   rotation: { angle: new Float32Array(1), speed: new Float32Array(1) },
   timing: { elapsed: new Float32Array([0.5]), lifetime: new Float32Array([1]) },
   color: new Uint32Array([0xffffffff]),
+  seed: new Uint32Array([1]),
   frame: new Uint16Array(1),
   isAlive: () => true,
 });

@@ -30,6 +30,7 @@ export const CHAPTERS: ReadonlyArray<ChapterMeta> = [
   { order: 22, slug: 'ui', title: 'UI', complexity: 'Medium' },
   { order: 23, slug: 'lighting', title: 'Lighting', complexity: 'High' },
   { order: 24, slug: 'pathfinding', title: 'Pathfinding', complexity: 'Medium' },
+  { order: 25, slug: 'vfx', title: 'Fields & Visual Effects', complexity: 'High' },
 ];
 
 export const CHAPTER_BY_SLUG = new Map(CHAPTERS.map(chapter => [chapter.slug, chapter]));

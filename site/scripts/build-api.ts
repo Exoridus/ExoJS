@@ -68,7 +68,7 @@ interface ExtensionPackage {
 
 const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
   {
-    importPath: '@codexo/exojs/particles',
+    importPath: '@codexo/exojs/vfx',
     subsystem: 'particles',
     entryPoint: 'packages/exojs-particles/src/index.ts',
     tsconfig: 'packages/exojs-particles/tsconfig.json',
@@ -129,6 +129,13 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     entryPoint: 'packages/exojs-pathfinding/src/index.ts',
     tsconfig: 'packages/exojs-pathfinding/tsconfig.json',
     sourceMarker: 'packages/exojs-pathfinding/src/',
+  },
+  {
+    importPath: '@codexo/exojs/vfx',
+    subsystem: 'vfx',
+    entryPoint: 'packages/exojs-vfx/src/index.ts',
+    tsconfig: 'packages/exojs-vfx/tsconfig.json',
+    sourceMarker: 'packages/exojs-vfx/src/',
   },
   {
     importPath: '@codexo/exojs/skeleton',

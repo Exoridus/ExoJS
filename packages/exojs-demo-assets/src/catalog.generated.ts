@@ -339,13 +339,19 @@ export interface DemoAssetDefinitions {
   readonly pixelfxPixelDissolve: { readonly type: 'texture'; readonly source: string };
   /** `images/pixelfx-star-iris.png` (420 kB). PixelFX scene transitions, MIT. Load with `loader.get()` or `await loader.load()`. */
   readonly pixelfxStarIris: { readonly type: 'texture'; readonly source: string };
+  /** `vfx/campfire.vfx.json` (2 kB). ExoJS original work, MIT. Load with `loader.get()` or `await loader.load()`. */
+  readonly vfxCampfire: { readonly type: 'json'; readonly source: string };
+  /** `vfx/explosion.vfx.json` (2 kB). ExoJS original work, MIT. Load with `loader.get()` or `await loader.load()`. */
+  readonly vfxExplosion: { readonly type: 'json'; readonly source: string };
+  /** `vfx/shockwave.vfx.json` (1 kB). ExoJS original work, MIT. Load with `loader.get()` or `await loader.load()`. */
+  readonly vfxShockwave: { readonly type: 'json'; readonly source: string };
 }
 
 /** The name of one standard demo asset. */
 export type DemoAssetKey = keyof DemoAssetDefinitions;
 
 /** The browsing category a demo asset is listed under. */
-export type DemoAssetCategory = 'textures' | 'maps' | 'technical' | 'backgrounds' | 'spritesheets' | 'inputPrompts' | 'icons' | 'cursors' | 'fonts' | 'sound' | 'soundSprites' | 'music' | 'voice' | 'impulseResponses' | 'video';
+export type DemoAssetCategory = 'textures' | 'maps' | 'technical' | 'backgrounds' | 'spritesheets' | 'inputPrompts' | 'icons' | 'cursors' | 'fonts' | 'sound' | 'soundSprites' | 'music' | 'voice' | 'impulseResponses' | 'video' | 'vfx';
 
 /** The category of every standard demo asset, for browsers and filters. Static data; reading it loads nothing. */
 export const demoAssetCategories: Readonly<Record<DemoAssetKey, DemoAssetCategory>> = Object.freeze({
@@ -513,6 +519,9 @@ export const demoAssetCategories: Readonly<Record<DemoAssetKey, DemoAssetCategor
   pixelfxBurnAway: 'textures',
   pixelfxPixelDissolve: 'textures',
   pixelfxStarIris: 'textures',
+  vfxCampfire: 'vfx',
+  vfxExplosion: 'vfx',
+  vfxShockwave: 'vfx',
 });
 
 /** @internal */
@@ -682,6 +691,9 @@ export const buildDemoAssets = (url: (path: string) => string): DemoAssetDefinit
     pixelfxBurnAway: { type: 'texture', source: url('images/pixelfx-burn-away.png') },
     pixelfxPixelDissolve: { type: 'texture', source: url('images/pixelfx-pixel-dissolve.png') },
     pixelfxStarIris: { type: 'texture', source: url('images/pixelfx-star-iris.png') },
+    vfxCampfire: { type: 'json', source: url('vfx/campfire.vfx.json') },
+    vfxExplosion: { type: 'json', source: url('vfx/explosion.vfx.json') },
+    vfxShockwave: { type: 'json', source: url('vfx/shockwave.vfx.json') },
   });
 
 /**

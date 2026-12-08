@@ -1,6 +1,8 @@
 import type { ColorGradient } from '#distributions/ColorGradient';
 import type { Curve } from '#distributions/Curve';
 
+import type { ParticleTextureBinding } from './ParticleShaderContribution';
+
 export const lookupSize = 256;
 
 export class ParticleCurveLookup {
@@ -84,16 +86,35 @@ export const uploadParticleLookup = (
   device: GPUDevice,
   texture: GPUTexture | undefined,
   data: Float32Array<ArrayBuffer> | Uint8Array<ArrayBuffer>,
+  binding?: ParticleTextureBinding,
 ): void => {
   if (texture === undefined) {
     return;
   }
 
+  const width = binding?.width ?? lookupSize;
+  const height = binding?.height ?? 1;
+  const format = binding?.format ?? (data instanceof Float32Array ? 'r32float' : 'rgba8unorm');
+  const channels = format === 'r32float' ? 1 : 4;
+  const floating = format !== 'rgba8unorm';
+
+  if (
+    !Number.isSafeInteger(width) ||
+    !Number.isSafeInteger(height) ||
+    width <= 0 ||
+    height <= 0 ||
+    !Number.isSafeInteger(width * height * channels) ||
+    data.length !== width * height * channels ||
+    floating !== data instanceof Float32Array
+  ) {
+    throw new RangeError('Particle lookup: dimensions, format and sample data must agree.');
+  }
+
   device.queue.writeTexture(
     { texture },
     data.buffer,
-    { offset: data.byteOffset, bytesPerRow: lookupSize * 4, rowsPerImage: 1 },
-    { width: lookupSize, height: 1, depthOrArrayLayers: 1 },
+    { offset: data.byteOffset, bytesPerRow: width * channels * data.BYTES_PER_ELEMENT, rowsPerImage: height },
+    { width, height, depthOrArrayLayers: 1 },
   );
 };
 

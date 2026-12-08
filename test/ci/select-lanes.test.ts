@@ -21,6 +21,19 @@ describe('CI lane selection — engine/site areas', () => {
       expect(Object.values(decide(file).areas).every(Boolean)).toBe(true);
     },
   );
+
+  it('VFX fields and shaders require native backend and package qualification', () => {
+    for (const file of ['packages/exojs-vfx/src/GpuField.ts', 'packages/exojs-vfx/src/shaders/field.frag']) {
+      const { areas, lanes } = decide(file);
+      expect(areas.engine).toBe(true);
+      expect(lanes.unit).toBe(true);
+      expect(lanes.packageVerify).toBe(true);
+      expect(lanes.browserWebgl2).toBe(true);
+      expect(lanes.browserWebgpu).toBe(true);
+      expect(lanes.browserFirefox).toBe(true);
+    }
+  });
+
   it('tilemap SOURCE change runs every engine lane (unit, coverage, package-verify, all browsers) and site', () => {
     const { areas, lanes } = decide('packages/exojs-tilemap/src/TileMap.ts');
     expect(areas).toMatchObject({ engine: true, site: true, audioFx: false, tilemapWorker: true });

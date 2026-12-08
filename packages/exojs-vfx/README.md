@@ -1,0 +1,194 @@
+# @codexo/exojs/vfx
+
+The unified optional native visual-effects entry point for ExoJS v0.22: particles, reusable effect assets, GPU numeric fields, gas simulation, distortion, procedural geometry and native scene transitions. It uses the existing scene hierarchy, asset loader, renderer, animation and system contracts on WebGL2 and WebGPU. Importing Core alone does not import VFX. Individual named imports retain optional-module isolation.
+
+`@codexo/exojs/particles` remains a deprecated compatibility re-export during v0.22. Both paths expose the same classes, renderer bindings and runtime objects. Removal is planned for v0.23; see [migration guidance](docs/migration-v022.md).
+
+## Reusable definitions and independent playback
+
+```ts
+import { VisualEffect, VisualEffectSystem } from '@codexo/exojs/vfx';
+
+const effects = new VisualEffectSystem();
+scene.systems.add(effects);
+const campfire = await scene.loader.load({ type: VisualEffect, source: 'effects/campfire.vfx.json' });
+const instance = effects.play(campfire, { position: { x: 200, y: 400 }, seed: 42 });
+// Generated asset descriptors additionally preserve the authored parameter keys and types.
+// instance.stop() stops emission and drains residuals; instance.cancel() cancels immediately.
+const result = await instance.finished;
+instance.destroy();
+```
+
+The canonical `EffectTimeline` and declarative timeline array normalize into one versioned, validated document. Definitions are reusable; instances own playback, parameters, layer nodes and completion. The optional `VisualEffectSystem` integrates through `scene.systems`, without a mandatory Scene manager. Low-level `ParticleSystem` and field usage remain independent of composition.
+
+- [Composition, typed parameters and lifecycle](docs/composition.md)
+- [Native VFX asset format and generated parameter types](docs/asset-format.md)
+- [Device-owned GPU populations, events, typed attributes and trails](../exojs-particles/docs/gpu-populations.md)
+- [Shared fields and bidirectional particle/fluid coupling](docs/particle-field-coupling.md)
+- [Analytic energy connections and implicit surfaces](docs/procedural-primitives.md)
+- [Particle and procedural scene transitions](docs/native-transitions.md)
+- [Native Lighting density extinction](../exojs-lighting/docs-density-medium.md)
+
+The current asset schema implements native particle layers, analytic rings and explicitly registered custom layer data. GPU programs, fluids and Lighting remain independently usable native APIs; their full serialized composition graphs are not yet builtin asset layer types. The integration report records remaining work and qualification boundaries.
+
+## Shared distortion
+
+Create one field for compatible optical contributions and one capture for each meaningful painter-order boundary:
+
+```ts
+import { Container } from '@codexo/exojs';
+import { DistortionField, DistortionPass, DistortionSource } from '@codexo/exojs/vfx';
+
+const background = new Container();
+const field = new DistortionField({
+  width: 256,
+  height: 144,
+  bounds: { x: 0, y: 0, width: 1280, height: 720 },
+});
+const lens = field.add(
+  new DistortionSource({
+    kind: 'lens',
+    x: 640,
+    y: 360,
+    radius: 150,
+    strength: 60,
+  }),
+);
+field.add(
+  new DistortionSource({
+    kind: 'swirl',
+    x: 640,
+    y: 360,
+    radius: 170,
+    strength: 24,
+  }),
+);
+const refraction = new DistortionPass(background, field, { resolution: 0.5 });
+
+// In the scene update:
+lens.x = 660;
+// In the scene draw(context):
+// refraction.execute(context);
+// context.render(foreground);
+```
+
+The field evaluates all sources in one pass. Each `DistortionPass` captures its supplied background subtree once, refracts once and composites once. A source never captures scene color. Repeated cameras can reuse an unchanged field, while each camera keeps its own capture and ordering boundary. Draw foreground objects after the pass to exclude them from refraction; do not also draw the captured background into the target unless that duplicate composition is intentional.
+
+Sources provide `lens`, `swirl`, `wave`, `noise` and `directional` kernels. Position, radius and displacement are domain units, independent of DPR and capture resolution. Falloff, wave thickness, elliptical shape, direction and noise controls are mutable. A source is borrowed; removing it or destroying the field does not destroy that object. The field bounds are explicit and do not automatically follow a camera or a scene node.
+
+Signed RG displacement adds inside a boundary and is limited by `maxDisplacement`. Opposing contributions can cancel. The result is a simultaneous artistic warp; sequentially refracting the already distorted result is a different operation and needs another explicit boundary. Chromatic separation is optional and bounded. These kernels are physically inspired optical effects, not general relativistic ray tracing or an index-of-refraction surface solver.
+
+`DistortionField.setMap` accepts a live centered numeric field as signed RG vectors or as the spatial gradient of one channel. This supports temperature haze, flow maps and custom GPU field producers. The map can use a different resolution and domain. `RefractionFilter` is the lower-level camera-capture consumer; it requires the camera that produced the complete input, so it is not an arbitrary scene-node filter with an inferred coordinate system.
+
+See [distortion and composition](docs/distortion.md) for viewport, clipping, transparent color and nesting rules.
+
+## Smoke, fire and interactive fog
+
+```ts
+import { Scene, type RenderingContext, type Seconds } from '@codexo/exojs';
+import { FluidField, FluidRenderer, FluidSource } from '@codexo/exojs/vfx';
+
+export class SmokeScene extends Scene {
+  private readonly fluid = this.track(
+    new FluidField({
+      width: 160,
+      height: 90,
+      bounds: { x: 0, y: 0, width: 1280, height: 720 },
+      pressureIterations: 32,
+      buoyancy: 80,
+    }),
+  );
+  private readonly smoke = this.track(
+    new FluidRenderer(this.fluid, {
+      mode: 'smoke',
+      opacity: 1.5,
+      color: [0.35, 0.4, 0.45],
+    }),
+  );
+
+  public override init(): void {
+    this.fluid.addSource(
+      new FluidSource({
+        x: 640,
+        y: 620,
+        radius: 40,
+        density: 3,
+        temperature: 4,
+        velocityY: -60,
+        spin: 25,
+      }),
+    );
+  }
+
+  public override update(delta: Seconds): void {
+    this.fluid.update(delta);
+  }
+
+  public override draw(context: RenderingContext): void {
+    context.render(this.root);
+    this.smoke.execute(context);
+  }
+}
+```
+
+`FluidField` advances velocity, density, temperature and dye on the GPU. Sources inject continuous rates; `impulse` queues a one-time amount, applied once even when several fixed steps execute. Circle and box `FluidObstacle` objects carry explicit positions and wall velocities. A moving character can use one coarse obstacle and a localized impulse instead of a full-resolution obstacle for every sprite.
+
+Simulation and presentation have independent lifetimes and resolutions. `FluidRenderer.execute` advances queued simulation time and presents it. For several cameras or for temperature-driven distortion, call `fluid.execute(backend)` once before dependent passes and use `renderer.render(context)` for presentation. Repeated execution without queued time does not advance the simulation. `paused`, `reset`, `resize` and `setBounds` have explicit history semantics.
+
+Fire rendering maps temperature to emissive linear RGB and density to opacity; smoke and fog approximate directional lighting through nearby density. Detail noise refines presentation without changing simulation. Enable the application's HDR working format and use native `BloomFilter` on the renderer's `filters` for values above display white. Tone mapping belongs to the application's output transform. This is a layered 2D gas effect, not a 3D volumetric renderer.
+
+For heat distortion, share the live scalar field:
+
+```ts
+field.setMap(fluid.scalars, { mode: 'gradient', channel: 1, strength: 100 });
+// draw order: fluid.execute(backend), refraction.execute(context), fire.render(context).
+```
+
+The [solver contract](docs/solver.md) describes the MAC grid, compatible pressure operators, obstacles, numerical bounds, precision and independent reference solution. Finite Jacobi iteration reduces divergence approximately; it does not guarantee an incompressible result. Semi-Lagrangian transport is dissipative and does not conserve mass exactly.
+
+## Reusable resources and history
+
+| Class                                          | Responsibility                                                                             |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `GpuField`                                     | Owned numeric texture pair, domain/layout/units, live publication and recovery epochs.     |
+| `DistortionField` / `DistortionSource`         | One shared signed displacement field from analytic sources and a borrowed map.             |
+| `DistortionPass` / `RefractionFilter`          | Explicit camera capture, world-aware refraction and ordinary scene composition.            |
+| `FluidField` / `FluidSource` / `FluidObstacle` | Bounded gas simulation, interaction and GPU-resident outputs.                              |
+| `FluidRenderer`                                | Linear premultiplied smoke, fog, fire and diagnostic presentation.                         |
+| `FeedbackField`                                | Exponential numeric history with continuous source integration and optional GPU advection. |
+| `OpticalGlow`                                  | Procedural accretion, portal and shield surfaces with bounded impact reactions.            |
+
+`FeedbackField` can borrow `fluid.velocity` directly and reconstruct its staggered components. This is an implemented dynamic-field consumer without CPU readback. Its source is a continuous rate and its output is numeric history, suitable for heat accumulation, advected marks or energy fields; a display shader gives those values their visual meaning. See [feedback](docs/feedback.md).
+
+The [field integration contract](docs/fields.md) defines live sampling and coordinate conventions. Device-owned particles can now borrow velocity and scalar fields directly; `ParticleFieldContribution` deposits density or heat into a centered field through the same GPU population. [Bidirectional coupling](docs/particle-field-coupling.md) describes the explicit order, numeric limits and one-step feedback rule. The optional Lighting `DensityMedium` can borrow the same density publication for Lightmap point/spot extinction.
+
+## Capabilities, limits and ownership
+
+Numeric fields require renderable and blendable RGBA16F. They use manual interpolation and do not require float32 filtering. Unsupported hardware fails explicitly; unsigned 8-bit encoding is not substituted for signed velocity or pressure. Scene-color refraction requires the inherited color target to be renderable, filterable and blendable. Both backends use the same fragment-pass algorithms; there is no separate compute implementation.
+
+Fluid dimensions are bounded to 16-512 cells per axis, pressure iterations to 4-128, sources to 32, queued impulses to 32 and analytic obstacles to 16. The default fixed step is 1/60 second with at most four catch-up steps. Excess time is counted in `stats.droppedTime`. Six field pairs occupy 96 bytes per cell, excluding descriptor tables and backend metadata. Resolution and presentation fill cost are separate choices.
+
+Track owned resources with `Scene.track`, or destroy them explicitly. A presentation pass borrows its field, camera, background and filters. Destroying a renderer does not destroy the simulation. Reset, resize, domain replacement and backend loss invalidate numeric history; camera movement across a fixed world domain does not. Ordinary submission pauses during backend loss and rebuilds cleared history after recovery. No render texture is allocated per ordinary simulation step.
+
+## Native Playground examples
+
+- `vfx/native-effect-assets`: load, edit, save and replay campfire, explosion and shockwave assets; independent map instances and attachments.
+- `vfx/gpu-native-fireworks`: device-owned multistage allocation/events, GPU trails and a second quad output from one population.
+- `vfx/particle-fluid-coupling`: fluid velocity sampling and direct particle density/temperature deposition.
+- `vfx/analytic-energy-surfaces`: moving attachments, branching multilayer beams and GPU metaball surfaces.
+- `vfx/native-transitions`: native capture particles for dissolve/reconstruction, Burn Away, Pixel Dissolve, Star Iris and Portal.
+- `vfx/density-lighting`: evolving fog density with native lights, moving obstacles and colored extinction.
+
+- `vfx/black-hole`: lensing of a visible star chart, accretion surface and HDR glow.
+- `vfx/inferno`: buoyant fire, transported smoke, temperature haze and ordinary ember geometry.
+- `vfx/living-fog`: a moving character, coarse obstacles, wind and density controls.
+- `vfx/arcane-portal`: a moving aperture, curved distortion and procedural energy.
+- `vfx/shockwave-impact-lab`: overlapping signed waves and foreground exclusion.
+- `vfx/energy-shield`: several localized impacts and refractive reaction waves.
+- `vfx/fluid-playground`: interactive injection and separate density, temperature and velocity views.
+
+The examples use native scene geometry, shaders and native UI controls with no external art assets. The [engineering report](docs/engineering-report.md) records the implemented scope, qualification evidence and remaining limits.
+
+## License
+
+MIT, Codexo.
