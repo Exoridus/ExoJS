@@ -8,7 +8,7 @@
  * returns scripted results - so every publish ordering, idempotent-resume and
  * partial-failure path is exercised without a real npm registry or network.
  */
-import { spawnSync } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 
@@ -19,6 +19,8 @@ export interface CommandInvocation {
   args: readonly string[];
   /** Working directory for the invocation. */
   cwd?: string;
+  /** Explicit non-secret environment overrides for an isolated qualification. */
+  env?: Readonly<Record<string, string>>;
 }
 
 export interface CommandResult {
@@ -77,6 +79,26 @@ export interface ExecRunnerOptions {
 }
 
 /**
+ * The executable and argv that start `command`. On Windows, `npm` and `pnpm`
+ * are batch shims that `spawn` cannot start without a shell, so their
+ * JavaScript entry points run under the current Node instead.
+ */
+export const resolveInvocation = (command: string, args: readonly string[]): { executable: string; argv: string[] } => {
+  const nodeCli =
+    process.platform === 'win32' && (command === 'npm' || command === 'pnpm')
+      ? resolve(
+          dirname(process.execPath),
+          'node_modules',
+          ...(command === 'npm' ? ['npm', 'bin', 'npm-cli.js'] : ['corepack', 'dist', 'pnpm.js']),
+        )
+      : undefined;
+
+  return nodeCli && existsSync(nodeCli)
+    ? { executable: process.execPath, argv: [nodeCli, ...args] }
+    : { executable: command, argv: [...args] };
+};
+
+/**
  * Real runner: executes the process synchronously and captures output. Never
  * throws on a non-zero exit - the orchestration inspects `code` and decides.
  */
@@ -88,18 +110,10 @@ export const createExecRunner = (options: ExecRunnerOptions = {}): CommandRunner
       process.stdout.write(`$ ${command} ${args.join(' ')}\n`);
     }
 
-    const nodeCli =
-      process.platform === 'win32' && (command === 'npm' || command === 'pnpm')
-        ? resolve(
-            dirname(process.execPath),
-            'node_modules',
-            ...(command === 'npm' ? ['npm', 'bin', 'npm-cli.js'] : ['corepack', 'dist', 'pnpm.js']),
-          )
-        : undefined;
-    const executable = nodeCli && existsSync(nodeCli) ? process.execPath : command;
-    const argv = nodeCli && existsSync(nodeCli) ? [nodeCli, ...args] : [...args];
+    const { executable, argv } = resolveInvocation(command, args);
     const spawned = spawnSync(executable, argv, {
       cwd,
+      env: invocation.env === undefined ? process.env : { ...process.env, ...invocation.env },
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
     });
@@ -114,6 +128,29 @@ export const createExecRunner = (options: ExecRunnerOptions = {}): CommandRunner
 
     return logPath === undefined ? outcome : { ...outcome, logPath };
   },
+});
+
+export interface AsyncCommandRunner {
+  run(invocation: CommandInvocation): Promise<CommandResult>;
+}
+
+/** Like {@link createExecRunner}, but concurrent: for read-only queries that may run side by side. */
+export const createAsyncExecRunner = (): AsyncCommandRunner => ({
+  run: ({ command, args, cwd, env }) =>
+    new Promise(done => {
+      const { executable, argv } = resolveInvocation(command, args);
+
+      execFile(
+        executable,
+        argv,
+        { cwd, env: env === undefined ? process.env : { ...process.env, ...env }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+        (error, stdout, stderr) => {
+          const code = error ? (typeof error.code === 'number' ? error.code : 1) : 0;
+
+          done({ code, stdout, stderr: stderr || (error && !stdout ? error.message : '') });
+        },
+      );
+    }),
 });
 
 /**

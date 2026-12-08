@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "package": "@codexo/exojs-demo-assets",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "profiles": {
     "standard": {
       "files": 200,

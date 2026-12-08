@@ -147,7 +147,8 @@ const hasUnitProject = (manifest: PackageManifest): boolean =>
  * runs. Deliberately absent, because something else imports them:
  * `browser-profiles.ts` and `file-progress-reporter.ts` (`vitest.config.ts`,
  * hence every test project), `bundle-size-summary.ts` and
- * `verify-esm-importmap.ts` (build and release checks), `scripts/lib/output.ts`
+ * `verify-esm-importmap.ts` (build and release checks), `trust.ts` (release
+ * planning and release trust tests), `scripts/lib/output.ts`
  * (`verify-publish.ts`), and anything new - an
  * unlisted file under `scripts/ci/` stays global.
  */
@@ -172,7 +173,6 @@ export const CI_TOOLING_FILES: ReadonlySet<string> = new Set([
     'qualify',
     'related-tests',
     'select-lanes',
-    'trust',
     'verdict',
   ].map(name => `scripts/ci/${name}.ts`),
   'scripts/lanes.ts',

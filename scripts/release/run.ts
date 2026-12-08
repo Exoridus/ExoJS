@@ -30,22 +30,26 @@
  * why the others are not republished. It is a dry run only: it reads the
  * working tree and release tags and has no execute mode.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { resolveRevision } from '@codexo/exojs-config/build-defines';
-
 import { checkAllTarballTypes } from './attw.ts';
+import {
+  downloadApprovedBenchmarkEvidence,
+  type PublicationBenchmark,
+  qualifyPublicationBenchmark,
+  requiresBenchmarkEvidence,
+} from './benchmark-evidence.ts';
 import { bootstrapPublish, bootstrapTargets } from './bootstrap-publish.ts';
 import { createExecRunner } from './command-runner.ts';
 import { verifyExternalConsumers } from './external-consumers.ts';
 import { assembleFullReleaseTree, compressTree, treeBytes } from './full-zip.ts';
 import { shimReleaseStatus } from './legacy-shims.ts';
 import { LEGACY_SHIMS, LOCKSTEP_PACKAGES } from './lockstep-packages.ts';
-import { type ReleaseManifest, renderChecksums, serializeManifest } from './manifest.ts';
+import { type ReleaseManifest, renderChecksums, serializeManifest, verifyFullReleaseZip } from './manifest.ts';
 import { prepareRelease } from './prepare.ts';
-import { defaultPublishOptions, publishRelease } from './publish.ts';
+import { defaultPublishOptions, publishRelease, renderPublishSummary } from './publish.ts';
 import { buildRegistryPlan, RegistryPlanError, renderRegistryPlan, writeRegistryPlan } from './registry-plan.ts';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -138,17 +142,15 @@ const freezeRevision = (): string => {
   }
 
   const explicit = process.env['EXOJS_REVISION'];
+  const resolved = runner.run({ command: 'git', args: ['rev-parse', 'HEAD'], cwd: repoRoot });
+  const revision = resolved.stdout.trim();
 
-  if (explicit) {
-    log(`  using explicit EXOJS_REVISION=${explicit}`);
-
-    return explicit;
+  if (resolved.code !== 0 || !/^[0-9a-f]{40}$/.test(revision)) {
+    die('Cannot determine the exact checkout revision; release preparation requires Git metadata.');
   }
 
-  const revision = resolveRevision({ cwd: repoRoot });
-
-  if (revision === 'unknown') {
-    die('Cannot determine source revision. Set EXOJS_REVISION or ensure Git metadata is available.');
+  if (explicit && explicit !== revision) {
+    die(`EXOJS_REVISION ${explicit} differs from checkout ${revision}; refusing to mislabel release artifacts.`);
   }
 
   log(`  revision: ${revision} (short: ${revision.slice(0, 7)})`);
@@ -278,23 +280,75 @@ const doFullZip = (): void => {
   log(`✓ ${tree.treeName}.zip (${(zip.bytes / 1_048_576).toFixed(1)} MiB)`);
 };
 
-const doPublish = (): void => {
+const doPublish = async (): Promise<void> => {
   if (!existsSync(manifestPath)) {
     die('No manifest — run "release:prepare" first.');
   }
 
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ReleaseManifest;
 
+  if (has('--execute')) {
+    const zipIssues = verifyFullReleaseZip(manifest, file => resolve(releaseDir, file));
+
+    if (zipIssues.length > 0) {
+      die(
+        `Release assets are incomplete or changed: ${zipIssues.map(issue => `${issue.file} (${issue.reason})`).join(', ')}. Restore the prepared assets before publication.`,
+      );
+    }
+  }
+
+  let benchmark: PublicationBenchmark | undefined;
+
+  if (requiresBenchmarkEvidence(manifest.version)) {
+    const evidenceIndex = argv.indexOf('--benchmark-evidence');
+    let evidencePath = evidenceIndex === -1 ? undefined : argv[evidenceIndex + 1];
+
+    if (evidenceIndex !== -1 && (!evidencePath || evidencePath.startsWith('--'))) {
+      die('--benchmark-evidence requires a benchmark.json path.');
+    }
+
+    let downloaded: ReturnType<typeof downloadApprovedBenchmarkEvidence> | undefined;
+
+    try {
+      if (has('--execute') && !evidencePath && process.env['GITHUB_ACTIONS'] === 'true') {
+        downloaded = downloadApprovedBenchmarkEvidence(runner, repoRoot, manifest.version);
+        evidencePath = downloaded.path;
+      }
+
+      benchmark = await qualifyPublicationBenchmark({ rootDir: repoRoot, stagingDir, manifest, path: evidencePath });
+    } finally {
+      downloaded?.cleanup();
+    }
+
+    if (benchmark.status !== 'qualified') {
+      const message = `Final-runtime publication evidence is BLOCKED: ${benchmark.blockers.join('; ')}`;
+
+      if (has('--execute')) {
+        die(message);
+      }
+
+      log(`\n${message}\nContinuing package dry-run checks only. This projection does not qualify a real publication.`);
+    } else {
+      log(`\n✓ final-runtime benchmark evidence ${benchmark.evidence.documentSha256} matches the prepared production modules`);
+    }
+  }
+
   const options = {
     ...defaultPublishOptions(manifest.version),
     dryRun: !has('--execute'),
     checkExisting: !has('--no-check-existing'),
     provenance: has('--execute'),
+    ...(benchmark ? { benchmark } : {}),
   };
 
   log(`\n→ Publish (${options.dryRun ? 'DRY-RUN' : 'EXECUTE'}) — dist-tag ${options.distTag}`);
   log(`  revision: ${manifest.shortRevision}`);
   const report = publishRelease(manifest, options, runner, file => resolve(stagingDir, file));
+  const summaryPath = process.env['GITHUB_STEP_SUMMARY'];
+
+  if (summaryPath) {
+    appendFileSync(summaryPath, renderPublishSummary(report, manifest.shortRevision));
+  }
 
   if (report.abortReason) {
     die(`publish aborted: ${report.abortReason}`);
@@ -302,10 +356,26 @@ const doPublish = (): void => {
 
   for (const p of report.packages) {
     log(`  ${p.name}@${p.version}: publish=${p.publish}${p.detail ? ` — ${p.detail}` : ''}`);
+
+    if (p.failure) {
+      log(`    ${p.failure.kind}: ${p.failure.advice}`);
+    }
   }
 
   if (!report.ok) {
-    die('publish reported failure.');
+    const done = report.packages.filter(p => p.publish === 'published' || p.publish === 'already-published').map(p => p.name);
+    const remaining = report.packages.filter(p => p.publish !== 'published' && p.publish !== 'already-published').map(p => p.name);
+
+    die(
+      [
+        'publish reported failure.',
+        `  on the registry: ${done.join(', ') || 'nothing'}`,
+        `  remaining:       ${remaining.join(', ')}`,
+        report.packages.some(p => p.publish === 'conflict')
+          ? '  A published version differs from the prepared tarball. Do not retry with new artifacts; publish the rest from the run that published it, or release a new patch version.'
+          : '  Resume with the same artifacts (re-run the failed job); identical published versions are skipped.',
+      ].join('\n'),
+    );
   }
 
   log(`\n✓ publish ${options.dryRun ? 'dry-run' : 'run'} complete (ok).`);
@@ -333,10 +403,25 @@ const doSinglePackage = (mode: 'bootstrap' | 'release'): void => {
     log('  cannot have a trusted publisher configured. Authenticate with a granular token.');
   }
 
-  const report = bootstrapPublish(name, { dryRun, skipBuild: has('--skip-build'), mode }, runner, repoRoot);
+  const report = bootstrapPublish(
+    name,
+    { dryRun, skipBuild: has('--skip-build'), checkExisting: !has('--no-check-existing'), mode },
+    runner,
+    repoRoot,
+  );
+  const summaryPath = process.env['GITHUB_STEP_SUMMARY'];
+
+  if (summaryPath) {
+    appendFileSync(
+      summaryPath,
+      `### Independent package ${name}\n\nMode: ${dryRun ? 'dry run' : 'execute'}. Result: ${report.status ?? 'failed'} at ${report.failedStep ?? 'complete'}.\n\n${report.reason ?? report.followUp ?? ''}\n\n${report.failure?.advice ?? ''}\n`,
+    );
+  }
 
   if (!report.ok) {
-    die(`${command} failed at ${report.failedStep ?? 'unknown step'}: ${report.reason ?? 'no reason reported'}`);
+    die(
+      `${command} failed at ${report.failedStep ?? 'unknown step'}: ${report.reason ?? 'no reason reported'}${report.failure ? `\n  ${report.failure.kind}: ${report.failure.advice}` : ''}`,
+    );
   }
 
   log(`
@@ -384,7 +469,7 @@ switch (command) {
     doFullZip();
     break;
   case 'publish':
-    doPublish();
+    await doPublish();
     break;
   case 'bootstrap':
     doSinglePackage('bootstrap');

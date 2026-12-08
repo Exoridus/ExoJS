@@ -39,6 +39,7 @@ import { fileURLToPath } from 'node:url';
 
 import { lineOf } from './legacy-shims.ts';
 import { LEGACY_SHIM_LINE, LEGACY_SHIMS, type LegacyShim, LOCKSTEP_PACKAGES, RUNTIME_MODULES } from './lockstep-packages.ts';
+import { type ReleaseManifest, verifyManifestArtifacts } from './manifest.ts';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -916,18 +917,50 @@ export const verifyExternalConsumers = (tarballs: string[]): { ok: boolean; cons
   }
 };
 
+/** Reuse the exact Core tarball already qualified by release:prepare. */
+export const preparedCoreTarball = (rootDir: string, manifestPath: string): string => {
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as ReleaseManifest;
+  const version = (JSON.parse(readFileSync(join(rootDir, 'package.json'), 'utf8')) as { version: string }).version;
+  const revision = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: rootDir, encoding: 'utf8' }).trim();
+  const drift = verifyManifestArtifacts(manifest, file => join(dirname(manifestPath), file));
+
+  if (manifest.version !== version || manifest.revision !== revision || drift.length > 0) {
+    throw new Error('Prepared consumer artifacts do not match this checkout, version, or recorded hashes. Run release:prepare first.');
+  }
+
+  return join(dirname(manifestPath), manifest.packages.find(pkg => pkg.name === '@codexo/exojs')!.file);
+};
+
 // CLI: pack the official packages into a temp dir and run the checks.
 if (import.meta.url.startsWith('file:') && fileURLToPath(import.meta.url) === resolve(process.argv[1] ?? '')) {
   const staging = mkdtempSync(join(tmpdir(), 'exo-cons-pack-'));
 
   try {
-    const tarballs = LOCKSTEP_PACKAGES.filter(p => p.inOfflineSmoke).map(p => packPackage(resolve(repoRoot, p.dir), staging));
+    const legacyOnly = process.argv.includes('--legacy-only');
+    const preparedIndex = process.argv.indexOf('--prepared');
+    const preparedPath = preparedIndex === -1 ? undefined : process.argv[preparedIndex + 1];
+
+    if (legacyOnly && (!preparedPath || preparedPath.startsWith('--'))) {
+      throw new Error('--legacy-only requires --prepared <release-manifest.json> from the successful prepare step.');
+    }
+
+    const tarballs = legacyOnly
+      ? (() => {
+          const prepared = preparedCoreTarball(repoRoot, resolve(repoRoot, preparedPath!));
+          const copied = join(staging, 'prepared-core.tgz');
+          cpSync(prepared, copied);
+
+          return [copied];
+        })()
+      : LOCKSTEP_PACKAGES.filter(p => p.inOfflineSmoke).map(p => packPackage(resolve(repoRoot, p.dir), staging));
     const core = tarballs[0]!;
     const shims = LEGACY_SHIMS.map(shim => packPackage(resolve(repoRoot, shim.dir), staging));
     const shimCore = resolveLegacyShimCore(repoRoot, core, shims);
-    const { checks } = verifyExternalConsumers(shimCore === core ? [...tarballs, ...shims] : tarballs);
+    const checks: ConsumerCheck[] = legacyOnly
+      ? []
+      : verifyExternalConsumers(shimCore === core ? [...tarballs, ...shims] : tarballs).checks;
 
-    if (shimCore !== core) {
+    if (legacyOnly || shimCore !== core) {
       const { dir, install } = createConsumerProject([shimCore, ...shims]);
 
       try {
