@@ -39,6 +39,40 @@ Adapter verification uses the **active ExoJS device**: `WEBGL_debug_renderer_inf
 
 Each profile uses a fresh browser context. Browser and driver shader caches are not purged, so startup observations describe a new application/context inside the same browser session, not a guaranteed cold driver. Quality order rotates across repetitions to expose simple ordering effects. The effects remain dynamic during the post-warmup sample window; the runner does not claim that a gaseous simulation reached a physical steady state.
 
+## Package size budgets
+
+`pnpm size` is the gate. It bundles each entry with size-limit's Rolldown backend, minifies it and reports gzip bytes. Core (`../index.js`) and the renderer SDK are ignored, so each value is the incremental cost of that import over Core. The installed-package test (`test/release/unified-vfx-package.test.ts`) uses Rolldown against an installed consumer and asserts module membership and byte identity, not sizes. Measurements from other bundlers or with different externals are not comparable to these limits.
+
+Budgets are per capability, and each has an explicit import set:
+
+| Entry                                       | Import set                                                                | Ceiling (gzip) |
+| ------------------------------------------- | ------------------------------------------------------------------------- | -------------: |
+| `@codexo/exojs/vfx`                         | everything                                                                |         100 KB |
+| field feature set                           | `GpuField`, distortion, refraction, fluid, `FeedbackField`, `OpticalGlow` |        21.5 KB |
+| field resource                              | `GpuField`                                                                |         2.2 KB |
+| minimal particles (`/vfx` and `/particles`) | `ParticleSystem`, `BurstSpawn`, `ApplyForce`                              |          26 KB |
+| distortion                                  | `DistortionField`, `DistortionPass`, `DistortionSource`                   |           9 KB |
+| refraction                                  | `RefractionFilter`                                                        |           3 KB |
+| fluid                                       | `FluidField`, `FluidRenderer`, `FluidSource`, `FluidObstacle`             |        12.5 KB |
+| procedural transitions                      | Burn Away, Pixel Dissolve, Star Iris, Portal                              |           3 KB |
+| energy beam                                 | `EnergyBeam`                                                              |         2.4 KB |
+| composition                                 | `VisualEffect`, `EffectTimeline`, `VisualEffectSystem`                    |          40 KB |
+| combined                                    | particles, fluid, distortion, `VisualEffect`                              |          50 KB |
+| `@codexo/exojs/lighting`                    | everything                                                                |          47 KB |
+| Lightmap without cascades                   | `LightmapLighting`, `PointLight`, `SpotLight`, `PolygonOccluder`          |        22.6 KB |
+
+The field feature set keeps the original 21.5 KB limit, which was set when the entry contained only that feature set. Capabilities added since then must stay opt-in for it to hold. For example, MacCormack transport is a separately imported `MacCormackAdvection` that rewrites the solver source in its own filter.
+
+Before this model, the unified candidate failed three budgets:
+
+| Entry                               | Measured |  Limit |
+| ----------------------------------- | -------: | -----: |
+| full Lighting                       |   46,808 | 44,200 |
+| Lightmap                            |   22,511 | 22,090 |
+| `/vfx` aggregate (field-only limit) |   94,174 | 21,500 |
+
+The ceilings are upper bounds, not targets. The minimal particle consumer, for instance, measures about 25.1 KB, against 27.3 KB before the event dispatcher and the device-population driver became opt-in.
+
 ## Device particle population profiles
 
 The population benchmarks measure the WebGPU device-owned particle strategy in isolation; they complement the complete-scene runner above. [`gpu-particle-population-benchmark.ts`](../../../scripts/perf/gpu-particle-population-benchmark.ts) runs dense (one capacity-sized burst), sparse (128 survivors) and expiry-heavy cells with compute-pass timestamps. [`gpu-particle-instances-benchmark.ts`](../../../scripts/perf/gpu-particle-instances-benchmark.ts) runs many small systems that share one program. Both need two freshly built `dist` directories. Chromium only reports the GPU model and driver with WebGPU developer features enabled; without them, adapter verification sees an empty description.
