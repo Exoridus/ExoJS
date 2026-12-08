@@ -15,6 +15,20 @@ describe.runIf(runsAgainstBuild(['dist/esm/vfx/index.js', 'dist/esm/vfx/formats/
   }, 120_000);
   afterAll(() => consumer?.dispose());
 
+  const code = async (name: string, source: string): Promise<string> => {
+    const entry = join(consumer.dir, `${name}.mjs`);
+    writeFileSync(entry, source);
+    const build = await rolldown({ input: entry, cwd: consumer.dir, platform: 'browser', logLevel: 'silent' });
+
+    try {
+      const { output } = await build.generate({ format: 'es', minify: true });
+
+      return output.map(item => (item.type === 'chunk' ? item.code : '')).join('\n');
+    } finally {
+      await build.close();
+    }
+  };
+
   const modules = async (name: string, source: string): Promise<string[]> => {
     const entry = join(consumer.dir, `${name}.mjs`);
     writeFileSync(entry, source);
@@ -67,6 +81,17 @@ console.log('UNIFIED_VFX_OK');
       selected.filter(path => /\/particles\/(?:gpu\/ParticleGpu(?:Population|Driver)|events\/ParticleEventDispatcher)/.test(path)),
     ).toEqual([]);
     expect(selected.length).toBe(new Set(selected).size);
+  });
+
+  test('emits byte-identical particle consumers through the compatibility and unified entries', async () => {
+    // The /vfx facade evaluates the canonical particle entry first, so bundlers order and mangle both
+    // paths identically. A regression in facade emission changes these bytes.
+    const names = 'ParticleSystem, BurstSpawn, ApplyForce';
+    const legacy = await code('particles-legacy', `import { ${names} } from '@codexo/exojs/particles';\nglobalThis.m = { ${names} };\n`);
+    const unified = await code('particles-unified', `import { ${names} } from '@codexo/exojs/vfx';\nglobalThis.m = { ${names} };\n`);
+
+    expect(unified.length).toBeGreaterThan(10_000);
+    expect(unified).toBe(legacy);
   });
 
   test('keeps all VFX out of Core and runtime simulation out of the Node-safe asset analyzer', async () => {

@@ -11,6 +11,7 @@ import { dirname, relative, resolve } from 'node:path';
 
 import { codecovRollupPlugin } from '@codecov/rollup-plugin';
 import { createShaderPlugin, createWorkerPlugin, createWorkletPlugin } from '@codexo/exojs-build';
+import { RolldownMagicString } from 'rolldown';
 
 import { createBuildDefinesFromRepo } from '../build-defines/index.js';
 
@@ -220,6 +221,30 @@ export function createShippedExternalsPlugin(opts) {
       const id = relative(dirname(importerOutput), target).replaceAll('\\', '/');
 
       return { id: id.startsWith('.') ? id : `./${id}`, external: true };
+    },
+    // An entry that star re-exports another shipped entry (a compatibility facade) evaluates that
+    // canonical implementation first. Rolldown emits star re-exports after every import, which
+    // would make bundlers order the facade's own modules, external imports and mangled names
+    // differently from a direct import of the canonical entry. Moving the statement is
+    // semantically neutral: the facade's modules import the canonical entry themselves.
+    renderChunk(code, chunk) {
+      if (!chunk.isEntry) {
+        return null;
+      }
+
+      const statements = [...code.matchAll(/^export \* from "(?:\.\.\/)+[^"]+";?\r?\n?/gm)].filter(match => match.index > 0);
+
+      if (statements.length === 0) {
+        return null;
+      }
+
+      const text = new RolldownMagicString(code);
+
+      for (const statement of statements) {
+        text.move(statement.index, statement.index + statement[0].length, 0);
+      }
+
+      return { code: text.toString(), map: text.generateMap({ hires: true }).toString() };
     },
   };
 }
