@@ -23,6 +23,19 @@ The previous total is `(259 + 154 + 35) * 3 = 1,344`. Its rendering campaigns ov
 
 The semantic union contains `448 - 105 = 343` cells per repetition. The unified mandatory plan adds 39 combinations of already implemented semantics and removes four invalid Pixi lighting placeholders, giving `343 + 39 - 4 = 378`. Across three repetitions, the prospective plan uses 210 fewer acquisition cells, a 15.625% reduction, while preserving valid existing semantic coverage and adding those 39 combinations. This is a deterministic comparison after choosing a common measurement protocol. It does not show a 15.625% runtime improvement or establish a reuse credit for incompatible historical measurements.
 
+### Sampling cost and the normalized control
+
+The common release protocol keeps Competitive's 300 timed frames and 90 warmup frames per cell. Earlier Reference cells used 30/60/90/120 timed frames and 10/25/40 warmup frames according to load. Increasing those windows gives the common analysis more observations at each Reference workload; it does not establish a particular confidence level or make existing short-window evidence invalid.
+
+| Rendering frame budget over three repetitions, including warmup |  Frames | Interpretation                                                 |
+| --------------------------------------------------------------- | ------: | -------------------------------------------------------------- |
+| Actual previous campaigns                                       | 260,940 | 80,760 Reference plus 180,180 Competitive frames               |
+| Unified mandatory campaign                                      | 401,310 | A 53.8% larger frame budget than the actual previous protocol  |
+| Previous architecture normalized to the same 300/90 protocol    | 483,210 | A hypothetical control with the same per-cell sampling         |
+| Normalized control minus unified campaign                       |  81,900 | 16.95% fewer frames at the common protocol and stated coverage |
+
+Physics remains 54,900 steps across three repetitions. The uniform sampling policy trades a larger mandatory observation budget for consistent measurement windows and fewer campaign initializations. The deterministic cell reduction therefore supports an acquisition/planning simplification, not a claim that the actual old campaign's total frame work or wall time decreases. The bounded regular default below remains smaller than release coverage. The completed v0.21 campaign retains its original sampling protocol and does not need a new campaign to satisfy this future policy.
+
 The four removed placeholders are Pixi/default `lights-unshadowed` and `lights-shadowed` at load 64 on WebGL2 and WebGPU. Their archetypes already declare that lighting comparison unsupported. Real ExoJS lighting cases remain. The added combinations include existing native mesh/material/instancing/split-screen probes, overdraw coverage and Excalibur dirty-scene coverage; the JSON comparison lists every combination.
 
 The regular default is intentionally smaller than mandatory release coverage. It selects primary loads, normal configurations, one independent repetition and ordinary timing. Its budgets are **74,100 rendering frames** and **18,300 physics steps**, including warmup. Rendering uses 300 timed frames after 90 warmup frames per cell. At a hypothetical stable 60 Hz, the rendering frame budget alone corresponds to about 20.6 minutes; initialization, physics, slow frames and teardown add work. No elapsed campaign duration is established by that arithmetic. Each domain has a 45-minute process deadline by default.
