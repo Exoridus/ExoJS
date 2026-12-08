@@ -2698,5 +2698,297 @@
       "interpretation": "A configured resource profile, not a speedup over either failed default-profile attempt.",
       "outcomeLocation": "https://github.com/Exoridus/ExoJS/pull/1131"
     }
+  },
+  "operationalConsolidation": {
+    "recordedOn": "2026-12-08",
+    "baseline": {
+      "run": 47975864784,
+      "revision": "f8130c0029402e66fdf894ce203136c983620ed6",
+      "jobs": [
+        {
+          "job": "plan",
+          "jobId": 147172957198,
+          "startedAt": "2026-12-08T03:04:19.424Z",
+          "endedAt": "2026-12-08T03:04:27.652Z",
+          "durationSeconds": 8.228,
+          "pnpmStoreCacheHit": null,
+          "browserCacheHit": null
+        },
+        {
+          "job": "build",
+          "jobId": 147173050432,
+          "startedAt": "2026-12-08T03:04:32.264Z",
+          "endedAt": "2026-12-08T03:07:16.301Z",
+          "durationSeconds": 164.037,
+          "pnpmStoreCacheHit": true,
+          "browserCacheHit": true
+        },
+        {
+          "job": "gates (sync)",
+          "jobId": 147173050466,
+          "startedAt": "2026-12-08T03:04:32.587Z",
+          "endedAt": "2026-12-08T03:07:25.261Z",
+          "durationSeconds": 172.674,
+          "pnpmStoreCacheHit": true,
+          "browserCacheHit": null
+        },
+        {
+          "job": "gates (lint)",
+          "jobId": 147173050506,
+          "startedAt": "2026-12-08T03:04:32.731Z",
+          "endedAt": "2026-12-08T03:08:46.589Z",
+          "durationSeconds": 253.858,
+          "pnpmStoreCacheHit": true,
+          "browserCacheHit": null
+        },
+        {
+          "job": "gates (typecheck)",
+          "jobId": 147173050596,
+          "startedAt": "2026-12-08T03:04:32.493Z",
+          "endedAt": "2026-12-08T03:06:02.751Z",
+          "durationSeconds": 90.258,
+          "pnpmStoreCacheHit": true,
+          "browserCacheHit": null
+        },
+        {
+          "job": "site",
+          "jobId": 147174311585,
+          "startedAt": "2026-12-08T03:07:21.027Z",
+          "endedAt": "2026-12-08T03:11:35.505Z",
+          "durationSeconds": 254.478,
+          "pnpmStoreCacheHit": true,
+          "browserCacheHit": null
+        },
+        {
+          "job": "smoke (examples-3)",
+          "jobId": 147176249184,
+          "startedAt": "2026-12-08T03:11:41.285Z",
+          "endedAt": "2026-12-08T03:18:09.384Z",
+          "durationSeconds": 388.099,
+          "pnpmStoreCacheHit": true,
+          "browserCacheHit": true
+        },
+        {
+          "job": "smoke (playground-assets)",
+          "jobId": 147176249208,
+          "startedAt": "2026-12-08T03:11:41.310Z",
+          "endedAt": "2026-12-08T03:15:17.530Z",
+          "durationSeconds": 216.22,
+          "pnpmStoreCacheHit": true,
+          "browserCacheHit": true
+        },
+        {
+          "job": "smoke (playground-lifecycle)",
+          "jobId": 147176249224,
+          "startedAt": "2026-12-08T03:11:40.564Z",
+          "endedAt": "2026-12-08T03:17:05.867Z",
+          "durationSeconds": 325.303,
+          "pnpmStoreCacheHit": true,
+          "browserCacheHit": true
+        },
+        {
+          "job": "smoke (playground-shell)",
+          "jobId": 147176249262,
+          "startedAt": "2026-12-08T03:11:41.951Z",
+          "endedAt": "2026-12-08T03:21:52.687Z",
+          "durationSeconds": 610.736,
+          "pnpmStoreCacheHit": true,
+          "browserCacheHit": true
+        },
+        {
+          "job": "smoke (examples-1)",
+          "jobId": 147176249283,
+          "startedAt": "2026-12-08T03:11:40.588Z",
+          "endedAt": "2026-12-08T03:18:08.745Z",
+          "durationSeconds": 388.157,
+          "pnpmStoreCacheHit": true,
+          "browserCacheHit": true
+        },
+        {
+          "job": "smoke (playground-rendering)",
+          "jobId": 147176249306,
+          "startedAt": "2026-12-08T03:11:41.212Z",
+          "endedAt": "2026-12-08T03:14:44.611Z",
+          "durationSeconds": 183.399,
+          "pnpmStoreCacheHit": true,
+          "browserCacheHit": true
+        },
+        {
+          "job": "smoke (examples-2)",
+          "jobId": 147176249360,
+          "startedAt": "2026-12-08T03:11:41.190Z",
+          "endedAt": "2026-12-08T03:17:52.976Z",
+          "durationSeconds": 371.786,
+          "pnpmStoreCacheHit": true,
+          "browserCacheHit": true
+        },
+        {
+          "job": "verdict",
+          "jobId": 147180839592,
+          "startedAt": "2026-12-08T03:21:58.247Z",
+          "endedAt": "2026-12-08T03:22:06.168Z",
+          "durationSeconds": 7.921,
+          "pnpmStoreCacheHit": null,
+          "browserCacheHit": null
+        }
+      ],
+      "runnerMinutes": 57.25256666666667,
+      "wallSeconds": 1066.744,
+      "artifacts": [
+        {
+          "name": "smoke-playground-shell",
+          "bytes": 2204571
+        },
+        {
+          "name": "smoke-examples-2",
+          "bytes": 1300
+        },
+        {
+          "name": "site-next-f8130c0029402e66fdf894ce203136c983620ed6-1",
+          "bytes": 172881116
+        },
+        {
+          "name": "smoke-examples-3",
+          "bytes": 1345
+        },
+        {
+          "name": "junit-build",
+          "bytes": 1490
+        },
+        {
+          "name": "dist",
+          "bytes": 46234685
+        },
+        {
+          "name": "smoke-examples-1",
+          "bytes": 1491
+        }
+      ],
+      "scope": "selective next push; gates, build, site, smoke; no unit/browser/package verification matrix",
+      "timingBasis": "First-to-last log timestamps, excluding queue and provisioning before the first log; not billed runner minutes.",
+      "cacheBasis": "true means a logged hit; null means that component was not installed in the job; one warm sample is not a cache hit rate."
+    },
+    "skipBudgetSetupObservation": {
+      "run": 48023244862,
+      "job": 147335704514,
+      "setupStart": "2026-12-08T09:01:22.7427Z",
+      "artifactDownloadStart": "2026-12-08T09:01:53.2703Z",
+      "setupSeconds": 30.5276,
+      "interpretation": "Composite setup removed from the candidate. Node setup remains; net candidate savings are unmeasured."
+    },
+    "deterministicChanges": {
+      "releaseLaneProductionBuilds": {
+        "before": 1,
+        "after": 0,
+        "authoritativeBuildsUnchanged": 1
+      },
+      "skipBudgetDependencyInstalls": {
+        "before": 1,
+        "after": 0
+      },
+      "skipBudgetToolingBuilds": {
+        "before": 1,
+        "after": 0
+      },
+      "removedTestObligations": 0
+    },
+    "localValidation": {
+      "environment": {
+        "node": "v24.22.3",
+        "pnpm": "11.25.0",
+        "platform": "linux",
+        "arch": "x64"
+      },
+      "scope": "Isolated worktree validation while implementing; subsequent receipt hardening has focused regression coverage. Not exact-head GitHub qualification.",
+      "unitCommand": "node --import tsx scripts/run-tests.ts '--project=exojs*' --project=rendering-perf",
+      "unitFilesPassed": 1349,
+      "unitFilesSkipped": 1,
+      "unitTestsPassed": 23166,
+      "unitTestsSkipped": 90,
+      "unitSeconds": 340.95,
+      "ciTestFilesPassed": 47,
+      "ciTestsPassed": 1249,
+      "nodeSupervisorTestsPassed": 62,
+      "artifactVerification": {
+        "revision": "8a52d28860381233254752c9f56354389537db30",
+        "files": 4833,
+        "bytes": 72607856,
+        "result": "create and verify passed"
+      },
+      "packageSurfaceObservation": {
+        "schemaVersion": 1,
+        "revision": "8a52d28860381233254752c9f56354389537db30",
+        "baselineRef": "v0.21.0",
+        "baselineRevision": "adf3b4fbd7e5735094a61661b8d4720cae8772c7",
+        "status": "compatible-observed-surface",
+        "packages": [
+          {
+            "package": "@codexo/exojs",
+            "baselineVersion": "0.21.0",
+            "baselineFingerprint": "086be9aba114b960baa65284b086ec2110c80af46c108c452b2248d5f27d65f6",
+            "candidateFingerprint": "086be9aba114b960baa65284b086ec2110c80af46c108c452b2248d5f27d65f6",
+            "tarballIntegrity": "sha512-BGwjCcEYkvS17Myu5qeKcpl5ZxmzYyxjo6u7fVfizxTZPR48bgBamQpFHN/B/M8ntAiTu8eesJIOquhHDBYMOA==",
+            "tarballSha256": "e9d971d122ad9087584ee64c91adc23eef4d979d853385941a76695dcda9a5f3",
+            "findings": []
+          },
+          {
+            "package": "@codexo/exojs-tiled",
+            "baselineVersion": "0.21.0",
+            "baselineFingerprint": "825dc556d2dafc83ae48e79a9e70c95d2b8afda3f2ef3d15589940e5d3fe0547",
+            "candidateFingerprint": "825dc556d2dafc83ae48e79a9e70c95d2b8afda3f2ef3d15589940e5d3fe0547",
+            "tarballIntegrity": "sha512-xnadN9ItOuAKtKFRd6UDEGVEW7fJMfqqqCZjLIZ5zgf4OkFqmN9sbHeSHLcegBW4oBmpHN3Pp9N91BVUzWjAHQ==",
+            "tarballSha256": "2b4eca83b55db2901a52f53563d378fd221b8a6fee0d12a41559df084c9e9ea5",
+            "findings": []
+          },
+          {
+            "package": "@codexo/exojs-aseprite",
+            "baselineVersion": "0.21.0",
+            "baselineFingerprint": "ee4f280b38c64492083e01677d4de7e01742e9296ee8a3ad9f4b4acc0e86bc38",
+            "candidateFingerprint": "ee4f280b38c64492083e01677d4de7e01742e9296ee8a3ad9f4b4acc0e86bc38",
+            "tarballIntegrity": "sha512-wUfhb5bAeixQzNtNk/E/W2aQYhIQCTg2LVZmR/rs25vW8ZgdqWttgGU4uKkvliVeAoyLbHwkhD+Pu8L6ZRt8SQ==",
+            "tarballSha256": "6e1e75353f52076ca0748d922e9709005e0837331fac062f9e108dfd6b7092b5",
+            "findings": []
+          },
+          {
+            "package": "@codexo/exojs-ldtk",
+            "baselineVersion": "0.21.0",
+            "baselineFingerprint": "0a2897498fa683dc54e75453ccee0f32f8f7742706c4a06de612d4fafab3366c",
+            "candidateFingerprint": "0a2897498fa683dc54e75453ccee0f32f8f7742706c4a06de612d4fafab3366c",
+            "tarballIntegrity": "sha512-P03EAUumZlfWvfUGITl7mkNt4sOHdqquoCXEX5uGWrDYriyUUR8RmXrbwIthZ9jTGu9jfQp2jxkFsrWoMjppLQ==",
+            "tarballSha256": "de7ec5831ae0388607a96b928703dfed51762c9ba0cfcf22027d990db4b421ba",
+            "findings": []
+          },
+          {
+            "package": "@codexo/exojs-react",
+            "baselineVersion": "0.21.0",
+            "baselineFingerprint": "f67eff6b0782f6f4249b60fe8aa0e2bc55f89ac6250d2966d2d3085e3f76b323",
+            "candidateFingerprint": "f67eff6b0782f6f4249b60fe8aa0e2bc55f89ac6250d2966d2d3085e3f76b323",
+            "tarballIntegrity": "sha512-/LjuxPpmZPpV+rhQO0x/gQGoelZWjbQ7cQlkTkzmEzwQm4RSl+7D7oyBj4vTLeCoO+eLinO4U3GmPpPvSkU3sA==",
+            "tarballSha256": "3b55fe11fd9ad87248febff0476c3deefa4066d40184e0655d690c394f44dd51",
+            "findings": []
+          },
+          {
+            "package": "create-exo-app",
+            "baselineVersion": "0.21.0",
+            "baselineFingerprint": "78de54bc68f3d9cee81a4cd69c2f02074171ffca84a11becbc4cbb8b5fd0d1a8",
+            "candidateFingerprint": "78de54bc68f3d9cee81a4cd69c2f02074171ffca84a11becbc4cbb8b5fd0d1a8",
+            "tarballIntegrity": "sha512-4ssGiX7bQpVZKJHyVR5e26geWzYCfD2x45xbP9pNxPMpHrlt+qgTBV3gurF96ylBM52sPUAR7J0kaM2L+f8x5g==",
+            "tarballSha256": "ce632d0578e701fe1b266f0940a9691307d01edc249e3a8778138ab625fe4079",
+            "findings": []
+          }
+        ],
+        "limitations": [
+          "This is a compiler-resolved surface comparison, not a proof of behavioral or complete TypeScript assignability compatibility.",
+          "Signature, generic-bound and peer-range changes require semantic review and existing consumer tests; only removed public surfaces fail this check.",
+          "Independent packages require a separately selected published baseline; the automatic release-tag comparison covers lockstep packages."
+        ]
+      },
+      "limitations": [
+        "Required pnpm is 11.15.0; available runtime used 11.25.0.",
+        "The tsx CLI cannot create its IPC pipe on this host; equivalent node --import tsx entrypoints passed.",
+        "Browser/Windows lanes and WorkflowLint remain exact-head CI obligations.",
+        "No matched candidate CI wall-time or total runner-minute comparison."
+      ]
+    }
   }
 }

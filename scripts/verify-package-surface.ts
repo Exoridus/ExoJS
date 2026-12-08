@@ -89,6 +89,11 @@ try {
     for (const pkg of LOCKSTEP_PACKAGES) {
       const path = pkg.dir === '.' ? 'package.json' : `${pkg.dir}/package.json`;
       const manifest = JSON.parse(git('show', `${baselineRevision}:${path}`)) as { name: string; version: string };
+
+      if (manifest.name !== pkg.name || typeof manifest.version !== 'string' || !manifest.version) {
+        throw new Error(`Release baseline package identity differs from the package matrix: ${pkg.name}.`);
+      }
+
       const directory = join(workspace, pkg.name.replace(/[@/]/g, '-'));
       mkdirSync(directory, { recursive: true });
       const packed = runner.run({
@@ -101,10 +106,14 @@ try {
         throw new Error(`Cannot read registry baseline ${manifest.name}@${manifest.version}: ${packed.stderr || packed.stdout}`);
       }
 
-      const record = (JSON.parse(packed.stdout) as Array<{ filename: string; integrity: string }>)[0];
+      const record = (JSON.parse(packed.stdout) as Array<{ name: string; version: string; filename: string; integrity: string }>)[0];
 
       if (!record || record.filename.includes('/') || record.filename.includes('\\')) {
         throw new Error('Invalid npm pack receipt.');
+      }
+
+      if (record.name !== manifest.name || record.version !== manifest.version) {
+        throw new Error(`Registry receipt differs from the requested ${manifest.name}@${manifest.version}.`);
       }
 
       const archive = readFileSync(join(directory, record.filename));
@@ -115,7 +124,7 @@ try {
       }
 
       const extracted = join(workspace, 'node_modules', pkg.name);
-      extractPackageDeclarations(archive, extracted);
+      extractPackageDeclarations(archive, extracted, manifest);
       prepared.push({
         baseline: extracted,
         candidate: resolve(root, pkg.dir),
@@ -125,7 +134,7 @@ try {
     }
 
     for (const entry of prepared) {
-      compare(entry.baseline, entry.candidate, entry);
+      compare(entry.baseline, entry.candidate, { tarballIntegrity: entry.tarballIntegrity, tarballSha256: entry.tarballSha256 });
     }
   }
 } catch (error) {
@@ -140,6 +149,8 @@ const status = failure ? 'unavailable' : breaking.length ? 'breaking' : review.l
 const result = {
   schemaVersion: 1,
   revision: git('rev-parse', 'HEAD'),
+  tree: git('rev-parse', 'HEAD^{tree}'),
+  dirty: git('status', '--porcelain', '--untracked-files=normal') !== '',
   baselineRef,
   baselineRevision,
   status,

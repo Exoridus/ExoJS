@@ -346,7 +346,11 @@ export const comparePackageSurfaces = (baseline: PackageSurface, candidate: Pack
 };
 
 /** Extract only declarations and the manifest; never execute or install baseline code. */
-export const extractPackageDeclarations = (archive: Uint8Array, output: string): void => {
+export const extractPackageDeclarations = (
+  archive: Uint8Array,
+  output: string,
+  expected?: Pick<PackageManifest, 'name' | 'version'>,
+): void => {
   const tar = gunzipSync(archive, { maxOutputLength: 256 * 1024 * 1024 });
 
   for (let offset = 0; offset + 512 <= tar.length;) {
@@ -389,5 +393,11 @@ export const extractPackageDeclarations = (archive: Uint8Array, output: string):
 
   if (!existsSync(join(output, 'package.json'))) {
     throw new Error('Baseline tarball has no package manifest.');
+  }
+
+  const manifest = readManifest(output);
+
+  if (expected && (manifest.name !== expected.name || manifest.version !== expected.version)) {
+    throw new Error('Baseline tarball manifest does not match the requested release package and version.');
   }
 };

@@ -44,6 +44,21 @@ describe('compiler-resolved public package surface', () => {
     header.write(type, 156);
     expect(() => extractPackageDeclarations(gzipSync(Buffer.concat([header, Buffer.alloc(1024)])), root)).toThrow();
   });
+
+  it.each([
+    { name: '@test/unexpected', version: '1.0.0' },
+    { name: '@test/api', version: '2.0.0' },
+  ])('binds extracted package metadata to the requested release identity: %j', manifest => {
+    const root = mkdtempSync(join(tmpdir(), 'exo-api-archive-'));
+    roots.push(root);
+    const body = Buffer.from(JSON.stringify(manifest));
+    const header = Buffer.alloc(512);
+    header.write('package/package.json');
+    header.write(body.length.toString(8).padStart(11, '0'), 124);
+    header.write('0', 156);
+    const archive = gzipSync(Buffer.concat([header, body, Buffer.alloc(512 - body.length + 1024)]));
+    expect(() => extractPackageDeclarations(archive, root, { name: '@test/api', version: '1.0.0' })).toThrow('does not match');
+  });
   it('ignores formatting, comments and private class implementation', () => {
     expect(
       compare(
