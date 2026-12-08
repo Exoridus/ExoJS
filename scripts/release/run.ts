@@ -34,8 +34,6 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { resolveRevision } from '@codexo/exojs-config/build-defines';
-
 import { checkAllTarballTypes } from './attw.ts';
 import { bootstrapPublish, bootstrapTargets } from './bootstrap-publish.ts';
 import { createExecRunner } from './command-runner.ts';
@@ -138,17 +136,15 @@ const freezeRevision = (): string => {
   }
 
   const explicit = process.env['EXOJS_REVISION'];
+  const resolved = runner.run({ command: 'git', args: ['rev-parse', 'HEAD'], cwd: repoRoot });
+  const revision = resolved.stdout.trim();
 
-  if (explicit) {
-    log(`  using explicit EXOJS_REVISION=${explicit}`);
-
-    return explicit;
+  if (resolved.code !== 0 || !/^[0-9a-f]{40}$/.test(revision)) {
+    die('Cannot determine the exact checkout revision; release preparation requires Git metadata.');
   }
 
-  const revision = resolveRevision({ cwd: repoRoot });
-
-  if (revision === 'unknown') {
-    die('Cannot determine source revision. Set EXOJS_REVISION or ensure Git metadata is available.');
+  if (explicit && explicit !== revision) {
+    die(`EXOJS_REVISION ${explicit} differs from checkout ${revision}; refusing to mislabel release artifacts.`);
   }
 
   log(`  revision: ${revision} (short: ${revision.slice(0, 7)})`);
@@ -354,10 +350,25 @@ const doSinglePackage = (mode: 'bootstrap' | 'release'): void => {
     log('  cannot have a trusted publisher configured. Authenticate with a granular token.');
   }
 
-  const report = bootstrapPublish(name, { dryRun, skipBuild: has('--skip-build'), mode }, runner, repoRoot);
+  const report = bootstrapPublish(
+    name,
+    { dryRun, skipBuild: has('--skip-build'), checkExisting: !has('--no-check-existing'), mode },
+    runner,
+    repoRoot,
+  );
+  const summaryPath = process.env['GITHUB_STEP_SUMMARY'];
+
+  if (summaryPath) {
+    appendFileSync(
+      summaryPath,
+      `### Independent package ${name}\n\nMode: ${dryRun ? 'dry run' : 'execute'}. Result: ${report.status ?? 'failed'} at ${report.failedStep ?? 'complete'}.\n\n${report.reason ?? report.followUp ?? ''}\n\n${report.failure?.advice ?? ''}\n`,
+    );
+  }
 
   if (!report.ok) {
-    die(`${command} failed at ${report.failedStep ?? 'unknown step'}: ${report.reason ?? 'no reason reported'}`);
+    die(
+      `${command} failed at ${report.failedStep ?? 'unknown step'}: ${report.reason ?? 'no reason reported'}${report.failure ? `\n  ${report.failure.kind}: ${report.failure.advice}` : ''}`,
+    );
   }
 
   log(`

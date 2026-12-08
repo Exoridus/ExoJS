@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -72,6 +72,25 @@ describe('assertReadOnly', () => {
     expect(inner.invocations).toEqual([]);
   });
 
+  it('rejects sibling-prefix and symlink escapes, including npm pack', () => {
+    const root = mkdtempSync(join(tmpdir(), 'exo-preflight-containment-'));
+    const worktree = join(root, 'repo');
+    const outside = join(root, 'repo-sibling');
+    mkdirSync(worktree);
+    mkdirSync(outside);
+
+    try {
+      symlinkSync(outside, join(worktree, 'escaped'), process.platform === 'win32' ? 'junction' : 'dir');
+
+      for (const cwd of [outside, join(worktree, 'escaped')]) {
+        expect(() => assertReadOnly({ command: 'pnpm', args: ['build'], cwd }, worktree)).toThrow(/outside/);
+        expect(() => assertReadOnly({ command: 'npm', args: ['pack'], cwd }, worktree)).toThrow(/outside/);
+      }
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it.each([
     ['npm', ['publish', 'x.tgz', '--dry-run']],
     ['npm', ['view', '@codexo/exojs', 'versions']],
@@ -101,6 +120,14 @@ describe('preflightSteps', () => {
     for (const invocation of commands) {
       expect(() => assertReadOnly(invocation)).not.toThrow();
     }
+  });
+
+  it('builds the projected commit without inheriting the outer CI revision or rerunning install hooks', () => {
+    for (const command of commands.filter(invocation => invocation.command === 'pnpm')) {
+      expect(command.env).toEqual({ EXOJS_REVISION: '', GITHUB_SHA: '', CI_COMMIT_SHA: '', GIT_COMMIT: '', BITBUCKET_COMMIT: '' });
+    }
+
+    expect(steps.find(step => step.id === 'install')?.commands?.[0]?.args).toContain('--ignore-scripts');
   });
 
   it('qualifies the projected tree the way the release does, in a fixed order', () => {
@@ -322,5 +349,15 @@ describe('removeWorktree', () => {
     expect(removeWorktree(stranger, repo)).toMatch(/not a linked worktree/);
     expect(existsSync(join(stranger, 'keep.txt'))).toBe(true);
     expect(existsSync(join(repo, '.git', 'HEAD'))).toBe(true);
+  });
+
+  it('preserves unrelated files beside its disposable worktree', () => {
+    const repo = repository();
+    const parent = join(root!, 'exojs-preflight-0.22.0-with-evidence');
+    const dir = join(parent, 'repo');
+    execFileSync('git', ['worktree', 'add', '--quiet', '--detach', dir, 'HEAD'], { cwd: repo });
+    writeFileSync(join(parent, 'review.log'), 'keep');
+    expect(removeWorktree(dir, repo)).toBeUndefined();
+    expect(existsSync(join(parent, 'review.log'))).toBe(true);
   });
 });

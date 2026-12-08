@@ -1,11 +1,19 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { claimChain, preflightMismatch, type PreflightReport, resolveClaimHead } from '../../scripts/release/evidence';
+import {
+  claimChain,
+  preflightMismatch,
+  type PreflightReport,
+  readPreflightReport,
+  requiredPreflightSteps,
+  resolveClaimHead,
+  writePreflightReport,
+} from '../../scripts/release/evidence';
 import { staleEvidenceReasons } from '../../scripts/release/parity-evidence';
 
 const report = (overrides: Partial<PreflightReport> = {}): PreflightReport => ({
@@ -17,7 +25,7 @@ const report = (overrides: Partial<PreflightReport> = {}): PreflightReport => ({
   startedAt: '2026-12-07T00:00:00Z',
   finishedAt: '2026-12-07T00:10:00Z',
   host: { platform: 'linux-x64', node: 'v24.0.0' },
-  steps: [],
+  steps: requiredPreflightSteps().map(id => ({ id, title: id, command: id, status: 'passed', ms: 1 })),
   ...overrides,
 });
 
@@ -38,8 +46,36 @@ describe('preflightMismatch', () => {
     ],
     ['an earlier revision', report({ sourceRevision: 'c'.repeat(40) }), /qualified ccccccccc, the cut would release aaaaaaaaa/],
     ['other manifests', report({ projectionFingerprint: 'e'.repeat(64) }), /manifests the cut would write differ/],
+    ['empty coverage claiming success', report({ steps: [] }), /coverage is incomplete/],
+    ['a future start', report({ startedAt: '2027-01-01T00:00:00Z' }), /malformed or incomplete/],
   ])('refuses %s', (_label, candidate, message) => {
     expect(preflightMismatch(candidate, expected)).toMatch(message);
+  });
+
+  it('does not reuse package-only preflight for site qualification', () => {
+    expect(preflightMismatch(report(), { ...expected, site: true })).toContain('missing site');
+    expect(
+      preflightMismatch(
+        report({ steps: requiredPreflightSteps(true).map(id => ({ id, title: id, command: id, status: 'passed', ms: 1 })) }),
+        { ...expected, site: true },
+      ),
+    ).toBeUndefined();
+  });
+
+  it('preserves attempts while atomically replacing the current report', () => {
+    const root = mkdtempSync(join(tmpdir(), 'exo-preflight-reports-'));
+    const path = join(root, 'preflight-v0.22.0.json');
+
+    try {
+      writePreflightReport(path, report({ ok: false }));
+      writePreflightReport(path, report());
+      expect(readPreflightReport(path)?.ok).toBe(true);
+      expect(readdirSync(join(root, 'preflight-v0.22.0-history'))).toHaveLength(2);
+      writeFileSync(path, JSON.stringify({ schema: 1, projectionFingerprint: 'yes', steps: [] }));
+      expect(readPreflightReport(path)).toBeUndefined();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 

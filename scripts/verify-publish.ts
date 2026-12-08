@@ -30,7 +30,7 @@ const run = (dir: string, args: readonly string[]): boolean => {
 let failed = 0;
 
 for (const pkg of packages) {
-  const ok = run(pkg.dir, ['pack', '--dry-run']) && run(pkg.dir, ['dlx', PUBLINT, '--strict', '.']);
+  const ok = run(pkg.dir, ['pack', '--dry-run', '--config.ignore-scripts=true']) && run(pkg.dir, ['dlx', PUBLINT, '--strict', '.']);
 
   if (!ok) {
     failed += 1;

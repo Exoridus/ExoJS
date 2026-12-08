@@ -12,10 +12,12 @@
  * lands in a working tree.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
 
 import { CHANGELOG_PATH } from './changelog.ts';
+import { INDEPENDENT_PACKAGES } from './lockstep-packages.ts';
 import { EVIDENCE_PATH } from './parity-evidence.ts';
 
 /** Files a release claim may change after qualification without invalidating it. */
@@ -82,6 +84,59 @@ export interface PreflightReport {
   readonly steps: readonly PreflightStep[];
 }
 
+/** Coverage required before a report can be used by the cut, regardless of its `ok` flag. */
+export const requiredPreflightSteps = (site = false): readonly string[] => [
+  'worktree',
+  'install',
+  'project',
+  'cut-requirements',
+  'lockstep',
+  'release-matrix',
+  'legacy-shims',
+  'build',
+  ...(site ? ['site'] : []),
+  'reset',
+  'prepare',
+  'packed-manifests',
+  'publish-dry-run',
+  'consumers',
+  'release-dist',
+  'declarations',
+  'package-policy',
+  'create-exo-app',
+  ...INDEPENDENT_PACKAGES.map(pkg => `independent:${pkg.name}`),
+  'registry-plan',
+];
+
+const reportStructureValid = (report: Partial<PreflightReport>): report is PreflightReport =>
+  report.schema === 1 &&
+  typeof report.version === 'string' &&
+  /^\d+\.\d+\.\d+$/.test(report.version) &&
+  typeof report.sourceRevision === 'string' &&
+  /^[0-9a-f]{40}$/.test(report.sourceRevision) &&
+  typeof report.projectionFingerprint === 'string' &&
+  /^[0-9a-f]{64}$/.test(report.projectionFingerprint) &&
+  typeof report.ok === 'boolean' &&
+  typeof report.startedAt === 'string' &&
+  typeof report.finishedAt === 'string' &&
+  Number.isFinite(Date.parse(report.startedAt)) &&
+  Number.isFinite(Date.parse(report.finishedAt)) &&
+  Date.parse(report.finishedAt) >= Date.parse(report.startedAt) &&
+  typeof report.host?.platform === 'string' &&
+  typeof report.host.node === 'string' &&
+  Array.isArray(report.steps) &&
+  report.steps.every(
+    step =>
+      step !== null &&
+      typeof step === 'object' &&
+      typeof step.id === 'string' &&
+      typeof step.title === 'string' &&
+      typeof step.command === 'string' &&
+      ['passed', 'failed', 'skipped'].includes(step.status) &&
+      Number.isFinite(step.ms) &&
+      step.ms >= 0,
+  );
+
 /** Absolute path of the preflight report for `version` of the repository at `rootDir`. */
 export const preflightReportPath = (rootDir: string, version: string): string =>
   resolve(rootDir, git(rootDir, ['rev-parse', '--git-common-dir']), 'exojs-release', `preflight-v${version}.json`);
@@ -95,12 +150,7 @@ export const readPreflightReport = (path: string): PreflightReport | undefined =
   try {
     const report = JSON.parse(readFileSync(path, 'utf8')) as Partial<PreflightReport>;
 
-    return report.schema === 1 &&
-      typeof report.projectionFingerprint === 'string' &&
-      report.projectionFingerprint.length > 0 &&
-      Array.isArray(report.steps)
-      ? (report as PreflightReport)
-      : undefined;
+    return reportStructureValid(report) ? report : undefined;
   } catch {
     return undefined;
   }
@@ -108,7 +158,14 @@ export const readPreflightReport = (path: string): PreflightReport | undefined =
 
 export const writePreflightReport = (path: string, report: PreflightReport): void => {
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+  const history = join(dirname(path), `${basename(path, '.json')}-history`);
+  mkdirSync(history, { recursive: true });
+  const id = `${report.startedAt.replaceAll(':', '-')}-${randomUUID()}`;
+  const contents = `${JSON.stringify(report, null, 2)}\n`;
+  writeFileSync(join(history, `${id}.json`), contents, { flag: 'wx' });
+  const temporary = `${path}.${id}.tmp`;
+  writeFileSync(temporary, contents, { flag: 'wx' });
+  renameSync(temporary, path);
 };
 
 /**
@@ -117,7 +174,7 @@ export const writePreflightReport = (path: string, report: PreflightReport): voi
  */
 export const preflightMismatch = (
   report: PreflightReport | undefined,
-  expected: { readonly version: string; readonly claimHead: string; readonly fingerprint: string },
+  expected: { readonly version: string; readonly claimHead: string; readonly fingerprint: string; readonly site?: boolean },
 ): string | undefined => {
   if (report === undefined) {
     return `no preflight report for ${expected.version}`;
@@ -139,6 +196,17 @@ export const preflightMismatch = (
 
   if (report.projectionFingerprint !== expected.fingerprint) {
     return 'the manifests the cut would write differ from the ones the preflight qualified';
+  }
+
+  if (!reportStructureValid(report)) {
+    return 'the preflight report is malformed or incomplete';
+  }
+
+  const ids = report.steps.map(step => step.id);
+  const missing = requiredPreflightSteps(expected.site).filter(id => !ids.includes(id));
+
+  if (new Set(ids).size !== ids.length || missing.length > 0 || report.steps.some(step => step.status !== 'passed')) {
+    return `the preflight coverage is incomplete${missing.length ? ` (missing ${missing.join(', ')})` : ' (duplicate, failed or skipped steps)'}`;
   }
 
   return undefined;

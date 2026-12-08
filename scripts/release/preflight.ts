@@ -23,16 +23,25 @@
  * `release:cut` requires a passing one for the exact claim head and projection.
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
 import { type CommandInvocation, type CommandRunner, createExecRunner } from './command-runner.ts';
-import { type PreflightReport, preflightReportPath, type PreflightStep, resolveClaimHead, writePreflightReport } from './evidence.ts';
+import {
+  preflightMismatch,
+  type PreflightReport,
+  preflightReportPath,
+  type PreflightStep,
+  readPreflightReport,
+  resolveClaimHead,
+  writePreflightReport,
+} from './evidence.ts';
 import { INDEPENDENT_PACKAGES, LOCKSTEP_PACKAGES } from './lockstep-packages.ts';
 import { applyProjection, blockingFindings, CORE_NAME, projectRelease, readProjectionInput, satisfiesRange } from './projection.ts';
+import { readRegistryField } from './publish.ts';
 
 /** A dependency specifier npm cannot resolve for a consumer of the published tarball. */
 const UNPUBLISHABLE_SPECIFIER = /^(?:workspace|link|file|catalog|portal):/;
@@ -69,9 +78,22 @@ export const assertReadOnly = (invocation: CommandInvocation, worktree?: string)
     allowed = createsWorktree || GIT_COMMANDS.has(args[index] ?? '');
   }
 
-  const inside = (path: string | undefined): boolean =>
-    path !== undefined && worktree !== undefined && resolve(path).startsWith(resolve(worktree));
-  const placed = worktree === undefined || command === 'npm' || createsWorktree || inside(invocation.cwd);
+  const canonical = (path: string): string => (existsSync(path) ? realpathSync(path) : resolve(path));
+
+  const inside = (path: string | undefined): boolean => {
+    if (path === undefined || worktree === undefined) {
+      return false;
+    }
+
+    const distance = relative(canonical(worktree), canonical(path));
+
+    return (
+      distance === '' ||
+      (!isAbsolute(distance) && distance !== '..' && !distance.startsWith(`..${process.platform === 'win32' ? '\\' : '/'}`))
+    );
+  };
+
+  const placed = worktree === undefined || (command === 'npm' && args[0] === 'view') || createsWorktree || inside(invocation.cwd);
 
   if (!allowed || !placed) {
     throw new Error(
@@ -162,7 +184,14 @@ export interface PreflightOptions {
   readonly onRegistry: (name: string) => boolean;
 }
 
-const pnpm = (cwd: string, ...args: string[]): CommandInvocation => ({ command: 'pnpm', args, cwd });
+const pnpm = (cwd: string, ...args: string[]): CommandInvocation => ({
+  command: 'pnpm',
+  args,
+  cwd,
+  // The disposable projection has its own commit. Inherited CI identities
+  // describe the outer checkout and must not label this different executable.
+  env: { EXOJS_REVISION: '', GITHUB_SHA: '', CI_COMMIT_SHA: '', GIT_COMMIT: '', BITBUCKET_COMMIT: '' },
+});
 
 const newestTarball = (dir: string, since: number): string | undefined =>
   readdirSync(dir)
@@ -192,7 +221,7 @@ export const preflightSteps = (options: PreflightOptions, sourceRevision: string
       id: 'install',
       title: 'install from the lockfile',
       critical: true,
-      commands: [pnpm(dir, 'install', '--frozen-lockfile', '--prefer-offline')],
+      commands: [pnpm(dir, 'install', '--frozen-lockfile', '--prefer-offline', '--ignore-scripts')],
     },
     {
       id: 'project',
@@ -337,7 +366,10 @@ export const preflightSteps = (options: PreflightOptions, sourceRevision: string
       run: () => {
         const since = Date.now() - 1000;
         const command = options.onRegistry(pkg.name) ? 'release:publish-independent' : 'release:bootstrap';
-        const result = runner.run(pnpm(dir, command, pkg.name));
+        // Independent version lines are not advanced by an engine cut. Validate
+        // their current package contents without claiming that an existing
+        // independent version can be republished. Real publication always checks integrity.
+        const result = runner.run(pnpm(dir, command, pkg.name, '--skip-build', '--no-check-existing'));
 
         if (result.code !== 0) {
           return `${command} ${pkg.name}: ${(result.stderr || result.stdout).trim().split('\n').slice(-6).join('\n')}`;
@@ -445,8 +477,8 @@ export const removeWorktree = (dir: string, rootDir: string): string | undefined
   const parent = dirname(dir);
 
   const removeParent = (): void => {
-    if (basename(parent).startsWith('exojs-preflight-')) {
-      rmSync(parent, { recursive: true, force: true });
+    if (basename(parent).startsWith('exojs-preflight-') && existsSync(parent) && readdirSync(parent).length === 0) {
+      rmdirSync(parent);
     }
   };
 
@@ -497,6 +529,35 @@ if (isMain) {
 
   const ref = option('--ref') ?? 'HEAD';
   const sourceRevision = resolveClaimHead(rootDir, ref);
+  const reportPath = preflightReportPath(rootDir, version);
+  const previous = readPreflightReport(reportPath);
+
+  // Only reuse the committed default revision. Arbitrary --ref checkouts and
+  // dirty manifests must go through the isolated projection before comparison.
+  if (
+    ref === 'HEAD' &&
+    !argv.includes('--fresh') &&
+    previous !== undefined &&
+    previous.host.platform === `${process.platform}-${process.arch}` &&
+    previous.host.node === process.version &&
+    execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: rootDir, encoding: 'utf8' }).trim() === ''
+  ) {
+    const projection = projectRelease(readProjectionInput(rootDir, version));
+    const mismatch = preflightMismatch(previous, {
+      version,
+      claimHead: sourceRevision,
+      fingerprint: projection.fingerprint,
+      site: argv.includes('--site'),
+    });
+
+    if (mismatch === undefined) {
+      process.stdout.write(
+        `Reused passing release preflight for ${version} at ${sourceRevision}: ${reportPath}\nNo build, browser, packing or publication was repeated. Use --fresh to repeat qualification.\n`,
+      );
+      process.exit(0);
+    }
+  }
+
   const worktree = join(mkdtempSync(join(tmpdir(), `exojs-preflight-${version}-`)), 'repo');
   const logDirectory = join(dirname(preflightReportPath(rootDir, version)), `preflight-v${version}-logs`);
   const runner = guardRunner(createExecRunner({ logDirectory }), worktree);
@@ -505,9 +566,13 @@ if (isMain) {
   const quiet = guardRunner(createExecRunner(), worktree);
 
   const onRegistry = (name: string): boolean => {
-    const result = quiet.run({ command: 'npm', args: ['view', name, 'name'] });
+    const result = readRegistryField(quiet, name, 'name');
 
-    return result.code === 0 && result.stdout.trim() === name;
+    if (result.state === 'unknown') {
+      throw new Error(`cannot determine whether ${name} has a Trusted Publisher target: ${result.detail}`);
+    }
+
+    return result.state === 'found' && result.value === name;
   };
 
   const options: PreflightOptions = { rootDir, version, ref, site: argv.includes('--site'), worktree, runner, onRegistry };
@@ -551,7 +616,6 @@ if (isMain) {
     steps,
   };
 
-  const reportPath = preflightReportPath(rootDir, version);
   writePreflightReport(reportPath, report);
 
   // The release scripts log every npm and pnpm call inside the worktree; keep them before it goes.

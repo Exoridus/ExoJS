@@ -74,6 +74,22 @@ describe('verifyManifestArtifacts — build-once drift detection', () => {
     // The zip is not on disk in `dir`, but the drift check must not fail on it.
     expect(verifyManifestArtifacts(withZip, resolveArtifact)).toEqual([]);
   });
+
+  it('refuses an empty, duplicated or escaping inventory before resolving any file', () => {
+    const resolveForbidden = (): string => {
+      throw new Error('must not resolve unsafe paths');
+    };
+
+    for (const packages of [
+      [],
+      [...manifest.packages, manifest.packages[0]],
+      manifest.packages.map((pkg, index) => (index === 0 ? { ...pkg, file: '../outside.tgz' } : pkg)),
+    ]) {
+      const issues = verifyManifestArtifacts({ ...manifest, packages }, resolveForbidden);
+      expect(issues.length).toBeGreaterThan(0);
+      expect(issues.every(issue => issue.reason === 'invalid-manifest')).toBe(true);
+    }
+  });
 });
 
 describe('renderChecksums', () => {

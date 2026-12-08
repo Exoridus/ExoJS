@@ -123,11 +123,25 @@ export interface PublishReport {
 const orderedPackages = (manifest: ReleaseManifest): TarballRecord[] =>
   [...manifest.packages].sort((a, b) => PUBLISH_ORDER.indexOf(a.name) - PUBLISH_ORDER.indexOf(b.name));
 
-const isAlreadyPublished = (runner: CommandRunner, pkg: TarballRecord): boolean => {
-  const result: CommandResult = runner.run({ command: 'npm', args: ['view', `${pkg.name}@${pkg.version}`, 'version'] });
+export type RegistryValue =
+  | { readonly state: 'found'; readonly value: string }
+  | { readonly state: 'missing' }
+  | { readonly state: 'unknown'; readonly detail: string };
 
-  // `npm view` prints the version on stdout when it exists, errors otherwise.
-  return result.code === 0 && result.stdout.trim() === pkg.version;
+/** A failed registry read is not proof that a package or version is absent. */
+export const readRegistryField = (runner: CommandRunner, spec: string, field: string): RegistryValue => {
+  const result = runner.run({ command: 'npm', args: ['view', spec, field] });
+  const output = `${result.stderr}\n${result.stdout}`;
+
+  if (result.code === 0 && result.stdout.trim() !== '') {
+    return { state: 'found', value: result.stdout.trim() };
+  }
+
+  if (result.code !== 0 && /^(?:npm (?:error|ERR!) code )?(?:E404|ETARGET)\b/m.test(output)) {
+    return { state: 'missing' };
+  }
+
+  return { state: 'unknown', detail: npmErrorLine(output) || `npm view ${spec} ${field} returned no value` };
 };
 
 /**
@@ -136,7 +150,7 @@ const isAlreadyPublished = (runner: CommandRunner, pkg: TarballRecord): boolean 
  * registry edge may already answer the version while another fails the
  * metadata.
  */
-const registryIntegrity = (runner: CommandRunner, pkg: TarballRecord): string | undefined => {
+export const registryIntegrity = (runner: CommandRunner, pkg: { readonly name: string; readonly version: string }): string | undefined => {
   for (let attempt = 0; attempt < 3; attempt++) {
     const result = runner.run({ command: 'npm', args: ['view', `${pkg.name}@${pkg.version}`, 'dist.integrity'] });
     const integrity = result.stdout.trim();
@@ -194,7 +208,7 @@ export const publishRelease = (
   const drift = verifyManifestArtifacts(manifest, resolveArtifact);
 
   if (drift.length > 0) {
-    report.abortReason = `artifact drift since prepare: ${drift.map(issue => `${issue.file} (${issue.reason})`).join(', ')}`;
+    report.abortReason = `artifact drift since prepare: ${drift.map(issue => `${issue.file} (${issue.reason})${issue.actual ? `: ${issue.actual}` : ''}`).join(', ')}`;
 
     return report;
   }
@@ -209,7 +223,22 @@ export const publishRelease = (
     const pkg = packages[i];
     const outcome = outcomes[i];
 
-    if (options.checkExisting && isAlreadyPublished(runner, pkg)) {
+    const existing = options.checkExisting
+      ? readRegistryField(runner, `${pkg.name}@${pkg.version}`, 'version')
+      : { state: 'missing' as const };
+
+    if (existing.state === 'unknown' || (existing.state === 'found' && existing.value !== pkg.version)) {
+      outcome.publish = 'failed';
+      outcome.detail = existing.state === 'unknown' ? existing.detail : `registry returned unexpected version ${existing.value}`;
+      outcome.failure = {
+        kind: 'registry',
+        advice: 'Registry state is unknown. Nothing was published for this package; retry the read before publishing.',
+      };
+
+      return report;
+    }
+
+    if (existing.state === 'found') {
       const published = registryIntegrity(runner, pkg);
       const local = integrityOf(resolveArtifact(pkg.file));
 
@@ -272,7 +301,9 @@ export const renderPublishSummary = (report: PublishReport, revision: string): s
     ...rows,
     '',
     report.ok
-      ? 'Every package of the release is on the registry with the prepared bytes.'
+      ? report.dryRun
+        ? 'Dry run completed. No package was published; an existing version was accepted only after its integrity matched.'
+        : 'Every package of the release is on the registry with the prepared bytes.'
       : 'npm publication is per package and not atomic. Re-run the failed jobs of this run: they reuse the prepared artifacts, skip every version whose integrity matches, and never publish different bytes under a published version.',
     '',
   ].join('\n');

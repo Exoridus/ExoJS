@@ -19,6 +19,8 @@ export interface CommandInvocation {
   args: readonly string[];
   /** Working directory for the invocation. */
   cwd?: string;
+  /** Explicit non-secret environment overrides for an isolated qualification. */
+  env?: Readonly<Record<string, string>>;
 }
 
 export interface CommandResult {
@@ -111,6 +113,7 @@ export const createExecRunner = (options: ExecRunnerOptions = {}): CommandRunner
     const { executable, argv } = resolveInvocation(command, args);
     const spawned = spawnSync(executable, argv, {
       cwd,
+      env: invocation.env === undefined ? process.env : { ...process.env, ...invocation.env },
       encoding: 'utf8',
       maxBuffer: 64 * 1024 * 1024,
     });
@@ -133,15 +136,20 @@ export interface AsyncCommandRunner {
 
 /** Like {@link createExecRunner}, but concurrent: for read-only queries that may run side by side. */
 export const createAsyncExecRunner = (): AsyncCommandRunner => ({
-  run: ({ command, args, cwd }) =>
+  run: ({ command, args, cwd, env }) =>
     new Promise(done => {
       const { executable, argv } = resolveInvocation(command, args);
 
-      execFile(executable, argv, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
-        const code = error ? (typeof error.code === 'number' ? error.code : 1) : 0;
+      execFile(
+        executable,
+        argv,
+        { cwd, env: env === undefined ? process.env : { ...process.env, ...env }, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+        (error, stdout, stderr) => {
+          const code = error ? (typeof error.code === 'number' ? error.code : 1) : 0;
 
-        done({ code, stdout, stderr: stderr || (error && !stdout ? error.message : '') });
-      });
+          done({ code, stdout, stderr: stderr || (error && !stdout ? error.message : '') });
+        },
+      );
     }),
 });
 

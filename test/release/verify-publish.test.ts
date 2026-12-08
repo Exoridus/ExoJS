@@ -43,7 +43,7 @@ describe('publish verification output', () => {
     const { log, stdout, stderr } = setup();
     await load(mode);
     expect(state.run).toHaveBeenCalledTimes(checks);
-    expect(state.run.mock.calls[0]?.[0]).toMatchObject({ command: 'pnpm', args: ['pack', '--dry-run'] });
+    expect(state.run.mock.calls[0]?.[0]).toMatchObject({ command: 'pnpm', args: ['pack', '--dry-run', '--config.ignore-scripts=true'] });
     expect(state.run.mock.calls[1]?.[0]).toMatchObject({ command: 'pnpm', args: ['dlx', 'publint@0.3.21', '--strict', '.'] });
     expect(log.mock.calls.flat().join('\n')).toContain('@codexo/exojs: pack OK, publint OK');
     expect(stdout).not.toHaveBeenCalled();

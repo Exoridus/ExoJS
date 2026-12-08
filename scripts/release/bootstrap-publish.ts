@@ -31,8 +31,12 @@
  *     caller explicitly executes.
  *   - No false success: any failed step yields `ok === false` and stops.
  */
+import { resolve } from 'node:path';
+
 import type { CommandResult, CommandRunner } from './command-runner.ts';
 import { INDEPENDENT_PACKAGES, isEngineExtension, LOCKSTEP_PACKAGES } from './lockstep-packages.ts';
+import { integrityOf } from './manifest.ts';
+import { classifyPublishFailure, npmErrorLine, type PublishFailureKind, readRegistryField, registryIntegrity } from './publish.ts';
 
 export interface BootstrapTarget {
   /** npm package name. */
@@ -54,6 +58,8 @@ export interface BootstrapOptions {
   dryRun: boolean;
   /** Skip the build step, for a package whose `dist/` is already current. */
   skipBuild: boolean;
+  /** Skip published-byte comparison only for package validation dry runs. */
+  checkExisting?: boolean;
   /**
    * `bootstrap` is the first publish of a name npm has never seen: it refuses
    * a name that already exists and never passes `--provenance`, because there
@@ -82,9 +88,11 @@ export interface BootstrapReport {
   reason?: string;
   /** What the operator has to do next, on success. */
   followUp?: string;
+  status?: 'published' | 'already-published' | 'dry-run' | 'conflict';
+  failure?: { kind: PublishFailureKind; advice: string };
 }
 
-const firstLine = (result: CommandResult): string => (result.stderr || result.stdout).trim().split('\n').slice(-1)[0] ?? '';
+const firstLine = (result: CommandResult): string => npmErrorLine(`${result.stderr}\n${result.stdout}`);
 
 /**
  * The tarball path printed by `pnpm pack`, as accepted by `npm publish`.
@@ -107,19 +115,6 @@ export const versionFromTarball = (tarball: string): string | undefined => /-(\d
  * counts: the point is whether a trusted publisher can be configured, which
  * needs the name to exist, not a particular version.
  */
-const existsOnRegistry = (runner: CommandRunner, name: string): boolean => {
-  const result = runner.run({ command: 'npm', args: ['view', name, 'name'] });
-
-  return result.code === 0 && result.stdout.trim() === name;
-};
-
-/** Whether this exact version is already published - the resume guard of the `release` mode. */
-const versionOnRegistry = (runner: CommandRunner, name: string, version: string): boolean => {
-  const result = runner.run({ command: 'npm', args: ['view', `${name}@${version}`, 'version'] });
-
-  return result.code === 0 && result.stdout.trim() === version;
-};
-
 /**
  * Runs the bootstrap publish for one package. Pure orchestration over the
  * injected runner; `repoRoot` is only used to derive the package's working
@@ -132,6 +127,14 @@ export const bootstrapPublish = (
   repoRoot: string,
 ): BootstrapReport => {
   const report: BootstrapReport = { ok: false, dryRun: options.dryRun };
+
+  if (options.checkExisting === false && !options.dryRun) {
+    report.failedStep = 'registry-check';
+    report.reason = 'published-byte comparison may only be skipped for a dry run';
+
+    return report;
+  }
+
   const target = bootstrapTargets().find(candidate => candidate.name === packageName);
 
   if (target === undefined) {
@@ -146,7 +149,16 @@ export const bootstrapPublish = (
   report.target = target;
 
   const mode = options.mode ?? 'bootstrap';
-  const known = existsOnRegistry(runner, target.name);
+  const lookup = readRegistryField(runner, target.name, 'name');
+
+  if (lookup.state === 'unknown' || (lookup.state === 'found' && lookup.value !== target.name)) {
+    report.failedStep = 'registry-check';
+    report.reason = lookup.state === 'unknown' ? lookup.detail : `registry returned unexpected name ${lookup.value}`;
+
+    return report;
+  }
+
+  const known = lookup.state === 'found';
 
   if (mode === 'bootstrap' && known) {
     report.failedStep = 'registry-check';
@@ -205,11 +217,58 @@ export const bootstrapPublish = (
 
   report.version = versionFromTarball(tarball);
 
-  if (mode === 'release' && report.version !== undefined && versionOnRegistry(runner, target.name, report.version)) {
-    report.ok = true;
-    report.followUp = `${target.name}@${report.version} is already published - nothing to do.`;
+  if (report.version === undefined) {
+    report.failedStep = 'pack';
+    report.reason = `cannot identify the packed version in ${tarball}`;
 
     return report;
+  }
+
+  if (mode === 'release' && options.checkExisting !== false) {
+    const existing = readRegistryField(runner, `${target.name}@${report.version}`, 'version');
+
+    if (existing.state === 'unknown' || (existing.state === 'found' && existing.value !== report.version)) {
+      report.failedStep = 'registry-check';
+      report.reason = existing.state === 'unknown' ? existing.detail : `registry returned unexpected version ${existing.value}`;
+
+      return report;
+    }
+
+    if (existing.state === 'found') {
+      const published = registryIntegrity(runner, { name: target.name, version: report.version });
+
+      if (published === undefined) {
+        report.failedStep = 'registry-check';
+        report.reason = 'the version exists but its integrity is unavailable; retry the registry read';
+
+        return report;
+      }
+
+      let prepared: string;
+
+      try {
+        prepared = integrityOf(resolve(cwd, tarball));
+      } catch (error) {
+        report.failedStep = 'pack';
+        report.reason = `cannot hash the packed tarball: ${String(error)}`;
+
+        return report;
+      }
+
+      if (published !== prepared) {
+        report.status = 'conflict';
+        report.failedStep = 'registry-check';
+        report.reason = `${target.name}@${report.version} is already published with different bytes. Use the original release artifacts or a new version.`;
+
+        return report;
+      }
+
+      report.ok = true;
+      report.status = 'already-published';
+      report.followUp = `${target.name}@${report.version} is already published with identical integrity - nothing to do.`;
+
+      return report;
+    }
   }
 
   // In bootstrap mode there is no trusted publisher to attest against yet, and
@@ -229,11 +288,13 @@ export const bootstrapPublish = (
   if (publish.code !== 0) {
     report.failedStep = 'publish';
     report.reason = firstLine(publish);
+    report.failure = classifyPublishFailure(`${publish.stderr}\n${publish.stdout}`, target.name);
 
     return report;
   }
 
   report.ok = true;
+  report.status = options.dryRun ? 'dry-run' : 'published';
   report.followUp =
     mode === 'bootstrap'
       ? `Register the trusted publisher for ${target.name} on npmjs.com (Settings - Publishing access - GitHub Actions, workflow release.yml), so later versions publish with provenance.`
