@@ -17,15 +17,21 @@ vec4 transport(vec4 value, ivec2 c) {
     vec2 p = point(c);
     vec2 previous = trace(p);
     bool scalars = int(uControl.x) == 7;
-    vec4 forward = readCell(uScratch,c);
-    vec4 corrected = forward + 0.5*((scalars ? readCell(uScalars,c) : readCell(uDye,c)) - centered(uScratch,traceForward(p)));
-    // Clamp to the extrema of the fluid donors of the backtrace, so no new extremum appears.
-    ivec2 base = ivec2(floor(clamp((previous - uDomain.xy) / spacing() - 0.5, vec2(0.0), uResolution - 1.0)));
+    vec2 next = traceForward(p);
+    // Near walls and obstacles the round trip is truncated and its error estimate is wrong;
+    // there, keep the plain semi-Lagrangian sample, as unbounded corrections streak along walls.
+    ivec2 base = ivec2(floor((previous - uDomain.xy) / spacing() - 0.5));
+    ivec2 ahead = ivec2(floor((next - uDomain.xy) / spacing() - 0.5));
     vec4 lo = vec4(1e30);
     vec4 hi = vec4(-1e30);
     for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
         ivec2 n = base + ivec2(i,j);
-        if (solid(n).x < 0.5) { vec4 s = scalars ? readCell(uScalars,n) : readCell(uDye,n); lo = min(lo,s); hi = max(hi,s); }
+        if (solid(n).x > 0.5 || solid(ahead + ivec2(i,j)).x > 0.5) return value;
+        vec4 s = scalars ? readCell(uScalars,n) : readCell(uDye,n);
+        lo = min(lo,s);
+        hi = max(hi,s);
     }
-    return lo.x > hi.x ? forward : clamp(corrected,lo,hi);
+    vec4 forward = readCell(uScratch,c);
+    // Clamp to the extrema of the backtrace donors, so no new extremum appears.
+    return clamp(forward + 0.5*((scalars ? readCell(uScalars,c) : readCell(uDye,c)) - centered(uScratch,next)),lo,hi);
 }

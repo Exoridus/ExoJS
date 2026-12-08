@@ -236,6 +236,9 @@ export class FluidField {
   }
 
   public get stats(): FluidFieldStats {
+    // A transport strategy allocates on its first step.
+    this._updateMemory();
+
     return this._stats;
   }
 

@@ -21,16 +21,21 @@ fn transport(value: vec4<f32>, c: vec2<i32>) -> vec4<f32> {
     let p = point(c);
     let previous = trace(p);
     let scalars = i32(uniforms.uControl.x) == 7;
-    let forward = readCell(uScratch,c);
-    let corrected = forward+0.5*(transportSource(c,scalars)-centered(uScratch,traceForward(p)));
-    // Clamp to the extrema of the fluid donors of the backtrace, so no new extremum appears.
-    let base = vec2<i32>(floor(clamp((previous-uniforms.uDomain.xy)/spacing()-0.5,vec2<f32>(0.0),uResolution-1.0)));
+    let next = traceForward(p);
+    // Near walls and obstacles the round trip is truncated and its error estimate is wrong;
+    // there, keep the plain semi-Lagrangian sample, as unbounded corrections streak along walls.
+    let base = vec2<i32>(floor((previous-uniforms.uDomain.xy)/spacing()-0.5));
+    let ahead = vec2<i32>(floor((next-uniforms.uDomain.xy)/spacing()-0.5));
     var lo = vec4<f32>(1e30);
     var hi = vec4<f32>(-1e30);
     for (var j = 0; j < 2; j++) { for (var i = 0; i < 2; i++) {
         let n = base+vec2<i32>(i,j);
-        if (solid(n).x < 0.5) { let s = transportSource(n,scalars); lo = min(lo,s); hi = max(hi,s); }
+        if (solid(n).x > 0.5 || solid(ahead+vec2<i32>(i,j)).x > 0.5) { return value; }
+        let s = transportSource(n,scalars);
+        lo = min(lo,s);
+        hi = max(hi,s);
     }}
-    if (lo.x > hi.x) { return forward; }
-    return clamp(corrected,lo,hi);
+    let forward = readCell(uScratch,c);
+    // Clamp to the extrema of the backtrace donors, so no new extremum appears.
+    return clamp(forward+0.5*(transportSource(c,scalars)-centered(uScratch,next)),lo,hi);
 }
