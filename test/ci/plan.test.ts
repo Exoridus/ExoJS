@@ -80,6 +80,18 @@ describe('planner changed-file transport', () => {
 });
 
 describe('lane table', () => {
+  it('fails closed on an empty or unresolved PR file list', () => {
+    const plan = pullRequest([]);
+    expect(plan.build).toBe(true);
+    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'audio', 'tilemap', 'bench']);
+  });
+
+  it('packs the shared artifact in the release lane without another production build', () => {
+    const release = pullRequest(['scripts/release/prepare.ts']).verify.find(entry => entry.id === 'release');
+    expect(release?.dist).toBe(true);
+    expect(release?.run).toContain('pnpm release:prepare --skip-zip');
+    expect(release?.run).not.toContain('--build');
+  });
   it('has a unique id per lane', () => {
     const all = LANES.map(lane => lane.id);
     expect(new Set(all).size).toBe(all.length);

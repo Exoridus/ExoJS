@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-import { type EffectiveLanes, effectiveLanes, type LaneAreas, selectAreas } from './select-lanes.ts';
+import { ALL_AREAS, type EffectiveLanes, effectiveLanes, fullValidationReason, type LaneAreas, selectAreas } from './select-lanes.ts';
 
 /**
  * The lane table - the single description of what CI and the pre-push hook run.
@@ -316,7 +316,7 @@ export const LANES: readonly Lane[] = [
     // The external consumer installs the packed tarballs into a project outside
     // the repository, so a public API or runtime change is proven against what
     // npm would ship, not only against the source tree.
-    run: 'pnpm size && pnpm size:summary && pnpm verify:exports && pnpm verify:declaration-imports && pnpm verify:declaration-semantics && pnpm verify:lockstep && pnpm verify:release-matrix && pnpm verify:publish && pnpm verify:external-consumers',
+    run: 'pnpm size && pnpm size:summary && pnpm verify:exports && pnpm verify:declaration-imports && pnpm verify:declaration-semantics && node --import tsx scripts/verify-package-surface.ts && pnpm verify:lockstep && pnpm verify:release-matrix && pnpm verify:publish && pnpm verify:external-consumers',
     dist: true,
   },
   {
@@ -430,20 +430,6 @@ const COVERAGE_BRANCHES = new Set(['main', 'next']);
 /** Branches whose pushes publish a site channel; see `scripts/pages/site-channel.ts`. */
 const CHANNEL_BRANCHES = new Set(['main', 'next']);
 
-const ALL_AREAS: LaneAreas = {
-  engine: true,
-  site: true,
-  audioFx: true,
-  tilemapWorker: true,
-  exampleCatalog: true,
-  benchStructural: true,
-  release: true,
-  guides: true,
-  siteData: true,
-  createExoApp: true,
-  authoredMapFixture: true,
-};
-
 const toEntry = (lane: Lane, coverage: boolean, affectedMode: MatrixEntry['affectedMode']): MatrixEntry => ({
   id: lane.id,
   run: (coverage && lane.coverageRun) || lane.ciRun || lane.run,
@@ -471,7 +457,8 @@ export const selectLanes = (effective: EffectiveLanes, isPullRequest: boolean): 
 export const planCi = ({ eventName, changedFiles, refName, fullQualification = false, affectedShadow = false }: PlanInput): CiPlan => {
   const isPullRequest = eventName === 'pull_request';
   const isSelectivePush = eventName === 'push' && changedFiles.length > 0;
-  const areas = !fullQualification && (isPullRequest || isSelectivePush) ? selectAreas(changedFiles) : ALL_AREAS;
+  const areas =
+    !fullQualification && ((isPullRequest && changedFiles.length > 0) || isSelectivePush) ? selectAreas(changedFiles) : ALL_AREAS;
   const effective = effectiveLanes(areas);
   const coverage = fullQualification || (eventName === 'push' && COVERAGE_BRANCHES.has(refName));
   const affectedMode = isPullRequest && !fullQualification && !coverage ? (affectedShadow ? 'shadow' : 'enforce') : '';
@@ -550,6 +537,37 @@ const main = (): void => {
 
   const { areas, gates, test, verify, smokeMatrix, ...flags } = plan;
   process.stderr.write(`plan: ${JSON.stringify({ areas, lanes: [...gates, ...test, ...verify].map(entry => entry.id), ...flags })}\n`);
+  const summary = process.env['GITHUB_STEP_SUMMARY'];
+
+  if (summary) {
+    const reasons = parseChangedFiles(changedFiles).map(fullValidationReason).filter(Boolean);
+    const escape = (text: string): string =>
+      text
+        .replaceAll('|', '\\|')
+        .replaceAll('`', "'")
+        .replace(/[\r\n]/g, ' ');
+    const selected = new Set([...gates, ...test, ...verify].map(lane => lane.id));
+    const rows = LANES.map(
+      lane =>
+        `| ${lane.id} | ${selected.has(lane.id) ? 'run' : 'skip'} | ${lane.when === 'always' ? 'always required' : lane.when} | \`${escape(lane.run)}\` |`,
+    );
+    appendFileSync(
+      summary,
+      [
+        '## Validation plan',
+        '',
+        `Source: \`${process.env['GITHUB_SHA'] ?? 'local'}\`. ${plan.fullQualification ? 'Full qualification explicitly requested.' : 'Conservative changed-input selection; unknown inputs retain full coverage.'}`,
+        ...reasons.slice(0, 20).map(reason => `- ${escape(reason!)}`),
+        '',
+        '| Lane | Decision | Selection rule | Local reproduction |',
+        '| --- | --- | --- | --- |',
+        ...rows,
+        '',
+        `Build: ${plan.build}; site: ${plan.site}; smoke: ${plan.smoke}; coverage: ${plan.coverage}.`,
+        '',
+      ].join('\n'),
+    );
+  }
 
   const lines = [
     `gates=${JSON.stringify(gates)}`,

@@ -118,6 +118,27 @@ describe('Phaser adapter lifecycle', () => {
     ]);
   }, 60_000);
 
+  test('sprite rebuilds preserve animation handling and teardown releases listeners and resources', async () => {
+    const result = await page.evaluate(() =>
+      (globalThis as unknown as { phaserLifecycle: BrowserFixture }).phaserLifecycle.observeSpriteTeardown(),
+    );
+
+    expect(result).toEqual({
+      listenersBeforeRebuild: 6,
+      listenersBeforeTeardown: 4,
+      listenersAfterFirstDestroy: 0,
+      listenersAfterTeardown: 0,
+      animationRemoved: true,
+      previousSpritesDestroyed: true,
+      spritesDestroyed: true,
+      textureReleased: true,
+      textureSourcesReleased: true,
+      rendererReleased: true,
+      scenesReleased: true,
+      canvasConnected: true,
+    });
+  }, 60_000);
+
   test('a scene that never creates rejects within a bound and releases the game before settling', async () => {
     const result = await page.evaluate(() =>
       (globalThis as unknown as { phaserLifecycle: BrowserFixture }).phaserLifecycle.observeNeverCreatedScene(),
