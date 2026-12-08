@@ -1,0 +1,775 @@
+{
+  "schemaVersion": 1,
+  "verifiedAt": "2026-12-08T00:39:45.388216+00:00",
+  "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+  "sourceTree": "9629d3f20b4649f2e3cb2b2832b0bbff33cd365f",
+  "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+  "scope": "Read-only evidence audit; no browser, build, simulation, frame interpolation or performance measurement run. Native visual archive entries are mapped by the final visual bundle manifest from these original source paths.",
+  "playgroundCommands": [
+    {
+      "label": "auto-native",
+      "total": 3,
+      "passed": 3,
+      "warned": 0,
+      "skipped": 0,
+      "failed": 0,
+      "exitCode": 0,
+      "report": {
+        "sourcePath": ".workspace/vfx-unification/playground-smoke-0ae170/auto-native/report.md",
+        "originalRelativePath": "playground-smoke-0ae170/auto-native/report.md",
+        "archiveEntry": "evidence/vfx-unified-v022/playground-smoke-0ae170/auto-native/report.md",
+        "bytes": 843,
+        "sha256": "aa0412c91f45b1dc9e2cdf1011e412dfc651e8398d3efdc69401453d51550188"
+      }
+    },
+    {
+      "label": "auto-density-lighting",
+      "total": 1,
+      "passed": 1,
+      "warned": 0,
+      "skipped": 0,
+      "failed": 0,
+      "exitCode": 0,
+      "report": {
+        "sourcePath": ".workspace/vfx-unification/playground-smoke-0ae170/auto-density-lighting/report.md",
+        "originalRelativePath": "playground-smoke-0ae170/auto-density-lighting/report.md",
+        "archiveEntry": "evidence/vfx-unified-v022/playground-smoke-0ae170/auto-density-lighting/report.md",
+        "bytes": 677,
+        "sha256": "2e9aeb8b9979c1ef8f6db2e43a435e80b3e729920b5a9d56be168995c4b5cf49"
+      }
+    },
+    {
+      "label": "auto-analytic-energy-surfaces",
+      "total": 1,
+      "passed": 1,
+      "warned": 0,
+      "skipped": 0,
+      "failed": 0,
+      "exitCode": 0,
+      "report": {
+        "sourcePath": ".workspace/vfx-unification/playground-smoke-0ae170/auto-analytic-energy-surfaces/report.md",
+        "originalRelativePath": "playground-smoke-0ae170/auto-analytic-energy-surfaces/report.md",
+        "archiveEntry": "evidence/vfx-unified-v022/playground-smoke-0ae170/auto-analytic-energy-surfaces/report.md",
+        "bytes": 685,
+        "sha256": "4f94cf15a8e6e197280ea273ed0bbd9a75a241fb7632e4af4db6469b3016a176"
+      }
+    },
+    {
+      "label": "auto-particle-fluid-coupling",
+      "total": 1,
+      "passed": 1,
+      "warned": 0,
+      "skipped": 0,
+      "failed": 0,
+      "exitCode": 0,
+      "report": {
+        "sourcePath": ".workspace/vfx-unification/playground-smoke-0ae170/auto-particle-fluid-coupling/report.md",
+        "originalRelativePath": "playground-smoke-0ae170/auto-particle-fluid-coupling/report.md",
+        "archiveEntry": "evidence/vfx-unified-v022/playground-smoke-0ae170/auto-particle-fluid-coupling/report.md",
+        "bytes": 694,
+        "sha256": "4a05b169dee71962424dfcf1c980ab5e80f95cdb94409a6aabad561855df6e30"
+      }
+    },
+    {
+      "label": "webgl2-native",
+      "total": 3,
+      "passed": 2,
+      "warned": 0,
+      "skipped": 1,
+      "failed": 0,
+      "exitCode": 0,
+      "report": {
+        "sourcePath": ".workspace/vfx-unification/playground-smoke-0ae170/webgl2-native/report.md",
+        "originalRelativePath": "playground-smoke-0ae170/webgl2-native/report.md",
+        "archiveEntry": "evidence/vfx-unified-v022/playground-smoke-0ae170/webgl2-native/report.md",
+        "bytes": 998,
+        "sha256": "ff0f6ed2bc9823e2922832d14b9100c726b11dc392dd4e28fc0a4e0d301bbf50"
+      }
+    },
+    {
+      "label": "webgl2-density-lighting",
+      "total": 1,
+      "passed": 1,
+      "warned": 0,
+      "skipped": 0,
+      "failed": 0,
+      "exitCode": 0,
+      "report": {
+        "sourcePath": ".workspace/vfx-unification/playground-smoke-0ae170/webgl2-density-lighting/report.md",
+        "originalRelativePath": "playground-smoke-0ae170/webgl2-density-lighting/report.md",
+        "archiveEntry": "evidence/vfx-unified-v022/playground-smoke-0ae170/webgl2-density-lighting/report.md",
+        "bytes": 679,
+        "sha256": "efb4f24dc933aba287ba66ec1dfaa6ffcb91efba8caff02b645a6d0db25eb5b3"
+      }
+    },
+    {
+      "label": "webgl2-analytic-energy-surfaces",
+      "total": 1,
+      "passed": 1,
+      "warned": 0,
+      "skipped": 0,
+      "failed": 0,
+      "exitCode": 0,
+      "report": {
+        "sourcePath": ".workspace/vfx-unification/playground-smoke-0ae170/webgl2-analytic-energy-surfaces/report.md",
+        "originalRelativePath": "playground-smoke-0ae170/webgl2-analytic-energy-surfaces/report.md",
+        "archiveEntry": "evidence/vfx-unified-v022/playground-smoke-0ae170/webgl2-analytic-energy-surfaces/report.md",
+        "bytes": 687,
+        "sha256": "6c6fbdee3154acb3b103214f22b5d27c26a3949e3e818e69b8a8b90ac87cb026"
+      }
+    },
+    {
+      "label": "webgl2-particle-fluid-coupling",
+      "total": 1,
+      "passed": 0,
+      "warned": 0,
+      "skipped": 1,
+      "failed": 0,
+      "exitCode": 0,
+      "report": {
+        "sourcePath": ".workspace/vfx-unification/playground-smoke-0ae170/webgl2-particle-fluid-coupling/report.md",
+        "originalRelativePath": "playground-smoke-0ae170/webgl2-particle-fluid-coupling/report.md",
+        "archiveEntry": "evidence/vfx-unified-v022/playground-smoke-0ae170/webgl2-particle-fluid-coupling/report.md",
+        "bytes": 852,
+        "sha256": "64e401f11ba7491af46140fb49b82601ce7e3142d163c78dc3d091a775cd58d9"
+      }
+    }
+  ],
+  "nativeProfiles": [
+    {
+      "plannedProfile": "final-transition-particle-pair",
+      "qualifiedCapture": "final-transition-particle-pair",
+      "scenario": "native-transitions",
+      "backend": "webgl2",
+      "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "frames": 60,
+      "errors": 0,
+      "consoleErrors": 0,
+      "nativeRecord": {
+        "sourcePath": ".workspace/visual-review/current/final-transition-particle-pair/native-transitions-webgl2.json",
+        "bytes": 273806,
+        "sha256": "97e33d9b55889b4315323d5874522f9a6986abc97a07e21e457e4cd950d56c18"
+      }
+    },
+    {
+      "plannedProfile": "final-transition-particle-dissolve",
+      "qualifiedCapture": "final-transition-particle-dissolve",
+      "scenario": "native-transitions",
+      "backend": "webgpu",
+      "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "frames": 45,
+      "errors": 0,
+      "consoleErrors": 0,
+      "nativeRecord": {
+        "sourcePath": ".workspace/visual-review/current/final-transition-particle-dissolve/native-transitions-webgpu.json",
+        "bytes": 271508,
+        "sha256": "bfd22e983b2a0ca63fd10f2d35f580036aec5e2016e9118fd49e18d029f894cd"
+      }
+    },
+    {
+      "plannedProfile": "final-transition-particle-reconstruct",
+      "qualifiedCapture": "final-transition-particle-reconstruct",
+      "scenario": "native-transitions",
+      "backend": "webgpu",
+      "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "frames": 45,
+      "errors": 0,
+      "consoleErrors": 0,
+      "nativeRecord": {
+        "sourcePath": ".workspace/visual-review/current/final-transition-particle-reconstruct/native-transitions-webgpu.json",
+        "bytes": 272165,
+        "sha256": "c5ae8cfae79d76192856ce7e4bfaab7a838dfe89fe32940fc6f2946a14167624"
+      }
+    },
+    {
+      "plannedProfile": "final-transition-burn-away",
+      "qualifiedCapture": "final-transition-burn-away",
+      "scenario": "native-transitions",
+      "backend": "webgl2",
+      "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "frames": 45,
+      "errors": 0,
+      "consoleErrors": 0,
+      "nativeRecord": {
+        "sourcePath": ".workspace/visual-review/current/final-transition-burn-away/native-transitions-webgl2.json",
+        "bytes": 272003,
+        "sha256": "fa93ddbb76f093c4828b781a078b23556cd88a842a048067b070f10d5c663675"
+      }
+    },
+    {
+      "plannedProfile": "final-transition-pixel-dissolve",
+      "qualifiedCapture": "final-transition-pixel-dissolve",
+      "scenario": "native-transitions",
+      "backend": "webgpu",
+      "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "frames": 45,
+      "errors": 0,
+      "consoleErrors": 0,
+      "nativeRecord": {
+        "sourcePath": ".workspace/visual-review/current/final-transition-pixel-dissolve/native-transitions-webgpu.json",
+        "bytes": 272875,
+        "sha256": "391e0b75e1069c8aee720660afacd6e9c5260ea22b4a9432ff9e5de20cddb31d"
+      }
+    },
+    {
+      "plannedProfile": "final-transition-star-iris",
+      "qualifiedCapture": "final-transition-star-iris",
+      "scenario": "native-transitions",
+      "backend": "webgl2",
+      "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "frames": 45,
+      "errors": 0,
+      "consoleErrors": 0,
+      "nativeRecord": {
+        "sourcePath": ".workspace/visual-review/current/final-transition-star-iris/native-transitions-webgl2.json",
+        "bytes": 273011,
+        "sha256": "b403453c959ebf03d96362430a0f2cf842057dc53021f0d957b4cf969accd5d8"
+      }
+    },
+    {
+      "plannedProfile": "final-transition-portal",
+      "qualifiedCapture": "final-transition-portal",
+      "scenario": "native-transitions",
+      "backend": "webgpu",
+      "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "frames": 45,
+      "errors": 0,
+      "consoleErrors": 0,
+      "nativeRecord": {
+        "sourcePath": ".workspace/visual-review/current/final-transition-portal/native-transitions-webgpu.json",
+        "bytes": 273480,
+        "sha256": "f47736f94c1738f9ee78d7dbc258d4bc18ee9e49d10c54ab7081ebc9a8f57367"
+      }
+    },
+    {
+      "plannedProfile": "final-transition-slow-load",
+      "qualifiedCapture": "final-transition-slow-load",
+      "scenario": "native-transitions",
+      "backend": "webgpu",
+      "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "frames": 30,
+      "errors": 0,
+      "consoleErrors": 0,
+      "nativeRecord": {
+        "sourcePath": ".workspace/visual-review/current/final-transition-slow-load/native-transitions-webgpu.json",
+        "bytes": 269216,
+        "sha256": "5d59ef8a9d3ecab6e974ba7b9226879ef8e0b74a68ca14cadfc4571db0039b2e"
+      }
+    },
+    {
+      "plannedProfile": "final-coupling-qualified",
+      "qualifiedCapture": "final-coupling-qualified",
+      "scenario": "particle-fluid-coupling",
+      "backend": "webgpu",
+      "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "frames": 60,
+      "errors": 0,
+      "consoleErrors": 0,
+      "nativeRecord": {
+        "sourcePath": ".workspace/visual-review/current/final-coupling-qualified/particle-fluid-coupling-webgpu.json",
+        "bytes": 281487,
+        "sha256": "ebc8b730dbfd0f9804595b95fcb99ec39e2af339d0ca6a22f075b163804b9f36"
+      }
+    },
+    {
+      "plannedProfile": "final-density-qualified",
+      "qualifiedCapture": "final-density-qualified",
+      "scenario": "density-lighting",
+      "backend": "webgpu",
+      "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "frames": 30,
+      "errors": 0,
+      "consoleErrors": 0,
+      "nativeRecord": {
+        "sourcePath": ".workspace/visual-review/current/final-density-qualified/density-lighting-webgpu.json",
+        "bytes": 307511,
+        "sha256": "e8c6b55237acd959ee16db48b0693f038cbc2970149c5e20664b17b50a275354"
+      }
+    },
+    {
+      "plannedProfile": "final-density-paired",
+      "qualifiedCapture": "final-density-paired",
+      "scenario": "density-lighting",
+      "backend": "webgl2",
+      "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "frames": 0,
+      "errors": 0,
+      "consoleErrors": 0,
+      "nativeRecord": {
+        "sourcePath": ".workspace/visual-review/current/final-density-paired/density-lighting-webgl2.json",
+        "bytes": 293264,
+        "sha256": "9318b3d9d5b1d9e36a3df8f12f9a34706b49038028b2011c6fe82b0e0230d002"
+      }
+    },
+    {
+      "plannedProfile": "final-asset-explosion-qualified",
+      "qualifiedCapture": "final-asset-explosion-qualified",
+      "scenario": "native-effect-assets",
+      "backend": "webgl2",
+      "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "frames": 60,
+      "errors": 0,
+      "consoleErrors": 0,
+      "nativeRecord": {
+        "sourcePath": ".workspace/visual-review/current/final-asset-explosion-qualified/native-effect-assets-webgl2.json",
+        "bytes": 353429,
+        "sha256": "900ac39ad5866aa80f6b848f8bb4051149497c7ba7dcf1aed6a0d24ab705c981"
+      }
+    },
+    {
+      "plannedProfile": "final-asset-shockwave-qualified",
+      "qualifiedCapture": "final-asset-shockwave-after-start",
+      "scenario": "native-effect-assets",
+      "backend": "webgpu",
+      "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "frames": 45,
+      "errors": 0,
+      "consoleErrors": 0,
+      "nativeRecord": {
+        "sourcePath": ".workspace/visual-review/current/final-asset-shockwave-after-start/native-effect-assets-webgpu.json",
+        "bytes": 338246,
+        "sha256": "b93d06c06d0be4d9aa624265569c7b945cf62663ef1a775896b07d9f158b2075"
+      }
+    },
+    {
+      "plannedProfile": "final-asset-campfire-qualified",
+      "qualifiedCapture": "final-asset-campfire-qualified",
+      "scenario": "native-effect-assets",
+      "backend": "webgl2",
+      "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "frames": 60,
+      "errors": 0,
+      "consoleErrors": 0,
+      "nativeRecord": {
+        "sourcePath": ".workspace/visual-review/current/final-asset-campfire-qualified/native-effect-assets-webgl2.json",
+        "bytes": 358415,
+        "sha256": "c8c5221dff4b9d960a124d3d705410563a9ce9770805e872d477fb40a3f9c8fd"
+      }
+    }
+  ],
+  "nativeOriginalBatch": {
+    "passed": 13,
+    "failed": 1,
+    "preservedAsFailed": true
+  },
+  "nativeCorrectedCoverage": {
+    "plannedProfiles": 14,
+    "qualified": 14,
+    "outstanding": 0
+  },
+  "shockwaveCorrection": {
+    "oldSteps": 3,
+    "newSteps": 10,
+    "simulationStepsPerSecond": 60,
+    "authoredInnerStartSeconds": 0.12,
+    "expectationUnchanged": true,
+    "outerWidth": 9,
+    "innerWidth": 3,
+    "failedNativeRecord": {
+      "sourcePath": ".workspace/visual-review/current/final-asset-shockwave-qualified/native-effect-assets-webgpu.json",
+      "bytes": 313924,
+      "sha256": "592722df18abe3c02682d695187fe1182f781ce3040f061714fc4f87d06dba91"
+    },
+    "correctedNativeRecord": {
+      "sourcePath": ".workspace/visual-review/current/final-asset-shockwave-after-start/native-effect-assets-webgpu.json",
+      "bytes": 338246,
+      "sha256": "b93d06c06d0be4d9aa624265569c7b945cf62663ef1a775896b07d9f158b2075"
+    }
+  },
+  "encodedEvidence": {
+    "clips": 21,
+    "rawFramesVerified": 1110,
+    "movieFrameCountsMatch": true,
+    "framePathsContiguous": true,
+    "allRawFrameHashesVerified": true,
+    "movieHashesVerified": true,
+    "fps": 15,
+    "nativeSimulationStepsPerFrame": 4,
+    "interpolation": false,
+    "clipsMetadata": [
+      {
+        "label": "native-ui-qualified",
+        "frames": 60,
+        "sourceRevision": "7bae9a6a7e1e0da74e989e6f5029718ca3749921",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgl2",
+        "uniquePngHashes": 60,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/native-ui-qualified/native-effect-assets-webgl2-media.json",
+          "bytes": 13561,
+          "sha256": "9be1e35d52fcce037f73e0ce9e708a10cffbd90546a79f958c49986b03afd239"
+        },
+        "movie": {
+          "bytes": 225893,
+          "sha256": "a147860b2a81908b098b5b156546b78b6f3e87e22b59831ecc880dab457fbf06"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "energy-gpu",
+        "frames": 60,
+        "sourceRevision": "ffe2526f1715711ec88ca074bafca84259672e65",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgpu",
+        "uniquePngHashes": 60,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/energy-gpu/analytic-energy-surfaces-webgpu-media.json",
+          "bytes": 13815,
+          "sha256": "5314abc9428d23979d4a31660bd026bf90f619f12d7623f807fa6c59b5c6e0af"
+        },
+        "movie": {
+          "bytes": 744612,
+          "sha256": "6407badc55d75f7130f40b9d3ec8eed87252595fb816c7ab770ab32bc2cce9cf"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "fireworks-gpu",
+        "frames": 75,
+        "sourceRevision": "ffe2526f1715711ec88ca074bafca84259672e65",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgpu",
+        "uniquePngHashes": 75,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/fireworks-gpu/gpu-native-fireworks-webgpu-media.json",
+          "bytes": 16181,
+          "sha256": "134a9832661e84648de3ece7a33b4ec99375c23b8cb2ec32326904d71c2c921d"
+        },
+        "movie": {
+          "bytes": 568716,
+          "sha256": "cdc17843f905eeb9098b549c0110d02898a1c33b26b0e35a84d379468ce5ab92"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "coupling-gpu",
+        "frames": 60,
+        "sourceRevision": "ffe2526f1715711ec88ca074bafca84259672e65",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgpu",
+        "uniquePngHashes": 60,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/coupling-gpu/particle-fluid-coupling-webgpu-media.json",
+          "bytes": 13711,
+          "sha256": "8047ed6f4564760a693720b4a092e438a7d19164137baef12e5f41c35ecad69f"
+        },
+        "movie": {
+          "bytes": 134886,
+          "sha256": "cc23b4fcb2963ad91af49be745650740c3d36bcef9c04f9928d74bf4908567f6"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "density-gpu",
+        "frames": 45,
+        "sourceRevision": "ffe2526f1715711ec88ca074bafca84259672e65",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgpu",
+        "uniquePngHashes": 45,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/density-gpu/density-lighting-webgpu-media.json",
+          "bytes": 10642,
+          "sha256": "8629f3b122c85ecce632291cae5ff5fff8d0ff34ccd0ee8fd195fcba84ddabba"
+        },
+        "movie": {
+          "bytes": 149105,
+          "sha256": "23648a70e231016d84fdcd377644c9c31a32e2a92e14deb7cf762e23f7cf7705"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "asset-explosion",
+        "frames": 60,
+        "sourceRevision": "ffe2526f1715711ec88ca074bafca84259672e65",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgl2",
+        "uniquePngHashes": 60,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/asset-explosion/native-effect-assets-webgl2-media.json",
+          "bytes": 13492,
+          "sha256": "e61b2142d8854013a5bbcbed58c64141024a0f5fc4748c1cf7e3fd255d3bf7e0"
+        },
+        "movie": {
+          "bytes": 188247,
+          "sha256": "9107c1a9751a4a5fdf38171fb621403bd23e94e9f5341d7baba81fd24a7db19f"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "asset-shockwave",
+        "frames": 45,
+        "sourceRevision": "ffe2526f1715711ec88ca074bafca84259672e65",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgpu",
+        "uniquePngHashes": 45,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/asset-shockwave/native-effect-assets-webgpu-media.json",
+          "bytes": 10817,
+          "sha256": "a517625bd2aee6aa9ab5b1e71ec3f19fd3f9219df061556e8c40aeb7e8e13604"
+        },
+        "movie": {
+          "bytes": 133950,
+          "sha256": "75ff13183376e9d6085d10563650474b51702776a5057a81c6365eb19f07baf3"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "asset-campfire-drain",
+        "frames": 90,
+        "sourceRevision": "ffe2526f1715711ec88ca074bafca84259672e65",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgpu",
+        "uniquePngHashes": 90,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/asset-campfire-drain/native-effect-assets-webgpu-media.json",
+          "bytes": 18888,
+          "sha256": "ab3fe2fa64b065c75141e2b2e4b2ddae0ecf0d4a3a1033aef4bfbe8060cd8b39"
+        },
+        "movie": {
+          "bytes": 161965,
+          "sha256": "57546576068fe3aeef2b5c8cf07026c19446d2c0f172808c79770b40d691e1f6"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "final-transition-particle-pair",
+        "frames": 60,
+        "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgl2",
+        "uniquePngHashes": 24,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/final-transition-particle-pair/native-transitions-webgl2-media.json",
+          "bytes": 13424,
+          "sha256": "d137528138aef94dd4be4ecb4b2308960cfc0c8e900f700a4aa0b918ee8034e0"
+        },
+        "movie": {
+          "bytes": 3916784,
+          "sha256": "3409af022ffed2d1526b6551ef441c55f6b7c908413a9a711147d38fdb96c8b2"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "final-transition-particle-dissolve",
+        "frames": 45,
+        "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgpu",
+        "uniquePngHashes": 24,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/final-transition-particle-dissolve/native-transitions-webgpu-media.json",
+          "bytes": 10782,
+          "sha256": "7cd797298db638c8e140dabb715c715d55f409e81827a6c24a22470d7f174d92"
+        },
+        "movie": {
+          "bytes": 2322372,
+          "sha256": "d9d7acf9fa5b43175aaca8029b3a5e5cfa098d4ac6cc7f45b1664fdfb2926882"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "final-transition-particle-reconstruct",
+        "frames": 45,
+        "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgpu",
+        "uniquePngHashes": 24,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/final-transition-particle-reconstruct/native-transitions-webgpu-media.json",
+          "bytes": 10790,
+          "sha256": "e67c67ec1220b716028a5ebd294477087fb79003e9035b845038a08fa0947ca0"
+        },
+        "movie": {
+          "bytes": 1734447,
+          "sha256": "d680e0b04a7aa12d52f3aa9809b8be92157e26447bae6f2a3841c9a7363621b1"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "final-transition-burn-away",
+        "frames": 45,
+        "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgl2",
+        "uniquePngHashes": 24,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/final-transition-burn-away/native-transitions-webgl2-media.json",
+          "bytes": 10751,
+          "sha256": "6e1c4bb3ce72e8047040a485ce804f714c645c9a6079b6f151f92cf8195ba37b"
+        },
+        "movie": {
+          "bytes": 614122,
+          "sha256": "6a6396e69db0cea34fb16426cd40d1618b34ca614a881104338d0fa7521d5cf4"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "final-transition-pixel-dissolve",
+        "frames": 45,
+        "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgpu",
+        "uniquePngHashes": 24,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/final-transition-pixel-dissolve/native-transitions-webgpu-media.json",
+          "bytes": 10761,
+          "sha256": "fdc98fc37b6d992d1c495a91a0df961569e87a23e2e7682d1808413b60519d69"
+        },
+        "movie": {
+          "bytes": 285100,
+          "sha256": "79465bf36651172be5e02278235147789888e34a783a74c0a9e023c18f5fb9bd"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "final-transition-star-iris",
+        "frames": 45,
+        "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgl2",
+        "uniquePngHashes": 23,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/final-transition-star-iris/native-transitions-webgl2-media.json",
+          "bytes": 10734,
+          "sha256": "b666bb1b20bea182f722aaea10eea879f270cd7d812e1d4735f03ebd6ff449a1"
+        },
+        "movie": {
+          "bytes": 98862,
+          "sha256": "ceb48b651effa8d62a4fcf666b2e0cb6d1471ff0ebe782de969c2cf48fcf02d0"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "final-transition-portal",
+        "frames": 45,
+        "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgpu",
+        "uniquePngHashes": 24,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/final-transition-portal/native-transitions-webgpu-media.json",
+          "bytes": 10737,
+          "sha256": "1620f554553ad596a8ad6d2ec705d3db90c497fae07fb49c72250b2d0f04481b"
+        },
+        "movie": {
+          "bytes": 130046,
+          "sha256": "95a7c6466161d9f71c8a0e9137dd6f8d8c40b437d0cdc90448e88a33e7d28b22"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "final-transition-slow-load",
+        "frames": 30,
+        "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgpu",
+        "uniquePngHashes": 3,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/final-transition-slow-load/native-transitions-webgpu-media.json",
+          "bytes": 8091,
+          "sha256": "8ebf8aba6f38ed606710f388eec8e8aea6b4431334c7ae1e5c408d379ae90f5f"
+        },
+        "movie": {
+          "bytes": 368537,
+          "sha256": "33e81b09979b5acdaaf9f95291db9d1f7c82583f95b1104c1da21bb1c5bffd0e"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "final-coupling-qualified",
+        "frames": 60,
+        "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgpu",
+        "uniquePngHashes": 60,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/final-coupling-qualified/particle-fluid-coupling-webgpu-media.json",
+          "bytes": 13784,
+          "sha256": "66a6de9771530b5214bb39f2423d4592466900a74f4c599ef730deba8e7e663c"
+        },
+        "movie": {
+          "bytes": 226586,
+          "sha256": "59449eef944f3e30650466cdfa20f31f2bedadbd95813a18e041f142c952b141"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "final-density-qualified",
+        "frames": 30,
+        "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgpu",
+        "uniquePngHashes": 30,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/final-density-qualified/density-lighting-webgpu-media.json",
+          "bytes": 8037,
+          "sha256": "b85bd023a4bc998fb5754a31c051b2b787ceb7d4df9e7d67a1fefa3032ea4593"
+        },
+        "movie": {
+          "bytes": 105234,
+          "sha256": "4d11d524936d825af76c3971da5028ae66787cf4de28197fc493db215db07920"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "final-asset-explosion-qualified",
+        "frames": 60,
+        "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgl2",
+        "uniquePngHashes": 60,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/final-asset-explosion-qualified/native-effect-assets-webgl2-media.json",
+          "bytes": 13540,
+          "sha256": "0336723bc0004d6b3c37e10ccd05a07f48d390053c33d643b070d81e85b1b814"
+        },
+        "movie": {
+          "bytes": 171500,
+          "sha256": "166f21330af6ac35a8fe02dffa815b5fcff75002dac1c6823c3b98146dadf6e5"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "final-asset-shockwave-after-start",
+        "frames": 45,
+        "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgpu",
+        "uniquePngHashes": 45,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/final-asset-shockwave-after-start/native-effect-assets-webgpu-media.json",
+          "bytes": 10871,
+          "sha256": "ed7c9c7d0933971beef21cccea804214c2dff5b8df497e261e7933c6bfdf06ed"
+        },
+        "movie": {
+          "bytes": 115741,
+          "sha256": "6ae1c065c069aa1811dfabe1ebfcc5ebcbc867ea4756c72f868de4e2f4c1c8dd"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      },
+      {
+        "label": "final-asset-campfire-qualified",
+        "frames": 60,
+        "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+        "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+        "backend": "webgl2",
+        "uniquePngHashes": 60,
+        "nativeFrameManifest": {
+          "sourcePath": ".workspace/visual-review/current/final-asset-campfire-qualified/native-effect-assets-webgl2-media.json",
+          "bytes": 13585,
+          "sha256": "4fe0415980d8e6376cced85a595f2d0cc48e7b1e0b4c1519f09fb4a41325c285"
+        },
+        "movie": {
+          "bytes": 223388,
+          "sha256": "192186d8d079cf8aa1deff6e6bf9a119855f487d33ffc9bdd1077809cec49663"
+        },
+        "rawFrameHashesAndContiguityVerified": true
+      }
+    ]
+  },
+  "limitations": [
+    "Mixed source revisions in the full encoded evidence inventory remain labeled per clip. The final14qualified profiles are all local0ae source.",
+    "Controlled native pacing and software SwiftShader execution are correctness/visual evidence, not physical performance.",
+    "Final curated16clip/840frame selection and delivery manifest are owned by root; this audit does not claim publication or maintainer visual acceptance."
+  ]
+}

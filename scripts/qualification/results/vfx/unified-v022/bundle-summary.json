@@ -1,0 +1,1295 @@
+{
+  "schemaVersion": 1,
+  "kind": "compact measured bundle qualification",
+  "generatedFromEvidenceAt": "2026-12-07T23:41:25.331Z",
+  "status": "completed-with-failed-gates",
+  "completedCells": 28,
+  "executionFailures": [],
+  "assertions": {
+    "total": 57,
+    "passed": 54,
+    "failed": 3,
+    "failures": [
+      {
+        "name": "compatibility/unified particles with-core: byte-identical bodies",
+        "passed": false,
+        "detail": {
+          "old": "3edb3532a1fb4ca178ee692c7d1f7428f8668fe8d8d8ffb69531cbe14d5479e5",
+          "unified": "c19e05bb2f5f38d33df825185ab74aa00b6581455fb23455d76eedfb5ad857f2"
+        }
+      },
+      {
+        "name": "compatibility/unified particles incremental: byte-identical bodies",
+        "passed": false,
+        "detail": {
+          "old": "2cea4517e990a64d67274d7dd41a83edb689f88230a3e6d00ea80bcf9691883d",
+          "unified": "c8510c12906bb1a7eb6612471c16b47fa610d7e8ec9138bff43e2c2290a5e7ed"
+        }
+      },
+      {
+        "name": "candidate: original size-budget gate",
+        "passed": false,
+        "detail": {
+          "exitCode": 1,
+          "error": null
+        }
+      }
+    ]
+  },
+  "identity": {
+    "qualifiedLocalCommit": "cc09b69775c01d3b14e41b0680d4ecf49518a3c4",
+    "publishedCommit": "7bae9a6a7e1e0da74e989e6f5029718ca3749921",
+    "hostedCheckoutCommit": "53c1261f89df1188407850a2609aa44516337a47",
+    "identicalGitTree": "359e7aafc14e277496cc898c962ba764acf6b1d4",
+    "localPublishedAndHostedCheckoutTreesIdentical": true,
+    "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+    "localProductionDistribution": {
+      "sha256": "6bf88d64f8ccf408c7202cbfff007aa931c2ed43e83bf918e01b00bf6227dc3f",
+      "bytes": 37442931,
+      "fileCount": 4550
+    },
+    "bundleHarnessDistribution": {
+      "sha256": "30d600c27d451cdea8fcc111a33592848f11bb2e6e9a46af832d6e98eaaffd88",
+      "bytes": 37442931,
+      "fileCount": 4550
+    },
+    "distributionFileMapsIdentical": true,
+    "fingerprintOrderingNote": "Both SHA256 values hash path\u0000bytes\u0000fileSHA256\n records. The production runner sorts Python Path components; the bundle harness sorts complete path strings. Every path, byte count and file hash is identical; only manifest ordering differs."
+  },
+  "builds": {
+    "baseline": {
+      "head": "243ccb49dc10f2906e0ef3b1bd0b03bb50a3331b",
+      "committedTree": "1099097dddae93f4ca22b585f576065040141122",
+      "status": "",
+      "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceStamp": "40a8f069031828cdcb7e902fbcea6bc2959c541f",
+      "packageSha256": "3ae7a4d04096645b8d54fbd8125186beefcd85746c5e7905d953d7bf688fa416",
+      "lockfileSha256": "4bf9614ba97092d68191950e72119929ddf277f32093e7a7cb4193928dbdc76c",
+      "sizeBudgetConfigurationSha256": "4f8f402e7ab508e8134402f46e0ce8ba2db9514f42e441212f8a95c1a44061e7",
+      "distribution": {
+        "sha256": "8d372a9a1c2a1edf63dc2452ee795c68189f999d75c51ad798ac814b55b69dbb",
+        "bytes": 36834952,
+        "fileCount": 4375
+      },
+      "freshnessExitCode": 0
+    },
+    "candidate": {
+      "head": "cc09b69775c01d3b14e41b0680d4ecf49518a3c4",
+      "committedTree": "359e7aafc14e277496cc898c962ba764acf6b1d4",
+      "status": "",
+      "trackedDiffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "sourceStamp": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+      "packageSha256": "f51f66c23089a4144ff08ad8d8a14cf28ec3955d55a1edc8e46f3851b57e914f",
+      "lockfileSha256": "4bf9614ba97092d68191950e72119929ddf277f32093e7a7cb4193928dbdc76c",
+      "sizeBudgetConfigurationSha256": "4f8f402e7ab508e8134402f46e0ce8ba2db9514f42e441212f8a95c1a44061e7",
+      "distribution": {
+        "sha256": "30d600c27d451cdea8fcc111a33592848f11bb2e6e9a46af832d6e98eaaffd88",
+        "bytes": 37442931,
+        "fileCount": 4550
+      },
+      "freshnessExitCode": 0
+    }
+  },
+  "environment": {
+    "node": "v24.22.3",
+    "platform": "linux",
+    "architecture": "x64",
+    "rolldown": "1.2.19"
+  },
+  "harnessSha256": "0d3b5f5ab5a5fa8e83a2227558349aa5b5aecea58e5ac4d4de7bccfcac04b1db",
+  "measurementContracts": {
+    "incremental": "Only exact canonical dist/esm/index.js and dist/esm/renderer-sdk.js imports become external. Particle, VFX, lighting and other optional implementations remain counted.",
+    "bodies": "Byte identity compares actual generated minified code, with canonical Core external specifiers. Module evidence separately records rendered membership and per-module code hashes.",
+    "gzip": "gzip level 9 per generated output; totals are summed exact bytes, not rounded KB.",
+    "matched": "legacy-fields fixes the eleven original Session B runtime exports. ordinary-particles fixes ParticleSystem/BurstSpawn/ApplyForce. Expanded full-unified is a new API closure, not a matched baseline workload.",
+    "budgets": "The unchanged checkout size-limit configuration executes independently of these exploratory bundles. A failed budget remains a failed gate."
+  },
+  "originalSizeBudgets": {
+    "configurationUnchanged": true,
+    "configurationSha256": "4f8f402e7ab508e8134402f46e0ce8ba2db9514f42e441212f8a95c1a44061e7",
+    "toolVersion": "14.0.1",
+    "baselineExitCode": 0,
+    "candidateExitCode": 1,
+    "baselinePassed": 9,
+    "candidatePassed": 6,
+    "candidateFailed": 3,
+    "rows": [
+      {
+        "name": "dist/exo.esm.js",
+        "baselineBytes": 491155,
+        "candidateBytes": 491159,
+        "unchangedLimitBytes": 700000,
+        "deltaBytes": 4,
+        "excessBytes": 0,
+        "baselinePassed": true,
+        "candidatePassed": true
+      },
+      {
+        "name": "@codexo/exojs/skeleton",
+        "baselineBytes": 12554,
+        "candidateBytes": 12554,
+        "unchangedLimitBytes": 12600,
+        "deltaBytes": 0,
+        "excessBytes": 0,
+        "baselinePassed": true,
+        "candidatePassed": true
+      },
+      {
+        "name": "@codexo/exojs/skeleton/spine",
+        "baselineBytes": 6466,
+        "candidateBytes": 6466,
+        "unchangedLimitBytes": 6500,
+        "deltaBytes": 0,
+        "excessBytes": 0,
+        "baselinePassed": true,
+        "candidatePassed": true
+      },
+      {
+        "name": "@codexo/exojs/lighting",
+        "baselineBytes": 44155,
+        "candidateBytes": 46808,
+        "unchangedLimitBytes": 44200,
+        "deltaBytes": 2653,
+        "excessBytes": 2608,
+        "baselinePassed": true,
+        "candidatePassed": false
+      },
+      {
+        "name": "@codexo/exojs/lighting (lightmap, no cascades)",
+        "baselineBytes": 22084,
+        "candidateBytes": 22511,
+        "unchangedLimitBytes": 22090,
+        "deltaBytes": 427,
+        "excessBytes": 421,
+        "baselinePassed": true,
+        "candidatePassed": false
+      },
+      {
+        "name": "@codexo/exojs/lighting (forward, no occluder tracing)",
+        "baselineBytes": 5590,
+        "candidateBytes": 5566,
+        "unchangedLimitBytes": 5600,
+        "deltaBytes": -24,
+        "excessBytes": 0,
+        "baselinePassed": true,
+        "candidatePassed": true
+      },
+      {
+        "name": "@codexo/exojs/vfx",
+        "baselineBytes": 21404,
+        "candidateBytes": 94174,
+        "unchangedLimitBytes": 21500,
+        "deltaBytes": 72770,
+        "excessBytes": 72674,
+        "baselinePassed": true,
+        "candidatePassed": false
+      },
+      {
+        "name": "@codexo/exojs/vfx (field resource)",
+        "baselineBytes": 2086,
+        "candidateBytes": 2070,
+        "unchangedLimitBytes": 2200,
+        "deltaBytes": -16,
+        "excessBytes": 0,
+        "baselinePassed": true,
+        "candidatePassed": true
+      },
+      {
+        "name": "dist/exo.debug.esm.js",
+        "baselineBytes": 4875,
+        "candidateBytes": 4875,
+        "unchangedLimitBytes": 5000,
+        "deltaBytes": 0,
+        "excessBytes": 0,
+        "baselinePassed": true,
+        "candidatePassed": true
+      }
+    ],
+    "qualification": "Failures remain failures; no threshold or assertion was relaxed. Expanded full-unified is a new API closure, not the matched original eleven-field closure."
+  },
+  "moduleIsolation": {
+    "assertions": [
+      {
+        "name": "baseline-core-application-with-core: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "baseline-ordinary-particles-with-core: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "baseline-field-with-core: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "baseline-forward-lighting-with-core: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "baseline-ordinary-particles-incremental: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "baseline-field-incremental: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "baseline-forward-lighting-incremental: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "candidate-core-application-with-core: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "candidate-ordinary-particles-with-core: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "candidate-field-with-core: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "candidate-forward-lighting-with-core: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "candidate-ordinary-particles-incremental: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "candidate-field-incremental: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "candidate-forward-lighting-incremental: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "compatibility/unified particles with-core: identical retained module tree",
+        "passed": true
+      },
+      {
+        "name": "compatibility/unified particles with-core: canonical population retained",
+        "passed": true
+      },
+      {
+        "name": "candidate-unified-ordinary-particles-with-core: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "candidate-density-medium-with-core: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "compatibility/unified particles incremental: identical retained module tree",
+        "passed": true
+      },
+      {
+        "name": "compatibility/unified particles incremental: canonical population retained",
+        "passed": true
+      },
+      {
+        "name": "candidate-unified-ordinary-particles-incremental: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "candidate-density-medium-incremental: optional isolation",
+        "passed": true
+      },
+      {
+        "name": "baseline-core-application-with-core: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "baseline-legacy-fields-with-core: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "baseline-legacy-fields-incremental: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "baseline-ordinary-particles-with-core: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "baseline-ordinary-particles-incremental: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "baseline-field-with-core: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "baseline-field-incremental: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "baseline-forward-lighting-with-core: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "baseline-forward-lighting-incremental: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-core-application-with-core: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-legacy-fields-with-core: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-legacy-fields-incremental: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-ordinary-particles-with-core: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-ordinary-particles-incremental: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-field-with-core: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-field-incremental: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-forward-lighting-with-core: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-forward-lighting-incremental: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-unified-ordinary-particles-with-core: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-unified-ordinary-particles-incremental: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-gpu-particles-trails-with-core: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-gpu-particles-trails-incremental: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-composition-with-core: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-composition-incremental: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-density-medium-with-core: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-density-medium-incremental: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-full-unified-with-core: exact external boundary",
+        "passed": true
+      },
+      {
+        "name": "candidate-full-unified-incremental: exact external boundary",
+        "passed": true
+      }
+    ],
+    "qualification": "Core, ordinary particles, GpuField, Forward lighting and opt-in DensityMedium retained only their asserted feature closures. Strict old/new generated byte identity still failed; installed class identity passed separately."
+  },
+  "frozenOriginalSessionBFieldClosure": [
+    {
+      "suffix": "with-core",
+      "originalSessionBExports": [
+        "GpuField",
+        "DistortionField",
+        "DistortionSource",
+        "DistortionPass",
+        "RefractionFilter",
+        "FluidField",
+        "FluidSource",
+        "FluidObstacle",
+        "FluidRenderer",
+        "FeedbackField",
+        "OpticalGlow"
+      ],
+      "baselineBytes": 341908,
+      "candidateBytes": 341908,
+      "baselineGzipBytes": 89997,
+      "candidateGzipBytes": 89997,
+      "retainedModuleCount": 146,
+      "sameCodeSha256": true,
+      "sameRetainedModuleIds": true
+    },
+    {
+      "suffix": "incremental",
+      "originalSessionBExports": [
+        "GpuField",
+        "DistortionField",
+        "DistortionSource",
+        "DistortionPass",
+        "RefractionFilter",
+        "FluidField",
+        "FluidSource",
+        "FluidObstacle",
+        "FluidRenderer",
+        "FeedbackField",
+        "OpticalGlow"
+      ],
+      "baselineBytes": 90498,
+      "candidateBytes": 90498,
+      "baselineGzipBytes": 21476,
+      "candidateGzipBytes": 21476,
+      "retainedModuleCount": 25,
+      "sameCodeSha256": true,
+      "sameRetainedModuleIds": true
+    }
+  ],
+  "matchedBaselineComparisons": [
+    {
+      "baseline": "baseline-core-application-with-core",
+      "candidate": "candidate-core-application-with-core",
+      "bytesDelta": 36,
+      "gzipBytesDelta": 12
+    },
+    {
+      "baseline": "baseline-legacy-fields-with-core",
+      "candidate": "candidate-legacy-fields-with-core",
+      "bytesDelta": 0,
+      "gzipBytesDelta": 0
+    },
+    {
+      "baseline": "baseline-legacy-fields-incremental",
+      "candidate": "candidate-legacy-fields-incremental",
+      "bytesDelta": 0,
+      "gzipBytesDelta": 0
+    },
+    {
+      "baseline": "baseline-ordinary-particles-with-core",
+      "candidate": "candidate-ordinary-particles-with-core",
+      "bytesDelta": 5841,
+      "gzipBytesDelta": 1576
+    },
+    {
+      "baseline": "baseline-ordinary-particles-incremental",
+      "candidate": "candidate-ordinary-particles-incremental",
+      "bytesDelta": 5838,
+      "gzipBytesDelta": 1575
+    },
+    {
+      "baseline": "baseline-field-with-core",
+      "candidate": "candidate-field-with-core",
+      "bytesDelta": 0,
+      "gzipBytesDelta": 0
+    },
+    {
+      "baseline": "baseline-field-incremental",
+      "candidate": "candidate-field-incremental",
+      "bytesDelta": 0,
+      "gzipBytesDelta": 0
+    },
+    {
+      "baseline": "baseline-forward-lighting-with-core",
+      "candidate": "candidate-forward-lighting-with-core",
+      "bytesDelta": -15,
+      "gzipBytesDelta": -27
+    },
+    {
+      "baseline": "baseline-forward-lighting-incremental",
+      "candidate": "candidate-forward-lighting-incremental",
+      "bytesDelta": -6,
+      "gzipBytesDelta": -7
+    }
+  ],
+  "cells": [
+    {
+      "name": "baseline-core-application-with-core",
+      "arm": "baseline",
+      "entry": "index.js",
+      "incremental": false,
+      "status": "measured",
+      "bytes": 1606069,
+      "gzipBytes": 429657,
+      "codeSha256": "975c2aee5475b9576bb5186410832736f5ff0b9305e1d1d3e3c8bd98ef11f9ad",
+      "retainedModuleCount": 538,
+      "reportedModuleCount": 538,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/baseline-core-application-with-core.0.mjs",
+          "bytes": 1606069,
+          "gzipBytes": 429657,
+          "sha256": "4767669c243764c33b0406ba22d74734fecbe3f0c17ca53d8ba93fcbe7bd795c"
+        }
+      ]
+    },
+    {
+      "name": "baseline-legacy-fields-with-core",
+      "arm": "baseline",
+      "entry": "vfx/index.js",
+      "incremental": false,
+      "status": "measured",
+      "bytes": 341908,
+      "gzipBytes": 89997,
+      "codeSha256": "bccfc236e45f51bad3ca1197f8a14dd0cd5f4e86b2f11cfd9d4d2865b2848712",
+      "retainedModuleCount": 146,
+      "reportedModuleCount": 146,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/baseline-legacy-fields-with-core.0.mjs",
+          "bytes": 341908,
+          "gzipBytes": 89997,
+          "sha256": "6b2b093c3d0cc9c63cabf28d8654a722e81a7639a85f518dd8d9d80bf3d9f13e"
+        }
+      ]
+    },
+    {
+      "name": "baseline-legacy-fields-incremental",
+      "arm": "baseline",
+      "entry": "vfx/index.js",
+      "incremental": true,
+      "status": "measured",
+      "bytes": 90498,
+      "gzipBytes": 21476,
+      "codeSha256": "54d42c43086a90d25368187767f3e29a9cad741d98c5de75b289b92cd0af53ce",
+      "retainedModuleCount": 25,
+      "reportedModuleCount": 25,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/baseline-legacy-fields-incremental.0.mjs",
+          "bytes": 90498,
+          "gzipBytes": 21476,
+          "sha256": "80081f743af79952dbb43e0a98758391bfd8df0b07a000370345f965233bbf98"
+        }
+      ]
+    },
+    {
+      "name": "baseline-ordinary-particles-with-core",
+      "arm": "baseline",
+      "entry": "particles/index.js",
+      "incremental": false,
+      "status": "measured",
+      "bytes": 347014,
+      "gzipBytes": 96142,
+      "codeSha256": "94e0ef50e4884e8e91c7bb28fe74f1c1f408dc0cefeddd5f723f8f6d44b328ca",
+      "retainedModuleCount": 158,
+      "reportedModuleCount": 158,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/baseline-ordinary-particles-with-core.0.mjs",
+          "bytes": 347014,
+          "gzipBytes": 96142,
+          "sha256": "a368064d421379f860744c59151fcdb0376b869aa82f823d4a003f04403853db"
+        }
+      ]
+    },
+    {
+      "name": "baseline-ordinary-particles-incremental",
+      "arm": "baseline",
+      "entry": "particles/index.js",
+      "incremental": true,
+      "status": "measured",
+      "bytes": 89149,
+      "gzipBytes": 25769,
+      "codeSha256": "0aeb0e705b9becf7f2318751f7dc6789e844c7d24f1f0e414b97d646e6705c22",
+      "retainedModuleCount": 30,
+      "reportedModuleCount": 30,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/baseline-ordinary-particles-incremental.0.mjs",
+          "bytes": 89149,
+          "gzipBytes": 25769,
+          "sha256": "e936e3d1919a2ee8297380548fe8cc78ca90aab1cab063f2b86f6887ed257252"
+        }
+      ]
+    },
+    {
+      "name": "baseline-field-with-core",
+      "arm": "baseline",
+      "entry": "vfx/index.js",
+      "incremental": false,
+      "status": "measured",
+      "bytes": 108181,
+      "gzipBytes": 29323,
+      "codeSha256": "301a999de339c35e463f62e2848ffdbfd95820c64871c1aeaedd1821851708d9",
+      "retainedModuleCount": 51,
+      "reportedModuleCount": 51,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/baseline-field-with-core.0.mjs",
+          "bytes": 108181,
+          "gzipBytes": 29323,
+          "sha256": "6cf307d6a46e9a48b5147ef99f1bb1d4b6339cb833c4e15b1b4673e664d8b70e"
+        }
+      ]
+    },
+    {
+      "name": "baseline-field-incremental",
+      "arm": "baseline",
+      "entry": "vfx/index.js",
+      "incremental": true,
+      "status": "measured",
+      "bytes": 5595,
+      "gzipBytes": 2087,
+      "codeSha256": "742a5b12c38f5359a75de205aee5b2b9ad67fcc1872b6b3717074dc31bd3ee22",
+      "retainedModuleCount": 2,
+      "reportedModuleCount": 2,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/baseline-field-incremental.0.mjs",
+          "bytes": 5595,
+          "gzipBytes": 2087,
+          "sha256": "842b0067bdae5b15cfcbb86f6f70976bec8a2c8003e959b1cb6cfa975d12aa9a"
+        }
+      ]
+    },
+    {
+      "name": "baseline-forward-lighting-with-core",
+      "arm": "baseline",
+      "entry": "lighting/index.js",
+      "incremental": false,
+      "status": "measured",
+      "bytes": 247343,
+      "gzipBytes": 67848,
+      "codeSha256": "180c250b2b9ee5539aca961dd81a973f7eea9a013ac2de13a1e94cf85cf85649",
+      "retainedModuleCount": 122,
+      "reportedModuleCount": 122,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/baseline-forward-lighting-with-core.0.mjs",
+          "bytes": 247343,
+          "gzipBytes": 67848,
+          "sha256": "ba36d0ad246fc1be3216997676bbf23b7c5e876b1fd08eae3b9641eafbc7e6de"
+        }
+      ]
+    },
+    {
+      "name": "baseline-forward-lighting-incremental",
+      "arm": "baseline",
+      "entry": "lighting/index.js",
+      "incremental": true,
+      "status": "measured",
+      "bytes": 17668,
+      "gzipBytes": 5627,
+      "codeSha256": "aec680c8405c89697d82d866d09795262eae18ad637883bc64a1ca078a9883f5",
+      "retainedModuleCount": 18,
+      "reportedModuleCount": 18,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/baseline-forward-lighting-incremental.0.mjs",
+          "bytes": 17668,
+          "gzipBytes": 5627,
+          "sha256": "3640961be2e1ea09168a61bbe4892a4f0cc68495238e08dcc85ceba681e60f2c"
+        }
+      ]
+    },
+    {
+      "name": "candidate-core-application-with-core",
+      "arm": "candidate",
+      "entry": "index.js",
+      "incremental": false,
+      "status": "measured",
+      "bytes": 1606105,
+      "gzipBytes": 429669,
+      "codeSha256": "a9f43a8af6e3fec09825aba24d5e11debf5e9bf024dbd8cb53ad4abba9d1a985",
+      "retainedModuleCount": 538,
+      "reportedModuleCount": 538,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-core-application-with-core.0.mjs",
+          "bytes": 1606105,
+          "gzipBytes": 429669,
+          "sha256": "835e4b64504a2deb975b99e93fa481925209eec181cc3635153d131e6986a32e"
+        }
+      ]
+    },
+    {
+      "name": "candidate-legacy-fields-with-core",
+      "arm": "candidate",
+      "entry": "vfx/index.js",
+      "incremental": false,
+      "status": "measured",
+      "bytes": 341908,
+      "gzipBytes": 89997,
+      "codeSha256": "bccfc236e45f51bad3ca1197f8a14dd0cd5f4e86b2f11cfd9d4d2865b2848712",
+      "retainedModuleCount": 146,
+      "reportedModuleCount": 146,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-legacy-fields-with-core.0.mjs",
+          "bytes": 341908,
+          "gzipBytes": 89997,
+          "sha256": "6b2b093c3d0cc9c63cabf28d8654a722e81a7639a85f518dd8d9d80bf3d9f13e"
+        }
+      ]
+    },
+    {
+      "name": "candidate-legacy-fields-incremental",
+      "arm": "candidate",
+      "entry": "vfx/index.js",
+      "incremental": true,
+      "status": "measured",
+      "bytes": 90498,
+      "gzipBytes": 21476,
+      "codeSha256": "54d42c43086a90d25368187767f3e29a9cad741d98c5de75b289b92cd0af53ce",
+      "retainedModuleCount": 25,
+      "reportedModuleCount": 25,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-legacy-fields-incremental.0.mjs",
+          "bytes": 90498,
+          "gzipBytes": 21476,
+          "sha256": "80081f743af79952dbb43e0a98758391bfd8df0b07a000370345f965233bbf98"
+        }
+      ]
+    },
+    {
+      "name": "candidate-ordinary-particles-with-core",
+      "arm": "candidate",
+      "entry": "particles/index.js",
+      "incremental": false,
+      "status": "measured",
+      "bytes": 352855,
+      "gzipBytes": 97718,
+      "codeSha256": "3edb3532a1fb4ca178ee692c7d1f7428f8668fe8d8d8ffb69531cbe14d5479e5",
+      "retainedModuleCount": 161,
+      "reportedModuleCount": 161,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-ordinary-particles-with-core.0.mjs",
+          "bytes": 352855,
+          "gzipBytes": 97718,
+          "sha256": "69d7b6ea06f1318187aa7be1845ab3270a537740ad7a1421c28cade55bba071b"
+        }
+      ]
+    },
+    {
+      "name": "candidate-ordinary-particles-incremental",
+      "arm": "candidate",
+      "entry": "particles/index.js",
+      "incremental": true,
+      "status": "measured",
+      "bytes": 94987,
+      "gzipBytes": 27344,
+      "codeSha256": "2cea4517e990a64d67274d7dd41a83edb689f88230a3e6d00ea80bcf9691883d",
+      "retainedModuleCount": 33,
+      "reportedModuleCount": 33,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-ordinary-particles-incremental.0.mjs",
+          "bytes": 94987,
+          "gzipBytes": 27344,
+          "sha256": "8b900e12d4805ea9f4693fde2e6bda811ed8df5dab6eaf165ee37d62c5163dda"
+        }
+      ]
+    },
+    {
+      "name": "candidate-field-with-core",
+      "arm": "candidate",
+      "entry": "vfx/index.js",
+      "incremental": false,
+      "status": "measured",
+      "bytes": 108181,
+      "gzipBytes": 29323,
+      "codeSha256": "301a999de339c35e463f62e2848ffdbfd95820c64871c1aeaedd1821851708d9",
+      "retainedModuleCount": 51,
+      "reportedModuleCount": 51,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-field-with-core.0.mjs",
+          "bytes": 108181,
+          "gzipBytes": 29323,
+          "sha256": "6cf307d6a46e9a48b5147ef99f1bb1d4b6339cb833c4e15b1b4673e664d8b70e"
+        }
+      ]
+    },
+    {
+      "name": "candidate-field-incremental",
+      "arm": "candidate",
+      "entry": "vfx/index.js",
+      "incremental": true,
+      "status": "measured",
+      "bytes": 5595,
+      "gzipBytes": 2087,
+      "codeSha256": "742a5b12c38f5359a75de205aee5b2b9ad67fcc1872b6b3717074dc31bd3ee22",
+      "retainedModuleCount": 2,
+      "reportedModuleCount": 2,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-field-incremental.0.mjs",
+          "bytes": 5595,
+          "gzipBytes": 2087,
+          "sha256": "842b0067bdae5b15cfcbb86f6f70976bec8a2c8003e959b1cb6cfa975d12aa9a"
+        }
+      ]
+    },
+    {
+      "name": "candidate-forward-lighting-with-core",
+      "arm": "candidate",
+      "entry": "lighting/index.js",
+      "incremental": false,
+      "status": "measured",
+      "bytes": 247328,
+      "gzipBytes": 67821,
+      "codeSha256": "334f9072095d204d773fabf1dec6c75ade7bf3417c854206eaf82109f4ccf672",
+      "retainedModuleCount": 122,
+      "reportedModuleCount": 122,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-forward-lighting-with-core.0.mjs",
+          "bytes": 247328,
+          "gzipBytes": 67821,
+          "sha256": "9c27269558c45395d492d59c0605de4c4dc5f307d53bb3c8486f13d3567fd4b4"
+        }
+      ]
+    },
+    {
+      "name": "candidate-forward-lighting-incremental",
+      "arm": "candidate",
+      "entry": "lighting/index.js",
+      "incremental": true,
+      "status": "measured",
+      "bytes": 17662,
+      "gzipBytes": 5620,
+      "codeSha256": "cdfd2bd6cc9293a7366c9fa3779eaee2aa15784a71bfd4173dfe0464e3c09f27",
+      "retainedModuleCount": 18,
+      "reportedModuleCount": 18,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-forward-lighting-incremental.0.mjs",
+          "bytes": 17662,
+          "gzipBytes": 5620,
+          "sha256": "f84822385b4c4527bf0f7cf0181c1d25fa49064c6cd005cc815d67778b8a3b4e"
+        }
+      ]
+    },
+    {
+      "name": "candidate-unified-ordinary-particles-with-core",
+      "arm": "candidate",
+      "entry": "vfx/index.js",
+      "incremental": false,
+      "status": "measured",
+      "bytes": 352862,
+      "gzipBytes": 98045,
+      "codeSha256": "c19e05bb2f5f38d33df825185ab74aa00b6581455fb23455d76eedfb5ad857f2",
+      "retainedModuleCount": 161,
+      "reportedModuleCount": 161,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-unified-ordinary-particles-with-core.0.mjs",
+          "bytes": 352862,
+          "gzipBytes": 98045,
+          "sha256": "453956c47f867ee8cb0e9f16749e2f859e0dfa8a0f10474369edd04056f56f9f"
+        }
+      ]
+    },
+    {
+      "name": "candidate-unified-ordinary-particles-incremental",
+      "arm": "candidate",
+      "entry": "vfx/index.js",
+      "incremental": true,
+      "status": "measured",
+      "bytes": 94987,
+      "gzipBytes": 27360,
+      "codeSha256": "c8510c12906bb1a7eb6612471c16b47fa610d7e8ec9138bff43e2c2290a5e7ed",
+      "retainedModuleCount": 33,
+      "reportedModuleCount": 33,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-unified-ordinary-particles-incremental.0.mjs",
+          "bytes": 94987,
+          "gzipBytes": 27360,
+          "sha256": "ac57619996104632ae3a446d8021ba19c68bc273c2e1015bad3de528277ddaec"
+        }
+      ]
+    },
+    {
+      "name": "candidate-gpu-particles-trails-with-core",
+      "arm": "candidate",
+      "entry": "vfx/index.js",
+      "incremental": false,
+      "status": "measured",
+      "bytes": 385101,
+      "gzipBytes": 107179,
+      "codeSha256": "cba1f1804fd2f2818a4b7c4c1f3b74c7b44566dca6292dc39b4f20ad31289939",
+      "retainedModuleCount": 165,
+      "reportedModuleCount": 165,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-gpu-particles-trails-with-core.0.mjs",
+          "bytes": 385101,
+          "gzipBytes": 107179,
+          "sha256": "44088c07ceb69b9bd117f27da918dc18680b904f72375849444191fd64d638da"
+        }
+      ]
+    },
+    {
+      "name": "candidate-gpu-particles-trails-incremental",
+      "arm": "candidate",
+      "entry": "vfx/index.js",
+      "incremental": true,
+      "status": "measured",
+      "bytes": 127133,
+      "gzipBytes": 36421,
+      "codeSha256": "c39ef786ecda3231dfcaeff4a5fe60929a8dc274e0945e55ee486c7f88e7d0ca",
+      "retainedModuleCount": 37,
+      "reportedModuleCount": 37,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-gpu-particles-trails-incremental.0.mjs",
+          "bytes": 127133,
+          "gzipBytes": 36421,
+          "sha256": "ad37b6d80348ebe305a49463e7ad6070f91f4d01369de25e982e5c94f4a40285"
+        }
+      ]
+    },
+    {
+      "name": "candidate-composition-with-core",
+      "arm": "candidate",
+      "entry": "vfx/index.js",
+      "incremental": false,
+      "status": "measured",
+      "bytes": 543451,
+      "gzipBytes": 153679,
+      "codeSha256": "86df25b3ab998c0651477cf8db10a06550b7e835ce2a31a272cf3feb4410209d",
+      "retainedModuleCount": 227,
+      "reportedModuleCount": 227,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-composition-with-core.0.mjs",
+          "bytes": 543451,
+          "gzipBytes": 153679,
+          "sha256": "8f0578e99fd6d2db99927b3d15dcaa61eec626832b97497e79d3b30ceefb770c"
+        }
+      ]
+    },
+    {
+      "name": "candidate-composition-incremental",
+      "arm": "candidate",
+      "entry": "vfx/index.js",
+      "incremental": true,
+      "status": "measured",
+      "bytes": 130228,
+      "gzipBytes": 38218,
+      "codeSha256": "f1d4d0fbc281e3b9c37f7850806bafab564f05a8ad8e9020cc5aa2f94b823e9a",
+      "retainedModuleCount": 51,
+      "reportedModuleCount": 51,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-composition-incremental.0.mjs",
+          "bytes": 130228,
+          "gzipBytes": 38218,
+          "sha256": "464841605eb0092df8f540ab1b0a063c9bbf353516831b4a48030d5255973ccc"
+        }
+      ]
+    },
+    {
+      "name": "candidate-density-medium-with-core",
+      "arm": "candidate",
+      "entry": "lighting/index.js",
+      "incremental": false,
+      "status": "measured",
+      "bytes": 36046,
+      "gzipBytes": 11528,
+      "codeSha256": "5d21810fd9d970e034b40ef566228c89cd7d383bb4c08372f02e9c9c0e80a2a4",
+      "retainedModuleCount": 22,
+      "reportedModuleCount": 22,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-density-medium-with-core.0.mjs",
+          "bytes": 36046,
+          "gzipBytes": 11528,
+          "sha256": "b7c06c411f1ea75d189e2ba53a8bcbac73053bb121e46ba7087d13f7139ff443"
+        }
+      ]
+    },
+    {
+      "name": "candidate-density-medium-incremental",
+      "arm": "candidate",
+      "entry": "lighting/index.js",
+      "incremental": true,
+      "status": "measured",
+      "bytes": 7625,
+      "gzipBytes": 2663,
+      "codeSha256": "001f0236644b17c6578c1e6b900d54492bb4eb4147e46dcab0555308b09217fe",
+      "retainedModuleCount": 4,
+      "reportedModuleCount": 4,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-density-medium-incremental.0.mjs",
+          "bytes": 7625,
+          "gzipBytes": 2663,
+          "sha256": "eb2b26ea72dbf7925a114e0c17ea1e10e6147fab0436a2dac4da8a4fcce9ecdd"
+        }
+      ]
+    },
+    {
+      "name": "candidate-full-unified-with-core",
+      "arm": "candidate",
+      "entry": "vfx/index.js",
+      "incremental": false,
+      "status": "measured",
+      "bytes": 791915,
+      "gzipBytes": 217105,
+      "codeSha256": "7a538256d9052b92e14e10554a660679ba3f8f8872c61f0ad05155fac7b76516",
+      "retainedModuleCount": 341,
+      "reportedModuleCount": 341,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-full-unified-with-core.0.mjs",
+          "bytes": 791915,
+          "gzipBytes": 217105,
+          "sha256": "80a2827c183eee6ac9bf67df092a005010dac49f3ce083684d885ad2edd4ab9b"
+        }
+      ]
+    },
+    {
+      "name": "candidate-full-unified-incremental",
+      "arm": "candidate",
+      "entry": "vfx/index.js",
+      "incremental": true,
+      "status": "measured",
+      "bytes": 353083,
+      "gzipBytes": 94463,
+      "codeSha256": "339846ac41a99045e06d211fc99cce050a1a57c1134a0fa279f40ae0a9a36c2b",
+      "retainedModuleCount": 149,
+      "reportedModuleCount": 149,
+      "generatedFiles": [
+        {
+          "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-full-unified-incremental.0.mjs",
+          "bytes": 353083,
+          "gzipBytes": 94463,
+          "sha256": "890455c211185caac5fdb025e9adedb78dd33db7046bbea3402dda334d411d1a"
+        }
+      ]
+    }
+  ],
+  "binaryDifferenceDiagnosis": {
+    "reusedWithoutNewAstRun": true,
+    "priorDiagnosisSourceReportSha256": "24bea814aff9321ecb1f5e942d72105d17320c3f401a9f7c221c0f543dfcca8b",
+    "exactGeneratedFileHashMatches": [
+      {
+        "case": "candidate-ordinary-particles-with-core",
+        "sameExactGeneratedBytes": true,
+        "bytes": 352855,
+        "gzipBytes": 97718,
+        "generatedFileSha256": "69d7b6ea06f1318187aa7be1845ab3270a537740ad7a1421c28cade55bba071b",
+        "bundleCodeSha256": "3edb3532a1fb4ca178ee692c7d1f7428f8668fe8d8d8ffb69531cbe14d5479e5",
+        "priorArchiveEntry": "evidence/vfx-unified-v022/bundles-final/candidate-ordinary-particles-with-core.0.mjs",
+        "currentArchiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-ordinary-particles-with-core.0.mjs"
+      },
+      {
+        "case": "candidate-unified-ordinary-particles-with-core",
+        "sameExactGeneratedBytes": true,
+        "bytes": 352862,
+        "gzipBytes": 98045,
+        "generatedFileSha256": "453956c47f867ee8cb0e9f16749e2f859e0dfa8a0f10474369edd04056f56f9f",
+        "bundleCodeSha256": "c19e05bb2f5f38d33df825185ab74aa00b6581455fb23455d76eedfb5ad857f2",
+        "priorArchiveEntry": "evidence/vfx-unified-v022/bundles-final/candidate-unified-ordinary-particles-with-core.0.mjs",
+        "currentArchiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-unified-ordinary-particles-with-core.0.mjs"
+      },
+      {
+        "case": "candidate-ordinary-particles-incremental",
+        "sameExactGeneratedBytes": true,
+        "bytes": 94987,
+        "gzipBytes": 27344,
+        "generatedFileSha256": "8b900e12d4805ea9f4693fde2e6bda811ed8df5dab6eaf165ee37d62c5163dda",
+        "bundleCodeSha256": "2cea4517e990a64d67274d7dd41a83edb689f88230a3e6d00ea80bcf9691883d",
+        "priorArchiveEntry": "evidence/vfx-unified-v022/bundles-final/candidate-ordinary-particles-incremental.0.mjs",
+        "currentArchiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-ordinary-particles-incremental.0.mjs"
+      },
+      {
+        "case": "candidate-unified-ordinary-particles-incremental",
+        "sameExactGeneratedBytes": true,
+        "bytes": 94987,
+        "gzipBytes": 27360,
+        "generatedFileSha256": "ac57619996104632ae3a446d8021ba19c68bc273c2e1015bad3de528277ddaec",
+        "bundleCodeSha256": "c8510c12906bb1a7eb6612471c16b47fa610d7e8ec9138bff43e2c2290a5e7ed",
+        "priorArchiveEntry": "evidence/vfx-unified-v022/bundles-final/candidate-unified-ordinary-particles-incremental.0.mjs",
+        "currentArchiveEntry": "evidence/vfx-unified-v022/bundles-post-review/candidate-unified-ordinary-particles-incremental.0.mjs"
+      }
+    ],
+    "findings": [
+      {
+        "suffix": "incremental",
+        "exactMeasuredBytesReproduced": true,
+        "sameRetainedModules": true,
+        "retainedModuleCount": 33,
+        "sameExternalImportedSymbols": true,
+        "importModuleOrder": [
+          ["@codexo/exojs", "@codexo/exojs/renderer-sdk"],
+          ["@codexo/exojs/renderer-sdk", "@codexo/exojs"]
+        ],
+        "modulesAtDifferentPositions": 0,
+        "examples": [],
+        "astHistogramDifferences": [],
+        "bodyDifferences": [
+          {
+            "module": "dist/esm/particles/renderers/WebGpuParticleRenderer.js",
+            "identifierChanges": 1,
+            "renames": ["Texture$1 -> Texture"],
+            "parentKinds": ["BinaryExpression"],
+            "nonIdentifierChanges": 0
+          },
+          {
+            "module": "dist/esm/particles/ParticleSystem.js",
+            "identifierChanges": 2,
+            "renames": ["Texture -> Texture$1"],
+            "parentKinds": ["BinaryExpression", "NewExpression"],
+            "nonIdentifierChanges": 0
+          }
+        ]
+      },
+      {
+        "suffix": "with-core",
+        "exactMeasuredBytesReproduced": true,
+        "sameRetainedModules": true,
+        "retainedModuleCount": 161,
+        "sameExternalImportedSymbols": true,
+        "importModuleOrder": [[], []],
+        "modulesAtDifferentPositions": 142,
+        "examples": [
+          {
+            "module": "dist/esm/core/syncHooks.js",
+            "oldIndex": 0,
+            "unifiedIndex": 8
+          },
+          {
+            "module": "dist/esm/math/Size.js",
+            "oldIndex": 1,
+            "unifiedIndex": 10
+          },
+          {
+            "module": "dist/esm/platform/RenderSurface.js",
+            "oldIndex": 2,
+            "unifiedIndex": 11
+          },
+          {
+            "module": "dist/esm/core/utils.js",
+            "oldIndex": 3,
+            "unifiedIndex": 12
+          },
+          {
+            "module": "dist/esm/core/Signal.js",
+            "oldIndex": 4,
+            "unifiedIndex": 13
+          },
+          {
+            "module": "dist/esm/core/Logger.js",
+            "oldIndex": 5,
+            "unifiedIndex": 21
+          },
+          {
+            "module": "dist/esm/assets/AssetSourceCodec.js",
+            "oldIndex": 6,
+            "unifiedIndex": 97
+          },
+          {
+            "module": "dist/esm/assets/cache/SingleEntryLayout.js",
+            "oldIndex": 7,
+            "unifiedIndex": 98
+          },
+          {
+            "module": "dist/esm/assets/AssetType.js",
+            "oldIndex": 8,
+            "unifiedIndex": 99
+          },
+          {
+            "module": "dist/esm/core/LoadState.js",
+            "oldIndex": 9,
+            "unifiedIndex": 59
+          },
+          {
+            "module": "dist/esm/assets/assetMeta.js",
+            "oldIndex": 10,
+            "unifiedIndex": 58
+          },
+          {
+            "module": "dist/esm/core/dev.js",
+            "oldIndex": 11,
+            "unifiedIndex": 6
+          }
+        ],
+        "astHistogramDifferences": [
+          {
+            "kind": "VariableStatement",
+            "old": 1237,
+            "unified": 1243
+          },
+          {
+            "kind": "VariableDeclarationList",
+            "old": 1578,
+            "unified": 1584
+          }
+        ],
+        "bodyDifferences": [
+          {
+            "module": "dist/esm/math/Rectangle.js",
+            "identifierChanges": 4,
+            "renames": ["temp$3 -> temp$2"],
+            "parentKinds": ["BinaryExpression", "ReturnStatement", "VariableDeclaration"],
+            "nonIdentifierChanges": 0
+          },
+          {
+            "module": "dist/esm/math/Vector.js",
+            "identifierChanges": 4,
+            "renames": ["temp$2 -> temp$3"],
+            "parentKinds": ["BinaryExpression", "ReturnStatement", "VariableDeclaration"],
+            "nonIdentifierChanges": 0
+          }
+        ]
+      }
+    ],
+    "interpretation": "All four measured particle outputs match the previously inspected exact bytes. Retained implementation membership and rendered module bodies differ only in documented local identifier aliases; import/emission ordering and declaration grouping differ. This is diagnostic evidence, not formal semantic or binary-identity proof. Both strict byte-identity assertions remain failed."
+  },
+  "rawEvidence": [
+    {
+      "sourcePath": ".workspace/vfx-unification/bundles-post-review/report.json",
+      "originalRelativePath": "bundles-post-review/report.json",
+      "archiveEntry": "evidence/vfx-unified-v022/bundles-post-review/report.json",
+      "bytes": 3372050,
+      "sha256": "1ffe4034253a3e175037071210aee6e366f2e3ba3874b66760e75f1091b2aa6f"
+    },
+    {
+      "sourcePath": ".workspace/vfx-unification/bundles-final/report.json",
+      "originalRelativePath": "bundles-final/report.json",
+      "archiveEntry": "evidence/vfx-unified-v022/bundles-final/report.json",
+      "bytes": 3372250,
+      "sha256": "24bea814aff9321ecb1f5e942d72105d17320c3f401a9f7c221c0f543dfcca8b"
+    },
+    {
+      "sourcePath": ".workspace/vfx-unification/bundle-emission-diagnosis/report.json",
+      "originalRelativePath": "bundle-emission-diagnosis/report.json",
+      "archiveEntry": "evidence/vfx-unified-v022/bundle-emission-diagnosis/report.json",
+      "bytes": 37815,
+      "sha256": "bf31928ab0ea655520e6d239e25952a56b406ab6f693ee9f15d264c3c28435f9"
+    },
+    {
+      "sourcePath": ".workspace/vfx-unification/bundle-emission-diagnosis/summary.json",
+      "originalRelativePath": "bundle-emission-diagnosis/summary.json",
+      "archiveEntry": "evidence/vfx-unified-v022/bundle-emission-diagnosis/summary.json",
+      "bytes": 3694,
+      "sha256": "1d031f0f5a22795aa82287a11fb99c09a2f14659a2ff27c19a30e0250ce1ae93"
+    }
+  ],
+  "archivePolicy": {
+    "prefix": "evidence/vfx-unified-v022/",
+    "relativeTo": ".workspace/vfx-unification",
+    "rawBytesUnmodified": true,
+    "largeInventoriesEmbedded": false
+  }
+}

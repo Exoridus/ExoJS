@@ -1,0 +1,4735 @@
+{
+  "schemaVersion": 1,
+  "status": "complete software-adapter campaign; not physical hardware qualification",
+  "source": {
+    "publishedRevision": "7bae9a6a7e1e0da74e989e6f5029718ca3749921",
+    "localEquivalentRevision": "cc09b69775c01d3b14e41b0680d4ecf49518a3c4",
+    "tree": "359e7aafc14e277496cc898c962ba764acf6b1d4",
+    "sourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+    "baselineRevision": "243ccb49dc10f2906e0ef3b1bd0b03bb50a3331b",
+    "baselineSourceHash": "40a8f069031828cdcb7e902fbcea6bc2959c541f"
+  },
+  "campaignManifest": {
+    "sourcePath": ".workspace/vfx-unification/performance-post-review/manifest.json",
+    "originalRelativePath": "performance-post-review/manifest.json",
+    "archiveEntry": "evidence/vfx-unified-v022/performance-post-review/manifest.json",
+    "bytes": 3501,
+    "sha256": "a2f542f212ebd1f9436138dadcdfd15b71b53c6caa0ebc4274752d482b1518ce"
+  },
+  "aggregation": {
+    "primary": "Median of three independent run medians; min/max bounds are the three run medians.",
+    "particleSamples": "Five measured samples per run/cell, one warmup; 72 cells and 360 measured samples.",
+    "densitySamples": "Eight measured frames per repeat/profile, four warmups; six jobs, 24 profiles and 192 observations.",
+    "evenMedian": "Arithmetic mean of the two middle sorted values.",
+    "ranges": "Both run-median ranges and complete individual-sample ranges are retained. No outliers discarded.",
+    "precision": "Original floating-point sample values and decimal uint64 timestamp strings are retained in linked raw sample files."
+  },
+  "independentVerification": {
+    "method": "Python arbitrary-precision integer subtraction of each recorded end/begin timestamp, sum and exact reported-ms comparison; expected live counts independently derived from dense/sparse/expiry workload definitions.",
+    "timestampPairsChecked": 1260,
+    "sampleDurationsChecked": 360,
+    "liveCountsChecked": 360,
+    "maxGpuDurationMsDiscrepancy": 0,
+    "sourceAndBuildConsistency": true,
+    "rawCellRoundTripEquality": true,
+    "densityRawFrameRoundTripEquality": true,
+    "densityFramesChecked": 192,
+    "failures": []
+  },
+  "particles": {
+    "scope": "Matched production ESM modules; compute and CPU submission only, no rendering/frame-pacing measurement.",
+    "runs": [
+      {
+        "run": 1,
+        "sourceReport": {
+          "sourcePath": ".workspace/vfx-unification/performance-post-review/particle-populations-run1.json",
+          "originalRelativePath": "performance-post-review/particle-populations-run1.json",
+          "archiveEntry": "evidence/vfx-unified-v022/performance-post-review/particle-populations-run1.json",
+          "bytes": 611990,
+          "sha256": "5fb0310bdd820e9ffb96f7b7abb17bb26a9c7c5dd0765bbc92c8a17dd4effacf"
+        },
+        "rawSamples": {
+          "path": "performance-samples/particle-populations-run1.json",
+          "bytes": 184412,
+          "sha256": "addfeff875869b4adf35ae09d5ef022fc55800b7b5d0af712bdcee912c37a52f"
+        },
+        "generatedAt": "2026-12-07T23:43:11.106Z",
+        "completedAt": "2026-12-07T23:43:17.148Z",
+        "status": "complete",
+        "browser": "158.0.8127.0",
+        "browserExecutable": "/tmp/chromium",
+        "launchArguments": [
+          "--enable-unsafe-webgpu",
+          "--ignore-gpu-blocklist",
+          "--use-angle=swiftshader",
+          "--enable-unsafe-swiftshader",
+          "--use-vulkan=swiftshader",
+          "--enable-features=Vulkan"
+        ],
+        "counts": [128, 4096, 32768, 131072],
+        "repetitions": 5,
+        "requireHardware": false,
+        "instrumentation": {
+          "sourceSha256": "82160d7789a4a27cbe738408a1f40fffd951c4d0227dc97169414d77d96b77a5",
+          "browserModuleSha256": "dd121440abc273882b2b308ed25bf4ea82a2e421b4f286c851cd293517c082f4",
+          "typescriptVersion": "6.0.3"
+        },
+        "methodology": "Fresh production modules, version order alternated per workload pair. One untimed warmup per cell, including timestamp resolution when supported; allocation instrumentation runs during startup only. Startup includes population construction, the initial zero-time update and its queue-completion wait, excluding timer resources. Baseline uses its host-authored WebGPU population; candidate uses an explicit device-owned program with constant velocity. Dense counts include initialization submission; sparse survivors occupy high baseline slots. CPU spawn and update submission timings exclude GPU completion waits, compilation, rendering and readbacks. Both arms request timestamp-query only when advertised. GPU duration is the median sum of compute-pass timestamp deltas for each measured update, excluding uploads, inter-pass copies, rendering, query resolution and readback. CPU update timings include per-pass timer wrapper/record creation overhead, which scales with each arm's observed pass count and is not subtracted; instrument setup and restoration are outside the timed interval. Raw pass pairs, invalid clock samples, query submission CPU time and query readback wait are retained separately. GPU duration is null without timestamp-query or a valid timestamp sample. No frame-rate or physical-GPU claim.",
+        "builds": {
+          "baseline": {
+            "revision": "243ccb49dc10f2906e0ef3b1bd0b03bb50a3331b",
+            "dirty": false,
+            "esmSha256": "7463ea7578c36cc44ecb45ba6d763b334f7c1534def984921e8d00ffb0000080",
+            "totalBytes": 7475853,
+            "fileCount": 1097
+          },
+          "candidate": {
+            "revision": "7bae9a6a7e1e0da74e989e6f5029718ca3749921",
+            "dirty": false,
+            "esmSha256": "f4f5c5fd43331eac82dfea071d2966745af3771dc8bb22a8ef8965b6b915ad2f",
+            "totalBytes": 7661749,
+            "fileCount": 1147
+          }
+        }
+      },
+      {
+        "run": 2,
+        "sourceReport": {
+          "sourcePath": ".workspace/vfx-unification/performance-post-review/particle-populations-run2.json",
+          "originalRelativePath": "performance-post-review/particle-populations-run2.json",
+          "archiveEntry": "evidence/vfx-unified-v022/performance-post-review/particle-populations-run2.json",
+          "bytes": 612184,
+          "sha256": "7f99f5dd06c1d6d65d3b1e1a29c827ad4bc165cf7e054521f4fe6c51b4b76901"
+        },
+        "rawSamples": {
+          "path": "performance-samples/particle-populations-run2.json",
+          "bytes": 184606,
+          "sha256": "b4a3b2373a54fce11c16b403a565cad43101c56228fa9af600ba965ac7c150c3"
+        },
+        "generatedAt": "2026-12-07T23:43:18.261Z",
+        "completedAt": "2026-12-07T23:43:24.296Z",
+        "status": "complete",
+        "browser": "158.0.8127.0",
+        "browserExecutable": "/tmp/chromium",
+        "launchArguments": [
+          "--enable-unsafe-webgpu",
+          "--ignore-gpu-blocklist",
+          "--use-angle=swiftshader",
+          "--enable-unsafe-swiftshader",
+          "--use-vulkan=swiftshader",
+          "--enable-features=Vulkan"
+        ],
+        "counts": [128, 4096, 32768, 131072],
+        "repetitions": 5,
+        "requireHardware": false,
+        "instrumentation": {
+          "sourceSha256": "82160d7789a4a27cbe738408a1f40fffd951c4d0227dc97169414d77d96b77a5",
+          "browserModuleSha256": "dd121440abc273882b2b308ed25bf4ea82a2e421b4f286c851cd293517c082f4",
+          "typescriptVersion": "6.0.3"
+        },
+        "methodology": "Fresh production modules, version order alternated per workload pair. One untimed warmup per cell, including timestamp resolution when supported; allocation instrumentation runs during startup only. Startup includes population construction, the initial zero-time update and its queue-completion wait, excluding timer resources. Baseline uses its host-authored WebGPU population; candidate uses an explicit device-owned program with constant velocity. Dense counts include initialization submission; sparse survivors occupy high baseline slots. CPU spawn and update submission timings exclude GPU completion waits, compilation, rendering and readbacks. Both arms request timestamp-query only when advertised. GPU duration is the median sum of compute-pass timestamp deltas for each measured update, excluding uploads, inter-pass copies, rendering, query resolution and readback. CPU update timings include per-pass timer wrapper/record creation overhead, which scales with each arm's observed pass count and is not subtracted; instrument setup and restoration are outside the timed interval. Raw pass pairs, invalid clock samples, query submission CPU time and query readback wait are retained separately. GPU duration is null without timestamp-query or a valid timestamp sample. No frame-rate or physical-GPU claim.",
+        "builds": {
+          "baseline": {
+            "revision": "243ccb49dc10f2906e0ef3b1bd0b03bb50a3331b",
+            "dirty": false,
+            "esmSha256": "7463ea7578c36cc44ecb45ba6d763b334f7c1534def984921e8d00ffb0000080",
+            "totalBytes": 7475853,
+            "fileCount": 1097
+          },
+          "candidate": {
+            "revision": "7bae9a6a7e1e0da74e989e6f5029718ca3749921",
+            "dirty": false,
+            "esmSha256": "f4f5c5fd43331eac82dfea071d2966745af3771dc8bb22a8ef8965b6b915ad2f",
+            "totalBytes": 7661749,
+            "fileCount": 1147
+          }
+        }
+      },
+      {
+        "run": 3,
+        "sourceReport": {
+          "sourcePath": ".workspace/vfx-unification/performance-post-review/particle-populations-run3.json",
+          "originalRelativePath": "performance-post-review/particle-populations-run3.json",
+          "archiveEntry": "evidence/vfx-unified-v022/performance-post-review/particle-populations-run3.json",
+          "bytes": 612289,
+          "sha256": "dd97a818f9f36899a256d3cedb79895dbb399197181441359e02eaa13e83fe3c"
+        },
+        "rawSamples": {
+          "path": "performance-samples/particle-populations-run3.json",
+          "bytes": 184711,
+          "sha256": "bf8dc0e874f7ce3bde5d793b4ab85f899326505032819aee43283dc578deec0d"
+        },
+        "generatedAt": "2026-12-07T23:43:25.211Z",
+        "completedAt": "2026-12-07T23:43:30.944Z",
+        "status": "complete",
+        "browser": "158.0.8127.0",
+        "browserExecutable": "/tmp/chromium",
+        "launchArguments": [
+          "--enable-unsafe-webgpu",
+          "--ignore-gpu-blocklist",
+          "--use-angle=swiftshader",
+          "--enable-unsafe-swiftshader",
+          "--use-vulkan=swiftshader",
+          "--enable-features=Vulkan"
+        ],
+        "counts": [128, 4096, 32768, 131072],
+        "repetitions": 5,
+        "requireHardware": false,
+        "instrumentation": {
+          "sourceSha256": "82160d7789a4a27cbe738408a1f40fffd951c4d0227dc97169414d77d96b77a5",
+          "browserModuleSha256": "dd121440abc273882b2b308ed25bf4ea82a2e421b4f286c851cd293517c082f4",
+          "typescriptVersion": "6.0.3"
+        },
+        "methodology": "Fresh production modules, version order alternated per workload pair. One untimed warmup per cell, including timestamp resolution when supported; allocation instrumentation runs during startup only. Startup includes population construction, the initial zero-time update and its queue-completion wait, excluding timer resources. Baseline uses its host-authored WebGPU population; candidate uses an explicit device-owned program with constant velocity. Dense counts include initialization submission; sparse survivors occupy high baseline slots. CPU spawn and update submission timings exclude GPU completion waits, compilation, rendering and readbacks. Both arms request timestamp-query only when advertised. GPU duration is the median sum of compute-pass timestamp deltas for each measured update, excluding uploads, inter-pass copies, rendering, query resolution and readback. CPU update timings include per-pass timer wrapper/record creation overhead, which scales with each arm's observed pass count and is not subtracted; instrument setup and restoration are outside the timed interval. Raw pass pairs, invalid clock samples, query submission CPU time and query readback wait are retained separately. GPU duration is null without timestamp-query or a valid timestamp sample. No frame-rate or physical-GPU claim.",
+        "builds": {
+          "baseline": {
+            "revision": "243ccb49dc10f2906e0ef3b1bd0b03bb50a3331b",
+            "dirty": false,
+            "esmSha256": "7463ea7578c36cc44ecb45ba6d763b334f7c1534def984921e8d00ffb0000080",
+            "totalBytes": 7475853,
+            "fileCount": 1097
+          },
+          "candidate": {
+            "revision": "7bae9a6a7e1e0da74e989e6f5029718ca3749921",
+            "dirty": false,
+            "esmSha256": "f4f5c5fd43331eac82dfea071d2966745af3771dc8bb22a8ef8965b6b915ad2f",
+            "totalBytes": 7661749,
+            "fileCount": 1147
+          }
+        }
+      }
+    ],
+    "aggregateCells": [
+      {
+        "version": "baseline",
+        "count": 128,
+        "scenario": "dense",
+        "expectedLive": 128,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [0.039379, 0.064246, 0.085267],
+            "medianOfRunMedians": 0.064246,
+            "runMedianRange": {
+              "min": 0.039379,
+              "max": 0.085267
+            },
+            "allSampleRange": {
+              "min": 0.016935,
+              "max": 0.149343
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0.029999999329447746, 0.029999999329447746, 0.044999999925494194],
+            "medianOfRunMedians": 0.029999999329447746,
+            "runMedianRange": {
+              "min": 0.029999999329447746,
+              "max": 0.044999999925494194
+            },
+            "allSampleRange": {
+              "min": 0.009999999776482582,
+              "max": 0.9149999991059303
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.11999999918043613, 0.07500000111758709, 0.34500000067055225],
+            "medianOfRunMedians": 0.11999999918043613,
+            "runMedianRange": {
+              "min": 0.07500000111758709,
+              "max": 0.34500000067055225
+            },
+            "allSampleRange": {
+              "min": 0.06000000052154064,
+              "max": 0.6850000005215406
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [2.2599999997764826, 2.2349999994039536, 1.9299999997019768],
+            "medianOfRunMedians": 2.2349999994039536,
+            "runMedianRange": {
+              "min": 1.9299999997019768,
+              "max": 2.2599999997764826
+            },
+            "allSampleRange": {
+              "min": 0.5449999999254942,
+              "max": 4.769999999552965
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.009999999776482582, 0.014999998733401299, 0.32499999925494194],
+            "medianOfRunMedians": 0.014999998733401299,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.32499999925494194
+            },
+            "allSampleRange": {
+              "min": 0.005000000819563866,
+              "max": 0.5449999999254942
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [2.230000000447035, 2.200000001117587, 1.0100000016391277],
+            "medianOfRunMedians": 2.200000001117587,
+            "runMedianRange": {
+              "min": 1.0100000016391277,
+              "max": 2.230000000447035
+            },
+            "allSampleRange": {
+              "min": 0.14499999955296516,
+              "max": 3.8900000005960464
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [8, 8, 8],
+            "medianOfRunMedians": 8,
+            "runMedianRange": {
+              "min": 8,
+              "max": 8
+            },
+            "allSampleRange": {
+              "min": 8,
+              "max": 8
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [7696, 7696, 7696],
+            "medianOfRunMedians": 7696,
+            "runMedianRange": {
+              "min": 7696,
+              "max": 7696
+            },
+            "allSampleRange": {
+              "min": 7696,
+              "max": 7696
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [46.55000000074506, 24.57999999821186, 23.744999999180436],
+          "medianOfRunMedians": 24.57999999821186,
+          "runMedianRange": {
+            "min": 23.744999999180436,
+            "max": 46.55000000074506
+          },
+          "allSampleRange": {
+            "min": 23.744999999180436,
+            "max": 46.55000000074506
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 12832,
+        "allocatedBuffers": 9,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "baseline",
+        "count": 128,
+        "scenario": "expiry",
+        "expectedLive": 0,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [0.071918, 0.055502, 0.06693],
+            "medianOfRunMedians": 0.06693,
+            "runMedianRange": {
+              "min": 0.055502,
+              "max": 0.071918
+            },
+            "allSampleRange": {
+              "min": 0.044516,
+              "max": 0.13497
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.029999999329447746, 0.04999999888241291, 0.04000000096857548],
+            "medianOfRunMedians": 0.04000000096857548,
+            "runMedianRange": {
+              "min": 0.029999999329447746,
+              "max": 0.04999999888241291
+            },
+            "allSampleRange": {
+              "min": 0.02500000037252903,
+              "max": 0.07000000029802322
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [2.25, 2.2100000008940697, 2.269999999552965],
+            "medianOfRunMedians": 2.25,
+            "runMedianRange": {
+              "min": 2.2100000008940697,
+              "max": 2.269999999552965
+            },
+            "allSampleRange": {
+              "min": 2.1950000002980232,
+              "max": 2.480000000447035
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.009999999776482582, 0.014999998733401299, 0.009999999776482582],
+            "medianOfRunMedians": 0.009999999776482582,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.014999998733401299
+            },
+            "allSampleRange": {
+              "min": 0.004999998956918716,
+              "max": 0.019999999552965164
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [2.2349999994039536, 2.1899999994784594, 2.269999999552965],
+            "medianOfRunMedians": 2.2349999994039536,
+            "runMedianRange": {
+              "min": 2.1899999994784594,
+              "max": 2.269999999552965
+            },
+            "allSampleRange": {
+              "min": 0.14499999955296516,
+              "max": 2.375
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [3, 3, 3],
+            "medianOfRunMedians": 3,
+            "runMedianRange": {
+              "min": 3,
+              "max": 3
+            },
+            "allSampleRange": {
+              "min": 3,
+              "max": 3
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [1056, 1056, 1056],
+            "medianOfRunMedians": 1056,
+            "runMedianRange": {
+              "min": 1056,
+              "max": 1056
+            },
+            "allSampleRange": {
+              "min": 1056,
+              "max": 1056
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [2, 2, 2],
+            "medianOfRunMedians": 2,
+            "runMedianRange": {
+              "min": 2,
+              "max": 2
+            },
+            "allSampleRange": {
+              "min": 2,
+              "max": 2
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [17.794999999925494, 18.070000000298023, 19.695000000298023],
+          "medianOfRunMedians": 18.070000000298023,
+          "runMedianRange": {
+            "min": 17.794999999925494,
+            "max": 19.695000000298023
+          },
+          "allSampleRange": {
+            "min": 17.794999999925494,
+            "max": 19.695000000298023
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 12832,
+        "allocatedBuffers": 9,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "baseline",
+        "count": 128,
+        "scenario": "sparse",
+        "expectedLive": 128,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [0.047781, 0.042413, 0.052438],
+            "medianOfRunMedians": 0.047781,
+            "runMedianRange": {
+              "min": 0.042413,
+              "max": 0.052438
+            },
+            "allSampleRange": {
+              "min": 0.034011,
+              "max": 0.06015
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.019999999552965164, 0.019999999552965164, 0.015000000596046448],
+            "medianOfRunMedians": 0.019999999552965164,
+            "runMedianRange": {
+              "min": 0.015000000596046448,
+              "max": 0.019999999552965164
+            },
+            "allSampleRange": {
+              "min": 0.009999999776482582,
+              "max": 0.03999999910593033
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [2.224999999627471, 2.205000000074506, 2.2450000010430813],
+            "medianOfRunMedians": 2.224999999627471,
+            "runMedianRange": {
+              "min": 2.205000000074506,
+              "max": 2.2450000010430813
+            },
+            "allSampleRange": {
+              "min": 2.1799999997019768,
+              "max": 2.3599999994039536
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.015000000596046448, 0.014999998733401299, 0.009999999776482582],
+            "medianOfRunMedians": 0.014999998733401299,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.015000000596046448
+            },
+            "allSampleRange": {
+              "min": 0.004999998956918716,
+              "max": 0.06999999843537807
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [2.2450000010430813, 2.1899999994784594, 2.1899999994784594],
+            "medianOfRunMedians": 2.1899999994784594,
+            "runMedianRange": {
+              "min": 2.1899999994784594,
+              "max": 2.2450000010430813
+            },
+            "allSampleRange": {
+              "min": 0.09500000067055225,
+              "max": 2.405000001192093
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [16, 16, 16],
+            "medianOfRunMedians": 16,
+            "runMedianRange": {
+              "min": 16,
+              "max": 16
+            },
+            "allSampleRange": {
+              "min": 16,
+              "max": 16
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [17.449999999254942, 17.654999999329448, 18.109999999403954],
+          "medianOfRunMedians": 17.654999999329448,
+          "runMedianRange": {
+            "min": 17.449999999254942,
+            "max": 18.109999999403954
+          },
+          "allSampleRange": {
+            "min": 17.449999999254942,
+            "max": 18.109999999403954
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 12832,
+        "allocatedBuffers": 9,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "baseline",
+        "count": 4096,
+        "scenario": "dense",
+        "expectedLive": 4096,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [0.161611, 0.160209, 0.152358],
+            "medianOfRunMedians": 0.160209,
+            "runMedianRange": {
+              "min": 0.152358,
+              "max": 0.161611
+            },
+            "allSampleRange": {
+              "min": 0.129353,
+              "max": 0.599384
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0.3050000015646219, 0.25500000081956387, 0.27999999932944775],
+            "medianOfRunMedians": 0.27999999932944775,
+            "runMedianRange": {
+              "min": 0.25500000081956387,
+              "max": 0.3050000015646219
+            },
+            "allSampleRange": {
+              "min": 0.22499999962747097,
+              "max": 0.47499999962747097
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.25, 0.23000000044703484, 0.2949999999254942],
+            "medianOfRunMedians": 0.25,
+            "runMedianRange": {
+              "min": 0.23000000044703484,
+              "max": 0.2949999999254942
+            },
+            "allSampleRange": {
+              "min": 0.2050000000745058,
+              "max": 0.375
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [2.4450000002980232, 2.3100000005215406, 2.6349999997764826],
+            "medianOfRunMedians": 2.4450000002980232,
+            "runMedianRange": {
+              "min": 2.3100000005215406,
+              "max": 2.6349999997764826
+            },
+            "allSampleRange": {
+              "min": 2.3049999997019768,
+              "max": 8.230000000447035
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.019999999552965164, 0.019999999552965164, 0.015000000596046448],
+            "medianOfRunMedians": 0.019999999552965164,
+            "runMedianRange": {
+              "min": 0.015000000596046448,
+              "max": 0.019999999552965164
+            },
+            "allSampleRange": {
+              "min": 0.009999999776482582,
+              "max": 0.19999999925494194
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [0.1399999987334013, 2.2099999990314245, 2.275000000372529],
+            "medianOfRunMedians": 2.2099999990314245,
+            "runMedianRange": {
+              "min": 0.1399999987334013,
+              "max": 2.275000000372529
+            },
+            "allSampleRange": {
+              "min": 0.10999999940395355,
+              "max": 2.450000001117587
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [113, 113, 113],
+            "medianOfRunMedians": 113,
+            "runMedianRange": {
+              "min": 113,
+              "max": 113
+            },
+            "allSampleRange": {
+              "min": 113,
+              "max": 113
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [245776, 245776, 245776],
+            "medianOfRunMedians": 245776,
+            "runMedianRange": {
+              "min": 245776,
+              "max": 245776
+            },
+            "allSampleRange": {
+              "min": 245776,
+              "max": 245776
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [18.429999999701977, 17.675000000745058, 17.644999999552965],
+          "medianOfRunMedians": 17.675000000745058,
+          "runMedianRange": {
+            "min": 17.644999999552965,
+            "max": 18.429999999701977
+          },
+          "allSampleRange": {
+            "min": 17.644999999552965,
+            "max": 18.429999999701977
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 409632,
+        "allocatedBuffers": 9,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "baseline",
+        "count": 4096,
+        "scenario": "expiry",
+        "expectedLive": 0,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [0.197696, 0.22791, 0.223233],
+            "medianOfRunMedians": 0.223233,
+            "runMedianRange": {
+              "min": 0.197696,
+              "max": 0.22791
+            },
+            "allSampleRange": {
+              "min": 0.177906,
+              "max": 0.361149
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.06499999947845936, 0.06499999947845936, 0.06499999947845936],
+            "medianOfRunMedians": 0.06499999947845936,
+            "runMedianRange": {
+              "min": 0.06499999947845936,
+              "max": 0.06499999947845936
+            },
+            "allSampleRange": {
+              "min": 0.05999999865889549,
+              "max": 0.15000000037252903
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [2.224999999627471, 2.1899999994784594, 2.2350000012665987],
+            "medianOfRunMedians": 2.224999999627471,
+            "runMedianRange": {
+              "min": 2.1899999994784594,
+              "max": 2.2350000012665987
+            },
+            "allSampleRange": {
+              "min": 2.174999998882413,
+              "max": 2.6850000005215406
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.009999999776482582, 0.009999999776482582, 0.009999999776482582],
+            "medianOfRunMedians": 0.009999999776482582,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.009999999776482582
+            },
+            "allSampleRange": {
+              "min": 0.009999999776482582,
+              "max": 0.029999999329447746
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [0.10499999858438969, 2.1950000002980232, 0.10999999940395355],
+            "medianOfRunMedians": 0.10999999940395355,
+            "runMedianRange": {
+              "min": 0.10499999858438969,
+              "max": 2.1950000002980232
+            },
+            "allSampleRange": {
+              "min": 0.0800000000745058,
+              "max": 2.3099999986588955
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [3, 3, 3],
+            "medianOfRunMedians": 3,
+            "runMedianRange": {
+              "min": 3,
+              "max": 3
+            },
+            "allSampleRange": {
+              "min": 3,
+              "max": 3
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [32800, 32800, 32800],
+            "medianOfRunMedians": 32800,
+            "runMedianRange": {
+              "min": 32800,
+              "max": 32800
+            },
+            "allSampleRange": {
+              "min": 32800,
+              "max": 32800
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [2, 2, 2],
+            "medianOfRunMedians": 2,
+            "runMedianRange": {
+              "min": 2,
+              "max": 2
+            },
+            "allSampleRange": {
+              "min": 2,
+              "max": 2
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [17.059999998658895, 18.845000000670552, 19.459999999031425],
+          "medianOfRunMedians": 18.845000000670552,
+          "runMedianRange": {
+            "min": 17.059999998658895,
+            "max": 19.459999999031425
+          },
+          "allSampleRange": {
+            "min": 17.059999998658895,
+            "max": 19.459999999031425
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 409632,
+        "allocatedBuffers": 9,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "baseline",
+        "count": 4096,
+        "scenario": "sparse",
+        "expectedLive": 128,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [0.14072, 0.182182, 0.150435],
+            "medianOfRunMedians": 0.150435,
+            "runMedianRange": {
+              "min": 0.14072,
+              "max": 0.182182
+            },
+            "allSampleRange": {
+              "min": 0.134891,
+              "max": 0.265716
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.03500000014901161, 0.030000001192092896, 0.02500000037252903],
+            "medianOfRunMedians": 0.030000001192092896,
+            "runMedianRange": {
+              "min": 0.02500000037252903,
+              "max": 0.03500000014901161
+            },
+            "allSampleRange": {
+              "min": 0.02499999850988388,
+              "max": 0.06499999947845936
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [2.2549999989569187, 2.2099999990314245, 2.230000000447035],
+            "medianOfRunMedians": 2.230000000447035,
+            "runMedianRange": {
+              "min": 2.2099999990314245,
+              "max": 2.2549999989569187
+            },
+            "allSampleRange": {
+              "min": 2.205000000074506,
+              "max": 2.9100000001490116
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.015000000596046448, 0.015000000596046448, 0.009999999776482582],
+            "medianOfRunMedians": 0.015000000596046448,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.015000000596046448
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0.03500000014901161
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [0.12000000104308128, 2.1950000002980232, 2.230000000447035],
+            "medianOfRunMedians": 2.1950000002980232,
+            "runMedianRange": {
+              "min": 0.12000000104308128,
+              "max": 2.230000000447035
+            },
+            "allSampleRange": {
+              "min": 0.11999999918043613,
+              "max": 2.4349999986588955
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [16, 16, 16],
+            "medianOfRunMedians": 16,
+            "runMedianRange": {
+              "min": 16,
+              "max": 16
+            },
+            "allSampleRange": {
+              "min": 16,
+              "max": 16
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [17.60499999858439, 17.990000000223517, 16.46499999985099],
+          "medianOfRunMedians": 17.60499999858439,
+          "runMedianRange": {
+            "min": 16.46499999985099,
+            "max": 17.990000000223517
+          },
+          "allSampleRange": {
+            "min": 16.46499999985099,
+            "max": 17.990000000223517
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 409632,
+        "allocatedBuffers": 9,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "baseline",
+        "count": 32768,
+        "scenario": "dense",
+        "expectedLive": 32768,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [0.703199, 0.696469, 0.64331],
+            "medianOfRunMedians": 0.696469,
+            "runMedianRange": {
+              "min": 0.64331,
+              "max": 0.703199
+            },
+            "allSampleRange": {
+              "min": 0.590851,
+              "max": 0.732708
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [1.9100000001490116, 1.924999998882413, 1.8599999994039536],
+            "medianOfRunMedians": 1.9100000001490116,
+            "runMedianRange": {
+              "min": 1.8599999994039536,
+              "max": 1.924999998882413
+            },
+            "allSampleRange": {
+              "min": 1.7900000009685755,
+              "max": 2.775000000372529
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [1.25, 1.099999999627471, 1.0900000017136335],
+            "medianOfRunMedians": 1.099999999627471,
+            "runMedianRange": {
+              "min": 1.0900000017136335,
+              "max": 1.25
+            },
+            "allSampleRange": {
+              "min": 1.0650000013411045,
+              "max": 1.4600000008940697
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [3.199999999254942, 2.9900000002235174, 2.9649999998509884],
+            "medianOfRunMedians": 2.9900000002235174,
+            "runMedianRange": {
+              "min": 2.9649999998509884,
+              "max": 3.199999999254942
+            },
+            "allSampleRange": {
+              "min": 2.599999999627471,
+              "max": 3.869999999180436
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.015000000596046448, 0.014999998733401299, 0.009999999776482582],
+            "medianOfRunMedians": 0.014999998733401299,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.015000000596046448
+            },
+            "allSampleRange": {
+              "min": 0.004999998956918716,
+              "max": 0.02500000037252903
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [2.2350000012665987, 2.1849999986588955, 2.1899999994784594],
+            "medianOfRunMedians": 2.1899999994784594,
+            "runMedianRange": {
+              "min": 2.1849999986588955,
+              "max": 2.2350000012665987
+            },
+            "allSampleRange": {
+              "min": 0.09500000067055225,
+              "max": 2.3049999997019768
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [897, 897, 897],
+            "medianOfRunMedians": 897,
+            "runMedianRange": {
+              "min": 897,
+              "max": 897
+            },
+            "allSampleRange": {
+              "min": 897,
+              "max": 897
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [1966096, 1966096, 1966096],
+            "medianOfRunMedians": 1966096,
+            "runMedianRange": {
+              "min": 1966096,
+              "max": 1966096
+            },
+            "allSampleRange": {
+              "min": 1966096,
+              "max": 1966096
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [19.054999999701977, 18.09999999962747, 18.27500000037253],
+          "medianOfRunMedians": 18.27500000037253,
+          "runMedianRange": {
+            "min": 18.09999999962747,
+            "max": 19.054999999701977
+          },
+          "allSampleRange": {
+            "min": 18.09999999962747,
+            "max": 19.054999999701977
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 3276832,
+        "allocatedBuffers": 9,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "baseline",
+        "count": 32768,
+        "scenario": "expiry",
+        "expectedLive": 0,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [1.068404, 1.079892, 1.082906],
+            "medianOfRunMedians": 1.079892,
+            "runMedianRange": {
+              "min": 1.068404,
+              "max": 1.082906
+            },
+            "allSampleRange": {
+              "min": 0.998629,
+              "max": 1.201593
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.35999999940395355, 0.4249999988824129, 0.35500000044703484],
+            "medianOfRunMedians": 0.35999999940395355,
+            "runMedianRange": {
+              "min": 0.35500000044703484,
+              "max": 0.4249999988824129
+            },
+            "allSampleRange": {
+              "min": 0.3399999998509884,
+              "max": 0.4550000000745058
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [2.2850000001490116, 2.2900000009685755, 2.2450000010430813],
+            "medianOfRunMedians": 2.2850000001490116,
+            "runMedianRange": {
+              "min": 2.2450000010430813,
+              "max": 2.2900000009685755
+            },
+            "allSampleRange": {
+              "min": 2.230000000447035,
+              "max": 2.3200000002980232
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.014999998733401299, 0.009999999776482582, 0.015000000596046448],
+            "medianOfRunMedians": 0.014999998733401299,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.015000000596046448
+            },
+            "allSampleRange": {
+              "min": 0.009999999776482582,
+              "max": 0.03500000014901161
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [0.12000000104308128, 0.15000000037252903, 2.205000000074506],
+            "medianOfRunMedians": 0.15000000037252903,
+            "runMedianRange": {
+              "min": 0.12000000104308128,
+              "max": 2.205000000074506
+            },
+            "allSampleRange": {
+              "min": 0.1100000012665987,
+              "max": 2.294999999925494
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [3, 3, 3],
+            "medianOfRunMedians": 3,
+            "runMedianRange": {
+              "min": 3,
+              "max": 3
+            },
+            "allSampleRange": {
+              "min": 3,
+              "max": 3
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [262176, 262176, 262176],
+            "medianOfRunMedians": 262176,
+            "runMedianRange": {
+              "min": 262176,
+              "max": 262176
+            },
+            "allSampleRange": {
+              "min": 262176,
+              "max": 262176
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [2, 2, 2],
+            "medianOfRunMedians": 2,
+            "runMedianRange": {
+              "min": 2,
+              "max": 2
+            },
+            "allSampleRange": {
+              "min": 2,
+              "max": 2
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [17.84999999962747, 18.644999999552965, 20.52500000037253],
+          "medianOfRunMedians": 18.644999999552965,
+          "runMedianRange": {
+            "min": 17.84999999962747,
+            "max": 20.52500000037253
+          },
+          "allSampleRange": {
+            "min": 17.84999999962747,
+            "max": 20.52500000037253
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 3276832,
+        "allocatedBuffers": 9,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "baseline",
+        "count": 32768,
+        "scenario": "sparse",
+        "expectedLive": 128,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [0.675538, 0.771871, 0.712303],
+            "medianOfRunMedians": 0.712303,
+            "runMedianRange": {
+              "min": 0.675538,
+              "max": 0.771871
+            },
+            "allSampleRange": {
+              "min": 0.652333,
+              "max": 0.972881
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.05000000074505806, 0.09500000067055225, 0.08499999903142452],
+            "medianOfRunMedians": 0.08499999903142452,
+            "runMedianRange": {
+              "min": 0.05000000074505806,
+              "max": 0.09500000067055225
+            },
+            "allSampleRange": {
+              "min": 0.044999999925494194,
+              "max": 0.12000000104308128
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [2.244999999180436, 2.269999999552965, 2.1900000013411045],
+            "medianOfRunMedians": 2.244999999180436,
+            "runMedianRange": {
+              "min": 2.1900000013411045,
+              "max": 2.269999999552965
+            },
+            "allSampleRange": {
+              "min": 2.1799999997019768,
+              "max": 2.344999998807907
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.010000001639127731, 0.015000000596046448, 0.009999999776482582],
+            "medianOfRunMedians": 0.010000001639127731,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.015000000596046448
+            },
+            "allSampleRange": {
+              "min": 0.009999999776482582,
+              "max": 0.02500000037252903
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [0.13499999977648258, 0.17999999970197678, 2.205000000074506],
+            "medianOfRunMedians": 0.17999999970197678,
+            "runMedianRange": {
+              "min": 0.13499999977648258,
+              "max": 2.205000000074506
+            },
+            "allSampleRange": {
+              "min": 0.11999999918043613,
+              "max": 2.2400000002235174
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [16, 16, 16],
+            "medianOfRunMedians": 16,
+            "runMedianRange": {
+              "min": 16,
+              "max": 16
+            },
+            "allSampleRange": {
+              "min": 16,
+              "max": 16
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [18.08999999985099, 18.31499999947846, 17.93999999947846],
+          "medianOfRunMedians": 18.08999999985099,
+          "runMedianRange": {
+            "min": 17.93999999947846,
+            "max": 18.31499999947846
+          },
+          "allSampleRange": {
+            "min": 17.93999999947846,
+            "max": 18.31499999947846
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 3276832,
+        "allocatedBuffers": 9,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "baseline",
+        "count": 131072,
+        "scenario": "dense",
+        "expectedLive": 131072,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [2.461019, 2.617004, 2.399088],
+            "medianOfRunMedians": 2.461019,
+            "runMedianRange": {
+              "min": 2.399088,
+              "max": 2.617004
+            },
+            "allSampleRange": {
+              "min": 2.188305,
+              "max": 4.734617
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [8.884999999776483, 8.884999999776483, 8.209999999031425],
+            "medianOfRunMedians": 8.884999999776483,
+            "runMedianRange": {
+              "min": 8.209999999031425,
+              "max": 8.884999999776483
+            },
+            "allSampleRange": {
+              "min": 8.089999999850988,
+              "max": 10.179999999701977
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [4.5849999990314245, 4.550000000745058, 4.594999998807907],
+            "medianOfRunMedians": 4.5849999990314245,
+            "runMedianRange": {
+              "min": 4.550000000745058,
+              "max": 4.594999998807907
+            },
+            "allSampleRange": {
+              "min": 4.355000000447035,
+              "max": 5.375
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [7.345000000670552, 7.794999999925494, 6.855000000447035],
+            "medianOfRunMedians": 7.345000000670552,
+            "runMedianRange": {
+              "min": 6.855000000447035,
+              "max": 7.794999999925494
+            },
+            "allSampleRange": {
+              "min": 5.995000001043081,
+              "max": 9.654999999329448
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.029999999329447746, 0.03500000014901161, 0.030000001192092896],
+            "medianOfRunMedians": 0.030000001192092896,
+            "runMedianRange": {
+              "min": 0.029999999329447746,
+              "max": 0.03500000014901161
+            },
+            "allSampleRange": {
+              "min": 0.019999999552965164,
+              "max": 0.38000000081956387
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [3.0099999997764826, 1.0899999998509884, 2.480000000447035],
+            "medianOfRunMedians": 2.480000000447035,
+            "runMedianRange": {
+              "min": 1.0899999998509884,
+              "max": 3.0099999997764826
+            },
+            "allSampleRange": {
+              "min": 0.5950000006705523,
+              "max": 3.2099999990314245
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [3585, 3585, 3585],
+            "medianOfRunMedians": 3585,
+            "runMedianRange": {
+              "min": 3585,
+              "max": 3585
+            },
+            "allSampleRange": {
+              "min": 3585,
+              "max": 3585
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [7864336, 7864336, 7864336],
+            "medianOfRunMedians": 7864336,
+            "runMedianRange": {
+              "min": 7864336,
+              "max": 7864336
+            },
+            "allSampleRange": {
+              "min": 7864336,
+              "max": 7864336
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [24.165000000968575, 20.774999998509884, 20.390000000596046],
+          "medianOfRunMedians": 20.774999998509884,
+          "runMedianRange": {
+            "min": 20.390000000596046,
+            "max": 24.165000000968575
+          },
+          "allSampleRange": {
+            "min": 20.390000000596046,
+            "max": 24.165000000968575
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 13107232,
+        "allocatedBuffers": 9,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "baseline",
+        "count": 131072,
+        "scenario": "expiry",
+        "expectedLive": 0,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [3.9417, 3.752688, 4.183158],
+            "medianOfRunMedians": 3.9417,
+            "runMedianRange": {
+              "min": 3.752688,
+              "max": 4.183158
+            },
+            "allSampleRange": {
+              "min": 3.51251,
+              "max": 4.883434
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [1.4149999991059303, 1.4850000012665987, 1.3699999991804361],
+            "medianOfRunMedians": 1.4149999991059303,
+            "runMedianRange": {
+              "min": 1.3699999991804361,
+              "max": 1.4850000012665987
+            },
+            "allSampleRange": {
+              "min": 1.344999998807907,
+              "max": 1.6650000009685755
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [4.689999999478459, 5.160000000149012, 5.554999999701977],
+            "medianOfRunMedians": 5.160000000149012,
+            "runMedianRange": {
+              "min": 4.689999999478459,
+              "max": 5.554999999701977
+            },
+            "allSampleRange": {
+              "min": 4.08500000089407,
+              "max": 6.255000000819564
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.019999999552965164, 0.019999999552965164, 0.014999998733401299],
+            "medianOfRunMedians": 0.019999999552965164,
+            "runMedianRange": {
+              "min": 0.014999998733401299,
+              "max": 0.019999999552965164
+            },
+            "allSampleRange": {
+              "min": 0.014999998733401299,
+              "max": 0.02500000037252903
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [0.15499999932944775, 0.1600000001490116, 2.2599999997764826],
+            "medianOfRunMedians": 0.1600000001490116,
+            "runMedianRange": {
+              "min": 0.15499999932944775,
+              "max": 2.2599999997764826
+            },
+            "allSampleRange": {
+              "min": 0.14999999850988388,
+              "max": 2.2700000014156103
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [3, 3, 3],
+            "medianOfRunMedians": 3,
+            "runMedianRange": {
+              "min": 3,
+              "max": 3
+            },
+            "allSampleRange": {
+              "min": 3,
+              "max": 3
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [1048608, 1048608, 1048608],
+            "medianOfRunMedians": 1048608,
+            "runMedianRange": {
+              "min": 1048608,
+              "max": 1048608
+            },
+            "allSampleRange": {
+              "min": 1048608,
+              "max": 1048608
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [2, 2, 2],
+            "medianOfRunMedians": 2,
+            "runMedianRange": {
+              "min": 2,
+              "max": 2
+            },
+            "allSampleRange": {
+              "min": 2,
+              "max": 2
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [18.359999999403954, 18.924999998882413, 18.08999999985099],
+          "medianOfRunMedians": 18.359999999403954,
+          "runMedianRange": {
+            "min": 18.08999999985099,
+            "max": 18.924999998882413
+          },
+          "allSampleRange": {
+            "min": 18.08999999985099,
+            "max": 18.924999998882413
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 13107232,
+        "allocatedBuffers": 9,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "baseline",
+        "count": 131072,
+        "scenario": "sparse",
+        "expectedLive": 128,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [2.94276, 2.82277, 2.538466],
+            "medianOfRunMedians": 2.82277,
+            "runMedianRange": {
+              "min": 2.538466,
+              "max": 2.94276
+            },
+            "allSampleRange": {
+              "min": 2.114353,
+              "max": 3.473947
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.1550000011920929, 0.17999999970197678, 0.1600000001490116],
+            "medianOfRunMedians": 0.1600000001490116,
+            "runMedianRange": {
+              "min": 0.1550000011920929,
+              "max": 0.17999999970197678
+            },
+            "allSampleRange": {
+              "min": 0.15000000037252903,
+              "max": 0.3049999997019768
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [4.050000000745058, 4.285000000149012, 3.524999998509884],
+            "medianOfRunMedians": 4.050000000745058,
+            "runMedianRange": {
+              "min": 3.524999998509884,
+              "max": 4.285000000149012
+            },
+            "allSampleRange": {
+              "min": 2.544999999925494,
+              "max": 4.875
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.014999998733401299, 0.020000001415610313, 0.014999998733401299],
+            "medianOfRunMedians": 0.014999998733401299,
+            "runMedianRange": {
+              "min": 0.014999998733401299,
+              "max": 0.020000001415610313
+            },
+            "allSampleRange": {
+              "min": 0.009999999776482582,
+              "max": 0.08999999985098839
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [0.16500000096857548, 2.2399999983608723, 2.230000000447035],
+            "medianOfRunMedians": 2.230000000447035,
+            "runMedianRange": {
+              "min": 0.16500000096857548,
+              "max": 2.2399999983608723
+            },
+            "allSampleRange": {
+              "min": 0.11500000022351742,
+              "max": 2.4700000006705523
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [16, 16, 16],
+            "medianOfRunMedians": 16,
+            "runMedianRange": {
+              "min": 16,
+              "max": 16
+            },
+            "allSampleRange": {
+              "min": 16,
+              "max": 16
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [18.455000000074506, 17.84999999962747, 18.125],
+          "medianOfRunMedians": 18.125,
+          "runMedianRange": {
+            "min": 17.84999999962747,
+            "max": 18.455000000074506
+          },
+          "allSampleRange": {
+            "min": 17.84999999962747,
+            "max": 18.455000000074506
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 13107232,
+        "allocatedBuffers": 9,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "candidate",
+        "count": 128,
+        "scenario": "dense",
+        "expectedLive": 128,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [0.11997, 0.124274, 0.125157],
+            "medianOfRunMedians": 0.124274,
+            "runMedianRange": {
+              "min": 0.11997,
+              "max": 0.125157
+            },
+            "allSampleRange": {
+              "min": 0.107542,
+              "max": 0.186749
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0.009999999776482582, 0.009999999776482582, 0.009999999776482582],
+            "medianOfRunMedians": 0.009999999776482582,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.009999999776482582
+            },
+            "allSampleRange": {
+              "min": 0.004999998956918716,
+              "max": 0.05000000074505806
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.08500000089406967, 0.06000000052154064, 0.06499999947845936],
+            "medianOfRunMedians": 0.06499999947845936,
+            "runMedianRange": {
+              "min": 0.06000000052154064,
+              "max": 0.08500000089406967
+            },
+            "allSampleRange": {
+              "min": 0.03999999910593033,
+              "max": 0.1100000012665987
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [2.3099999986588955, 2.2350000012665987, 2.2450000010430813],
+            "medianOfRunMedians": 2.2450000010430813,
+            "runMedianRange": {
+              "min": 2.2350000012665987,
+              "max": 2.3099999986588955
+            },
+            "allSampleRange": {
+              "min": 2.1950000002980232,
+              "max": 2.3450000006705523
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.014999998733401299, 0.009999999776482582, 0.009999999776482582],
+            "medianOfRunMedians": 0.009999999776482582,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.014999998733401299
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0.02500000037252903
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [0.11999999918043613, 0.08499999903142452, 2.200000001117587],
+            "medianOfRunMedians": 0.11999999918043613,
+            "runMedianRange": {
+              "min": 0.08499999903142452,
+              "max": 2.200000001117587
+            },
+            "allSampleRange": {
+              "min": 0.07499999925494194,
+              "max": 2.205000000074506
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [640, 640, 640],
+            "medianOfRunMedians": 640,
+            "runMedianRange": {
+              "min": 640,
+              "max": 640
+            },
+            "allSampleRange": {
+              "min": 640,
+              "max": 640
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [7, 7, 7],
+            "medianOfRunMedians": 7,
+            "runMedianRange": {
+              "min": 7,
+              "max": 7
+            },
+            "allSampleRange": {
+              "min": 7,
+              "max": 7
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [322.214999999851, 286.59999999962747, 235.0800000000745],
+          "medianOfRunMedians": 286.59999999962747,
+          "runMedianRange": {
+            "min": 235.0800000000745,
+            "max": 322.214999999851
+          },
+          "allSampleRange": {
+            "min": 235.0800000000745,
+            "max": 322.214999999851
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 116352,
+        "allocatedBuffers": 10,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "candidate",
+        "count": 128,
+        "scenario": "expiry",
+        "expectedLive": 0,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [0.130845, 0.132208, 0.179939],
+            "medianOfRunMedians": 0.132208,
+            "runMedianRange": {
+              "min": 0.130845,
+              "max": 0.179939
+            },
+            "allSampleRange": {
+              "min": 0.113791,
+              "max": 0.243124
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.029999999329447746, 0.02500000037252903, 0.03999999910593033],
+            "medianOfRunMedians": 0.029999999329447746,
+            "runMedianRange": {
+              "min": 0.02500000037252903,
+              "max": 0.03999999910593033
+            },
+            "allSampleRange": {
+              "min": 0.019999999552965164,
+              "max": 0.12999999895691872
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [2.25, 2.2400000002235174, 2.294999999925494],
+            "medianOfRunMedians": 2.25,
+            "runMedianRange": {
+              "min": 2.2400000002235174,
+              "max": 2.294999999925494
+            },
+            "allSampleRange": {
+              "min": 2.2349999994039536,
+              "max": 2.324999999254942
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.005000000819563866, 0.009999999776482582, 0.009999999776482582],
+            "medianOfRunMedians": 0.009999999776482582,
+            "runMedianRange": {
+              "min": 0.005000000819563866,
+              "max": 0.009999999776482582
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0.029999999329447746
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [2.224999999627471, 2.1799999997019768, 2.230000000447035],
+            "medianOfRunMedians": 2.224999999627471,
+            "runMedianRange": {
+              "min": 2.1799999997019768,
+              "max": 2.230000000447035
+            },
+            "allSampleRange": {
+              "min": 0.10999999940395355,
+              "max": 2.3049999997019768
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [640, 640, 640],
+            "medianOfRunMedians": 640,
+            "runMedianRange": {
+              "min": 640,
+              "max": 640
+            },
+            "allSampleRange": {
+              "min": 640,
+              "max": 640
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [5, 5, 5],
+            "medianOfRunMedians": 5,
+            "runMedianRange": {
+              "min": 5,
+              "max": 5
+            },
+            "allSampleRange": {
+              "min": 5,
+              "max": 5
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [206.83499999903142, 209.02500000037253, 208.839999999851],
+          "medianOfRunMedians": 208.839999999851,
+          "runMedianRange": {
+            "min": 206.83499999903142,
+            "max": 209.02500000037253
+          },
+          "allSampleRange": {
+            "min": 206.83499999903142,
+            "max": 209.02500000037253
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 116352,
+        "allocatedBuffers": 10,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "candidate",
+        "count": 128,
+        "scenario": "sparse",
+        "expectedLive": 128,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [0.141791, 0.15482, 0.143383],
+            "medianOfRunMedians": 0.143383,
+            "runMedianRange": {
+              "min": 0.141791,
+              "max": 0.15482
+            },
+            "allSampleRange": {
+              "min": 0.124966,
+              "max": 0.300227
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.030000001192092896, 0.029999999329447746, 0.020000001415610313],
+            "medianOfRunMedians": 0.029999999329447746,
+            "runMedianRange": {
+              "min": 0.020000001415610313,
+              "max": 0.030000001192092896
+            },
+            "allSampleRange": {
+              "min": 0.014999998733401299,
+              "max": 0.05999999865889549
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [2.2599999997764826, 2.2400000002235174, 2.2299999985843897],
+            "medianOfRunMedians": 2.2400000002235174,
+            "runMedianRange": {
+              "min": 2.2299999985843897,
+              "max": 2.2599999997764826
+            },
+            "allSampleRange": {
+              "min": 2.219999998807907,
+              "max": 2.3200000002980232
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.015000000596046448, 0.010000001639127731, 0.005000000819563866],
+            "medianOfRunMedians": 0.010000001639127731,
+            "runMedianRange": {
+              "min": 0.005000000819563866,
+              "max": 0.015000000596046448
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0.06000000052154064
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [2.2200000006705523, 2.199999999254942, 2.1850000005215406],
+            "medianOfRunMedians": 2.199999999254942,
+            "runMedianRange": {
+              "min": 2.1850000005215406,
+              "max": 2.2200000006705523
+            },
+            "allSampleRange": {
+              "min": 2.169999999925494,
+              "max": 2.2599999997764826
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [640, 640, 640],
+            "medianOfRunMedians": 640,
+            "runMedianRange": {
+              "min": 640,
+              "max": 640
+            },
+            "allSampleRange": {
+              "min": 640,
+              "max": 640
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [5, 5, 5],
+            "medianOfRunMedians": 5,
+            "runMedianRange": {
+              "min": 5,
+              "max": 5
+            },
+            "allSampleRange": {
+              "min": 5,
+              "max": 5
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [280.81000000052154, 269.35500000044703, 204.03999999910593],
+          "medianOfRunMedians": 269.35500000044703,
+          "runMedianRange": {
+            "min": 204.03999999910593,
+            "max": 280.81000000052154
+          },
+          "allSampleRange": {
+            "min": 204.03999999910593,
+            "max": 280.81000000052154
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 116352,
+        "allocatedBuffers": 10,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "candidate",
+        "count": 4096,
+        "scenario": "dense",
+        "expectedLive": 4096,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [0.512156, 0.446686, 0.437562],
+            "medianOfRunMedians": 0.446686,
+            "runMedianRange": {
+              "min": 0.437562,
+              "max": 0.512156
+            },
+            "allSampleRange": {
+              "min": 0.396553,
+              "max": 0.562237
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0.005000000819563866],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0.005000000819563866
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0.009999999776482582
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.044999999925494194, 0.03500000014901161, 0.03500000014901161],
+            "medianOfRunMedians": 0.03500000014901161,
+            "runMedianRange": {
+              "min": 0.03500000014901161,
+              "max": 0.044999999925494194
+            },
+            "allSampleRange": {
+              "min": 0.029999999329447746,
+              "max": 0.06499999947845936
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [2.2649999987334013, 2.269999999552965, 2.269999999552965],
+            "medianOfRunMedians": 2.269999999552965,
+            "runMedianRange": {
+              "min": 2.2649999987334013,
+              "max": 2.269999999552965
+            },
+            "allSampleRange": {
+              "min": 2.230000000447035,
+              "max": 2.350000001490116
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.015000000596046448, 0.009999999776482582, 0.009999999776482582],
+            "medianOfRunMedians": 0.009999999776482582,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.015000000596046448
+            },
+            "allSampleRange": {
+              "min": 0.004999998956918716,
+              "max": 0.02500000037252903
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [2.2149999998509884, 2.1950000002980232, 2.2149999998509884],
+            "medianOfRunMedians": 2.2149999998509884,
+            "runMedianRange": {
+              "min": 2.1950000002980232,
+              "max": 2.2149999998509884
+            },
+            "allSampleRange": {
+              "min": 0.1100000012665987,
+              "max": 2.294999999925494
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [640, 640, 640],
+            "medianOfRunMedians": 640,
+            "runMedianRange": {
+              "min": 640,
+              "max": 640
+            },
+            "allSampleRange": {
+              "min": 640,
+              "max": 640
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [7, 7, 7],
+            "medianOfRunMedians": 7,
+            "runMedianRange": {
+              "min": 7,
+              "max": 7
+            },
+            "allSampleRange": {
+              "min": 7,
+              "max": 7
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [210.92999999970198, 290.1000000014901, 201.10000000149012],
+          "medianOfRunMedians": 210.92999999970198,
+          "runMedianRange": {
+            "min": 201.10000000149012,
+            "max": 290.1000000014901
+          },
+          "allSampleRange": {
+            "min": 201.10000000149012,
+            "max": 290.1000000014901
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 640128,
+        "allocatedBuffers": 10,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "candidate",
+        "count": 4096,
+        "scenario": "expiry",
+        "expectedLive": 0,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [0.581779, 0.56942, 0.63047],
+            "medianOfRunMedians": 0.581779,
+            "runMedianRange": {
+              "min": 0.56942,
+              "max": 0.63047
+            },
+            "allSampleRange": {
+              "min": 0.4754,
+              "max": 0.66328
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.02500000037252903, 0.029999999329447746, 0.03500000014901161],
+            "medianOfRunMedians": 0.029999999329447746,
+            "runMedianRange": {
+              "min": 0.02500000037252903,
+              "max": 0.03500000014901161
+            },
+            "allSampleRange": {
+              "min": 0.019999999552965164,
+              "max": 0.04000000096857548
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [2.2549999989569187, 2.2700000014156103, 2.2850000001490116],
+            "medianOfRunMedians": 2.2700000014156103,
+            "runMedianRange": {
+              "min": 2.2549999989569187,
+              "max": 2.2850000001490116
+            },
+            "allSampleRange": {
+              "min": 2.2400000002235174,
+              "max": 2.3149999994784594
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.009999999776482582, 0.009999999776482582, 0.014999998733401299],
+            "medianOfRunMedians": 0.009999999776482582,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.014999998733401299
+            },
+            "allSampleRange": {
+              "min": 0.004999998956918716,
+              "max": 0.019999999552965164
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [2.2099999990314245, 2.205000000074506, 0.13000000081956387],
+            "medianOfRunMedians": 2.205000000074506,
+            "runMedianRange": {
+              "min": 0.13000000081956387,
+              "max": 2.2099999990314245
+            },
+            "allSampleRange": {
+              "min": 0.08999999985098839,
+              "max": 2.225000001490116
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [640, 640, 640],
+            "medianOfRunMedians": 640,
+            "runMedianRange": {
+              "min": 640,
+              "max": 640
+            },
+            "allSampleRange": {
+              "min": 640,
+              "max": 640
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [5, 5, 5],
+            "medianOfRunMedians": 5,
+            "runMedianRange": {
+              "min": 5,
+              "max": 5
+            },
+            "allSampleRange": {
+              "min": 5,
+              "max": 5
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [283.77500000037253, 206.5650000013411, 294.6749999988824],
+          "medianOfRunMedians": 283.77500000037253,
+          "runMedianRange": {
+            "min": 206.5650000013411,
+            "max": 294.6749999988824
+          },
+          "allSampleRange": {
+            "min": 206.5650000013411,
+            "max": 294.6749999988824
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 640128,
+        "allocatedBuffers": 10,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "candidate",
+        "count": 4096,
+        "scenario": "sparse",
+        "expectedLive": 128,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [0.150163, 0.129844, 0.173771],
+            "medianOfRunMedians": 0.150163,
+            "runMedianRange": {
+              "min": 0.129844,
+              "max": 0.173771
+            },
+            "allSampleRange": {
+              "min": 0.125807,
+              "max": 0.192426
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.03999999910593033, 0.03500000014901161, 0.029999999329447746],
+            "medianOfRunMedians": 0.03500000014901161,
+            "runMedianRange": {
+              "min": 0.029999999329447746,
+              "max": 0.03999999910593033
+            },
+            "allSampleRange": {
+              "min": 0.02499999850988388,
+              "max": 0.054999999701976776
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [2.3149999994784594, 2.25, 2.294999999925494],
+            "medianOfRunMedians": 2.294999999925494,
+            "runMedianRange": {
+              "min": 2.25,
+              "max": 2.3149999994784594
+            },
+            "allSampleRange": {
+              "min": 2.25,
+              "max": 2.3399999998509884
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.015000000596046448, 0.015000000596046448, 0.009999999776482582],
+            "medianOfRunMedians": 0.015000000596046448,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.015000000596046448
+            },
+            "allSampleRange": {
+              "min": 0.004999998956918716,
+              "max": 0.029999999329447746
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [0.12000000104308128, 2.1950000002980232, 0.12999999895691872],
+            "medianOfRunMedians": 0.12999999895691872,
+            "runMedianRange": {
+              "min": 0.12000000104308128,
+              "max": 2.1950000002980232
+            },
+            "allSampleRange": {
+              "min": 0.10999999940395355,
+              "max": 2.2650000005960464
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [640, 640, 640],
+            "medianOfRunMedians": 640,
+            "runMedianRange": {
+              "min": 640,
+              "max": 640
+            },
+            "allSampleRange": {
+              "min": 640,
+              "max": 640
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [5, 5, 5],
+            "medianOfRunMedians": 5,
+            "runMedianRange": {
+              "min": 5,
+              "max": 5
+            },
+            "allSampleRange": {
+              "min": 5,
+              "max": 5
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [285.75, 206.86500000022352, 202.32000000029802],
+          "medianOfRunMedians": 206.86500000022352,
+          "runMedianRange": {
+            "min": 202.32000000029802,
+            "max": 285.75
+          },
+          "allSampleRange": {
+            "min": 202.32000000029802,
+            "max": 285.75
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 640128,
+        "allocatedBuffers": 10,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "candidate",
+        "count": 32768,
+        "scenario": "dense",
+        "expectedLive": 32768,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [2.102209, 2.418297, 2.102096],
+            "medianOfRunMedians": 2.102209,
+            "runMedianRange": {
+              "min": 2.102096,
+              "max": 2.418297
+            },
+            "allSampleRange": {
+              "min": 1.929799,
+              "max": 3.453141
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0.004999998956918716, 0.005000000819563866, 0.004999998956918716],
+            "medianOfRunMedians": 0.004999998956918716,
+            "runMedianRange": {
+              "min": 0.004999998956918716,
+              "max": 0.005000000819563866
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0.05000000074505806
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.03500000014901161, 0.06499999947845936, 0.03500000014901161],
+            "medianOfRunMedians": 0.03500000014901161,
+            "runMedianRange": {
+              "min": 0.03500000014901161,
+              "max": 0.06499999947845936
+            },
+            "allSampleRange": {
+              "min": 0.02500000037252903,
+              "max": 0.17999999970197678
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [3.355000000447035, 3.425000000745058, 3.3599999994039536],
+            "medianOfRunMedians": 3.3599999994039536,
+            "runMedianRange": {
+              "min": 3.355000000447035,
+              "max": 3.425000000745058
+            },
+            "allSampleRange": {
+              "min": 2.2200000006705523,
+              "max": 4.349999999627471
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.009999999776482582, 0.009999999776482582, 0.009999999776482582],
+            "medianOfRunMedians": 0.009999999776482582,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.009999999776482582
+            },
+            "allSampleRange": {
+              "min": 0.005000000819563866,
+              "max": 0.02500000037252903
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [2.2099999990314245, 0.15000000037252903, 2.1899999994784594],
+            "medianOfRunMedians": 2.1899999994784594,
+            "runMedianRange": {
+              "min": 0.15000000037252903,
+              "max": 2.2099999990314245
+            },
+            "allSampleRange": {
+              "min": 0.08999999985098839,
+              "max": 2.2299999985843897
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [640, 640, 640],
+            "medianOfRunMedians": 640,
+            "runMedianRange": {
+              "min": 640,
+              "max": 640
+            },
+            "allSampleRange": {
+              "min": 640,
+              "max": 640
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [7, 7, 7],
+            "medianOfRunMedians": 7,
+            "runMedianRange": {
+              "min": 7,
+              "max": 7
+            },
+            "allSampleRange": {
+              "min": 7,
+              "max": 7
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [215.36999999918044, 291.9050000011921, 210.50499999895692],
+          "medianOfRunMedians": 215.36999999918044,
+          "runMedianRange": {
+            "min": 210.50499999895692,
+            "max": 291.9050000011921
+          },
+          "allSampleRange": {
+            "min": 210.50499999895692,
+            "max": 291.9050000011921
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 4424832,
+        "allocatedBuffers": 10,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "candidate",
+        "count": 32768,
+        "scenario": "expiry",
+        "expectedLive": 0,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [3.416137, 2.757292, 3.344218],
+            "medianOfRunMedians": 3.344218,
+            "runMedianRange": {
+              "min": 2.757292,
+              "max": 3.416137
+            },
+            "allSampleRange": {
+              "min": 2.656701,
+              "max": 3.991386
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.03500000014901161, 0.03500000014901161, 0.02499999850988388],
+            "medianOfRunMedians": 0.03500000014901161,
+            "runMedianRange": {
+              "min": 0.02499999850988388,
+              "max": 0.03500000014901161
+            },
+            "allSampleRange": {
+              "min": 0.019999999552965164,
+              "max": 0.07000000029802322
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [4.615000000223517, 3.905000001192093, 4.384999999776483],
+            "medianOfRunMedians": 4.384999999776483,
+            "runMedianRange": {
+              "min": 3.905000001192093,
+              "max": 4.615000000223517
+            },
+            "allSampleRange": {
+              "min": 3.3599999994039536,
+              "max": 4.764999998733401
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.015000000596046448, 0.020000001415610313, 0.009999999776482582],
+            "medianOfRunMedians": 0.015000000596046448,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.020000001415610313
+            },
+            "allSampleRange": {
+              "min": 0.004999998956918716,
+              "max": 0.04000000096857548
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [0.15000000037252903, 0.13499999977648258, 0.14499999955296516],
+            "medianOfRunMedians": 0.14499999955296516,
+            "runMedianRange": {
+              "min": 0.13499999977648258,
+              "max": 0.15000000037252903
+            },
+            "allSampleRange": {
+              "min": 0.10999999940395355,
+              "max": 2.2400000002235174
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [640, 640, 640],
+            "medianOfRunMedians": 640,
+            "runMedianRange": {
+              "min": 640,
+              "max": 640
+            },
+            "allSampleRange": {
+              "min": 640,
+              "max": 640
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [5, 5, 5],
+            "medianOfRunMedians": 5,
+            "runMedianRange": {
+              "min": 5,
+              "max": 5
+            },
+            "allSampleRange": {
+              "min": 5,
+              "max": 5
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [278.9950000010431, 225.3300000000745, 206.31000000052154],
+          "medianOfRunMedians": 225.3300000000745,
+          "runMedianRange": {
+            "min": 206.31000000052154,
+            "max": 278.9950000010431
+          },
+          "allSampleRange": {
+            "min": 206.31000000052154,
+            "max": 278.9950000010431
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 4424832,
+        "allocatedBuffers": 10,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "candidate",
+        "count": 32768,
+        "scenario": "sparse",
+        "expectedLive": 128,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [0.131206, 0.098907, 0.144947],
+            "medianOfRunMedians": 0.131206,
+            "runMedianRange": {
+              "min": 0.098907,
+              "max": 0.144947
+            },
+            "allSampleRange": {
+              "min": 0.085789,
+              "max": 0.347929
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.03500000014901161, 0.03500000014901161, 0.029999999329447746],
+            "medianOfRunMedians": 0.03500000014901161,
+            "runMedianRange": {
+              "min": 0.029999999329447746,
+              "max": 0.03500000014901161
+            },
+            "allSampleRange": {
+              "min": 0.02499999850988388,
+              "max": 0.06499999947845936
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [2.3099999986588955, 2.294999999925494, 2.2649999987334013],
+            "medianOfRunMedians": 2.294999999925494,
+            "runMedianRange": {
+              "min": 2.2649999987334013,
+              "max": 2.3099999986588955
+            },
+            "allSampleRange": {
+              "min": 2.2599999997764826,
+              "max": 2.3650000002235174
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.014999998733401299, 0.009999999776482582, 0.009999999776482582],
+            "medianOfRunMedians": 0.009999999776482582,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.014999998733401299
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0.07000000029802322
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [0.1699999999254942, 0.12999999895691872, 0.10500000044703484],
+            "medianOfRunMedians": 0.12999999895691872,
+            "runMedianRange": {
+              "min": 0.10500000044703484,
+              "max": 0.1699999999254942
+            },
+            "allSampleRange": {
+              "min": 0.0949999988079071,
+              "max": 2.3599999994039536
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [640, 640, 640],
+            "medianOfRunMedians": 640,
+            "runMedianRange": {
+              "min": 640,
+              "max": 640
+            },
+            "allSampleRange": {
+              "min": 640,
+              "max": 640
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [5, 5, 5],
+            "medianOfRunMedians": 5,
+            "runMedianRange": {
+              "min": 5,
+              "max": 5
+            },
+            "allSampleRange": {
+              "min": 5,
+              "max": 5
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [205.714999999851, 282.6949999984354, 209.39000000059605],
+          "medianOfRunMedians": 209.39000000059605,
+          "runMedianRange": {
+            "min": 205.714999999851,
+            "max": 282.6949999984354
+          },
+          "allSampleRange": {
+            "min": 205.714999999851,
+            "max": 282.6949999984354
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 4424832,
+        "allocatedBuffers": 10,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "candidate",
+        "count": 131072,
+        "scenario": "dense",
+        "expectedLive": 131072,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [9.104753, 6.65089, 8.715738],
+            "medianOfRunMedians": 8.715738,
+            "runMedianRange": {
+              "min": 6.65089,
+              "max": 9.104753
+            },
+            "allSampleRange": {
+              "min": 6.241481,
+              "max": 9.848347
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0.005000000819563866
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.04999999888241291, 0.05000000074505806, 0.029999999329447746],
+            "medianOfRunMedians": 0.04999999888241291,
+            "runMedianRange": {
+              "min": 0.029999999329447746,
+              "max": 0.05000000074505806
+            },
+            "allSampleRange": {
+              "min": 0.02500000037252903,
+              "max": 0.0800000000745058
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [9.875, 7.224999999627471, 9.93500000052154],
+            "medianOfRunMedians": 9.875,
+            "runMedianRange": {
+              "min": 7.224999999627471,
+              "max": 9.93500000052154
+            },
+            "allSampleRange": {
+              "min": 6.625,
+              "max": 11.009999999776483
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.015000000596046448, 0.020000001415610313, 0.009999999776482582],
+            "medianOfRunMedians": 0.015000000596046448,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.020000001415610313
+            },
+            "allSampleRange": {
+              "min": 0.005000000819563866,
+              "max": 0.04999999888241291
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [0.18999999947845936, 2.2149999998509884, 0.11999999918043613],
+            "medianOfRunMedians": 0.18999999947845936,
+            "runMedianRange": {
+              "min": 0.11999999918043613,
+              "max": 2.2149999998509884
+            },
+            "allSampleRange": {
+              "min": 0.10500000044703484,
+              "max": 2.3549999985843897
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [640, 640, 640],
+            "medianOfRunMedians": 640,
+            "runMedianRange": {
+              "min": 640,
+              "max": 640
+            },
+            "allSampleRange": {
+              "min": 640,
+              "max": 640
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [7, 7, 7],
+            "medianOfRunMedians": 7,
+            "runMedianRange": {
+              "min": 7,
+              "max": 7
+            },
+            "allSampleRange": {
+              "min": 7,
+              "max": 7
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [247.589999999851, 248.55500000156462, 209.08500000089407],
+          "medianOfRunMedians": 247.589999999851,
+          "runMedianRange": {
+            "min": 209.08500000089407,
+            "max": 248.55500000156462
+          },
+          "allSampleRange": {
+            "min": 209.08500000089407,
+            "max": 248.55500000156462
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 17400960,
+        "allocatedBuffers": 10,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "candidate",
+        "count": 131072,
+        "scenario": "expiry",
+        "expectedLive": 0,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [11.510119, 10.373744, 10.454862],
+            "medianOfRunMedians": 10.454862,
+            "runMedianRange": {
+              "min": 10.373744,
+              "max": 11.510119
+            },
+            "allSampleRange": {
+              "min": 9.200925,
+              "max": 12.260821
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.04999999888241291, 0.044999999925494194, 0.02500000037252903],
+            "medianOfRunMedians": 0.044999999925494194,
+            "runMedianRange": {
+              "min": 0.02500000037252903,
+              "max": 0.04999999888241291
+            },
+            "allSampleRange": {
+              "min": 0.019999999552965164,
+              "max": 0.19499999843537807
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [12.240000000223517, 10.81000000052154, 10.794999999925494],
+            "medianOfRunMedians": 10.81000000052154,
+            "runMedianRange": {
+              "min": 10.794999999925494,
+              "max": 12.240000000223517
+            },
+            "allSampleRange": {
+              "min": 10.074999999254942,
+              "max": 13.094999998807907
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.015000000596046448, 0.015000000596046448, 0.009999999776482582],
+            "medianOfRunMedians": 0.015000000596046448,
+            "runMedianRange": {
+              "min": 0.009999999776482582,
+              "max": 0.015000000596046448
+            },
+            "allSampleRange": {
+              "min": 0.005000000819563866,
+              "max": 0.05000000074505806
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [0.17500000074505806, 2.2100000008940697, 0.10999999940395355],
+            "medianOfRunMedians": 0.17500000074505806,
+            "runMedianRange": {
+              "min": 0.10999999940395355,
+              "max": 2.2100000008940697
+            },
+            "allSampleRange": {
+              "min": 0.09999999962747097,
+              "max": 2.255000000819564
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [640, 640, 640],
+            "medianOfRunMedians": 640,
+            "runMedianRange": {
+              "min": 640,
+              "max": 640
+            },
+            "allSampleRange": {
+              "min": 640,
+              "max": 640
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [5, 5, 5],
+            "medianOfRunMedians": 5,
+            "runMedianRange": {
+              "min": 5,
+              "max": 5
+            },
+            "allSampleRange": {
+              "min": 5,
+              "max": 5
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [213.99000000022352, 208.3899999987334, 209.30499999970198],
+          "medianOfRunMedians": 209.30499999970198,
+          "runMedianRange": {
+            "min": 208.3899999987334,
+            "max": 213.99000000022352
+          },
+          "allSampleRange": {
+            "min": 208.3899999987334,
+            "max": 213.99000000022352
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 17400960,
+        "allocatedBuffers": 10,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      },
+      {
+        "version": "candidate",
+        "count": 131072,
+        "scenario": "sparse",
+        "expectedLive": 128,
+        "metrics": {
+          "gpuDurationMs": {
+            "runMedians": [0.132308, 0.120801, 0.154129],
+            "medianOfRunMedians": 0.132308,
+            "runMedianRange": {
+              "min": 0.120801,
+              "max": 0.154129
+            },
+            "allSampleRange": {
+              "min": 0.108814,
+              "max": 0.176514
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "spawnMs": {
+            "runMedians": [0, 0, 0],
+            "medianOfRunMedians": 0,
+            "runMedianRange": {
+              "min": 0,
+              "max": 0
+            },
+            "allSampleRange": {
+              "min": 0,
+              "max": 0
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "updateMs": {
+            "runMedians": [0.044999999925494194, 0.054999999701976776, 0.030000001192092896],
+            "medianOfRunMedians": 0.044999999925494194,
+            "runMedianRange": {
+              "min": 0.030000001192092896,
+              "max": 0.054999999701976776
+            },
+            "allSampleRange": {
+              "min": 0.02499999850988388,
+              "max": 0.2050000000745058
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "completionWaitMs": {
+            "runMedians": [2.2899999991059303, 2.324999999254942, 2.300000000745058],
+            "medianOfRunMedians": 2.300000000745058,
+            "runMedianRange": {
+              "min": 2.2899999991059303,
+              "max": 2.324999999254942
+            },
+            "allSampleRange": {
+              "min": 2.2400000002235174,
+              "max": 2.419999999925494
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampResolveSubmissionMs": {
+            "runMedians": [0.010000001639127731, 0.014999998733401299, 0.005000000819563866],
+            "medianOfRunMedians": 0.010000001639127731,
+            "runMedianRange": {
+              "min": 0.005000000819563866,
+              "max": 0.014999998733401299
+            },
+            "allSampleRange": {
+              "min": 0.004999998956918716,
+              "max": 0.02500000037252903
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "gpuTimestampReadbackWaitMs": {
+            "runMedians": [2.2299999985843897, 2.224999999627471, 2.2200000006705523],
+            "medianOfRunMedians": 2.224999999627471,
+            "runMedianRange": {
+              "min": 2.2200000006705523,
+              "max": 2.2299999985843897
+            },
+            "allSampleRange": {
+              "min": 0.09500000067055225,
+              "max": 2.269999999552965
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadCount": {
+            "runMedians": [1, 1, 1],
+            "medianOfRunMedians": 1,
+            "runMedianRange": {
+              "min": 1,
+              "max": 1
+            },
+            "allSampleRange": {
+              "min": 1,
+              "max": 1
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "uploadBytes": {
+            "runMedians": [640, 640, 640],
+            "medianOfRunMedians": 640,
+            "runMedianRange": {
+              "min": 640,
+              "max": 640
+            },
+            "allSampleRange": {
+              "min": 640,
+              "max": 640
+            },
+            "samplesPerRun": [5, 5, 5]
+          },
+          "dispatches": {
+            "runMedians": [5, 5, 5],
+            "medianOfRunMedians": 5,
+            "runMedianRange": {
+              "min": 5,
+              "max": 5
+            },
+            "allSampleRange": {
+              "min": 5,
+              "max": 5
+            },
+            "samplesPerRun": [5, 5, 5]
+          }
+        },
+        "startupMs": {
+          "runMedians": [244.56000000052154, 223.95999999903142, 215.74000000022352],
+          "medianOfRunMedians": 223.95999999903142,
+          "runMedianRange": {
+            "min": 215.74000000022352,
+            "max": 244.56000000052154
+          },
+          "allSampleRange": {
+            "min": 215.74000000022352,
+            "max": 244.56000000052154
+          },
+          "samplesPerRun": [1, 1, 1]
+        },
+        "startupInterpretation": "One initialization observation per independent process cell, not five repeated startup samples.",
+        "allocatedBufferBytes": 17400960,
+        "allocatedBuffers": 10,
+        "timerResources": {
+          "allocatedBufferBytes": 2048,
+          "allocatedBuffers": 2,
+          "querySets": 1,
+          "passCapacity": 64,
+          "queryCapacity": 128
+        }
+      }
+    ],
+    "pairedContrasts": [
+      {
+        "count": 128,
+        "scenario": "dense",
+        "metrics": {
+          "gpuDurationMs": {
+            "baseline": 0.064246,
+            "candidate": 0.124274,
+            "candidateMinusBaseline": 0.060028,
+            "candidateOverBaseline": 1.9343461071506398
+          },
+          "spawnMs": {
+            "baseline": 0.029999999329447746,
+            "candidate": 0.009999999776482582,
+            "candidateMinusBaseline": -0.019999999552965164,
+            "candidateOverBaseline": 0.3333333333333333
+          },
+          "updateMs": {
+            "baseline": 0.11999999918043613,
+            "candidate": 0.06499999947845936,
+            "candidateMinusBaseline": -0.054999999701976776,
+            "candidateOverBaseline": 0.5416666660199149
+          },
+          "completionWaitMs": {
+            "baseline": 2.2349999994039536,
+            "candidate": 2.2450000010430813,
+            "candidateMinusBaseline": 0.010000001639127731,
+            "candidateOverBaseline": 1.0044742736652326
+          },
+          "uploadBytes": {
+            "baseline": 7696,
+            "candidate": 640,
+            "candidateMinusBaseline": -7056,
+            "candidateOverBaseline": 0.08316008316008316
+          }
+        }
+      },
+      {
+        "count": 128,
+        "scenario": "sparse",
+        "metrics": {
+          "gpuDurationMs": {
+            "baseline": 0.047781,
+            "candidate": 0.143383,
+            "candidateMinusBaseline": 0.09560200000000002,
+            "candidateOverBaseline": 3.0008371528431805
+          },
+          "spawnMs": {
+            "baseline": 0,
+            "candidate": 0,
+            "candidateMinusBaseline": 0,
+            "candidateOverBaseline": null
+          },
+          "updateMs": {
+            "baseline": 0.019999999552965164,
+            "candidate": 0.029999999329447746,
+            "candidateMinusBaseline": 0.009999999776482582,
+            "candidateOverBaseline": 1.5
+          },
+          "completionWaitMs": {
+            "baseline": 2.224999999627471,
+            "candidate": 2.2400000002235174,
+            "candidateMinusBaseline": 0.015000000596046448,
+            "candidateOverBaseline": 1.0067415733027227
+          },
+          "uploadBytes": {
+            "baseline": 16,
+            "candidate": 640,
+            "candidateMinusBaseline": 624,
+            "candidateOverBaseline": 40.0
+          }
+        }
+      },
+      {
+        "count": 128,
+        "scenario": "expiry",
+        "metrics": {
+          "gpuDurationMs": {
+            "baseline": 0.06693,
+            "candidate": 0.132208,
+            "candidateMinusBaseline": 0.06527799999999999,
+            "candidateOverBaseline": 1.9753174958912294
+          },
+          "spawnMs": {
+            "baseline": 0,
+            "candidate": 0,
+            "candidateMinusBaseline": 0,
+            "candidateOverBaseline": null
+          },
+          "updateMs": {
+            "baseline": 0.04000000096857548,
+            "candidate": 0.029999999329447746,
+            "candidateMinusBaseline": -0.010000001639127731,
+            "candidateOverBaseline": 0.7499999650754043
+          },
+          "completionWaitMs": {
+            "baseline": 2.25,
+            "candidate": 2.25,
+            "candidateMinusBaseline": 0.0,
+            "candidateOverBaseline": 1.0
+          },
+          "uploadBytes": {
+            "baseline": 1056,
+            "candidate": 640,
+            "candidateMinusBaseline": -416,
+            "candidateOverBaseline": 0.6060606060606061
+          }
+        }
+      },
+      {
+        "count": 4096,
+        "scenario": "dense",
+        "metrics": {
+          "gpuDurationMs": {
+            "baseline": 0.160209,
+            "candidate": 0.446686,
+            "candidateMinusBaseline": 0.28647700000000004,
+            "candidateOverBaseline": 2.788145484960271
+          },
+          "spawnMs": {
+            "baseline": 0.27999999932944775,
+            "candidate": 0,
+            "candidateMinusBaseline": -0.27999999932944775,
+            "candidateOverBaseline": 0.0
+          },
+          "updateMs": {
+            "baseline": 0.25,
+            "candidate": 0.03500000014901161,
+            "candidateMinusBaseline": -0.2149999998509884,
+            "candidateOverBaseline": 0.14000000059604645
+          },
+          "completionWaitMs": {
+            "baseline": 2.4450000002980232,
+            "candidate": 2.269999999552965,
+            "candidateMinusBaseline": -0.17500000074505806,
+            "candidateOverBaseline": 0.9284253575772077
+          },
+          "uploadBytes": {
+            "baseline": 245776,
+            "candidate": 640,
+            "candidateMinusBaseline": -245136,
+            "candidateOverBaseline": 0.002603997135603151
+          }
+        }
+      },
+      {
+        "count": 4096,
+        "scenario": "sparse",
+        "metrics": {
+          "gpuDurationMs": {
+            "baseline": 0.150435,
+            "candidate": 0.150163,
+            "candidateMinusBaseline": -0.0002720000000000222,
+            "candidateOverBaseline": 0.9981919101272974
+          },
+          "spawnMs": {
+            "baseline": 0,
+            "candidate": 0,
+            "candidateMinusBaseline": 0,
+            "candidateOverBaseline": null
+          },
+          "updateMs": {
+            "baseline": 0.030000001192092896,
+            "candidate": 0.03500000014901161,
+            "candidateMinusBaseline": 0.004999998956918716,
+            "candidateOverBaseline": 1.166666625274554
+          },
+          "completionWaitMs": {
+            "baseline": 2.230000000447035,
+            "candidate": 2.294999999925494,
+            "candidateMinusBaseline": 0.06499999947845936,
+            "candidateOverBaseline": 1.0291479818230624
+          },
+          "uploadBytes": {
+            "baseline": 16,
+            "candidate": 640,
+            "candidateMinusBaseline": 624,
+            "candidateOverBaseline": 40.0
+          }
+        }
+      },
+      {
+        "count": 4096,
+        "scenario": "expiry",
+        "metrics": {
+          "gpuDurationMs": {
+            "baseline": 0.223233,
+            "candidate": 0.581779,
+            "candidateMinusBaseline": 0.35854600000000003,
+            "candidateOverBaseline": 2.606151420264925
+          },
+          "spawnMs": {
+            "baseline": 0,
+            "candidate": 0,
+            "candidateMinusBaseline": 0,
+            "candidateOverBaseline": null
+          },
+          "updateMs": {
+            "baseline": 0.06499999947845936,
+            "candidate": 0.029999999329447746,
+            "candidateMinusBaseline": -0.03500000014901161,
+            "candidateOverBaseline": 0.46153845492552015
+          },
+          "completionWaitMs": {
+            "baseline": 2.224999999627471,
+            "candidate": 2.2700000014156103,
+            "candidateMinusBaseline": 0.04500000178813934,
+            "candidateOverBaseline": 1.020224719908168
+          },
+          "uploadBytes": {
+            "baseline": 32800,
+            "candidate": 640,
+            "candidateMinusBaseline": -32160,
+            "candidateOverBaseline": 0.01951219512195122
+          }
+        }
+      },
+      {
+        "count": 32768,
+        "scenario": "dense",
+        "metrics": {
+          "gpuDurationMs": {
+            "baseline": 0.696469,
+            "candidate": 2.102209,
+            "candidateMinusBaseline": 1.4057400000000002,
+            "candidateOverBaseline": 3.0183812919167976
+          },
+          "spawnMs": {
+            "baseline": 1.9100000001490116,
+            "candidate": 0.004999998956918716,
+            "candidateMinusBaseline": -1.905000001192093,
+            "candidateOverBaseline": 0.0026178005008003317
+          },
+          "updateMs": {
+            "baseline": 1.099999999627471,
+            "candidate": 0.03500000014901161,
+            "candidateMinusBaseline": -1.0649999994784594,
+            "candidateOverBaseline": 0.03181818196442255
+          },
+          "completionWaitMs": {
+            "baseline": 2.9900000002235174,
+            "candidate": 3.3599999994039536,
+            "candidateMinusBaseline": 0.36999999918043613,
+            "candidateOverBaseline": 1.123745819114641
+          },
+          "uploadBytes": {
+            "baseline": 1966096,
+            "candidate": 640,
+            "candidateMinusBaseline": -1965456,
+            "candidateOverBaseline": 0.0003255181842595682
+          }
+        }
+      },
+      {
+        "count": 32768,
+        "scenario": "sparse",
+        "metrics": {
+          "gpuDurationMs": {
+            "baseline": 0.712303,
+            "candidate": 0.131206,
+            "candidateMinusBaseline": -0.581097,
+            "candidateOverBaseline": 0.18419970153151116
+          },
+          "spawnMs": {
+            "baseline": 0,
+            "candidate": 0,
+            "candidateMinusBaseline": 0,
+            "candidateOverBaseline": null
+          },
+          "updateMs": {
+            "baseline": 0.08499999903142452,
+            "candidate": 0.03500000014901161,
+            "candidateMinusBaseline": -0.04999999888241291,
+            "candidateOverBaseline": 0.41176471232749196
+          },
+          "completionWaitMs": {
+            "baseline": 2.244999999180436,
+            "candidate": 2.294999999925494,
+            "candidateMinusBaseline": 0.05000000074505806,
+            "candidateOverBaseline": 1.022271715262054
+          },
+          "uploadBytes": {
+            "baseline": 16,
+            "candidate": 640,
+            "candidateMinusBaseline": 624,
+            "candidateOverBaseline": 40.0
+          }
+        }
+      },
+      {
+        "count": 32768,
+        "scenario": "expiry",
+        "metrics": {
+          "gpuDurationMs": {
+            "baseline": 1.079892,
+            "candidate": 3.344218,
+            "candidateMinusBaseline": 2.264326,
+            "candidateOverBaseline": 3.0968078289310412
+          },
+          "spawnMs": {
+            "baseline": 0,
+            "candidate": 0,
+            "candidateMinusBaseline": 0,
+            "candidateOverBaseline": null
+          },
+          "updateMs": {
+            "baseline": 0.35999999940395355,
+            "candidate": 0.03500000014901161,
+            "candidateMinusBaseline": -0.32499999925494194,
+            "candidateOverBaseline": 0.0972222227971127
+          },
+          "completionWaitMs": {
+            "baseline": 2.2850000001490116,
+            "candidate": 4.384999999776483,
+            "candidateMinusBaseline": 2.099999999627471,
+            "candidateOverBaseline": 1.919037198901761
+          },
+          "uploadBytes": {
+            "baseline": 262176,
+            "candidate": 640,
+            "candidateMinusBaseline": -261536,
+            "candidateOverBaseline": 0.0024411082631514707
+          }
+        }
+      },
+      {
+        "count": 131072,
+        "scenario": "dense",
+        "metrics": {
+          "gpuDurationMs": {
+            "baseline": 2.461019,
+            "candidate": 8.715738,
+            "candidateMinusBaseline": 6.254719,
+            "candidateOverBaseline": 3.541515933034243
+          },
+          "spawnMs": {
+            "baseline": 8.884999999776483,
+            "candidate": 0,
+            "candidateMinusBaseline": -8.884999999776483,
+            "candidateOverBaseline": 0.0
+          },
+          "updateMs": {
+            "baseline": 4.5849999990314245,
+            "candidate": 0.04999999888241291,
+            "candidateMinusBaseline": -4.535000000149012,
+            "candidateOverBaseline": 0.01090512516749735
+          },
+          "completionWaitMs": {
+            "baseline": 7.345000000670552,
+            "candidate": 9.875,
+            "candidateMinusBaseline": 2.5299999993294477,
+            "candidateOverBaseline": 1.3444520080460822
+          },
+          "uploadBytes": {
+            "baseline": 7864336,
+            "candidate": 640,
+            "candidateMinusBaseline": -7863696,
+            "candidateOverBaseline": 8.138004276521247e-5
+          }
+        }
+      },
+      {
+        "count": 131072,
+        "scenario": "sparse",
+        "metrics": {
+          "gpuDurationMs": {
+            "baseline": 2.82277,
+            "candidate": 0.132308,
+            "candidateMinusBaseline": -2.6904619999999997,
+            "candidateOverBaseline": 0.04687168986491993
+          },
+          "spawnMs": {
+            "baseline": 0,
+            "candidate": 0,
+            "candidateMinusBaseline": 0,
+            "candidateOverBaseline": null
+          },
+          "updateMs": {
+            "baseline": 0.1600000001490116,
+            "candidate": 0.044999999925494194,
+            "candidateMinusBaseline": -0.11500000022351742,
+            "candidateOverBaseline": 0.28124999927240424
+          },
+          "completionWaitMs": {
+            "baseline": 4.050000000745058,
+            "candidate": 2.300000000745058,
+            "candidateMinusBaseline": -1.75,
+            "candidateOverBaseline": 0.5679012346473923
+          },
+          "uploadBytes": {
+            "baseline": 16,
+            "candidate": 640,
+            "candidateMinusBaseline": 624,
+            "candidateOverBaseline": 40.0
+          }
+        }
+      },
+      {
+        "count": 131072,
+        "scenario": "expiry",
+        "metrics": {
+          "gpuDurationMs": {
+            "baseline": 3.9417,
+            "candidate": 10.454862,
+            "candidateMinusBaseline": 6.513162,
+            "candidateOverBaseline": 2.652373848846944
+          },
+          "spawnMs": {
+            "baseline": 0,
+            "candidate": 0,
+            "candidateMinusBaseline": 0,
+            "candidateOverBaseline": null
+          },
+          "updateMs": {
+            "baseline": 1.4149999991059303,
+            "candidate": 0.044999999925494194,
+            "candidateMinusBaseline": -1.3699999991804361,
+            "candidateOverBaseline": 0.03180212010878269
+          },
+          "completionWaitMs": {
+            "baseline": 5.160000000149012,
+            "candidate": 10.81000000052154,
+            "candidateMinusBaseline": 5.650000000372529,
+            "candidateOverBaseline": 2.0949612403506523
+          },
+          "uploadBytes": {
+            "baseline": 1048608,
+            "candidate": 640,
+            "candidateMinusBaseline": -1047968,
+            "candidateOverBaseline": 0.0006103329366169245
+          }
+        }
+      }
+    ]
+  },
+  "density": {
+    "scope": "Source module Lightmap direct density extinction; no production-build claim.",
+    "sourceReport": {
+      "sourcePath": ".workspace/vfx-unification/performance-post-review/density/report.json",
+      "originalRelativePath": "performance-post-review/density/report.json",
+      "archiveEntry": "evidence/vfx-unified-v022/performance-post-review/density/report.json",
+      "bytes": 101226,
+      "sha256": "82007ca99a253dabf78dea6671bcbb9036f025c2050fa6db37fc7e6d503e7f9a"
+    },
+    "settings": {
+      "size": 128,
+      "lights": 2,
+      "frames": 8,
+      "warmup": 4,
+      "repeats": 3,
+      "samples": [0, 4, 16, 64]
+    },
+    "sourceHashBefore": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+    "sourceHashAfter": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+    "timing": {
+      "cpuSubmissionMs": "Synchronous Lighting.update, clear, frame passes and flush.",
+      "asyncCompletionWaitMs": "CPU-observed wait after submission; includes queue backlog and callback scheduling, not GPU duration.",
+      "latestAvailableGpuFrameMs": "Native asynchronous GPU query observation; can be null or repeated, not aligned with CPU samples.",
+      "rafIntervalMs": "RAF cadence with an explicit completion wait between frames; not unconstrained throughput."
+    },
+    "environment": {
+      "node": "v24.22.3",
+      "os": "linux",
+      "release": "6.18.64",
+      "cpu": "AMD EPYC 9V45 96-Core Processor",
+      "logicalCpus": 9
+    },
+    "rawSamples": {
+      "path": "performance-samples/density.json",
+      "bytes": 101015,
+      "sha256": "042e7f5b8a4642baf35fc7a7460ecd4ed53805dfa59723f08b75a90417198f3f"
+    },
+    "aggregateProfiles": [
+      {
+        "backend": "webgl2",
+        "midpointSamples": 0,
+        "metrics": {
+          "cpuSubmissionMs": {
+            "runMedians": [0.19999999925494194, 0.15000000037252903, 0.10000000055879354],
+            "medianOfRunMedians": 0.15000000037252903,
+            "runMedianRange": {
+              "min": 0.10000000055879354,
+              "max": 0.19999999925494194
+            },
+            "allSampleRange": {
+              "min": 0.09999999962747097,
+              "max": 0.30000000074505806
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "asyncCompletionWaitMs": {
+            "runMedians": [4.199999999254942, 4.150000000372529, 4.199999999254942],
+            "medianOfRunMedians": 4.199999999254942,
+            "runMedianRange": {
+              "min": 4.150000000372529,
+              "max": 4.199999999254942
+            },
+            "allSampleRange": {
+              "min": 4.099999999627471,
+              "max": 8.299999998882413
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "latestAvailableGpuFrameMs": {
+            "runMedians": [2.8688895, 2.3673960000000003, 2.6890415],
+            "medianOfRunMedians": 2.6890415,
+            "runMedianRange": {
+              "min": 2.3673960000000003,
+              "max": 2.8688895
+            },
+            "allSampleRange": {
+              "min": 2.170258,
+              "max": 3.09694
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "rafIntervalMs": {
+            "runMedians": [16.699999999999818, 16.65000000000009, 16.699999999999818],
+            "medianOfRunMedians": 16.699999999999818,
+            "runMedianRange": {
+              "min": 16.65000000000009,
+              "max": 16.699999999999818
+            },
+            "allSampleRange": {
+              "min": 16.599999999999454,
+              "max": 16.800000000000182
+            },
+            "samplesPerRun": [8, 8, 8]
+          }
+        },
+        "drawCalls": [2],
+        "renderPasses": [1],
+        "gpuMemoryBytes": [396504]
+      },
+      {
+        "backend": "webgl2",
+        "midpointSamples": 4,
+        "metrics": {
+          "cpuSubmissionMs": {
+            "runMedians": [0.20000000018626451, 0.19999999925494194, 0.10000000149011612],
+            "medianOfRunMedians": 0.19999999925494194,
+            "runMedianRange": {
+              "min": 0.10000000149011612,
+              "max": 0.20000000018626451
+            },
+            "allSampleRange": {
+              "min": 0.09999999962747097,
+              "max": 0.30000000074505806
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "asyncCompletionWaitMs": {
+            "runMedians": [4.250000000931323, 4.200000001117587, 4.2000000001862645],
+            "medianOfRunMedians": 4.200000001117587,
+            "runMedianRange": {
+              "min": 4.2000000001862645,
+              "max": 4.250000000931323
+            },
+            "allSampleRange": {
+              "min": 4.099999999627471,
+              "max": 8.300000000745058
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "latestAvailableGpuFrameMs": {
+            "runMedians": [3.2600705000000003, 2.941032, 3.1972050000000003],
+            "medianOfRunMedians": 3.1972050000000003,
+            "runMedianRange": {
+              "min": 2.941032,
+              "max": 3.2600705000000003
+            },
+            "allSampleRange": {
+              "min": 2.709242,
+              "max": 3.901531
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "rafIntervalMs": {
+            "runMedians": [16.699999999999818, 16.65000000000009, 16.699999999999818],
+            "medianOfRunMedians": 16.699999999999818,
+            "runMedianRange": {
+              "min": 16.65000000000009,
+              "max": 16.699999999999818
+            },
+            "allSampleRange": {
+              "min": 16.59999999999991,
+              "max": 16.799999999999727
+            },
+            "samplesPerRun": [8, 8, 8]
+          }
+        },
+        "drawCalls": [2],
+        "renderPasses": [1],
+        "gpuMemoryBytes": [396504]
+      },
+      {
+        "backend": "webgl2",
+        "midpointSamples": 16,
+        "metrics": {
+          "cpuSubmissionMs": {
+            "runMedians": [0.19999999925494194, 0.20000000018626451, 0.25],
+            "medianOfRunMedians": 0.20000000018626451,
+            "runMedianRange": {
+              "min": 0.19999999925494194,
+              "max": 0.25
+            },
+            "allSampleRange": {
+              "min": 0.09999999962747097,
+              "max": 0.5
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "asyncCompletionWaitMs": {
+            "runMedians": [8.300000000745058, 8.200000001117587, 8.350000000558794],
+            "medianOfRunMedians": 8.300000000745058,
+            "runMedianRange": {
+              "min": 8.200000001117587,
+              "max": 8.350000000558794
+            },
+            "allSampleRange": {
+              "min": 8.199999999254942,
+              "max": 9.199999999254942
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "latestAvailableGpuFrameMs": {
+            "runMedians": [4.30381, 4.215884000000001, 4.3493635],
+            "medianOfRunMedians": 4.30381,
+            "runMedianRange": {
+              "min": 4.215884000000001,
+              "max": 4.3493635
+            },
+            "allSampleRange": {
+              "min": 3.99522,
+              "max": 5.464772
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "rafIntervalMs": {
+            "runMedians": [16.65000000000009, 16.65000000000009, 16.699999999999818],
+            "medianOfRunMedians": 16.65000000000009,
+            "runMedianRange": {
+              "min": 16.65000000000009,
+              "max": 16.699999999999818
+            },
+            "allSampleRange": {
+              "min": 16.599999999999454,
+              "max": 16.800000000000182
+            },
+            "samplesPerRun": [8, 8, 8]
+          }
+        },
+        "drawCalls": [2],
+        "renderPasses": [1],
+        "gpuMemoryBytes": [396504]
+      },
+      {
+        "backend": "webgl2",
+        "midpointSamples": 64,
+        "metrics": {
+          "cpuSubmissionMs": {
+            "runMedians": [0.15000000037252903, 0.10000000055879354, 0.19999999925494194],
+            "medianOfRunMedians": 0.15000000037252903,
+            "runMedianRange": {
+              "min": 0.10000000055879354,
+              "max": 0.19999999925494194
+            },
+            "allSampleRange": {
+              "min": 0.09999999962747097,
+              "max": 0.2000000011175871
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "asyncCompletionWaitMs": {
+            "runMedians": [12.300000000745058, 12.299999999813735, 12.400000000372529],
+            "medianOfRunMedians": 12.300000000745058,
+            "runMedianRange": {
+              "min": 12.299999999813735,
+              "max": 12.400000000372529
+            },
+            "allSampleRange": {
+              "min": 11.699999999254942,
+              "max": 14.900000000372529
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "latestAvailableGpuFrameMs": {
+            "runMedians": [10.441406, 10.4995075, 10.04449],
+            "medianOfRunMedians": 10.441406,
+            "runMedianRange": {
+              "min": 10.04449,
+              "max": 10.4995075
+            },
+            "allSampleRange": {
+              "min": 9.432443,
+              "max": 11.527727
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "rafIntervalMs": {
+            "runMedians": [16.699999999999818, 16.699999999999818, 16.699999999999818],
+            "medianOfRunMedians": 16.699999999999818,
+            "runMedianRange": {
+              "min": 16.699999999999818,
+              "max": 16.699999999999818
+            },
+            "allSampleRange": {
+              "min": 16.5,
+              "max": 16.799999999999727
+            },
+            "samplesPerRun": [8, 8, 8]
+          }
+        },
+        "drawCalls": [2],
+        "renderPasses": [1],
+        "gpuMemoryBytes": [396504]
+      },
+      {
+        "backend": "webgpu",
+        "midpointSamples": 0,
+        "metrics": {
+          "cpuSubmissionMs": {
+            "runMedians": [0.30000000074505806, 0.24999999906867743, 0.2999999998137355],
+            "medianOfRunMedians": 0.2999999998137355,
+            "runMedianRange": {
+              "min": 0.24999999906867743,
+              "max": 0.30000000074505806
+            },
+            "allSampleRange": {
+              "min": 0.09999999962747097,
+              "max": 0.6999999992549419
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "asyncCompletionWaitMs": {
+            "runMedians": [4.25, 5.050000000745058, 4.6499999994412065],
+            "medianOfRunMedians": 4.6499999994412065,
+            "runMedianRange": {
+              "min": 4.25,
+              "max": 5.050000000745058
+            },
+            "allSampleRange": {
+              "min": 4.099999999627471,
+              "max": 6
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "latestAvailableGpuFrameMs": {
+            "runMedians": [3.5912235, 4.287966000000001, 4.067176999999999],
+            "medianOfRunMedians": 4.067176999999999,
+            "runMedianRange": {
+              "min": 3.5912235,
+              "max": 4.287966000000001
+            },
+            "allSampleRange": {
+              "min": 3.436766,
+              "max": 4.695053
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "rafIntervalMs": {
+            "runMedians": [16.699999999999818, 16.699999999999818, 16.699999999999818],
+            "medianOfRunMedians": 16.699999999999818,
+            "runMedianRange": {
+              "min": 16.699999999999818,
+              "max": 16.699999999999818
+            },
+            "allSampleRange": {
+              "min": 16.599999999999454,
+              "max": 16.700000000000728
+            },
+            "samplesPerRun": [8, 8, 8]
+          }
+        },
+        "drawCalls": [2],
+        "renderPasses": [5],
+        "gpuMemoryBytes": [279208]
+      },
+      {
+        "backend": "webgpu",
+        "midpointSamples": 4,
+        "metrics": {
+          "cpuSubmissionMs": {
+            "runMedians": [0.2999999998137355, 0.2999999998137355, 0.2000000011175871],
+            "medianOfRunMedians": 0.2999999998137355,
+            "runMedianRange": {
+              "min": 0.2000000011175871,
+              "max": 0.2999999998137355
+            },
+            "allSampleRange": {
+              "min": 0.19999999925494194,
+              "max": 0.5
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "asyncCompletionWaitMs": {
+            "runMedians": [5.849999999627471, 5.849999999627471, 5.8500000005587935],
+            "medianOfRunMedians": 5.849999999627471,
+            "runMedianRange": {
+              "min": 5.849999999627471,
+              "max": 5.8500000005587935
+            },
+            "allSampleRange": {
+              "min": 4.700000001117587,
+              "max": 6.799999998882413
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "latestAvailableGpuFrameMs": {
+            "runMedians": [4.7744225, 5.095276, 4.839149],
+            "medianOfRunMedians": 4.839149,
+            "runMedianRange": {
+              "min": 4.7744225,
+              "max": 5.095276
+            },
+            "allSampleRange": {
+              "min": 4.335179,
+              "max": 5.974785000000001
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "rafIntervalMs": {
+            "runMedians": [16.699999999999818, 16.699999999999818, 16.699999999999818],
+            "medianOfRunMedians": 16.699999999999818,
+            "runMedianRange": {
+              "min": 16.699999999999818,
+              "max": 16.699999999999818
+            },
+            "allSampleRange": {
+              "min": 16.59999999999991,
+              "max": 16.700000000000273
+            },
+            "samplesPerRun": [8, 8, 8]
+          }
+        },
+        "drawCalls": [2],
+        "renderPasses": [5],
+        "gpuMemoryBytes": [279208]
+      },
+      {
+        "backend": "webgpu",
+        "midpointSamples": 16,
+        "metrics": {
+          "cpuSubmissionMs": {
+            "runMedians": [0.2000000011175871, 0.30000000074505806, 0.2999999998137355],
+            "medianOfRunMedians": 0.2999999998137355,
+            "runMedianRange": {
+              "min": 0.2000000011175871,
+              "max": 0.30000000074505806
+            },
+            "allSampleRange": {
+              "min": 0.09999999962747097,
+              "max": 0.6999999992549419
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "asyncCompletionWaitMs": {
+            "runMedians": [7.200000001117587, 8.0, 7.849999999627471],
+            "medianOfRunMedians": 7.849999999627471,
+            "runMedianRange": {
+              "min": 7.200000001117587,
+              "max": 8.0
+            },
+            "allSampleRange": {
+              "min": 6.800000000745058,
+              "max": 8.900000000372529
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "latestAvailableGpuFrameMs": {
+            "runMedians": [6.215638, 6.8458095, 7.0790965],
+            "medianOfRunMedians": 6.8458095,
+            "runMedianRange": {
+              "min": 6.215638,
+              "max": 7.0790965
+            },
+            "allSampleRange": {
+              "min": 5.952780000000001,
+              "max": 7.853977
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "rafIntervalMs": {
+            "runMedians": [16.699999999999818, 16.699999999999818, 16.699999999999818],
+            "medianOfRunMedians": 16.699999999999818,
+            "runMedianRange": {
+              "min": 16.699999999999818,
+              "max": 16.699999999999818
+            },
+            "allSampleRange": {
+              "min": 16.59999999999991,
+              "max": 16.799999999999727
+            },
+            "samplesPerRun": [8, 8, 8]
+          }
+        },
+        "drawCalls": [2],
+        "renderPasses": [5],
+        "gpuMemoryBytes": [279208]
+      },
+      {
+        "backend": "webgpu",
+        "midpointSamples": 64,
+        "metrics": {
+          "cpuSubmissionMs": {
+            "runMedians": [0.19999999925494194, 0.2999999988824129, 0.34999999962747097],
+            "medianOfRunMedians": 0.2999999988824129,
+            "runMedianRange": {
+              "min": 0.19999999925494194,
+              "max": 0.34999999962747097
+            },
+            "allSampleRange": {
+              "min": 0.19999999925494194,
+              "max": 0.599999999627471
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "asyncCompletionWaitMs": {
+            "runMedians": [15.200000000186265, 16.75, 16.300000000745058],
+            "medianOfRunMedians": 16.300000000745058,
+            "runMedianRange": {
+              "min": 15.200000000186265,
+              "max": 16.75
+            },
+            "allSampleRange": {
+              "min": 14.099999999627471,
+              "max": 18.300000000745058
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "latestAvailableGpuFrameMs": {
+            "runMedians": [14.3796725, 15.949563999999999, 15.2954085],
+            "medianOfRunMedians": 15.2954085,
+            "runMedianRange": {
+              "min": 14.3796725,
+              "max": 15.949563999999999
+            },
+            "allSampleRange": {
+              "min": 13.889350000000002,
+              "max": 17.445297999999998
+            },
+            "samplesPerRun": [8, 8, 8]
+          },
+          "rafIntervalMs": {
+            "runMedians": [16.699999999999818, 16.699999999999818, 16.699999999999818],
+            "medianOfRunMedians": 16.699999999999818,
+            "runMedianRange": {
+              "min": 16.699999999999818,
+              "max": 16.699999999999818
+            },
+            "allSampleRange": {
+              "min": 16.59999999999991,
+              "max": 16.799999999999272
+            },
+            "samplesPerRun": [8, 8, 8]
+          }
+        },
+        "drawCalls": [2],
+        "renderPasses": [5],
+        "gpuMemoryBytes": [279208]
+      }
+    ]
+  },
+  "limitations": [
+    "SwiftShader fallback adapter only; no RTX 5070 Ti or other physical GPU result.",
+    "Particle GPU durations sum compute-pass timestamps only: uploads, inter-pass copies, rendering, resolution and readback are excluded.",
+    "CPU update includes pass-dependent timer-wrapper/record overhead; that overhead was not subtracted.",
+    "Completion waits include queue/callback scheduling and are not GPU duration.",
+    "Density uses source modules. Its latest asynchronous GPU timer observation may repeat and is not paired with the current CPU frame.",
+    "Density RAF intervals include explicit completion waits; they do not establish unconstrained frame rate.",
+    "No isolated matched event/trail/output/coupling/many-instance/pooling/transition/PixelFX campaign is implied."
+  ],
+  "analysisScript": {
+    "sourcePath": ".workspace/vfx-unification/analyze-performance-post-review.py",
+    "originalRelativePath": "analyze-performance-post-review.py",
+    "archiveEntry": "evidence/vfx-unified-v022/analyze-performance-post-review.py",
+    "bytes": 15659,
+    "sha256": "b218cf1272e54b8e1482ce8165724c499c20c5bbc0e82dfa0d19468cc9a552e1"
+  }
+}

@@ -1,0 +1,131 @@
+[
+  {
+    "suffix": "incremental",
+    "exactMeasuredBytesReproduced": true,
+    "sameRetainedModules": true,
+    "retainedModuleCount": 33,
+    "sameExternalImportedSymbols": true,
+    "importModuleOrder": [
+      ["@codexo/exojs", "@codexo/exojs/renderer-sdk"],
+      ["@codexo/exojs/renderer-sdk", "@codexo/exojs"]
+    ],
+    "modulesAtDifferentPositions": 0,
+    "examples": [],
+    "astHistogramDifferences": [],
+    "bodyDifferences": [
+      {
+        "module": "dist/esm/particles/renderers/WebGpuParticleRenderer.js",
+        "identifierChanges": 1,
+        "renames": ["Texture$1 -> Texture"],
+        "parentKinds": ["BinaryExpression"],
+        "nonIdentifierChanges": 0
+      },
+      {
+        "module": "dist/esm/particles/ParticleSystem.js",
+        "identifierChanges": 2,
+        "renames": ["Texture -> Texture$1"],
+        "parentKinds": ["BinaryExpression", "NewExpression"],
+        "nonIdentifierChanges": 0
+      }
+    ]
+  },
+  {
+    "suffix": "with-core",
+    "exactMeasuredBytesReproduced": true,
+    "sameRetainedModules": true,
+    "retainedModuleCount": 161,
+    "sameExternalImportedSymbols": true,
+    "importModuleOrder": [[], []],
+    "modulesAtDifferentPositions": 142,
+    "examples": [
+      {
+        "module": "dist/esm/core/syncHooks.js",
+        "oldIndex": 0,
+        "unifiedIndex": 8
+      },
+      {
+        "module": "dist/esm/math/Size.js",
+        "oldIndex": 1,
+        "unifiedIndex": 10
+      },
+      {
+        "module": "dist/esm/platform/RenderSurface.js",
+        "oldIndex": 2,
+        "unifiedIndex": 11
+      },
+      {
+        "module": "dist/esm/core/utils.js",
+        "oldIndex": 3,
+        "unifiedIndex": 12
+      },
+      {
+        "module": "dist/esm/core/Signal.js",
+        "oldIndex": 4,
+        "unifiedIndex": 13
+      },
+      {
+        "module": "dist/esm/core/Logger.js",
+        "oldIndex": 5,
+        "unifiedIndex": 21
+      },
+      {
+        "module": "dist/esm/assets/AssetSourceCodec.js",
+        "oldIndex": 6,
+        "unifiedIndex": 97
+      },
+      {
+        "module": "dist/esm/assets/cache/SingleEntryLayout.js",
+        "oldIndex": 7,
+        "unifiedIndex": 98
+      },
+      {
+        "module": "dist/esm/assets/AssetType.js",
+        "oldIndex": 8,
+        "unifiedIndex": 99
+      },
+      {
+        "module": "dist/esm/core/LoadState.js",
+        "oldIndex": 9,
+        "unifiedIndex": 59
+      },
+      {
+        "module": "dist/esm/assets/assetMeta.js",
+        "oldIndex": 10,
+        "unifiedIndex": 58
+      },
+      {
+        "module": "dist/esm/core/dev.js",
+        "oldIndex": 11,
+        "unifiedIndex": 6
+      }
+    ],
+    "astHistogramDifferences": [
+      {
+        "kind": "VariableStatement",
+        "old": 1237,
+        "unified": 1243
+      },
+      {
+        "kind": "VariableDeclarationList",
+        "old": 1578,
+        "unified": 1584
+      }
+    ],
+    "bodyDifferences": [
+      {
+        "module": "dist/esm/math/Rectangle.js",
+        "identifierChanges": 4,
+        "renames": ["temp$3 -> temp$2"],
+        "parentKinds": ["BinaryExpression", "ReturnStatement", "VariableDeclaration"],
+        "nonIdentifierChanges": 0
+      },
+      {
+        "module": "dist/esm/math/Vector.js",
+        "identifierChanges": 4,
+        "renames": ["temp$2 -> temp$3"],
+        "parentKinds": ["BinaryExpression", "ReturnStatement", "VariableDeclaration"],
+        "nonIdentifierChanges": 0
+      }
+    ]
+  }
+]
