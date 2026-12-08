@@ -4,6 +4,12 @@ This repository-only experiment investigates projection-based 2.5D, depth-aware 
 
 Production source observations use `next` revision [`cedc958828a39bbb8fcebd88dfae169e0a5e6907`](https://github.com/Exoridus/ExoJS/tree/cedc958828a39bbb8fcebd88dfae169e0a5e6907). Each execution must retain its own experimental revision, dirty-state record, source hashes and built-artifact identity. A successful research run does not qualify a production 3D engine or physical GPU performance.
 
+## Measured assessment
+
+The frozen implementation at [`7eb63000d8ae50a50748a052e70caacb4dbdc1cf`](https://github.com/Exoridus/ExoJS/tree/7eb63000d8ae50a50748a052e70caacb4dbdc1cf) completed 120 cell executions, 3,840 measured samples and 1,920 warmup samples. Both WebGL2 and WebGPU passed 13 independent pixel/resource assertions in both final panels. These are **Chromium/SwiftShader software diagnostics**; no physical GPU throughput claim follows. The matched native, imported-but-unused and frozen CPU-projected controls have identical pixels and recorded draw/pass/upload/resource counters. Optional import still retains code, and its JS heap cost is unresolved. The [qualification record](docs/qualification.md) preserves revisions, raw evidence, unfavorable tails and measurement limits.
+
+The engineering recommendation is **conditional optional hybrid rendering**, preserving the specialized 2D execution path. The supplemental diagnostics expose useful culling and instance reuse, but also transparency batching costs and two baseline WebGPU defects: unbound depth-target disposal and unrecorded retained-transform buffer uploads. Their acquisition completed 16/16 cases while `allChecksPassed` correctly remains false. The prototype's local disposal workaround does not fix production code. General-purpose 3D, a stable spatial public API and RTX 5070 Ti performance remain separate gates in the [roadmap](docs/decision-roadmap.md).
+
 ## Read the investigation
 
 | Document                                            | Purpose                                                                                           |
@@ -120,6 +126,18 @@ node --import tsx experiments/spatial/run.ts --out .workspace/spatial/software-0
 ```
 
 Do not install this server-oriented browser artifact as an ExoJS production dependency or silently substitute it for another browser in a comparison. The normal runner profile remains available; failures of that profile are evidence, not zero-cost results. `run.json` records actual browser version, executable, launch arguments and device identity.
+
+### Supplemental correctness and counter diagnostics
+
+With the lab server already running as described above, the focused probe uses fresh pages for culling equivalence, 16-texture transparent ordering, actual queue-write accounting and lifecycle cases:
+
+```sh
+node --import tsx experiments/spatial/probe.ts --url http://127.0.0.1:4178 --out .workspace/spatial/probe-review-01 --executable /tmp/chromium --software-profile chromium-vulkan
+```
+
+This CLI is **software diagnostic tooling, with no `--physical` option**. Its default WebGL launch also forces SwiftShader; omitting the alternate profile does not make it a physical probe. Use the main `run.ts --physical` procedure below for hardware timing. The probe's four sampled frames are counter/correctness observations, and queue instrumentation must not enter timing comparisons.
+
+The completed final probe rejects 3,379 of 8,192 objects with identical pixels on both backends. At 8,192 objects and 16 textures, opaque content groups into 16 spatial draws while the ordered transparent fixture requires 8,192. It independently reproduces the baseline depth-lifetime defect and actual WebGPU queue writes hidden by zero native counters. Known baseline failures remain explicit; intentional GPU destruction does not qualify unexpected-loss recovery. See [the qualification record](docs/qualification.md) for exact identities and results.
 
 ## Efficient RTX 5070 Ti follow-up
 
