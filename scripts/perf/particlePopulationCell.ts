@@ -9,6 +9,8 @@ export interface ParticlePopulationCellOptions {
   repetitions: number;
   requireHardware?: boolean;
   expectedAdapter?: string;
+  /** Runs the device-owned program in the baseline arm too, for matched device-population comparisons. */
+  deviceBaseline?: boolean;
 }
 
 /** Browser workload: frozen host-authored baseline against the native device population. */
@@ -317,7 +319,7 @@ export const runParticlePopulationCell = async (options: ParticlePopulationCellO
         : { configurable: true, enumerable: createBufferDescriptor?.enumerable ?? false, writable: true, value: countBufferAllocation },
     );
     const startupStart = performance.now();
-    const deviceOwned = version === 'candidate';
+    const deviceOwned = version === 'candidate' || options.deviceBaseline === true;
     const system = (retainedSystem = new particles.ParticleSystem({
       capacity: count,
       device,

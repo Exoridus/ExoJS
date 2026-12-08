@@ -14,18 +14,7 @@ const frameBytes = 640;
 const particleBytes = 80;
 const arenaHeaderBytes = 160;
 const workgroupSize = 64;
-const entries = [
-  'initialize',
-  'begin',
-  'simulate',
-  'reserveEvents',
-  'spawnEvents',
-  'reserveHost',
-  'spawnHost',
-  'finalize',
-  'trails',
-] as const;
-type Entry = (typeof entries)[number];
+type Entry = 'initialize' | 'begin' | 'simulate' | 'reserveEvents' | 'spawnEvents' | 'reserveHost' | 'spawnHost' | 'finalize' | 'trails';
 
 const populationBufferType = (binding: number): GPUBufferBindingType => {
   if (binding === 0) {
@@ -59,6 +48,9 @@ export class ParticleGpuPopulation {
   private readonly _frame: GPUBuffer;
   private readonly _buffers: GPUBuffer[] = [];
   private readonly _pipelines = new Map<Entry, GPUComputePipeline>();
+  private readonly _shader: GPUShaderModule;
+  private readonly _pipelineLayout: GPUPipelineLayout;
+  private readonly _softwareAdapter: boolean;
   private readonly _bindGroup: GPUBindGroup;
   private readonly _fieldLayout: GPUBindGroupLayout;
   private readonly _zeroField: GPUTexture;
@@ -132,8 +124,12 @@ export class ParticleGpuPopulation {
     const history = this._buffer(sizes[7]!, GPUBufferUsage.STORAGE, 'history');
     this.trailBuffer = this._buffer(sizes[8]!, GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_SRC, 'ribbons');
     device.queue.writeBuffer(config, 0, programData);
-    const code = composeParticlePopulationSource(program, trail);
-    const shader = device.createShaderModule({ label: 'particle-population', code });
+    // Older engines lack GPUDevice.adapterInfo; they run the hardware strategy.
+    const adapterInfo = device.adapterInfo as GPUAdapterInfo | undefined;
+
+    this._softwareAdapter = adapterInfo?.isFallbackAdapter ?? false;
+    const code = composeParticlePopulationSource(program, trail, this._softwareAdapter ? 'software' : 'hardware');
+    this._shader = device.createShaderModule({ label: 'particle-population', code });
     const layout = device.createBindGroupLayout({
       label: 'particle-population',
       entries: sizes.map((size, binding) => ({
@@ -158,14 +154,7 @@ export class ParticleGpuPopulation {
     this._zeroFieldView = this._zeroField.createView();
     this._fieldBindGroup = this._fieldGroup(this._zeroFieldView, this._zeroFieldView);
     this._words.set([0, 0, 0xffffffff, 0xffffffff], 156);
-    const pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [layout, this._fieldLayout] });
-
-    for (const entryPoint of entries) {
-      this._pipelines.set(
-        entryPoint,
-        device.createComputePipeline({ label: `particle-${entryPoint}`, layout: pipelineLayout, compute: { module: shader, entryPoint } }),
-      );
-    }
+    this._pipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [layout, this._fieldLayout] });
 
     const resources = [
       this._frame,
@@ -302,8 +291,11 @@ export class ParticleGpuPopulation {
     this.lastDispatchCount = 0;
     this._dispatch(encoder, 'begin', 1);
     this._dispatch(encoder, 'simulate', null, 96);
-    this._dispatch(encoder, 'reserveEvents', 1);
-    this._dispatch(encoder, 'spawnEvents', null, 112);
+
+    if (this.program.eventCount > 0) {
+      this._dispatch(encoder, 'reserveEvents', 1);
+      this._dispatch(encoder, 'spawnEvents', null, 112);
+    }
 
     if (this._requested > 0) {
       this._dispatch(encoder, 'reserveHost', 1);
@@ -363,7 +355,7 @@ export class ParticleGpuPopulation {
   /** Explicit debugging/qualification readback. Never called by scheduling, simulation or rendering. @internal */
   public async readState(): Promise<{ particles: ArrayBuffer; attributes: ArrayBuffer; arena: ArrayBuffer }> {
     const [particles, attributes, arena] = await Promise.all([
-      this._read(this._particles, this.capacity * particleBytes),
+      this._read(this._particles, this.capacity * particleBytes).then(state => (this._softwareAdapter ? state : this._interleave(state))),
       this._read(this._attributes, Math.max(4, (this.capacity + this.program.eventCapacity) * this.program.attributeNames.length * 4)),
       this._read(this.indirectBuffer, arenaHeaderBytes + this.capacity * 12),
     ]);
@@ -388,6 +380,20 @@ export class ParticleGpuPopulation {
     this._pipelines.clear();
   }
 
+  private _interleave(soa: ArrayBuffer): ArrayBuffer {
+    const words = particleBytes / 4;
+    const source = new Uint32Array(soa);
+    const target = new Uint32Array(source.length);
+
+    for (let slot = 0; slot < this.capacity; slot++) {
+      for (let member = 0; member < words; member++) {
+        target[slot * words + member] = source[member * this.capacity + slot]!;
+      }
+    }
+
+    return target.buffer;
+  }
+
   private _fieldGroup(velocity: GPUTextureView, scalars: GPUTextureView): GPUBindGroup {
     let byScalar = this._fieldGroups.get(velocity);
 
@@ -410,6 +416,22 @@ export class ParticleGpuPopulation {
     }
 
     return group;
+  }
+
+  // Created on first use: a program without events, trails or host emission never compiles those entry points.
+  private _pipeline(entry: Entry): GPUComputePipeline {
+    let pipeline = this._pipelines.get(entry);
+
+    if (pipeline === undefined) {
+      pipeline = this.device.createComputePipeline({
+        label: `particle-${entry}`,
+        layout: this._pipelineLayout,
+        compute: { module: this._shader, entryPoint: entry },
+      });
+      this._pipelines.set(entry, pipeline);
+    }
+
+    return pipeline;
   }
 
   private _buffer(size: number, usage: GPUBufferUsageFlags, label: string): GPUBuffer {
@@ -437,7 +459,7 @@ export class ParticleGpuPopulation {
 
     const pass = encoder.beginComputePass({ label: `particle-${entry}` });
 
-    pass.setPipeline(this._pipelines.get(entry)!);
+    pass.setPipeline(this._pipeline(entry));
     pass.setBindGroup(0, this._bindGroup);
     pass.setBindGroup(1, this._fieldBindGroup);
 

@@ -49,6 +49,11 @@ export const particleWgslShaderSources = [
   { name: 'particle-expiry', source: particleExpireWgsl },
   { name: 'particle-device-empty', source: composeParticlePopulationSource(new GpuParticleProgram({ stages: [{}] })) },
   { name: 'particle-device-events-and-attributes', source: composeParticlePopulationSource(deviceProgram) },
+  { name: 'particle-device-software-events-and-attributes', source: composeParticlePopulationSource(deviceProgram, null, 'software') },
+  {
+    name: 'particle-device-software-trails',
+    source: composeParticlePopulationSource(deviceProgram, { points: 8, width: 2, interval: 1 / 30 }, 'software'),
+  },
   {
     name: 'particle-device-maximum-attributes',
     source: composeParticlePopulationSource(new GpuParticleProgram({ attributes: maximumAttributes, stages: [{}] })),

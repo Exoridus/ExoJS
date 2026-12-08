@@ -2,10 +2,23 @@ import type { GpuParticleProgram } from '#GpuParticleProgram';
 import type { GpuTrailSettings } from '#renderModes/ParticleRenderMode';
 
 import source from './shaders/particle-population.wgsl';
+import hardwareStrategy from './shaders/particle-strategy-hardware.wgsl';
+import softwareStrategy from './shaders/particle-strategy-software.wgsl';
+
+/**
+ * Hardware adapters use separate member arrays and workgroup-aggregated list claims; software
+ * adapters use interleaved records and per-particle claims. Both produce identical populations. @internal
+ */
+export type ParticleExecutionStrategy = 'hardware' | 'software';
 
 /** Exact runtime specialization shared by shader qualification. @internal */
-export const composeParticlePopulationSource = (program: GpuParticleProgram, trail: GpuTrailSettings | null = null): string =>
+export const composeParticlePopulationSource = (
+  program: GpuParticleProgram,
+  trail: GpuTrailSettings | null = null,
+  strategy: ParticleExecutionStrategy = 'hardware',
+): string =>
   source
+    .replace('{{strategy}}', strategy === 'hardware' ? hardwareStrategy : softwareStrategy)
     .replaceAll('{{trailPoints}}', String(trail?.points ?? 0))
     .replaceAll('{{trailStride}}', String((trail?.points ?? 0) + 1))
     .replaceAll('{{trailWidth}}', `${String(trail?.width ?? 0)}f`)

@@ -3,6 +3,7 @@
  * Example: node scripts/perf/gpu-particle-population-benchmark.ts --baseline ../baseline/dist --candidate ./dist --output particle-populations.json
  * Optional --browser /path/to/chromium, --counts 128,4096,32768,131072,
  * --modes webgpu and --repetitions 5. Software adapters are labeled.
+ * --baseline-device runs the device-owned program in both arms (population strategy A/B).
  * Hardware qualification adds --require-hardware and --expected-adapter "5070 Ti".
  * CPU submission, asynchronous completion waits and optional compute-pass GPU timestamps are reported separately. No rendering/frame pacing measurement.
  */
@@ -31,6 +32,7 @@ const { values } = parseArgs({
     repetitions: { type: 'string', default: '5' },
     'require-hardware': { type: 'boolean', default: false },
     'expected-adapter': { type: 'string' },
+    'baseline-device': { type: 'boolean', default: false },
   },
 });
 
@@ -145,7 +147,7 @@ if (!Array.isArray(extraArgs) || extraArgs.some(value => typeof value !== 'strin
 
 const args = ['--enable-unsafe-webgpu', '--ignore-gpu-blocklist', ...(extraArgs as string[])];
 const browser = await chromium
-  .launch({ headless: true, ...(values.browser ? { executablePath: resolve(values.browser) } : {}), args })
+  .launch({ headless: true, ...(values.browser ? { executablePath: resolve(values.browser) } : { channel: 'chromium' }), args })
   .catch(async (error: unknown) => {
     await new Promise<void>(resolveClosed => server.close(() => resolveClosed()));
 
@@ -165,6 +167,7 @@ const report = {
   repetitions,
   requireHardware: values['require-hardware'],
   expectedAdapter: values['expected-adapter'],
+  deviceBaseline: values['baseline-device'],
   instrumentation: {
     sourceSha256: createHash('sha256').update(cellSource).digest('hex'),
     browserModuleSha256: createHash('sha256').update(cellModule).digest('hex'),
@@ -205,6 +208,7 @@ try {
               repetitions,
               requireHardware: values['require-hardware'],
               expectedAdapter: values['expected-adapter'],
+              deviceBaseline: values['baseline-device'],
             },
           );
           report.cells.push(result);
