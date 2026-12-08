@@ -17,8 +17,8 @@ import {
   writeReportArtifacts,
 } from '../shared/report';
 import type { RunPlanMeta } from '../suite/plan';
-import type { Provenance } from './driver';
 import type { Backend, CellResult } from './EngineAdapter';
+import type { Provenance } from './types';
 
 /** Marker appended to timing columns when the run used a software rasterizer. */
 const UNTRUSTED_MARK = 'UNTRUSTED (software rasterizer)';

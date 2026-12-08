@@ -3,8 +3,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { acquireSegment, type LoadPolicy } from '../src/release/acquisition';
-import { loadClock, type LoadSample, MeasurementCoverage, parseNvidiaReading, waitForIdle } from '../src/release/loadGuard';
+import { acquireSegment, type LoadPolicy } from '../src/shared/acquisition';
+import { loadClock, type LoadSample, MeasurementCoverage, parseNvidiaReading, waitForIdle } from '../src/shared/loadGuard';
 
 const policy: LoadPolicy = {
   stabilityMs: 10_000,

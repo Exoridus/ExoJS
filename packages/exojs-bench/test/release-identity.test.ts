@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 import { acquireValidationLock, recoverValidationLock } from '../../../scripts/lib/validation-lock';
 import { withBenchmarkLock } from '../src/shared/benchmarkLock';
-import { assertReportExecution, executionIdentity, readExecutionStamp } from '../src/shared/execution';
+import { assertReportExecution, executionIdentity, fingerprintProductionExecutable, readExecutionStamp } from '../src/shared/execution';
 
 let root: string;
 beforeEach(() => {
@@ -103,4 +103,16 @@ test('records the Git tree and hashes executable files, rejecting mixed builds a
   expect(() => assertReportExecution(first, undefined)).toThrow(/unrecorded/);
   vi.stubEnv('EXOJS_BENCH_EXPECTED_EXECUTION', executionIdentity(first));
   expect(() => readExecutionStamp(root, true)).toThrow(/release supervisor and benchmark child see different/);
+});
+
+test('production tarball fingerprint matches checkout modules without requiring Git or workload files', () => {
+  mkdirSync(join(root, 'dist/esm'), { recursive: true });
+  const entry = join(root, 'dist/esm/index.js');
+  writeFileSync(entry, 'export const value = 1;');
+  const original = fingerprintProductionExecutable(root);
+  writeFileSync(join(root, 'dist/esm/index.d.ts'), 'export declare const value: number;');
+  writeFileSync(`${entry}.map`, 'source map');
+  expect(fingerprintProductionExecutable(root)).toBe(original);
+  writeFileSync(entry, 'export const value = 2;');
+  expect(fingerprintProductionExecutable(root)).not.toBe(original);
 });

@@ -13,8 +13,8 @@ import { parseArgs } from 'node:util';
 import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import { chromium } from 'playwright';
 
-import { parseNvidiaReading, startLoadMonitor, waitForIdle } from '../../packages/exojs-bench/src/release/loadGuard.ts';
 import { withBenchmarkLock } from '../../packages/exojs-bench/src/shared/benchmarkLock.ts';
+import { parseNvidiaReading, startLoadMonitor, waitForIdle } from '../../packages/exojs-bench/src/shared/loadGuard.ts';
 import type { Container, Observable, ReadonlyObservable, RenderingContext, RenderNode } from '../../src/index.ts';
 import { browserProfile } from '../ci/browser-profiles.ts';
 

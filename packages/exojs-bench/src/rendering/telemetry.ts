@@ -1,4 +1,4 @@
-import type { FrameTimeSource } from '../competitive/metrics';
+import type { FrameTimeSource } from '../shared/metrics';
 import type { GpuFrameSamples } from './gpuTiming';
 
 /** Timing disables graphics probes; gpu adds hardware queries; deep adds CPU splits and API counters. */
