@@ -47,7 +47,19 @@ const main = async (): Promise<void> => {
     const kind = (JSON.parse(readFileSync(path, 'utf8')) as { kind?: string }).kind;
     const out = resolve(options.out ?? dirname(path));
 
-    if (kind === 'exojs-competitive') {
+    if (kind === 'exojs-historical-release') {
+      if (options.baseline !== undefined) {
+        throw new Error('Historical release imports retain their original comparison protocol; no current-policy baseline is inferred.');
+      }
+
+      const { readHistoricalRelease, writeHistoricalReleaseReport } = await import('./historical/release');
+      const receipt = readHistoricalRelease(path);
+      writeHistoricalReleaseReport(receipt, out);
+
+      if (receipt.status === 'blocked') {
+        process.exitCode = 1;
+      }
+    } else if (kind === 'exojs-competitive') {
       const { writeCompetitiveReport, compareCompetitiveSessions } = await import('./competitive/report');
       const { readHistoricalSession } = await import('./competitive/history');
       const current = readHistoricalSession(path);
@@ -69,6 +81,17 @@ const main = async (): Promise<void> => {
   }
 
   if (options.qualify !== undefined) {
+    const kind = (JSON.parse(readFileSync(resolve(options.qualify), 'utf8')) as { kind?: string }).kind;
+
+    if (kind === 'exojs-historical-release') {
+      const { readHistoricalRelease } = await import('./historical/release');
+      const { derivedProfile: _profile, comparisonMarkdown: _comparison, ...receipt } = readHistoricalRelease(options.qualify);
+      console.log(JSON.stringify(receipt, null, 2));
+      process.exitCode = receipt.status === 'qualified-historical' ? 0 : 1;
+
+      return;
+    }
+
     const session = readBenchmarkSession(options.qualify);
     const qualification = validateUnifiedEvidence(session);
     console.log(JSON.stringify(qualification, null, 2));
@@ -78,6 +101,16 @@ const main = async (): Promise<void> => {
   }
 
   const existingPath = options.resume ?? options.complete;
+
+  if (
+    existingPath !== undefined &&
+    (JSON.parse(readFileSync(resolve(existingPath), 'utf8')) as { kind?: string }).kind === 'exojs-historical-release'
+  ) {
+    throw new Error(
+      'Historical release evidence cannot be completed by current-policy acquisition. Supply missing original artifacts and use --qualify or --report; accepted v0.21 segments do not require a new campaign.',
+    );
+  }
+
   const previous = existingPath === undefined ? undefined : readBenchmarkSession(existingPath);
   let plan = previous?.plan ?? buildAcquisitionPlan(options.settings);
 

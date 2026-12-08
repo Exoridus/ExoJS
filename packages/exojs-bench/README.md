@@ -49,4 +49,6 @@ Each bundle contains `benchmark.json`, immutable per-attempt `result.json` and s
 
 Reports include `report.html`, `summary.md`, `analysis.json`, `observations.csv` and optional `regression.json`. They preserve failed attempts and report unsupported metrics. Original historical profiles remain unchanged. Historical competitive session JSON can be regenerated with `pnpm bench --report=<competitive.json>`; the internal `runComparison.ts` reader remains for archived pooled reference inputs and never acquires data.
 
+The preserved v0.21.0 campaign can be imported through the same `--qualify` and `--report` options with a versioned historical envelope. Its published npm runtime, recorded Phaser harness correction and original nine-segment protocol are validated independently. Accepted historical evidence does not require the new sampling policy or a new campaign. See [historical release evidence](docs/historical-release-evidence.md) for the exact archive inputs and one-off index preparation.
+
 See [measurement methodology](docs/harness.md), [release evidence](docs/release-benchmark.md), [migration and deterministic evidence](docs/unified-migration.md), [report interpretation](docs/unified-reports.md), and the [adapter contract](src/rendering/adapters/README.md).

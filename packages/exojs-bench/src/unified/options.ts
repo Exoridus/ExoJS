@@ -263,5 +263,6 @@ Files: --out=<fresh directory>; default packages/exojs-bench/.runs/<timestamp>. 
 --cpu-profile preserves V8 attribution in a separate diagnostic pass; it never becomes a frame-time or GPU measurement.
 
 Regular sampling is diagnostic until mandatory workload, repetition, executable and hardware evidence passes.
+Historical v0.21 envelopes use --qualify and --report under their original protocol; --complete never upgrades them.
 Host utilization cannot prove the absence of all competing external workloads.
 `;

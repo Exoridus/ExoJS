@@ -1,9 +1,8 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve } from 'node:path';
 
-import { normalizeGpuAdapter } from '../profile/slug';
 import { executionIdentity, sha256 } from '../shared/execution';
-import { type LoadSample, MeasurementCoverage } from '../shared/loadGuard';
+import { validateRecordedLoad } from '../shared/loadEvidence';
 import { isSoftwareRenderer } from '../shared/provenance';
 import type { AcquisitionAttempt, BenchmarkSession, EvidenceQualification, PlannedCell } from './model';
 import { canonicalJson, fingerprint, requiredPlan, specKey } from './plan';
@@ -424,83 +423,16 @@ const contained = (root: string, path: string): string => {
   return resolved;
 };
 
-/** Recheck monitoring continuity and idle thresholds rather than trusting a stored accepted label. */
+/** Recheck monitoring continuity using the shared read-only replay. */
 const validateLoadLog = (session: BenchmarkSession, attempt: AcquisitionAttempt, file: string): void => {
-  const rows = readFileSync(file, 'utf8')
-    .trim()
-    .split('\n')
-    .map(line => JSON.parse(line) as LoadSample & { phase: string });
-  const idle = rows.filter(row => row.phase === 'preflight');
-  const measured = rows.filter(row => row.phase === 'measurement');
-  const finish = rows.find(row => row.phase === 'finished');
-  const starts = rows.filter(row => row.phase === 'started');
-  const policy = session.plan.settings.loadPolicy;
-  const utilization = (value: unknown): boolean => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100;
-
-  if (
-    starts.length !== 1 ||
-    rows.filter(row => row.phase === 'finished').length !== 1 ||
-    rows.some(
-      row =>
-        !['preflight', 'started', 'measurement', 'finished'].includes(row.phase) ||
-        !Number.isFinite(row.time) ||
-        !Number.isFinite(Date.parse(row.at)),
-    ) ||
-    [...idle, ...measured].some(
-      row =>
-        !utilization(row.cpu) ||
-        !row.gpu ||
-        !utilization(row.gpu.percent) ||
-        typeof row.gpu.model !== 'string' ||
-        !row.gpu.model ||
-        typeof row.gpu.driver !== 'string' ||
-        !row.gpu.driver,
-    )
-  ) {
-    throw new Error(`Attempt ${attempt.id} has malformed load samples.`);
-  }
-
-  if (
-    idle.length < 2 ||
-    !finish ||
-    measured.length === 0 ||
-    idle.at(-1)!.time - idle[0]!.time < policy.stabilityMs ||
-    Date.parse(starts[0]!.at) > Date.parse(attempt.startedAt) ||
-    Date.parse(finish.at) < Date.parse(attempt.finishedAt) ||
-    idle.some(row => row.cpu === null || row.gpu === null || row.cpu > policy.idle.cpu || row.gpu.percent > policy.idle.gpu)
-  ) {
-    throw new Error(`Attempt ${attempt.id} is missing the required idle and measurement coverage.`);
-  }
-
-  const coverage = new MeasurementCoverage(idle[0]!);
-
-  for (const row of [...idle.slice(1), ...measured]) {
-    coverage.observe(row);
-  }
-
-  if (coverage.issue(finish) !== null) {
-    throw new Error(`Attempt ${attempt.id} has interrupted load monitoring.`);
-  }
-
-  const device = idle[0]!.gpu!;
-
-  if (
-    [...idle, ...measured].some(row => row.gpu?.model !== device.model || row.gpu?.driver !== device.driver) ||
-    !session.host.driver.includes(`${device.model}: NVIDIA ${device.driver}`)
-  ) {
-    throw new Error(`Attempt ${attempt.id} changed its monitored GPU or driver.`);
-  }
-
-  for (const stamp of attempt.rendering?.provenance ?? []) {
-    const matches =
-      stamp.backend === 'webgl2'
-        ? normalizeGpuAdapter(stamp.adapter) === normalizeGpuAdapter(device.model)
-        : /(?:^|\b)(?:nvidia|0x10de)(?:\b|$)/i.test(stamp.adapter);
-
-    if (!matches) {
-      throw new Error(`Attempt ${attempt.id} measured a different GPU than its load monitor.`);
-    }
-  }
+  validateRecordedLoad(file, {
+    id: attempt.id,
+    policy: session.plan.settings.loadPolicy,
+    driver: session.host.driver,
+    startedAt: attempt.startedAt,
+    finishedAt: attempt.finishedAt,
+    ...(attempt.rendering === undefined ? {} : { rendering: attempt.rendering }),
+  });
 };
 
 /** Supervisor acceptance is bound independently of the worker's result payload. */

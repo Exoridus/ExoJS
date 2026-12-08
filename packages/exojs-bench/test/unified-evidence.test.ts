@@ -359,7 +359,7 @@ describe('preserved load qualification', () => {
       ...samples.slice(0, 16),
       { phase: 'started', time: 16000, at: new Date(Date.parse(timestamp) + 16000).toISOString() },
       ...samples.slice(16),
-      { phase: 'finished', time: 19000, at: new Date(Date.parse(timestamp) + 19000).toISOString() },
+      { phase: 'finished', time: 19000, at: new Date(Date.parse(timestamp) + 19000).toISOString(), issue: null },
     ];
     const load = `${events.map(event => JSON.stringify(event)).join('\n')}\n`;
     mkdirSync(join(directory, 'attempt-1'), { recursive: true });
