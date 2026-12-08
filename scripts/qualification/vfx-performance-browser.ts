@@ -243,9 +243,6 @@ export const installVfxObserver = (options: VfxObserverOptions): void => {
           value.scene.fluid.advection = null;
         }
 
-        state.metadata['transport'] =
-          value.scene.fluid === null ? null : value.scene.fluid.advection === null ? 'semi-lagrangian' : 'maccormack';
-
         if (options.sourceCount !== null) {
           value.scene.setQualificationSourceCount(options.sourceCount);
         }
@@ -342,6 +339,7 @@ export const installVfxObserver = (options: VfxObserverOptions): void => {
               }
             : null,
           engineErrorsAtStart: value.app.recentErrors.map(entry => message(entry.error)),
+          transport: fluid === null ? null : fluid.advection === null ? 'semi-lagrangian' : 'maccormack',
         };
         state.bridgeReadyMs = performance.now();
         previousFrame = backend.stats.frame;
