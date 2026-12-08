@@ -3,6 +3,7 @@ import { Color, DataTexture, RenderTexture, ShaderFilter, TextureFormat, Time } 
 import { materializeRendererBindings } from '#extensions/materialize';
 
 import { GpuParticleProgram } from '../../../packages/exojs-particles/src/GpuParticleProgram';
+import { CurlNoise } from '../../../packages/exojs-particles/src/modules/CurlNoise';
 import { ParticleRenderOutput } from '../../../packages/exojs-particles/src/ParticleRenderOutput';
 import { particlesExtension } from '../../../packages/exojs-particles/src/particlesExtension';
 import { ParticleSystem } from '../../../packages/exojs-particles/src/ParticleSystem';
@@ -289,6 +290,41 @@ test('native rendering consumes GPU indirect counts and live scalar/velocity fie
     }
 
     backend.destroy();
+  }
+});
+
+test('curl stages accelerate like the host CurlNoise module', async () => {
+  const curl = { strength: 40, frequency: 0.37, timeScale: 0.8 };
+  const points = [
+    [3.25, -1.5],
+    [17.75, 9.125],
+    [-6.5, 22.25],
+    [41, -13.75],
+  ] as const;
+  const dt = 1 / 30;
+
+  for (const [x, y] of points) {
+    const host = new ParticleSystem({ capacity: 1, simulation: 'cpu' });
+    systems.push(host);
+    host.addUpdateModule(new CurlNoise(curl.strength, curl.frequency, curl.timeScale));
+    const particle = host.emit()!;
+    particle.position.set(x, y);
+    particle.velocity.set(0, 0);
+    particle.lifetime = 100;
+    host.update(Time.seconds(dt));
+
+    const device = make(new GpuParticleProgram({ stages: [{ lifetime: 100, curl }] }), 4);
+    device.emitGpu(1, { x, y });
+    tick(device, 0);
+    tick(device, dt);
+    const [state] = live((await device.gpuPopulation!.readState()).particles);
+    const floats = new Float32Array((await device.gpuPopulation!.readState()).particles);
+    const hostVelocity = [host._storage.velX[0]!, host._storage.velY[0]!];
+    const deviceVelocity = [floats[state!.slot * 20 + 2]!, floats[state!.slot * 20 + 3]!];
+
+    expect(Math.hypot(...hostVelocity)).toBeGreaterThan(0.05);
+    expect(deviceVelocity[0]).toBeCloseTo(hostVelocity[0]!, 4);
+    expect(deviceVelocity[1]).toBeCloseTo(hostVelocity[1]!, 4);
   }
 });
 

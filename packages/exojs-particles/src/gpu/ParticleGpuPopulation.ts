@@ -94,6 +94,7 @@ export class ParticleGpuPopulation {
   private _requested = 0;
   private _epoch = 0;
   private _step = 0;
+  private _elapsed = 0;
   private _destroyed = false;
 
   public constructor(device: GPUDevice, capacity: number, program: GpuParticleProgram, trail: GpuTrailSettings | null = null) {
@@ -388,6 +389,7 @@ export class ParticleGpuPopulation {
     this._readBank = 0;
     this._commandCount = 0;
     this._requested = 0;
+    this._elapsed = 0;
     this._writeFrame(0);
     this._dispatch(this._encoder(), 'initialize', Math.ceil(this.capacity / workgroupSize));
   }
@@ -532,7 +534,10 @@ export class ParticleGpuPopulation {
 
     this._words.set([this.capacity, this._readBank, this._requested, this._commandCount], 0);
     this._words.set([this.program.eventCapacity, this.program.maxDepth, this.program.maxCrossings, this._step], 4);
+    // Drift clock for procedural fields; wrapped so float32 keeps sub-millisecond resolution.
+    this._elapsed = (this._elapsed + dt) % 4096;
     this._floats[8] = dt;
+    this._floats[9] = this._elapsed;
     this.device.queue.writeBuffer(this._frame, 0, this._frameData);
     this.lastUploadCount = 1;
     this.lastUploadBytes = frameBytes;

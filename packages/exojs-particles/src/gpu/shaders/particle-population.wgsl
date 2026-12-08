@@ -10,7 +10,8 @@ struct Stage {
   rotationMin: f32, rotationMax: f32, spinMin: f32, spinMax: f32,
   drag: f32, color: u32, eventStart: u32, eventCount: u32,
   restitution: f32, planeOffset: f32, planeNormal: vec2<f32>,
-  collision: u32, radius: f32, unused0: u32, unused1: u32,
+  collision: u32, radius: f32, curlStrength: f32, curlFrequency: f32,
+  curlTimeScale: f32, unused0: u32, unused1: u32, unused2: u32,
 }
 struct Rule { kind: u32, stage: u32, count: u32, flags: u32, interval: f32, velocity: f32, attributes: u32, unused: u32 }
 struct Program {
@@ -60,6 +61,18 @@ fn sampleFields(p: ptr<function, Particle>, dt: f32) {
 }
 
 {{strategy}}
+// Matches the host CurlNoise module: analytic gradient of Hermite-smoothed value noise.
+fn curlHash(x: f32, y: f32) -> f32 {
+  var n = (bitcast<u32>(i32(x)) * 0x1f123bb5u) ^ (bitcast<u32>(i32(y)) * 0x5f356495u);
+  n = (n ^ (n >> 16u)) * 0x7feb352du; n = (n ^ (n >> 15u)) * 0x846ca68bu; n = n ^ (n >> 16u);
+  return f32(n >> 8u) / 16777216.0;
+}
+fn curlGradient(point: vec2<f32>) -> vec2<f32> {
+  let i = floor(point); let f = point - i;
+  let u = f * f * (3.0 - 2.0 * f);
+  let a = curlHash(i.x, i.y); let b = curlHash(i.x + 1.0, i.y); let c = curlHash(i.x, i.y + 1.0); let d = curlHash(i.x + 1.0, i.y + 1.0);
+  return vec2(((b - a) + ((d - c) - (b - a)) * u.y) * 6.0 * f.x * (1.0 - f.x), ((c + (d - c) * u.x) - (a + (b - a) * u.x)) * 6.0 * f.y * (1.0 - f.y));
+}
 fn aliveBase(bank: u32) -> u32 { return 40u + frame.step.x * (bank + 1u); }
 fn healthy(p: Particle) -> bool {
   return all(abs(p.position) <= vec2(1e15)) && all(abs(p.velocity) <= vec2(1e15)) && all(abs(p.scale) <= vec2(1e15)) && abs(p.rotation) <= 1e15;
@@ -176,6 +189,10 @@ fn simulate(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocat
     let before = loadParticle(slot); p = before; let stage = program.stages[p.stage];
     let dt = min(frame.time.x, max(p.lifetime - p.age, 0.0));
     p.velocity = (p.velocity + stage.acceleration * dt) * exp(-stage.drag * dt);
+    if (stage.curlStrength != 0.0) {
+      let gradient = curlGradient(vec2(p.position.x * stage.curlFrequency + frame.time.y * stage.curlTimeScale, p.position.y * stage.curlFrequency));
+      p.velocity += vec2(gradient.y, -gradient.x) * (stage.curlStrength * dt / 1.5);
+    }
     sampleFields(&p, dt);
     p.position += p.velocity * dt; p.rotation += p.rotationSpeed * dt; p.age = min(p.age + frame.time.x, p.lifetime);
     p.distance += length(p.position - before.position); p.alive = 1u;

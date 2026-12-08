@@ -50,6 +50,12 @@ export interface GpuParticleStage<T extends GpuParticleAttributes = GpuParticleA
   };
   readonly attributes?: Partial<Record<keyof T, number>>;
   readonly events?: ReadonlyArray<GpuParticleEvent<T>>;
+  /**
+   * Divergence-free acceleration along the curl of drifting value noise, evaluated like the host
+   * CurlNoise module: strength is the peak acceleration per second squared, frequency the noise
+   * cells per simulation unit (default 0.01), timeScale the drift rate (default 1).
+   */
+  readonly curl?: { readonly strength: number; readonly frequency?: number; readonly timeScale?: number };
 }
 
 /** Immutable structural options for {@link GpuParticleProgram}. */
@@ -65,6 +71,8 @@ export interface GpuParticleProgramOptions<T extends GpuParticleAttributes = Gpu
 }
 
 const kinds = ['birth', 'death', 'collision', 'lifetime', 'periodic', 'distance'] as const;
+/** 32-bit words per packed stage; the WGSL Stage struct mirrors this layout. */
+const stageWords = 36;
 
 const scalar = (value: number, name: string, minimum = -1e20, maximum = 1e20): number => {
   if (!Number.isFinite(value) || value < minimum || value > maximum) {
@@ -136,7 +144,7 @@ export class GpuParticleProgram<T extends GpuParticleAttributes = GpuParticleAtt
     const eventWords = Math.max(1, this.eventCount) * 8;
     const attributeWords = Math.max(1, names.length * this.stageCount);
 
-    this._data = new ArrayBuffer(Math.ceil((this.stageCount * 32 + eventWords + attributeWords) / 2) * 8);
+    this._data = new ArrayBuffer(Math.ceil((this.stageCount * stageWords + eventWords + attributeWords) / 2) * 8);
     const floats = new Float32Array(this._data);
     const words = new Uint32Array(this._data);
     let eventIndex = 0;
@@ -155,7 +163,7 @@ export class GpuParticleProgram<T extends GpuParticleAttributes = GpuParticleAtt
     floats: Float32Array,
     words: Uint32Array,
   ): void {
-    const base = index * 32;
+    const base = index * stageWords;
 
     const write = (offset: number, value: GpuParticleRange | undefined, fallback: number, name: string, minimum = -1e20): void => {
       floats.set(range(value, fallback, name, minimum), base + offset);
@@ -183,6 +191,12 @@ export class GpuParticleProgram<T extends GpuParticleAttributes = GpuParticleAtt
     words[base + 22] = eventIndex;
     words[base + 23] = integer(stage.events?.length ?? 0, 'events per stage', 0, 8);
     this._writePlane(stage.plane, base, floats, words);
+
+    if (stage.curl !== undefined) {
+      floats[base + 30] = scalar(stage.curl.strength, 'curl strength', -1e6, 1e6);
+      floats[base + 31] = scalar(stage.curl.frequency ?? 0.01, 'curl frequency', 0, 1e3);
+      floats[base + 32] = scalar(stage.curl.timeScale ?? 1, 'curl timeScale', -1e3, 1e3);
+    }
   }
 
   private _writePlane(plane: GpuParticleStage['plane'], base: number, floats: Float32Array, words: Uint32Array): void {
@@ -222,7 +236,7 @@ export class GpuParticleProgram<T extends GpuParticleAttributes = GpuParticleAtt
 
     for (const [attribute, name] of names.entries()) {
       const value = stage.attributes?.[name as keyof U] ?? 0;
-      const offset = this.stageCount * 32 + eventWords + index * names.length + attribute;
+      const offset = this.stageCount * stageWords + eventWords + index * names.length + attribute;
 
       if (attributes[name] === 'u32') {
         words[offset] = integer(value, name, 0, 0xffffffff);
@@ -241,7 +255,7 @@ export class GpuParticleProgram<T extends GpuParticleAttributes = GpuParticleAtt
     let eventIndex = first;
 
     for (const rule of rules) {
-      const ruleBase = this.stageCount * 32 + eventIndex++ * 8;
+      const ruleBase = this.stageCount * stageWords + eventIndex++ * 8;
       const kind = kinds.indexOf(rule.on);
 
       if (kind === -1) {
