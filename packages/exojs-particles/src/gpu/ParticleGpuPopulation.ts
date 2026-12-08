@@ -365,8 +365,9 @@ export class ParticleGpuPopulation {
     }
 
     // A borrowed field can be destroyed or resized before a deferred submission, which would
-    // invalidate the steps of every population sharing it; such steps submit at once.
-    if (this._borrowsFields) {
+    // invalidate the steps of every population sharing it; such steps submit at once. Software
+    // adapters execute one large command buffer serially, so they keep per-population submissions.
+    if (this._borrowsFields || this._softwareAdapter) {
       this.publish();
     }
 
