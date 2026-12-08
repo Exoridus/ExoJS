@@ -1,8 +1,14 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, test } from 'vitest';
 
 import { UNRELEASED_HEADING } from '../../scripts/release/changelog';
 import {
   classifyCommit,
+  latestReleaseTag,
   mentionedPullRequests,
   prependToUnreleased,
   renderUnreleasedEntries,
@@ -12,6 +18,33 @@ import {
 const REPO = 'https://github.com/example/repo';
 
 const commit = (subject: string, body = ''): { hash: string; subject: string; body: string } => ({ hash: 'abc', subject, body });
+
+test('release baseline selects the highest reachable stable version instead of the closest older tag', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'exo-release-tags-'));
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
+  const record = (message: string) =>
+    git('-c', 'user.name=t', '-c', 'user.email=t@invalid', 'commit', '--quiet', '--no-verify', '--allow-empty', '-m', message);
+
+  try {
+    git('init', '--quiet');
+    writeFileSync(join(dir, 'package.json'), '{}');
+    git('add', 'package.json');
+    record('current release');
+    git('tag', 'v0.21.0');
+    record('reachable older release line');
+    git('tag', 'v0.20.1');
+    git('tag', 'v0.99.0-rc.1');
+    const candidate = git('rev-parse', 'HEAD');
+    git('checkout', '--quiet', '--orphan', 'unrelated-future');
+    record('unmerged future');
+    git('tag', 'v0.99.0');
+    git('checkout', '--quiet', '--detach', candidate);
+
+    expect(latestReleaseTag(dir)).toBe('v0.21.0');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 describe('classifyCommit', () => {
   test('files feat under Added, fix under Fixed, refactor under Changed, docs under Documentation', () => {

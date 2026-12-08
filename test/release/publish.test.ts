@@ -267,6 +267,32 @@ describe('publishRelease — failure diagnostics', () => {
 });
 
 describe('publishRelease — partial failure stops the chain', () => {
+  it('finds an existing later-package conflict before writing the missing Core', () => {
+    const runner = createRecordingRunner(invocation => {
+      if (invocation.args[1] === '@codexo/exojs-tiled@0.13.0') {
+        return ok(invocation.args[2] === 'version' ? '0.13.0' : 'sha512-different');
+      }
+
+      return invocation.args[0] === 'view' ? fail('E404') : ok();
+    });
+    const report = publishRelease(manifest, liveOptions(), runner, resolveArtifact);
+    expect(report.ok).toBe(false);
+    expect(report.packages[1]?.publish).toBe('conflict');
+    expect(report.packages[0]?.publish).toBe('not-attempted');
+    expect(publishCalls(runner.invocations)).toHaveLength(0);
+  });
+
+  it('finds unreadable metadata for the last target before any publication', () => {
+    const last = PUBLISH_ORDER.at(-1)!;
+    const runner = createRecordingRunner(invocation =>
+      invocation.args[1] === `${last}@0.13.0` ? fail('E503') : invocation.args[0] === 'view' ? fail('E404') : ok(),
+    );
+    const report = publishRelease(manifest, liveOptions(), runner, resolveArtifact);
+    expect(report.ok).toBe(false);
+    expect(report.packages.at(-1)?.publish).toBe('failed');
+    expect(publishCalls(runner.invocations)).toHaveLength(0);
+  });
+
   const failOn = (failedPkg: string) =>
     createRecordingRunner((inv): CommandResult => {
       if (inv.args[0] === 'view') {
@@ -349,10 +375,18 @@ describe('publishRelease — build-once guarantee', () => {
 });
 
 describe('publishRelease — no false success', () => {
-  it('skips npm view entirely when checkExisting is false', () => {
+  it('allows unchecked package packing only in a dry run', () => {
     const runner = createRecordingRunner(() => ok());
-    const report = publishRelease(manifest, { ...liveOptions(), checkExisting: false }, runner, resolveArtifact);
+    const report = publishRelease(manifest, { ...defaultPublishOptions('0.13.0'), checkExisting: false }, runner, resolveArtifact);
     expect(report.ok).toBe(true);
     expect(runner.invocations.filter(i => i.args[0] === 'view')).toHaveLength(0);
+  });
+
+  it('refuses to bypass the registry snapshot for real publication', () => {
+    const runner = createRecordingRunner(() => ok());
+    const report = publishRelease(manifest, { ...liveOptions(), checkExisting: false }, runner, resolveArtifact);
+    expect(report.ok).toBe(false);
+    expect(report.abortReason).toContain('cannot be disabled');
+    expect(runner.invocations).toHaveLength(0);
   });
 });

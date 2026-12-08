@@ -219,6 +219,7 @@ jobs:
         with:
           name: release-publish-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
           path: .workspace/logs/release-*.log
+          include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14
 
@@ -253,5 +254,6 @@ jobs:
         with:
           name: release-independent-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
           path: .workspace/logs/release-*.log
+          include-hidden-files: true
           if-no-files-found: warn
           retention-days: 14

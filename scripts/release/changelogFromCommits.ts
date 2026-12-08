@@ -208,6 +208,14 @@ export const readCommitsSince = (sinceRef: string, cwd: string): ReleaseCommit[]
     });
 };
 
-/** The newest release tag reachable from `HEAD`. */
-export const latestReleaseTag = (cwd: string): string =>
-  execFileSync('git', ['describe', '--tags', '--abbrev=0', '--match', 'v*'], { cwd, encoding: 'utf8' }).trim();
+/** Highest stable release version reachable from HEAD, independent of merge-path length. */
+export const latestReleaseTag = (cwd: string): string => {
+  const tags = execFileSync('git', ['tag', '--merged', 'HEAD', '--sort=-version:refname', '--list', 'v*'], { cwd, encoding: 'utf8' });
+  const latest = tags.split('\n').find(tag => /^v\d+\.\d+\.\d+$/.test(tag));
+
+  if (!latest) {
+    throw new Error('No stable release tag is reachable from HEAD. Fetch the release history before planning or generating a changelog.');
+  }
+
+  return latest;
+};

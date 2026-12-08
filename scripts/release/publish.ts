@@ -216,6 +216,13 @@ export const publishRelease = (
     return report;
   }
 
+  if (!options.dryRun && !options.checkExisting) {
+    report.abortReason =
+      'Registry identity checks cannot be disabled for a real publication. --no-check-existing is a package dry-run option only.';
+
+    return report;
+  }
+
   if (!options.dryRun && requiresBenchmarkEvidence(manifest.version)) {
     const benchmark = options.benchmark;
 
@@ -234,12 +241,9 @@ export const publishRelease = (
     }
   }
 
-  // ── Publish each package directly to the target dist-tag, in order ─────────
-  // We publish straight to `latest` (the default distTag). The former two-phase
-  // staging→promote approach is gone: OIDC only mints tokens for `npm publish`,
-  // not for `npm dist-tag add`, so promotion failed with E401 under Trusted
-  // Publishing. Direct publish is idempotent-resume-safe: a failed mid-run can
-  // be restarted and `checkExisting` will skip already-published versions.
+  // Read every target's state before the first write. A known conflict or an
+  // unreadable later package must not cause an avoidable partial publication.
+  // Reuse these accepted reads below; no extra registry round trip is added.
   for (let i = 0; i < packages.length; i++) {
     const pkg = packages[i];
     const outcome = outcomes[i];
@@ -253,7 +257,7 @@ export const publishRelease = (
       outcome.detail = existing.state === 'unknown' ? existing.detail : `registry returned unexpected version ${existing.value}`;
       outcome.failure = {
         kind: 'registry',
-        advice: 'Registry state is unknown. Nothing was published for this package; retry the read before publishing.',
+        advice: 'Registry state is unknown. Nothing was published in this invocation; retry the read before publishing.',
       };
 
       return report;
@@ -274,7 +278,7 @@ export const publishRelease = (
         outcome.detail = 'the version is on the registry but its integrity could not be read, so it cannot be proven identical';
         outcome.failure = {
           kind: 'registry',
-          advice: 'Re-run once npm answers dist.integrity again; nothing after this package was attempted.',
+          advice: 'Re-run once npm answers dist.integrity again; no publication was attempted in this invocation.',
         };
 
         return report;
@@ -284,6 +288,18 @@ export const publishRelease = (
       outcome.detail = `the registry holds different bytes for this version (${published.slice(0, 22)}..., prepared ${local.slice(0, 22)}...)`;
 
       return report;
+    }
+  }
+
+  // Publish straight to latest in dependency order. A race or registry failure
+  // after the snapshot remains a real partial-publication failure; preserve it
+  // and stop, then compare registry integrity again on an explicit retry.
+  for (let i = 0; i < packages.length; i++) {
+    const pkg = packages[i];
+    const outcome = outcomes[i];
+
+    if (outcome.publish === 'already-published') {
+      continue;
     }
 
     const result = publishTarball(runner, pkg, resolveArtifact(pkg.file), options);
