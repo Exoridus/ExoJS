@@ -98,6 +98,8 @@ class Landscape extends Scene {
     );
     title.setPosition(48, 65);
     this.root.addChild(background, title);
+    // Construction publishes the panel defaults before the selected values are restored.
+    const selectedControls = { style, duration, particleCount, slowLoading };
     const panel = demoPanel({
       scene: this,
       title: 'NATIVE SCENE TRANSITIONS',
@@ -112,10 +114,10 @@ class Landscape extends Scene {
         slowLoading = values.slow;
       },
     });
-    panel.set('style', style as typeof controls.style.value);
-    panel.set('duration', duration);
-    panel.set('particles', particleCount);
-    panel.set('slow', slowLoading);
+    panel.set('style', selectedControls.style as typeof controls.style.value);
+    panel.set('duration', selectedControls.duration);
+    panel.set('particles', selectedControls.particleCount);
+    panel.set('slow', selectedControls.slowLoading);
     panel.status(
       `${this.app.backend.backendType} | analytic vertex execution, no numerical simulation | ${particleCount.toLocaleString()} source cells | no capture readback`,
     );
