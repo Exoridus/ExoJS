@@ -119,10 +119,14 @@ const run = { id: 42, status: 'completed', conclusion: 'failure', url: 'https://
 
 describe('assessRelease - before the cut', () => {
   it('requires only final-tag hardware evidence, without adding a second mandatory candidate campaign', () => {
-    const before = assessRelease(preCut({ benchmark: undefined }));
+    const beforeFacts = { ...preCut() };
+    delete beforeFacts.benchmark;
+    const before = assessRelease(beforeFacts);
     expect(before.blockers.map(finding => finding.code)).not.toContain('benchmark-evidence');
     expect(before.info.map(finding => finding.code)).toContain('benchmark-final-runtime');
-    const after = assessRelease(afterCut({ benchmark: undefined }));
+    const afterFacts = { ...afterCut() };
+    delete afterFacts.benchmark;
+    const after = assessRelease(afterFacts);
     expect(after.blockers.map(finding => finding.code)).toContain('benchmark-evidence');
   });
 
