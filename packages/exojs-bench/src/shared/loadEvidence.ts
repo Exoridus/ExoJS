@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import { normalizeGpuAdapter } from '../profile/slug';
-import type { ReportData } from '../rendering/report';
+import type { Provenance } from '../rendering/types';
 import type { LoadPolicy } from './acquisition';
 import { continuousLoadClock, type LoadSample, MeasurementCoverage } from './loadGuard';
 
@@ -11,7 +11,7 @@ export interface RecordedLoadContext {
   readonly driver: string;
   readonly startedAt?: string;
   readonly finishedAt?: string;
-  readonly rendering?: Pick<ReportData, 'provenance'>;
+  readonly rendering?: { readonly provenance: readonly Provenance[] };
 }
 
 /** Replays original monitoring in recorded order; total utilization includes the benchmark itself. */
