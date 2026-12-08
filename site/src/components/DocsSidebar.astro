@@ -92,7 +92,8 @@ const parseIndexedLabel = (value: string) => {
     })}
 </aside>
 
-<style>
+<style is:global>
+  /* The sidebar class scopes the styles without repeating a scope attribute on every link. */
   .docs-sidebar {
     position: sticky;
     top: 76px;
@@ -151,10 +152,10 @@ const parseIndexedLabel = (value: string) => {
     outline-offset: 2px;
   }
 
-  .part-label__index,
-  .chapter-label__index,
-  .side-section .num,
-  .side-link .num {
+  .docs-sidebar .part-label__index,
+  .docs-sidebar .chapter-label__index,
+  .docs-sidebar .side-section .num,
+  .docs-sidebar .side-link .num {
     font-family: var(--f-mono);
     color: var(--color-accent);
     font-size: 0.7rem;
@@ -164,14 +165,14 @@ const parseIndexedLabel = (value: string) => {
     opacity: 0.95;
   }
 
-  .part-label__title {
+  .docs-sidebar .part-label__title {
     text-transform: uppercase;
     letter-spacing: 0.06em;
     font-size: 0.73rem;
     color: var(--color-text-faint);
   }
 
-  .chapter-label__title {
+  .docs-sidebar .chapter-label__title {
     line-height: 1.34;
   }
 
