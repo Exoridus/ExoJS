@@ -517,6 +517,76 @@ test('curl stages accelerate like the host CurlNoise module', async () => {
   }
 });
 
+test('detached ribbons outlive their particle, retract into the death position and then free the slot', async () => {
+  const system = new ParticleSystem({
+    device,
+    capacity: 4,
+    render: new GpuTrailParticles({ points: 4, width: 2, interval: 0.1, detach: true }),
+    gpuProgram: new GpuParticleProgram({
+      stages: [{ lifetime: 0.4, velocityX: 10, events: [{ on: 'death', stage: 1 }] }, { lifetime: 0.01 }],
+    }),
+  });
+  systems.push(system);
+  const segments = 4 * 6;
+
+  const readRibbon = async (): Promise<Float32Array> => {
+    const size = segments * 20;
+    const staging = device.createBuffer({ size, usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST });
+    system.gpuPopulation!.publish();
+    const encoder = device.createCommandEncoder();
+    encoder.copyBufferToBuffer(system.gpuPopulation!.trailBuffer, 0, staging, 0, size);
+    device.queue.submit([encoder.finish()]);
+
+    try {
+      await staging.mapAsync(GPUMapMode.READ);
+
+      return new Float32Array(staging.getMappedRange().slice(0));
+    } finally {
+      staging.destroy();
+    }
+  };
+
+  const ribbonLength = (ribbon: Float32Array): number => {
+    let minX = Infinity;
+    let maxX = -Infinity;
+
+    for (let vertex = 0; vertex < segments; vertex++) {
+      minX = Math.min(minX, ribbon[vertex * 5]!);
+      maxX = Math.max(maxX, ribbon[vertex * 5]!);
+    }
+
+    return maxX - minX;
+  };
+
+  system.emitGpu(1);
+  tick(system, 0);
+
+  for (let step = 0; step < 4; step++) {
+    tick(system, 0.1);
+  }
+
+  // Died at x = 4 this step: one death event; the particle lingers for its ribbon beside the new child.
+  expect(await system.readGpuDiagnostics()).toMatchObject({ alive: 2, events: 1 });
+  const lingering = live((await system.gpuPopulation!.readState()).particles).find(p => p.stage === 0)!;
+  expect(lingering.x).toBeCloseTo(4, 5);
+  const full = ribbonLength(await readRibbon());
+  expect(full).toBeGreaterThan(2.5);
+  tick(system, 0.1);
+  tick(system, 0.1);
+  const stopped = live((await system.gpuPopulation!.readState()).particles).find(p => p.stage === 0)!;
+  expect(stopped.x).toBeCloseTo(4, 5);
+  expect(stopped.vx).toBe(0);
+  expect(await system.readGpuDiagnostics()).toMatchObject({ events: 0 });
+  expect(ribbonLength(await readRibbon())).toBeLessThan(full);
+  tick(system, 0.1);
+  tick(system, 0.1);
+  tick(system, 0.1);
+  // The child died one step later and lingers one step longer.
+  expect(await system.readGpuDiagnostics()).toMatchObject({ alive: 1, events: 0 });
+  tick(system, 0.1);
+  expect(await system.readGpuDiagnostics()).toMatchObject({ alive: 0, free: 4, events: 0 });
+});
+
 test('GPU ribbon history follows stable slots through compaction and starts fresh after reuse', async () => {
   const system = new ParticleSystem({
     device,

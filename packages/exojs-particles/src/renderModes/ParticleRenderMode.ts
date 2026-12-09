@@ -39,6 +39,7 @@ export interface GpuTrailSettings {
   readonly points: number;
   readonly width: number;
   readonly interval: number;
+  readonly detach: boolean;
 }
 
 export abstract class ParticleRenderMode {

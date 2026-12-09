@@ -59,7 +59,10 @@ export class ParticleRenderOutput extends Drawable {
 
       if (
         requested !== null &&
-        (requested.points !== history?.points || requested.width !== history.width || requested.interval !== history.interval)
+        (requested.points !== history?.points ||
+          requested.width !== history.width ||
+          requested.interval !== history.interval ||
+          requested.detach !== history.detach)
       ) {
         throw new Error('GPU trail outputs share the history and geometry configuration of their source.');
       }

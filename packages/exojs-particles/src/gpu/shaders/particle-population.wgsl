@@ -115,7 +115,9 @@ fn packAt(p: Particle, draw: u32) {
   atomicStore(&arena[aliveBase(1u - frame.step.y) + draw], p.slot);
   let base = draw * 10u;
   instances[base] = bitcast<u32>(p.position.x); instances[base + 1u] = bitcast<u32>(p.position.y);
-  instances[base + 2u] = bitcast<u32>(p.scale.x); instances[base + 3u] = bitcast<u32>(p.scale.y);
+  // A lingering particle (alive 4) keeps only its ribbon.
+  let scale = select(p.scale, vec2(0.0), p.alive == 4u);
+  instances[base + 2u] = bitcast<u32>(scale.x); instances[base + 3u] = bitcast<u32>(scale.y);
   instances[base + 4u] = bitcast<u32>(p.rotation); instances[base + 5u] = p.color;
   instances[base + 6u] = bitcast<u32>(frame.uv.x); instances[base + 7u] = bitcast<u32>(frame.uv.y);
   instances[base + 8u] = bitcast<u32>(frame.uv.z); instances[base + 9u] = bitcast<u32>(frame.uv.w);
@@ -220,17 +222,22 @@ fn simulate(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocat
   if (inRange) {
     slot = atomicLoad(&arena[aliveBase(frame.step.y) + id.x]);
     let before = loadParticle(slot); p = before; let stage = program.stages[p.stage];
+    let lingering = before.alive == 4u;
     let dt = min(frame.time.x, max(p.lifetime - p.age, 0.0));
-    p.velocity = (p.velocity + stage.acceleration * dt) * exp(-stage.drag * dt);
-    if (stage.curlStrength != 0.0) {
-      let gradient = curlGradient(vec2(p.position.x * stage.curlFrequency + frame.time.y * stage.curlTimeScale, p.position.y * stage.curlFrequency));
-      p.velocity += vec2(gradient.y, -gradient.x) * (stage.curlStrength * dt / 1.5);
+    if (!lingering) {
+      p.velocity = (p.velocity + stage.acceleration * dt) * exp(-stage.drag * dt);
+      if (stage.curlStrength != 0.0) {
+        let gradient = curlGradient(vec2(p.position.x * stage.curlFrequency + frame.time.y * stage.curlTimeScale, p.position.y * stage.curlFrequency));
+        p.velocity += vec2(gradient.y, -gradient.x) * (stage.curlStrength * dt / 1.5);
+      }
+      sampleFields(&p, dt);
     }
-    sampleFields(&p, dt);
-    p.position += p.velocity * dt; p.rotation += p.rotationSpeed * dt; p.age = min(p.age + frame.time.x, p.lifetime);
-    p.distance += length(p.position - before.position); p.alive = 1u;
+    // A lingering particle ages past its lifetime by up to one ribbon length; dt is zero for it.
+    let linger = select(0.0, {{trailInterval}} * f32({{trailPoints}}u + 1u), lingering);
+    p.position += p.velocity * dt; p.rotation += p.rotationSpeed * dt; p.age = min(p.age + frame.time.x, p.lifetime + linger);
+    p.distance += length(p.position - before.position); p.alive = select(1u, 4u, lingering);
     var collided = false;
-    if (stage.collision != 0u) {
+    if (stage.collision != 0u && !lingering) {
       let penetration = dot(p.position, stage.planeNormal) - stage.planeOffset - stage.radius;
       if (penetration < 0.0) {
         p.position -= stage.planeNormal * penetration;
@@ -238,7 +245,7 @@ fn simulate(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocat
         if (speed < 0.0) { p.velocity -= stage.planeNormal * ((1.0 + stage.restitution) * speed); collided = true; }
       }
     }
-    collided = collideGrid(before.position, &p) || collided;
+    if (!lingering) { collided = collideGrid(before.position, &p) || collided; }
     if ({{trailPoints}}u > 0u) {
       let base = slot * {{trailStride}}u; var state = history[base];
       if (p.age - bitcast<f32>(state.z) >= {{trailInterval}}) {
@@ -247,8 +254,12 @@ fn simulate(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocat
         history[base + 1u + state.x] = vec4(bitcast<u32>(p.position.x), bitcast<u32>(p.position.y), bitcast<u32>(p.age), p.generation);
       }
     }
-    let valid = healthy(p); dying = p.age >= p.lifetime || !valid;
-    if (valid && before.alive != 3u) { emitRules(before, p, collided, dying); }
+    let valid = healthy(p); dying = p.age >= p.lifetime + linger || !valid;
+    if (valid && before.alive != 3u && !lingering) { emitRules(before, p, collided, dying); }
+    if ({{trailDetach}} && dying && valid && !lingering && before.alive != 3u) {
+      // The ribbon retracts into the stopped head as the history ring fills with it.
+      p.alive = 4u; p.velocity = vec2(0.0); dying = false;
+    }
     if (!valid) { atomicAdd(&arena[22], 1u); }
     if (dying) { p.alive = 0u; ticket = claimFree(); } else { ticket = claimDraw(false); }
   }

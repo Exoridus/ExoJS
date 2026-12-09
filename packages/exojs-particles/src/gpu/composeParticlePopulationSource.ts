@@ -23,6 +23,7 @@ export const composeParticlePopulationSource = (
     .replaceAll('{{trailStride}}', String((trail?.points ?? 0) + 1))
     .replaceAll('{{trailWidth}}', `${String(trail?.width ?? 0)}f`)
     .replaceAll('{{trailInterval}}', `${String(trail?.interval ?? 1)}f`)
+    .replaceAll('{{trailDetach}}', String(trail?.detach ?? false))
     .replaceAll('{{stages}}', String(program.stageCount))
     .replaceAll('{{rules}}', String(Math.max(1, program.eventCount)))
     .replaceAll('{{defaults}}', String(Math.max(1, program.stageCount * program.attributeNames.length)))

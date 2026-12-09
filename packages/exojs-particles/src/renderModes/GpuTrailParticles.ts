@@ -17,13 +17,21 @@ export interface GpuTrailParticlesOptions {
   readonly points?: number;
   readonly width?: number;
   readonly interval?: number;
+  /**
+   * Keep a dying particle's ribbon after death: the particle stops, disappears from quad outputs and
+   * fires no further events, while its ribbon retracts into the death position over
+   * `points * interval` seconds; then the slot is freed. Lingering particles count as alive in
+   * diagnostics and occupy capacity until their ribbon is gone. Defaults to `false`.
+   */
+  readonly detach?: boolean;
 }
 
 /**
  * Device-resident history and ribbon triangles for an explicit GpuParticleProgram.
  * Histories use stable slots and generations; compact draw order never reassigns a trail.
  * Sampling runs during simulation, independently of visibility. Segments have butt caps
- * and a linear tail fade. They expire with the particle; detached residual trails are not retained.
+ * and a linear tail fade. They expire with the particle unless `detach` keeps them for one more
+ * trail length.
  */
 export class GpuTrailParticles extends ParticleRenderMode {
   public readonly instanced = false;
@@ -60,7 +68,7 @@ export class GpuTrailParticles extends ParticleRenderMode {
       throw new RangeError('GpuTrailParticles requires 2..64 history points, positive float32 width/interval and width at most 1e15.');
     }
 
-    this.gpuTrail = { points, width, interval };
+    this.gpuTrail = { points, width, interval, detach: options.detach === true };
   }
 
   public get material(): Material {

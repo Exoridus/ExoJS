@@ -54,7 +54,7 @@ describe('GpuParticleProgram structural contract', () => {
     expect(() => new GpuTrailParticles({ width: 1e16 })).toThrow(RangeError);
     const mode = new GpuTrailParticles({ width: 4, interval: 1 / 60 });
 
-    expect(mode.gpuTrail).toEqual({ points: 8, width: 4, interval: 1 / 60 });
+    expect(mode.gpuTrail).toEqual({ points: 8, width: 4, interval: 1 / 60, detach: false });
     mode.destroy();
   });
 
