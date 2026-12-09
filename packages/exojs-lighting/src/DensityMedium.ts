@@ -15,6 +15,7 @@ const mediumUniforms = {
   u_mediumDomain: UniformType.Vec4,
   u_mediumExtinction: UniformType.Vec4,
   u_mediumControls: UniformType.Vec4,
+  u_mediumScattering: UniformType.Vec4,
 } as const;
 const densityUniforms = { ...lightQuadUniforms, ...mediumUniforms } as const;
 
@@ -57,6 +58,14 @@ export interface DensityMediumOptions {
   readonly samples?: number;
   /** Numeric source channel, `0` through `3`. Default `0` (fluid density). */
   readonly channel?: 0 | 1 | 2 | 3;
+  /**
+   * Single-scattering albedo in `[0, 1]`, linear RGB: the share of light the
+   * medium column at a receiver sends toward the viewer. Default `0`, which
+   * adds no in-scattering and no texture reads.
+   */
+  readonly scattering?: number | readonly [number, number, number];
+  /** Thickness in world units of the medium column that scatters toward the viewer, in `[0, 10000]`. Default `32`. */
+  readonly scatteringDepth?: number;
 }
 
 /**
@@ -65,9 +74,12 @@ export interface DensityMediumOptions {
  * Point, spot and line lights integrate bounded world-space optical depth from
  * their nearest emitting point; Sun lights integrate from the receiver toward the
  * light's planar direction to the domain edge. Transmittance multiplies existing
- * shadow and thin-sheet terms. This is extinction of direct light, not multiple
- * scattering or a replacement for fog presentation.
- * ForwardLighting and RadianceLighting do not accept this option.
+ * shadow and thin-sheet terms. With {@link DensityMediumOptions.scattering},
+ * lit density also glows: each receiver adds the light that reached it times
+ * `scattering * (1 - exp(-extinction * densityScale * density * scatteringDepth))`,
+ * independent of the surface normal. This is an artistic single-scattering
+ * approximation, not multiple scattering or a replacement for fog presentation.
+ * RadianceLighting does not accept this option.
  *
  * A centered scalar GpuField, including FluidField.scalars, satisfies the source
  * contract directly. Advance its producer before lighting accumulation. The live
@@ -80,6 +92,8 @@ export class DensityMedium {
   private _extinction: readonly [number, number, number] = Object.freeze([0.02, 0.02, 0.02]);
   private _densityScale = 1;
   private _samples = 24;
+  private _scattering: readonly [number, number, number] = Object.freeze([0, 0, 0]);
+  private _scatteringDepth = 32;
 
   public constructor(field: DensityFieldSource, options: DensityMediumOptions = {}) {
     if (field.layout !== 'center' || field.units !== 'scalar') {
@@ -97,6 +111,8 @@ export class DensityMedium {
     this.extinction = options.extinction ?? 0.02;
     this.densityScale = options.densityScale ?? 1;
     this.samples = options.samples ?? 24;
+    this.scattering = options.scattering ?? 0;
+    this.scatteringDepth = options.scatteringDepth ?? 32;
   }
 
   public get extinction(): readonly [number, number, number] {
@@ -146,6 +162,32 @@ export class DensityMedium {
     this._samples = value;
   }
 
+  public get scattering(): readonly [number, number, number] {
+    return this._scattering;
+  }
+
+  public set scattering(value: number | readonly number[]) {
+    const [red = Number.NaN, green = Number.NaN, blue = Number.NaN] = typeof value === 'number' ? [value, value, value] : value;
+
+    if ((typeof value !== 'number' && value.length !== 3) || ![red, green, blue].every(channel => channel >= 0 && channel <= 1)) {
+      throw new RangeError('DensityMedium scattering needs linear RGB channels in [0, 1].');
+    }
+
+    this._scattering = Object.freeze([red, green, blue]);
+  }
+
+  public get scatteringDepth(): number {
+    return this._scatteringDepth;
+  }
+
+  public set scatteringDepth(value: number) {
+    if (!(value >= 0 && value <= 10000)) {
+      throw new RangeError('DensityMedium scatteringDepth must be in [0, 10000].');
+    }
+
+    this._scatteringDepth = value;
+  }
+
   /** Compose only when a caller opted into a density medium. @internal */
   public _createLightMaterial(
     base: Shader<typeof lightQuadUniforms>,
@@ -159,15 +201,17 @@ export class DensityMedium {
       [glslMain, `${densityFragment}\n${densityLightFragment}\n$&`],
       [
         /vec3\s+incident\s*=\s*v_tint\.rgb\s*\*\s*cookie\s*;/,
-        '$& if (falloff > 0.0 && shadow > 0.0) { incident *= mediumTransmission(); }',
+        '$& vec3 mediumScatter = vec3(0.0); if (falloff > 0.0 && shadow > 0.0) { incident *= mediumTransmission(mediumScatter); }',
       ],
+      [/\*\s*surfaceTerm\(\s*toSegment\s*\)\s*\)/, '* (surfaceTerm(toSegment) + mediumScatter))'],
     ]);
     const wgsl = compose(base.wgsl, [
       [/@fragment/, `${densityWgsl}\n${densityLightWgsl}\n$&`],
       [
         /var\s+incident\s*=\s*input\.tint\.rgb\s*\*\s*cookie\s*;/,
-        '$& if (falloff > 0.0 && shadow > 0.0) { incident *= mediumTransmission(input); }',
+        '$& var mediumScatter = vec3<f32>(0.0); if (falloff > 0.0 && shadow > 0.0) { incident *= mediumTransmission(input, &mediumScatter); }',
       ],
+      [/\*\s*shadow\s*\*\s*surface\s*\)/, '* shadow * (surface + mediumScatter))'],
     ]);
 
     return new MeshMaterial({
@@ -193,6 +237,7 @@ export class DensityMedium {
     const fragment = compose(base.glsl.fragment, [
       [glslMain, `${densityFragment}\n${densitySunFragment}\n$&`],
       [/fragColor\s*=\s*vec4\(\s*v_tint\.rgb\s*\*/, '$& mediumSunTransmission() *'],
+      [/\*\s*surfaceTerm\(\s*\)\s*\)/, '* (surfaceTerm() + mediumSunScatter()))'],
     ]);
     // The sun material binds two textures before the density, so its sampler pair moves down.
     const sunDensityWgsl = densityWgsl.replace('@binding(9)', '@binding(5)').replace('@binding(10)', '@binding(6)');
@@ -201,6 +246,7 @@ export class DensityMedium {
       [/let\s+world\s*=\s*input\.box\.xy\s*\+\s*input\.box\.zw\s*\*\s*input\.position\s*;/, '$& output.mediumWorld = world;'],
       [/@fragment/, `${sunDensityWgsl}\n${densitySunWgsl}\n$&`],
       [/return\s+vec4<f32>\(\s*input\.tint\.rgb\s*\*/, '$& mediumSunTransmission(input) *'],
+      [/\*\s*shadow\s*\*\s*surface\s*\)/, '* shadow * (surface + mediumSunScatter(input)))'],
     ]);
 
     return new MeshMaterial({
@@ -227,5 +273,6 @@ export class DensityMedium {
     material.uniforms.u_mediumControls.set(this.samples, this.field.orientation, this.channel, 0);
     material.uniforms.u_mediumDomain.set(x, y, width, height);
     material.uniforms.u_mediumExtinction.set(this.extinction[0], this.extinction[1], this.extinction[2], this.densityScale);
+    material.uniforms.u_mediumScattering.set(this._scattering[0], this._scattering[1], this._scattering[2], this._scatteringDepth);
   }
 }

@@ -94,6 +94,81 @@ export const testDensityMedium = (kind: ContactBackend): void => {
     }
   });
 
+  test('adds single scattering from lit density against an independent homogeneous-slab reference', async () => {
+    const host = await createContactHost(kind);
+    const field = new GpuField({
+      width: 64,
+      height: 64,
+      bounds: { x: 64, y: 64, width: 64, height: 128 },
+      channels: ['density', 'unused', 'unused', 'one'],
+    });
+    const extinction = [0.01, 0.02, 0.04];
+    const albedo = [0.5, 0.7, 0.9];
+    const depth = 16;
+    const medium = new DensityMedium(field, {
+      extinction: [0.01, 0.02, 0.04],
+      samples: 32,
+      scattering: [0.5, 0.7, 0.9],
+      scatteringDepth: depth,
+    });
+    const lighting = new LightmapLighting(host.app, { ambient: Color.black, lightResolution: 1, densityMedium: medium });
+    const point = lighting.add(new PointLight({ color: Color.white, radius: 300, softness: 0 }).setPosition(32.5, 96.5));
+    const fill = new ShaderFilter({ glsl: { fragment }, wgsl, uniforms: { uDensity: new Float32Array([1, 0, 0, 0]) } });
+    const texture = (lighting.backend as LightmapBackend).lightTexture;
+
+    const read = async (x: number, y: number) => {
+      expect(await host.render(lighting)).not.toBeNull();
+      const hdr = texture.format === TextureFormat.Rgba16F;
+      const result = await host.context.readPixels(texture, { region: new Rectangle(x, y, 1, 1), dataType: hdr ? 'float32' : 'uint8' });
+
+      return Array.from(result.data.slice(0, 3), item => item / (hdr ? 1 : 255));
+    };
+
+    // Unit density everywhere in the slab: direct light times (1 + column scattering).
+    const scattered = (channel: number) => albedo[channel]! * (1 - Math.exp(-extinction[channel]! * depth));
+
+    try {
+      field.prepare(host.context.backend);
+      fill.apply(host.context.backend, field.texture, field.writeTexture);
+      field.swap();
+
+      // Receiver centre (96.5, 96.5): 64 units from the light, 32.5 of them inside the slab.
+      const inside = await read(96, 96);
+      // Receiver centre (160.5, 96.5) lies beyond the slab: transmission only, no local density.
+      const beyond = await read(160, 96);
+      const insideFalloff = (1 - 64 / 300) ** 2;
+      const beyondFalloff = (1 - 128 / 300) ** 2;
+
+      for (let channel = 0; channel < 3; channel++) {
+        const sigma = extinction[channel]!;
+        expect(inside[channel]).toBeCloseTo(insideFalloff * Math.exp(-32.5 * sigma) * (1 + scattered(channel)), 2);
+        expect(beyond[channel]).toBeCloseTo(beyondFalloff * Math.exp(-64 * sigma), 2);
+      }
+
+      medium.scattering = 0;
+      const unscattered = await read(96, 96);
+
+      for (let channel = 0; channel < 3; channel++) {
+        expect(unscattered[channel]).toBeCloseTo(insideFalloff * Math.exp(-32.5 * extinction[channel]!), 2);
+      }
+
+      // A sun travelling along +x reaches (96.5, 96.5) across 32.5 units of the slab.
+      medium.scattering = albedo as [number, number, number];
+      lighting.remove(point);
+      lighting.add(new SunLight({ color: Color.white, intensity: 0.5 }));
+      const sun = await read(96, 96);
+
+      for (let channel = 0; channel < 3; channel++) {
+        expect(sun[channel]).toBeCloseTo(0.5 * Math.exp(-32.5 * extinction[channel]!) * (1 + scattered(channel)), 2);
+      }
+    } finally {
+      lighting.destroy();
+      fill.destroy();
+      field.destroy();
+      host.destroy();
+    }
+  });
+
   test('integrates line-light rays from the nearest point on the segment', async () => {
     const host = await createContactHost(kind);
     const field = new GpuField({

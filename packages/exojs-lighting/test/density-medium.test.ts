@@ -57,10 +57,14 @@ describe('borrowed dynamic density medium', () => {
     const light = medium._createLightMaterial(stripped(plain.shader as never), { u_shadow: first });
     const sun = medium._createSunMaterial(stripped(sunQuadShader as never), { u_shadow: first, u_normal: first });
 
-    expect(light.shader.glsl!.fragment).toContain('mediumTransmission()');
-    expect(light.shader.wgsl).toContain('mediumTransmission(input)');
+    expect(light.shader.glsl!.fragment).toContain('mediumTransmission(mediumScatter)');
+    expect(light.shader.glsl!.fragment).toContain('(surfaceTerm(toSegment) + mediumScatter)');
+    expect(light.shader.wgsl).toContain('mediumTransmission(input, &mediumScatter)');
+    expect(light.shader.wgsl).toContain('(surface + mediumScatter)');
     expect(sun.shader.glsl!.vertex).toContain('v_mediumWorld = world;');
+    expect(sun.shader.glsl!.fragment).toContain('(surfaceTerm() + mediumSunScatter())');
     expect(sun.shader.wgsl).toContain('mediumSunTransmission(input)');
+    expect(sun.shader.wgsl).toContain('(surface + mediumSunScatter(input))');
     light.destroy();
     sun.destroy();
     plain.destroy();
@@ -76,6 +80,10 @@ describe('borrowed dynamic density medium', () => {
     expect(() => new DensityMedium(field, { samples: 65 })).toThrow('samples');
     expect(() => new DensityMedium(field, { densityScale: Infinity })).toThrow('densityScale');
     expect(() => new DensityMedium(field, { extinction: [-1, 0, 1] })).toThrow('extinction');
+    expect(() => new DensityMedium(field, { scattering: [0.5, 1.5, 0] })).toThrow('scattering');
+    expect(() => new DensityMedium(field, { scattering: NaN })).toThrow('scattering');
+    expect(() => new DensityMedium(field, { scatteringDepth: -1 })).toThrow('scatteringDepth');
+    expect(new DensityMedium(field, { scattering: 0.25 }).scattering).toEqual([0.25, 0.25, 0.25]);
     const medium = new DensityMedium(field);
     expect(() => {
       medium.samples = 2.5;

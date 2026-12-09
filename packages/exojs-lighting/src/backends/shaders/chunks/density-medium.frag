@@ -36,3 +36,12 @@ vec3 mediumTransmit(vec2 origin, vec2 ray) {
     vec3 depth = integral * uniforms.u_mediumExtinction.w * uniforms.u_mediumExtinction.rgb;
     return exp(-min(depth, vec3(80.0)));
 }
+// Single scattering toward the viewer from a column of the local density, saturating at the albedo.
+vec3 mediumScatterAt(vec2 world) {
+    vec4 scattering = uniforms.u_mediumScattering;
+    vec4 domain = uniforms.u_mediumDomain;
+    if (scattering.w <= 0.0 || max(scattering.r, max(scattering.g, scattering.b)) <= 0.0) return vec3(0.0);
+    if (any(lessThan(world, domain.xy)) || any(greaterThan(world, domain.xy + domain.zw))) return vec3(0.0);
+    vec3 depth = mediumDensity(world) * scattering.w * uniforms.u_mediumExtinction.w * uniforms.u_mediumExtinction.rgb;
+    return scattering.rgb * (1.0 - exp(-min(depth, vec3(80.0))));
+}

@@ -38,3 +38,12 @@ fn mediumTransmit(origin: vec2<f32>, ray: vec2<f32>) -> vec3<f32> {
     let depth = integral * uniforms.u_mediumExtinction.w * uniforms.u_mediumExtinction.rgb;
     return exp(-min(depth, vec3<f32>(80.0)));
 }
+// Single scattering toward the viewer from a column of the local density, saturating at the albedo.
+fn mediumScatterAt(world: vec2<f32>) -> vec3<f32> {
+    let scattering = uniforms.u_mediumScattering;
+    let domain = uniforms.u_mediumDomain;
+    if (scattering.w <= 0.0 || max(scattering.r, max(scattering.g, scattering.b)) <= 0.0) { return vec3<f32>(0.0); }
+    if (any(world < domain.xy) || any(world > domain.xy + domain.zw)) { return vec3<f32>(0.0); }
+    let depth = mediumDensity(world) * scattering.w * uniforms.u_mediumExtinction.w * uniforms.u_mediumExtinction.rgb;
+    return scattering.rgb * (1.0 - exp(-min(depth, vec3<f32>(80.0))));
+}
