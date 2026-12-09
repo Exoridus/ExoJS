@@ -160,7 +160,7 @@ The [solver contract](docs/solver.md) describes the MAC grid, compatible pressur
 
 `FeedbackField` can borrow `fluid.velocity` directly and reconstruct its staggered components. This is an implemented dynamic-field consumer without CPU readback. Its source is a continuous rate and its output is numeric history, suitable for heat accumulation, advected marks or energy fields; a display shader gives those values their visual meaning. See [feedback](docs/feedback.md).
 
-The [field integration contract](docs/fields.md) defines live sampling and coordinate conventions. Device-owned particles can now borrow velocity and scalar fields directly; `ParticleFieldContribution` deposits density or heat into a centered field through the same GPU population. [Bidirectional coupling](docs/particle-field-coupling.md) describes the explicit order, numeric limits and one-step feedback rule. The optional Lighting `DensityMedium` can borrow the same density publication for Lightmap point/spot extinction.
+The [field integration contract](docs/fields.md) defines live sampling and coordinate conventions. Device-owned particles can now borrow velocity and scalar fields directly; `ParticleFieldContribution` deposits density or heat into a centered field through the same GPU population. [Bidirectional coupling](docs/particle-field-coupling.md) describes the explicit order, numeric limits and one-step feedback rule, and `FluidParticleCoupling` adds a momentum- and amount-conserving exchange. `ComputePressure` is an opt-in WebGPU pressure solver that fuses Jacobi sweeps in workgroup memory. The optional Lighting `DensityMedium` can borrow the same density publication for Lightmap point/spot extinction.
 
 ## Capabilities, limits and ownership
 

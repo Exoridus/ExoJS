@@ -77,7 +77,71 @@ const wake = new ParticleFieldContribution(particles, fluid.velocity, { mode: 'v
 const puffs = new ParticleFieldContribution(particles, fluid.scalars, { stage: 1, radius: 20, rates: [2, 1.5, 0, 0] });
 ```
 
-Velocity increments are bounded the same way as scalar ones: the aggregate peak per call stays within 4096 domain units per second, using the device count and each particle's own speed. This is an artistic momentum source, not a two-way coupled rigid-body exchange.
+Velocity increments are bounded the same way as scalar ones: the aggregate peak per call stays within 4096 domain units per second, using the device count and each particle's own speed. This is an artistic momentum source; use the conservative exchange below when momentum and carried amounts must balance.
+
+## Conservative two-way fluid exchange
+
+`FluidParticleCoupling` couples a device particle population with a `FluidField` so that particles are dragged toward the local fluid velocity and the fluid is pushed back by exactly the momentum the particles gained. It also moves finite carried density and heat from particles into the fluid. `ParticleFieldContribution` stays the bounded visual source; the exchange is the conserving one. Both require WebGPU and a `GpuParticleProgram`.
+
+```ts
+const program = new GpuParticleProgram({ stages: [{ lifetime: 20, attributes: { heat: 2 } }], attributes: { heat: 'f32' } });
+const coupling = new FluidParticleCoupling(particles, fluid, {
+  mass: 0.05,
+  dragRate: 20,
+  carriedTemperature: 'heat',
+  temperatureRelease: 4,
+});
+
+coupling.attach(backend); // once the backend exists; call again after fluid.resize()
+
+// per step, in this order
+fluid.execute(backend);
+particles.update(Time.seconds(dt));
+coupling.apply(backend);
+```
+
+### Update ordering
+
+1. `fluid.execute` publishes fluid version N.
+2. `particles.update` runs one extra compute dispatch before the particle step. Each live particle of an exchanging stage reads version N once, computes the exchange from its own state and that texture, adds integer increments for the faces and cells it touches to a shared int32 accumulator, and then changes its own velocity and carried amounts by exactly those integers.
+3. `coupling.apply` adds the accumulator to the velocity, density and temperature fields, publishes them as version N+1 and clears the accumulator. The next fluid step starts from N+1.
+
+Both sides therefore use the same inputs and the same numbers: the fluid never recomputes the exchange, it consumes what the particle step recorded. Integer atomics make the result independent of invocation order. Nothing is read back and no particle is visited by the CPU. Two particle updates before one `apply` read the same fluid version and their increments add.
+
+### What is exchanged
+
+Per axis a particle samples the four faces of its bilinear stencil (x on right faces, y on bottom faces, each component on its own face set), averaged with weights `w`. With particle mass `m`, fluid density `rho`, cell area `A` and drag rate `k`:
+
+```text
+sampled = sum(w_f u_f) / sum(w_f)            (over exchangeable faces)
+mu      = m * sum(w_f^2) / (sum(w_f)^2 * rho * A)
+beta    = (1 - exp(-k dt)) / (1 + mu)
+J       = m * beta * (sampled - v)            particle gains J
+du_f    = -J * w_f / sum(w_f) / (rho * A)     face f loses it (adjoint of the sampling stencil)
+```
+
+For an isolated particle the relative velocity `sampled - v` decays exactly as `exp(-k dt)` per step, so the result is independent of the step size and, through `rho * A`, of the grid resolution. `mu` accounts for the sampled fluid velocity moving as the fluid pays for the impulse; it keeps the exchange monotone. Carried amounts decay by `1 - exp(-rate dt)` of what a particle still holds; the released amount is added over the four stencil cells as concentration (amount divided by `A`) and subtracted from the particle's attribute. Finite carried amounts are the contract: a particle never releases more than it carries, because increments are truncated toward zero before the particle's own attribute is reduced.
+
+### Boundaries and solids
+
+An exchangeable face has fluid on both sides. Faces on a solid cell, on a `FluidObstacle` or on a domain wall never receive momentum, and solid cells never receive scalars. The stencil is renormalized over the exchangeable faces, so the particle is dragged toward the average of the open faces and the full impulse lands on them. When no face or cell of the stencil is open the particle is not coupled in that step and keeps its state. Particles outside the field domain are not coupled. No momentum is sent into a wall.
+
+### Event-driven contributions
+
+`stages` selects the program stages that exchange. A short-lived stage spawned by a `death`, `collision` or `periodic` event rule that inherits the carried attribute releases that amount at the event location, like the splats of `ParticleFieldContribution`, but with the amount accounted for. `inheritAttributes` copies the attribute to every child: with `count > 1` the children together carry more than the parent did, so give each child the stage's own default or use `count: 1`.
+
+### Conservation contract
+
+In exact arithmetic of the recorded increments, for each axis, `sum(m v)` over the particles plus `rho A sum(u_f)` over the faces is unchanged by an exchange step, and each carried amount plus `A` times the matching fluid concentration is unchanged. The unit of the increments is 2^-14 of a face velocity or concentration per particle and step, and the particle side is derived from the integers, so quantization does not break the balance. What is not conserved:
+
+- Publishing into RGBA16F rounds each cell once per step. The conversion may round to nearest or toward zero, so published totals agree to one half-float ulp per written cell per step, not to float32.
+- A projection removes the divergent part of the velocity. With solid or wall faces, pressure forces on them change the total, and open boundaries change it too. Compare totals before and after the exchange of the same step (the exchange is conservative in isolation), not across `fluid.execute`.
+- Fluid-side dissipation, buoyancy, wind, vorticity confinement, sources, scalar clamping at 32 and advection diffusion are sources and sinks of their own.
+- Stability is per particle. Many particles in one cell can each take a full share of the same face; keep the total mass per cell well below `rho * A`, or lower `dragRate * dt`.
+
+### Ownership
+
+The coupling owns the accumulator buffer (16 bytes per fluid texel) and two small pipelines. The particle population owns its exchange pipeline and parameter buffer. The field and the population stay externally owned. The fluid must not be resized without calling `attach` again. Device loss rebuilds the owned resources on the next `attach` or `apply`. While exchange is bound, the legacy velocity relaxation of `velocityInfluence` is not applied to velocity.
 
 ## Numeric and ownership boundaries
 
@@ -92,5 +156,7 @@ The contribution owns a copy filter, one uniform buffer and one tiny index buffe
 WebGL2 and host-authored particle populations are explicitly unsupported by this deposition strategy. Their ordinary simulation and rendering paths remain available. This implementation contributes centered scalar channels and, in velocity mode, velocity on centered or staggered fields. Snapshots, velocity forcing and stage splats use the same kernel. It does not claim mass-conserving fluid forcing.
 
 ## Evidence
+
+`test/rendering/browser/webgpu-fluid-coupling.test.ts` reads back particle state, the integer accumulator and the published fluid fields on a real adapter. It checks one step against a float64 CPU reference (`packages/exojs-vfx/test/fluidCouplingReference.ts`) and against the integer momentum the fluid received, then total particle plus fluid momentum, heat and smoke over several steps without projection, solid faces and cells receiving nothing, and a 16, 32 and 64 cell by timestep sweep. The CPU reference test checks the same contract against a closed form for any step size and resolution.
 
 `test/rendering/browser/webgpu-particle-field.test.ts` evaluates the independent radial formula at exact texel centers, verifies signed multi-channel accumulation and repeated publication, checks rotated/scaled local coordinates, rejects invalid mappings, and exercises dense saturation, cancellation, reset and borrowed ownership on a real WebGPU adapter. Readbacks in this file are explicit test observations; the runtime does not call them. See the integration report for the exact adapter and revision used.

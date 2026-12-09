@@ -1,97 +1,72 @@
 struct Parameters {
-    // width, height, fused sweeps per dispatch, smoother (0 damped Jacobi, 1 red-black Gauss-Seidel)
+    // width, height, fused sweeps per dispatch
     size: vec4<u32>,
-    // x and y neighbor weights, right-hand-side scale, relaxation factor
+    // x and y nb weights, right-hand-side scale, relaxation factor
     weights: vec4<f32>,
 };
-@group(0) @binding(0) var<uniform> parameters: Parameters;
-@group(0) @binding(1) var<storage, read> source: array<f32>;
-@group(0) @binding(2) var<storage, read_write> destination: array<f32>;
-@group(0) @binding(3) var divergenceTexture: texture_2d<f32>;
-@group(0) @binding(4) var solidTexture: texture_2d<f32>;
-const STRIDE = 32u;
-var<workgroup> tileA: array<f32, 1024>;
-var<workgroup> tileB: array<f32, 1024>;
-var<workgroup> tileSolid: array<f32, 1024>;
-fn neighbor(n: u32, w: f32, parity: u32) -> vec2<f32> {
-    if (tileSolid[n] > 0.5) { return vec2<f32>(0.0); }
-    return vec2<f32>(w, w * select(tileA[n], tileB[n], parity == 1u));
-}
-fn relaxedValue(index: u32, rhs: f32, parity: u32) -> f32 {
-    if (tileSolid[index] > 0.5) { return 0.0; }
-    let wx = parameters.weights.x;
-    let wy = parameters.weights.y;
-    let sum = neighbor(index - 1u, wx, parity) + neighbor(index + 1u, wx, parity) + neighbor(index - STRIDE, wy, parity) + neighbor(index + STRIDE, wy, parity);
-    if (sum.x <= 0.0) { return 0.0; }
-    let old = select(tileA[index], tileB[index], parity == 1u);
-    return clamp(mix(old, (sum.y - rhs) / sum.x, parameters.weights.w), -2048.0, 2048.0);
+@group(0) @binding(0) var<uniform> u: Parameters;
+@group(0) @binding(1) var<storage, read> src: array<f32>;
+@group(0) @binding(2) var<storage, read_write> dst: array<f32>;
+@group(0) @binding(3) var dv: texture_2d<f32>;
+@group(0) @binding(4) var sl: texture_2d<f32>;
+const S = 32u;
+var<workgroup> tl: array<array<f32, 1024>, 2>;
+var<workgroup> ts: array<f32, 1024>;
+fn nb(n: u32, w: f32, pr: u32) -> vec2<f32> {
+    return select(vec2<f32>(w, w * tl[pr][n]), vec2<f32>(0.0), ts[n] > 0.5);
 }
 @compute @workgroup_size(16, 16)
 fn relax(@builtin(local_invocation_id) local: vec3<u32>, @builtin(workgroup_id) group: vec3<u32>) {
-    let size = vec2<i32>(i32(parameters.size.x), i32(parameters.size.y));
-    let sweeps = parameters.size.z;
-    let redBlack = parameters.size.w == 1u;
-    let halo = sweeps * select(1u, 2u, redBlack);
-    let extent = 16u + 2u * halo;
+    let size = vec2<i32>(u.size.xy);
+    let halo = u.size.z;
+    let ex = 16u + 2u * halo;
     let origin = vec2<i32>(group.xy) * 16 - vec2<i32>(i32(halo));
     var rhs = array<f32, 4>(0.0, 0.0, 0.0, 0.0);
     for (var k = 0u; k < 4u; k++) {
         let t = local.xy + vec2<u32>(16u * (k & 1u), 16u * (k >> 1u));
-        if (t.x < extent && t.y < extent) {
-            let g = origin + vec2<i32>(t);
+        let g = origin + vec2<i32>(t);
+        if (t.x < ex && t.y < ex) {
+            let index = t.y * S + t.x;
             let inside = all(g >= vec2<i32>(0)) && all(g < size);
-            let index = t.y * STRIDE + t.x;
-            var solid = 1.0;
-            var value = 0.0;
-            if (inside) {
-                solid = select(0.0, 1.0, textureLoad(solidTexture, g, 0).r > 0.5);
-                rhs[k] = textureLoad(divergenceTexture, g, 0).r * parameters.weights.z;
-                value = select(source[u32(g.y * size.x + g.x)], 0.0, solid > 0.5);
-            }
-            tileSolid[index] = solid;
-            tileA[index] = value;
-            tileB[index] = value;
+            let solid = !inside || textureLoad(sl, g, 0).r > 0.5;
+            ts[index] = select(0.0, 1.0, solid);
+            if (inside) { rhs[k] = textureLoad(dv, g, 0).r * u.weights.z; }
+            let value = select(src[u32(g.y * size.x + g.x)], 0.0, solid);
+            tl[0][index] = value;
+            tl[1][index] = value;
         }
     }
     workgroupBarrier();
-    var parity = 0u;
-    for (var sweep = 0u; sweep < sweeps; sweep++) {
-        for (var phase = 0u; phase < select(1u, 2u, redBlack); phase++) {
-            let margin = select(sweep + 1u, 2u * sweep + phase + 1u, redBlack);
-            for (var k = 0u; k < 4u; k++) {
-                let t = local.xy + vec2<u32>(16u * (k & 1u), 16u * (k >> 1u));
-                if (t.x >= margin && t.y >= margin && t.x + margin < extent && t.y + margin < extent) {
-                    let g = origin + vec2<i32>(t);
-                    let index = t.y * STRIDE + t.x;
-                    if (!redBlack) {
-                        let value = relaxedValue(index, rhs[k], parity);
-                        if (parity == 0u) { tileB[index] = value; } else { tileA[index] = value; }
-                    } else if (u32((g.x + g.y) & 1) == phase) {
-                        tileA[index] = relaxedValue(index, rhs[k], 0u);
-                    }
-                }
+    var pr = 0u;
+    for (var sw = 0u; sw < halo; sw++) {
+        for (var k = 0u; k < 4u; k++) {
+            let t = local.xy + vec2<u32>(16u * (k & 1u), 16u * (k >> 1u));
+            let mg = sw + 1u;
+            let index = t.y * S + t.x;
+            if (t.x >= mg && t.y >= mg && t.x + mg < ex && t.y + mg < ex && ts[index] < 0.5) {
+                let wx = u.weights.x;
+                let wy = u.weights.y;
+                let sum = nb(index - 1u, wx, pr) + nb(index + 1u, wx, pr) + nb(index - S, wy, pr) + nb(index + S, wy, pr);
+                tl[1u - pr][index] = select(0.0, clamp(mix(tl[pr][index], (sum.y - rhs[k]) / sum.x, u.weights.w), -2048.0, 2048.0), sum.x > 0.0);
             }
-            workgroupBarrier();
         }
-        if (!redBlack) { parity = 1u - parity; }
+        workgroupBarrier();
+        pr = 1u - pr;
     }
     for (var k = 0u; k < 4u; k++) {
         let t = local.xy + vec2<u32>(16u * (k & 1u), 16u * (k >> 1u));
         let g = origin + vec2<i32>(t);
-        let interior = t.x >= halo && t.y >= halo && t.x < halo + 16u && t.y < halo + 16u;
-        if (interior && all(g < size)) {
-            let index = t.y * STRIDE + t.x;
-            destination[u32(g.y * size.x + g.x)] = select(tileA[index], tileB[index], parity == 1u);
+        if (t.x >= halo && t.y >= halo && t.x < halo + 16u && t.y < halo + 16u && all(g < size)) {
+            dst[u32(g.y * size.x + g.x)] = tl[pr][t.y * S + t.x];
         }
     }
 }
 @vertex
 fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4<f32> {
-    let corner = vec2<f32>(f32((index << 1u) & 2u), f32(index & 2u));
-    return vec4<f32>(corner * 2.0 - 1.0, 0.0, 1.0);
+    return vec4<f32>(vec2<f32>(f32((index << 1u) & 2u), f32(index & 2u)) * 2.0 - 1.0, 0.0, 1.0);
 }
 @fragment
 fn writePressure(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let c = vec2<u32>(position.xy);
-    return vec4<f32>(source[c.y * parameters.size.x + c.x], 0.0, 0.0, 1.0);
+    return vec4<f32>(src[c.y * u.size.x + c.x], 0.0, 0.0, 1.0);
 }

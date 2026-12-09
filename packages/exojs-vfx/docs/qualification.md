@@ -94,9 +94,43 @@ Pass fusion was evaluated against this per-pass cost:
 
 - **Divergence and the first Jacobi sweep.** A filter pass writes one target, and divergence and pressure are separate fields. The part that can be fused is therefore the zero-pressure reset: the first sweep from zero needs only the cell's own divergence. That saves one pass per projection. The predicted saving is about 0.1 ms, or 2% of the default 43-pass step, which is smaller than the 2 to 15% spread between the fastest and slowest samples of one configuration. It would also add solver shader text to the field feature set. It is not implemented.
 - **Density and dye advection.** These are also two targets without multiple render targets in `ShaderFilter`, so fusing them saves at most one pass, with the same conclusion.
-- **Several Jacobi sweeps per compute dispatch.** WebGPU workgroup memory with halo cells would divide the pressure pass count several-fold, which is the only candidate with leverage when per-pass overhead dominates. It is a separate WebGPU-only algorithm with redundant halo work and a different rounding sequence (intermediate sweeps would stay in f32), and WebGL2 has no counterpart. It needs hardware-qualified evidence before it can replace the shared fragment path, and is not implemented.
+- **Several Jacobi sweeps per compute dispatch.** WebGPU workgroup memory with halo cells divides the pressure pass count several-fold, the only candidate with leverage when per-pass overhead dominates. It is implemented as the opt-in `ComputePressure` solver (see [Compute-fused pressure](#compute-fused-pressure)); the shared fragment path remains the default.
 
 The measurement is reproducible with a temporary browser test that times `FluidField.simulate` as described. It is not kept in the suite because wall-time assertions are not stable in CI.
+
+## Compute-fused pressure
+
+Engineering diagnostic, not reportable qualification. `scripts/perf/fluid-pressure-benchmark.ts` drives the built `dist` in headless Chromium 153 through a production `Application` on the WebGPU backend. Each cell is a fresh field with one box obstacle and one radial source, stepped once; the divergence L2 norm after that step's projection comes from `diagnosticsField`. Timing is `FluidField.project` repeated 30 times per sample (3 on the software adapter) between `queue.onSubmittedWorkDone()` waits, median of 9 samples (3), per projection. CPU submission is the median `stats.cpuSubmissionMs`. No GPU timestamp queries were used: the solver's passes are interleaved with the engine's own pass coordinator, so wall time includes the six other projection passes, driver per-pass overhead and queue latency. Hardware is the machine's NVIDIA Blackwell adapter (vendor and architecture only; the device name is masked), software is Chromium's SwiftShader adapter (`isFallbackAdapter`) forced with `--use-webgpu-adapter=swiftshader`.
+
+| 128-square, equal 32 sweeps | Passes | CPU submit | Hardware wall | SwiftShader wall | Residual |
+| --------------------------- | -----: | ---------: | ------------: | ---------------: | -------: |
+| Fragment Jacobi             |     38 |     1.4 ms |       6.92 ms |           565 ms |     19.4 |
+| Fused, 1 sweep per dispatch |     39 |     0.3 ms |       1.70 ms |           639 ms |     19.4 |
+| Fused, 2 sweeps             |     23 |     0.3 ms |       1.69 ms |           349 ms |     19.4 |
+| Fused, 4 sweeps             |     15 |     0.2 ms |       1.66 ms |           243 ms |     19.4 |
+| Fragment Jacobi, 64 sweeps  |     70 |     2.5 ms |      12.61 ms |          1045 ms |     15.5 |
+| Fused, 64 sweeps            |     23 |     0.3 ms |       1.70 ms |           371 ms |     15.5 |
+| Multigrid, 2 cycles         |     89 |     3.6 ms |      16.87 ms |           280 ms |     0.90 |
+
+Across 64 to 512 cells per side on hardware the fused 32-sweep projection took 1.4 to 1.7 ms against 6.9 to 7.3 ms for the fragment loop (4.2 to 5.0 times faster), and CPU submission fell from 1.3 to 1.7 ms to 0.2 to 0.3 ms, with the same residual to three digits at every size. Hardware wall time is nearly flat in sweep count and fusion depth; it is dominated by the unfused projection passes and queue latency, so the diagnostic cannot rank sweep depths 1, 2 and 4 on this GPU, only show that none is worse. On SwiftShader at 128-square, 4 fused sweeps ran 2.3 times faster than the fragment loop and 64 and 128 cells per side both favored depth 4; depth 1 saved nothing. Multigrid remains far ahead in residual per sweep budget on both adapter classes. Memory: two float32 buffers (8 bytes per cell, 131072 bytes at 128-square) against none for the fragment loop; multigrid adds about 5.3 bytes per cell in RGBA16F levels plus twelve textures.
+
+Residual against a CPU reference. A 32-square field with the box obstacle and the manufactured slow-plus-detail velocity of the multigrid test has an initial divergence norm of 1.612; the dense finite-volume reference solve leaves 6e-14. Residual divergence and maximum face-velocity error against that reference after one projection:
+
+| Sweeps | Fragment residual (error, passes) | Fused residual (error, passes) |
+| -----: | --------------------------------: | -----------------------------: |
+|      8 |                 0.972 (0.180, 24) |              0.971 (0.180, 19) |
+|     16 |                 0.640 (0.144, 32) |              0.638 (0.144, 21) |
+|     32 |                 0.356 (0.108, 48) |              0.353 (0.108, 25) |
+|     64 |                 0.249 (0.098, 80) |              0.247 (0.098, 33) |
+|    128 |                0.198 (0.086, 144) |              0.196 (0.086, 49) |
+
+The browser suite (`webgpu-fluid-pressure.test.ts`) asserts that fused residuals stay within 15% of the fragment loop at every budget with fewer passes, that 128 fused sweeps match the dense reference to 0.006 per face velocity around an anisotropic obstacle and to 0.01 on a 33 by 17 grid that is not a tile multiple at every fusion depth, and that all depths agree with each other. Boundary, wall and obstacle handling are the fragment stencil by construction and by these comparisons. Precision: sweeps are float32 and stay finite and clamped to the same 2048 bound. Stability: damped Jacobi with the fragment solver's factor, so the same convergence rate.
+
+Selected default. `ComputePressure({ strategy: 'auto' })` uses fused on WebGPU for both hardware and software adapters, from the table above, and the fragment loop on WebGL2. `FluidField` without a solver keeps the fragment loop. Limits: one hardware adapter and one browser build; no timestamp queries; wall times at 512-square and below are overhead-bound; larger fields and other vendors are unmeasured; the fused path needs 12 KB of workgroup memory.
+
+## Particle and fluid exchange validation
+
+The conservation contract is in [particle-field-coupling](particle-field-coupling.md#conservative-two-way-fluid-exchange). Independent references: `fluidCouplingReference.ts` is a float64 implementation of the contract written without the shader. Its node test checks total momentum and carried amounts to 9 digits over 10 steps with 300 particles, zero change on solid faces, and the closed form `v(T) = v0 + (1 - exp(-k T)) (U - v0) / (1 + mu)` for a stationary particle in uniform flow at 16, 32 and 64 cells per side and 1, 4 and 24 steps, to 10 digits. The WebGPU test compares the GPU with it after one step (particle velocity within 0.01, face velocity within 5e-3, scalars within 2e-3), compares the integer accumulator sum with the momentum particles gained (4 digits), and checks that the published total of particle plus fluid momentum stays within 0.2% of the face magnitude over six steps. Carried totals stay within the half-float rounding bound of one ulp per cell and step: the adapter used here converts toward zero, which costs about 0.2% of the deposited amount. A 16, 32 and 64 cell by 0.12/4x0.03/12x0.01 s sweep agrees with the reference and conserves momentum at every setting.
 
 ## Device particle population profiles
 

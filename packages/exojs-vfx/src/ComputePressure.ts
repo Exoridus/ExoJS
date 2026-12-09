@@ -13,74 +13,58 @@ export type ComputePressureStrategy = 'auto' | 'fused' | 'fragment';
 
 /** Options of a {@link ComputePressure} solver. */
 export interface ComputePressureOptions {
-  /**
-   * Relaxation sweeps per projection, 4 through 128. The fused strategy rounds up to a multiple of
-   * `sweepsPerDispatch`. Defaults to 32.
-   */
+  /** Damped Jacobi sweeps per projection, 4 through 128; the fused strategy rounds up to a multiple of `sweepsPerDispatch`. Defaults to 32. */
   readonly iterations?: number;
   /** Sweeps fused in workgroup memory per dispatch, 1 through 4. Defaults to 4. */
   readonly sweepsPerDispatch?: number;
   /**
-   * Smoother of the fused strategy. `'red-black'` (default) is undamped Gauss-Seidel and roughly
-   * halves the residual of Jacobi per sweep; `'jacobi'` is the damped Jacobi sweep of the fragment path.
-   */
-  readonly smoother?: 'red-black' | 'jacobi';
-  /**
    * `'fused'` runs workgroup-local compute sweeps and requires WebGPU; `'fragment'` runs the portable
-   * damped-Jacobi fragment passes on any backend. `'auto'` (default) picks fused on hardware WebGPU
-   * adapters and fragment on WebGL2 and software adapters.
+   * fragment passes on any backend. `'auto'` (default) selects fused on WebGPU and fragment on WebGL2.
    */
   readonly strategy?: ComputePressureStrategy;
 }
 
-const tile = 16;
-
 /**
- * Pressure solve for a {@link FluidField} that keeps several relaxation sweeps inside one compute
+ * Damped Jacobi pressure solve for a {@link FluidField} that keeps several sweeps inside one compute
  * dispatch, assigned through {@link FluidFieldOptions.pressureSolver}.
  *
- * Each workgroup loads a 16 by 16 tile plus a halo of the fused sweeps into workgroup memory, relaxes
- * it, and writes only the tile interior, so N sweeps cost about N / sweepsPerDispatch dispatches and
- * one pass that publishes the potential, instead of N fullscreen passes. The stencil, domain walls and
- * solid cells are those of the fragment solver; sweeps run in float32 instead of RGBA16F, so the
- * result agrees with the fragment path to half-float rounding when the smoother is `'jacobi'`.
- * Obstacles must be published before the solve, as every projection does.
+ * Each workgroup loads a 16 by 16 tile plus a halo of `sweepsPerDispatch` cells into workgroup memory,
+ * relaxes it and writes only the tile interior, so N sweeps cost about N / sweepsPerDispatch dispatches
+ * in one compute pass plus one pass that publishes the potential, instead of N fullscreen passes. The
+ * stencil, relaxation factor, domain walls and solid cells are those of the fragment solver and the sweeps
+ * are arithmetically identical to it; they run in float32 instead of RGBA16F, so results agree to
+ * half-float rounding. Pressure is held in two float32 buffers (8 bytes per cell). Obstacles must be
+ * published before the solve, as every projection does.
  *
- * The strategy resolves once per solver: `'auto'` selects the fragment path on WebGL2 and on software
- * adapters (`GPUAdapterInfo.isFallbackAdapter`), which emulate workgroup memory and barriers per
- * invocation. {@link resolvedStrategy} reports it after the first solve. Assign one instance to one
- * field; importing this class is the only way the compute solver reaches a bundle.
+ * The strategy resolves once per solver and is reported by {@link resolvedStrategy} after the first solve.
+ * Assign one instance to one field; importing this class is the only way the compute solver reaches a bundle.
  */
 export class ComputePressure implements FluidPressureSolver {
   public readonly iterations: number;
   public readonly sweepsPerDispatch: number;
-  public readonly smoother: 'red-black' | 'jacobi';
   public readonly strategy: ComputePressureStrategy;
+  public readonly renderTextures = 0;
 
   private _resolved: 'fused' | 'fragment' | null = null;
   private _device: GPUDevice | null = null;
-  private _field: FluidField | null = null;
   private _buffers: [GPUBuffer, GPUBuffer] | null = null;
   private _uniform: GPUBuffer | null = null;
   private _relax: GPUComputePipeline | null = null;
   private _write: GPURenderPipeline | null = null;
-  private _groups = new WeakMap<GPUTextureView, WeakMap<GPUTextureView, [GPUBindGroup, GPUBindGroup]>>();
+  private _groups = new WeakMap<GPUTextureView, WeakMap<GPUTextureView, GPUBindGroup[]>>();
   private _writeGroups = new Map<GPUBuffer, GPUBindGroup>();
-  private _destroyed = false;
 
   public constructor(options: ComputePressureOptions = {}) {
     this.iterations = validateFluidNumber(options.iterations ?? 32, 'compute pressure iterations', 4, 128);
     this.sweepsPerDispatch = validateFluidNumber(options.sweepsPerDispatch ?? 4, 'compute pressure sweepsPerDispatch', 1, 4);
-
-    if (!Number.isInteger(this.iterations) || !Number.isInteger(this.sweepsPerDispatch)) {
-      throw new RangeError('ComputePressure iterations and sweepsPerDispatch must be integers.');
-    }
-
-    this.smoother = options.smoother ?? 'red-black';
     this.strategy = options.strategy ?? 'auto';
 
-    if (!['red-black', 'jacobi'].includes(this.smoother) || !['auto', 'fused', 'fragment'].includes(this.strategy)) {
-      throw new RangeError('ComputePressure smoother must be red-black or jacobi; strategy must be auto, fused or fragment.');
+    if (
+      !Number.isInteger(this.iterations) ||
+      !Number.isInteger(this.sweepsPerDispatch) ||
+      !['auto', 'fused', 'fragment'].includes(this.strategy)
+    ) {
+      throw new RangeError('Invalid ComputePressure options.');
     }
   }
 
@@ -90,62 +74,37 @@ export class ComputePressure implements FluidPressureSolver {
   }
 
   public get memoryBytes(): number {
-    return this._buffers === null ? 0 : this._buffers[0].size * 2;
+    return (this._buffers?.[0].size ?? 0) * 2;
   }
-
-  public readonly renderTextures = 0;
 
   /** @internal */
   public solvePressure(field: FluidField, backend: RenderBackend): void {
-    if (this._destroyed) {
-      throw new Error('ComputePressure has been destroyed.');
+    const webgpu = backend.backendType === RenderBackendType.WebGpu;
+
+    if (this.strategy === 'fused' && !webgpu) {
+      throw new Error('Fused ComputePressure requires WebGPU.');
     }
 
-    if (this._field !== null && this._field !== field) {
-      throw new Error('ComputePressure serves one FluidField; create one per field.');
-    }
+    const automatic = webgpu ? 'fused' : 'fragment';
 
-    this._field = field;
+    this._resolved = this.strategy === 'auto' ? automatic : this.strategy;
 
-    if (this._resolve(backend) === 'fragment') {
-      for (let iteration = 0; iteration < this.iterations; iteration++) {
-        field._run(backend, 5, field.pressure);
-      }
+    if (this._resolved === 'fused') {
+      this._solve(field, backend as WebGpuBackend);
 
       return;
     }
 
-    this._solveFused(field, backend as WebGpuBackend);
+    for (let iteration = 0; iteration < this.iterations; iteration++) {
+      field._run(backend, 5, field.pressure);
+    }
   }
 
   public destroy(): void {
-    if (!this._destroyed) {
-      this._destroyed = true;
-      this._release();
-    }
+    this._release();
   }
 
-  private _resolve(backend: RenderBackend): 'fused' | 'fragment' {
-    if (this._resolved !== null) {
-      return this._resolved;
-    }
-
-    const webgpu = backend.backendType === RenderBackendType.WebGpu;
-
-    if (this.strategy === 'fused' && !webgpu) {
-      throw new Error('ComputePressure strategy "fused" requires the WebGPU backend.');
-    }
-
-    const software = webgpu && ((backend as WebGpuBackend).device.adapterInfo as GPUAdapterInfo | undefined)?.isFallbackAdapter === true;
-
-    const automatic = webgpu && !software ? 'fused' : 'fragment';
-
-    this._resolved = this.strategy === 'auto' ? automatic : this.strategy;
-
-    return this._resolved;
-  }
-
-  private _solveFused(field: FluidField, gpu: WebGpuBackend): void {
+  private _solve(field: FluidField, gpu: WebGpuBackend): void {
     const device = gpu.device;
     const cells = field.width * field.height;
 
@@ -163,19 +122,42 @@ export class ComputePressure implements FluidPressureSolver {
       this._writeGroups = new Map();
     }
 
-    const [relax, write, uniform] = this._prepare(device);
+    if (this._relax === null || this._write === null || this._uniform === null) {
+      const module = device.createShaderModule({ label: 'fluid-pressure', code: wgsl });
+
+      this._uniform = device.createBuffer({
+        label: 'fluid-pressure:parameters',
+        size: 32,
+        usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+      });
+      this._relax = device.createComputePipeline({
+        label: 'fluid-pressure:relax',
+        layout: 'auto',
+        compute: { module, entryPoint: 'relax' },
+      });
+      this._write = device.createRenderPipeline({
+        label: 'fluid-pressure:write',
+        layout: 'auto',
+        vertex: { module, entryPoint: 'vertexMain' },
+        fragment: { module, entryPoint: 'writePressure', targets: [{ format: 'rgba16float' }] },
+        primitive: { topology: 'triangle-list' },
+      });
+    }
+
     const [first, second] = this._buffers;
+    const uniform = this._uniform;
+    const relax = this._relax;
+    const write = this._write;
     const spacingX = field.bounds.width / field.width;
     const spacingY = field.bounds.height / field.height;
     const finest = Math.min(spacingX, spacingY);
     const sweeps = this.sweepsPerDispatch;
     const dispatches = Math.ceil(this.iterations / sweeps);
-    const redBlack = this.smoother === 'red-black';
     const data = new ArrayBuffer(32);
 
-    new Uint32Array(data).set([field.width, field.height, sweeps, redBlack ? 1 : 0]);
+    new Uint32Array(data).set([field.width, field.height, sweeps]);
     new Float32Array(data).set(
-      [(finest / spacingX) ** 2, (finest / spacingY) ** 2, finest / (field._step[2] ?? 1), redBlack ? 1 : (field._step[3] ?? 2 / 3)],
+      [(finest / spacingX) ** 2, (finest / spacingY) ** 2, finest / (field._step[2] ?? 1), field._step[3] ?? 2 / 3],
       4,
     );
 
@@ -185,33 +167,25 @@ export class ComputePressure implements FluidPressureSolver {
 
     const divergence = gpu.getTextureBinding(field.diagnosticsField.texture).view;
     const solids = gpu.getTextureBinding(field.obstacleField.texture).view;
-    let byDivergence = this._groups.get(divergence);
+    const byDivergence = this._groups.get(divergence) ?? new WeakMap<GPUTextureView, GPUBindGroup[]>();
+    const create = (from: GPUBuffer, to: GPUBuffer): GPUBindGroup =>
+      device.createBindGroup({
+        layout: relax.getBindGroupLayout(0),
+        entries: [
+          { binding: 0, resource: { buffer: uniform } },
+          { binding: 1, resource: { buffer: from } },
+          { binding: 2, resource: { buffer: to } },
+          { binding: 3, resource: divergence },
+          { binding: 4, resource: solids },
+        ],
+      });
+    const groups = byDivergence.get(solids) ?? [create(first, second), create(second, first)];
 
-    if (byDivergence === undefined) {
-      byDivergence = new WeakMap();
-      this._groups.set(divergence, byDivergence);
-    }
-
-    let groups = byDivergence.get(solids);
-
-    if (groups === undefined) {
-      const create = (from: GPUBuffer, to: GPUBuffer): GPUBindGroup =>
-        device.createBindGroup({
-          layout: relax.getBindGroupLayout(0),
-          entries: [
-            { binding: 0, resource: { buffer: uniform } },
-            { binding: 1, resource: { buffer: from } },
-            { binding: 2, resource: { buffer: to } },
-            { binding: 3, resource: divergence },
-            { binding: 4, resource: solids },
-          ],
-        });
-
-      groups = [create(first, second), create(second, first)];
-      byDivergence.set(solids, groups);
-    }
+    byDivergence.set(solids, groups);
+    this._groups.set(divergence, byDivergence);
 
     const encoder = device.createCommandEncoder({ label: 'fluid-pressure' });
+
     encoder.clearBuffer(first);
     const pass = encoder.beginComputePass({ label: 'fluid-pressure-relax' });
 
@@ -219,39 +193,35 @@ export class ComputePressure implements FluidPressureSolver {
 
     for (let dispatch = 0; dispatch < dispatches; dispatch++) {
       pass.setBindGroup(0, groups[dispatch % 2]);
-      pass.dispatchWorkgroups(Math.ceil(field.width / tile), Math.ceil(field.height / tile));
+      pass.dispatchWorkgroups(Math.ceil(field.width / 16), Math.ceil(field.height / 16));
     }
 
     pass.end();
     device.queue.submit([encoder.finish()]);
-    field._addPasses(dispatches);
-    this._publish(field, gpu, write, dispatches % 2 === 0 ? first : second, uniform);
+    this._publish(field, gpu, write, uniform, dispatches % 2 === 0 ? first : second);
+    field._addPasses(dispatches + 1);
   }
 
-  private _publish(field: FluidField, gpu: WebGpuBackend, pipeline: GPURenderPipeline, buffer: GPUBuffer, uniform: GPUBuffer): void {
-    let group = this._writeGroups.get(buffer);
-
-    if (group === undefined) {
-      group = gpu.device.createBindGroup({
+  private _publish(field: FluidField, gpu: WebGpuBackend, pipeline: GPURenderPipeline, uniform: GPUBuffer, buffer: GPUBuffer): void {
+    const group =
+      this._writeGroups.get(buffer) ??
+      gpu.device.createBindGroup({
         layout: pipeline.getBindGroupLayout(0),
         entries: [
           { binding: 0, resource: { buffer: uniform } },
           { binding: 1, resource: { buffer } },
         ],
       });
-      this._writeGroups.set(buffer, group);
-    }
-
     const target = field.pressure.writeTexture;
-    const bindGroup = group;
 
+    this._writeGroups.set(buffer, group);
     gpu.passCoordinator.withChildPass(
       { target, view: target.view, load: 'clear', clearColor: Color.transparentBlack, stencil: StencilAttachmentMode.None },
       () => {
         const pass = gpu.passCoordinator.acquirePass().pass;
 
         pass.setPipeline(pipeline);
-        pass.setBindGroup(0, bindGroup);
+        pass.setBindGroup(0, group);
         pass.draw(3);
         gpu.passCoordinator.markPassDraws();
         gpu.stats.batches++;
@@ -260,31 +230,6 @@ export class ComputePressure implements FluidPressureSolver {
     );
     gpu.passCoordinator.endPass();
     field.pressure.swap();
-    field._addPasses(1);
-  }
-
-  private _prepare(device: GPUDevice): [GPUComputePipeline, GPURenderPipeline, GPUBuffer] {
-    if (this._relax !== null && this._write !== null && this._uniform !== null) {
-      return [this._relax, this._write, this._uniform];
-    }
-
-    const module = device.createShaderModule({ label: 'fluid-pressure', code: wgsl });
-
-    this._uniform = device.createBuffer({
-      label: 'fluid-pressure:parameters',
-      size: 32,
-      usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-    });
-    this._relax = device.createComputePipeline({ label: 'fluid-pressure:relax', layout: 'auto', compute: { module, entryPoint: 'relax' } });
-    this._write = device.createRenderPipeline({
-      label: 'fluid-pressure:write',
-      layout: 'auto',
-      vertex: { module, entryPoint: 'vertexMain' },
-      fragment: { module, entryPoint: 'writePressure', targets: [{ format: 'rgba16float' }] },
-      primitive: { topology: 'triangle-list' },
-    });
-
-    return [this._relax, this._write, this._uniform];
   }
 
   private _destroyBuffers(): void {

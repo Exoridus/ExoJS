@@ -8,7 +8,6 @@ import exchangeWgsl from '#shaders/vfx-fluid-exchange.wgsl';
 
 import { isVfxBackendAvailable } from './backendAvailability';
 import type { FluidField } from './FluidField';
-import { validateFluidNumber } from './fluidValidation';
 
 /** Exchange parameters of a {@link FluidParticleCoupling}. */
 export interface FluidParticleCouplingOptions {
@@ -69,16 +68,12 @@ export class FluidParticleCoupling {
   private _destroyed = false;
 
   public constructor(particles: ParticleSystem, fluid: FluidField, options: FluidParticleCouplingOptions) {
-    validateFluidNumber(options.mass, 'coupling mass', 1e-12, 1e12);
-    validateFluidNumber(options.dragRate, 'coupling dragRate', 0, 1e6);
-    validateFluidNumber(options.fluidDensity ?? 1, 'coupling fluidDensity', 1e-12, 1e12);
-
     const { stages: selected, ...rest } = options;
     let stages = selected === undefined ? 0xffffffff : 0;
 
     for (const stage of selected ?? []) {
       if (!Number.isInteger(stage) || stage < 0 || stage > 31) {
-        throw new RangeError('FluidParticleCoupling stages must be integer program stage indices.');
+        throw new RangeError('FluidParticleCoupling stages must be indices 0-31.');
       }
 
       stages |= 1 << stage;
@@ -109,7 +104,7 @@ export class FluidParticleCoupling {
     this._assertLive();
 
     if (backend.backendType !== RenderBackendType.WebGpu) {
-      throw new Error('FluidParticleCoupling requires the native WebGPU particle population strategy.');
+      throw new Error('FluidParticleCoupling requires WebGPU.');
     }
 
     const gpu = backend as WebGpuBackend;
@@ -160,7 +155,7 @@ export class FluidParticleCoupling {
     }
 
     if (backend.backendType !== RenderBackendType.WebGpu) {
-      throw new Error('FluidParticleCoupling requires the native WebGPU particle population strategy.');
+      throw new Error('FluidParticleCoupling requires WebGPU.');
     }
 
     const gpu = backend as WebGpuBackend;
@@ -252,7 +247,7 @@ export class FluidParticleCoupling {
 
   private _buffer(): GPUBuffer {
     if (this._accumulator === null) {
-      throw new Error('FluidParticleCoupling.attach() must allocate the accumulator first.');
+      throw new Error('FluidParticleCoupling is not attached.');
     }
 
     return this._accumulator;

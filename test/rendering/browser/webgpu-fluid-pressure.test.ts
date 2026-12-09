@@ -117,8 +117,8 @@ test('fused sweeps agree with the dense reference around an obstacle on anisotro
   const jacobi = await project(setup, initial, null, 128);
   const expected = referenceProject({ ...domain, solids: jacobi.solids }, initial);
 
-  for (const smoother of ['jacobi', 'red-black'] as const) {
-    const result = await project(setup, initial, fused({ iterations: 128, smoother }));
+  {
+    const result = await project(setup, initial, fused({ iterations: 128 }));
 
     expect(result.solids.some(Boolean)).toBe(true);
     expect(maxFaceError(result.velocity, expected)).toBeLessThan(0.006);
@@ -127,12 +127,12 @@ test('fused sweeps agree with the dense reference around an obstacle on anisotro
   }
 
   // Walls and solids use the fragment stencil: the damped-Jacobi fused sweeps track the fragment loop.
-  const same = await project(setup, initial, fused({ iterations: 128, smoother: 'jacobi' }));
+  const same = await project(setup, initial, fused({ iterations: 128 }));
 
   expect(maxFaceError(same.velocity, Float64Array.from(jacobi.velocity))).toBeLessThan(0.004);
 });
 
-test('fused sweeps reach a smaller divergence residual than fragment Jacobi at the same sweep budget', async () => {
+test('fused sweeps match the fragment residual at every sweep budget with fewer passes', async () => {
   const domain = { width: 32, height: 32 };
   const setup = { ...domain, obstacle: new FluidObstacle({ kind: 'box', x: 20, y: 12, width: 4, height: 10 }) };
   const slow = referenceGradientMode(domain, 1, 1);
@@ -143,18 +143,16 @@ test('fused sweeps reach a smaller divergence residual than fragment Jacobi at t
 
   for (const budget of [8, 16, 32, 64]) {
     const fragment = await project(setup, initial, null, budget);
-    const jacobi = await project(setup, initial, fused({ iterations: budget, smoother: 'jacobi' }));
-    const redBlack = await project(setup, initial, fused({ iterations: budget, smoother: 'red-black' }));
+    const jacobi = await project(setup, initial, fused({ iterations: budget }));
 
-    rows.push({ budget, fragment: fragment.residual, jacobi: jacobi.residual, redBlack: redBlack.residual });
+    rows.push({ budget, fragment: fragment.residual, jacobi: jacobi.residual });
     expect(jacobi.residual / fragment.residual).toBeGreaterThan(0.85);
     expect(jacobi.residual / fragment.residual).toBeLessThan(1.15);
-    expect(redBlack.residual).toBeLessThan(jacobi.residual);
     expect(jacobi.passes).toBeLessThan(fragment.passes);
   }
 
-  expect(rows.at(-1)!['redBlack']).toBeLessThan(rows[0]!['redBlack']!);
-  expect(rows.at(-1)!['redBlack']).toBeLessThan(unprojected * 0.1);
+  expect(rows.at(-1)!['jacobi']).toBeLessThan(rows[0]!['jacobi']!);
+  expect(rows.at(-1)!['jacobi']).toBeLessThan(unprojected * 0.2);
 });
 
 test('fused sweeps handle grids that are not tile multiples and every fusion depth', async () => {
@@ -173,12 +171,10 @@ test('fused sweeps handle grids that are not tile multiples and every fusion dep
   }
 });
 
-test('auto selects fused on hardware adapters and fragment on software adapters once per device', async () => {
+test('auto selects the fused strategy on WebGPU', async () => {
   const solver = new ComputePressure();
   const initial = referenceGradientMode({ width: 16, height: 16 }, 1, 1);
   const result = await project({ width: 16, height: 16 }, initial, solver);
-  const software = (backend.device.adapterInfo as GPUAdapterInfo | undefined)?.isFallbackAdapter === true;
-
-  expect(solver.resolvedStrategy).toBe(software ? 'fragment' : 'fused');
+  expect(solver.resolvedStrategy).toBe('fused');
   expect(result.residual).toBeLessThan(referenceNorm(initial));
 });

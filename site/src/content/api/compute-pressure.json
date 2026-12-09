@@ -1,0 +1,292 @@
+{
+  "title": "ComputePressure",
+  "description": "Damped Jacobi pressure solve for a FluidField that keeps several sweeps inside one compute dispatch, assigned through FluidFieldOptions.pressureSolver. Each workgroup loads a 16 by 16 tile plus a halo of `sweepsPerDispatch` cells into workgroup memory, relaxes it and writes only the tile interior, so N sweeps cost about N / sweepsPerDispatch dispatches in one compute pass plus one pass that publishes the potential, instead of N fullscreen passes. The stencil, relaxation factor, domain walls and solid cells are those of the fragment solver and the sweeps are arithmetically identical to it; they run in float32 instead of RGBA16F, so results agree to half-float rounding. Pressure is held in two float32 buffers (8 bytes per cell). Obstacles must be published before the solve, as every projection does. The strategy resolves once per solver and is reported by resolvedStrategy after the first solve. Assign one instance to one field; importing this class is the only way the compute solver reaches a bundle.",
+  "symbol": "ComputePressure",
+  "kind": "class",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 8,
+  "counts": {
+    "constructors": 1,
+    "methods": 1,
+    "properties": 6,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Damped Jacobi pressure solve for a FluidField that keeps several sweeps inside one compute dispatch, assigned through FluidFieldOptions.pressureSolver.",
+        "Each workgroup loads a 16 by 16 tile plus a halo of `sweepsPerDispatch` cells into workgroup memory, relaxes it and writes only the tile interior, so N sweeps cost about N / sweepsPerDispatch dispatches in one compute pass plus one pass that publishes the potential, instead of N fullscreen passes. The stencil, relaxation factor, domain walls and solid cells are those of the fragment solver and the sweeps are arithmetically identical to it; they run in float32 instead of RGBA16F, so results agree to half-float rounding. Pressure is held in two float32 buffers (8 bytes per cell). Obstacles must be published before the solve, as every projection does.",
+        "The strategy resolves once per solver and is reported by resolvedStrategy after the first solve. Assign one instance to one field; importing this class is the only way the compute solver reaches a bundle."
+      ],
+      "importLine": "import { ComputePressure } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(options?: ComputePressureOptions): ComputePressure",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ComputePressureOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ComputePressure",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "ComputePressureOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "ComputePressure",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "destroy",
+          "signature": "destroy(): void",
+          "signatureTokens": [
+            {
+              "text": "destroy",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "iterations",
+          "signature": "iterations: number",
+          "signatureTokens": [
+            {
+              "text": "iterations",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "renderTextures",
+          "signature": "renderTextures: 0",
+          "signatureTokens": [
+            {
+              "text": "renderTextures",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "0",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "strategy",
+          "signature": "strategy: ComputePressureStrategy",
+          "signatureTokens": [
+            {
+              "text": "strategy",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ComputePressureStrategy",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "sweepsPerDispatch",
+          "signature": "sweepsPerDispatch: number",
+          "signatureTokens": [
+            {
+              "text": "sweepsPerDispatch",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "memoryBytes",
+          "signature": "memoryBytes: number",
+          "signatureTokens": [
+            {
+              "text": "memoryBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "resolvedStrategy",
+          "signature": "resolvedStrategy: \"fragment\" | \"fused\" | null",
+          "signatureTokens": [
+            {
+              "text": "resolvedStrategy",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"fragment\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"fused\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The strategy in use, known after the first solve."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/ComputePressure.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/ComputePressure.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/ComputePressure.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/ComputePressure.ts"
+}

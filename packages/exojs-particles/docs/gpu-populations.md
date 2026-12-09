@@ -82,6 +82,8 @@ A GPU trail source can feed quad and ribbon outputs simultaneously. Histories ar
 
 ### Collision fields
 
+`exchange` couples the population with a staggered fluid velocity bound as `velocity`: an extra compute dispatch before the particle step drags particles toward the fluid and records the opposite impulse, and finite carried `f32` attributes, into a caller-owned int32 accumulator. The VFX `FluidParticleCoupling` creates the accumulator and applies it to the fluid; its contract (ordering, solid faces, conservation) is described in the VFX particle/field coupling document.
+
 `collision` binds a centered occupancy field: texels with R above 0.5 are solid. A tilemap or obstacle layout rasterized into a `GpuField` once, or a field that a fluid obstacle pass updates every frame, both work. A particle whose step ends in a solid cell returns to its previous coordinate on each blocked axis, that velocity component reflects scaled by `collisionRestitution` (default 0.5), and the stage's `collision` event rules fire, exactly as for the analytic plane. `collisionFriction` damps the velocity along the one unblocked axis, and `collisionResponse: 'kill'` also ends the particle on contact.
 
 ```ts

@@ -335,7 +335,10 @@ export class ParticleGpuPopulation {
     this._floats[55] = 0;
     this._floats[62] = 0;
     this._borrowsFields = bindings !== null;
-    this._setExchangeActive(null);
+
+    if (this._exchange !== null) {
+      this._exchange.active = null;
+    }
 
     if (bindings === null) {
       this._fieldBindGroup = this._fieldGroup(...this._zeroFields());
@@ -683,69 +686,48 @@ export class ParticleGpuPopulation {
     ]);
   }
 
-  private _setExchangeActive(group: GPUBindGroup | null): void {
-    if (this._exchange !== null) {
-      this._exchange.active = group;
-    }
-  }
-
   private _resolveExchange(backend: WebGpuBackend, bindings: GpuParticleFieldBindings, velocityView: GPUTextureView): void {
-    const exchange = bindings.exchange;
+    const { exchange, velocity } = bindings;
 
     if (exchange === undefined) {
       return;
     }
 
-    const velocity = bindings.velocity;
-
     if (velocity?.layout !== 'staggered') {
-      throw new Error('Particle fluid exchange requires a staggered velocity field.');
+      throw new Error('Particle fluid exchange needs a staggered velocity field.');
     }
 
     const solids = this._resolveField(backend, exchange.solids, -1, true);
-    const width = velocity.texture.width;
-    const height = velocity.texture.height;
+    const { width, height } = velocity.texture;
+    const { accumulator } = exchange;
 
-    if (exchange.solids.texture.width !== width || exchange.solids.texture.height !== height) {
-      throw new Error('Particle fluid exchange solids must match the velocity field resolution.');
-    }
-
-    if (exchange.accumulator.size < width * height * 16 || (exchange.accumulator.usage & GPUBufferUsage.STORAGE) === 0) {
-      throw new RangeError('Particle fluid exchange accumulator needs a STORAGE buffer of 16 bytes per field texel.');
+    if (exchange.solids.texture.width !== width || exchange.solids.texture.height !== height || accumulator.size < width * height * 16) {
+      throw new RangeError('Particle fluid exchange resources must match the velocity field.');
     }
 
     const state = (this._exchange ??= this._createExchange());
-    const data = this._exchangeData(exchange, velocity, this.program);
 
-    if (state.accumulator !== exchange.accumulator) {
-      state.accumulator = exchange.accumulator;
+    if (state.accumulator !== accumulator) {
+      state.accumulator = accumulator;
       state.groups = new WeakMap();
     }
 
-    this.device.queue.writeBuffer(state.uniform, 0, data);
-    let bySolids = state.groups.get(velocityView);
+    this.device.queue.writeBuffer(state.uniform, 0, this._exchangeData(exchange, velocity));
+    const bySolids = state.groups.get(velocityView) ?? new WeakMap<GPUTextureView, GPUBindGroup>();
 
-    if (bySolids === undefined) {
-      bySolids = new WeakMap();
-      state.groups.set(velocityView, bySolids);
-    }
-
-    let group = bySolids.get(solids);
-
-    if (group === undefined) {
-      group = this.device.createBindGroup({
+    state.groups.set(velocityView, bySolids);
+    state.active =
+      bySolids.get(solids) ??
+      this.device.createBindGroup({
         layout: state.pipeline.getBindGroupLayout(2),
         entries: [
           { binding: 0, resource: velocityView },
           { binding: 1, resource: solids },
           { binding: 2, resource: { buffer: state.uniform } },
-          { binding: 3, resource: { buffer: exchange.accumulator } },
+          { binding: 3, resource: { buffer: accumulator } },
         ],
       });
-      bySolids.set(solids, group);
-    }
-
-    state.active = group;
+    bySolids.set(solids, state.active);
   }
 
   private _createExchange(): ExchangeState {
@@ -754,69 +736,58 @@ export class ParticleGpuPopulation {
       layout: 'auto',
       compute: { module: this._shared.shader, entryPoint: 'exchangeFluid' },
     });
-    const uniform = this._buffer(64, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, 'exchange');
-    const particles = this._particles;
-    const stateGroup = this.device.createBindGroup({
-      layout: pipeline.getBindGroupLayout(0),
-      entries: [
-        { binding: 0, resource: { buffer: this._frame } },
-        { binding: 1, resource: { buffer: particles } },
-        { binding: 2, resource: { buffer: this.indirectBuffer } },
-        { binding: 6, resource: { buffer: this._attributes } },
-      ],
-    });
+    const buffers = [this._frame, this._particles, this.indirectBuffer, this._attributes];
 
-    return { pipeline, uniform, stateGroup, accumulator: null, groups: new WeakMap(), active: null };
+    return {
+      pipeline,
+      uniform: this._buffer(64, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, 'exchange'),
+      stateGroup: this.device.createBindGroup({
+        layout: pipeline.getBindGroupLayout(0),
+        entries: [0, 1, 2, 6].map((binding, index) => ({ binding, resource: { buffer: buffers[index]! } })),
+      }),
+      accumulator: null,
+      groups: new WeakMap(),
+      active: null,
+    };
   }
 
-  private _exchangeData(exchange: GpuParticleFluidExchange, velocity: GpuParticleFieldSource, program: GpuParticleProgram): ArrayBuffer {
+  private _exchangeData(exchange: GpuParticleFluidExchange, velocity: GpuParticleFieldSource): ArrayBuffer {
     const density = exchange.fluidDensity ?? 1;
     const rates = [exchange.densityRelease ?? 1, exchange.temperatureRelease ?? 1];
+    const finite = [exchange.mass, density, exchange.dragRate, ...rates];
 
-    if (
-      !Number.isFinite(exchange.mass) ||
-      exchange.mass <= 0 ||
-      exchange.mass > 1e12 ||
-      !Number.isFinite(density) ||
-      density <= 0 ||
-      density > 1e12 ||
-      !Number.isFinite(exchange.dragRate) ||
-      exchange.dragRate < 0 ||
-      exchange.dragRate > 1e6 ||
-      rates.some(rate => !Number.isFinite(rate) || rate < 0 || rate > 1e6)
-    ) {
-      throw new RangeError('Particle fluid exchange requires positive finite mass and density and finite nonnegative rates.');
+    if (finite.some(value => !(value >= 0 && value <= 1e12)) || exchange.mass <= 0 || density <= 0) {
+      throw new RangeError('Particle fluid exchange parameters are out of range.');
     }
 
-    const attributes = [exchange.carriedDensity, exchange.carriedTemperature].map(name => {
-      if (name === undefined) {
-        return 0xffff;
-      }
+    const channels = [exchange.carriedDensity, exchange.carriedTemperature].map(name => {
+      const index = name === undefined ? 0xffff : this.program.attributeNames.indexOf(name);
 
-      const index = program.attributeNames.indexOf(name);
-
-      if (index === -1 || program.attributeTypes[index] !== 'f32') {
-        throw new Error('Particle fluid exchange carried amounts require declared f32 attributes.');
+      if (index === -1 || this.program.attributeTypes[index] === 'u32') {
+        throw new Error('Particle fluid exchange needs declared f32 attributes.');
       }
 
       return index;
     });
     const data = new ArrayBuffer(64);
-    const floats = new Float32Array(data);
-    const words = new Uint32Array(data);
+    const { x, y, width, height } = velocity.bounds;
 
-    floats.set([
-      velocity.bounds.x,
-      velocity.bounds.y,
-      velocity.bounds.width,
-      velocity.bounds.height,
+    new Float32Array(data).set([
+      x,
+      y,
+      width,
+      height,
       exchange.mass,
       density,
       exchange.dragRate,
       velocity.orientation,
+      0,
+      0,
+      0,
+      0,
+      ...rates,
     ]);
-    words.set([(exchange.stages ?? 0xffffffff) >>> 0, attributes[0]! | (attributes[1]! << 16), 0, 0], 8);
-    floats.set(rates, 12);
+    new Uint32Array(data).set([(exchange.stages ?? 0xffffffff) >>> 0, channels[0]! | (channels[1]! << 16)], 8);
 
     return data;
   }
