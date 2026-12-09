@@ -6,11 +6,11 @@
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 2,
+  "memberCount": 3,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 2,
+    "properties": 3,
     "events": 0
   },
   "sections": [
@@ -52,6 +52,67 @@
           "params": [],
           "returnType": null,
           "description": "Capacity bounds concurrent effect instances. Default 1024."
+        },
+        {
+          "name": "resolveObject",
+          "signature": "resolveObject?: (id: string) => SceneNode | null | undefined",
+          "signatureTokens": [
+            {
+              "text": "resolveObject",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "id",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SceneNode",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Resolves a persistent object reference, such as the stable id of a spawned map object (id => session.get(id) of a MapObjectSpawner session), for { object } attachments."
         },
         {
           "name": "root",

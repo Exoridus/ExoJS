@@ -1,4 +1,4 @@
-import { type Container, type Seconds, type SystemContext } from '@codexo/exojs';
+import { type Container, type SceneNode, type Seconds, type SystemContext } from '@codexo/exojs';
 
 import type { EffectParameterDeclarations } from './EffectDefinition';
 import type { VisualEffect } from './VisualEffect';
@@ -9,6 +9,11 @@ export interface VisualEffectSystemOptions {
   readonly root?: Container;
   /** Capacity bounds concurrent effect instances. Default 1024. */
   readonly capacity?: number;
+  /**
+   * Resolves a persistent object reference, such as the stable id of a spawned map object
+   * (`id => session.get(id)` of a `MapObjectSpawner` session), for `{ object }` attachments.
+   */
+  readonly resolveObject?: (id: string) => SceneNode | null | undefined;
 }
 
 /**
@@ -19,6 +24,7 @@ export class VisualEffectSystem {
   private readonly _instances = new Set<VisualEffectInstance>();
   private readonly _configuredRoot: Container | undefined;
   private readonly _capacity: number;
+  private readonly _resolveObject: ((id: string) => SceneNode | null | undefined) | undefined;
   private _root: Container | null;
   private _destroyed = false;
   private _detaching = false;
@@ -30,10 +36,18 @@ export class VisualEffectSystem {
     this._configuredRoot = options.root;
     this._root = options.root ?? null;
     this._capacity = options.capacity ?? 1024;
+    this._resolveObject = options.resolveObject;
 
     if (!Number.isInteger(this._capacity) || this._capacity < 1 || this._capacity > 65536) {
       throw new RangeError('VisualEffectSystem capacity must be an integer in [1, 65536].');
     }
+  }
+
+  /** The node a persistent object reference names now, or `null` when it is unknown or destroyed. */
+  public resolveObject(id: string): SceneNode | null {
+    const node = this._resolveObject?.(id) ?? null;
+
+    return node === null || node.destroyed ? null : node;
   }
 
   public get activeCount(): number {

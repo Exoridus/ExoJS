@@ -10,6 +10,7 @@ import {
   Signal,
   Time,
 } from '@codexo/exojs';
+import { MapObjectSpawner, ObjectLayer, TileMap } from '@codexo/exojs/tilemap';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { defaultSerializationRegistry } from '../../../src/core/serialization/SerializationRegistry';
@@ -162,6 +163,58 @@ describe('VisualEffectComponent', () => {
     expect(errors.at(-1)?.message).toContain('empty path segment');
   });
 
+  test('attaches to a spawned map object by its stable id and finds it again after a respawn', async () => {
+    const { scene, frame } = await harness();
+    const map = new TileMap({
+      name: 'level',
+      width: 4,
+      height: 4,
+      tileWidth: 16,
+      tileHeight: 16,
+      objectLayers: [
+        new ObjectLayer({
+          id: 1,
+          name: 'entities',
+          objects: [{ kind: 'point', id: 7, name: 'brazier', type: 'Brazier', x: 120, y: 40, visible: true, rotation: 0, properties: {} }],
+        }),
+      ],
+    });
+    const spawner = new MapObjectSpawner({
+      Brazier: object => {
+        const node = new Container().setPosition(object.x, object.y);
+        scene.addChild(node);
+
+        return node;
+      },
+    });
+    let session = await spawner.spawn(map);
+    const system = new VisualEffectSystem({ root: scene.root, resolveObject: id => session.get(id) ?? null });
+    const holder = new Container();
+    const component = holder.addComponent(new VisualEffectComponent(pulse(), { system, attachment: { object: '7' } }));
+    scene.addChild(holder);
+    frame();
+    expect(component.instance!.getWorldTransform().x).toBeCloseTo(120);
+
+    // A level reload spawns a new node for the same map object; re-enabling resolves it again.
+    holder.removeComponent(component);
+    session.destroy();
+    session = await spawner.spawn(map);
+    (session.get('7') as Container).setPosition(200, 40);
+    holder.addComponent(component);
+    frame();
+    expect(component.instance!.getWorldTransform().x).toBeCloseTo(200);
+
+    const errors: Error[] = [];
+    const app = scene.app as Application;
+    app.onError.add(error => errors.push(error));
+    const unknown = new Container();
+    unknown.addComponent(new VisualEffectComponent(pulse(), { system, attachment: { object: 'nope' } }));
+    scene.addChild(unknown);
+    expect(errors.map(error => error.message)).toEqual(['VisualEffectComponent attachment object "nope" does not resolve.']);
+    session.destroy();
+    system.destroy();
+  });
+
   test('round-trips through prefabs with a loaded definition and validates untrusted data', async () => {
     const loader = new Loader();
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(sparks().toJSON())));
@@ -214,6 +267,15 @@ describe('VisualEffectComponent', () => {
       expect(withBody({ loop: 'yes' })).toThrow('loop');
       expect(withBody({ attachment: '' })).toThrow('attachment');
       expect(withBody({ attachment: 3 })).toThrow('attachment');
+      expect(withBody({ attachment: { object: '' } })).toThrow('attachment');
+      expect(withBody({ attachment: { object: '7', extra: 1 } })).toThrow('attachment');
+      const referenced = Prefab.fromJSON({
+        ...json,
+        root: { ...json.root, components: [{ ...(json.root.components![0] as object), attachment: { object: '7' } }] },
+      }).instantiate(loader, registry);
+      expect(referenced.getComponent(VisualEffectComponent)!.options.attachment).toEqual({ object: '7' });
+      expect(Prefab.from(referenced, loader, registry).toJSON().root.components![0]).toMatchObject({ attachment: { object: '7' } });
+      referenced.destroy();
       expect(() => Prefab.from(new Container().addComponent(new VisualEffectComponent(sparks())).node, loader, registry)).toThrow(
         'loaded through the loader',
       );

@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "attachment",
-          "signature": "attachment?: string",
+          "signature": "attachment?: VisualEffectObjectReference | string",
           "signatureTokens": [
             {
               "text": "attachment",
@@ -45,13 +45,21 @@
               "kind": "punctuation"
             },
             {
+              "text": "VisualEffectObjectReference",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
               "text": "string",
               "kind": "keyword"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Attaches to a named node instead of the component's node, resolved each time the component enables: every /-separated name selects the first descendant with that name (in Container.find order) of the previous match, starting at the component's node, or at the scene root with a leading /. Enabling fails when the path does not resolve."
+          "description": "Attaches to a named node instead of the component's node, resolved each time the component enables: every /-separated name selects the first descendant with that name (in Container.find order) of the previous match, starting at the component's node, or at the scene root with a leading /. An { object } reference instead names a persistent object that the system's resolveObject maps to a node, such as a spawned map object, so a saved placement finds the same object again after a level reload. Enabling fails when the attachment does not resolve; destroying the target later follows the attachment policy of VisualEffectInstance.attachTo."
         },
         {
           "name": "inheritRotation",

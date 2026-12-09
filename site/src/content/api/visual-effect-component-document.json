@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "attachment",
-          "signature": "attachment?: string",
+          "signature": "attachment?: VisualEffectObjectReference | string",
           "signatureTokens": [
             {
               "text": "attachment",
@@ -42,6 +42,14 @@
             },
             {
               "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "VisualEffectObjectReference",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
               "kind": "punctuation"
             },
             {

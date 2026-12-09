@@ -7,6 +7,12 @@ import { VisualEffect } from './VisualEffect';
 import type { VisualEffectInstance } from './VisualEffectInstance';
 import { VisualEffectSystem } from './VisualEffectSystem';
 
+/** A persistent reference to an object resolved by the playing {@link VisualEffectSystem}. */
+export interface VisualEffectObjectReference {
+  /** Stable object id, for example a map object's id; see `VisualEffectSystemOptions.resolveObject`. */
+  readonly object: string;
+}
+
 /** Placement of a {@link VisualEffectComponent}. Everything except `system` is persisted. */
 export interface VisualEffectComponentOptions<D extends EffectParameterDeclarations = EffectParameterDeclarations> {
   readonly parameters?: Partial<EffectParameterValues<D>>;
@@ -19,9 +25,13 @@ export interface VisualEffectComponentOptions<D extends EffectParameterDeclarati
    * Attaches to a named node instead of the component's node, resolved each time the component
    * enables: every `/`-separated name selects the first descendant with that name (in
    * {@link Container.find} order) of the previous match, starting at the component's node, or at
-   * the scene root with a leading `/`. Enabling fails when the path does not resolve.
+   * the scene root with a leading `/`. An `{ object }` reference instead names a persistent object
+   * that the system's `resolveObject` maps to a node, such as a spawned map object, so a saved
+   * placement finds the same object again after a level reload. Enabling fails when the attachment
+   * does not resolve; destroying the target later follows the attachment policy of
+   * {@link VisualEffectInstance.attachTo}.
    */
-  readonly attachment?: string;
+  readonly attachment?: string | VisualEffectObjectReference;
   /** Plays through this system instead of the first VisualEffectSystem of the node's scene. */
   readonly system?: VisualEffectSystem;
 }
@@ -35,7 +45,7 @@ export interface VisualEffectComponentDocument {
   readonly inheritRotation?: boolean;
   readonly inheritScale?: boolean;
   readonly loop?: boolean;
-  readonly attachment?: string;
+  readonly attachment?: string | VisualEffectObjectReference;
 }
 
 /**
@@ -85,7 +95,7 @@ export class VisualEffectComponent<D extends EffectParameterDeclarations = Effec
 
     this._watch(
       (this._instance = system.play(this.definition, {
-        attachment: attachment === undefined ? this.node : this._resolve(attachment),
+        attachment: this._target(system, attachment),
         attachmentOptions: { inheritRotation, inheritScale },
         parameters,
         seed,
@@ -109,6 +119,24 @@ export class VisualEffectComponent<D extends EffectParameterDeclarations = Effec
     if (instance.outcome !== undefined) {
       instance.destroy();
     }
+  }
+
+  private _target(system: VisualEffectSystem, attachment: VisualEffectComponentOptions['attachment']): SceneNode {
+    if (attachment === undefined) {
+      return this.node;
+    }
+
+    return typeof attachment === 'string' ? this._resolve(attachment) : this._object(system, attachment.object);
+  }
+
+  private _object(system: VisualEffectSystem, id: string): SceneNode {
+    const target = system.resolveObject(id);
+
+    if (target === null) {
+      throw new Error(`VisualEffectComponent attachment object "${id}" does not resolve.`);
+    }
+
+    return target;
   }
 
   private _resolve(path: string): SceneNode {
@@ -181,6 +209,12 @@ const parseParameters = (parameters: unknown): object => {
   return { parameters: { ...parameters } };
 };
 
+const validText = (value: unknown): boolean => typeof value === 'string' && value.length > 0 && value.length <= 4096;
+
+const validAttachment = (value: unknown): boolean =>
+  validText(value) ||
+  (typeof value === 'object' && value !== null && Object.keys(value).length === 1 && validText((value as Record<string, unknown>).object));
+
 const optionalBoolean = (input: Record<string, unknown>, key: string): object =>
   input[key] === undefined ? {} : { [key]: typeof input[key] === 'boolean' ? input[key] : fail(key) };
 
@@ -210,7 +244,7 @@ export const visualEffectComponentType: ComponentTypeDefinition<VisualEffectComp
         return fail('seed');
       }
 
-      if (attachment !== undefined && !(typeof attachment === 'string' && attachment.length > 0 && attachment.length <= 4096)) {
+      if (attachment !== undefined && !validAttachment(attachment)) {
         return fail('attachment');
       }
 
@@ -221,7 +255,9 @@ export const visualEffectComponentType: ComponentTypeDefinition<VisualEffectComp
         ...optionalBoolean(record, 'inheritRotation'),
         ...optionalBoolean(record, 'inheritScale'),
         ...optionalBoolean(record, 'loop'),
-        ...(attachment !== undefined && { attachment }),
+        ...(attachment !== undefined && {
+          attachment: typeof attachment === 'string' ? attachment : { object: (attachment as VisualEffectObjectReference).object },
+        }),
       };
     },
   },
