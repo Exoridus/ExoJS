@@ -207,8 +207,11 @@ export class FieldEmission {
     this._samples = value;
   }
 
-  /** A radiance cascade level that also gathers this emission along every walk. @internal */
-  public _composeCascade<S extends CascadeShaderSource>(base: S): S {
+  /**
+   * A radiance cascade level that also gathers this emission along every walk,
+   * with the field texture at WebGPU `@group(1) @binding(binding)` and its sampler next. @internal
+   */
+  public _composeCascade<S extends CascadeShaderSource>(base: S, binding: number): S {
     const glsl = addAlongWalks(
       base.glsl?.fragment ?? '',
       /Transfer\s+walked\s*=\s*traceSegment\(\s*near\s*,\s*([^;]*)\)\s*;/g,
@@ -220,7 +223,11 @@ export class FieldEmission {
       /let\s+walked\s*=\s*traceSegment\(\s*near\s*,\s*([^;]*)\)\s*;/g,
       end =>
         `var walked = traceSegment(near, ${end}); walked.radiance += fieldEmissionAlong(near, select(walked.surface, ${end}, walked.transmittance > 0.0));`,
-    ).replace(/@fragment\s+fn/, match => `${emissionCascadeWgsl}\n${match}`);
+    ).replace(
+      /@fragment\s+fn/,
+      match =>
+        `@group(1) @binding(${binding}) var uEmissionField: texture_2d<f32>;\n@group(1) @binding(${binding + 1}) var uEmissionFieldSampler: sampler;\n${emissionCascadeWgsl}\n${match}`,
+    );
 
     return new Shader({
       uniforms: { ...base.uniforms, ...cascadeEmissionUniforms },

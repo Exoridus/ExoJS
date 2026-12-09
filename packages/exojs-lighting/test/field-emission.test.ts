@@ -60,12 +60,15 @@ describe('borrowed field emission', () => {
         glsl: { vertex: base.glsl!.vertex!, fragment: stripShaderSource(base.glsl!.fragment) },
         wgsl: stripShaderSource(base.wgsl!),
       }),
+      19,
     );
 
     expect(cascade.glsl!.fragment.match(/walked\.radiance \+= fieldEmissionAlong\(near, walked\.transmittance > 0\.0 \?/g)).toHaveLength(2);
     expect(cascade.wgsl!.match(/var walked = traceSegment/g)).toHaveLength(2);
     expect(cascade.wgsl).toContain('@group(1) @binding(19) var uEmissionField');
-    expect(() => emission._composeCascade({ uniforms: {}, glsl: { fragment: 'void main() {}' }, wgsl: null })).toThrow(
+    expect(cascade.wgsl).toContain('@group(1) @binding(20) var uEmissionFieldSampler');
+    expect(emission._composeCascade(base, 23).wgsl).toContain('@group(1) @binding(24) var uEmissionFieldSampler');
+    expect(() => emission._composeCascade({ uniforms: {}, glsl: { fragment: 'void main() {}' }, wgsl: null }, 19)).toThrow(
       'field emission composition boundary',
     );
 

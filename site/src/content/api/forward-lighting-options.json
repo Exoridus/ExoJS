@@ -76,7 +76,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Borrowed medium every LitMaterial fragment attenuates each light through, with the medium's optional in-scattering. Each lit fragment pays up to medium.samples * 4 texel reads per light that reaches it. The field is resolved as each lit sprite is drawn, so its producer must publish before those sprites draw. Needs the host; fixed for the system's lifetime."
+          "description": "Borrowed medium every LitMaterial fragment attenuates each light through, with the medium's optional in-scattering. Each lit fragment pays up to medium.samples * 4 texel reads per light that reaches it. The field is validated and prepared once per frame as lit sprites are queued, and rebound whenever its producer publishes another surface, so the producer must publish before those sprites draw. Needs the host; fixed for the system's lifetime."
         },
         {
           "name": "maxLights",

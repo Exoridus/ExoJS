@@ -1,5 +1,4 @@
-@group(1) @binding(19) var uEmissionField: texture_2d<f32>;
-@group(1) @binding(20) var uEmissionFieldSampler: sampler;
+// The host declares `uEmissionField` and its sampler after the walk textures, whose count it owns.
 
 fn emissionFieldAt(world: vec2<f32>) -> f32 {
     var uv = (world - uniforms.uEmissionDomain.xy) / uniforms.uEmissionDomain.zw;

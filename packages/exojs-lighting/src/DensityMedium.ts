@@ -30,15 +30,16 @@ interface LitShaderSource {
   readonly wgsl: string | null;
 }
 
-const domain = [0, 0, 0, 0];
+const domain: [number, number, number, number] = [0, 0, 0, 0];
 
 // Production builds drop spaces beside punctuation, so composition anchors match any spacing.
 const compose = (source: string, edits: ReadonlyArray<readonly [RegExp, string]>): string =>
   edits.reduce((text, [anchor, insert]) => {
     const match = anchor.exec(text);
 
-    if (match === null) {
-      throw new Error('The light shader is missing its density composition boundary.');
+    // A second site would be left without the medium, so every boundary must be unique.
+    if (match === null || anchor.test(text.slice(match.index + match[0].length))) {
+      throw new Error('The light shader needs exactly one match for each density composition boundary.');
     }
 
     return text.slice(0, match.index) + insert.replace('$&', () => match[0]) + text.slice(match.index + match[0].length);
@@ -105,6 +106,9 @@ export class DensityMedium {
   private _scattering: readonly [number, number, number] = Object.freeze([0, 0, 0]);
   private _scatteringDepth = 32;
   private _lit: unknown = null;
+  private _litFrame = -1;
+  private _litTexture: RenderTexture | null = null;
+  private readonly _litDomain: [number, number, number, number] = [0, 0, 0, 0];
 
   public constructor(field: DensityFieldSource, options: DensityMediumOptions = {}) {
     if (field.layout !== 'center' || field.units !== 'scalar') {
@@ -298,36 +302,45 @@ export class DensityMedium {
     return { shader: this._lit as S, textures: { ...textures, u_density: this.field.texture } };
   }
 
-  /** Bind the latest published surface as a lit sprite is drawn. @internal */
+  /**
+   * Bind the latest published surface as a lit sprite is queued. The field is validated and
+   * prepared once per frame, and again whenever a producer publishes another surface. @internal
+   */
   public _bindLit(material: object, host: LightingHost | null): void {
     if (host === null) {
       throw new Error('ForwardLighting needs its host to consume a DensityMedium.');
     }
 
-    const texture = resolveBorrowedField(this.field, host.rendering.backend, 'DensityMedium', domain);
+    const frame = host.rendering.stats.frame;
+    let texture = this._litTexture;
 
-    this._apply(material as MediumMaterial, texture, ...(domain as [number, number, number, number]));
+    if (texture === null || frame !== this._litFrame || this.field.destroyed || this.field.texture !== texture) {
+      texture = this._litTexture = resolveBorrowedField(this.field, host.rendering.backend, 'DensityMedium', this._litDomain);
+      this._litFrame = frame;
+    }
+
+    this._apply(material as MediumMaterial, texture, this._litDomain);
   }
 
   /** Resolve the latest published surface after all world producers have drawn. @internal */
   public _bind(backend: RenderBackend, batches: Iterable<RenderBatch>, sun: RenderBatch): void {
     const texture = resolveBorrowedField(this.field, backend, 'DensityMedium', domain);
-    const [x, y, width, height] = domain as [number, number, number, number];
 
     for (const batch of batches) {
-      this._apply(batch.material as MediumMaterial, texture, x, y, width, height);
+      this._apply(batch.material as MediumMaterial, texture, domain);
     }
 
-    this._apply(sun.material as MediumMaterial, texture, x, y, width, height);
+    this._apply(sun.material as MediumMaterial, texture, domain);
   }
 
-  private _apply(material: MediumMaterial, texture: RenderTexture, x: number, y: number, width: number, height: number): void {
+  // Uniform writes that change no bytes leave the material's bind key and GPU block untouched.
+  private _apply(material: MediumMaterial, texture: RenderTexture, area: readonly [number, number, number, number]): void {
     if (material._getTextureValue('u_density') !== texture) {
       material.setTexture('u_density', texture);
     }
 
     material.uniforms.u_mediumControls.set(this.samples, this.field.orientation, this.channel, 0);
-    material.uniforms.u_mediumDomain.set(x, y, width, height);
+    material.uniforms.u_mediumDomain.set(area[0], area[1], area[2], area[3]);
     material.uniforms.u_mediumExtinction.set(this.extinction[0], this.extinction[1], this.extinction[2], this.densityScale);
     material.uniforms.u_mediumScattering.set(this._scattering[0], this._scattering[1], this._scattering[2], this._scatteringDepth);
   }

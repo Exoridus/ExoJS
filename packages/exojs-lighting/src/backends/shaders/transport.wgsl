@@ -98,11 +98,11 @@ fn composeTransfer(near: Transfer, far: Transfer) -> Transfer {
         near.transmittance * far.transmittance,
         near.visited + far.visited,
         near.exhausted || far.exhausted,
-        // What the near stretch ended on, if it ended on anything: nothing
-        // beyond it was reached, so the far stretch's surface is not this
-        // stretch's.
-        select(far.surface, near.surface, near.rastered > 0.5),
-        select(far.rastered, near.rastered, near.rastered > 0.5)
+        // What the near stretch ended on, if anything blocked it - a segment
+        // or a spent budget as much as a mask texel: nothing beyond it was
+        // reached, so the far stretch's surface is not this stretch's.
+        select(far.surface, near.surface, near.transmittance <= 0.0),
+        select(far.rastered, near.rastered, near.transmittance <= 0.0)
     );
 }
 

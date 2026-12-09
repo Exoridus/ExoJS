@@ -1,5 +1,5 @@
-import { Color, Rectangle, ShaderFilter, TextureFormat } from '@codexo/exojs';
-import { type Lighting, LightmapLighting, PolygonOccluder, RadianceLighting } from '@codexo/exojs/lighting';
+import { Color, Rectangle, ShaderFilter, Sprite, Texture, TextureFormat } from '@codexo/exojs';
+import { type Lighting, LightmapLighting, NormalMap, PolygonOccluder, RadianceLighting } from '@codexo/exojs/lighting';
 import { GpuField } from '@codexo/exojs/vfx';
 import { expect, test } from 'vitest';
 
@@ -231,6 +231,76 @@ export const testFieldEmission = (kind: ContactBackend): void => {
     } finally {
       open.destroy();
       walled.destroy();
+      fill.destroy();
+      field.destroy();
+      host.destroy();
+    }
+  });
+
+  test('binds radiance emission beside normal-shaded gathers and a separate bounce history', async () => {
+    const host = await createContactHost(kind);
+    const field = new GpuField({ width: texels, height: texels, bounds: domain, channels: ['density', 'unused', 'unused', 'one'] });
+    const emission = new FieldEmission(field, { color: 1, intensity: 0.5, threshold: 0.5, radius: 32, samples: 32, channel: 0 });
+    const fill = new ShaderFilter({ glsl: { fragment }, wgsl, uniforms: { uDensity: new Float32Array([1.5, 0, 0, 0]) } });
+    const flat = Texture.fromColor(new Color(128, 128, 255), 1, { colorSpace: 'none' });
+    const albedo = Texture.fromColor(Color.white, 1);
+    const surface = new Sprite(albedo);
+
+    const create = (normals: boolean, bounce: number): Lighting => {
+      const lighting = new RadianceLighting(host.app, {
+        ambient: Color.black,
+        lightResolution: 1,
+        probeSpacing: 2,
+        bounce,
+        fieldEmission: emission,
+      });
+
+      if (normals) {
+        lighting.normalsFrom(surface, new NormalMap(flat));
+      }
+
+      return lighting;
+    };
+
+    const variants = [create(false, 0), create(true, 0), create(false, 0.5), create(true, 0.5)];
+
+    const read = async (lighting: Lighting): Promise<number> => {
+      expect(await host.render(lighting as LightmapLighting)).not.toBeNull();
+      const texture = (lighting.backend as LightmapBackend).lightTexture;
+      const result = await host.context.readPixels(texture, { region: new Rectangle(96, 96, 1, 1), dataType: 'float32' });
+
+      return result.data[0]!;
+    };
+
+    try {
+      surface.width = 256;
+      surface.height = 256;
+      field.prepare(host.context.backend);
+      fill.apply(host.context.backend, field.texture, field.writeTexture);
+      field.swap();
+
+      const values: number[] = [];
+
+      for (const lighting of variants) {
+        // The second frame reads the first one's history, which is where a bounce binds it.
+        await read(lighting);
+        values.push(await read(lighting));
+      }
+
+      expect(variants.map(lighting => lighting.activeSurfaceCount)).toEqual([0, 1, 0, 1]);
+      const expected = 0.5 * referenceRadiance(96.5, 96.5, 32);
+
+      for (const value of values) {
+        expect(Math.abs(value / expected - 1)).toBeLessThan(0.08);
+      }
+    } finally {
+      for (const lighting of variants) {
+        lighting.destroy();
+      }
+
+      surface.destroy();
+      albedo.destroy();
+      flat.destroy();
       fill.destroy();
       field.destroy();
       host.destroy();

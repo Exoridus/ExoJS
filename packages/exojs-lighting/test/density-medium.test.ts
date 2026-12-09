@@ -1,4 +1,4 @@
-import { type RenderBatch, RenderTexture, Shader, Texture, TextureFormat } from '@codexo/exojs';
+import { MeshMaterial, type RenderBatch, RenderTexture, Shader, Texture, TextureFormat } from '@codexo/exojs';
 import { type RenderBackend, RenderBackendType } from '@codexo/exojs/renderer-sdk';
 import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 import { describe, expect, test, vi } from 'vitest';
@@ -6,6 +6,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { sunQuadShader } from '../src/backends/FrameLightingBackend';
 import { LightQuads } from '../src/backends/lightQuads';
 import { type DensityFieldSource, DensityMedium } from '../src/DensityMedium';
+import type { LightingHost } from '../src/LightingHost';
 import { litSpriteShader } from '../src/LitMaterial';
 
 const source = () => {
@@ -146,6 +147,46 @@ describe('borrowed dynamic density medium', () => {
     expect(second.destroyed).toBe(false);
     first.destroy();
     second.destroy();
+  });
+
+  test('prepares a lit sprite field once per frame and again only for a newly published surface', () => {
+    const { field, first, second, publish } = source();
+    const medium = new DensityMedium(field);
+    const material = new MeshMaterial(medium._litOptions(litSpriteShader, { u_normalMap: first, u_lights: first }));
+    const stats = { frame: 0 };
+    const host = { rendering: { backend: {} as RenderBackend, stats } } as unknown as LightingHost;
+
+    medium._bindLit(material, host);
+    medium._bindLit(material, host);
+    expect(field.prepare).toHaveBeenCalledTimes(1);
+    publish();
+    medium._bindLit(material, host);
+    expect(field.prepare).toHaveBeenCalledTimes(2);
+    expect(material._getTextureValue('u_density')).toBe(second);
+    // Settings apply on the next queued sprite even within a frame.
+    medium.densityScale = 3;
+    medium._bindLit(material, host);
+    expect(field.prepare).toHaveBeenCalledTimes(2);
+    expect((material.uniforms as unknown as Record<string, { w: number }>).u_mediumExtinction!.w).toBe(3);
+    stats.frame = 1;
+    medium._bindLit(material, host);
+    expect(field.prepare).toHaveBeenCalledTimes(3);
+    expect(() => new DensityMedium({ ...field, destroyed: true })._bindLit(material, host)).toThrow('destroyed');
+    material.destroy();
+    first.destroy();
+    second.destroy();
+  });
+
+  test('requires exactly one match for every density composition boundary', () => {
+    const { field } = source();
+    const twice = litSpriteShader.glsl!.fragment.replace(/lit\s*\+=\s*tint\.rgb[^;]*;/, match => `${match}\n${match}`);
+
+    expect(() =>
+      new DensityMedium(field)._litOptions(
+        new Shader({ uniforms: litSpriteShader.uniforms, glsl: { fragment: twice }, wgsl: litSpriteShader.wgsl! }),
+        {},
+      ),
+    ).toThrow('exactly one match');
   });
 
   test('does no field work without a medium and rejects a destroyed borrowed field', () => {

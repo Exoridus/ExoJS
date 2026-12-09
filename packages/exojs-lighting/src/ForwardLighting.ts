@@ -21,8 +21,9 @@ export interface ForwardLightingOptions extends LightingOptions {
    * Borrowed medium every {@link LitMaterial} fragment attenuates each light
    * through, with the medium's optional in-scattering. Each lit fragment pays up
    * to `medium.samples * 4` texel reads per light that reaches it. The field is
-   * resolved as each lit sprite is drawn, so its producer must publish before
-   * those sprites draw. Needs the host; fixed for the system's lifetime.
+   * validated and prepared once per frame as lit sprites are queued, and rebound
+   * whenever its producer publishes another surface, so the producer must publish
+   * before those sprites draw. Needs the host; fixed for the system's lifetime.
    */
   readonly densityMedium?: DensityMedium;
 }

@@ -40,8 +40,15 @@ export interface RadianceLightingOptions extends FrameLightingOptions {
    * propagates and is blocked by occluders like any source. Every cascade walk
    * that crosses the field's domain gathers `color * intensity` times the
    * field's thresholded value integrated along its unblocked part, divided by
-   * `radius`, with at most `samples * 4` texel reads per walk. `radius` therefore
-   * normalizes brightness rather than bounding reach. Fixed for the system's lifetime.
+   * `radius`. `radius` therefore normalizes brightness rather than bounding reach.
+   *
+   * A walk takes at most `samples * 4` texel reads, and no more samples than the
+   * field has texels along it. A texel below the top level walks to each of its
+   * four coarser probes, so it pays up to `samples * 16` reads per level. The
+   * walk from a receiver to its probes gathers no field emission: an emitter
+   * smaller than the probe spacing reaches receivers at probe resolution through
+   * the probes' own rays, which a wall on that walk still blocks. Fixed for the
+   * system's lifetime.
    */
   readonly fieldEmission?: FieldEmission;
 }

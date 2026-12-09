@@ -300,16 +300,17 @@ export class RadianceField {
     const cascadeShader = transportCascadeShader(cascadeUniforms);
     const emission = this._options.emission;
 
-    // A field emission adds its texture last, so its WebGPU binding follows every walk texture.
+    const textures = { ...binding.textures, uFrame: this._frame, uHistory: this._bounceHistory ?? this._target };
+
     this._emissionTexture = emission?.field.texture ?? null;
-    this._transportCascade = ShaderFilter.from(emission?._composeCascade(cascadeShader) ?? cascadeShader, {
-      textures: {
-        ...binding.textures,
-        uFrame: this._frame,
-        uHistory: this._bounceHistory ?? this._target,
-        ...(emission === undefined ? {} : { uEmissionField: emission.field.texture }),
+    // WebGPU numbers a filter's textures in declaration order from binding 1, each followed by
+    // its sampler, so the emission texture appended last takes the slot after every listed one.
+    this._transportCascade = ShaderFilter.from(
+      emission?._composeCascade(cascadeShader, Object.keys(textures).length * 2 + 1) ?? cascadeShader,
+      {
+        textures: emission === undefined ? textures : { ...textures, uEmissionField: emission.field.texture },
       },
-    });
+    );
     this._transportGather = ShaderFilter.from(transportGatherShader(gatherUniforms), { textures: { ...binding.textures } });
     this._walkRevision = binding.revision;
     this._buildNormalGather();

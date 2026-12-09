@@ -41,6 +41,8 @@ export const emissionCascadeShader = (() => {
       glsl: { vertex: base.glsl!.vertex!, fragment: stripShaderSource(base.glsl!.fragment) },
       wgsl: stripShaderSource(base.wgsl!),
     }),
+    // The nine walk, frame and history textures hold bindings 1 through 18.
+    19,
   );
 })();
 
