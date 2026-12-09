@@ -420,3 +420,101 @@ fn trails(@builtin(global_invocation_id) id: vec3<u32>) {
     start = end;
   }
 }
+
+// Fluid exchange: a separate entry point with its own bindings, run before simulate. Integer face and
+// cell increments are the single source of truth for both the fluid and the particle side.
+struct Exchange { bounds: vec4<f32>, body: vec4<f32>, modes: vec4<u32>, rates: vec4<f32> }
+@group(2) @binding(0) var exchangeVelocity: texture_2d<f32>;
+@group(2) @binding(1) var exchangeSolids: texture_2d<f32>;
+@group(2) @binding(2) var<uniform> exchange: Exchange;
+@group(2) @binding(3) var<storage, read_write> exchangeAccumulator: array<atomic<i32>>;
+const EXCHANGE_SCALE = 16384.0;
+const EXCHANGE_LIMIT = 268435456.0;
+fn exchangeSolid(cell: vec2<i32>, size: vec2<i32>) -> bool {
+  if (any(cell < vec2<i32>(0)) || any(cell >= size)) { return true; }
+  return fieldTexel(exchangeSolids, cell, exchange.body.w).r > 0.5;
+}
+fn exchangeFaceOpen(face: vec2<i32>, axis: u32, size: vec2<i32>) -> bool {
+  return !exchangeSolid(face, size) && !exchangeSolid(face + select(vec2<i32>(0, 1), vec2<i32>(1, 0), axis == 0u), size);
+}
+fn exchangeAxis(g: vec2<f32>, axis: u32, velocity: f32, dt: f32, area: f32) -> f32 {
+  let size = vec2<i32>(textureDimensions(exchangeVelocity));
+  let q = g - select(vec2(0.5, 1.0), vec2(1.0, 0.5), axis == 0u);
+  let base = vec2<i32>(floor(q)); let t = fract(q);
+  var weights = array<f32, 4>(0.0, 0.0, 0.0, 0.0);
+  var total = 0.0; var sum = 0.0; var squares = 0.0;
+  for (var k = 0u; k < 4u; k++) {
+    let corner = vec2<i32>(i32(k & 1u), i32(k >> 1u));
+    let face = base + corner;
+    let w = select(t.x, 1.0 - t.x, corner.x == 0) * select(t.y, 1.0 - t.y, corner.y == 0);
+    if (exchangeFaceOpen(face, axis, size)) {
+      let value = fieldTexel(exchangeVelocity, face, exchange.body.w);
+      weights[k] = w; total += w; sum += w * select(value.g, value.r, axis == 0u); squares += w * w;
+    }
+  }
+  if (total < 1e-6) { return velocity; }
+  let mass = exchange.body.x; let cell = exchange.body.y * area;
+  let mu = mass * squares / (total * total) / cell;
+  let beta = (1.0 - exp(-exchange.body.z * dt)) / (1.0 + mu);
+  let change = -mass * beta * (sum / total - velocity) / cell;
+  var net = 0;
+  for (var k = 0u; k < 4u; k++) {
+    if (weights[k] > 0.0) {
+      let corner = vec2<i32>(i32(k & 1u), i32(k >> 1u));
+      let at = base + corner;
+      let increment = i32(round(clamp(change * weights[k] / total * EXCHANGE_SCALE, -EXCHANGE_LIMIT, EXCHANGE_LIMIT)));
+      atomicAdd(&exchangeAccumulator[axis * u32(size.x * size.y) + u32(at.y * size.x + at.x)], increment);
+      net += increment;
+    }
+  }
+  return velocity - cell * f32(net) / (EXCHANGE_SCALE * mass);
+}
+// Returns the amount deposited into the accumulator.
+fn exchangeScalar(g: vec2<f32>, amount: f32, plane: u32, area: f32) -> f32 {
+  let size = vec2<i32>(textureDimensions(exchangeVelocity));
+  let q = g - vec2(0.5); let base = vec2<i32>(floor(q)); let t = fract(q);
+  var weights = array<f32, 4>(0.0, 0.0, 0.0, 0.0);
+  var total = 0.0;
+  for (var k = 0u; k < 4u; k++) {
+    let corner = vec2<i32>(i32(k & 1u), i32(k >> 1u));
+    if (!exchangeSolid(base + corner, size)) {
+      let w = select(t.x, 1.0 - t.x, corner.x == 0) * select(t.y, 1.0 - t.y, corner.y == 0);
+      weights[k] = w; total += w;
+    }
+  }
+  if (total < 1e-6 || amount <= 0.0) { return 0.0; }
+  var net = 0;
+  for (var k = 0u; k < 4u; k++) {
+    if (weights[k] > 0.0) {
+      let at = base + vec2<i32>(i32(k & 1u), i32(k >> 1u));
+      // Truncation keeps the released total at or below the carried amount.
+      let increment = i32(clamp(amount * weights[k] / total / area * EXCHANGE_SCALE, 0.0, EXCHANGE_LIMIT));
+      atomicAdd(&exchangeAccumulator[plane * u32(size.x * size.y) + u32(at.y * size.x + at.x)], increment);
+      net += increment;
+    }
+  }
+  return area * f32(net) / EXCHANGE_SCALE;
+}
+@compute @workgroup_size(64)
+fn exchangeFluid(@builtin(global_invocation_id) id: vec3<u32>) {
+  if (id.x >= atomicLoad(&arena[0])) { return; }
+  let slot = atomicLoad(&arena[aliveBase(frame.step.y) + id.x]);
+  var p = loadParticle(slot);
+  if ((p.alive != 1u && p.alive != 2u) || ((exchange.modes.x >> p.stage) & 1u) == 0u) { return; }
+  let dt = min(frame.time.x, max(p.lifetime - p.age, 0.0));
+  let uv = (p.position - exchange.bounds.xy) / exchange.bounds.zw;
+  if (dt <= 0.0 || any(uv < vec2(0.0)) || any(uv >= vec2(1.0))) { return; }
+  let size = vec2<f32>(textureDimensions(exchangeVelocity));
+  let g = uv * size; let area = exchange.bounds.z * exchange.bounds.w / (size.x * size.y);
+  p.velocity = vec2(exchangeAxis(g, 0u, p.velocity.x, dt, area), exchangeAxis(g, 1u, p.velocity.y, dt, area));
+  storeParticle(slot, p);
+  for (var plane = 0u; plane < 2u; plane++) {
+    let channel = (exchange.modes.y >> (plane * 16u)) & 0xffffu;
+    if (channel != 0xffffu) {
+      let index = slot * {{attributeStride}}u + channel;
+      let released = 1.0 - exp(-exchange.rates[plane] * dt);
+      let carried = bitcast<f32>(attributes[index]);
+      attributes[index] = bitcast<u32>(max(0.0, carried - exchangeScalar(g, carried * released, 2u + plane, area)));
+    }
+  }
+}

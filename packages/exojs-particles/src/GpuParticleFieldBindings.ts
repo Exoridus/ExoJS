@@ -1,3 +1,5 @@
+/// <reference types="@webgpu/types" />
+
 import type { RenderTexture } from '@codexo/exojs';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 
@@ -12,6 +14,42 @@ export interface GpuParticleFieldSource {
   readonly orientation: number;
   readonly destroyed: boolean;
   prepare(backend: RenderBackend): void;
+}
+
+/**
+ * Momentum and scalar exchange between a population and a staggered fluid, resolved from the same
+ * inputs on both sides: each step every coupled particle reads the published fluid velocity once,
+ * adds integer face increments to {@link accumulator}, and derives its own change from exactly those
+ * integers. The fluid owner applies the accumulator after the step (see `FluidParticleCoupling`).
+ *
+ * Per axis the drag is renormalized over exchangeable faces (both adjacent cells fluid), so nothing is
+ * exchanged with solid or domain-wall faces; a particle whose whole stencil is solid keeps its velocity.
+ * Requires {@link GpuParticleFieldBindings.velocity} to be a staggered fluid velocity and replaces its
+ * velocity relaxation. Quantities are fixed point with 2^-14 resolution per face or cell and step.
+ */
+export interface GpuParticleFluidExchange {
+  /**
+   * Caller-owned STORAGE buffer of four int32 planes in domain row order, each `width * height` of the
+   * velocity field: x-face and y-face velocity change, density and temperature concentration change,
+   * all times 2^14.
+   */
+  readonly accumulator: GPUBuffer;
+  /** Centered occupancy with the same extent as the velocity field; R above 0.5 is solid. */
+  readonly solids: GpuParticleFieldSource;
+  /** Mass of one coupled particle, in the unit of `fluidDensity * cellArea`. */
+  readonly mass: number;
+  /** Fluid mass per unit area. Defaults to 1. */
+  readonly fluidDensity?: number;
+  /** Relative-velocity decay rate in inverse seconds; the update is exponential and timestep stable. */
+  readonly dragRate: number;
+  /** Bit mask of program stages that exchange. Defaults to every stage. */
+  readonly stages?: number;
+  /** f32 attributes holding the finite amount a particle still carries, released into the fluid. */
+  readonly carriedDensity?: string;
+  readonly carriedTemperature?: string;
+  /** Release rates in inverse seconds for the carried amounts. Default 1. */
+  readonly densityRelease?: number;
+  readonly temperatureRelease?: number;
 }
 
 /**
@@ -85,4 +123,6 @@ export interface GpuParticleFieldBindings {
    * surface counts its particles in `uncoveredShapeSamples`.
    */
   readonly surface?: ParticleSurfaceSource;
+  /** Conservative two-way coupling with the fluid bound as `velocity`. */
+  readonly exchange?: GpuParticleFluidExchange;
 }

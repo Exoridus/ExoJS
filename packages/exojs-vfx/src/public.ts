@@ -10,6 +10,7 @@ export type { FluidFieldOptions, FluidFieldStats, FluidPressureSolver, FluidTran
 export { FluidField } from './FluidField';
 export type { FluidObstacleOptions } from './FluidObstacle';
 export { FluidObstacle } from './FluidObstacle';
+export { FluidParticleCoupling, type FluidParticleCouplingOptions } from './FluidParticleCoupling';
 export type { FluidDisplayMode, FluidRendererOptions } from './FluidRenderer';
 export { FluidRenderer } from './FluidRenderer';
 export type { FluidSourceOptions } from './FluidSource';

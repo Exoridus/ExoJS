@@ -14,6 +14,7 @@ import copyFragment from '../../packages/exojs-vfx/src/shaders/vfx-field-copy.fr
 import copyWgsl from '../../packages/exojs-vfx/src/shaders/vfx-field-copy.wgsl';
 import displayFragment from '../../packages/exojs-vfx/src/shaders/vfx-fluid-display.frag';
 import displayWgsl from '../../packages/exojs-vfx/src/shaders/vfx-fluid-display.wgsl';
+import exchangeWgsl from '../../packages/exojs-vfx/src/shaders/vfx-fluid-exchange.wgsl';
 import multigridFragment from '../../packages/exojs-vfx/src/shaders/vfx-fluid-multigrid.frag';
 import multigridWgsl from '../../packages/exojs-vfx/src/shaders/vfx-fluid-multigrid.wgsl';
 import metaballFragment from '../../packages/exojs-vfx/src/shaders/vfx-metaball-field.frag';
@@ -43,4 +44,7 @@ export const vfxShaderSources = [
 ].map(({ name, fragment, wgsl }) => ({ name, shader: createFilterShader({ glsl: { fragment }, wgsl }) }));
 
 /** Complete native device-only shader, without the filter vertex prologue. */
-export const particleFieldShaderSources = [{ name: 'vfx-particle-field', source: contributionWgsl }];
+export const particleFieldShaderSources = [
+  { name: 'vfx-particle-field', source: contributionWgsl },
+  { name: 'vfx-fluid-exchange', source: exchangeWgsl },
+];

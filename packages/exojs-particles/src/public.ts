@@ -6,7 +6,7 @@ export type { ParticleEvent, ParticleEventTrigger } from './events/ParticleEvent
 export { ParticleEventModule } from './events/ParticleEventModule';
 export { GpuParticleCheckpoint } from './gpu/GpuParticleCheckpoint';
 export { ParticleModuleKeyCollisionError } from './gpu/ParticleModuleKeyCollisionError';
-export type { GpuParticleFieldBindings, GpuParticleFieldSource } from './GpuParticleFieldBindings';
+export type { GpuParticleFieldBindings, GpuParticleFieldSource, GpuParticleFluidExchange } from './GpuParticleFieldBindings';
 export {
   type GpuParticleAttributes,
   type GpuParticleAttributeType,
