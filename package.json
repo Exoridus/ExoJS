@@ -332,7 +332,7 @@
     {
       "name": "@codexo/exojs/lighting",
       "path": "dist/esm/lighting/index.js",
-      "limit": "47 KB",
+      "limit": "50 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
@@ -364,7 +364,7 @@
     {
       "name": "@codexo/exojs/vfx",
       "path": "dist/esm/vfx/index.js",
-      "limit": "100 KB",
+      "limit": "115 KB",
       "gzip": true,
       "ignore": [
         "../index.js",

@@ -47,7 +47,7 @@ Budgets are per capability, and each has an explicit import set:
 
 | Entry                                       | Import set                                                                | Ceiling (gzip) |
 | ------------------------------------------- | ------------------------------------------------------------------------- | -------------: |
-| `@codexo/exojs/vfx`                         | everything                                                                |         100 KB |
+| `@codexo/exojs/vfx`                         | everything                                                                |         115 KB |
 | field feature set                           | `GpuField`, distortion, refraction, fluid, `FeedbackField`, `OpticalGlow` |        21.5 KB |
 | field resource                              | `GpuField`                                                                |         2.2 KB |
 | minimal particles (`/vfx` and `/particles`) | `ParticleSystem`, `BurstSpawn`, `ApplyForce`                              |          26 KB |
@@ -58,7 +58,7 @@ Budgets are per capability, and each has an explicit import set:
 | energy beam                                 | `EnergyBeam`                                                              |         2.4 KB |
 | composition                                 | `VisualEffect`, `EffectTimeline`, `VisualEffectSystem`                    |          40 KB |
 | combined                                    | particles, fluid, distortion, `VisualEffect`                              |          50 KB |
-| `@codexo/exojs/lighting`                    | everything                                                                |          47 KB |
+| `@codexo/exojs/lighting`                    | everything                                                                |          50 KB |
 | Lightmap without cascades                   | `LightmapLighting`, `PointLight`, `SpotLight`, `PolygonOccluder`          |        22.6 KB |
 
 The field feature set keeps the original 21.5 KB limit, which was set when the entry contained only that feature set. Capabilities added since then must stay opt-in for it to hold. For example, MacCormack transport is a separately imported `MacCormackAdvection` that rewrites the solver source in its own filter.
@@ -70,6 +70,8 @@ Before this model, the unified candidate failed three budgets:
 | full Lighting                       |   46,808 | 44,200 |
 | Lightmap                            |   22,511 | 22,090 |
 | `/vfx` aggregate (field-only limit) |   94,174 | 21,500 |
+
+The two aggregate ceilings were raised once, from 100 KB to 115 KB for full `/vfx` and from 47 KB to 50 KB for full Lighting, to make room for the remaining feature set. Every per-capability limit, including the field feature set guard, stayed where it was. Final aggregate budgets are set after the feature set is complete; there are no further automatic increases.
 
 The ceilings are upper bounds, not targets. The minimal particle consumer, for instance, measures about 25.1 KB, against 27.3 KB before the event dispatcher and the device-population driver became opt-in.
 
