@@ -184,8 +184,11 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
   /** Filter/wrap override for the drawable's base texture, or `null` to inherit it. */
   public sampler: SamplerOptions | null;
 
-  /** Which drawable class this material can serve; renderers check compatibility. */
-  public abstract readonly target: 'mesh' | 'sprite' | 'particle';
+  /**
+   * Renderer compatibility identity. Built-in families use their literal names;
+   * extensions use a shared unique symbol and validate it at admission.
+   */
+  public abstract readonly target: 'mesh' | 'sprite' | 'particle' | symbol;
 
   /** The declared uniform blocks in declaration order; empty on the raw path. @internal */
   public readonly _blocks: readonly UniformBlockData[];
@@ -193,6 +196,8 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
   private readonly _id: number;
   private readonly _disposeCallbacks = new Set<() => void>();
   private readonly _uniformValues: Record<string, UniformValue>;
+  private _pipelineKey = 0;
+  private _pipelineKeyBlendMode: BlendModes | undefined;
   private _bindKey = 0;
   private _bindKeyDirty = true;
   private _bindKeySampler: SamplerOptions | null = null;
@@ -265,6 +270,16 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
    * materials share a pipeline. Drives grouping and the pipeline cache.
    */
   public get pipelineKey(): number {
+    if (this._pipelineKey === 0 || this._pipelineKeyBlendMode !== this.blendMode) {
+      this._pipelineKey = this._derivePipelineKey();
+      this._pipelineKeyBlendMode = this.blendMode;
+    }
+
+    return this._pipelineKey;
+  }
+
+  /** Immutable specialization state contributes only when the mutable blend state changes. */
+  protected _derivePipelineKey(): number {
     return derivePipelineKey(this.shader.id, this.blendMode);
   }
 

@@ -19,7 +19,7 @@ export const nextNodeRevision = (): number => ++globalTick;
  * cached fragment must treat a structural change as content-dirty too).
  *
  * `transform` is an ORTHOGONAL channel bumped by own-transform
- * mutations (position/rotation/scale/skew/origin). It does not stamp `content`
+ * mutations (position/rotation/scale/shear/origin). It does not stamp `content`
  * or vice versa: it exists so a {@link RetainedContainer} can distinguish a
  * transform-only descendant move (patch the group's transform rows in place)
  * from a content change (re-collect).

@@ -138,7 +138,7 @@ export class PackedSourceItems {
       }
 
       packTransformRow(rows, i * TRANSFORM_FLOATS_PER_ROW, drawable.getGlobalTransform(), drawable.pixelSnapMode);
-      packTintRow(tints, i * TRANSFORM_TINT_BYTES_PER_ROW, drawable.tint);
+      packTintRow(tints, i * TRANSFORM_TINT_BYTES_PER_ROW, drawable.getRenderTint());
     }
 
     this._rows = rows;

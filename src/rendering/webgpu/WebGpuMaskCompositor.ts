@@ -2,6 +2,7 @@
 
 import type { Matrix } from '#math/Matrix';
 import { packAffineMat4 } from '#rendering/affinePacking';
+import type { GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { Texture } from '#rendering/texture/Texture';
 import type { BlendModes } from '#rendering/types';
@@ -39,6 +40,7 @@ export class WebGpuMaskCompositor {
   private readonly _pipelines: Map<string, GPURenderPipeline> = new Map<string, GPURenderPipeline>();
 
   private _device: GPUDevice | null = null;
+  private _accountant: GpuResourceAccountant | null = null;
   private _shaderModule: GPUShaderModule | null = null;
   private _projectionBindGroupLayout: GPUBindGroupLayout | null = null;
   private _textureBindGroupLayout: GPUBindGroupLayout | null = null;
@@ -48,12 +50,13 @@ export class WebGpuMaskCompositor {
   private _projectionBuffer: GPUBuffer | null = null;
   private _projectionBindGroup: GPUBindGroup | null = null;
 
-  public connect(device: GPUDevice): void {
+  public connect(device: GPUDevice, accountant: GpuResourceAccountant | null = null): void {
     if (this._device !== null) {
       return;
     }
 
     this._device = device;
+    this._accountant = accountant;
     this._shaderModule = device.createShaderModule({ label: 'mask:shader', code: compositorShaderSource });
 
     this._projectionBindGroupLayout = device.createBindGroupLayout({
@@ -95,6 +98,7 @@ export class WebGpuMaskCompositor {
     });
 
     device.queue.writeBuffer(this._indexBuffer, 0, this._indexData);
+    this._accountant?.recordBufferUpload(this._indexData.byteLength);
 
     this._projectionBuffer = device.createBuffer({
       label: 'mask:uniform-buffer:projection',
@@ -128,6 +132,7 @@ export class WebGpuMaskCompositor {
     this._shaderModule = null;
     this._pipelines.clear();
     this._device = null;
+    this._accountant = null;
   }
 
   public compose(
@@ -152,9 +157,11 @@ export class WebGpuMaskCompositor {
 
     this._writeQuadVertices(x, y, x + width, y + height);
     device.queue.writeBuffer(this._vertexBuffer!, 0, this._vertexData);
+    this._accountant?.recordBufferUpload(this._vertexData.byteLength);
 
     this._writeProjectionMatrix(manager.view.getTransform());
     device.queue.writeBuffer(this._projectionBuffer!, 0, this._projectionData);
+    this._accountant?.recordBufferUpload(this._projectionData.byteLength);
 
     const contentBinding = manager.getTextureBinding(content);
     const maskBinding = manager.getTextureBinding(mask);

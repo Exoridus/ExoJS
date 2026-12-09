@@ -6,11 +6,11 @@
   "subsystem": "core",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 88,
+  "memberCount": 97,
   "counts": {
     "constructors": 1,
-    "methods": 37,
-    "properties": 36,
+    "methods": 39,
+    "properties": 43,
     "events": 14
   },
   "sections": [
@@ -1558,6 +1558,53 @@
           "description": "Write this node's local extent and run the bounds invalidation the change implies - the node's own bounds flag, the ancestor bounds cascade, and the content-dirty stamp that keeps retained fragments from replaying the old extent. This is the only supported way to resize a node from outside getLocalBounds; the rectangle itself is handed out read-only so the invalidation cannot be forgotten. Built-in drawables (Sprite, Text, BitmapText, Mesh, ...) and custom ones alike go through here. Part of the renderer SDK contract for extension renderers."
         },
         {
+          "name": "setModulate",
+          "signature": "setModulate(color: Color): this",
+          "signatureTokens": [
+            {
+              "text": "setModulate",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "color",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Color",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "color",
+              "type": "Color",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": ""
+        },
+        {
           "name": "setOrigin",
           "signature": "setOrigin(x: number, y?: number): this",
           "signatureTokens": [
@@ -1819,6 +1866,78 @@
           ],
           "returnType": "this",
           "description": ""
+        },
+        {
+          "name": "setShear",
+          "signature": "setShear(x: number, y?: number): this",
+          "signatureTokens": [
+            {
+              "text": "setShear",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "x",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "y",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "x",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "optional": true
+            }
+          ],
+          "returnType": "this",
+          "description": "Set both shear angles, in degrees, with one invalidation."
         },
         {
           "name": "setSkew",
@@ -2132,7 +2251,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Optional pick shape in this node's LOCAL space, replacing the bounds test contains would otherwise perform. Defaults to null. The world-space point is mapped through the inverse of the node's global transform before the shape is tested, so the region follows the node's position, rotation, scale and skew like the rendered output does - the shape itself is never re-transformed and never needs updating when the node moves. Affects picking only. Bounds, culling and rendering ignore it entirely, and because the interaction system finds candidates by their bounds, a hit area reaching outside the node's bounds is only reliably picked where the two overlap. Use it to shrink or reshape a pick region, not to grow one. The shape is the caller's: it is read live on every hit test, so mutating it in place takes effect immediately, and the node never destroys it."
+          "description": "Optional pick shape in this node's LOCAL space, replacing the bounds test contains would otherwise perform. Defaults to null. The world-space point is mapped through the inverse of the node's global transform before the shape is tested, so the region follows the node's position, rotation, scale and shear like the rendered output does - the shape itself is never re-transformed and never needs updating when the node moves. Affects picking only. Bounds, culling and rendering ignore it entirely, and because the interaction system finds candidates by their bounds, a hit area reaching outside the node's bounds is only reliably picked where the two overlap. Use it to shrink or reshape a pick region, not to grow one. The shape is the caller's: it is read live on every hit test, so mutating it in place takes effect immediately, and the node never destroys it."
         },
         {
           "name": "name",
@@ -2220,6 +2339,27 @@
           "params": [],
           "returnType": null,
           "description": "The scene serializer this class brings with it. A serialization registry adopts it the first time it writes an instance, so the type round-trips without an extension. Reading a document before any instance was written needs app.serializers.register(NodeClass) first. Declare it as an own static whose target is the class itself; inherited values are ignored."
+        },
+        {
+          "name": "alpha",
+          "signature": "alpha: number",
+          "signatureTokens": [
+            {
+              "text": "alpha",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Inherited opacity in 0..1. Each descendant blends independently; overlapping children can accumulate greater coverage. Use groupOpacity to fade the completed subtree once. Defaults to 1 and allocates no state until set."
         },
         {
           "name": "anchor",
@@ -2456,7 +2596,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "true once destroy has run on this node. A destroyed node has released its pooled resources (transform/bounds), has been unlinked from its parent, renders nothing, and must not be reused or re-attached. The render plan skips a destroyed node, so even one handed straight to a renderer as a detached root contributes nothing."
+          "description": "true once destroy starts on this node, including during child and component teardown callbacks. It must not be reused or re-attached. On completion its pooled resources (transform/bounds) are released and it is unlinked from its parent. The render plan skips a destroyed node, so even one handed straight to a renderer as a detached root contributes nothing."
         },
         {
           "name": "filters",
@@ -2490,6 +2630,27 @@
           "params": [],
           "returnType": null,
           "description": "Filters are borrowed; destroying this node detaches them without destroying them."
+        },
+        {
+          "name": "groupOpacity",
+          "signature": "groupOpacity: number",
+          "signatureTokens": [
+            {
+              "text": "groupOpacity",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Opacity applied once after the subtree's internal blending and filters. Values below 1 establish an isolated offscreen composition boundary. Defaults to 1; inherited tint and alpha never require this capture."
         },
         {
           "name": "interactive",
@@ -2553,6 +2714,27 @@
           "params": [],
           "returnType": null,
           "description": "The mask source that controls visibility of this node's render output. See MaskSource for accepted source types and their semantics. Setting to null removes any active mask. Setting a RenderNode that is this is rejected (a node cannot mask itself). Indirect cycles (a.mask = b; b.mask = a) are rejected as well: the candidate's mask chain is walked and any cycle - whether it closes on this or was already present in the chain - fails the assignment."
+        },
+        {
+          "name": "modulate",
+          "signature": "modulate: Color",
+          "signatureTokens": [
+            {
+              "text": "modulate",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Color",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Colour modulation inherited by compatible descendant drawables, including this node's own geometry. RGB multiplication happens in linear light; alpha multiplies coverage independently. Defaults to opaque white. Assign a colour or use setModulate; after mutating the returned colour in place, call invalidateContent."
         },
         {
           "name": "nodes",
@@ -2755,6 +2937,48 @@
           "description": ""
         },
         {
+          "name": "shearX",
+          "signature": "shearX: number",
+          "signatureTokens": [
+            {
+              "text": "shearX",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Shear of the local X basis toward +Y, in degrees. Its coefficient is tan(degrees): at zero rotation, (x, y) gains tan(shearX) * x in Y. The linear map is R(-rotation) * [[scaleX, tan(shearY)], [tan(shearX), scaleY]]. Origin is subtracted before this map; position is added afterwards. Angles approaching odd multiples of 90 degrees are ill-conditioned."
+        },
+        {
+          "name": "shearY",
+          "signature": "shearY: number",
+          "signatureTokens": [
+            {
+              "text": "shearY",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Shear of the local Y basis toward +X, in degrees. At zero rotation, (x, y) gains tan(shearY) * y in X. See shearX for composition."
+        },
+        {
           "name": "skewX",
           "signature": "skewX: number",
           "signatureTokens": [
@@ -2773,7 +2997,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Horizontal skew angle in degrees. Shears the node along the X axis (positive values lean the top edge right). Combines correctly with rotation and scale."
+          "description": ""
         },
         {
           "name": "skewY",
@@ -2794,7 +3018,49 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Vertical skew angle in degrees. Shears the node along the Y axis (positive values lean the left edge downward). Combines correctly with rotation and scale."
+          "description": ""
+        },
+        {
+          "name": "transform",
+          "signature": "transform: Transform2D",
+          "signatureTokens": [
+            {
+              "text": "transform",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Transform2D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Stable, node-owned 2D transform access. Allocated only on first access; direct properties and this object share the same vectors and scalar state. The transform cannot be replaced or transferred to another node."
+        },
+        {
+          "name": "transformDimension",
+          "signature": "transformDimension: \"2d\"",
+          "signatureTokens": [
+            {
+              "text": "transformDimension",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"2d\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Dimensional identity of this transform hierarchy; ordinary 2D nodes never promote to 3D."
         },
         {
           "name": "visible",

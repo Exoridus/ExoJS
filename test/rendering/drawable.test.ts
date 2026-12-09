@@ -11,11 +11,17 @@ class DummyDrawable extends Drawable {
 }
 
 describe('Drawable', () => {
-  test('is the renderable specialization on top of SceneNode, not Container', () => {
+  test('inherits structural parenting while retaining SceneNode identity', () => {
     const drawable = new DummyDrawable();
 
     expect(drawable).toBeInstanceOf(SceneNode);
-    expect(drawable).not.toBeInstanceOf(Container);
+    expect(drawable).toBeInstanceOf(Container);
+    expect(drawable.children).toEqual([]);
+    const child = new DummyDrawable();
+    drawable.addChild(child);
+    expect(child.parent).toBe(drawable);
+    drawable.destroy();
+    expect(child.destroyed).toBe(true);
   });
 
   test('setTint ignores undefined payloads', () => {

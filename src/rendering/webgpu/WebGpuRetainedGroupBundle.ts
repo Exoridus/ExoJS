@@ -302,6 +302,7 @@ export class WebGpuRetainedGroupBundle implements RetainedGroupBundle {
       this._mirrorTransformRows.byteOffset,
       rowCount * retainedTransformSlotBytes,
     );
+    this._accountant.recordBufferUpload(rowCount * retainedTransformSlotBytes);
     device.queue.writeBuffer(
       this._tintBuffer,
       0,
@@ -309,6 +310,7 @@ export class WebGpuRetainedGroupBundle implements RetainedGroupBundle {
       this._mirrorTintRows.byteOffset,
       rowCount * retainedTintSlotBytes,
     );
+    this._accountant.recordBufferUpload(rowCount * retainedTintSlotBytes);
   }
 
   /**
@@ -367,11 +369,11 @@ export class WebGpuRetainedGroupBundle implements RetainedGroupBundle {
     }
 
     if (this._transformBuffer !== null) {
-      this._dirtyTransforms.flush(device, this._transformBuffer, this._mirrorTransformRows);
+      this._accountant.recordBufferUpload(this._dirtyTransforms.flush(device, this._transformBuffer, this._mirrorTransformRows));
     }
 
     if (this._tintBuffer !== null) {
-      this._dirtyTints.flush(device, this._tintBuffer, this._mirrorTintRows);
+      this._accountant.recordBufferUpload(this._dirtyTints.flush(device, this._tintBuffer, this._mirrorTintRows));
     }
 
     // A renderer that keeps its own per-node store off this bundle (Text) stages

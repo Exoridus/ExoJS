@@ -12,13 +12,16 @@ import { performance } from 'node:perf_hooks';
 
 import { Container } from '../../src/rendering/Container';
 import { Drawable } from '../../src/rendering/Drawable';
+import { MeshMaterial } from '../../src/rendering/material/MeshMaterial';
 import type { RenderBackend } from '../../src/rendering/RenderBackend';
 import { createRenderStats, resetRenderStats } from '../../src/rendering/RenderStats';
 import { RenderTarget } from '../../src/rendering/RenderTarget';
+import { Shader } from '../../src/rendering/shader/Shader';
 import { RenderTexture } from '../../src/rendering/texture/RenderTexture';
+import { BlendModes } from '../../src/rendering/types';
 import { createRenderBackendDouble } from '../support/render-backend-double';
 import type { BenchmarkResult, ColumnDef } from './harness';
-import { formatResults, writeResults } from './harness';
+import { formatResults, runScenario as measureScenario, writeResults } from './harness';
 
 // ---------------------------------------------------------------------------
 // Rendering-specific types
@@ -205,6 +208,56 @@ const scenarios: RenderingScenario[] = [
   },
 ];
 
+/**
+ * Isolates renderer-key preparation from GPU execution. Stable interleaved
+ * materials expose registry/string work; the mutation variant invalidates a
+ * key on every read so cache-hit results cannot conceal its worst-case cost.
+ * Identical source and harness run on both comparison revisions.
+ */
+const runMaterialKeys = (count: number, mutate: boolean): BenchmarkResult => {
+  const readsPerTick = 16384;
+  const materials = Array.from(
+    { length: count },
+    () =>
+      new MeshMaterial({
+        shader: new Shader({ glsl: { vertex: 'void main() {}', fragment: 'void main() {}' } }),
+      }),
+  );
+  let checksum = 0;
+
+  const tick = (): void => {
+    for (let read = 0; read < readsPerTick; read++) {
+      const material = materials[read % count]!;
+
+      if (mutate) {
+        material.blendMode = material.blendMode === BlendModes.Normal ? BlendModes.Additive : BlendModes.Normal;
+      }
+
+      checksum = (checksum + material.pipelineKey) >>> 0;
+    }
+  };
+
+  const result = measureScenario(
+    {
+      name: `material-keys-${count}-${mutate ? 'blend-change-per-read' : 'stable'}`,
+      setup: () => {
+        for (let warmup = 0; warmup < 32; warmup++) {
+          tick();
+        }
+      },
+      tick,
+      teardown: () => {
+        for (const material of materials) {
+          material.destroy();
+        }
+      },
+    },
+    FRAME_COUNT,
+  );
+
+  return { ...result, extra: { materials: count, readsPerTick, checksum } };
+};
+
 // ---------------------------------------------------------------------------
 // Entry point
 // ---------------------------------------------------------------------------
@@ -225,6 +278,19 @@ const run = (): void => {
   console.log('\nMarkdown table:\n');
   console.log(formatResults(results, EXTRA_COLUMNS));
   writeResults('rendering', 'Rendering Benchmark', results, EXTRA_COLUMNS);
+
+  const materialResults = [1, 16, 256].flatMap(count => [runMaterialKeys(count, false), runMaterialKeys(count, true)]);
+  const materialColumns: ColumnDef[] = [
+    { key: 'scenario', header: 'Scenario', align: 'left' },
+    { key: 'materials', header: 'Materials', align: 'right' },
+    { key: 'readsPerTick', header: 'Reads per tick', align: 'right' },
+    { key: 'avgMs', header: 'Avg ms', align: 'right' },
+    { key: 'minMs', header: 'Min ms', align: 'right' },
+    { key: 'maxMs', header: 'Max ms', align: 'right' },
+  ];
+  console.log('Material pipeline-key preparation (CPU only, includes worst-case mutation)');
+  console.log(formatResults(materialResults, materialColumns));
+  writeResults('material-keys', 'Material Pipeline-Key Preparation', materialResults, materialColumns);
 };
 
 run();

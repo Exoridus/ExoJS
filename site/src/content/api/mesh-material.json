@@ -6,11 +6,11 @@
   "subsystem": "rendering",
   "importPath": "@codexo/exojs",
   "tier": "advanced",
-  "memberCount": 18,
+  "memberCount": 20,
   "counts": {
     "constructors": 1,
-    "methods": 6,
-    "properties": 11,
+    "methods": 7,
+    "properties": 12,
     "events": 0
   },
   "sections": [
@@ -126,6 +126,35 @@
       "id": "methods",
       "title": "Methods",
       "members": [
+        {
+          "name": "_derivePipelineKey",
+          "signature": "_derivePipelineKey(): number",
+          "signatureTokens": [
+            {
+              "text": "_derivePipelineKey",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "number",
+          "description": "Immutable specialization state contributes only when the mutable blend state changes."
+        },
         {
           "name": "destroy",
           "signature": "destroy(): void",
@@ -528,7 +557,7 @@
         },
         {
           "name": "from",
-          "signature": "from(glslVertex: string, glslFragment: string, options?: { blendMode?: BlendModes; blendModes?: readonly BlendModes[]; sampler?: SamplerOptions | null; uniforms?: Record<string, UniformValue>; wgsl?: string; writesDepth?: boolean }): MeshMaterial",
+          "signature": "from(glslVertex: string, glslFragment: string, options?: { blendMode?: BlendModes; blendModes?: readonly BlendModes[]; pipeline?: Partial<PipelineState>; sampler?: SamplerOptions | null; uniforms?: Record<string, UniformValue>; wgsl?: string; writesDepth?: boolean }): MeshMaterial",
           "signatureTokens": [
             {
               "text": "from",
@@ -632,6 +661,38 @@
             },
             {
               "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": "; ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "pipeline",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Partial",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PipelineState",
+              "kind": "type"
+            },
+            {
+              "text": ">",
               "kind": "punctuation"
             },
             {
@@ -772,7 +833,7 @@
             },
             {
               "name": "options",
-              "type": "{ blendMode?: BlendModes; blendModes?: readonly BlendModes[]; sampler?: SamplerOptions | null; uniforms?: Record<string, UniformValue>; wgsl?: string; writesDepth?: boolean }",
+              "type": "{ blendMode?: BlendModes; blendModes?: readonly BlendModes[]; pipeline?: Partial<PipelineState>; sampler?: SamplerOptions | null; uniforms?: Record<string, UniformValue>; wgsl?: string; writesDepth?: boolean }",
               "optional": true
             }
           ],
@@ -849,6 +910,27 @@
           "params": [],
           "returnType": null,
           "description": "Blend mode per colour attachment, or null when the draw blends as a whole."
+        },
+        {
+          "name": "pipeline",
+          "signature": "pipeline: PipelineState",
+          "signatureTokens": [
+            {
+              "text": "pipeline",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PipelineState",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Resolved fixed-function state, copied and frozen at construction."
         },
         {
           "name": "sampler",
@@ -939,7 +1021,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Which drawable class this material can serve; renderers check compatibility."
+          "description": "Renderer compatibility identity. Built-in families use their literal names; extensions use a shared unique symbol and validate it at admission."
         },
         {
           "name": "writesDepth",

@@ -1,7 +1,10 @@
 import { Color } from '#core/Color';
+import { DemandPhase, queueNodeDemand } from '#core/nodeDemand';
+import { Signal } from '#core/Signal';
 import { Time } from '#core/units';
 import { Matrix } from '#math/Matrix';
 import { Rectangle } from '#math/Rectangle';
+import { Camera2D } from '#rendering/Camera2D';
 import { Container } from '#rendering/Container';
 import type { Drawable } from '#rendering/Drawable';
 import { Geometry } from '#rendering/geometry/Geometry';
@@ -938,5 +941,209 @@ describe('_renderSurfaceInto', () => {
     });
 
     expect(drawEvents).toEqual([first, second]);
+  });
+});
+
+describe('RenderingContext presentations', () => {
+  test('advances a shared camera only once across active, tracked and rendered views', () => {
+    const { backend } = createMockBackend();
+    const context = new RenderingContext(backend);
+    const camera = new Camera2D({ size: { width: 100, height: 100 } });
+    const root = new Container();
+    const views = Array.from({ length: 4 }, () => new View({ camera, root }));
+    camera.follow({ x: 100, y: 80 }, { lerp: 0.5 });
+    context.view = views[0]!;
+
+    for (const view of views) {
+      context.trackView(view);
+      context.renderView(view);
+    }
+
+    expect(camera.center.x).toBe(0);
+    context.preFrame(Time.seconds(0.016));
+    expect(camera.center.x).toBe(50);
+    expect(camera.center.y).toBe(40);
+    context.preFrame(Time.seconds(0.016));
+    expect(camera.center.x).toBe(75);
+    views.forEach(view => view.destroy());
+    camera.destroy();
+    root.destroy();
+    context.destroy();
+  });
+
+  test('on-demand offscreen rendering observes camera, root, target and explicit invalidation', () => {
+    const { backend, drawEvents } = createMockBackend();
+    const context = new RenderingContext(backend);
+    const target = new RenderTexture(64, 64);
+    const root = new Container();
+    root.addChild(new Sprite(createTexture()));
+    const view = new View({ root, target, clear: Color.transparent, updateMode: 'on-demand' });
+    expect(context.renderView(view)).toBe(true);
+    const draws = drawEvents.length;
+    expect(context.renderView(view)).toBe(false);
+    expect(drawEvents.length).toBe(draws);
+    view.center.x++;
+    expect(context.renderView(view)).toBe(true);
+    expect(context.renderView(view)).toBe(false);
+    root.position.x++;
+    expect(context.renderView(view)).toBe(true);
+    expect(context.renderView(view)).toBe(false);
+    target.resize(128, 64);
+    expect(context.renderView(view)).toBe(true);
+    view.requestRender();
+    expect(context.renderView(view)).toBe(true);
+    expect(context.renderView(view)).toBe(false);
+    view.destroy();
+    root.destroy();
+    target.destroy();
+    context.destroy();
+  });
+
+  test('reactive preparation runs before checking an on-demand image', () => {
+    const { backend } = createMockBackend();
+    const context = new RenderingContext(backend);
+    const target = new RenderTexture(64, 64);
+    const root = new Container();
+    const leaf = new Sprite(createTexture());
+    root.addChild(leaf);
+    const view = new View({ root, target, updateMode: 'on-demand' });
+    context.renderView(view);
+    expect(context.renderView(view)).toBe(false);
+    queueNodeDemand(leaf, DemandPhase.Binding, () => {
+      leaf.x = 8;
+    });
+    expect(context.renderView(view)).toBe(true);
+    expect(leaf.x).toBe(8);
+    expect(context.renderView(view)).toBe(false);
+    view.destroy();
+    root.destroy();
+    target.destroy();
+    context.destroy();
+  });
+
+  test('an offscreen subroot observes inherited modulation and alpha but excludes an outer composite opacity', () => {
+    const { backend } = createMockBackend();
+    const context = new RenderingContext(backend);
+    const target = new RenderTexture(64, 64);
+    const parent = new Container();
+    const root = new Container();
+    const leaf = new Sprite(createTexture());
+    root.addChild(leaf);
+    parent.addChild(root);
+    const view = new View({ root, target, updateMode: 'on-demand' });
+    expect(context.renderView(view)).toBe(true);
+    expect(context.renderView(view)).toBe(false);
+    parent.setModulate(Color.red);
+    expect(context.renderView(view)).toBe(true);
+    expect(leaf.getRenderTint().toRgb()).toBe(Color.red.toRgb());
+    expect(context.renderView(view)).toBe(false);
+    parent.alpha = 0.5;
+    expect(context.renderView(view)).toBe(true);
+    expect(leaf.getRenderTint().a).toBe(0.5);
+    expect(context.renderView(view)).toBe(false);
+    parent.groupOpacity = 0.5;
+    expect(context.renderView(view)).toBe(false);
+    view.destroy();
+    parent.destroy();
+    target.destroy();
+    context.destroy();
+  });
+
+  test('on-demand snapshots invalidate after backend restoration and unsubscribe at teardown', () => {
+    const restored = new Signal();
+    const { backend } = createMockBackend();
+    Object.assign(backend, { onDeviceRestored: restored });
+    const context = new RenderingContext(backend);
+    expect(restored.count).toBe(0);
+    const target = new RenderTexture(64, 64);
+    const root = new Container();
+    const view = new View({ root, target, updateMode: 'on-demand' });
+    expect(context.renderView(view)).toBe(true);
+    expect(restored.count).toBe(1);
+    expect(context.renderView(view)).toBe(false);
+    restored.dispatch();
+    expect(context.renderView(view)).toBe(true);
+    expect(restored.count).toBe(1);
+    context.destroy();
+    expect(restored.count).toBe(0);
+    view.destroy();
+    root.destroy();
+    target.destroy();
+    restored.destroy();
+  });
+
+  test('failed draws remain dirty and disposal during preparation cannot publish a cached image', () => {
+    const { backend } = createMockBackend();
+    const context = new RenderingContext(backend);
+    const target = new RenderTexture(64, 64);
+    const root = new Container();
+    const view = new View({ root, target, updateMode: 'on-demand' });
+    const renderTo = vi.spyOn(context, 'renderTo').mockImplementationOnce(() => {
+      throw new Error('injected draw failure');
+    });
+    expect(() => context.renderView(view)).toThrow('injected draw failure');
+    expect(context.renderView(view)).toBe(true);
+    expect(renderTo).toHaveBeenCalledTimes(2);
+    queueNodeDemand(root, DemandPhase.Binding, () => {
+      root.destroy();
+    });
+    expect(() => context.renderView(view)).toThrow(/destroyed/);
+    view.destroy();
+    target.destroy();
+    context.destroy();
+  });
+
+  test('rejects on-demand canvas output and preserves exact clear alpha invalidation', () => {
+    const { backend } = createMockBackend();
+    const context = new RenderingContext(backend);
+    const root = new Container();
+    const view = new View({ root, updateMode: 'on-demand' });
+    expect(() => context.renderView(view)).toThrow(/offscreen/);
+    const target = new RenderTexture(64, 64);
+    view.target = target;
+    view.clear = new Color(0, 0.5);
+    expect(context.renderView(view)).toBe(true);
+    expect(context.renderView(view)).toBe(false);
+    view.clear.a = 0.50001;
+    expect(context.renderView(view)).toBe(true);
+    view.destroy();
+    root.destroy();
+    target.destroy();
+    context.destroy();
+  });
+
+  test.each(['always', 'on-demand'] as const)('rejects a canvas target supplied through JavaScript before drawing (%s)', updateMode => {
+    const { backend, setViewSpy, setRenderTargetSpy } = createMockBackend();
+    const context = new RenderingContext(backend);
+    const root = new Container();
+    const view = new View({ root, target: backend.renderTarget as RenderTexture, updateMode });
+    setViewSpy.mockClear();
+    setRenderTargetSpy.mockClear();
+
+    expect(() => context.renderView(view)).toThrow(/RenderTexture/);
+    expect(setViewSpy).not.toHaveBeenCalled();
+    expect(setRenderTargetSpy).not.toHaveBeenCalled();
+    view.destroy();
+    root.destroy();
+    context.destroy();
+  });
+
+  test('rejects incompatible runtime roots before changing backend presentation state', () => {
+    const { backend, setViewSpy, setRenderTargetSpy } = createMockBackend();
+    const context = new RenderingContext(backend);
+    const foreign = new Container();
+    Object.defineProperty(foreign, 'transformDimension', { value: '3d' });
+    const view = new View({ root: foreign });
+    setViewSpy.mockClear();
+    setRenderTargetSpy.mockClear();
+
+    expect(() => context.renderView(view)).toThrow(/2D RenderNode/);
+    view.root = { destroyed: false } as Container;
+    expect(() => context.renderView(view)).toThrow(/2D RenderNode/);
+    expect(setViewSpy).not.toHaveBeenCalled();
+    expect(setRenderTargetSpy).not.toHaveBeenCalled();
+    view.destroy();
+    foreign.destroy();
+    context.destroy();
   });
 });

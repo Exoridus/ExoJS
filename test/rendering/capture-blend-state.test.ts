@@ -54,7 +54,7 @@ test.each([false, true])('warmed captures reuse material keys with own material 
 
     expect(resolve).toHaveBeenCalledTimes(3);
     expect(write).toHaveBeenCalledTimes(ownMaterial ? 3 : 0);
-    expect(derive).toHaveBeenCalledTimes(ownMaterial ? 3 : 0);
+    expect(derive).not.toHaveBeenCalled();
     expect(deriveCapture).not.toHaveBeenCalled();
     expect(ordinaryKey.blendMode).toBe(BlendModes.Multiply);
 
@@ -65,6 +65,7 @@ test.each([false, true])('warmed captures reuse material keys with own material 
       const updatedPipelineKey = capture.pipelineKey;
 
       expect(captureKey().pipelineKey).toBe(updatedPipelineKey);
+      expect(derive).toHaveBeenCalledTimes(1);
       expect(deriveCapture).toHaveBeenCalledTimes(1);
     }
   } finally {

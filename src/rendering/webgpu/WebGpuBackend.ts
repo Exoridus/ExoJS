@@ -105,6 +105,7 @@ interface ManagedDepthAttachment {
   height: number;
   /** Bytes booked with the accountant for {@link texture}'s storage. */
   accountedBytes: number;
+  destroyHandler: () => void;
 }
 
 interface ManagedMultisampleColor {
@@ -378,7 +379,7 @@ export class WebGpuBackend implements RenderBackend {
   private readonly _opaqueClearedTargets: RenderTarget[] = [];
   private _hasPresentedFrame = false;
   private readonly _nativeReplayFrame = { id: 0, remainingBuilds: 32 };
-  private readonly _stats: RenderStats = createRenderStats();
+  private readonly _stats: RenderStats = createRenderStats(true);
   private readonly _accountant: GpuResourceAccountant = new GpuResourceAccountant(this._stats);
   private _transformStorage: WebGpuTransformStorage | null = new WebGpuTransformStorage();
   private _activeDrawCommand: DrawCommand | null = null;
@@ -743,7 +744,7 @@ export class WebGpuBackend implements RenderBackend {
     }
 
     if (this._gpuTimer === null && this._device !== null && !this._deviceLost) {
-      this._setGpuTimer(WebGpuGpuTimer.create(this._device));
+      this._setGpuTimer(WebGpuGpuTimer.create(this._device, this._accountant));
     }
 
     return this._gpuTimer !== null;
@@ -1120,6 +1121,7 @@ export class WebGpuBackend implements RenderBackend {
 
     this._flushActiveRendererAndEndPass();
     this._stats.renderPasses++;
+    this._stats.backendPassInvocations!++;
     pass.execute(this);
 
     return this;
@@ -1229,7 +1231,7 @@ export class WebGpuBackend implements RenderBackend {
     this._setActiveRenderer(null);
 
     if (!this._maskCompositorConnected) {
-      this._maskCompositor.connect(this.device);
+      this._maskCompositor.connect(this.device, this._accountant);
       this._maskCompositorConnected = true;
     }
 
@@ -1263,7 +1265,7 @@ export class WebGpuBackend implements RenderBackend {
     this._setActiveRenderer(null);
 
     if (!this._backdropBlendCompositorConnected) {
-      this._backdropBlendCompositor.connect(this.device);
+      this._backdropBlendCompositor.connect(this.device, this._accountant);
       this._backdropBlendCompositorConnected = true;
     }
 
@@ -1428,6 +1430,7 @@ export class WebGpuBackend implements RenderBackend {
 
       encoder.copyTextureToBuffer({ texture, origin: { x, y } }, { buffer: staging, bytesPerRow, rowsPerImage: height }, { width, height });
       this.device.queue.submit([encoder.finish()]);
+      this._accountant.recordQueueSubmission();
 
       await staging.mapAsync(GPUMapMode.READ);
 
@@ -1821,6 +1824,7 @@ export class WebGpuBackend implements RenderBackend {
     // effect frame submits hundreds of times.
     this._submitBatch[0] = commandBuffer;
     this.device.queue.submit(this._submitBatch);
+    this._accountant.recordQueueSubmission();
 
     if (this._renderTarget === this._rootRenderTarget) {
       this._hasPresentedFrame = true;
@@ -2571,6 +2575,7 @@ export class WebGpuBackend implements RenderBackend {
         batch.bytes.byteOffset,
         batch.bytes.byteLength,
       );
+      this._accountant.recordBufferUpload(batch.bytes.byteLength);
       stampRetainedBatchGeneration(batch.instruction);
     }
 
@@ -2587,9 +2592,6 @@ export class WebGpuBackend implements RenderBackend {
       const transformStorage = this._getTransformStorage().buffer;
 
       bundle._uploadTransformRows(transformStorage.data, transformStorage.tintData);
-      this._accountant.recordBufferUpload(frame.totalBytes + transformBytes + tintBytes);
-    } else {
-      this._accountant.recordBufferUpload(frame.totalBytes);
     }
   }
 
@@ -3025,7 +3027,8 @@ export class WebGpuBackend implements RenderBackend {
 
     // Same for the depth attachments: the handles are the dead device's, and
     // the next bind of each target allocates a fresh one.
-    for (const target of [...this._depthAttachments.keys()]) {
+    for (const [target, attachment] of this._depthAttachments) {
+      target.removeDestroyListener(attachment.destroyHandler);
       this._depthAttachments.delete(target);
       this._dropDepthTextureState(target);
     }
@@ -3262,10 +3265,7 @@ export class WebGpuBackend implements RenderBackend {
         return existing;
       }
 
-      existing.texture.destroy();
-      this._accountant.free(existing.accountedBytes);
-      this._depthAttachments.delete(target);
-      this._dropDepthTextureState(target);
+      this._releaseDepthAttachment(target);
     }
 
     const texture = this.device.createTexture({
@@ -3289,9 +3289,22 @@ export class WebGpuBackend implements RenderBackend {
       width: safeWidth,
       height: safeHeight,
       accountedBytes,
+      destroyHandler: (): void => {
+        try {
+          this._flushActiveRendererAndEndPass();
+        } catch (error) {
+          this._passCoordinatorInstance?.discardPass();
+
+          throw error;
+        } finally {
+          this._releaseDepthAttachment(target);
+        }
+      },
     };
 
     this._depthAttachments.set(target, attachment);
+    // The attachment outlives target binding, so its owner subscription must too.
+    target.addDestroyListener(attachment.destroyHandler);
 
     return attachment;
   }
@@ -3300,6 +3313,7 @@ export class WebGpuBackend implements RenderBackend {
     const attachment = this._depthAttachments.get(target);
 
     if (attachment !== undefined) {
+      target.removeDestroyListener(attachment.destroyHandler);
       attachment.texture.destroy();
       this._accountant.free(attachment.accountedBytes);
       this._depthAttachments.delete(target);
@@ -3521,12 +3535,14 @@ export class WebGpuBackend implements RenderBackend {
         label: 'backend:multisample-seed',
         colorAttachments: [{ view: multisample.view, loadOp: 'clear', storeOp: 'store' }],
       });
+      this._accountant.recordEncoderRenderPass();
 
       pass.setPipeline(resources.pipeline);
       pass.setBindGroup(0, group);
       pass.draw(3);
       pass.end();
       this.device.queue.submit([encoder.finish()]);
+      this._accountant.recordQueueSubmission();
       this._stats.renderPasses++;
       this._stats.drawCalls++;
       multisample.hasContent = true;
@@ -3589,6 +3605,7 @@ export class WebGpuBackend implements RenderBackend {
 
       encoder.copyTextureToBuffer({ texture: probeTexture }, { buffer: readback, bytesPerRow, rowsPerImage: 2 }, { width: 2, height: 2 });
       this.device.queue.submit([encoder.finish()]);
+      this._accountant.recordQueueSubmission();
 
       await readback.mapAsync(GPUMapMode.READ);
 
@@ -4070,13 +4087,23 @@ export class WebGpuBackend implements RenderBackend {
   private _subscribeRenderTarget(target: RenderTarget): void {
     if (!this._renderTargetDestroyHandlers.has(target)) {
       const destroyHandler = (): void => {
-        if (this._renderTarget === target) {
-          this._renderTarget = this._rootRenderTarget;
-        }
+        try {
+          // Pending commands must reach the queue while their attachments live.
+          this._flushActiveRendererAndEndPass();
+        } catch (error) {
+          this._passCoordinatorInstance?.discardPass();
 
-        this._passCoordinatorInstance?.releaseStencilTarget(target);
-        this._releaseDepthAttachment(target);
-        this._renderTargetDestroyHandlers.delete(target);
+          throw error;
+        } finally {
+          if (this._renderTarget === target) {
+            this._renderTarget = this._rootRenderTarget;
+            this._multiAttachmentTarget = false;
+          }
+
+          this._passCoordinatorInstance?.releaseStencilTarget(target);
+          this._releaseDepthAttachment(target);
+          this._renderTargetDestroyHandlers.delete(target);
+        }
       };
 
       target.addDestroyListener(destroyHandler);
@@ -4442,6 +4469,7 @@ export class WebGpuBackend implements RenderBackend {
           },
         ],
       });
+      this._accountant.recordEncoderRenderPass();
 
       pass.setPipeline(resources.pipeline);
       pass.setBindGroup(0, bindGroup);
@@ -4450,6 +4478,7 @@ export class WebGpuBackend implements RenderBackend {
     }
 
     this.device.queue.submit([encoder.finish()]);
+    this._accountant.recordQueueSubmission();
   }
 
   private _getMipmapResources(format: GPUTextureFormat, sampleCount = 1): MipmapResources {

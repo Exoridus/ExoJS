@@ -25,6 +25,7 @@ import type { View } from '#rendering/View';
 import { WebGl2Shader } from '#rendering/webgl2/WebGl2Shader';
 
 import { AbstractWebGl2Renderer } from './AbstractWebGl2Renderer';
+import { marshalMaterialUniform } from './materialUniform';
 import { createWebGl2ShaderProgram } from './shaderProgram';
 import fragmentSource from './shaders/sprite.frag';
 import vertexSource from './shaders/sprite.vert';
@@ -990,7 +991,7 @@ export class WebGl2SpriteRenderer extends AbstractWebGl2Renderer<Sprite> impleme
       if (shader.uniforms.has(name)) {
         shader
           .getUniform(name)
-          .setValue(this._marshalUniformValue(material._getUniformValue(name) as Exclude<UniformValue, Texture | RenderTexture>));
+          .setValue(marshalMaterialUniform(material._getUniformValue(name) as Exclude<UniformValue, Texture | RenderTexture>));
       }
     }
 
@@ -1033,18 +1034,6 @@ export class WebGl2SpriteRenderer extends AbstractWebGl2Renderer<Sprite> impleme
 
       textureSlot++;
     }
-  }
-
-  private _marshalUniformValue(value: Exclude<UniformValue, Texture | RenderTexture>): Float32Array | Int32Array {
-    if (value instanceof Float32Array || value instanceof Int32Array) {
-      return value;
-    }
-
-    if (typeof value === 'number') {
-      return new Float32Array([value]);
-    }
-
-    return new Float32Array(value as readonly number[]);
   }
 
   private _resetSlots(): void {

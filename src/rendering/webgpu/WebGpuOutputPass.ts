@@ -130,6 +130,7 @@ export class WebGpuOutputPass {
     const device = conn.device;
 
     device.queue.writeBuffer(conn.uniformBuffer, 0, this._uniformScratch);
+    gpu.accountant.recordBufferUpload(this._uniformScratch.byteLength);
 
     const sourceBinding = gpu.getTextureBinding(this._source!);
 
@@ -194,6 +195,7 @@ export class WebGpuOutputPass {
     const vertexBuffer = device.createBuffer({ size: quadVertexData.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
 
     device.queue.writeBuffer(vertexBuffer, 0, quadVertexData);
+    backend.accountant.recordBufferUpload(quadVertexData.byteLength);
 
     const uniformBuffer = device.createBuffer({ size: uniformBufferBytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
 

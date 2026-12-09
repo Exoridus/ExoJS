@@ -57,10 +57,26 @@ export class FrameTexture extends Texture {
       return;
     }
 
-    super.destroy();
+    let errors: unknown[] | undefined;
 
-    if (this._ownsFrameSource) {
-      this._frameSource.destroy();
+    try {
+      super.destroy();
+    } catch (error) {
+      (errors ??= []).push(error);
+    }
+
+    // A reentrant call from a texture listener returns before base destruction
+    // completes; the source must stay usable until those notifications finish.
+    if (this.destroyed && this._ownsFrameSource) {
+      try {
+        this._frameSource.destroy();
+      } catch (error) {
+        (errors ??= []).push(error);
+      }
+    }
+
+    if (errors !== undefined) {
+      throw errors[0];
     }
   }
 

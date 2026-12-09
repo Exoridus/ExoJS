@@ -1,5 +1,6 @@
 import type { LoaderScope } from '#assets/LoaderScope';
 import { Color } from '#core/Color';
+import { SRGB_BYTE_TO_LINEAR } from '#core/colorTransfer';
 import { DirtyChannel } from '#core/nodeDirtyIndex';
 import { SceneNode } from '#core/SceneNode';
 import { Signal } from '#core/Signal';
@@ -29,6 +30,7 @@ import type { RenderBackend } from './RenderBackend';
 import type { ColorTextureFormat, TargetResolution } from './types';
 import { blendModeNeedsBackdrop, BlendModes, isAdvancedBlendMode, TextureFormat } from './types';
 import { View } from './View';
+import { nextModulationRevision, validateOpacity, type VisualModulation } from './visualModulation';
 
 /** One synchronous, already-preflighted asset scope propagation. @internal */
 export interface AssetScopeValidation {
@@ -135,9 +137,9 @@ export type HitArea = Rectangle | Circle | Ellipse | Polygon | null;
  * the interaction surface (`interactive`, `draggable`, all the pointer
  * Signals).
  *
- * `tint` and `blendMode` are NOT here - they belong to {@link Drawable}, the
- * subclass that actually issues geometry. A {@link Container} has neither; to
- * recolour a whole subtree, put a {@link ColorMatrixFilter} on it.
+ * {@link modulate} and {@link alpha} multiply each compatible descendant's
+ * visual output. {@link groupOpacity} instead applies once to the composited
+ * subtree. A drawable's `tint` and `blendMode` describe its own geometry.
  *
  * `RenderNode.render(backend)` is the per-frame visual entry point. The
  * base implementation collects a render plan, optimizes local ordering,
@@ -150,6 +152,105 @@ export type HitArea = Rectangle | Circle | Ellipse | Polygon | null;
  */
 export abstract class RenderNode extends SceneNode {
   private static _spriteFactory: (() => RenderNodeSpriteLike) | null = null;
+
+  declare private _modulate: Color | undefined;
+  declare private _alpha: number | undefined;
+  declare private _groupOpacity: number | undefined;
+  declare private _inheritedModulation: VisualModulation | undefined;
+  declare private _ownedModulation: VisualModulation | undefined;
+  /** Shared resolved state; absent on the ordinary unmodulated path. @internal */
+  declare protected _effectiveModulation: VisualModulation | undefined;
+
+  /**
+   * Colour modulation inherited by compatible descendant drawables, including
+   * this node's own geometry. RGB multiplication happens in linear light;
+   * alpha multiplies coverage independently. Defaults to opaque white.
+   * Assign a colour or use {@link setModulate}; after mutating the returned
+   * colour in place, call {@link invalidateContent}.
+   */
+  public get modulate(): Color {
+    return (this._modulate ??= Color.white.clone());
+  }
+
+  public set modulate(color: Color) {
+    this.setModulate(color);
+  }
+
+  public setModulate(color: Color): this {
+    (this._modulate ??= Color.white.clone()).copy(color);
+    this._refreshVisualModulation(this.parent?._effectiveModulation, true);
+
+    return this;
+  }
+
+  /** Read authored modulation without materializing the default colour. @internal */
+  public _getOwnModulate(): Color | undefined {
+    return this._modulate;
+  }
+
+  /**
+   * Inherited opacity in 0..1. Each descendant blends independently; overlapping
+   * children can accumulate greater coverage. Use {@link groupOpacity} to fade
+   * the completed subtree once. Defaults to 1 and allocates no state until set.
+   */
+  public get alpha(): number {
+    return this._alpha ?? 1;
+  }
+
+  public set alpha(value: number) {
+    validateOpacity(value, 'RenderNode.alpha');
+
+    if (value !== this.alpha) {
+      this._alpha = value;
+      this._refreshVisualModulation(this.parent?._effectiveModulation, true);
+    }
+  }
+
+  /**
+   * Opacity applied once after the subtree's internal blending and filters.
+   * Values below 1 establish an isolated offscreen composition boundary.
+   * Defaults to 1; inherited tint and alpha never require this capture.
+   */
+  public get groupOpacity(): number {
+    return this._groupOpacity ?? 1;
+  }
+
+  public set groupOpacity(value: number) {
+    validateOpacity(value, 'RenderNode.groupOpacity');
+
+    if (value !== this.groupOpacity) {
+      this._groupOpacity = value;
+      this._updateRenderBarrierFlags();
+      this._invalidateEffect();
+    }
+  }
+
+  /** Resolve on mutation or admission, never by walking ancestors at draw time. @internal */
+  public _refreshVisualModulation(parent: VisualModulation | undefined, force = false): boolean {
+    if (!force && this._inheritedModulation === parent) {
+      return false;
+    }
+
+    this._inheritedModulation = parent;
+    const color = this._modulate;
+    const alpha = this.alpha;
+
+    if (alpha !== 1 || (color !== undefined && (color.r !== 255 || color.g !== 255 || color.b !== 255 || color.a !== 1))) {
+      const state = (this._ownedModulation ??= { red: 1, green: 1, blue: 1, alpha: 1, revision: 0 });
+      state.red = (parent?.red ?? 1) * (color === undefined ? 1 : SRGB_BYTE_TO_LINEAR[color.r]!);
+      state.green = (parent?.green ?? 1) * (color === undefined ? 1 : SRGB_BYTE_TO_LINEAR[color.g]!);
+      state.blue = (parent?.blue ?? 1) * (color === undefined ? 1 : SRGB_BYTE_TO_LINEAR[color.b]!);
+      state.alpha = (parent?.alpha ?? 1) * (color?.a ?? 1) * alpha;
+      state.revision = nextModulationRevision();
+      this._effectiveModulation = state;
+    } else {
+      this._effectiveModulation = parent;
+    }
+
+    this._invalidateTint();
+
+    return true;
+  }
 
   /** Number of native producers needing projection before culling/capture. @internal */
   public _viewGeometryNodes = 0;
@@ -185,6 +286,7 @@ export abstract class RenderNode extends SceneNode {
     previous?._adjustViewGeometryNodes(-this._viewGeometryNodes);
     super._setParent(parent);
     parent?._adjustViewGeometryNodes(this._viewGeometryNodes);
+    this._refreshVisualModulation(parent?._effectiveModulation);
 
     if (this._hasPotentialRenderBarriers()) {
       previous?._updateChildRenderBarriers(this, false);
@@ -213,6 +315,11 @@ export abstract class RenderNode extends SceneNode {
   /** Prepare view-dependent rendering envelopes before any ancestor is culled. @internal */
   public _prepareViewGeometry(_builder: RenderPlanBuilder): void {
     // Ordinary authored nodes have no projection-dependent rendering geometry.
+  }
+
+  /** Whether collection needs a local child-ordering scope. @internal */
+  public _hasRenderChildren(): boolean {
+    return false;
   }
 
   private _interactive = false;
@@ -247,7 +354,7 @@ export abstract class RenderNode extends SceneNode {
    *
    * The world-space point is mapped through the inverse of the node's global
    * transform before the shape is tested, so the region follows the node's
-   * position, rotation, scale and skew like the rendered output does - the
+   * position, rotation, scale and shear like the rendered output does - the
    * shape itself is never re-transformed and never needs updating when the node
    * moves.
    *
@@ -1040,6 +1147,10 @@ export abstract class RenderNode extends SceneNode {
    * stale frame for this node.
    */
   public invalidateContent(): this {
+    if (this._modulate !== undefined) {
+      this._refreshVisualModulation(this.parent?._effectiveModulation, true);
+    }
+
     this._markContentDirty();
 
     return this;
@@ -1065,7 +1176,14 @@ export abstract class RenderNode extends SceneNode {
     const advanced = isAdvancedBlendMode(mode);
     let flags: RenderBarrierFlags = this._renderBarrierFlags & RenderBarrierFlags.CustomClip;
 
-    if (this._clip || this._mask !== null || this._cacheAsTexture || (this._filters?.length ?? 0) > 0 || advanced) {
+    if (
+      this._clip ||
+      this._mask !== null ||
+      this._cacheAsTexture ||
+      this.groupOpacity !== 1 ||
+      (this._filters?.length ?? 0) > 0 ||
+      advanced
+    ) {
       flags |= RenderBarrierFlags.Effect;
     }
 
@@ -1087,6 +1205,7 @@ export abstract class RenderNode extends SceneNode {
       (this._filters !== null && this._filters.length > 0) ||
       this._mask !== null ||
       this._cacheAsTexture ||
+      this.groupOpacity !== 1 ||
       this.clip ||
       isAdvancedBlendMode(this._renderPlanGetBlendMode())
     );
@@ -1192,8 +1311,9 @@ export abstract class RenderNode extends SceneNode {
     width: number,
     height: number,
     blendMode: BlendModes,
+    opacity = 1,
   ): void {
-    drawDrawableDirect(this._renderPlanTextureDrawable(texture, x, y, width, height, blendMode), backend);
+    drawDrawableDirect(this._renderPlanTextureDrawable(texture, x, y, width, height, blendMode, opacity), backend);
   }
 
   /**
@@ -1209,37 +1329,84 @@ export abstract class RenderNode extends SceneNode {
    * Idempotent: a second call is a no-op.
    */
   public override destroy(): void {
-    // The base guard alone would not cover this override's own body, which
-    // runs after the super call has already raised the flag.
-    if (this.destroyed) {
+    // Container has already entered phase 1 before detaching its subtree.
+    // Permit that one super continuation, but never repeat completed teardown.
+    if (this._lifetimePhase === 2) {
       return;
     }
 
-    super.destroy();
+    let errors: unknown[] | undefined;
 
-    this._destroyCacheTexture();
+    try {
+      super.destroy();
+    } catch (error) {
+      (errors ??= []).push(error);
+    }
+
+    this._modulate?.destroy();
+    this._effectiveModulation = this._inheritedModulation = this._ownedModulation = undefined;
+
+    // Drop ownership before callback-capable releases. A listener failure must
+    // neither retain the resource nor skip the remaining independent cleanup.
+    const cacheTexture = this._cacheTexture;
+    this._cacheTexture = null;
+    this._cacheBakedResolution = 0;
+    this._cacheDirty = true;
+
+    try {
+      cacheTexture?.destroy();
+    } catch (error) {
+      (errors ??= []).push(error);
+    }
 
     // Releases the captured entry records (and their drawable references) plus
     // the recorded GPU bundle this node owned as a render root, and balances the
     // representation's seam registration exactly once.
     if (this._retainedRoot !== null) {
-      this._retainedRoot.dispose();
+      const retainedRoot = this._retainedRoot;
       this._retainedRoot = null;
-      this._dirtyIndex().releaseConsumer();
+
+      try {
+        retainedRoot.dispose();
+      } catch (error) {
+        (errors ??= []).push(error);
+      } finally {
+        this._dirtyIndex().releaseConsumer();
+      }
     }
 
     this._cacheBounds?.destroy();
     this._cacheBounds = null;
-    this._cacheSprite?.destroy();
+    const cacheSprite = this._cacheSprite;
     this._cacheSprite = null;
-    this._captureView?.destroy();
+    const captureView = this._captureView;
     this._captureView = null;
 
-    if (this._filters !== null) {
-      this._detachFilterOwnership();
+    try {
+      cacheSprite?.destroy();
+    } catch (error) {
+      (errors ??= []).push(error);
+    }
 
-      this._filters.length = 0;
+    try {
+      captureView?.destroy();
+    } catch (error) {
+      (errors ??= []).push(error);
+    }
+
+    if (this._filters !== null) {
+      const filters = this._filters;
       this._filters = null;
+
+      for (const filter of filters) {
+        try {
+          filter._detachOwner(this);
+        } catch (error) {
+          (errors ??= []).push(error);
+        }
+      }
+
+      filters.length = 0;
     }
 
     this._mask = null;
@@ -1258,6 +1425,10 @@ export abstract class RenderNode extends SceneNode {
     this._onKeyDown?.destroy();
     this._onKeyUp?.destroy();
     this._onFocus = this._onBlur = this._onKeyDown = this._onKeyUp = null;
+
+    if (errors !== undefined) {
+      throw errors[0];
+    }
   }
 
   private _renderContentToTexture(
@@ -1303,10 +1474,12 @@ export abstract class RenderNode extends SceneNode {
     width: number,
     height: number,
     blendMode: BlendModes,
+    opacity = 1,
   ): Drawable {
     const sprite = this._getCacheSprite();
 
     sprite.setTexture(texture).setBlendMode(blendMode).setTint(Color.white).setPosition(x, y).setRotation(0).setScale(1, 1);
+    sprite.tint.a = opacity;
 
     // An effect texture is RESIZED IN PLACE when the barrier's bounds change -
     // a filter whose reach grew, a subtree that got bigger - and `setTexture`

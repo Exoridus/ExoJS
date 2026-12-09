@@ -8,6 +8,7 @@ exports[`renderer-sdk barrel > pins all named re-exports including types 1`] = `
   "export type { DrawableConstructor, Renderer } from '#rendering/Renderer'",
   "export type { InstanceAttributeBinding, InstanceDataView } from '#rendering/RenderBatch'",
   "export type { MaterialKey } from '#rendering/material/MaterialKey'",
+  "export type { PipelineState } from '#rendering/material/pipelineState'",
   "export type { PixelReadback } from '#rendering/PixelReadback'",
   "export type { RenderPassCoordinator, RenderPassCoordinatorHost } from '#rendering/pass/RenderPassCoordinator'",
   "export type { RenderPassDescriptor, RenderPassLoad } from '#rendering/pass/RenderPassDescriptor'",

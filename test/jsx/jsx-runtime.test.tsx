@@ -432,13 +432,14 @@ describe('JSX construction failures', () => {
     pair.destroy();
   });
 
-  test('rejects children on a node that is not a container', () => {
+  test('accepts children on a renderable node', () => {
     const label = new Label('x');
 
-    expect(() => jsx(Sprite, { children: label })).toThrow(/not a Container/);
-    expect(label.destroyed).toBe(false);
-
-    label.destroy();
+    const parent = jsx(Sprite, { children: label }) as Sprite;
+    expect(parent.children).toEqual([label]);
+    expect(label.parent).toBe(parent);
+    parent.destroy();
+    expect(label.destroyed).toBe(true);
   });
 
   test('rejects an element function that returns no node and an unknown signal', () => {

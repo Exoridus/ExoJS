@@ -24,6 +24,7 @@ import { Signal } from '#core/Signal';
  */
 import { LutFilter } from '#rendering/filters/LutFilter';
 import { ShaderFilter } from '#rendering/filters/ShaderFilter';
+import { GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { RenderBackendType } from '#rendering/RenderBackendType';
 import { createRenderStats, resetRenderStats } from '#rendering/RenderStats';
@@ -305,6 +306,7 @@ const makeWebGpuBackend = (device: GPUDevice): RenderBackend & WebGpuBackend => 
   const backend = {
     backendType: RenderBackendType.WebGpu,
     stats,
+    accountant: new GpuResourceAccountant(stats),
     device,
     renderTargetFormat: 'rgba8unorm' as GPUTextureFormat,
     renderTargetSampleCount: 1,

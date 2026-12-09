@@ -6,10 +6,10 @@
   "subsystem": "particles",
   "importPath": "@codexo/exojs/particles",
   "tier": "stable",
-  "memberCount": 14,
+  "memberCount": 15,
   "counts": {
     "constructors": 1,
-    "methods": 4,
+    "methods": 5,
     "properties": 9,
     "events": 0
   },
@@ -86,6 +86,35 @@
       "id": "methods",
       "title": "Methods",
       "members": [
+        {
+          "name": "_derivePipelineKey",
+          "signature": "_derivePipelineKey(): number",
+          "signatureTokens": [
+            {
+              "text": "_derivePipelineKey",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "number",
+          "description": "Immutable specialization state contributes only when the mutable blend state changes."
+        },
         {
           "name": "destroy",
           "signature": "destroy(): void",
@@ -433,7 +462,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Which drawable class this material can serve; renderers check compatibility."
+          "description": "Renderer compatibility identity. Built-in families use their literal names; extensions use a shared unique symbol and validate it at admission."
         },
         {
           "name": "bindKey",

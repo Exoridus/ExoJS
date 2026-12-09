@@ -426,7 +426,7 @@ export class GraphicsMesh extends Mesh {
       // native custom materials require lossless RGBA8 transform-slot tint.
       (builder.backend.backendType !== RenderBackendType.WebGl2 ||
         (!source.closed && source.points.length === 4) ||
-        Math.round(this.tint.a * 255) / 255 === this.tint.a);
+        Math.round(this.getRenderTint().a * 255) / 255 === this.getRenderTint().a);
 
     // Keep an unattempted source distinct from a factory that declined it.
     // Captures or incompatible tint must not allocate unused GPU geometry.

@@ -167,23 +167,35 @@ export class WebGl2BackdropBlendCompositor {
       // Capture the target region into the backdrop via blit; copyTexSubImage2D
       // reads the opaque default framebuffer as black, so blit is the reliable
       // path for the on-screen root canvas.
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, backend._renderTargetFramebuffer(target));
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, backend._renderTargetFramebuffer(backdrop));
-      gl.blitFramebuffer(
-        px,
-        py,
-        px + cw,
-        py + ch,
-        dx,
-        mirrored ? captureHeight - dy : dy,
-        dx + cw,
-        mirrored ? captureHeight - dy - ch : dy + ch,
-        gl.COLOR_BUFFER_BIT,
-        gl.NEAREST,
-      );
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
-      gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
-      backend._rebindActiveTarget();
+      // Scissor coordinates belong to the enclosing destination, not this
+      // storage-sized backdrop. GL applies scissor to blits as well as draws.
+      const scissorEnabled = gl.isEnabled(gl.SCISSOR_TEST);
+
+      try {
+        gl.disable(gl.SCISSOR_TEST);
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, backend._renderTargetFramebuffer(target));
+        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, backend._renderTargetFramebuffer(backdrop));
+        gl.blitFramebuffer(
+          px,
+          py,
+          px + cw,
+          py + ch,
+          dx,
+          mirrored ? captureHeight - dy : dy,
+          dx + cw,
+          mirrored ? captureHeight - dy - ch : dy + ch,
+          gl.COLOR_BUFFER_BIT,
+          gl.NEAREST,
+        );
+      } finally {
+        gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null);
+        gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null);
+        backend._rebindActiveTarget();
+
+        if (scissorEnabled) {
+          gl.enable(gl.SCISSOR_TEST);
+        }
+      }
 
       this._backdropRectValue[0] = rawX;
       this._backdropRectValue[1] = rawY;

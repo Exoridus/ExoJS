@@ -347,7 +347,7 @@ export const reconcileRetainedTintRows = (
         return true;
       }
 
-      packTintRow(patchTintScratch, 0, drawable.tint);
+      packTintRow(patchTintScratch, 0, drawable.getRenderTint());
       bundle.patchTintRow!(rowIndex - base, patchTintScratch);
 
       return true;

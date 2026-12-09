@@ -1,16 +1,16 @@
 {
   "title": "ViewFollowOptions",
-  "description": "Options for View.follow.",
+  "description": "Compatibility name for camera tracking options.",
   "symbol": "ViewFollowOptions",
-  "kind": "interface",
+  "kind": "type",
   "subsystem": "rendering",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 3,
+  "memberCount": 0,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 3,
+    "properties": 0,
     "events": 0
   },
   "sections": [
@@ -19,89 +19,27 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Options for View.follow."
+        "Compatibility name for camera tracking options."
       ],
       "importLine": "import { ViewFollowOptions } from '@codexo/exojs'",
       "sourceLink": null
     },
     {
-      "id": "properties",
-      "title": "Properties",
+      "id": "definition",
+      "title": "Definition",
       "members": [
         {
-          "name": "lerp",
-          "signature": "lerp?: number",
+          "name": "ViewFollowOptions",
+          "signature": "CameraFollowOptions",
           "signatureTokens": [
             {
-              "text": "lerp",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
+              "text": "CameraFollowOptions",
+              "kind": "type"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Interpolation factor in [0, 1]. 1 snaps instantly; lower values smooth the camera. Defaults to 1."
-        },
-        {
-          "name": "offsetX",
-          "signature": "offsetX?: number",
-          "signatureTokens": [
-            {
-              "text": "offsetX",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": "Horizontal offset in world units applied after following the target."
-        },
-        {
-          "name": "offsetY",
-          "signature": "offsetY?: number",
-          "signatureTokens": [
-            {
-              "text": "offsetY",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": "Vertical offset in world units applied after following the target."
+          "description": ""
         }
       ],
       "paragraphs": [],

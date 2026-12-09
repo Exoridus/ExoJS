@@ -82,6 +82,13 @@ export interface DeserializeContext {
  */
 export interface NodeSerializer<T extends SceneNode = SceneNode> {
   /**
+   * Handle authored children inside this serializer instead of the framework's
+   * default drawable-child round trip. Use for custom composite drawables whose
+   * constructor owns private children or whose format stores children elsewhere.
+   */
+  readonly ownsChildren?: boolean;
+
+  /**
    * Return the type-specific fields for `node` as a JSON-serialisable record.
    * The framework supplies the `type` tag, common fields, components and local
    * identities. Recurse into children via {@link SerializeContext.writeNode}.
