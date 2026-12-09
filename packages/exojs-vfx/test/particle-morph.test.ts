@@ -25,7 +25,7 @@ describe('ParticleMorphSceneTransition', () => {
       const sources = corners(geometry, 0);
       const destinations = corners(geometry, 2);
 
-      expect(destinations.toSorted()).toEqual(sources.toSorted());
+      expect([...destinations].sort()).toEqual([...sources].sort());
       expect(corners(createMorphGeometry(count, 16 / 9, 7), 2)).toEqual(destinations);
 
       if (count > 2) {
