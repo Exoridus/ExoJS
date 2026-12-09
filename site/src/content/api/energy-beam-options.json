@@ -245,11 +245,11 @@
           "description": ""
         },
         {
-          "name": "width",
-          "signature": "width?: number",
+          "name": "thickness",
+          "signature": "thickness?: number",
           "signatureTokens": [
             {
-              "text": "width",
+              "text": "thickness",
               "kind": "name"
             },
             {
@@ -267,7 +267,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Local-space core width. Default 3."
+          "description": "Local-space core thickness across the beam. Default 3."
         }
       ],
       "paragraphs": [],

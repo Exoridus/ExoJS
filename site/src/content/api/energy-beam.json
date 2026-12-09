@@ -2594,11 +2594,11 @@
           "description": "Tab-traversal order among focusable nodes in the same focus scope. Lower values are visited first; equal values keep document (tree) order."
         },
         {
-          "name": "width",
-          "signature": "width: number",
+          "name": "thickness",
+          "signature": "thickness: number",
           "signatureTokens": [
             {
-              "text": "width",
+              "text": "thickness",
               "kind": "name"
             },
             {
@@ -2612,7 +2612,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": ""
+          "description": "Local-space core thickness across the beam; width stays the inherited geometry width."
         },
         {
           "name": "rendererBinding",

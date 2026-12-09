@@ -25,7 +25,7 @@ class AnalyticEnergyScene extends Scene {
   private readonly foreground = new Container();
   private readonly start = new Container();
   private readonly end = new Container();
-  private readonly beam = new EnergyBeam({ segments: 64, branches: 5, seed: 2207, width: 3.2 });
+  private readonly beam = new EnergyBeam({ segments: 64, branches: 5, seed: 2207, thickness: 3.2 });
   private readonly balls = new MetaballField({ width: 256, height: 224, capacity: 8, bounds: { x: 630, y: 70, width: 520, height: 440 } });
   private readonly surface = new DensitySurface(this.balls.field, { color: [0.09, 0.7, 0.32], resolution: 1, emission: 0.08 });
   private panel!: ReturnType<typeof demoPanel<typeof controls>>;

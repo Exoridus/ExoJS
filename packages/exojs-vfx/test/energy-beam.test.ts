@@ -34,7 +34,7 @@ describe('analytic native energy connections', () => {
     const parent = new Container().setPosition(200, 80).setScale(2);
     const start = new Container().setPosition(10, 5);
     const end = new Container().setPosition(110, 5);
-    const beam = new EnergyBeam({ segments: 2, branches: 0, amplitude: 0, width: 2 });
+    const beam = new EnergyBeam({ segments: 2, branches: 0, amplitude: 0, thickness: 2 });
     parent.addChild(start, end);
     beam.connectAttachments(start, end).evaluate(0);
     expect(beam.vertices[0]).toBe(220);

@@ -6,8 +6,8 @@ export interface EnergyBeamOptions {
   readonly segments?: number;
   /** Bounded secondary arcs, from 0 through 16. Default `3`. */
   readonly branches?: number;
-  /** Local-space core width. Default `3`. */
-  readonly width?: number;
+  /** Local-space core thickness across the beam. Default `3`. */
+  readonly thickness?: number;
   /** Local-space lateral displacement. Zero produces a straight beam. Default `22`. */
   readonly amplitude?: number;
   /** Arc changes per second. Zero holds one deterministic shape. Default `16`. */
@@ -35,7 +35,8 @@ export class EnergyBeam extends Mesh {
   public readonly segments: number;
   public readonly branches: number;
   public readonly seed: number;
-  public width: number;
+  /** Local-space core thickness across the beam; `width` stays the inherited geometry width. */
+  public thickness: number;
   public amplitude: number;
   public frequency: number;
 
@@ -78,7 +79,7 @@ export class EnergyBeam extends Mesh {
     this.segments = segments;
     this.branches = branches;
     this.seed = seed;
-    this.width = options.width ?? 3;
+    this.thickness = options.thickness ?? 3;
     this.amplitude = options.amplitude ?? 22;
     this.frequency = options.frequency ?? 16;
     this._beamColor = (options.color ?? new Color(65, 160, 255)).toRgba8();
@@ -125,9 +126,9 @@ export class EnergyBeam extends Mesh {
     if (
       !Number.isFinite(time) ||
       Math.abs(time) > 1e9 ||
-      !Number.isFinite(this.width) ||
-      this.width <= 0 ||
-      this.width > 4096 ||
+      !Number.isFinite(this.thickness) ||
+      this.thickness <= 0 ||
+      this.thickness > 4096 ||
       !Number.isFinite(this.amplitude) ||
       this.amplitude < 0 ||
       this.amplitude > 1e6 ||
@@ -135,7 +136,7 @@ export class EnergyBeam extends Mesh {
       this.frequency < 0 ||
       this.frequency > 1000
     ) {
-      throw new RangeError('Invalid EnergyBeam time, width, amplitude or frequency.');
+      throw new RangeError('Invalid EnergyBeam time, thickness, amplitude or frequency.');
     }
 
     this._drawCount = 0;
@@ -152,7 +153,7 @@ export class EnergyBeam extends Mesh {
     this._maxX = -Infinity;
     this._maxY = -Infinity;
     const tick = Math.floor(time * this.frequency);
-    this._arc(this._ax, this._ay, this._bx, this._by, this.amplitude, this.width, tick, 0);
+    this._arc(this._ax, this._ay, this._bx, this._by, this.amplitude, this.thickness, tick, 0);
     const dx = this._bx - this._ax;
     const dy = this._by - this._ay;
     const length = Math.hypot(dx, dy);
@@ -173,7 +174,7 @@ export class EnergyBeam extends Mesh {
         ax + dx * fraction + nx * this.amplitude * side * 3,
         ay + dy * fraction + ny * this.amplitude * side * 3,
         this.amplitude * 0.6,
-        this.width * 0.55,
+        this.thickness * 0.55,
         tick,
         branch,
       );
