@@ -27,6 +27,12 @@ export { GpuParticleEffectLayerType, type GpuParticleEffectLayerTypeOptions } fr
 export { VisualEffect, type VisualEffectOptions } from './VisualEffect';
 export { VisualEffectAssetType } from './VisualEffectAssetType';
 export {
+  VisualEffectComponent,
+  type VisualEffectComponentDocument,
+  type VisualEffectComponentOptions,
+  visualEffectComponentType,
+} from './VisualEffectComponent';
+export {
   type EffectAttachmentOptions,
   VisualEffectInstance,
   type VisualEffectPlayOptions,

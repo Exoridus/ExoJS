@@ -1,6 +1,6 @@
 {
   "title": "VisualEffectInstance",
-  "description": "Independent playback and native scene hierarchy. No particle, light or texture supplied by another owner is destroyed. Stateful playback advances in bounded substeps; analytic-only definitions additionally support direct seek.",
+  "description": "Independent playback and native scene hierarchy. No particle, light or texture supplied by another owner is destroyed. Stateful playback advances in bounded substeps; analytic layers seek directly and `particles` layers seek by replay.",
   "symbol": "VisualEffectInstance",
   "kind": "class",
   "subsystem": "vfx",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Independent playback and native scene hierarchy. No particle, light or texture supplied by another owner is destroyed. Stateful playback advances in bounded substeps; analytic-only definitions additionally support direct seek."
+        "Independent playback and native scene hierarchy. No particle, light or texture supplied by another owner is destroyed. Stateful playback advances in bounded substeps; analytic layers seek directly and `particles` layers seek by replay."
       ],
       "importLine": "import { VisualEffectInstance } from '@codexo/exojs/vfx'",
       "sourceLink": null
@@ -2469,7 +2469,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Direct evaluation is available only when every layer declares analytic execution."
+          "description": "Recreates the layers at time without dispatching cues, preserving a paused state. Analytic layers evaluate it directly. particles layers replay from the nearest earlier checkpoint, or from zero, in fixed 1/60-second updates with the current parameters: the result equals playback in 1/60-second updates at rate 1. Device-owned and stateful custom layers reject seek."
         },
         {
           "name": "setChildIndex",

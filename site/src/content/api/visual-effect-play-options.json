@@ -6,11 +6,11 @@
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 9,
+  "memberCount": 12,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 9,
+    "properties": 12,
     "events": 0
   },
   "sections": [
@@ -75,6 +75,81 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "checkpointInterval",
+          "signature": "checkpointInterval?: number",
+          "signatureTokens": [
+            {
+              "text": "checkpointInterval",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Effect seconds between seek checkpoints of particles layers. Omit to replay every stateful seek from time zero. Checkpoints are captured only by seeks and copy about 70 bytes per live particle; changing a parameter or the instance's world transform discards them."
+        },
+        {
+          "name": "maxCheckpoints",
+          "signature": "maxCheckpoints?: number",
+          "signatureTokens": [
+            {
+              "text": "maxCheckpoints",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Retained checkpoints; the oldest is dropped first. Default 8."
+        },
+        {
+          "name": "maxSeekSteps",
+          "signature": "maxSeekSteps?: number",
+          "signatureTokens": [
+            {
+              "text": "maxSeekSteps",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Fixed 1/60-second replay updates one stateful seek may run; a longer seek throws before changing state. Default 3600."
         },
         {
           "name": "maxStepsPerUpdate",
