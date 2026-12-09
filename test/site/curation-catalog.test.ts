@@ -86,6 +86,7 @@ describe('curated curriculum preservation', () => {
         'examples/vfx/native-effect-assets.ts',
         'examples/vfx/gpu-native-fireworks.ts',
         'examples/vfx/particle-fluid-coupling.ts',
+        'examples/vfx/projectile-impact.ts',
       ].sort(),
     );
 

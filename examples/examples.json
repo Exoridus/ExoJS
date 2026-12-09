@@ -1088,6 +1088,17 @@
       "tags": ["vfx", "particles", "native"],
       "level": "advanced",
       "capabilities": ["pointer", "keyboard", "webgpu"]
+    },
+    {
+      "slug": "projectile-impact",
+      "path": "vfx/projectile-impact.js",
+      "language": "typescript",
+      "title": "Projectile Impact",
+      "description": "A curl-driven device particle trail bends the scene through a per-frame particle snapshot, feeds smoke into a fluid, and an impact asset cues the shockwave.",
+      "backend": "webgpu",
+      "tags": ["vfx", "particles", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard", "webgpu"]
     }
   ],
   "lighting": [
