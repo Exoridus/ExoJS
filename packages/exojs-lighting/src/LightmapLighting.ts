@@ -7,7 +7,7 @@ import { TransmissionOccluderField } from './occluders/TransmissionOccluderField
 
 /** Construction options for {@link LightmapLighting}. */
 export interface LightmapLightingOptions extends FrameLightingOptions {
-  /** Borrowed world-space density for point/spot direct-light extinction. */
+  /** Borrowed world-space density that attenuates direct light from every light type. */
   readonly densityMedium?: DensityMedium;
 }
 

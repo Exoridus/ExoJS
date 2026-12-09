@@ -22,12 +22,10 @@ fn mediumDensity(world: vec2<f32>) -> f32 {
                     mix(textureLoad(u_density, vec2<i32>(a.x, b.y), 0), textureLoad(u_density, b, 0), f.x), f.y);
     return clamp(value[i32(uniforms.u_mediumControls.z)], 0.0, 65504.0);
 }
-fn mediumTransmission(input: VertexOutput) -> vec3<f32> {
-    let axis = input.surface.zw;
-    let ray = vec2<f32>(axis.x * input.local.x - axis.y * input.local.y, axis.y * input.local.x + axis.x * input.local.y) * input.surface.x;
+fn mediumTransmit(origin: vec2<f32>, ray: vec2<f32>) -> vec3<f32> {
     let domain = uniforms.u_mediumDomain;
-    var span = mediumClipAxis(input.transmissionOrigin.x, ray.x, domain.x, domain.x + domain.z, vec2<f32>(0.0, 1.0));
-    span = mediumClipAxis(input.transmissionOrigin.y, ray.y, domain.y, domain.y + domain.w, span);
+    var span = mediumClipAxis(origin.x, ray.x, domain.x, domain.x + domain.z, vec2<f32>(0.0, 1.0));
+    span = mediumClipAxis(origin.y, ray.y, domain.y, domain.y + domain.w, span);
     if (span.y <= span.x) { return vec3<f32>(1.0); }
     let count = i32(uniforms.u_mediumControls.x);
     let stepLength = length(ray) * (span.y - span.x) / f32(count);
@@ -35,7 +33,7 @@ fn mediumTransmission(input: VertexOutput) -> vec3<f32> {
     for (var i = 0; i < 64; i++) {
         if (i >= count) { break; }
         let t = mix(span.x, span.y, (f32(i) + 0.5) / f32(count));
-        integral += mediumDensity(input.transmissionOrigin + ray * t) * stepLength;
+        integral += mediumDensity(origin + ray * t) * stepLength;
     }
     let depth = integral * uniforms.u_mediumExtinction.w * uniforms.u_mediumExtinction.rgb;
     return exp(-min(depth, vec3<f32>(80.0)));

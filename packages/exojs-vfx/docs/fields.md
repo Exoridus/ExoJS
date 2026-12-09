@@ -79,7 +79,7 @@ The integration boundary is a live numeric-field reference plus the known produc
 
 Game logic can also contribute bounded persistent `FluidSource` objects or queue `FluidField.impulse` records. These small control descriptors are uploaded; the field contents stay on the GPU. `FluidField.project(backend)` projects externally produced velocity and refreshes diagnostics without consuming simulation time. Scalar contributions publish before the next fluid step or presentation pass. Simultaneous writers, staggered velocity deposition and direct event-weighted field scatter are not provided by the scalar contribution.
 
-The native Lighting `DensityMedium` accepts the structural field contract without depending on VFX. It borrows the same live scalar publication for bounded Lightmap point/spot extinction. See the [Lighting contract](../../exojs-lighting/docs-density-medium.md) for backend formats and unsupported lighting modes.
+The native Lighting `DensityMedium` accepts the structural field contract without depending on VFX. It borrows the same live scalar publication for bounded Lightmap extinction of point, spot, line and Sun lights. See the [Lighting contract](../../exojs-lighting/docs-density-medium.md) for backend formats and unsupported lighting modes.
 
 Secondary effects can sample centered density, temperature or distortion in the same manner. To avoid a rendering feedback cycle, first produce the numerical field, then sample it into a distinct presentation target, then composite that target. Several optical or visual layers can borrow one field without creating separate fluid simulations or per-source background copies.
 

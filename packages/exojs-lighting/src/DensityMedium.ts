@@ -1,16 +1,37 @@
 import { BlendModes, MeshMaterial, type RenderBatch, type RenderTexture, Shader, type Texture, UniformType } from '@codexo/exojs';
 import { type RenderBackend, RenderBackendType } from '@codexo/exojs/renderer-sdk';
 
+import type { sunQuadUniforms } from './backends/FrameLightingBackend';
 import { type LightQuadMaterial, lightQuadUniforms } from './backends/lightQuads';
+import densityLightFragment from './backends/shaders/chunks/density-light.frag';
+import densityLightWgsl from './backends/shaders/chunks/density-light.wgsl';
 import densityFragment from './backends/shaders/chunks/density-medium.frag';
 import densityWgsl from './backends/shaders/chunks/density-medium.wgsl';
+import densitySunFragment from './backends/shaders/chunks/density-sun.frag';
+import densitySunWgsl from './backends/shaders/chunks/density-sun.wgsl';
 
-const densityUniforms = {
-  ...lightQuadUniforms,
+const mediumUniforms = {
   u_mediumDomain: UniformType.Vec4,
   u_mediumExtinction: UniformType.Vec4,
   u_mediumControls: UniformType.Vec4,
 } as const;
+const densityUniforms = { ...lightQuadUniforms, ...mediumUniforms } as const;
+
+type MediumMaterial = MeshMaterial<typeof mediumUniforms>;
+
+// Production builds drop spaces beside punctuation, so composition anchors match any spacing.
+const compose = (source: string, edits: ReadonlyArray<readonly [RegExp, string]>): string =>
+  edits.reduce((text, [anchor, insert]) => {
+    const match = anchor.exec(text);
+
+    if (match === null) {
+      throw new Error('The light shader is missing its density composition boundary.');
+    }
+
+    return text.slice(0, match.index) + insert.replace('$&', () => match[0]) + text.slice(match.index + match[0].length);
+  }, source);
+
+const glslMain = /void\s+main\s*\(\s*\)\s*\{/;
 
 /** Borrowed, live numeric field in world coordinates. No VFX runtime dependency. */
 export interface DensityFieldSource {
@@ -38,10 +59,11 @@ export interface DensityMediumOptions {
 /**
  * A borrowed participating-medium density consumed directly by LightmapLighting.
  *
- * Point and spot lights integrate bounded world-space optical depth through the
- * field; transmittance multiplies existing shadow and thin-sheet terms. This is
- * extinction of direct light, not multiple scattering or a replacement for fog
- * presentation. Line and Sun lights currently retain their existing behavior.
+ * Point, spot and line lights integrate bounded world-space optical depth from
+ * their nearest emitting point; Sun lights integrate from the receiver toward the
+ * light's planar direction to the domain edge. Transmittance multiplies existing
+ * shadow and thin-sheet terms. This is extinction of direct light, not multiple
+ * scattering or a replacement for fog presentation.
  * ForwardLighting and RadianceLighting do not accept this option.
  *
  * A centered scalar GpuField, including FluidField.scalars, satisfies the source
@@ -130,19 +152,20 @@ export class DensityMedium {
       throw new Error('Density light composition requires both native shader sources.');
     }
 
-    const glslPoint = /vec3\s+incident\s*=\s*v_tint\.rgb\s*\*\s*cookie\s*;/;
-    const wgslPoint = /var\s+incident\s*=\s*input\.tint\.rgb\s*\*\s*cookie\s*;/;
-
-    if (!glslPoint.test(base.glsl.fragment) || !wgslPoint.test(base.wgsl)) {
-      throw new Error('The light shader is missing its density composition boundary.');
-    }
-
-    const glsl = base.glsl.fragment
-      .replace(/void\s+main\s*\(\s*\)\s*\{/, `${densityFragment}\nvoid main() {`)
-      .replace(glslPoint, '$& if (v_half == 0.0 && falloff > 0.0 && shadow > 0.0) { incident *= mediumTransmission(); }');
-    const wgsl = base.wgsl
-      .replace('@fragment', `${densityWgsl}\n@fragment`)
-      .replace(wgslPoint, '$& if (input.half == 0.0 && falloff > 0.0 && shadow > 0.0) { incident *= mediumTransmission(input); }');
+    const glsl = compose(base.glsl.fragment, [
+      [glslMain, `${densityFragment}\n${densityLightFragment}\n$&`],
+      [
+        /vec3\s+incident\s*=\s*v_tint\.rgb\s*\*\s*cookie\s*;/,
+        '$& if (falloff > 0.0 && shadow > 0.0) { incident *= mediumTransmission(); }',
+      ],
+    ]);
+    const wgsl = compose(base.wgsl, [
+      [/@fragment/, `${densityWgsl}\n${densityLightWgsl}\n$&`],
+      [
+        /var\s+incident\s*=\s*input\.tint\.rgb\s*\*\s*cookie\s*;/,
+        '$& if (falloff > 0.0 && shadow > 0.0) { incident *= mediumTransmission(input); }',
+      ],
+    ]);
 
     return new MeshMaterial({
       shader: new Shader({ uniforms: densityUniforms, glsl: { vertex: base.glsl.vertex, fragment: glsl }, wgsl }),
@@ -151,8 +174,41 @@ export class DensityMedium {
     });
   }
 
+  /** Directional-light counterpart of {@link _createLightMaterial}. @internal */
+  public _createSunMaterial(
+    base: Shader<typeof sunQuadUniforms>,
+    textures: Record<string, Texture | RenderTexture>,
+  ): MeshMaterial<typeof sunQuadUniforms> {
+    if (base.glsl?.vertex == null || base.wgsl === null) {
+      throw new Error('Density light composition requires both native shader sources.');
+    }
+
+    const vertex = compose(base.glsl.vertex, [
+      [glslMain, 'out vec2 v_mediumWorld;\n$&'],
+      [/vec2\s+world\s*=\s*a_box\.xy\s*\+\s*a_box\.zw\s*\*\s*a_position\s*;/, '$& v_mediumWorld = world;'],
+    ]);
+    const fragment = compose(base.glsl.fragment, [
+      [glslMain, `${densityFragment}\n${densitySunFragment}\n$&`],
+      [/fragColor\s*=\s*vec4\(\s*v_tint\.rgb\s*\*/, '$& mediumSunTransmission() *'],
+    ]);
+    // The sun material binds two textures before the density, so its sampler pair moves down.
+    const sunDensityWgsl = densityWgsl.replace('@binding(9)', '@binding(5)').replace('@binding(10)', '@binding(6)');
+    const wgsl = compose(base.wgsl, [
+      [/@location\(5\)\s*@interpolate\(flat\)\s*intensity\s*:\s*f32\s*,/, '$& @location(6) mediumWorld: vec2<f32>,'],
+      [/let\s+world\s*=\s*input\.box\.xy\s*\+\s*input\.box\.zw\s*\*\s*input\.position\s*;/, '$& output.mediumWorld = world;'],
+      [/@fragment/, `${sunDensityWgsl}\n${densitySunWgsl}\n$&`],
+      [/return\s+vec4<f32>\(\s*input\.tint\.rgb\s*\*/, '$& mediumSunTransmission(input) *'],
+    ]);
+
+    return new MeshMaterial({
+      shader: new Shader({ uniforms: { ...base.uniforms, ...mediumUniforms }, glsl: { vertex, fragment }, wgsl }),
+      textures: { ...textures, u_density: this.field.texture },
+      blendMode: BlendModes.Additive,
+    });
+  }
+
   /** Resolve the latest published surface after all world producers have drawn. @internal */
-  public _bind(backend: RenderBackend, batches: Iterable<RenderBatch>): void {
+  public _bind(backend: RenderBackend, batches: Iterable<RenderBatch>, sun: RenderBatch): void {
     const field = this.field;
 
     if (field.destroyed) {
@@ -195,11 +251,16 @@ export class DensityMedium {
     }
 
     for (const batch of batches) {
-      const material = batch.material as MeshMaterial<typeof densityUniforms>;
-      material.setTexture('u_density', texture);
-      material.uniforms.u_mediumControls.set(this.samples, field.orientation, this.channel, 0);
-      material.uniforms.u_mediumDomain.set(x, y, width, height);
-      material.uniforms.u_mediumExtinction.set(this.extinction[0], this.extinction[1], this.extinction[2], this.densityScale);
+      this._apply(batch.material as MediumMaterial, texture, x, y, width, height);
     }
+
+    this._apply(sun.material as MediumMaterial, texture, x, y, width, height);
+  }
+
+  private _apply(material: MediumMaterial, texture: RenderTexture, x: number, y: number, width: number, height: number): void {
+    material.setTexture('u_density', texture);
+    material.uniforms.u_mediumControls.set(this.samples, this.field.orientation, this.channel, 0);
+    material.uniforms.u_mediumDomain.set(x, y, width, height);
+    material.uniforms.u_mediumExtinction.set(this.extinction[0], this.extinction[1], this.extinction[2], this.densityScale);
   }
 }

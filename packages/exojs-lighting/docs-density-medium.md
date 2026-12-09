@@ -28,7 +28,7 @@ The field, renderer and lights retain their normal owners. A medium borrows the 
 
 ## Supported transport
 
-Point and spot lights integrate optical depth from the light's world position to the receiving fragment. The ray is clipped to the field's world-space rectangle; density outside that rectangle is zero. Centered samples are bilinearly reconstructed with integer texel loads, so this path does not require full-float filtering support. Backend render-target orientation comes from the producer.
+Point and spot lights integrate optical depth from the light's world position to the receiving fragment. Line lights start each ray at the nearest point of their segment, the same point their falloff is measured from. Sun lights have no position, so each ray runs from the receiving fragment toward the light's planar direction until it leaves the domain; the light's height does not lengthen this planar path. The ray is clipped to the field's world-space rectangle; density outside that rectangle is zero. Centered samples are bilinearly reconstructed with integer texel loads, so this path does not require full-float filtering support. Backend render-target orientation comes from the producer.
 
 For density `rho`, distance `s` in world units, extinction coefficient `sigma` and a density multiplier `k`, each linear RGB channel uses:
 
@@ -40,13 +40,13 @@ This is the standard exponential transmittance formulation described in [PBRT, T
 
 The result multiplies the light's existing shadow, cookie, normal and thin-sheet transmission terms. Emissive particles are not automatically lights, and density is not converted into per-cell Light or Occluder objects.
 
-| Lighting path               | Density-medium behavior                                                |
-| --------------------------- | ---------------------------------------------------------------------- |
-| Lightmap, point/spot lights | Direct GPU sampling and bounded RGB optical-depth integration          |
-| Lightmap, line lights       | Existing finite-line shading; density attenuation is not implemented   |
-| Lightmap, Sun lights        | Existing directional shadowing; density attenuation is not implemented |
-| ForwardLighting             | No density-medium option                                               |
-| RadianceLighting            | No density-medium option                                               |
+| Lighting path               | Density-medium behavior                                       |
+| --------------------------- | ------------------------------------------------------------- |
+| Lightmap, point/spot lights | Direct GPU sampling and bounded RGB optical-depth integration |
+| Lightmap, line lights       | The same integration from the nearest point on the segment    |
+| Lightmap, Sun lights        | The same integration toward the light, clipped to the domain  |
+| ForwardLighting             | No density-medium option                                      |
+| RadianceLighting            | No density-medium option                                      |
 
 This slice supplies extinction of direct light. It does not claim volumetric multiple scattering, physically complete in-scattering, radiance-cascade medium transport or a 3D participating-medium solver. Fog drawn into the native lightmapped frame receives the ordinary lighting of that frame. Its presentation shader's local shading remains an explicit artistic approximation.
 

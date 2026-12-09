@@ -20,12 +20,10 @@ float mediumDensity(vec2 world) {
                      mix(texelFetch(u_density, ivec2(a.x, b.y), 0), texelFetch(u_density, b, 0), f.x), f.y);
     return clamp(value[int(uniforms.u_mediumControls.z)], 0.0, 65504.0);
 }
-vec3 mediumTransmission() {
-    vec2 axis = v_surface.zw;
-    vec2 ray = vec2(axis.x * v_local.x - axis.y * v_local.y, axis.y * v_local.x + axis.x * v_local.y) * v_surface.x;
+vec3 mediumTransmit(vec2 origin, vec2 ray) {
     vec4 domain = uniforms.u_mediumDomain;
-    vec2 span = mediumClipAxis(v_transmissionOrigin.x, ray.x, domain.x, domain.x + domain.z, vec2(0.0, 1.0));
-    span = mediumClipAxis(v_transmissionOrigin.y, ray.y, domain.y, domain.y + domain.w, span);
+    vec2 span = mediumClipAxis(origin.x, ray.x, domain.x, domain.x + domain.z, vec2(0.0, 1.0));
+    span = mediumClipAxis(origin.y, ray.y, domain.y, domain.y + domain.w, span);
     if (span.y <= span.x) return vec3(1.0);
     int count = int(uniforms.u_mediumControls.x);
     float stepLength = length(ray) * (span.y - span.x) / float(count);
@@ -33,7 +31,7 @@ vec3 mediumTransmission() {
     for (int i = 0; i < 64; i++) {
         if (i >= count) break;
         float t = mix(span.x, span.y, (float(i) + 0.5) / float(count));
-        integral += mediumDensity(v_transmissionOrigin + ray * t) * stepLength;
+        integral += mediumDensity(origin + ray * t) * stepLength;
     }
     vec3 depth = integral * uniforms.u_mediumExtinction.w * uniforms.u_mediumExtinction.rgb;
     return exp(-min(depth, vec3(80.0)));

@@ -365,14 +365,13 @@ export abstract class FrameLightingBackend implements LightingBackend {
     this._shadowMap = new DataTexture({ width: this._shadowResolution * shadowRowTexels, height: 1, format: TextureFormat.Rgba32F });
     this._sunShadowMap = new DataTexture({ width: this._shadowResolution, height: 1, format: TextureFormat.R32F });
 
-    this._sunMaterial = new MeshMaterial({
-      shader: sunQuadShader,
-      // Declaration order is the group(2) binding order on WebGPU: the shadow
-      // rows at bindings 1/2 and the normal prepass at 3/4, matching
-      // `sun-quad.wgsl`.
-      textures: { u_shadow: this._sunShadowMap, u_normal: transparentTexture() },
-      blendMode: BlendModes.Additive,
-    });
+    // Declaration order is the group(2) binding order on WebGPU: the shadow
+    // rows at bindings 1/2 and the normal prepass at 3/4, matching
+    // `sun-quad.wgsl`.
+    const sunTextures = { u_shadow: this._sunShadowMap, u_normal: transparentTexture() };
+    this._sunMaterial =
+      options.densityMedium?._createSunMaterial(sunQuadShader, sunTextures) ??
+      new MeshMaterial({ shader: sunQuadShader, textures: sunTextures, blendMode: BlendModes.Additive });
 
     this._compositeMaterial = new MeshMaterial({
       shader: lightCompositeShader,
@@ -1170,7 +1169,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
    * moved.
    */
   private _drawLights(pass: PassContext): void {
-    this._densityMedium?._bind(pass.backend, this._lightBatches.values());
+    this._densityMedium?._bind(pass.backend, this._lightBatches.values(), this._sunBatch);
 
     for (const batch of this._lightBatches.values()) {
       if (batch.count > 0) {

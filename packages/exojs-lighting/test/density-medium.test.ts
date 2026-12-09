@@ -2,6 +2,7 @@ import { type RenderBatch, RenderTexture, Texture, TextureFormat } from '@codexo
 import { type RenderBackend, RenderBackendType } from '@codexo/exojs/renderer-sdk';
 import { describe, expect, test, vi } from 'vitest';
 
+import { sunQuadShader } from '../src/backends/FrameLightingBackend';
 import { LightQuads } from '../src/backends/lightQuads';
 import { type DensityFieldSource, DensityMedium } from '../src/DensityMedium';
 
@@ -31,6 +32,14 @@ const source = () => {
   };
 };
 
+const sunBatch = (medium: DensityMedium, texture: Texture | RenderTexture) => {
+  const material = medium._createSunMaterial(sunQuadShader, { u_shadow: texture, u_normal: texture });
+
+  return { material, batch: { material } as unknown as RenderBatch };
+};
+
+const unusedSun = {} as RenderBatch;
+
 describe('borrowed dynamic density medium', () => {
   test('validates units, sample budget and numeric optical properties', () => {
     const { field, first, second } = source();
@@ -57,14 +66,20 @@ describe('borrowed dynamic density medium', () => {
     const material = quads.createMaterial(first, first, Texture.empty, medium);
     const bind = vi.spyOn(material, 'setTexture');
     const batches = [{ material } as unknown as RenderBatch];
+    const sun = sunBatch(medium, first);
+    const sunBind = vi.spyOn(sun.material, 'setTexture');
     const backend = {} as RenderBackend;
-    medium._bind(backend, batches);
+    medium._bind(backend, batches, sun.batch);
     expect(field.prepare).toHaveBeenCalledWith(backend);
     expect(bind).toHaveBeenLastCalledWith('u_density', first);
+    expect(sunBind).toHaveBeenLastCalledWith('u_density', first);
+    expect(sun.material.shader.wgsl).toContain('@binding(5)');
     publish();
     medium.densityScale = 3;
-    medium._bind(backend, batches);
+    medium._bind(backend, batches, sun.batch);
     expect(bind).toHaveBeenLastCalledWith('u_density', second);
+    expect(sunBind).toHaveBeenLastCalledWith('u_density', second);
+    sun.material.destroy();
     quads.destroy();
     material.destroy();
     expect(first.destroyed).toBe(false);
@@ -81,7 +96,7 @@ describe('borrowed dynamic density medium', () => {
     material.destroy();
     expect(field.prepare).not.toHaveBeenCalled();
     const destroyed = new DensityMedium({ ...field, destroyed: true });
-    expect(() => destroyed._bind({} as RenderBackend, [])).toThrow('destroyed');
+    expect(() => destroyed._bind({} as RenderBackend, [], unusedSun)).toThrow('destroyed');
     quads.destroy();
     first.destroy();
     second.destroy();
@@ -95,7 +110,7 @@ describe('borrowed dynamic density medium', () => {
       backendType: RenderBackendType.WebGpu,
       getColorFormatCapabilities: () => ({ filterable: false }),
     } as unknown as RenderBackend;
-    expect(() => medium._bind(backend, [])).toThrow('float32-filterable');
+    expect(() => medium._bind(backend, [], unusedSun)).toThrow('float32-filterable');
     expect(fullFloat.destroyed).toBe(false);
     fullFloat.destroy();
     first.destroy();
@@ -112,7 +127,7 @@ describe('borrowed dynamic density medium', () => {
   ])('rejects unusable absolute shader domains before field preparation: %o', bounds => {
     const { field, first, second } = source();
     const medium = new DensityMedium({ ...field, bounds });
-    expect(() => medium._bind({} as RenderBackend, [])).toThrow('float32');
+    expect(() => medium._bind({} as RenderBackend, [], unusedSun)).toThrow('float32');
     expect(field.prepare).not.toHaveBeenCalled();
     first.destroy();
     second.destroy();
@@ -125,8 +140,10 @@ describe('borrowed dynamic density medium', () => {
     const { field, first, second } = source();
     const medium = new DensityMedium({ ...field, bounds });
     const backend = {} as RenderBackend;
-    expect(() => medium._bind(backend, [])).not.toThrow();
+    const sun = sunBatch(medium, first);
+    expect(() => medium._bind(backend, [], sun.batch)).not.toThrow();
     expect(field.prepare).toHaveBeenCalledWith(backend);
+    sun.material.destroy();
     first.destroy();
     second.destroy();
   });
@@ -136,7 +153,7 @@ describe('borrowed dynamic density medium', () => {
     const bounds = { x: 3.4028234663852886e38 - 0.49 * 2 ** 104, y: 0, width: 0.51 * 2 ** 104, height: 100 };
     expect(Number.isFinite(Math.fround(bounds.x + bounds.width))).toBe(true);
     const medium = new DensityMedium({ ...field, bounds });
-    expect(() => medium._bind({} as RenderBackend, [])).toThrow('float32');
+    expect(() => medium._bind({} as RenderBackend, [], unusedSun)).toThrow('float32');
     expect(field.prepare).not.toHaveBeenCalled();
     first.destroy();
     second.destroy();
