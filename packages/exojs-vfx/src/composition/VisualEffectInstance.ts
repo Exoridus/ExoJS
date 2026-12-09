@@ -1,9 +1,11 @@
+/// <reference types="@webgpu/types" />
+
 import { type CompletionOutcome, Container, Matrix, type RenderNode, type SceneNode, Signal, type Texture } from '@codexo/exojs';
 import { Curve } from '@codexo/exojs/particles';
 
 import type { EffectCue, EffectParameterDeclarations, EffectParameterValues, EffectTimelineEntry } from './EffectDefinition';
 import { EffectFormatError } from './EffectFormatError';
-import type { EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
+import type { EffectLayerCheckpoint, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
 import { EffectParameters } from './EffectParameters';
 import { ParticleEffectRuntime, type ParticleLayerCheckpoint } from './ParticleEffectRuntime';
 import { RingEffectRuntime } from './RingEffectRuntime';
@@ -29,9 +31,11 @@ export interface VisualEffectPlayOptions<D extends EffectParameterDeclarations =
   /** Bounded catch-up work per update. Unconsumed elapsed time remains in pendingTime. Default 240. */
   readonly maxStepsPerUpdate?: number;
   /**
-   * Effect seconds between seek checkpoints of `particles` layers. Omit to replay every stateful
-   * seek from time zero. Checkpoints are captured only by seeks and copy about 70 bytes per live
-   * particle; changing a parameter or the instance's world transform discards them.
+   * Effect seconds between seek checkpoints of stateful layers. Omit to replay every stateful seek
+   * from time zero. Checkpoints are captured only by seeks: a `particles` layer copies about 70
+   * bytes per live particle to the host, a private `gpu-particles` population copies its whole
+   * device state on the GPU (about its `byteLength`, no readback). Changing a parameter or the
+   * instance's world transform discards them, and destroying the instance releases them.
    */
   readonly checkpointInterval?: number;
   /** Retained checkpoints; beyond it, the one closest in time to its predecessor is dropped. Default 8. */
@@ -47,7 +51,7 @@ interface EffectCheckpoint {
   readonly time: number;
   readonly pending: number;
   readonly next: number;
-  readonly layers: ReadonlyMap<string, ParticleLayerCheckpoint>;
+  readonly layers: ReadonlyMap<string, ParticleLayerCheckpoint | EffectLayerCheckpoint>;
 }
 
 interface ActiveLayer {
@@ -56,6 +60,15 @@ interface ActiveLayer {
   readonly tracks: ReadonlyArray<{ readonly property: import('./EffectDefinition').EffectTrack['property']; readonly curve: Curve }>;
   revision: number;
 }
+
+/** Destroys the device-backed layer snapshots of a dropped checkpoint. */
+const releaseLayers = (layers: ReadonlyMap<string, ParticleLayerCheckpoint | EffectLayerCheckpoint> | undefined): void => {
+  for (const state of layers?.values() ?? []) {
+    if ('destroy' in state) {
+      state.destroy();
+    }
+  }
+};
 
 const seedFor = (seed: number, name: string): number => {
   let value = seed >>> 0;
@@ -100,6 +113,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
   private readonly _checkpoints: EffectCheckpoint[] = [];
   private _checkpointKey = '';
   private _seeking = false;
+  private _device: GPUDevice | undefined;
   private readonly _attachmentMatrix = new Matrix();
   private readonly _parentInverse = new Matrix();
   private _state: VisualEffectState = 'playing';
@@ -289,9 +303,12 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
 
   /**
    * Recreates the layers at `time` without dispatching cues, preserving a paused state. Analytic
-   * layers evaluate it directly. `particles` layers replay from the nearest earlier checkpoint, or
-   * from zero, in fixed 1/60-second updates with the current parameters: the result equals playback
-   * in 1/60-second updates at rate 1. Device-owned and stateful custom layers reject seek.
+   * layers evaluate it directly. Stateful layers (`particles`, `gpu-particles` with a private
+   * population, and custom types whose `replayable` returns true) restore the nearest earlier
+   * checkpoint, or start from zero, and replay fixed 1/60-second updates with the current
+   * parameters, so the result is the simulated state of playback in 1/60-second updates at rate 1,
+   * not a moved clock. Device layers replay on the device their earlier layers ran on. Layers that
+   * share state (pooled `gpu-particles`) or cannot replay reject seek.
    *
    * @throws {RangeError} If the replay would exceed `maxSeekSteps`; the instance is unchanged.
    */
@@ -303,10 +320,10 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
     if (
       !analytic &&
       !this.definition.document.timeline.every(
-        ({ layer }) => layer.type === 'particles' || layer.type === 'ring' || this.definition._layerType(layer.type)?.analytic === true,
+        ({ layer }) => layer.type === 'particles' || layer.type === 'ring' || this._replayable(layer),
       )
     ) {
-      throw new Error('Stateful device or custom visual effect layers must replay; only analytic and particles layers seek.');
+      throw new Error('Visual effect layers that share or cannot replay their state cannot seek.');
     }
 
     if (this._outcome !== undefined) {
@@ -322,6 +339,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
     const checkpoint = analytic ? undefined : this._checkpointFor(time, frames);
 
     const run = this._run;
+    this._device ??= [...this._layers.values()].map(active => active.runtime.device).find(device => device != null) ?? undefined;
     this._disposeLayers();
 
     if (!this._isCurrent(run)) {
@@ -427,6 +445,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
     this._onSettled = undefined;
     this._beforeReplay = undefined;
     this._attachment = null;
+    this._releaseCheckpoints();
     this.onCue.destroy();
     this._attachmentMatrix.destroy();
     this._parentInverse.destroy();
@@ -458,6 +477,20 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
     });
   }
 
+  private _replayable(layer: EffectTimelineEntry['layer']): boolean {
+    const type = this.definition._layerType(layer.type) as
+      | EffectLayerType<Exclude<typeof layer, { type: 'particles' | 'ring' }>>
+      | undefined;
+
+    return type?.analytic === true || type?.replayable?.(layer as Exclude<typeof layer, { type: 'particles' | 'ring' }>) === true;
+  }
+
+  private _releaseCheckpoints(): void {
+    for (const checkpoint of this._checkpoints.splice(0)) {
+      releaseLayers(checkpoint.layers);
+    }
+  }
+
   private _activate(entry: EffectTimelineEntry): void {
     const run = this._run;
     const layer = entry.layer;
@@ -478,7 +511,12 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
       dependencies.set(id, dependency);
     }
 
-    const context = { seed: seedFor(this.seed, entry.id), textures: this._textures, dependencies };
+    const context = {
+      seed: seedFor(this.seed, entry.id),
+      textures: this._textures,
+      dependencies,
+      ...(this._device === undefined ? {} : { device: this._device }),
+    };
     let runtime: EffectLayerRuntime;
 
     if (layer.type === 'particles') {
@@ -616,7 +654,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
 
     if (key !== this._checkpointKey) {
       this._checkpointKey = key;
-      this._checkpoints.length = 0;
+      this._releaseCheckpoints();
     }
 
     for (const candidate of this._checkpoints) {
@@ -653,7 +691,13 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
       }
 
       for (const [id, state] of checkpoint.layers) {
-        (this._layers.get(id)?.runtime as ParticleEffectRuntime)._restore(state);
+        const runtime = this._layers.get(id)?.runtime;
+
+        if (runtime instanceof ParticleEffectRuntime) {
+          runtime._restore(state as ParticleLayerCheckpoint);
+        } else {
+          runtime?.restore?.(state as EffectLayerCheckpoint);
+        }
       }
     }
 
@@ -679,20 +723,24 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
   }
 
   private _capture(frame: number): void {
-    const layers = new Map<string, ParticleLayerCheckpoint>();
+    const layers = new Map<string, ParticleLayerCheckpoint | EffectLayerCheckpoint>();
 
     if (this._checkpoints.some(checkpoint => checkpoint.frame === frame)) {
       return;
     }
 
     for (const [id, active] of this._layers) {
-      if (active.runtime instanceof ParticleEffectRuntime) {
-        const state = active.runtime._capture();
+      const runtime = active.runtime;
+      const stateful = runtime instanceof ParticleEffectRuntime || runtime.capture !== undefined;
+      const state = runtime instanceof ParticleEffectRuntime ? runtime._capture() : runtime.capture?.();
 
-        if (state === undefined) {
-          return;
-        }
+      if (stateful && state === undefined) {
+        releaseLayers(layers);
 
+        return;
+      }
+
+      if (state !== undefined) {
         layers.set(id, state);
       }
     }
@@ -711,7 +759,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
         }
       }
 
-      this._checkpoints.splice(closest, 1);
+      releaseLayers(this._checkpoints.splice(closest, 1)[0]?.layers);
     }
   }
 

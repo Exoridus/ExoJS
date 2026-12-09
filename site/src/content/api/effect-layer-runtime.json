@@ -6,11 +6,11 @@
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 5,
+  "memberCount": 8,
   "counts": {
     "constructors": 0,
-    "methods": 3,
-    "properties": 2,
+    "methods": 5,
+    "properties": 3,
     "events": 0
   },
   "sections": [
@@ -118,6 +118,47 @@
           "description": "Delta is bounded to 1/60 second by composition; elapsed is layer-local time."
         },
         {
+          "name": "capture",
+          "signature": "capture?(): EffectLayerCheckpoint | undefined",
+          "signatureTokens": [
+            {
+              "text": "capture",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "EffectLayerCheckpoint",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "undefined",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "EffectLayerCheckpoint | undefined",
+          "description": "Snapshot of the complete simulation state between updates, or undefined when none can be taken."
+        },
+        {
           "name": "destroy",
           "signature": "destroy(): void",
           "signatureTokens": [
@@ -145,6 +186,57 @@
           "params": [],
           "returnType": "void",
           "description": ""
+        },
+        {
+          "name": "restore",
+          "signature": "restore?(checkpoint: EffectLayerCheckpoint): void",
+          "signatureTokens": [
+            {
+              "text": "restore",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "checkpoint",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "EffectLayerCheckpoint",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "checkpoint",
+              "type": "EffectLayerCheckpoint",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Restore a snapshot this layer's type captured from an instance of the same layer."
         },
         {
           "name": "set",
@@ -243,6 +335,39 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "device",
+          "signature": "device?: GPUDevice | null",
+          "signatureTokens": [
+            {
+              "text": "device",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GPUDevice",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The device this layer simulates on, if any; seeking rebuilds replayable layers on it."
         },
         {
           "name": "node",

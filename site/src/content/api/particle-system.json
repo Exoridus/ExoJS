@@ -6,10 +6,10 @@
   "subsystem": "particles",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 140,
+  "memberCount": 142,
   "counts": {
     "constructors": 4,
-    "methods": 59,
+    "methods": 61,
     "properties": 63,
     "events": 14
   },
@@ -709,6 +709,35 @@
           "params": [],
           "returnType": "this",
           "description": "Release keyboard focus from this node if it currently holds it."
+        },
+        {
+          "name": "captureGpuState",
+          "signature": "captureGpuState(): GpuParticleCheckpoint",
+          "signatureTokens": [
+            {
+              "text": "captureGpuState",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleCheckpoint",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "GpuParticleCheckpoint",
+          "description": "Copies the device population's complete state on the GPU, without a readback, for example as a timeline checkpoint. The copy restores into this system or into a new one built from an identical program, capacity and render mode on the same device. Requires a population that has stepped on its device and no queued emitGpu commands. The caller owns the checkpoint and destroys it."
         },
         {
           "name": "clearDeathModules",
@@ -2236,6 +2265,53 @@
           "params": [],
           "returnType": "this",
           "description": ""
+        },
+        {
+          "name": "restoreGpuState",
+          "signature": "restoreGpuState(checkpoint: GpuParticleCheckpoint): this",
+          "signatureTokens": [
+            {
+              "text": "restoreGpuState",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "checkpoint",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleCheckpoint",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "checkpoint",
+              "type": "GpuParticleCheckpoint",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Replaces the device population's state with a checkpoint's, creating the population on the checkpoint's device when this system has none yet. Simulation continues from the restored step exactly as from the captured one. Queued emitGpu commands are rejected."
         },
         {
           "name": "rotate",

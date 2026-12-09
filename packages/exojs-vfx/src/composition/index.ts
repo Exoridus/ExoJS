@@ -26,7 +26,7 @@ export type {
   VisualEffectDocument,
 } from './EffectDefinition';
 export { EffectFormatError } from './EffectFormatError';
-export type { AnyEffectLayerType, EffectLayerContext, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
+export type { AnyEffectLayerType, EffectLayerCheckpoint, EffectLayerContext, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
 export { EffectTimeline } from './EffectTimeline';
 export { FluidEffectLayerType, type FluidEffectLayerTypeOptions } from './FluidEffectLayerType';
 export { GpuParticleEffectLayerType, type GpuParticleEffectLayerTypeOptions } from './GpuParticleEffectLayerType';
@@ -37,6 +37,7 @@ export {
   type VisualEffectComponentDocument,
   type VisualEffectComponentOptions,
   visualEffectComponentType,
+  type VisualEffectObjectReference,
 } from './VisualEffectComponent';
 export {
   type EffectAttachmentOptions,

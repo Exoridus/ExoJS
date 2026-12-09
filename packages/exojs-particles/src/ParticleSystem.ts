@@ -15,6 +15,7 @@ import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 
 import type { ParticleEventDispatcher } from '#events/ParticleEventDispatcher';
 import type { ParticleEventModule } from '#events/ParticleEventModule';
+import { GpuParticleCheckpoint } from '#gpu/GpuParticleCheckpoint';
 import { ParticleGlState } from '#gpu/ParticleGlState';
 import type { ParticleGpuDriver } from '#gpu/ParticleGpuDriver';
 import type { ParticleGpuPopulation } from '#gpu/ParticleGpuPopulation';
@@ -573,6 +574,43 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
   /** Whether live slots and lifetime are owned by the device or the existing host strategy. */
   public get populationOwnership(): 'host' | 'device' {
     return this._gpu === null ? 'host' : 'device';
+  }
+
+  /**
+   * Copies the device population's complete state on the GPU, without a readback, for example as a
+   * timeline checkpoint. The copy restores into this system or into a new one built from an identical
+   * program, capacity and render mode on the same device. Requires a population that has stepped
+   * on its device and no queued `emitGpu` commands. The caller owns the checkpoint and destroys it.
+   */
+  public captureGpuState(): GpuParticleCheckpoint {
+    const population = this._gpu?.population ?? null;
+
+    if (population === null || this._gpu?.pending !== false) {
+      throw new Error('captureGpuState requires a stepped device population without queued emissions.');
+    }
+
+    return new GpuParticleCheckpoint(population.captureState());
+  }
+
+  /**
+   * Replaces the device population's state with a checkpoint's, creating the population on the
+   * checkpoint's device when this system has none yet. Simulation continues from the restored step
+   * exactly as from the captured one. Queued `emitGpu` commands are rejected.
+   */
+  public restoreGpuState(checkpoint: GpuParticleCheckpoint): this {
+    const state = checkpoint._populationState;
+
+    if (this._gpu === null || this._gpu.pending || this.destroyed) {
+      throw new Error('restoreGpuState requires a live device-owned system without queued emissions.');
+    }
+
+    if (this._gpu.population === null) {
+      this._gpu.compile(this._backend, this._device ?? state.device, this._renderMode.gpuTrail);
+    }
+
+    this._gpu.population?.restoreState(state);
+
+    return this;
   }
 
   /** Borrow fields without transferring ownership; sample their latest published textures on each update. */

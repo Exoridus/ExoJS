@@ -99,7 +99,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Effect seconds between seek checkpoints of particles layers. Omit to replay every stateful seek from time zero. Checkpoints are captured only by seeks and copy about 70 bytes per live particle; changing a parameter or the instance's world transform discards them."
+          "description": "Effect seconds between seek checkpoints of stateful layers. Omit to replay every stateful seek from time zero. Checkpoints are captured only by seeks: a particles layer copies about 70 bytes per live particle to the host, a private gpu-particles population copies its whole device state on the GPU (about its byteLength, no readback). Changing a parameter or the instance's world transform discards them, and destroying the instance releases them."
         },
         {
           "name": "maxCheckpoints",

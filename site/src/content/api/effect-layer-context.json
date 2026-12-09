@@ -6,11 +6,11 @@
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 3,
+  "memberCount": 4,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 3,
+    "properties": 4,
     "events": 0
   },
   "sections": [
@@ -68,6 +68,31 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "device",
+          "signature": "device?: GPUDevice",
+          "signatureTokens": [
+            {
+              "text": "device",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GPUDevice",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The device earlier layers of this instance simulated on; set while a seek rebuilds layers."
         },
         {
           "name": "seed",

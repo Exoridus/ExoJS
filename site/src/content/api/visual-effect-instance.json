@@ -2469,7 +2469,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Recreates the layers at time without dispatching cues, preserving a paused state. Analytic layers evaluate it directly. particles layers replay from the nearest earlier checkpoint, or from zero, in fixed 1/60-second updates with the current parameters: the result equals playback in 1/60-second updates at rate 1. Device-owned and stateful custom layers reject seek."
+          "description": "Recreates the layers at time without dispatching cues, preserving a paused state. Analytic layers evaluate it directly. Stateful layers (particles, gpu-particles with a private population, and custom types whose replayable returns true) restore the nearest earlier checkpoint, or start from zero, and replay fixed 1/60-second updates with the current parameters, so the result is the simulated state of playback in 1/60-second updates at rate 1, not a moved clock. Device layers replay on the device their earlier layers ran on. Layers that share state (pooled gpu-particles) or cannot replay reject seek."
         },
         {
           "name": "setChildIndex",

@@ -36,12 +36,24 @@ const fieldParameters = (bindings: GpuParticleFieldBindings): [number, number, n
   return [influence, restitution, friction, response === 'kill' ? 1 : 0, radius, iterations];
 };
 
+/** A device-resident copy of a population's state; destroy its buffers when it is no longer needed. @internal */
+export interface ParticlePopulationState {
+  readonly device: GPUDevice;
+  readonly buffers: readonly GPUBuffer[];
+  readonly step: number;
+  readonly readBank: number;
+  readonly elapsed: number;
+  readonly layout: string;
+}
+
 /** Emission commands one step accepts; enough for hundreds of emitters sharing one population. */
 const maxEmissions = 256;
 const emissionBase = 68;
 /** Texels per row of the surface texture; each triangle takes two rgba32float texels. */
 const surfaceRowTexels = 4096;
 const frameBytes = (emissionBase + maxEmissions * 8) * 4;
+// A function: the WebGPU globals do not exist where this module is imported without WebGPU.
+const copyable = (): number => GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST;
 const particleBytes = 80;
 const arenaHeaderBytes = 160;
 const workgroupSize = 64;
@@ -112,6 +124,9 @@ export class ParticleGpuPopulation {
   private readonly _attributes: GPUBuffer;
   private readonly _frame: GPUBuffer;
   private readonly _buffers: GPUBuffer[] = [];
+  private readonly _code: string;
+  /** Every buffer that carries simulation state from one step to the next. */
+  private readonly _state: GPUBuffer[];
   private readonly _shared: SharedProgram;
   private readonly _deviceResources: SharedDeviceResources;
   private _recordedSubmission = -1;
@@ -179,22 +194,24 @@ export class ParticleGpuPopulation {
     this.byteLength = sizes.reduce((sum, size) => sum + size, 32);
     this._dispatchArguments = this._buffer(32, GPUBufferUsage.COPY_DST | GPUBufferUsage.INDIRECT, 'dispatch-arguments');
     this._frame = this._buffer(frameBytes, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, 'frame');
-    this._particles = this._buffer(particleSize, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC, 'state');
-    this.indirectBuffer = this._buffer(arenaSize, GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_SRC, 'arena');
+    this._particles = this._buffer(particleSize, GPUBufferUsage.STORAGE | copyable(), 'state');
+    this.indirectBuffer = this._buffer(arenaSize, GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | copyable(), 'arena');
     const events = this._buffer(program.eventCapacity * 96, GPUBufferUsage.STORAGE, 'events');
     const programData = program.copyData();
     const config = this._buffer(programData.byteLength, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, 'program');
 
-    this.instanceBuffer = this._buffer(sizes[5]!, GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_SRC, 'instances');
-    this._attributes = this._buffer(attributeSize, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC, 'attributes');
-    const history = this._buffer(sizes[7]!, GPUBufferUsage.STORAGE, 'history');
-    this.trailBuffer = this._buffer(sizes[8]!, GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_SRC, 'ribbons');
+    this.instanceBuffer = this._buffer(sizes[5]!, GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX | copyable(), 'instances');
+    this._attributes = this._buffer(attributeSize, GPUBufferUsage.STORAGE | copyable(), 'attributes');
+    const history = this._buffer(sizes[7]!, GPUBufferUsage.STORAGE | copyable(), 'history');
+    this.trailBuffer = this._buffer(sizes[8]!, GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX | copyable(), 'ribbons');
+    this._state = [this._particles, this.indirectBuffer, this.instanceBuffer, this._attributes, history, this.trailBuffer];
     device.queue.writeBuffer(config, 0, programData);
     // Older engines lack GPUDevice.adapterInfo; they run the hardware strategy.
     const adapterInfo = device.adapterInfo as GPUAdapterInfo | undefined;
 
     this._softwareAdapter = adapterInfo?.isFallbackAdapter ?? false;
     const code = composeParticlePopulationSource(program, trail, this._softwareAdapter ? 'software' : 'hardware');
+    this._code = code;
     let deviceResources = sharedResources.get(device);
 
     if (deviceResources === undefined) {
@@ -391,6 +408,55 @@ export class ParticleGpuPopulation {
     this._elapsed = 0;
     this._writeFrame(0);
     this._dispatch(this._encoder(), 'initialize', Math.ceil(this.capacity / workgroupSize));
+  }
+
+  /**
+   * Copies the complete state on the device, without a readback. The copy restores into this
+   * population or any other of the same program, capacity, trail settings and device.
+   */
+  public captureState(): ParticlePopulationState {
+    this._assertIdle();
+    const encoder = this._encoder();
+    const buffers = this._state.map(source => {
+      const copy = this.device.createBuffer({ label: 'particle-population-checkpoint', size: source.size, usage: copyable() });
+      encoder.copyBufferToBuffer(source, 0, copy, 0, source.size);
+
+      return copy;
+    });
+
+    return { device: this.device, buffers, step: this._step, readBank: this._readBank, elapsed: this._elapsed, layout: this._layout() };
+  }
+
+  /** Replaces the complete state with a captured one; recorded commands keep their order. */
+  public restoreState(state: ParticlePopulationState): void {
+    this._assertIdle();
+
+    if (state.device !== this.device || state.layout !== this._layout() || state.buffers.length !== this._state.length) {
+      throw new Error('A particle population state restores only into a population of the same shape on the same device.');
+    }
+
+    const encoder = this._encoder();
+
+    for (const [index, target] of this._state.entries()) {
+      encoder.copyBufferToBuffer(state.buffers[index] ?? target, 0, target, 0, target.size);
+    }
+
+    this._step = state.step;
+    this._readBank = state.readBank;
+    this._elapsed = state.elapsed;
+    this._epoch++;
+  }
+
+  private _layout(): string {
+    return `${this._state.map(buffer => buffer.size).join(',')}|${this._code}`;
+  }
+
+  private _assertIdle(): void {
+    this._assertLive();
+
+    if (this._commandCount > 0) {
+      throw new Error('Particle population state moves only between steps, with no queued emission commands.');
+    }
   }
 
   /**

@@ -348,7 +348,8 @@ fn spawnEvents(@builtin(global_invocation_id) id: vec3<u32>) {
     let slot = atomicLoad(&arena[40u + atomicLoad(&arena[7]) - 1u - ticket]);
     var p: Particle;
     if (spawn(slot, rule.stage, event.parent.position, event.parent.velocity * rule.velocity,
-      mixSeed(event.parent.seed ^ frame.limits.w ^ (event.rule * 8191u) ^ (child * 131071u) ^ event.first),
+      // Parent state only, never the reservation order, so a replay assigns the same children the same seeds.
+      mixSeed(event.parent.seed ^ bitcast<u32>(event.parent.age) ^ (event.rule * 8191u) ^ (child * 131071u)),
       event.parent.depth + 1u, event.parent.slot, event.parent.generation, id.x, &p)) {
       atomicAdd(&arena[9], 1u); pack(p);
     }

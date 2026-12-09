@@ -1,9 +1,18 @@
+/// <reference types="@webgpu/types" />
+
 import { BlendModes, Color, Container, type RenderNode, Time } from '@codexo/exojs';
-import { GpuParticleProgram, type GpuParticleRange, ParticleSystem } from '@codexo/exojs/particles';
+import { type GpuParticleCheckpoint, GpuParticleProgram, type GpuParticleRange, ParticleSystem } from '@codexo/exojs/particles';
 
 import type { EffectParameterValue, EffectProperty, GpuParticleEffectLayer } from './EffectDefinition';
 import { EffectFormatError } from './EffectFormatError';
-import type { EffectLayerContext, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
+import type { EffectLayerCheckpoint, EffectLayerContext, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
+
+interface GpuLayerCheckpoint extends EffectLayerCheckpoint {
+  readonly population: GpuParticleCheckpoint;
+  readonly next: number;
+  readonly elapsed: number;
+  readonly settleAt: number;
+}
 
 const upper = (range: GpuParticleRange | undefined, fallback: number): number => {
   if (range === undefined) {
@@ -123,7 +132,11 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
     if (pool === undefined) {
       const texture = layer.texture === undefined ? undefined : context.textures.get(layer.texture);
       this._capacity = layer.capacity ?? 4096;
-      const options = { capacity: this._capacity, gpuProgram: program };
+      const options = {
+        capacity: this._capacity,
+        gpuProgram: program,
+        ...(context.device === undefined ? {} : { device: context.device }),
+      };
       const system = texture === undefined ? new ParticleSystem(options) : new ParticleSystem(texture, options);
 
       system.setTint(this._color);
@@ -150,6 +163,38 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
 
   public get complete(): boolean {
     return this._elapsed >= this._settleAt;
+  }
+
+  public get device(): GPUDevice | null {
+    return this._pooled ? null : (this._target.gpuPopulation?.device ?? null);
+  }
+
+  /** The device population plus the schedule position; pooled layers share state and cannot be captured. */
+  public capture(): EffectLayerCheckpoint | undefined {
+    if (this._pooled || this._target.gpuPopulation === null) {
+      return undefined;
+    }
+
+    const population = this._target.captureGpuState();
+
+    const checkpoint: GpuLayerCheckpoint = {
+      population,
+      next: this._next,
+      elapsed: this._elapsed,
+      settleAt: this._settleAt,
+      destroy: () => population.destroy(),
+    };
+
+    return checkpoint;
+  }
+
+  public restore(checkpoint: EffectLayerCheckpoint): void {
+    const state = checkpoint as GpuLayerCheckpoint;
+
+    this._target.restoreGpuState(state.population);
+    this._next = state.next;
+    this._elapsed = state.elapsed;
+    this._settleAt = state.settleAt;
   }
 
   public advance(delta: number, elapsed: number, emitting: boolean): void {
@@ -288,13 +333,21 @@ export class GpuParticleEffectLayerType implements EffectLayerType<GpuParticleEf
   }
 
   public instantiate(layer: GpuParticleEffectLayer, context: EffectLayerContext): EffectLayerRuntime {
-    let pool: ParticleSystem | undefined;
+    return new GpuParticleEffectRuntime(layer, context, this._pool(layer));
+  }
 
-    if (this._pools.length > 0) {
-      const program = new GpuParticleProgram(layer.program);
-      pool = this._pools.find(candidate => candidate.gpuProgram !== null && sameProgram(candidate.gpuProgram, program));
+  /** A layer with a private population replays; one emitting into a shared pool cannot. */
+  public replayable(layer: GpuParticleEffectLayer): boolean {
+    return this._pool(layer) === undefined;
+  }
+
+  private _pool(layer: GpuParticleEffectLayer): ParticleSystem | undefined {
+    if (this._pools.length === 0) {
+      return undefined;
     }
 
-    return new GpuParticleEffectRuntime(layer, context, pool);
+    const program = new GpuParticleProgram(layer.program);
+
+    return this._pools.find(candidate => candidate.gpuProgram !== null && sameProgram(candidate.gpuProgram, program));
   }
 }

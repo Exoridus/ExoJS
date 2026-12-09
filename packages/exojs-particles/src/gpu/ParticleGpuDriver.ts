@@ -49,6 +49,11 @@ export class ParticleGpuDriver {
     return this._fields?.surface;
   }
 
+  /** Whether emitGpu commands wait for the next step. */
+  public get pending(): boolean {
+    return this._emissions.length > 0;
+  }
+
   public setFields(bindings: GpuParticleFieldBindings | null): void {
     this._fields = bindings === null ? null : { ...bindings };
   }

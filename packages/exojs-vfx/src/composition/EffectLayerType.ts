@@ -1,3 +1,5 @@
+/// <reference types="@webgpu/types" />
+
 import type { RenderNode, Texture } from '@codexo/exojs';
 
 import type {
@@ -9,10 +11,21 @@ import type {
   GpuParticleEffectLayer,
 } from './EffectDefinition';
 
+/** A layer-owned snapshot taken for seek checkpoints; the instance destroys it when it is dropped. */
+export interface EffectLayerCheckpoint {
+  destroy(): void;
+}
+
 /** An instance-owned layer; node is an ordinary native render node. */
 export interface EffectLayerRuntime {
   readonly node: RenderNode;
   readonly complete: boolean;
+  /** The device this layer simulates on, if any; seeking rebuilds replayable layers on it. */
+  readonly device?: GPUDevice | null;
+  /** Snapshot of the complete simulation state between updates, or undefined when none can be taken. */
+  capture?(): EffectLayerCheckpoint | undefined;
+  /** Restore a snapshot this layer's type captured from an instance of the same layer. */
+  restore?(checkpoint: EffectLayerCheckpoint): void;
   /** Delta is bounded to 1/60 second by composition; elapsed is layer-local time. */
   advance(delta: number, elapsed: number, emitting: boolean): void;
   /** Called only for authored bindings/tracks; native properties retain their own ownership. */
@@ -25,6 +38,8 @@ export interface EffectLayerContext {
   readonly seed: number;
   readonly textures: ReadonlyMap<string, Texture>;
   readonly dependencies: ReadonlyMap<string, EffectLayerRuntime>;
+  /** The device earlier layers of this instance simulated on; set while a seek rebuilds layers. */
+  readonly device?: GPUDevice;
 }
 
 /**
@@ -41,6 +56,11 @@ export interface EffectLayerType<
   /** Receives a custom layer's data, or the whole normalized built-in layer. */
   validate(data: Readonly<Record<string, unknown>>): void;
   instantiate(layer: L, context: EffectLayerContext): EffectLayerRuntime;
+  /**
+   * True when instances of `layer` own their complete state and replay identically from the same
+   * updates, so a visual effect can seek them by replay (optionally from `capture` checkpoints).
+   */
+  replayable?(layer: L): boolean;
 }
 
 /** Any registrable layer runtime: a custom type or a separately shipped built-in one. */

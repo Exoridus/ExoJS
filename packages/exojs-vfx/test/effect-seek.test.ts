@@ -1,5 +1,5 @@
 import { Container } from '@codexo/exojs';
-import { ParticleSystem } from '@codexo/exojs/particles';
+import { GpuParticleProgram, ParticleSystem } from '@codexo/exojs/particles';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import type { EffectLayerType } from '../src/composition/EffectLayerType';
@@ -167,7 +167,7 @@ describe('stateful particle seek', () => {
     stopped.destroy();
   });
 
-  test('dispatches no cues, preserves pause and keeps rejecting device and stateful custom layers', () => {
+  test('dispatches no cues, preserves pause and rejects shared or non-replayable stateful layers', () => {
     const instance = create();
     const cues = vi.fn();
     instance.onCue.add(cues);
@@ -192,24 +192,32 @@ describe('stateful particle seek', () => {
         timeline: [{ id: 'state', at: 0, duration: 1, layer: { type: 'custom:stateful', data: {} } }],
       }),
     );
-    expect(() => custom.seek(0.5)).toThrow('must replay');
+    expect(() => custom.seek(0.5)).toThrow('cannot seek');
     custom.destroy();
 
-    const device = new VisualEffectInstance(
-      new VisualEffect({
-        id: 'device',
-        layerTypes: [new GpuParticleEffectLayerType()],
-        timeline: [
-          {
-            id: 'sparks',
-            at: 0,
-            duration: 0.5,
-            layer: { type: 'gpu-particles', capacity: 64, program: { stages: [{ lifetime: 0.5 }] }, emissions: [{ at: 0, count: 8 }] },
-          },
-        ],
-      }),
-    );
-    expect(() => device.seek(0.1)).toThrow('must replay');
+    const timeline = [
+      {
+        id: 'sparks',
+        at: 0,
+        duration: 0.5,
+        layer: { type: 'gpu-particles', capacity: 64, program: { stages: [{ lifetime: 0.5 }] }, emissions: [{ at: 0, count: 8 }] },
+      },
+    ] as const;
+    // A private device population replays; the device itself is exercised by the WebGPU suite.
+    const device = new VisualEffectInstance(new VisualEffect({ id: 'device', layerTypes: [new GpuParticleEffectLayerType()], timeline }));
+    expect(() => device.seek(0.1)).not.toThrow();
     device.destroy();
+
+    const pool = new ParticleSystem({
+      capacity: 64,
+      simulationSpace: 'world',
+      gpuProgram: new GpuParticleProgram({ stages: [{ lifetime: 0.5 }] }),
+    });
+    const pooled = new VisualEffectInstance(
+      new VisualEffect({ id: 'pooled', layerTypes: [new GpuParticleEffectLayerType({ pools: [pool] })], timeline }),
+    );
+    expect(() => pooled.seek(0.1)).toThrow('cannot seek');
+    pooled.destroy();
+    pool.destroy();
   });
 });
