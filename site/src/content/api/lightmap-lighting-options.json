@@ -76,7 +76,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Borrowed world-space density for point/spot direct-light extinction."
+          "description": "Borrowed world-space density that attenuates direct light from every light type."
         },
         {
           "name": "fieldMargin",

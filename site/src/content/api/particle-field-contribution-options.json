@@ -6,11 +6,11 @@
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 2,
+  "memberCount": 3,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 2,
+    "properties": 3,
     "events": 0
   },
   "sections": [
@@ -28,6 +28,31 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "accumulate",
+          "signature": "accumulate?: boolean",
+          "signatureTokens": [
+            {
+              "text": "accumulate",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "true (default) adds each step to the previous publication. false publishes a snapshot of the current particles instead: the field is cleared and each kernel peaks at rates, not rates * delta. Snapshots suit per-frame consumers such as a DistortionField map."
+        },
         {
           "name": "radius",
           "signature": "radius?: number",

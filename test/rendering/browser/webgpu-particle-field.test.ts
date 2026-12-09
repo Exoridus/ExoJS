@@ -1,5 +1,5 @@
 import { Time } from '@codexo/exojs';
-import { GpuField, GpuParticleProgram, ParticleFieldContribution, ParticleSystem } from '@codexo/exojs/vfx';
+import { DistortionField, GpuField, GpuParticleProgram, ParticleFieldContribution, ParticleSystem } from '@codexo/exojs/vfx';
 
 import { createWebGpuTestBackend } from './_backendSetup';
 
@@ -150,6 +150,54 @@ test('dense overlapping deposition stays finite, follows population cancellation
     expect(contribution.deposit(backend, 1)).toBe(false);
     expect(await backend.device.popErrorScope()).toBeNull();
   } finally {
+    contribution.destroy();
+    particles.destroy();
+    field.destroy();
+    backend.destroy();
+  }
+});
+
+test('snapshot deposits publish only current particles and drive a distortion gradient map', async () => {
+  const backend = await createWebGpuTestBackend(64);
+  backend.device.pushErrorScope('validation');
+  const field = new GpuField({ width: 64, height: 64, bounds: { x: -32, y: -32, width: 64, height: 64 } });
+  const particles = new ParticleSystem({
+    capacity: 64,
+    device: backend.device,
+    gpuProgram: new GpuParticleProgram({ stages: [{ lifetime: 10 }] }),
+  });
+  const contribution = new ParticleFieldContribution(particles, field, { radius: 8, rates: [2, 0, 0, 0], accumulate: false });
+  const distortion = new DistortionField({ width: 64, height: 64, bounds: field.bounds });
+  const center = (32 * 64 + 32) * 4;
+
+  try {
+    particles.emitGpu(1, { x: 0.5, y: 0.5 });
+    particles.update(Time.seconds(0));
+
+    for (let step = 0; step < 2; step++) {
+      expect(contribution.deposit(backend, 0.25)).toBe(true);
+      backend.flush();
+      // Neither scaled by delta nor added to the previous publication.
+      expect((await backend.readPixels(field.texture, 0, 0, 64, 64, 'float32'))[center]).toBe(2);
+    }
+
+    distortion.setMap(field, { mode: 'gradient', strength: 1 });
+    distortion.render(backend);
+    backend.flush();
+    const displacement = await backend.readPixels(distortion.field.texture, 0, 0, 64, 64, 'float32');
+    // d/dx of 2 * (1 - r^2 / 64)^2 at four units right of the particle is -0.375.
+    expect(displacement[center + 4 * 4]).toBeCloseTo(-0.375, 1);
+    expect(displacement[center - 4 * 4]).toBeCloseTo(0.375, 1);
+    expect(displacement[center + 4 * 4 + 1]).toBeCloseTo(0, 3);
+
+    particles.clearParticles();
+    particles.update(Time.seconds(0));
+    contribution.deposit(backend, 0.25);
+    backend.flush();
+    expect((await backend.readPixels(field.texture, 0, 0, 64, 64, 'float32'))[center]).toBe(0);
+    expect(await backend.device.popErrorScope()).toBeNull();
+  } finally {
+    distortion.destroy();
     contribution.destroy();
     particles.destroy();
     field.destroy();

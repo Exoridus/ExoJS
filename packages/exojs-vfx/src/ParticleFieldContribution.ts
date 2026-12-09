@@ -1,6 +1,6 @@
 /// <reference types="@webgpu/types" />
 
-import { type Matrix, ShaderFilter } from '@codexo/exojs';
+import { Color, type Matrix, ShaderFilter } from '@codexo/exojs';
 import type { ParticleSystem } from '@codexo/exojs/particles';
 import { type RenderBackend, RenderBackendType, StencilAttachmentMode, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
@@ -17,14 +17,21 @@ export interface ParticleFieldContributionOptions {
   readonly radius?: number;
   /** Peak RGBA channel increments per second per particle. Defaults to `[1, 0, 0, 0]`. */
   readonly rates?: readonly [number, number, number, number];
+  /**
+   * `true` (default) adds each step to the previous publication. `false` publishes a snapshot of
+   * the current particles instead: the field is cleared and each kernel peaks at `rates`, not
+   * `rates * delta`. Snapshots suit per-frame consumers such as a {@link DistortionField} map.
+   */
+  readonly accumulate?: boolean;
 }
 
 /**
  * Rasterizes one device-owned particle population directly into a centered numeric field.
  *
  * Call once per simulation step, after particle simulation and before the next field consumer.
- * The old publication is copied to the distinct write surface, then an indexed indirect draw
- * deposits bounded radial kernels. Only after both passes does the new surface become visible.
+ * The old publication is copied to the distinct write surface (or, for a snapshot, the surface is
+ * cleared), then an indexed indirect draw deposits bounded radial kernels. Only after both passes
+ * does the new surface become visible.
  * No population count, particle position or field value is read back to the CPU.
  *
  * A fluid feedback step can run fluid -> particles -> deposit -> next fluid step. This explicit
@@ -38,6 +45,7 @@ export interface ParticleFieldContributionOptions {
 export class ParticleFieldContribution {
   public readonly particles: ParticleSystem;
   public readonly field: GpuField;
+  public readonly accumulate: boolean;
 
   private readonly _copy: ShaderFilter;
   private readonly _uniforms = new Float32Array(16);
@@ -59,6 +67,7 @@ export class ParticleFieldContribution {
     this.field = field;
     this.radius = options.radius ?? 12;
     this.rates = options.rates ?? [1, 0, 0, 0];
+    this.accumulate = options.accumulate ?? true;
     this._copy = new ShaderFilter({ glsl: { fragment: copyFragment }, wgsl: copyWgsl });
   }
 
@@ -155,7 +164,7 @@ export class ParticleFieldContribution {
     uniforms[0] = bounds.width;
     uniforms[1] = bounds.height;
     uniforms[2] = this._radius;
-    uniforms[3] = delta;
+    uniforms[3] = this.accumulate ? delta : 1;
     uniforms[4] = transform.a;
     uniforms[5] = transform.c;
     uniforms[6] = transform.b;
@@ -171,7 +180,10 @@ export class ParticleFieldContribution {
     gpu.device.queue.writeBuffer(uniformBuffer, 0, uniforms);
     const target = this.field.writeTexture;
 
-    this._copy.apply(gpu, this.field.texture, target);
+    if (this.accumulate) {
+      this._copy.apply(gpu, this.field.texture, target);
+    }
+
     let bindGroup = this._groups.get(population.indirectBuffer);
 
     if (bindGroup === undefined) {
@@ -189,7 +201,9 @@ export class ParticleFieldContribution {
     const drawGroup = bindGroup;
 
     gpu.passCoordinator.withChildPass(
-      { target, view: target.view, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
+      this.accumulate
+        ? { target, view: target.view, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None }
+        : { target, view: target.view, load: 'clear', clearColor: Color.transparentBlack, stencil: StencilAttachmentMode.None },
       () => {
         const pass = gpu.passCoordinator.acquirePass().pass;
 

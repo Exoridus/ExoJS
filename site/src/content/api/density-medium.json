@@ -1,6 +1,6 @@
 {
   "title": "DensityMedium",
-  "description": "A borrowed participating-medium density consumed directly by LightmapLighting. Point and spot lights integrate bounded world-space optical depth through the field; transmittance multiplies existing shadow and thin-sheet terms. This is extinction of direct light, not multiple scattering or a replacement for fog presentation. Line and Sun lights currently retain their existing behavior. ForwardLighting and RadianceLighting do not accept this option. A centered scalar GpuField, including FluidField.scalars, satisfies the source contract directly. Advance its producer before lighting accumulation. The live texture is resolved at draw time after publication; no texture is copied or read back. The owner retains reset, resize and destruction responsibility.",
+  "description": "A borrowed participating-medium density consumed directly by LightmapLighting. Point, spot and line lights integrate bounded world-space optical depth from their nearest emitting point; Sun lights integrate from the receiver toward the light's planar direction to the domain edge. Transmittance multiplies existing shadow and thin-sheet terms. This is extinction of direct light, not multiple scattering or a replacement for fog presentation. ForwardLighting and RadianceLighting do not accept this option. A centered scalar GpuField, including FluidField.scalars, satisfies the source contract directly. Advance its producer before lighting accumulation. The live texture is resolved at draw time after publication; no texture is copied or read back. The owner retains reset, resize and destruction responsibility.",
   "symbol": "DensityMedium",
   "kind": "class",
   "subsystem": "lighting",
@@ -20,7 +20,7 @@
       "members": [],
       "paragraphs": [
         "A borrowed participating-medium density consumed directly by LightmapLighting.",
-        "Point and spot lights integrate bounded world-space optical depth through the field; transmittance multiplies existing shadow and thin-sheet terms. This is extinction of direct light, not multiple scattering or a replacement for fog presentation. Line and Sun lights currently retain their existing behavior. ForwardLighting and RadianceLighting do not accept this option.",
+        "Point, spot and line lights integrate bounded world-space optical depth from their nearest emitting point; Sun lights integrate from the receiver toward the light's planar direction to the domain edge. Transmittance multiplies existing shadow and thin-sheet terms. This is extinction of direct light, not multiple scattering or a replacement for fog presentation. ForwardLighting and RadianceLighting do not accept this option.",
         "A centered scalar GpuField, including FluidField.scalars, satisfies the source contract directly. Advance its producer before lighting accumulation. The live texture is resolved at draw time after publication; no texture is copied or read back. The owner retains reset, resize and destruction responsibility."
       ],
       "importLine": "import { DensityMedium } from '@codexo/exojs/lighting'",

@@ -43,6 +43,24 @@ Execute pending fluid work, then update particles, then call `contribution.depos
 
 The producer copies the old publication into the distinct write surface, closes that pass, deposits kernels and submits the native draw before swapping field surfaces. No pass samples a texture it is writing. Feedback has an explicit one-step delay. Sources destroyed during their lifetime suppress subsequent deposition; device replacement resolves the new population and recreates only the contribution's owned buffers. Destroying the contribution leaves both the particle system and field alive.
 
+## Snapshot outputs and particle distortion
+
+`accumulate: false` turns the contribution into a per-step snapshot: the write surface is cleared instead of receiving the previous publication, and each kernel peaks at `rates` rather than `rates * delta`. Nothing carries over between steps, so a snapshot field needs no decay and suits consumers that want only the current particles.
+
+A snapshot field drives distortion directly. `DistortionField.setMap(field, { mode: 'gradient' })` reads the spatial derivative of a scalar channel, so every particle bends the background around its own kernel without a scene capture per particle and without a CPU copy:
+
+```ts
+const haze = new GpuField({ width: 128, height: 128, bounds: fluid.bounds });
+const hazeDeposit = new ParticleFieldContribution(particles, haze, { radius: 10, rates: [4, 0, 0, 0], accumulate: false });
+const distortion = new DistortionField({ width: 128, height: 128, bounds: fluid.bounds });
+distortion.setMap(haze, { mode: 'gradient', strength: 2 });
+
+// Each step, after particles update and before the distortion consumer:
+hazeDeposit.deposit(backend, delta);
+```
+
+The gradient of the compact kernel points toward the particle; the sign of `strength` selects whether the stored displacement points toward or away from it. One `DistortionPass` then refracts the background once for all particles together.
+
 ## Numeric and ownership boundaries
 
 The compact radial kernel is `max(0, 1 - distance² / radius²)²`. Each channel rate specifies its peak scalar increment per second per particle. The fluid density and temperature channels are dimensionless visual scalars; temperature is not measured in Kelvin. For example, a heat rate of `0.35` adds `0.35 * delta` at one particle's kernel center before contributions from overlapping particles. It is not a resolution-independent total mass specification. Radius is measured in world/domain units, so local particle positions first receive the source's native world transform. World simulation uses the identity transform and remains independent of later attachment motion.
@@ -53,7 +71,7 @@ Affine coefficients are limited to ±1e15 and field-relative translations to ±1
 
 The contribution owns a copy filter, one uniform buffer and one tiny index buffer. Shader pipeline caches and bind groups use native WebGPU resources. It borrows the population buffers only while the system exposes that population; it resolves them again on every call. Field history, particle history and native rendering ownership remain separate.
 
-WebGL2 and host-authored particle populations are explicitly unsupported by this deposition strategy. Their ordinary simulation and rendering paths remain available. This implementation contributes centered scalar density, temperature or other declared numeric channels. It does not claim staggered velocity injection, event-weighted deposition, tilemap/SDF collision or mass-conserving fluid forcing. Those require additional qualified kernels.
+WebGL2 and host-authored particle populations are explicitly unsupported by this deposition strategy. Their ordinary simulation and rendering paths remain available. This implementation contributes centered scalar density, temperature or other declared numeric channels. Snapshots and particle distortion maps use the same kernel. It does not claim staggered velocity injection, event-weighted deposition, tilemap/SDF collision or mass-conserving fluid forcing. Those require additional qualified kernels.
 
 ## Evidence
 

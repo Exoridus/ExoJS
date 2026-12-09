@@ -1,16 +1,16 @@
 {
   "title": "ParticleFieldContribution",
-  "description": "Rasterizes one device-owned particle population directly into a centered numeric field. Call once per simulation step, after particle simulation and before the next field consumer. The old publication is copied to the distinct write surface, then an indexed indirect draw deposits bounded radial kernels. Only after both passes does the new surface become visible. No population count, particle position or field value is read back to the CPU. A fluid feedback step can run fluid -> particles -> deposit -> next fluid step. This explicit one-step delay avoids same-pass read/write aliasing and makes camera count irrelevant. The field and population remain externally owned. Device loss replaces only this object's GPU resources; each call resolves the current borrowed population and field publication anew. This strategy requires WebGPU and ParticleSystem.gpuProgram. Host-authored and WebGL2 populations keep their existing execution contracts and are rejected rather than read back.",
+  "description": "Rasterizes one device-owned particle population directly into a centered numeric field. Call once per simulation step, after particle simulation and before the next field consumer. The old publication is copied to the distinct write surface (or, for a snapshot, the surface is cleared), then an indexed indirect draw deposits bounded radial kernels. Only after both passes does the new surface become visible. No population count, particle position or field value is read back to the CPU. A fluid feedback step can run fluid -> particles -> deposit -> next fluid step. This explicit one-step delay avoids same-pass read/write aliasing and makes camera count irrelevant. The field and population remain externally owned. Device loss replaces only this object's GPU resources; each call resolves the current borrowed population and field publication anew. This strategy requires WebGPU and ParticleSystem.gpuProgram. Host-authored and WebGL2 populations keep their existing execution contracts and are rejected rather than read back.",
   "symbol": "ParticleFieldContribution",
   "kind": "class",
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 8,
+  "memberCount": 9,
   "counts": {
     "constructors": 1,
     "methods": 2,
-    "properties": 5,
+    "properties": 6,
     "events": 0
   },
   "sections": [
@@ -20,7 +20,7 @@
       "members": [],
       "paragraphs": [
         "Rasterizes one device-owned particle population directly into a centered numeric field.",
-        "Call once per simulation step, after particle simulation and before the next field consumer. The old publication is copied to the distinct write surface, then an indexed indirect draw deposits bounded radial kernels. Only after both passes does the new surface become visible. No population count, particle position or field value is read back to the CPU.",
+        "Call once per simulation step, after particle simulation and before the next field consumer. The old publication is copied to the distinct write surface (or, for a snapshot, the surface is cleared), then an indexed indirect draw deposits bounded radial kernels. Only after both passes does the new surface become visible. No population count, particle position or field value is read back to the CPU.",
         "A fluid feedback step can run fluid -> particles -> deposit -> next fluid step. This explicit one-step delay avoids same-pass read/write aliasing and makes camera count irrelevant. The field and population remain externally owned. Device loss replaces only this object's GPU resources; each call resolves the current borrowed population and field publication anew.",
         "This strategy requires WebGPU and ParticleSystem.gpuProgram. Host-authored and WebGL2 populations keep their existing execution contracts and are rejected rather than read back."
       ],
@@ -239,6 +239,27 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "accumulate",
+          "signature": "accumulate: boolean",
+          "signatureTokens": [
+            {
+              "text": "accumulate",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
         {
           "name": "field",
           "signature": "field: GpuField",
