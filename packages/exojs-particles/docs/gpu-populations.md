@@ -90,6 +90,15 @@ sparks.setGpuFields({ collision: tileOccupancy, collisionRestitution: 0.3 });
 
 The test is one texel lookup at the end position per step. A particle that crosses a whole cell in one step can pass through it; keep `speed * dt` below the cell size or use a finer field.
 
+### Shape emission
+
+`shape` binds a centered weight field (R in [0, 1]) for commands emitted with `fromShape: true`. Render a sprite, text or mask into a `GpuField` (or step it from a fluid density) and particles spawn where it is covered, following animated content without a readback. Each particle draws up to 32 random positions and keeps one with probability equal to the weight there, so dense regions receive proportionally more particles. A particle that finds no covered position expires unseen and is counted in `uncoveredShapeSamples`; for sparse masks above about 10% coverage that is under 4%.
+
+```ts
+sparks.setGpuFields({ shape: logoMask });
+sparks.emitGpu(512, { fromShape: true, velocityY: -20 });
+```
+
 ## Live draw tint and opacity
 
 Every built-in particle presentation (quads, meshes, ribbons and trails) multiplies the particle's authored color by the drawing node's `tint`. RGB is decoded from sRGB once, multiplied in linear light and associated with the combined alpha once. `setTint(new Color(r, g, b, opacity))` changes a draw-wide uniform; it does not rewrite the population's color attributes or advance simulation. A `ParticleRenderOutput` has its own tint and opacity, independently of its source and other outputs. The ordinary texture alpha-association policy still applies.
@@ -140,6 +149,6 @@ Physical qualification uses `--require-hardware --expected-adapter "5070 Ti"` an
 
 ## Remaining boundaries
 
-This implementation does not supply unrestricted GPU update modules, arbitrary dynamic image/text/mesh extraction, animated skeleton sampling, GPU tilemap/SDF collision, a general curl-noise library, cross-system allocation pools, independent per-output simulation, automatic analytic execution selection, adaptive-quality policy or asynchronous GPU spatial bounds. Existing low-level host modules and shape APIs remain available with their established fallback rules. A shared multi-stage GPU population is a useful pool within one system; it is not claimed to batch unrelated systems or materials automatically.
+This implementation does not supply unrestricted GPU update modules, mesh-surface extraction, animated skeleton sampling, signed-distance collision with surface normals, a general curl-noise library, independent per-output simulation, automatic analytic execution selection, adaptive-quality policy or asynchronous GPU spatial bounds. Existing low-level host modules and shape APIs remain available with their established fallback rules. A shared multi-stage GPU population is a useful pool within one system; it is not claimed to batch unrelated systems or materials automatically.
 
 The native showcase `vfx/gpu-native-fireworks` exercises three device-local event stages, retained GPU ribbons, independent quad output, native controls and bounded asynchronous diagnostics. The broader integrated VFX examples exercise composition, asset playback and bidirectional fields separately. Qualification of those integrations and physical/visual acceptance remain separate from this particle contract.

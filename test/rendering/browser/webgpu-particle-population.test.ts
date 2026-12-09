@@ -197,6 +197,61 @@ test('occupancy collision blocks each axis, reflects with restitution and fires 
   }
 });
 
+test('shape emission samples covered texels by weight and expires uncovered particles unseen', async () => {
+  const backend = await createWebGpuTestBackend(64);
+  const resources: Array<{ destroy(): void }> = [];
+  backend.device.pushErrorScope('validation');
+  materializeRendererBindings(backend, particlesExtension.renderers!);
+  const shape = new GpuField({ width: 4, height: 4, bounds: { x: 100, y: 0, width: 64, height: 64 } });
+  const data = new Float32Array(4 * 4 * 4);
+
+  // Full weight in texel (1, 2), a quarter in texel (3, 0).
+  data[(2 * 4 + 1) * 4] = 1;
+  data[3 * 4] = 0.25;
+  const texture = new DataTexture({ width: 4, height: 4, format: TextureFormat.Rgba32F, data });
+  const input = new RenderTexture(1, 1, { format: TextureFormat.Rgba16F });
+  const filter = new ShaderFilter({ glsl: { fragment: seedFragment }, wgsl: seedWgsl, uniforms: { uData: texture } });
+  const system = new ParticleSystem({
+    capacity: 4096,
+    gpuProgram: new GpuParticleProgram({ stages: [{ lifetime: 10, events: [{ on: 'death', stage: 0 }] }] }),
+  });
+  resources.push(shape, texture, input, filter, system);
+
+  try {
+    system.render(backend);
+    backend.flush();
+    shape.prepare(backend);
+    filter.apply(backend, input, shape.writeTexture);
+    shape.swap();
+    system.setGpuFields({ shape });
+    system.emitGpu(2000, { fromShape: true, x: 1, y: -1, seed: 9 });
+    tick(system, 0);
+    const particles = live((await system.gpuPopulation!.readState()).particles);
+    // Uncovered particles stay at the command offset with zero scale.
+    const visible = particles.filter(p => p.x !== 1 || p.y !== -1);
+    const inFull = visible.filter(p => p.x >= 117 && p.x < 133 && p.y >= 31 && p.y < 47).length;
+    const inQuarter = visible.filter(p => p.x >= 149 && p.x < 165 && p.y >= -1 && p.y < 15).length;
+    const diagnostics = await system.readGpuDiagnostics();
+
+    expect(inFull + inQuarter).toBe(visible.length);
+    expect(inQuarter / inFull).toBeGreaterThan(0.17);
+    expect(inQuarter / inFull).toBeLessThan(0.33);
+    expect(visible.length + diagnostics.uncoveredShapeSamples).toBe(2000);
+    // Acceptance per attempt is 1.25 / 16, so about (1 - 0.078)^32 = 7% of particles find nothing.
+    expect(diagnostics.uncoveredShapeSamples).toBeGreaterThan(60);
+    expect(diagnostics.uncoveredShapeSamples).toBeLessThan(250);
+    tick(system, 1 / 60);
+    expect(await system.readGpuDiagnostics()).toMatchObject({ alive: visible.length, events: 0, uncoveredShapeSamples: 0 });
+    expect(await backend.device.popErrorScope()).toBeNull();
+  } finally {
+    for (const resource of resources) {
+      resource.destroy();
+    }
+
+    backend.destroy();
+  }
+});
+
 test('GPU events inherit snapshots even when source slots are recycled before children render', async () => {
   const program = new GpuParticleProgram({
     attributes: { temperature: 'f32', material: 'u32' } as const,
@@ -269,7 +324,7 @@ test('sparse births, interval events and collision events produce independent bo
   expect(await system.readGpuDiagnostics()).toMatchObject({ alive: 5, free: 9995, events: 4 });
   expect(system.lastDispatchCount).toBe(5);
   // The frame header only; this step queued no emission commands.
-  expect(system.lastUploadBytes).toBe(160);
+  expect(system.lastUploadBytes).toBe(192);
 });
 
 test('clear cancels pending commands and inspections while preserving slot generations', async () => {

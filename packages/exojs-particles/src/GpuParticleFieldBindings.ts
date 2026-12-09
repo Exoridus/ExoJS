@@ -39,4 +39,12 @@ export interface GpuParticleFieldBindings {
   readonly collision?: GpuParticleFieldSource;
   /** Kept fraction of the reflected velocity component, in [0, 1]. Defaults to 0.5. */
   readonly collisionRestitution?: number;
+  /**
+   * Centered emission weights in [0, 1] (R), for `emitGpu` commands with `fromShape`. The field can
+   * be redrawn every frame, for example a sprite, text or mask rendered into a `GpuField`, so
+   * emission follows animated content without a readback. Each particle tries up to 32 random
+   * positions and keeps one with probability equal to its weight; a particle that finds none expires
+   * unseen and is counted in `uncoveredShapeSamples`.
+   */
+  readonly shape?: GpuParticleFieldSource;
 }

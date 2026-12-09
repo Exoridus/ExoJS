@@ -12,7 +12,7 @@ import { validateGpuParticleStep } from './validateGpuParticleStep';
 
 /** Emission commands one step accepts; enough for hundreds of emitters sharing one population. */
 const maxEmissions = 256;
-const emissionBase = 40;
+const emissionBase = 48;
 const frameBytes = (emissionBase + maxEmissions * 8) * 4;
 const particleBytes = 80;
 const arenaHeaderBytes = 160;
@@ -90,7 +90,8 @@ export class ParticleGpuPopulation {
   private readonly _bindGroup: GPUBindGroup;
   private readonly _zeroFieldView: GPUTextureView;
   private _fieldBindGroup: GPUBindGroup;
-  private readonly _fieldGroups = new WeakMap<GPUTextureView, WeakMap<GPUTextureView, WeakMap<GPUTextureView, GPUBindGroup>>>();
+  /** Bind groups keyed by each field view in binding order. */
+  private readonly _fieldGroups = new WeakMap<GPUTextureView, unknown>();
   private readonly _frameData = new ArrayBuffer(frameBytes);
   private readonly _floats = new Float32Array(this._frameData);
   private readonly _words = new Uint32Array(this._frameData);
@@ -188,7 +189,7 @@ export class ParticleGpuPopulation {
         })),
       });
       const fieldLayout = device.createBindGroupLayout({
-        entries: [0, 1, 2].map(binding => ({
+        entries: [0, 1, 2, 3].map(binding => ({
           binding,
           visibility: GPUShaderStage.COMPUTE,
           texture: { sampleType: 'unfilterable-float' as const },
@@ -208,7 +209,7 @@ export class ParticleGpuPopulation {
     this._shared = shared;
     this._deviceResources = deviceResources;
     this._zeroFieldView = deviceResources.zeroFieldView;
-    this._fieldBindGroup = this._fieldGroup(this._zeroFieldView, this._zeroFieldView, this._zeroFieldView);
+    this._fieldBindGroup = this._fieldGroup(this._zeroFieldView, this._zeroFieldView, this._zeroFieldView, this._zeroFieldView);
     this._words.set([0, 0, 0xffffffff, 0xffffffff], 28);
 
     const resources = [
@@ -244,7 +245,8 @@ export class ParticleGpuPopulation {
       throw new RangeError('emitGpu commands exceed the bounded per-step command or particle budget.');
     }
 
-    const stage = options.stage ?? 0;
+    // Bit 31 of the stage word flags shape sampling; stages are below 32.
+    const stage = (options.stage ?? 0) | (options.fromShape === true ? 0x80000000 : 0);
     const seed = options.seed ?? this._step;
     const values = [options.x ?? 0, options.y ?? 0, options.velocityX ?? 0, options.velocityY ?? 0];
 
@@ -260,10 +262,11 @@ export class ParticleGpuPopulation {
   public setFields(backend: WebGpuBackend | null, bindings: GpuParticleFieldBindings | null): void {
     this._words.set([0, 0, 0xffffffff, 0xffffffff], 28);
     this._floats[38] = 0;
+    this._floats[46] = 0;
     this._borrowsFields = bindings !== null;
 
     if (bindings === null) {
-      this._fieldBindGroup = this._fieldGroup(this._zeroFieldView, this._zeroFieldView, this._zeroFieldView);
+      this._fieldBindGroup = this._fieldGroup(this._zeroFieldView, this._zeroFieldView, this._zeroFieldView, this._zeroFieldView);
 
       return;
     }
@@ -287,12 +290,13 @@ export class ParticleGpuPopulation {
     const velocity = this._resolveField(backend, bindings.velocity, 16, false);
     const scalars = this._resolveField(backend, bindings.scalars, 20, true);
     const collision = this._resolveField(backend, bindings.collision, 32, true);
+    const shape = this._resolveField(backend, bindings.shape, 40, true);
 
     this._writeFieldParameters(bindings, influence, restitution);
 
     this._scalarDestination(bindings, bindings.densityAttribute, 30);
     this._scalarDestination(bindings, bindings.temperatureAttribute, 31);
-    this._fieldBindGroup = this._fieldGroup(velocity, scalars, collision);
+    this._fieldBindGroup = this._fieldGroup(velocity, scalars, collision, shape);
     backend.flush();
   }
 
@@ -377,6 +381,7 @@ export class ParticleGpuPopulation {
       depthLimitedEvents: words[15]!,
       truncatedCrossingRules: words[21]!,
       invalidParticles: words[22]!,
+      uncoveredShapeSamples: words[23]!,
     };
   }
 
@@ -427,6 +432,7 @@ export class ParticleGpuPopulation {
     this._words[28] = bindings.velocity === undefined ? 0 : 1;
     this._words[29] = bindings.velocity?.layout === 'staggered' ? 1 : 0;
     this._floats.set([bindings.collision?.orientation ?? 1, restitution, bindings.collision === undefined ? 0 : 1, 0], 36);
+    this._floats.set([bindings.shape?.orientation ?? 1, 0, bindings.shape === undefined ? 0 : 1, 0], 44);
   }
 
   private _scalarDestination(bindings: GpuParticleFieldBindings, name: string | undefined, offset: number): void {
@@ -484,29 +490,29 @@ export class ParticleGpuPopulation {
     return backend.getTextureBinding(field.texture).view;
   }
 
-  private _fieldGroup(velocity: GPUTextureView, scalars: GPUTextureView, collision: GPUTextureView): GPUBindGroup {
-    let byScalar = this._fieldGroups.get(velocity);
+  private _fieldGroup(...views: GPUTextureView[]): GPUBindGroup {
+    let level: WeakMap<GPUTextureView, unknown> = this._fieldGroups;
 
-    if (byScalar === undefined) {
-      byScalar = new WeakMap();
-      this._fieldGroups.set(velocity, byScalar);
+    for (const view of views.slice(0, -1)) {
+      let next = level.get(view) as WeakMap<GPUTextureView, unknown> | undefined;
+
+      if (next === undefined) {
+        next = new WeakMap();
+        level.set(view, next);
+      }
+
+      level = next;
     }
 
-    let byCollision = byScalar.get(scalars);
-
-    if (byCollision === undefined) {
-      byCollision = new WeakMap();
-      byScalar.set(scalars, byCollision);
-    }
-
-    let group = byCollision.get(collision);
+    const last = views.at(-1)!;
+    let group = level.get(last) as GPUBindGroup | undefined;
 
     if (group === undefined) {
       group = this.device.createBindGroup({
         layout: this._shared.fieldLayout,
-        entries: [velocity, scalars, collision].map((resource, binding) => ({ binding, resource })),
+        entries: views.map((resource, binding) => ({ binding, resource })),
       });
-      byCollision.set(collision, group);
+      level.set(last, group);
     }
 
     return group;

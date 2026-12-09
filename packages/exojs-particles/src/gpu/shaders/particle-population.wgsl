@@ -19,7 +19,7 @@ struct Program {
 }
 struct Event { parent: Particle, rule: u32, first: u32, count: u32, unused: u32 }
 struct Emission { position: vec2<f32>, velocity: vec2<f32>, count: u32, stage: u32, seed: u32, first: u32 }
-struct Frame { step: vec4<u32>, limits: vec4<u32>, time: vec4<f32>, uv: vec4<f32>, velocityBounds: vec4<f32>, scalarBounds: vec4<f32>, fieldParams: vec4<f32>, fieldModes: vec4<u32>, collisionBounds: vec4<f32>, collisionParams: vec4<f32>, emissions: array<Emission, 256> }
+struct Frame { step: vec4<u32>, limits: vec4<u32>, time: vec4<f32>, uv: vec4<f32>, velocityBounds: vec4<f32>, scalarBounds: vec4<f32>, fieldParams: vec4<f32>, fieldModes: vec4<u32>, collisionBounds: vec4<f32>, collisionParams: vec4<f32>, shapeBounds: vec4<f32>, shapeParams: vec4<f32>, emissions: array<Emission, 256> }
 @group(0) @binding(0) var<uniform> frame: Frame;
 @group(0) @binding(2) var<storage, read_write> arena: array<atomic<u32>>;
 @group(0) @binding(3) var<storage, read_write> events: array<Event>;
@@ -31,6 +31,7 @@ struct Frame { step: vec4<u32>, limits: vec4<u32>, time: vec4<f32>, uv: vec4<f32
 @group(1) @binding(0) var velocityField: texture_2d<f32>;
 @group(1) @binding(1) var scalarField: texture_2d<f32>;
 @group(1) @binding(2) var collisionField: texture_2d<f32>;
+@group(1) @binding(3) var shapeField: texture_2d<f32>;
 
 fn fieldTexel(field: texture_2d<f32>, index: vec2<i32>, orientation: f32) -> vec4<f32> {
   let size = vec2<i32>(textureDimensions(field));
@@ -60,6 +61,17 @@ fn collideGrid(before: vec2<f32>, p: ptr<function, Particle>) -> bool {
   if (blockedX || both) { (*p).position.x = before.x; (*p).velocity.x *= -frame.collisionParams.y; }
   if (blockedY || both) { (*p).position.y = before.y; (*p).velocity.y *= -frame.collisionParams.y; }
   return true;
+}
+// Weighted rejection sampling; w is 0 when no attempt is accepted.
+fn sampleShape(seed: u32) -> vec3<f32> {
+  if (frame.shapeParams.z < 0.5) { return vec3(0.0); }
+  let size = vec2<f32>(textureDimensions(shapeField));
+  for (var attempt = 0u; attempt < 32u; attempt++) {
+    let uv = vec2(random(seed, 32u + attempt * 3u), random(seed, 33u + attempt * 3u));
+    let weight = fieldTexel(shapeField, vec2<i32>(min(floor(uv * size), size - 1.0)), frame.shapeParams.x).r;
+    if (random(seed, 34u + attempt * 3u) < weight) { return vec3(frame.shapeBounds.xy + uv * frame.shapeBounds.zw, 1.0); }
+  }
+  return vec3(0.0);
 }
 fn sampleFields(p: ptr<function, Particle>, dt: f32) {
   if (frame.fieldModes.x != 0u) {
@@ -198,7 +210,7 @@ fn initialize(@builtin(global_invocation_id) id: vec3<u32>) {
 @compute @workgroup_size(1)
 fn begin() {
   for (var index = 1u; index < 13u; index++) { if (index != 2u) { atomicStore(&arena[index], 0u); } }
-  atomicStore(&arena[15], 0u); atomicStore(&arena[21], 0u); atomicStore(&arena[22], 0u);
+  atomicStore(&arena[15], 0u); atomicStore(&arena[21], 0u); atomicStore(&arena[22], 0u); atomicStore(&arena[23], 0u);
   atomicStore(&arena[24], (atomicLoad(&arena[0]) + 63u) / 64u); atomicStore(&arena[25], 1u); atomicStore(&arena[26], 1u);
 }
 @compute @workgroup_size(64)
@@ -284,7 +296,15 @@ fn spawnHost(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invoca
     while (high - low > 1u) { let middle = (low + high) / 2u; if (frame.emissions[middle].first <= ticket) { low = middle; } else { high = middle; } }
     let command = frame.emissions[low];
     let slot = atomicLoad(&arena[40u + atomicLoad(&arena[8]) - 1u - ticket]);
-    spawned = spawn(slot, command.stage, command.position, command.velocity, mixSeed(command.seed ^ (ticket - command.first)), 0u, 0xffffffffu, 0u, 0xffffffffu, &p);
+    let seed = mixSeed(command.seed ^ (ticket - command.first));
+    var origin = command.position; var uncovered = false;
+    if ((command.stage & 0x80000000u) != 0u) { let sample = sampleShape(seed); origin += sample.xy; uncovered = sample.z == 0.0; }
+    spawned = spawn(slot, command.stage & 31u, origin, command.velocity, seed, 0u, 0xffffffffu, 0u, 0xffffffffu, &p);
+    if (spawned && uncovered) {
+      // Same treatment as an unhealthy spawn: invisible, no events, freed next step.
+      p.scale = vec2(0.0); p.lifetime = 0.0; p.alive = 3u; storeParticle(slot, p);
+      atomicAdd(&arena[23], 1u);
+    }
   }
   if (spawned) { draw = claimDraw(true); }
   reserveGroup(local, true);

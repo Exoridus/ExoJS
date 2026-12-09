@@ -320,6 +320,11 @@ export interface GpuParticleEmissionOptions {
   readonly velocityX?: number;
   readonly velocityY?: number;
   readonly seed?: number;
+  /**
+   * Place each particle at a position sampled from the bound `shape` field, weighted by its R
+   * channel, offset by `x`/`y`. See {@link GpuParticleFieldBindings.shape}.
+   */
+  readonly fromShape?: boolean;
 }
 
 /** An explicitly requested asynchronous snapshot; ordinary update and draw never require this readback. */
@@ -335,4 +340,6 @@ export interface GpuParticleDiagnostics {
   readonly depthLimitedEvents: number;
   readonly truncatedCrossingRules: number;
   readonly invalidParticles: number;
+  /** Shape emissions of the last step that found no covered texel; those particles expire unseen. */
+  readonly uncoveredShapeSamples: number;
 }
