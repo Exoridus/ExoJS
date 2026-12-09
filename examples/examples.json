@@ -1090,6 +1090,17 @@
       "capabilities": ["pointer", "keyboard", "webgpu"]
     },
     {
+      "slug": "combined-explosion",
+      "path": "vfx/combined-explosion.js",
+      "language": "typescript",
+      "title": "Combined Explosion",
+      "description": "An explosion asset cues a real light flash, device particle debris and fluid fire; smoke from the same field dims point, line and sun lights on their way to the floor.",
+      "backend": "webgpu",
+      "tags": ["vfx", "lighting", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard", "webgpu"]
+    },
+    {
       "slug": "projectile-impact",
       "path": "vfx/projectile-impact.js",
       "language": "typescript",
