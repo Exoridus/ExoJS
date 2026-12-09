@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createShaderPlugin } from '../src/index.ts';
 import type { SourcePlugin } from '../src/pluginTypes.ts';
+import { stripShaderSource } from '../src/shaderStrip.ts';
 
 /**
  * The shader plugin's contract, stated as behaviour: what it claims, what it
@@ -58,7 +59,27 @@ describe('createShaderPlugin', () => {
     // survive with its tokens still apart.
     expect(minified.split('\n')[0]).toBe('#version 300 es');
     expect(minified).toContain('precision mediump float;');
-    expect(minified).toContain('fragColor = vec4(vUv, abs(sin(u_time)), 1.0);');
+    expect(minified).toContain('fragColor=vec4(vUv,abs(sin(u_time)),1.0);');
+  });
+
+  it('drops spaces beside punctuation without forming new tokens', () => {
+    const source = [
+      '#define SPREAD (a)',
+      '// #exo-include common',
+      'float x = a - -b;',
+      'bool y = a > = b;',
+      'return -x * vec2(1.0, 2.0);',
+      'let v: vec2<f32> = select(a, b, c && !d);',
+    ].join('\n');
+
+    expect(stripShaderSource(source).split('\n')).toEqual([
+      '#define SPREAD (a)',
+      '// #exo-include common',
+      'float x=a- -b;',
+      'bool y=a> =b;',
+      'return-x*vec2(1.0,2.0);',
+      'let v:vec2<f32> =select(a,b,c&& !d);',
+    ]);
   });
 
   it('leaves an import that carries a query to the bundler', () => {

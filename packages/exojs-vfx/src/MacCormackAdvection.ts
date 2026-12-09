@@ -24,14 +24,34 @@ const wgslEdits: ReadonlyArray<readonly [string, string]> = [
   ['centered(uDye,previous)*exp(', 'transport(centered(uDye,previous),c)*exp('],
 ];
 
+// Production builds drop spaces beside punctuation, so an anchor space matches any spacing.
 const rewrite = (source: string, edits: ReadonlyArray<readonly [string, string]>): string =>
   edits.reduce((text, [anchor, replacement]) => {
-    if (text.split(anchor).length !== 2) {
+    const pattern = new RegExp(anchor.replaceAll(/[$()*+.?[\\\]^{|}]/g, '\\$&').replaceAll(' ', '\\s*'), 'g');
+
+    if (text.match(pattern)?.length !== 1) {
       throw new Error('The fluid solver source no longer matches the MacCormack transport rewrite.');
     }
 
-    return text.replace(anchor, () => replacement);
+    return text.replace(pattern, () => replacement);
   }, source);
+
+/** Solver sources with the correction attached; throws when an anchor is missing or ambiguous. @internal */
+export const macCormackSources = (glslSolver: string, wgslSolver: string): { glsl: string; wgsl: string } => ({
+  glsl: rewrite(glslSolver, glslEdits),
+  wgsl: rewrite(wgslSolver, wgslEdits),
+});
+
+const createFilter = (field: FluidField, scratch: GpuField): ShaderFilter => {
+  const sources = macCormackSources(fragment, wgsl);
+
+  return new ShaderFilter({
+    glsl: { fragment: sources.glsl },
+    wgsl: sources.wgsl,
+    autoUpgrade: false,
+    uniforms: { ...field._uniforms, uScratch: scratch.texture },
+  });
+};
 
 /**
  * MacCormack scalar transport for a {@link FluidField}: predicts with the default backtrace,
@@ -69,12 +89,7 @@ export class MacCormackAdvection implements FluidTransport {
 
     scratch.setBounds(field.bounds);
     scratch.prepare(backend);
-    const filter = (this._filter ??= new ShaderFilter({
-      glsl: { fragment: rewrite(fragment, glslEdits) },
-      wgsl: rewrite(wgsl, wgslEdits),
-      autoUpgrade: false,
-      uniforms: { ...field._uniforms, uScratch: scratch.texture },
-    }));
+    const filter = (this._filter ??= createFilter(field, scratch));
 
     const rates = [...field._rates];
     const sources = field._control[1] ?? 0;
