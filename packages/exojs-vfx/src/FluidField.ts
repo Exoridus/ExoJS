@@ -553,6 +553,11 @@ export class FluidField {
     return false;
   }
 
+  /** Account passes submitted by a pressure solver outside {@link _run}. @internal */
+  public _addPasses(count: number): void {
+    this._stats.lastPasses += count;
+  }
+
   /** @internal */
   public _run(backend: RenderBackend, operation: number, output: GpuField, filter = this._filter): void {
     this._control[0] = operation;

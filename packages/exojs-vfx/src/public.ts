@@ -1,3 +1,4 @@
+export { ComputePressure, type ComputePressureOptions, type ComputePressureStrategy } from './ComputePressure';
 export type { DistortionFieldOptions, DistortionMapOptions } from './DistortionField';
 export { DistortionField } from './DistortionField';
 export type { DistortionPassOptions } from './DistortionPass';

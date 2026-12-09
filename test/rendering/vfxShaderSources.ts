@@ -17,6 +17,7 @@ import displayWgsl from '../../packages/exojs-vfx/src/shaders/vfx-fluid-display.
 import exchangeWgsl from '../../packages/exojs-vfx/src/shaders/vfx-fluid-exchange.wgsl';
 import multigridFragment from '../../packages/exojs-vfx/src/shaders/vfx-fluid-multigrid.frag';
 import multigridWgsl from '../../packages/exojs-vfx/src/shaders/vfx-fluid-multigrid.wgsl';
+import pressureWgsl from '../../packages/exojs-vfx/src/shaders/vfx-fluid-pressure.wgsl';
 import metaballFragment from '../../packages/exojs-vfx/src/shaders/vfx-metaball-field.frag';
 import metaballWgsl from '../../packages/exojs-vfx/src/shaders/vfx-metaball-field.wgsl';
 import glowFragment from '../../packages/exojs-vfx/src/shaders/vfx-optical-glow.frag';
@@ -47,4 +48,5 @@ export const vfxShaderSources = [
 export const particleFieldShaderSources = [
   { name: 'vfx-particle-field', source: contributionWgsl },
   { name: 'vfx-fluid-exchange', source: exchangeWgsl },
+  { name: 'vfx-fluid-pressure', source: pressureWgsl },
 ];
