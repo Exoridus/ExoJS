@@ -6,11 +6,11 @@
   "subsystem": "particles",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 14,
+  "memberCount": 15,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 14,
+    "properties": 15,
     "events": 0
   },
   "sections": [
@@ -235,6 +235,31 @@
           "params": [],
           "returnType": null,
           "description": "Centered signed distance in domain units (R, negative inside, units 'domain'), for example a SignedDistanceField generated on the GPU from an occupancy mask, or any field drawn by a shader. Each step sphere-traces the segment from the previous to the integrated position, advancing by the bilinearly sampled distance minus collisionRadius, at least a quarter texel. At the first contact the particle moves onto the surface, inward velocity reflects about the normalized central-difference gradient (where it vanishes: the reversed motion direction, or (0, -1) at rest) with restitution and friction, collision rules fire, and the rest of the step is dropped. Outside the field bounds the distance to the bounds is used, so obstacles exist only inside. Remaining tunneling: features thinner than a quarter texel or lost in the field's rasterization; obstacles that move farther than their thickness in one step (a particle found inside is pushed out along the gradient, which can be the far side); and a particle that uses up collisionIterations stops at the last free sample for that step instead of colliding."
+        },
+        {
+          "name": "exchange",
+          "signature": "exchange?: GpuParticleFluidExchange",
+          "signatureTokens": [
+            {
+              "text": "exchange",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleFluidExchange",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Conservative two-way coupling with the fluid bound as velocity."
         },
         {
           "name": "scalars",
