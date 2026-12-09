@@ -3,6 +3,7 @@
 import { Matrix } from '#math/Matrix';
 import type { Geometry } from '#rendering/geometry/Geometry';
 import type { GeometryAttribute } from '#rendering/geometry/GeometryAttribute';
+import type { GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
 import type { View } from '#rendering/View';
 
 import stencilWriteShaderSourceModule from './shaders/stencil-write.wgsl';
@@ -44,6 +45,7 @@ export class WebGpuStencilClipper {
   private _positions: Float32Array = new Float32Array(64);
 
   private _device: GPUDevice | null = null;
+  private _accountant: GpuResourceAccountant | null = null;
   private _shaderModule: GPUShaderModule | null = null;
   private _bindGroupLayout: GPUBindGroupLayout | null = null;
   private _pipelineLayout: GPUPipelineLayout | null = null;
@@ -55,12 +57,13 @@ export class WebGpuStencilClipper {
   private readonly _decrementPipelines = new Map<string, GPURenderPipeline>();
   private readonly _stencilTextures = new Map<object, ManagedStencilTexture>();
 
-  public connect(device: GPUDevice): void {
+  public connect(device: GPUDevice, accountant: GpuResourceAccountant | null = null): void {
     if (this._device !== null) {
       return;
     }
 
     this._device = device;
+    this._accountant = accountant;
     this._shaderModule = device.createShaderModule({ label: 'stencil:shader', code: stencilWriteShaderSource });
     this._bindGroupLayout = device.createBindGroupLayout({
       label: 'stencil:bind-group-layout',
@@ -102,6 +105,7 @@ export class WebGpuStencilClipper {
     this._shaderModule = null;
     this._vertexBufferCapacity = 0;
     this._device = null;
+    this._accountant = null;
   }
 
   /**
@@ -180,6 +184,7 @@ export class WebGpuStencilClipper {
     this._matrix.copy(transform).combine(view.getTransform());
     this._packMatrix(this._matrix);
     device.queue.writeBuffer(this._uniformBuffer!, 0, this._matrixData.buffer, this._matrixData.byteOffset, this._matrixData.byteLength);
+    this._accountant?.recordBufferUpload(this._matrixData.byteLength);
 
     this._ensureVertexCapacity(vertexCount);
     device.queue.writeBuffer(
@@ -189,6 +194,7 @@ export class WebGpuStencilClipper {
       this._positions.byteOffset,
       vertexCount * 2 * Float32Array.BYTES_PER_ELEMENT,
     );
+    this._accountant?.recordBufferUpload(vertexCount * 2 * Float32Array.BYTES_PER_ELEMENT);
 
     pass.setPipeline(this._getPipeline(formats, increment, shape.topology, sampleCount));
     pass.setBindGroup(0, this._bindGroup);

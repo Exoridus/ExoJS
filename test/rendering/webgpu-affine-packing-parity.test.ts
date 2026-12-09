@@ -20,6 +20,8 @@
 import { Color } from '#core/Color';
 import { Matrix } from '#math/Matrix';
 import { affineMat3Std140FloatCount, affineMat4FloatCount, packAffineMat3Std140, packAffineMat4 } from '#rendering/affinePacking';
+import { GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
+import { createRenderStats } from '#rendering/RenderStats';
 import { spriteVertexCoreWgsl } from '#rendering/sprite/materialSources';
 import { TransformBuffer } from '#rendering/TransformBuffer';
 import { instancedMeshShaderSource, WebGpuMeshRenderer } from '#rendering/webgpu/WebGpuMeshRenderer';
@@ -227,6 +229,7 @@ describe('WebGpuMeshRenderer uniform packing parity', () => {
   test('instanced uniform slot packs projection and group in canonical (non-transposed) column order', () => {
     const renderer = new WebGpuMeshRenderer();
     const capture = captureWriteBuffer();
+    const stats = createRenderStats(true);
     const projection = projectionTransform();
     const group = groupTransform();
     const internals = renderer as unknown as {
@@ -240,6 +243,7 @@ describe('WebGpuMeshRenderer uniform packing parity', () => {
     internals._writeInstancedUniformSlot(
       0,
       {
+        accountant: new GpuResourceAccountant(stats),
         view: { getTransform: (): Matrix => projection },
         renderGroupTransform: group,
         _snapViewport: { x: 0, y: 0, width: 800, height: 600 },
@@ -253,6 +257,8 @@ describe('WebGpuMeshRenderer uniform packing parity', () => {
     // mat3x3 group (floats 12..23), vec4 flags.
     const floats = capture.writes[0]!.floats;
 
+    expect(stats.bufferUploadBytes).toBe(floats.byteLength);
+
     for (const [x, y] of samplePoints) {
       expectPointsClose(applyMat3Std140(floats, 0, x, y), applyMatrix(projection, x, y));
       expectPointsClose(applyMat3Std140(floats, 12, x, y), applyMatrix(group, x, y));
@@ -262,6 +268,7 @@ describe('WebGpuMeshRenderer uniform packing parity', () => {
   test('instanced uniform slot packs identity when no render group is active', () => {
     const renderer = new WebGpuMeshRenderer();
     const capture = captureWriteBuffer();
+    const stats = createRenderStats(true);
     const projection = projectionTransform();
     const internals = renderer as unknown as {
       _device: unknown;
@@ -274,6 +281,7 @@ describe('WebGpuMeshRenderer uniform packing parity', () => {
     internals._writeInstancedUniformSlot(
       0,
       {
+        accountant: new GpuResourceAccountant(stats),
         view: { getTransform: (): Matrix => projection },
         renderGroupTransform: null,
         _snapViewport: { x: 0, y: 0, width: 800, height: 600 },
@@ -282,6 +290,8 @@ describe('WebGpuMeshRenderer uniform packing parity', () => {
     );
 
     const floats = capture.writes[0]!.floats;
+
+    expect(stats.bufferUploadBytes).toBe(floats.byteLength);
 
     for (const [x, y] of samplePoints) {
       expectPointsClose(applyMat3Std140(floats, 12, x, y), [x, y]);
@@ -294,6 +304,7 @@ describe('WebGpuMeshRenderer uniform packing parity', () => {
   test('custom-material mesh uniform packs projection and translation in canonical column order', () => {
     const renderer = new WebGpuMeshRenderer();
     const capture = captureWriteBuffer();
+    const stats = createRenderStats(true);
     const projection = projectionTransform();
     const node = nodeTransform();
     const internals = renderer as unknown as {
@@ -308,9 +319,10 @@ describe('WebGpuMeshRenderer uniform packing parity', () => {
       0,
       {
         getGlobalTransform: (): Matrix => node,
-        tint: new Color(255, 255, 255, 1),
+        getRenderTint: (): Color => new Color(255, 255, 255, 1),
       },
       {
+        accountant: new GpuResourceAccountant(stats),
         view: { getTransform: (): Matrix => projection },
         renderGroupTransform: null,
         _snapViewport: { x: 13, y: 7, width: 513, height: 257 },
@@ -322,6 +334,8 @@ describe('WebGpuMeshRenderer uniform packing parity', () => {
     // MeshUniforms layout: mat3x3 projection (floats 0..11),
     // mat3x3 translation (floats 12..23), vec4 tint, optional vec4 viewport.
     const floats = capture.writes[0]!.floats;
+
+    expect(stats.bufferUploadBytes).toBe(floats.byteLength);
 
     expect(Array.from(floats.slice(24, 28))).toEqual([1, 1, 1, 1]);
     expect(Array.from(floats.slice(28, 32))).toEqual([13, 7, 513, 257]);

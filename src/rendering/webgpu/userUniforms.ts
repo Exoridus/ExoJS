@@ -230,7 +230,8 @@ export const planUserUniformUpload = (material: AnyMaterial, resources: UserUnif
 };
 
 /** Free the outgrown buffers and upload the planned bytes, once the pass is settled. */
-export const applyUserUniformUpload = (material: AnyMaterial, resources: UserUniformResources, device: GPUDevice): void => {
+export const applyUserUniformUpload = (material: AnyMaterial, resources: UserUniformResources, device: GPUDevice): number => {
+  let uploadedBytes = 0;
   const state = resources.userUniform;
   const blocks = material._blocks;
 
@@ -248,10 +249,11 @@ export const applyUserUniformUpload = (material: AnyMaterial, resources: UserUni
       const data = state.data;
 
       device.queue.writeBuffer(state.buffers[0]!, 0, data.buffer, data.byteOffset, state.byteLengths[0]);
+      uploadedBytes += state.byteLengths[0]!;
       state.pendingWrites[0] = false;
     }
 
-    return;
+    return uploadedBytes;
   }
 
   for (let index = 0; index < blocks.length; index++) {
@@ -260,10 +262,13 @@ export const applyUserUniformUpload = (material: AnyMaterial, resources: UserUni
       const data = block.float32;
 
       device.queue.writeBuffer(state.buffers[index]!, 0, data.buffer, data.byteOffset, block.byteLength);
+      uploadedBytes += block.byteLength;
       state.revisions[index] = block.revision;
       state.pendingWrites[index] = false;
     }
   }
+
+  return uploadedBytes;
 };
 
 /**

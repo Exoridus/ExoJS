@@ -33,6 +33,12 @@ export interface BenchmarkResult {
   readonly avgMs: number;
   readonly minMs: number;
   readonly maxMs: number;
+  /** Median and nearest-rank tails of the same timed iterations. */
+  readonly medianMs?: number;
+  readonly p95Ms?: number;
+  readonly p99Ms?: number;
+  /** Unrounded wall-clock samples in acquisition order, including initial iterations. */
+  readonly samplesMs?: readonly number[];
   /** Domain-specific extra columns - may be undefined for non-rendering runs. */
   readonly extra?: Readonly<Record<string, number | string>>;
 }
@@ -70,12 +76,22 @@ export const runScenario = (scenario: BenchmarkScenario, iterations = 240): Benc
     }
   }
 
+  // Summarize after teardown; sorting and serialization never enter a timed tick.
+  // Preserve the original cold-inclusive sampling protocol and historical fields.
+  const sorted = [...times].sort((a, b) => a - b);
+  const middle = Math.floor(iterations / 2);
+  const median = iterations % 2 === 0 ? (sorted[middle - 1]! + sorted[middle]!) / 2 : sorted[middle]!;
+
   return {
     scenario: scenario.name,
     iterations,
     avgMs: Number((sum / iterations).toFixed(4)),
     minMs: Number(min.toFixed(4)),
     maxMs: Number(max.toFixed(4)),
+    medianMs: median,
+    p95Ms: sorted[Math.ceil(iterations * 0.95) - 1],
+    p99Ms: sorted[Math.ceil(iterations * 0.99) - 1],
+    samplesMs: times,
   };
 };
 

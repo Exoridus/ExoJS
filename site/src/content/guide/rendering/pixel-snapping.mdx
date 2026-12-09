@@ -36,7 +36,7 @@ A tween moving a snapped sprite still animates its logical position smoothly —
 
 ## The two snapping modes
 
-`PixelSnapMode.Position` snaps the drawable's rendered origin to the nearest device pixel. Only the translation of the uploaded world matrix is adjusted — the linear part is untouched — so it is safe under **any** transform: rotation, skew, and non-uniform scale included.
+`PixelSnapMode.Position` snaps the drawable's rendered origin to the nearest device pixel. Only the translation of the uploaded world matrix is adjusted — the linear part is untouched — so it is safe under **any** transform: rotation, shear, and non-uniform scale included.
 
 `PixelSnapMode.Geometry` does that and additionally snaps the drawable's shared boundary plan: nine-slice edges, repeat-segment boundaries, the sprite quad, tilemap chunk and layer origins. Every boundary is rounded to the device grid in the vertex shader by the same pure function, so two neighbours that share a boundary value snap to the same result — seams cannot open between adjacent slices, segments, or chunks.
 
@@ -58,7 +58,7 @@ Snapping targets the **device-pixel grid of the active render target** — world
 
 ## Rotation downgrades `geometry` — no errors
 
-`PixelSnapMode.Geometry` is guaranteed only while the combined node + view transform is **axis-aligned**. Under rotation or skew (on the node, any ancestor, or the camera) it automatically downgrades to `PixelSnapMode.Position` for the affected frames — no error, no throw; dev builds log a one-time console warning. Axis-aligned non-uniform scale is fully supported: snapping is computed per axis.
+`PixelSnapMode.Geometry` is guaranteed only while the combined node + view transform is **axis-aligned**. Under rotation or shear (on the node, any ancestor, or the camera) it automatically downgrades to `PixelSnapMode.Position` for the affected frames — no error, no throw; dev builds log a one-time console warning. Axis-aligned non-uniform scale is fully supported: snapping is computed per axis.
 
 ## Supported drawables
 

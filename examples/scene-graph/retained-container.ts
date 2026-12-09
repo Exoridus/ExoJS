@@ -1,21 +1,23 @@
 import {
   Application,
+  Camera2D,
   Color,
   Container,
+  DropShadowFilter,
   FixedResolutionCanvasSizing,
   type RenderingContext,
-  RetainedContainer,
+  RetainedGroup,
   Scene,
   type Seconds,
   Sprite,
   Spritesheet,
+  View,
 } from '@codexo/exojs';
 import { demoAssets as assets } from '@codexo/exojs-demo-assets';
 import { type DemoPanel, demoPanel, startExample, toggle, type ToggleSpec } from '@examples/runtime';
 
-// A decor field far larger than the viewport: thousands of sprites that are
-// authored ONCE and never mutated again - the exact shape the retained tier is
-// built for. Only the group as a whole ever moves (the "camera" pan below).
+// The same authored terrain can use ordinary or retained grouping. Camera
+// movement, sparse mutations and a deep effect boundary are independent controls.
 const FIELD_COLUMNS = 96;
 const FIELD_ROWS = 60;
 const TILE_SPACING = 34;
@@ -24,15 +26,25 @@ const FIELD_COUNT = FIELD_COLUMNS * FIELD_ROWS;
 class RetainedContainerScene extends Scene {
   private sheet!: Spritesheet;
   // Typed as the base Container so the same field code works whether the
-  // active group is a RetainedContainer or a plain Container.
+  // active group is a RetainedGroup or a plain Container.
   private field!: Container;
+  private readonly camera = this.track(new Camera2D({ center: { x: 0, y: 0 }, size: { width: 1280, height: 720 } }));
+  private readonly presentation = this.track(new View({ camera: this.camera }));
+  private readonly shadow = this.track(new DropShadowFilter({ offsetX: 3, offsetY: 4, blur: 2 }));
+  private focus!: Container;
+  private readonly mutable: Sprite[] = [];
+  private sparse = false;
+  private effects = false;
+  private pan = true;
+  private moving = true;
+  private mutationStep = -1;
   private retained = true;
   private elapsed = 0;
   // Exponential moving average of the wall-clock frame time, so the readout
   // is legible instead of flickering frame to frame.
   private smoothedFrameMs = 0;
 
-  private panel!: DemoPanel<{ retained: ToggleSpec }>;
+  private panel!: DemoPanel<{ retained: ToggleSpec; sparse: ToggleSpec; effects: ToggleSpec; pan: ToggleSpec; moving: ToggleSpec }>;
 
   override async load(): Promise<void> {
     this.sheet = new Spritesheet(await this.loader.load(assets.platformerTilesImage), await this.loader.load(assets.platformerTilesAtlas));
@@ -40,22 +52,33 @@ class RetainedContainerScene extends Scene {
 
   override init(): void {
     this.field = this.buildField(this.retained);
+    this.presentation.root = this.field;
 
     this.panel = demoPanel({
       scene: this,
-      controls: { retained: toggle('Retained tier', this.retained) },
-      onChange: (_key, retained) => {
-        if (retained === this.retained) {
-          return;
+      controls: {
+        retained: toggle('Retained group', this.retained),
+        sparse: toggle('Sparse mutations', this.sparse),
+        effects: toggle('Nested shadow', this.effects),
+        pan: toggle('Camera movement', this.pan),
+        moving: toggle('Group movement', this.moving),
+      },
+      onChange: (key, value) => {
+        if (key === 'retained' && value !== this.retained) {
+          this.retained = value;
+          this.field.destroy();
+          this.field = this.buildField(value);
+          this.presentation.root = this.field;
+        } else if (key === 'sparse') {
+          this.sparse = value;
+        } else if (key === 'pan') {
+          this.pan = value;
+        } else if (key === 'moving') {
+          this.moving = value;
+        } else if (key === 'effects') {
+          this.effects = value;
+          this.focus.filters = value ? [this.shadow] : [];
         }
-
-        this.retained = retained;
-        // Rebuild the field into the other container type. Destroying the
-        // OLD group is safe: it owns no child that outlives it, so the
-        // whole subtree is torn down together (see the in-place-destroy
-        // footgun in the guide).
-        this.field.destroy();
-        this.field = this.buildField(this.retained);
       },
     });
     this.systems.add({
@@ -64,7 +87,7 @@ class RetainedContainerScene extends Scene {
         // CPU frame cost includes submission, not asynchronous GPU time or an isolated collection benchmark.
         this.smoothedFrameMs += (stats.frameTimeMs - this.smoothedFrameMs) * 0.1;
         this.panel.status(
-          `${FIELD_COUNT} sprites, ${stats.submittedNodes} nodes submitted, ${this.smoothedFrameMs.toFixed(2)} ms CPU frame`,
+          `${FIELD_COUNT} sprites | ${stats.drawCalls} draws | ${(stats.bufferUploadBytes / 1024).toFixed(1)} KiB buffers | ${stats.encoderRenderPasses ?? 'n/a'} GPU encoder passes | ${this.smoothedFrameMs.toFixed(2)} ms CPU frame`,
         );
       },
     });
@@ -72,22 +95,27 @@ class RetainedContainerScene extends Scene {
 
   override update(delta: Seconds): void {
     this.elapsed += delta;
+    const step = Math.floor(this.elapsed * 2);
+
+    if (this.sparse && step !== this.mutationStep) {
+      this.mutationStep = step;
+      this.focus.modulate = step % 2 === 0 ? new Color(178, 232, 209) : Color.white;
+
+      for (let index = 0; index < 12; index++) {
+        const sprite = this.mutable[(step * 12 + index) % this.mutable.length]!;
+        sprite.rotation = step % 2 === 0 ? 8 : 0;
+      }
+    }
   }
 
   override draw(context: RenderingContext): void {
     const app = this.app;
     const { width, height } = app;
 
-    // Pan the whole field along a slow Lissajous path, like a camera drifting
-    // over a static world. For a RetainedContainer this is ONE group-matrix
-    // update per frame - the retained fragment is untouched, so no descendant
-    // transform is recomputed and no child is re-collected. A plain Container
-    // still walks all FIELD_COUNT children every frame to place them.
-    const panX = width / 2 + Math.cos(this.elapsed * 0.35) * 140;
-    const panY = height / 2 + Math.sin(this.elapsed * 0.5) * 90;
-
-    this.field.setPosition(panX, panY);
-    context.render(this.field);
+    this.camera.resize(width, height);
+    this.camera.setCenter(this.pan ? Math.cos(this.elapsed * 0.23) * 380 : 0, this.pan ? Math.sin(this.elapsed * 0.31) * 170 : 0);
+    this.field.setPosition(this.moving ? Math.sin(this.elapsed * 0.5) * 45 : 0, this.moving ? Math.cos(this.elapsed * 0.4) * 30 : 0);
+    context.renderView(this.presentation);
   }
 
   /**
@@ -98,31 +126,33 @@ class RetainedContainerScene extends Scene {
   private buildField(retained: boolean): Container {
     // The ONLY line that opts into the retained tier. There is no runtime
     // toggle on the instance itself - the tier is chosen at construction.
-    const group = retained ? new RetainedContainer() : new Container();
+    const group = retained ? new RetainedGroup() : new Container();
+    this.focus = new Container();
+    this.focus.filters = this.effects ? [this.shadow] : [];
+    this.mutable.length = 0;
+    // Two levels below the retained boundary exercise the native branch escape.
+    group.addChild(new Container().addChild(this.focus));
 
-    const frames = ['terrain_grass_block', 'terrain_sand_block', 'terrain_stone_block', 'terrain_snow_block'].map(name =>
-      this.sheet.getFrame(name),
-    );
-    const palette = [Color.white, new Color(0x87ceeb), new Color(0xffd700), new Color(0x00fa9a), new Color(0xff69b4), new Color(0x9370db)];
-
-    let index = 0;
+    const frames = ['bush', 'grass', 'mushroom_red', 'rock', 'water', 'terrain_sand_block_center'].map(name => this.sheet.getFrame(name));
 
     for (let row = 0; row < FIELD_ROWS; row++) {
       for (let column = 0; column < FIELD_COLUMNS; column++) {
         const sprite = new Sprite(this.sheet.texture);
 
-        // Deterministic layout, centered on the group origin so panning the
-        // group reveals the field drifting as one rigid sheet.
-        sprite.setTextureFrame(frames[index % frames.length]);
+        const river = FIELD_COLUMNS * 0.5 + Math.sin(row * 0.16) * 9;
+        const riverDistance = Math.abs(column - river);
+        const frame = riverDistance < 3 ? 4 : riverDistance < 5 ? 5 : (column * 13 + row * 7) % 4;
+        sprite.setTextureFrame(frames[frame]);
         sprite.setAnchor(0.5);
         sprite.setPosition((column - (FIELD_COLUMNS - 1) / 2) * TILE_SPACING, (row - (FIELD_ROWS - 1) / 2) * TILE_SPACING);
-        sprite.setScale(0.42);
-        sprite.setTint(palette[index % palette.length]);
+        sprite.setScale(0.53);
 
-        // Authored once, never mutated again: no per-frame setter runs on a
-        // child, so the retained fragment stays clean and is spliced whole.
-        group.addChild(sprite);
-        index++;
+        if (row >= 26 && row < 34 && column >= 50 && column < 58) {
+          this.focus.addChild(sprite);
+          this.mutable.push(sprite);
+        } else {
+          group.addChild(sprite);
+        }
       }
     }
 
@@ -145,7 +175,7 @@ const app = new Application({
     mount: document.body,
     sizing: new FixedResolutionCanvasSizing(),
   },
-  clearColor: new Color(6, 9, 18, 1),
+  clearColor: new Color(37, 61, 43),
 });
 
 await startExample(app, () => app.start(RetainedContainerScene));

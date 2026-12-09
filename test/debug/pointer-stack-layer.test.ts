@@ -8,6 +8,7 @@ import { Time } from '#core/units';
 import { PointerStackLayer } from '#debug/PointerStackLayer';
 import { Rectangle } from '#math/Rectangle';
 import { Container } from '#rendering/Container';
+import { Drawable } from '#rendering/Drawable';
 import type { GlyphAtlasPool } from '#rendering/text/GlyphAtlasPool';
 import { resetDefaultGlyphAtlasPool } from '#rendering/text/GlyphAtlasPool';
 import { View } from '#rendering/View';
@@ -142,6 +143,17 @@ const makeApp = (
 // ---------------------------------------------------------------------------
 
 describe('PointerStackLayer', () => {
+  test('drawables use their own geometry hit even when they inherit child management', () => {
+    const owner = new Drawable().setLocalBounds(0, 0, 20, 20);
+    const child = new Drawable().setLocalBounds(0, 0, 20, 20).setPosition(100, 0);
+    owner.addChild(child);
+    const layer = new PointerStackLayer(makeApp({ root: owner as unknown as FakeNode, pointerPos: { x: 10, y: 10 } }));
+    const lines = (layer as unknown as { _buildLines(): string[] })._buildLines();
+    expect(lines.slice(2)).toEqual(['  Drawable — z=0']);
+    owner.destroy();
+    layer.destroy();
+  });
+
   test.each([
     { zoom: 1, x: 600, y: 400 },
     { zoom: 2, x: 500, y: 350 },

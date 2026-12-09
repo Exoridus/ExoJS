@@ -104,6 +104,7 @@ export class WebGpuPixelReadback<T extends PixelDataType = PixelDataType> implem
       { width: this._width, height: this._height },
     );
     device.queue.submit([encoder.finish()]);
+    this._host.accountant.recordQueueSubmission();
 
     const generation = ++slot.generation;
 

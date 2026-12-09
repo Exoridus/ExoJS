@@ -48,7 +48,7 @@ import type { Matrix } from '#math/Matrix';
  * ```
  *
  * (identical to `webgl2/shaders/sprite.vert` / `mesh.vert`). Any other
- * orientation applies the transpose and diverges for rotated / skewed nodes.
+ * orientation applies the transpose and diverges for rotated / sheared nodes.
  *
  * @internal
  */

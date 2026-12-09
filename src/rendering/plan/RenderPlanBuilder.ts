@@ -372,6 +372,10 @@ export class RenderPlanBuilder {
 
   /** @internal */
   public build(root: RenderNode, backend: RenderBackend): RenderPlan {
+    if (root?.transformDimension !== '2d') {
+      throw new TypeError('The native 2D render-plan builder requires a 2D root.');
+    }
+
     synchronizeNode(root, true);
     this.backend = backend;
     this._view = null;
@@ -416,14 +420,47 @@ export class RenderPlanBuilder {
       this._prepareNodeViewGeometry(root);
     }
 
-    root.collect(this);
-    this._popScope();
+    try {
+      this._collectRoot(root);
+    } finally {
+      this._popScope();
+    }
 
     this._plan.setSinglePass(rootScope.entries.length > 0 ? this._viewUnobserved() : null, rootScope);
 
     this._plan.nodeCount = this._nodeIndex - frameBase;
 
     return this._plan;
+  }
+
+  private _collectRoot(root: RenderNode): void {
+    const anchor = root._resolveTransformGroupAnchor();
+
+    if (anchor === null) {
+      root.collect(this);
+
+      return;
+    }
+
+    // A selected subroot still inherits its authored world pose. Its ordinary
+    // render matrices stop at this ancestor, whose scope was not traversed.
+    // Supply that scope without reparenting or invalidating the authored tree.
+    const inherited = this._acquireGroupScope(false);
+    inherited.transformNode = anchor as RenderNode;
+    this._pushGroupEntry(0, 0, inherited);
+    this._pushScope(inherited);
+    // These records are group-relative: a world-space source selection or
+    // per-item cull would compare incompatible coordinates. Native clipping is
+    // conservative here; ordinary whole-root retention remains unchanged.
+    this._retentionRoot = null;
+    this._pushViewCullSuppression();
+
+    try {
+      root.collect(this);
+    } finally {
+      this._popViewCullSuppression();
+      this._popScope();
+    }
   }
 
   public get view(): View {
@@ -648,7 +685,12 @@ export class RenderPlanBuilder {
     if (node._renderPlanHasBarrierEffects() || this._needsBackdropCompositor(node)) {
       const effect = this._createEffectDescriptor(node);
       const hasAlphaMask = effect.maskSource !== null && !(effect.maskSource instanceof Rectangle);
-      const needsBounds = effect.cacheAsTexture || effect.filters.length > 0 || hasAlphaMask || (effect.needsBackdropBlend ?? false);
+      const needsBounds =
+        effect.cacheAsTexture ||
+        effect.filters.length > 0 ||
+        hasAlphaMask ||
+        (effect.groupOpacity ?? 1) !== 1 ||
+        (effect.needsBackdropBlend ?? false);
       let left = 0;
       let top = 0;
       let width = 0;
@@ -711,6 +753,17 @@ export class RenderPlanBuilder {
         }
       } else if (childPlan !== null) {
         this._pushScope(childPlan);
+        // Effects suspend an enclosing group matrix. A retained owner still
+        // has group-relative descendants, so its content needs an explicit
+        // transform entry inside the barrier, just as on the ordinary path.
+        const contentGroup = node._isTransformGroupBoundary ? this._acquireGroupScope(this._resolvePreserveDrawOrder(node)) : null;
+
+        if (contentGroup !== null) {
+          contentGroup.transformNode = node;
+          this._pushGroupEntry(0, 0, contentGroup);
+          this._pushScope(contentGroup);
+        }
+
         this._resolutionStack.push(resolution);
         this._opaqueDestinationStack.push(false);
         const previousCapture = this._captureNode;
@@ -734,6 +787,11 @@ export class RenderPlanBuilder {
           this._captureNode = previousCapture;
           this._opaqueDestinationStack.pop();
           this._resolutionStack.pop();
+
+          if (contentGroup !== null) {
+            this._popScope();
+          }
+
           this._popScope();
         }
       }
@@ -767,7 +825,7 @@ export class RenderPlanBuilder {
       return;
     }
 
-    if (node._isDrawableForRenderPlan()) {
+    if (node._isDrawableForRenderPlan() && !node._hasRenderChildren()) {
       this._hasPending = true;
       this._pendingSeq = reservedSeq;
       this._pendingZ = reservedZ;
@@ -850,7 +908,7 @@ export class RenderPlanBuilder {
 
     const previous = this._rederivation.previousAt(this._sourceStack.length - 1);
 
-    if (node._isDrawableForRenderPlan()) {
+    if (node._isDrawableForRenderPlan() && !node._hasRenderChildren()) {
       if (previous !== null && this._rederivation.carryItem(node as Drawable, scope, previous, seq, zIndex)) {
         return;
       }
@@ -1287,7 +1345,7 @@ export class RenderPlanBuilder {
     // one: the same root drawn into a render texture and onto the screen in the
     // same frame holds one product per target, and every check below is about
     // the selected one.
-    representation.selectCaptureSlot(backend, target);
+    representation.selectCaptureSlot(backend, target, view);
 
     // Structural churn is settled before any tier is asked, because it is the
     // one change class that used to withdraw the persistent items and could
@@ -1396,6 +1454,10 @@ export class RenderPlanBuilder {
         this._emitSourceSelection(selection.rootScope, selection, this._captureCullRect);
         selection.product.commitSelection(selection.source.scopes);
       }
+    } catch (error) {
+      representation.abortCapture();
+
+      throw error;
     } finally {
       this._trackedRoot = previousTracked;
       this._captureCullActive = previousCaptureCullActive;
@@ -1757,7 +1819,10 @@ export class RenderPlanBuilder {
       this._hasPending = false;
     }
 
-    const zIndex = hasPending ? pendingZ : drawable.zIndex;
+    // A renderable owner's geometry precedes its children. Its authored zIndex
+    // places the entire group among siblings; child zIndex stays scope-local.
+    const authoredZ = hasPending ? pendingZ : drawable.zIndex;
+    const zIndex = drawable._hasRenderChildren() ? Number.NEGATIVE_INFINITY : authoredZ;
 
     this._reserveEntryPlacement(seq ?? (hasPending ? pendingSeq : undefined), zIndex);
 
@@ -2336,6 +2401,7 @@ export class RenderPlanBuilder {
       maskSource: null,
       cacheAsTexture: false,
       blendMode,
+      groupOpacity: 1,
       needsBackdropBlend: false,
     });
 
@@ -2347,6 +2413,7 @@ export class RenderPlanBuilder {
     descriptor.maskSource = mask;
     descriptor.cacheAsTexture = node.cacheAsTexture;
     descriptor.blendMode = blendMode;
+    descriptor.groupOpacity = node.groupOpacity;
     descriptor.needsBackdropBlend = blendModeNeedsBackdrop(blendMode, this._destinationOpaque());
 
     return descriptor;

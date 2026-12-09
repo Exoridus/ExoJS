@@ -14,6 +14,7 @@ import { RetainedPlanCache } from '#rendering/plan/RetainedPlanCache';
 import { blendModeNeedsBackdrop } from '#rendering/types';
 
 import { type AssetScopeValidation, RenderBarrierFlags, RenderNode } from './RenderNode';
+import type { VisualModulation } from './visualModulation';
 
 /** Narrows {@link Container.find} and {@link Container.findAll} beyond the node type. */
 export interface FindNodeOptions<T extends RenderNode> {
@@ -27,14 +28,34 @@ const matchesFindOptions = <T extends RenderNode>(node: T, options: FindNodeOpti
   options === undefined ||
   ((options.name === undefined || node.name === options.name) && (options.where === undefined || options.where(node)));
 
+interface ChildState {
+  children: RenderNode[] | null;
+  renderBounds: Bounds | null;
+  renderBoundsTransformVersion: number;
+  assetScope: LoaderScope | null;
+  assetScopeRevision: number;
+  assetScopeChanges: number;
+  scopeKeptFor: RenderNode | null;
+  retainedPlan: RetainedPlanCache | null;
+  childrenView: readonly RenderNode[] | null;
+  paintChildrenView: readonly RenderNode[] | null;
+  childIndexView: ReadonlyMap<RenderNode, number> | null;
+  componentRootAnchor: ComponentAnchor | null;
+  parentChangeListeners: Set<() => void> | null;
+  renderBarrierChildren: Set<RenderNode> | null;
+  renderBarrierRevision: number;
+}
+
+const noChildren: readonly RenderNode[] = Object.freeze([]);
+
 /**
  * Scene-graph node that owns child {@link RenderNode}s. Renders its
  * subtree in document order with local `zIndex` ordering resolved inside
  * the internal render plan at playback time.
  *
  * Bounds aggregate the local bounds + every visible child's bounds, so
- * `container.getBounds()` always returns the smallest axis-aligned rectangle
- * containing the visible part of the subtree. The size and edge accessors
+ * `container.getBounds()` returns a conservative axis-aligned rectangle
+ * covering visible subtree bounds. The size and edge accessors
  * report that rectangle;
  * writing to `width`/`height` rescales `scale` to fit.
  *
@@ -47,25 +68,180 @@ const matchesFindOptions = <T extends RenderNode>(node: T, options: FindNodeOpti
  * @stable
  */
 export class Container extends RenderNode {
-  private _renderBounds: Bounds | null = null;
-  private _renderBoundsTransformVersion = -1;
-  private readonly _childList: RenderNode[] = [];
-  private _assetScope: LoaderScope | null = null;
-  private _assetScopeRevision = 0;
-  // Scope equality is settled only after nested propagation and rollback unwind.
-  private _assetScopeChanges = 0;
-  private _scopeKeptFor: RenderNode | null = null;
-  private _retainedPlan: RetainedPlanCache | null = null;
-  private _childrenView: readonly RenderNode[] | null = null;
-  private _paintChildrenView: readonly RenderNode[] | null = null;
-  private _childIndexView: ReadonlyMap<RenderNode, number> | null = null;
-  private _anchor: ComponentAnchor | null = null;
-  private _parentChangeListeners: Set<() => void> | null = null;
+  // Absent on a leaf, including after a read of children. Groups pay only when
+  // they acquire hierarchy-owned state, never merely by being renderable.
+  declare private _childState: ChildState | undefined;
+
+  private _ensureChildState(): ChildState {
+    return (this._childState ??= {
+      // Listeners, asset scopes and component anchors can need this state on
+      // leaves. Only an actual first insertion allocates the mutable child list.
+      children: null,
+      renderBounds: null,
+      renderBoundsTransformVersion: -1,
+      assetScope: this.parent?._getAssetScope() ?? null,
+      assetScopeRevision: 0,
+      assetScopeChanges: 0,
+      scopeKeptFor: null,
+      retainedPlan: null,
+      childrenView: null,
+      paintChildrenView: null,
+      childIndexView: null,
+      componentRootAnchor: null,
+      parentChangeListeners: null,
+      renderBarrierChildren: null,
+      renderBarrierRevision: 0,
+    });
+  }
+
+  private get _childList(): readonly RenderNode[] {
+    return this._childState?.children ?? noChildren;
+  }
 
   /** @internal */
-  protected _renderBarrierChildren: Set<RenderNode> | null = null;
-  /** @internal */
-  protected _renderBarrierRevision = 0;
+  public override _hasRenderChildren(): boolean {
+    return (this._childState?.children?.length ?? 0) > 0;
+  }
+
+  private get _renderBounds(): Bounds | null {
+    return this._childState?.renderBounds ?? null;
+  }
+
+  private set _renderBounds(value: Bounds | null) {
+    if (value !== null || this._childState !== undefined) {
+      this._ensureChildState().renderBounds = value;
+    }
+  }
+
+  private get _renderBoundsTransformVersion(): number {
+    return this._childState?.renderBoundsTransformVersion ?? -1;
+  }
+
+  private set _renderBoundsTransformVersion(value: number) {
+    if (value !== -1 || this._childState !== undefined) {
+      this._ensureChildState().renderBoundsTransformVersion = value;
+    }
+  }
+
+  private get _assetScope(): LoaderScope | null {
+    return this._childState?.assetScope ?? null;
+  }
+
+  private set _assetScope(value: LoaderScope | null) {
+    if (value !== null || this._childState !== undefined) {
+      this._ensureChildState().assetScope = value;
+    }
+  }
+
+  private get _assetScopeRevision(): number {
+    return this._childState?.assetScopeRevision ?? 0;
+  }
+
+  private set _assetScopeRevision(value: number) {
+    if (value !== 0 || this._childState !== undefined) {
+      this._ensureChildState().assetScopeRevision = value;
+    }
+  }
+
+  private get _assetScopeChanges(): number {
+    return this._childState?.assetScopeChanges ?? 0;
+  }
+
+  private set _assetScopeChanges(value: number) {
+    if (value !== 0 || this._childState !== undefined) {
+      this._ensureChildState().assetScopeChanges = value;
+    }
+  }
+
+  private get _scopeKeptFor(): RenderNode | null {
+    return this._childState?.scopeKeptFor ?? null;
+  }
+
+  private set _scopeKeptFor(value: RenderNode | null) {
+    if (value !== null || this._childState !== undefined) {
+      this._ensureChildState().scopeKeptFor = value;
+    }
+  }
+
+  private get _retainedPlan(): RetainedPlanCache | null {
+    return this._childState?.retainedPlan ?? null;
+  }
+
+  private set _retainedPlan(value: RetainedPlanCache | null) {
+    if (value !== null || this._childState !== undefined) {
+      this._ensureChildState().retainedPlan = value;
+    }
+  }
+
+  private get _childrenView(): readonly RenderNode[] | null {
+    return this._childState?.childrenView ?? null;
+  }
+
+  private set _childrenView(value: readonly RenderNode[] | null) {
+    if (value !== null || this._childState !== undefined) {
+      this._ensureChildState().childrenView = value;
+    }
+  }
+
+  private get _paintChildrenView(): readonly RenderNode[] | null {
+    return this._childState?.paintChildrenView ?? null;
+  }
+
+  private set _paintChildrenView(value: readonly RenderNode[] | null) {
+    if (value !== null || this._childState !== undefined) {
+      this._ensureChildState().paintChildrenView = value;
+    }
+  }
+
+  private get _childIndexView(): ReadonlyMap<RenderNode, number> | null {
+    return this._childState?.childIndexView ?? null;
+  }
+
+  private set _childIndexView(value: ReadonlyMap<RenderNode, number> | null) {
+    if (value !== null || this._childState !== undefined) {
+      this._ensureChildState().childIndexView = value;
+    }
+  }
+
+  private get _componentRootAnchor(): ComponentAnchor | null {
+    return this._childState?.componentRootAnchor ?? null;
+  }
+
+  private set _componentRootAnchor(value: ComponentAnchor | null) {
+    if (value !== null || this._childState !== undefined) {
+      this._ensureChildState().componentRootAnchor = value;
+    }
+  }
+
+  private get _parentChangeListeners(): Set<() => void> | null {
+    return this._childState?.parentChangeListeners ?? null;
+  }
+
+  private set _parentChangeListeners(value: Set<() => void> | null) {
+    if (value !== null || this._childState !== undefined) {
+      this._ensureChildState().parentChangeListeners = value;
+    }
+  }
+
+  protected get _renderBarrierChildren(): Set<RenderNode> | null {
+    return this._childState?.renderBarrierChildren ?? null;
+  }
+
+  protected set _renderBarrierChildren(value: Set<RenderNode> | null) {
+    if (value !== null || this._childState !== undefined) {
+      this._ensureChildState().renderBarrierChildren = value;
+    }
+  }
+
+  protected get _renderBarrierRevision(): number {
+    return this._childState?.renderBarrierRevision ?? 0;
+  }
+
+  protected set _renderBarrierRevision(value: number) {
+    if (value !== 0 || this._childState !== undefined) {
+      this._ensureChildState().renderBarrierRevision = value;
+    }
+  }
 
   /** @internal */
   public override _hasPotentialRenderBarriers(): boolean {
@@ -139,6 +315,19 @@ export class Container extends RenderNode {
     }
   }
 
+  /** @internal */
+  public override _refreshVisualModulation(parent: VisualModulation | undefined, force = false): boolean {
+    if (!super._refreshVisualModulation(parent, force)) {
+      return false;
+    }
+
+    for (const child of this._childList) {
+      child._refreshVisualModulation(this._effectiveModulation, true);
+    }
+
+    return true;
+  }
+
   /**
    * The live child list, readable by subclasses and mutable only from here.
    *
@@ -167,11 +356,17 @@ export class Container extends RenderNode {
   public get children(): readonly RenderNode[] {
     synchronizeNodeStructure(this);
 
-    return (this._childrenView ??= Object.freeze([...this._childList]));
+    const children = this._childList;
+
+    return children.length === 0 ? noChildren : (this._childrenView ??= Object.freeze([...children]));
   }
 
   /** Cached renderer-compatible child order. @internal */
   public _childrenInPaintOrder(): readonly RenderNode[] {
+    if (this._childState === undefined) {
+      return noChildren;
+    }
+
     if (this._paintChildrenView !== null) {
       return this._paintChildrenView;
     }
@@ -180,7 +375,7 @@ export class Container extends RenderNode {
     const first = children[0];
 
     if (first === undefined) {
-      return (this._paintChildrenView = children);
+      return noChildren;
     }
 
     for (let i = 1; i < children.length; i++) {
@@ -301,6 +496,7 @@ export class Container extends RenderNode {
    */
   public addChild(...children: RenderNode[]): this {
     for (const child of children) {
+      this._validateChild(child);
       assertRangeNodeMove(child);
     }
 
@@ -321,9 +517,10 @@ export class Container extends RenderNode {
    * the node keeps its parent, its stage and its keyboard focus.
    */
   public addChildAt(child: RenderNode, index: number): this {
+    this._validateChild(child);
     assertRangeNodeMove(child);
 
-    if (index < 0 || index > this._childList.length) {
+    if (!Number.isInteger(index) || index < 0 || index > this._childList.length) {
       throw new Error(`The index ${index} is out of bounds ${this._childList.length}`);
     }
 
@@ -337,6 +534,16 @@ export class Container extends RenderNode {
    * interaction callbacks, i.e. arbitrary user code that can grow or shrink
    * this container's list while the insert is still in flight.
    */
+  private _validateChild(child: RenderNode): void {
+    if (!(child instanceof RenderNode) || child.transformDimension !== '2d') {
+      throw new TypeError('Node2D.addChild(): expected a native 2D RenderNode. Use an explicit view for cross-dimensional presentation.');
+    }
+
+    invariant(!this.destroyed, 'Node2D.addChild(): a destroyed parent cannot own children.');
+    invariant(!child.destroyed, 'Node2D.addChild(): cannot attach a destroyed child.');
+    invariant(child === this || !hasStructuralAncestor(this, child), 'Node2D.addChild(): an ancestor would create a cycle.');
+  }
+
   private _attachChild(child: RenderNode, index: number | null): this {
     if (child === this) {
       return this;
@@ -369,11 +576,11 @@ export class Container extends RenderNode {
 
     // Validate the entire subtree before removing its old claims or publishing
     // parent/stage links. One foreign leaf must reject all of its siblings too.
-    child._validateAssetScope(this._assetScope);
+    child._validateAssetScope(this._getAssetScope());
 
     const source = child.parent;
     const sourceIndex = source?._getChildIndex(child) ?? 0;
-    const previousScope = source?._assetScope ?? (child instanceof Container ? child._assetScope : null);
+    const previousScope = source?._getAssetScope() ?? (child instanceof Container ? child._getAssetScope() : null);
     let preserved: ComponentRuntime | null = null;
 
     try {
@@ -406,9 +613,12 @@ export class Container extends RenderNode {
         }
       }
 
+      // Detachment dispatches user callbacks. They can destroy this destination
+      // or move it below the child while leaving the child unattached.
+      this._validateChild(child);
       const insertAt = this._resolveInsertIndex(index);
 
-      this._childList.splice(insertAt, 0, child);
+      (this._ensureChildState().children ??= []).splice(insertAt, 0, child);
       this._invalidateChildOrder();
       this._adjustComponentNodes(child._componentNodes);
       child._setParent(this);
@@ -427,7 +637,7 @@ export class Container extends RenderNode {
         return this;
       }
 
-      child._setAssetScope(this._assetScope);
+      child._setAssetScope(this._getAssetScope());
 
       if (child.parent !== this || child.destroyed) {
         return this;
@@ -491,9 +701,12 @@ export class Container extends RenderNode {
    * caches are invalidated.
    */
   private _reorderChild(child: RenderNode, index: number | null): this {
-    removeArrayItems(this._childList, this._getChildIndex(child), 1);
+    const previousIndex = this._getChildIndex(child);
+    // The successful lookup guarantees an existing, non-empty mutable list.
+    const children = this._childState!.children!;
 
-    this._childList.splice(this._resolveInsertIndex(index), 0, child);
+    removeArrayItems(children, previousIndex, 1);
+    children.splice(this._resolveInsertIndex(index), 0, child);
     this._invalidateChildOrder();
     repositionNodeRange(child);
     this.invalidateCache();
@@ -593,9 +806,10 @@ export class Container extends RenderNode {
     if (firstChild !== secondChild) {
       const firstIndex = this._getChildIndex(firstChild);
       const secondIndex = this._getChildIndex(secondChild);
+      const children = this._childState!.children!;
 
-      this._childList[firstIndex] = secondChild;
-      this._childList[secondIndex] = firstChild;
+      children[firstIndex] = secondChild;
+      children[secondIndex] = firstChild;
       this._invalidateChildOrder();
       repositionNodeRange(firstChild);
       repositionNodeRange(secondChild);
@@ -615,11 +829,17 @@ export class Container extends RenderNode {
 
   /** Native mutation paths do not demand a pending structural update. @internal */
   public _getChildIndex(child: RenderNode): number {
+    const children = this._childList;
+
+    if (children.length === 0) {
+      throw new Error('Drawable is not a child of the container.');
+    }
+
     if (this._childIndexView === null) {
       const map = new Map<RenderNode, number>();
 
-      for (let i = 0; i < this._childList.length; i++) {
-        map.set(this._childList[i]!, i);
+      for (let i = 0; i < children.length; i++) {
+        map.set(children[i]!, i);
       }
 
       this._childIndexView = map;
@@ -637,13 +857,15 @@ export class Container extends RenderNode {
   public setChildIndex(child: RenderNode, index: number): this {
     assertRangeNodeMove(child);
 
-    if (index < 0 || index >= this._childList.length) {
+    if (!Number.isInteger(index) || index < 0 || index >= this._childList.length) {
       throw new Error(`The index ${index} is out of bounds ${this._childList.length}`);
     }
 
-    removeArrayItems(this._childList, this._getChildIndex(child), 1);
+    const previousIndex = this._getChildIndex(child);
+    const children = this._childState!.children!;
 
-    this._childList.splice(index, 0, child);
+    removeArrayItems(children, previousIndex, 1);
+    children.splice(index, 0, child);
     this._invalidateChildOrder();
     repositionNodeRange(child);
     this.invalidateCache();
@@ -656,7 +878,7 @@ export class Container extends RenderNode {
   public getChildAt(index: number): RenderNode {
     synchronizeNodeStructure(this);
 
-    if (index < 0 || index >= this._childList.length) {
+    if (!Number.isInteger(index) || index < 0 || index >= this._childList.length) {
       throw new Error(`getChildAt: Index (${index}) does not exist.`);
     }
 
@@ -672,13 +894,19 @@ export class Container extends RenderNode {
     return this;
   }
 
+  /** Remove an existing index; an integer beyond the list is a no-op. */
   public removeChildAt(index: number): this {
-    const child = this._childList[index];
-
-    if (child !== undefined) {
-      assertRangeNodeMove(child);
+    if (!Number.isInteger(index) || index < 0) {
+      throw new RangeError('removeChildAt requires a nonnegative integer index.');
     }
 
+    const child = this._childList[index];
+
+    if (child === undefined) {
+      return this;
+    }
+
+    assertRangeNodeMove(child);
     this._detachChildAt(index, null);
 
     return this;
@@ -699,8 +927,12 @@ export class Container extends RenderNode {
 
   private _detachChildAt(index: number, keep: ComponentRuntime | null): void {
     const child = this._childList[index];
+    const children = this._childState?.children;
 
-    removeArrayItems(this._childList, index, 1);
+    if (children != null) {
+      removeArrayItems(children, index, 1);
+    }
+
     // Invalidate the children-view cache immediately after the array write,
     // before any of the notify calls below can run user code (e.g. an
     // onBlur handler) that reads `container.children` - otherwise that read
@@ -761,7 +993,7 @@ export class Container extends RenderNode {
   public removeChildren(begin = 0, end: number = this._childList.length): this {
     const range = end - begin;
 
-    if (range < 0 || range > end) {
+    if (!Number.isInteger(begin) || !Number.isInteger(end) || range < 0 || range > end) {
       throw new Error('Values are outside the acceptable range.');
     }
 
@@ -772,7 +1004,8 @@ export class Container extends RenderNode {
     // Cascade bounds before clearing any parent references.
     this._invalidateBoundsCascade();
 
-    const removed = this._childList.slice(begin, end);
+    const children = this._childState?.children;
+    const removed = children == null ? noChildren : children.slice(begin, end);
     assertRangeRemoval(removed);
 
     // Same ordering rule as `removeChildAt`: commit the array write and drop
@@ -780,7 +1013,10 @@ export class Container extends RenderNode {
     // `onBlur` handler reading `container.children`). Running every notify
     // first and splicing afterwards handed that handler a list that still held
     // every node being removed.
-    removeArrayItems(this._childList, begin, range);
+    if (children != null) {
+      removeArrayItems(children, begin, range);
+    }
+
     this._invalidateChildOrder();
 
     const componentRuntime = this._componentNodes > 0 ? this._componentRuntime(false) : null;
@@ -823,19 +1059,19 @@ export class Container extends RenderNode {
 
   /** Mark this container as the top of a scene-owned component tree. @internal */
   public _setComponentAnchor(anchor: ComponentAnchor | null): void {
-    this._anchor = anchor;
+    this._componentRootAnchor = anchor;
   }
 
   /** @internal */
   public override _componentAnchor(): ComponentAnchor | null {
-    return this._anchor;
+    return this._componentRootAnchor;
   }
 
   /** @internal */
   public override _forEachComponent(visit: (component: Component) => void): void {
     super._forEachComponent(visit);
 
-    if (this._componentNodes === 0) {
+    if (this._componentNodes === 0 || this._childList.length === 0) {
       return;
     }
 
@@ -877,6 +1113,10 @@ export class Container extends RenderNode {
 
   /** @internal */
   public override _setAssetScope(scope: LoaderScope | null, validation?: AssetScopeValidation): void {
+    if (this._childState === undefined && (scope === null || this.parent?._getAssetScope() === scope)) {
+      return;
+    }
+
     if (this._assetScope === scope && this._assetScopeChanges === 0) {
       return;
     }
@@ -951,7 +1191,7 @@ export class Container extends RenderNode {
 
   /** @internal */
   public _getAssetScope(): LoaderScope | null {
-    return this._assetScope;
+    return this._childState === undefined ? (this.parent?._getAssetScope() ?? null) : this._assetScope;
   }
 
   /** @internal - propagate the owning stage down the whole subtree. */
@@ -976,7 +1216,7 @@ export class Container extends RenderNode {
    * around the same scope would fight it over the scope's record target.
    */
   public override _supportsRootRetention(): boolean {
-    return !this._isTransformGroupBoundary;
+    return !this._isTransformGroupBoundary && !this._isDrawableForRenderPlan();
   }
 
   /** @internal */
@@ -1153,7 +1393,7 @@ export class Container extends RenderNode {
   public override contains(x: number, y: number): boolean {
     synchronizeNode(this);
 
-    if (this.hitArea !== null) {
+    if (this.hitArea !== null || this._isDrawableForRenderPlan()) {
       return super.contains(x, y);
     }
 
@@ -1171,7 +1411,7 @@ export class Container extends RenderNode {
 
   /** Child aggregates use a conservative world AABB; childless local geometry keeps its oriented box. @internal */
   public override _isWorldAligned(): boolean {
-    return this._childList.length > 0 || super._isWorldAligned();
+    return (!this._isDrawableForRenderPlan() && this._childList.length > 0) || super._isWorldAligned();
   }
 
   /**
@@ -1180,6 +1420,12 @@ export class Container extends RenderNode {
    * @internal
    */
   public override _getWorldBounds(out?: Rectangle): Rectangle {
+    if (this._isDrawableForRenderPlan()) {
+      return this._childList.length === 0
+        ? super._getWorldBounds(out)
+        : this.getLocalBounds().transform(this.getWorldTransform(), out ?? (this._worldBounds ??= new Rectangle()));
+    }
+
     const anchor = this._resolveTransformGroupAnchor();
 
     if (anchor === null) {
@@ -1190,6 +1436,10 @@ export class Container extends RenderNode {
   }
 
   public override updateBounds(): this {
+    if (this._childList.length === 0) {
+      return super.updateBounds();
+    }
+
     const localBounds = this.getLocalBounds();
     // A plain container carries no geometry of its own: its local rect is the
     // empty 0x0 box at the local origin. Merging that unconditionally pins the
@@ -1230,6 +1480,10 @@ export class Container extends RenderNode {
 
   /** @internal */
   public override _getRenderBounds(): Rectangle {
+    if (this._childList.length === 0) {
+      return super._getRenderBounds();
+    }
+
     // Viewport/layout containers and external subclasses may intentionally
     // replace the child aggregate with a clipping box. Keep that contract
     // unless the subclass also supplies its own rendering aggregate.
@@ -1293,19 +1547,29 @@ export class Container extends RenderNode {
       return;
     }
 
+    // Admission and reentrant public calls must see this node as unavailable
+    // before a detach or descendant callback can try to reuse it.
+    this._lifetimePhase = 1;
+
+    if (this._childState === undefined) {
+      super.destroy();
+
+      return;
+    }
+
     // Snapshot before detaching: removeChildren() empties the live array, and a
     // child's own destroy() walks its subtree, so iterating the live list while
     // it is being mutated would skip entries.
-    const children = [...this._childList];
+    const children = this._childList.length === 0 ? noChildren : [...this._childList];
 
     // Detach first, so every child leaves the interaction/focus registries and
     // drops its stage while it is still a valid node; only then tear it down.
-    const errors: unknown[] = [];
+    let errors: unknown[] | undefined;
 
     try {
       this.removeChildren();
     } catch (error) {
-      errors.push(error);
+      (errors ??= []).push(error);
     }
 
     // A throwing child teardown (a component's onDestroy, a subclass override)
@@ -1319,7 +1583,7 @@ export class Container extends RenderNode {
         try {
           child.destroy();
         } catch (error) {
-          errors.push(error);
+          (errors ??= []).push(error);
         }
       }
     }
@@ -1331,10 +1595,10 @@ export class Container extends RenderNode {
     try {
       super.destroy();
     } catch (error) {
-      errors.push(error);
+      (errors ??= []).push(error);
     }
 
-    if (errors.length > 0) {
+    if (errors !== undefined) {
       throw errors[0];
     }
   }

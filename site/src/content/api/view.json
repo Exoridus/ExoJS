@@ -1,16 +1,16 @@
 {
   "title": "View",
-  "description": "2D camera that defines what region of the world is visible on screen. Maintains a center position, a visible area size, a rotation, and an optional zoom level. Provides lazy-evaluated world-to-clip and clip-to-world transform matrices, a follow-target system for tracking scene nodes, and a procedural screen-shake effect. Call update once per frame to advance follow and shake animations.",
+  "description": "A two-dimensional presentation: camera, optional render root and destination, and a normalized viewport. It owns the camera it creates and borrows an explicitly supplied camera, root and target. Destroying a view never destroys borrowed resources. Existing pose accessors forward to the same camera state.",
   "symbol": "View",
   "kind": "class",
   "subsystem": "rendering",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 39,
+  "memberCount": 48,
   "counts": {
-    "constructors": 1,
-    "methods": 29,
-    "properties": 9,
+    "constructors": 2,
+    "methods": 32,
+    "properties": 14,
     "events": 0
   },
   "sections": [
@@ -19,8 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "2D camera that defines what region of the world is visible on screen.",
-        "Maintains a center position, a visible area size, a rotation, and an optional zoom level. Provides lazy-evaluated world-to-clip and clip-to-world transform matrices, a follow-target system for tracking scene nodes, and a procedural screen-shake effect. Call update once per frame to advance follow and shake animations."
+        "A two-dimensional presentation: camera, optional render root and destination, and a normalized viewport. It owns the camera it creates and borrows an explicitly supplied camera, root and target. Destroying a view never destroys borrowed resources. Existing pose accessors forward to the same camera state."
       ],
       "importLine": "import { View } from '@codexo/exojs'",
       "sourceLink": null
@@ -29,6 +28,57 @@
       "id": "constructors",
       "title": "Constructors",
       "members": [
+        {
+          "name": "new",
+          "signature": "new(options?: ViewOptions): View",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ViewOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "View",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "ViewOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "View",
+          "description": ""
+        },
         {
           "name": "new",
           "signature": "new(centerX: number, centerY: number, width: number, height: number): View",
@@ -236,6 +286,116 @@
           "description": ""
         },
         {
+          "name": "containsScreenPoint",
+          "signature": "containsScreenPoint(x: number, y: number, surfaceWidth: number, surfaceHeight: number): boolean",
+          "signatureTokens": [
+            {
+              "text": "containsScreenPoint",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "x",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "y",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "surfaceWidth",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "surfaceHeight",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "x",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "surfaceWidth",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "surfaceHeight",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Check input against this presentation's normalized viewport, excluding its right/bottom edges."
+        },
+        {
           "name": "destroy",
           "signature": "destroy(): void",
           "signatureTokens": [
@@ -262,11 +422,11 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Release the math objects this view owns. Idempotent - the same view can be reachable from more than one owner (a RenderTarget it was assigned to as well as the code that created it), so a second call must not take _center, _size, _viewport and the cached matrices through a second teardown."
+          "description": "Release this presentation and its internally created camera. Borrowed resources stay alive."
         },
         {
           "name": "follow",
-          "signature": "follow(target: ViewFollowTarget, options?: ViewFollowOptions): this",
+          "signature": "follow(target: CameraFollowTarget, options?: CameraFollowOptions): this",
           "signatureTokens": [
             {
               "text": "follow",
@@ -285,7 +445,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "ViewFollowTarget",
+              "text": "CameraFollowTarget",
               "kind": "type"
             },
             {
@@ -305,7 +465,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "ViewFollowOptions",
+              "text": "CameraFollowOptions",
               "kind": "type"
             },
             {
@@ -324,17 +484,17 @@
           "params": [
             {
               "name": "target",
-              "type": "ViewFollowTarget",
+              "type": "CameraFollowTarget",
               "optional": false
             },
             {
               "name": "options",
-              "type": "ViewFollowOptions",
+              "type": "CameraFollowOptions",
               "optional": true
             }
           ],
           "returnType": "this",
-          "description": "Track a scene node or world position each frame. A node target uses its local (0, 0) transformed into world space, including its anchor/pixel-origin compensation. The view center is interpolated towards the target using the lerp factor. Call clearFollow to stop tracking."
+          "description": ""
         },
         {
           "name": "getBounds",
@@ -385,7 +545,7 @@
             }
           ],
           "returnType": "Rectangle",
-          "description": "Return the world-space bounding rectangle of the currently visible area, recalculating if dirty. Used for frustum culling by Drawable.render. Pass out to receive a copy you own. Without it the return value is this view's cached rectangle, which the next recalculation overwrites in place."
+          "description": ""
         },
         {
           "name": "getInverseTransform",
@@ -414,7 +574,7 @@
           ],
           "params": [],
           "returnType": "Matrix",
-          "description": "Return the cached clip-to-world inverse matrix, recalculating it if dirty. Use this to convert screen-space coordinates (e.g. mouse position) to world space."
+          "description": ""
         },
         {
           "name": "getTransform",
@@ -443,7 +603,7 @@
           ],
           "params": [],
           "returnType": "Matrix",
-          "description": "Return the cached world-to-clip projection matrix, recalculating it if dirty. The returned matrix is owned by this view - do not store a reference across frames."
+          "description": ""
         },
         {
           "name": "move",
@@ -512,6 +672,35 @@
           ],
           "returnType": "this",
           "description": ""
+        },
+        {
+          "name": "requestRender",
+          "signature": "requestRender(): this",
+          "signatureTokens": [
+            {
+              "text": "requestRender",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "this",
+          "description": "Request a fresh offscreen frame, for example after external GPU or time-uniform changes."
         },
         {
           "name": "reset",
@@ -689,7 +878,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Resize the view to the given dimensions and reset zoom to 1. Use this when the canvas or window is resized."
+          "description": ""
         },
         {
           "name": "rotate",
@@ -804,11 +993,11 @@
             }
           ],
           "returnType": "PointLike",
-          "description": "Convert a logical/design-space pixel coordinate to a world-space position. The 2-argument form treats (x, y) as coordinates in the view's design space: the unzoomed size given to the constructor, resize or reset. Zooming, or writing size directly, changes how much world the view shows but not this space, so a full-surface view sized to the canvas keeps accepting Pointer.x/Pointer.y unchanged at every zoom level. The viewport rectangle is ignored; for a view that covers only part of the surface (split screen) or whose design size differs from the canvas, use the 4-argument form with the surface size. At the default centered camera this is the identity."
+          "description": "Convert design pixels to world coordinates, or supply output dimensions to include the viewport."
         },
         {
           "name": "screenToWorld",
-          "signature": "screenToWorld(screenX: number, screenY: number, canvasWidth: number, canvasHeight: number): PointLike",
+          "signature": "screenToWorld(x: number, y: number, surfaceWidth: number, surfaceHeight: number): PointLike",
           "signatureTokens": [
             {
               "text": "screenToWorld",
@@ -819,7 +1008,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "screenX",
+              "text": "x",
               "kind": "param"
             },
             {
@@ -835,7 +1024,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "screenY",
+              "text": "y",
               "kind": "param"
             },
             {
@@ -851,7 +1040,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "canvasWidth",
+              "text": "surfaceWidth",
               "kind": "param"
             },
             {
@@ -867,7 +1056,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "canvasHeight",
+              "text": "surfaceHeight",
               "kind": "param"
             },
             {
@@ -893,28 +1082,28 @@
           ],
           "params": [
             {
-              "name": "screenX",
+              "name": "x",
               "type": "number",
               "optional": false
             },
             {
-              "name": "screenY",
+              "name": "y",
               "type": "number",
               "optional": false
             },
             {
-              "name": "canvasWidth",
+              "name": "surfaceWidth",
               "type": "number",
               "optional": false
             },
             {
-              "name": "canvasHeight",
+              "name": "surfaceHeight",
               "type": "number",
               "optional": false
             }
           ],
           "returnType": "PointLike",
-          "description": "Convert a coordinate on the render surface to a world-space position. Accounts for the view's viewport rectangle, so it works correctly in multi-view / split-screen and letterboxed setups. The coordinate and the surface size only need to share a unit: pass app.width/app.height for pointer coordinates, or app.canvas.width/app.canvas.height for backing-store pixels."
+          "description": "Convert design pixels to world coordinates, or supply output dimensions to include the viewport."
         },
         {
           "name": "setBounds",
@@ -969,7 +1158,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Constrain the camera center so the visible area never extends outside bounds. When the view is larger than the constraint rectangle the camera is clamped to the geometric centre of the rectangle. Pass null to remove the constraint."
+          "description": ""
         },
         {
           "name": "setCenter",
@@ -1194,7 +1383,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Set the normalized (0..1) viewport rectangle fluently. Mirrors the set viewport property setter without allocating a Rectangle - pass the four components directly."
+          "description": "Set the normalized viewport without allocating a rectangle."
         },
         {
           "name": "setZoom",
@@ -1241,11 +1430,11 @@
             }
           ],
           "returnType": "this",
-          "description": "Set an absolute zoom level. A zoom of 2 halves the visible area; 0.5 doubles it. Values are clamped to a minimum of 0.0001 to prevent division by zero."
+          "description": ""
         },
         {
           "name": "shake",
-          "signature": "shake(intensity: number, duration: Seconds, options?: ViewShakeOptions): this",
+          "signature": "shake(intensity: number, duration: Seconds, options?: CameraShakeOptions): this",
           "signatureTokens": [
             {
               "text": "shake",
@@ -1300,7 +1489,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "ViewShakeOptions",
+              "text": "CameraShakeOptions",
               "kind": "type"
             },
             {
@@ -1329,12 +1518,12 @@
             },
             {
               "name": "options",
-              "type": "ViewShakeOptions",
+              "type": "CameraShakeOptions",
               "optional": true
             }
           ],
           "returnType": "this",
-          "description": "Start a procedural camera shake effect. The shake applies a sinusoidal offset to the view's center position, then stops automatically when duration elapses. Call clearShake to cancel early."
+          "description": ""
         },
         {
           "name": "update",
@@ -1410,7 +1599,7 @@
           ],
           "params": [],
           "returnType": "this",
-          "description": ""
+          "description": "Recalculate visibility bounds through the legacy owned-camera subclass hook."
         },
         {
           "name": "updateTransform",
@@ -1439,14 +1628,14 @@
           ],
           "params": [],
           "returnType": "this",
-          "description": ""
+          "description": "Recalculate the owned camera projection. Legacy subclasses may override this lazy hook and continue through super.updateTransform(). For a projection shared by ordinary Views, specialize Camera2D instead."
         },
         {
-          "name": "worldToScreen",
-          "signature": "worldToScreen(worldX: number, worldY: number): PointLike",
+          "name": "uvToWorld",
+          "signature": "uvToWorld(u: number, v: number, out?: PointLike): PointLike",
           "signatureTokens": [
             {
-              "text": "worldToScreen",
+              "text": "uvToWorld",
               "kind": "name"
             },
             {
@@ -1454,7 +1643,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "worldX",
+              "text": "u",
               "kind": "param"
             },
             {
@@ -1470,7 +1659,100 @@
               "kind": "punctuation"
             },
             {
-              "text": "worldY",
+              "text": "v",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "out",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PointLike",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "PointLike",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "u",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "v",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "out",
+              "type": "PointLike",
+              "optional": true
+            }
+          ],
+          "returnType": "PointLike",
+          "description": "Map normalized content UVs, with top-left (0, 0), to world coordinates. UVs span this view, not its containing target."
+        },
+        {
+          "name": "worldToScreen",
+          "signature": "worldToScreen(x: number, y: number): PointLike",
+          "signatureTokens": [
+            {
+              "text": "worldToScreen",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "x",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "y",
               "kind": "param"
             },
             {
@@ -1496,22 +1778,22 @@
           ],
           "params": [
             {
-              "name": "worldX",
+              "name": "x",
               "type": "number",
               "optional": false
             },
             {
-              "name": "worldY",
+              "name": "y",
               "type": "number",
               "optional": false
             }
           ],
           "returnType": "PointLike",
-          "description": "Convert a world-space position to design-space pixel coordinates. Inverse of the 2-argument screenToWorld, with the same design space; the viewport is ignored. At the default centered camera this is the identity."
+          "description": "Convert world coordinates to design pixels, or to an output surface including its viewport."
         },
         {
           "name": "worldToScreen",
-          "signature": "worldToScreen(worldX: number, worldY: number, canvasWidth: number, canvasHeight: number): PointLike",
+          "signature": "worldToScreen(x: number, y: number, surfaceWidth: number, surfaceHeight: number): PointLike",
           "signatureTokens": [
             {
               "text": "worldToScreen",
@@ -1522,7 +1804,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "worldX",
+              "text": "x",
               "kind": "param"
             },
             {
@@ -1538,7 +1820,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "worldY",
+              "text": "y",
               "kind": "param"
             },
             {
@@ -1554,7 +1836,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "canvasWidth",
+              "text": "surfaceWidth",
               "kind": "param"
             },
             {
@@ -1570,7 +1852,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "canvasHeight",
+              "text": "surfaceHeight",
               "kind": "param"
             },
             {
@@ -1596,28 +1878,28 @@
           ],
           "params": [
             {
-              "name": "worldX",
+              "name": "x",
               "type": "number",
               "optional": false
             },
             {
-              "name": "worldY",
+              "name": "y",
               "type": "number",
               "optional": false
             },
             {
-              "name": "canvasWidth",
+              "name": "surfaceWidth",
               "type": "number",
               "optional": false
             },
             {
-              "name": "canvasHeight",
+              "name": "surfaceHeight",
               "type": "number",
               "optional": false
             }
           ],
           "returnType": "PointLike",
-          "description": "Convert a world-space position to a coordinate on the render surface. Inverse of the 4-argument screenToWorld; accounts for the view's viewport rectangle, and the result is in the unit of the surface size."
+          "description": "Convert world coordinates to design pixels, or to an output surface including its viewport."
         },
         {
           "name": "zoom",
@@ -1664,7 +1946,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Multiply the visible area by factor relative to the current zoom. A factor of 0.5 halves the visible area, like doubling zoomLevel."
+          "description": ""
         },
         {
           "name": "zoomIn",
@@ -1817,7 +2099,7 @@
             }
           ],
           "returnType": "View",
-          "description": "Create a View from a ViewOptions bag. All options are optional and default to the same values as a bare new View(0, 0, 0, 0) call with a full-canvas viewport and no rotation or zoom."
+          "description": "Create a presentation from options. The positional constructor remains supported."
         }
       ],
       "paragraphs": [],
@@ -1828,6 +2110,143 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "camera",
+          "signature": "camera: Camera2D",
+          "signatureTokens": [
+            {
+              "text": "camera",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Camera2D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "clear",
+          "signature": "clear: Color | null",
+          "signatureTokens": [
+            {
+              "text": "clear",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Color",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "root",
+          "signature": "root: RenderNode | null",
+          "signatureTokens": [
+            {
+              "text": "root",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderNode",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "target",
+          "signature": "target: RenderTexture | null",
+          "signatureTokens": [
+            {
+              "text": "target",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderTexture",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "updateMode",
+          "signature": "updateMode: \"always\" | \"on-demand\"",
+          "signatureTokens": [
+            {
+              "text": "updateMode",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"always\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"on-demand\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
         {
           "name": "center",
           "signature": "center: ObservableVector",
@@ -1868,7 +2287,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "true once destroy has run. A destroyed view keeps its last computed transform but no longer reacts to mutations - its center stops marking the transform stale - so it must not be put back into use."
+          "description": ""
         },
         {
           "name": "height",
@@ -1952,7 +2371,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Monotonically increasing counter incremented whenever the view's transform is invalidated. Backends use this to detect when to re-upload the projection matrix."
+          "description": "Changes whenever the shared camera or this presentation's viewport changes."
         },
         {
           "name": "viewport",
@@ -1973,7 +2392,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "The normalized (0..1) viewport rectangle this camera renders into. Returns the LIVE rectangle, and writing to it directly - view.viewport.x = 0.5, view.viewport.set(...), view.viewport.size.width = ... - is a supported way to move the viewport: the rectangle reports every mutation back here, so updateId advances exactly as it does for setViewport. Backends key their \"may I keep the open pass\" decision on that counter, and a viewport is a property of the pass as a whole."
+          "description": "Live normalized viewport. Mutations invalidate this presentation, never the shared camera."
         },
         {
           "name": "width",

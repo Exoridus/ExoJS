@@ -4,6 +4,7 @@ import { Color } from '#core/Color';
 import { Matrix } from '#math/Matrix';
 import type { Rectangle } from '#math/Rectangle';
 import type { Geometry } from '#rendering/geometry/Geometry';
+import type { GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
 import type { RenderPassCoordinator } from '#rendering/pass/RenderPassCoordinator';
 import { type RenderPassDescriptor, type RenderPassLoad, StencilAttachmentMode } from '#rendering/pass/RenderPassDescriptor';
 import type { RenderStats } from '#rendering/RenderStats';
@@ -95,6 +96,7 @@ export interface WebGpuPassBackend {
   readonly renderTarget: RenderTarget;
   readonly view: View;
   readonly device: GPUDevice;
+  readonly accountant?: GpuResourceAccountant;
   readonly renderTargetFormat: GPUTextureFormat;
   readonly renderTargetSampleCount: number;
   readonly renderTargetFormats: readonly GPUTextureFormat[];
@@ -345,6 +347,10 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
 
     this._passHasDraws = false;
     backend.stats.renderPasses++;
+
+    if (typeof backend.stats.encoderRenderPasses === 'number') {
+      backend.stats.encoderRenderPasses++;
+    }
 
     const scissor = backend.getScissorRect();
 
@@ -693,7 +699,7 @@ export class WebGpuPassCoordinator implements RenderPassCoordinator {
 
   private _connectStencil(): void {
     if (!this._stencilConnected) {
-      this._stencil.connect(this._backend.device);
+      this._stencil.connect(this._backend.device, this._backend.accountant ?? null);
       this._stencilConnected = true;
     }
   }

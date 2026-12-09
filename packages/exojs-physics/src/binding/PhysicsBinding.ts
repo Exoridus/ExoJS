@@ -6,8 +6,8 @@ const supportedTransform = (node: SceneNode, parent: Matrix | undefined): boolea
   const scale = (node as Partial<SceneNode>).scale;
 
   if (
-    node.skewX !== 0 ||
-    node.skewY !== 0 ||
+    node.shearX !== 0 ||
+    node.shearY !== 0 ||
     (scale !== undefined && (!(scale.x > 0 && scale.y > 0) || !Number.isFinite(scale.x + scale.y)))
   ) {
     return false;
@@ -41,13 +41,13 @@ export interface PhysicsBindingOptions {
 }
 
 const transformError =
-  'PhysicsBinding: expected a node with positive finite scale and zero skew, under a rigid (translated or rotated) parent.';
+  'PhysicsBinding: expected a node with positive finite scale and zero shear, under a rigid (translated or rotated) parent.';
 
 /**
  * A link between a {@link PhysicsBody} and a {@link SceneNode}. By default the body's world
  * position **and rotation** are written onto the node, so the node renders
  * at the simulation pose. Translated and rotated parents are supported.
- * Node scale is visual. Skew, reflection and non-rigid parent transforms
+ * Node scale is visual. Shear, reflection and non-rigid parent transforms
  * are rejected on bind. If introduced later, sync reports the problem
  * once and skips presentation until the transform is supported again.
  *

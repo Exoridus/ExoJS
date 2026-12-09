@@ -328,7 +328,7 @@ export class SourceStructureDelta implements SourceDeltaTargets {
       node._renderPlanHasBarrierEffects() ||
       blendModeNeedsBackdrop(node._renderPlanGetBlendMode(), host._destinationOpaque()) ||
       node._isTransformGroupBoundary ||
-      node._isDrawableForRenderPlan() ||
+      (node._isDrawableForRenderPlan() && !node._hasRenderChildren()) ||
       group.zIndex !== node.zIndex ||
       group.preserveDrawOrder !== node.preserveDrawOrder
     ) {

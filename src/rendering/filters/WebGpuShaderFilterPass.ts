@@ -264,6 +264,7 @@ export class WebGpuShaderFilterPass {
       this._resolutionScratch[1] = output.height;
 
       device.queue.writeBuffer(conn.resolutionBuffer, 0, this._resolutionScratch);
+      gpu.accountant.recordBufferUpload(this._resolutionScratch.byteLength);
 
       this._resolutionWritten = true;
     }
@@ -414,6 +415,7 @@ export class WebGpuShaderFilterPass {
     });
 
     device.queue.writeBuffer(vertexBuffer, 0, quadVertexData);
+    backend.accountant.recordBufferUpload(quadVertexData.byteLength);
 
     // ---- Resolution uniform buffer ----
     const resolutionBuffer = device.createBuffer({
@@ -428,6 +430,7 @@ export class WebGpuShaderFilterPass {
     });
 
     device.queue.writeBuffer(orientationBuffer, 0, orientationValue);
+    backend.accountant.recordBufferUpload(orientationValue.byteLength);
 
     // ---- Sampler ----
     const sampler = device.createSampler({
@@ -584,6 +587,7 @@ export class WebGpuShaderFilterPass {
           const data = block.float32;
 
           device.queue.writeBuffer(buffer, 0, data.buffer, data.byteOffset, block.byteLength);
+          backend.accountant.recordBufferUpload(block.byteLength);
           this._blockRevisions[index] = block.revision;
         }
 
@@ -658,6 +662,7 @@ export class WebGpuShaderFilterPass {
 
       if (!this._userUniformWritten || !floatsEqual(data, this._userUniformMirror, floatCount)) {
         device.queue.writeBuffer(buffer, 0, data, 0, floatCount);
+        backend.accountant.recordBufferUpload(floatCount * Float32Array.BYTES_PER_ELEMENT);
         this._userUniformMirror.set(data.subarray(0, floatCount));
         this._userUniformWritten = true;
       }

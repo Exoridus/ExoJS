@@ -1,16 +1,16 @@
 {
   "title": "ViewShakeOptions",
-  "description": "Options for View.shake.",
+  "description": "Compatibility name for camera shake options.",
   "symbol": "ViewShakeOptions",
-  "kind": "interface",
+  "kind": "type",
   "subsystem": "rendering",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 2,
+  "memberCount": 0,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 2,
+    "properties": 0,
     "events": 0
   },
   "sections": [
@@ -19,64 +19,27 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Options for View.shake."
+        "Compatibility name for camera shake options."
       ],
       "importLine": "import { ViewShakeOptions } from '@codexo/exojs'",
       "sourceLink": null
     },
     {
-      "id": "properties",
-      "title": "Properties",
+      "id": "definition",
+      "title": "Definition",
       "members": [
         {
-          "name": "decay",
-          "signature": "decay?: boolean",
+          "name": "ViewShakeOptions",
+          "signature": "CameraShakeOptions",
           "signatureTokens": [
             {
-              "text": "decay",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "boolean",
-              "kind": "keyword"
+              "text": "CameraShakeOptions",
+              "kind": "type"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "When true the amplitude decays linearly to zero over the shake duration. Defaults to true."
-        },
-        {
-          "name": "frequency",
-          "signature": "frequency?: number",
-          "signatureTokens": [
-            {
-              "text": "frequency",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": "Oscillation frequency in Hz. Higher values produce more rapid shaking. Defaults to 16."
+          "description": ""
         }
       ],
       "paragraphs": [],

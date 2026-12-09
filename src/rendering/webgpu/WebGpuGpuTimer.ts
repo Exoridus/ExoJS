@@ -1,3 +1,4 @@
+import type { GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
 import type { GpuTimer } from '#rendering/GpuTimer';
 
 /**
@@ -74,17 +75,20 @@ export class WebGpuGpuTimer implements GpuTimer, WebGpuTimestampSink {
    * feature set is fixed at device creation, so this cannot be recovered from
    * here and the backend simply has no hardware GPU clock.
    */
-  public static create(device: GPUDevice): WebGpuGpuTimer | null {
+  public static create(device: GPUDevice, accountant: GpuResourceAccountant | null = null): WebGpuGpuTimer | null {
     // Optional chaining covers a stand-in device object (a test double, a probe
     // harness) that is not a real GPUDevice; on one, `features` is mandatory.
     if (!device.features?.has('timestamp-query')) {
       return null;
     }
 
-    return new WebGpuGpuTimer(device);
+    return new WebGpuGpuTimer(device, accountant);
   }
 
-  private constructor(device: GPUDevice) {
+  private constructor(
+    device: GPUDevice,
+    private readonly accountant: GpuResourceAccountant | null,
+  ) {
     this._device = device;
     this._querySet = device.createQuerySet({ type: 'timestamp', count: queryCapacity, label: 'gpu-timer:query-set' });
     this._resolveBuffer = device.createBuffer({
@@ -166,6 +170,7 @@ export class WebGpuGpuTimer implements GpuTimer, WebGpuTimestampSink {
       encoder.resolveQuerySet(this._querySet, 0, resolved, this._resolveBuffer, 0);
       encoder.copyBufferToBuffer(this._resolveBuffer, 0, readback, 0, byteLength);
       this._device.queue.submit([encoder.finish()]);
+      this.accountant?.recordQueueSubmission();
 
       void this._readBack(readback, resolved);
     } catch {

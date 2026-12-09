@@ -170,6 +170,7 @@ ${spriteDefaultVertexMainWgsl}${spriteFragmentMainWgsl}`,
       usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
     });
     this._device.queue.writeBuffer(this._indexBuffer, 0, quadIndices.buffer, quadIndices.byteOffset, quadIndices.byteLength);
+    this._backend!.accountant.recordBufferUpload(quadIndices.byteLength);
   }
 
   protected onDisconnect(): void {
@@ -289,6 +290,7 @@ ${spriteDefaultVertexMainWgsl}${spriteFragmentMainWgsl}`,
         this._projectionData.byteOffset,
         this._projectionData.byteLength,
       );
+      this._backend!.accountant.recordBufferUpload(this._projectionData.byteLength);
     }
 
     const video = this._pendingVideo;
@@ -361,6 +363,7 @@ ${spriteDefaultVertexMainWgsl}${spriteFragmentMainWgsl}`,
 
       this._packInstance(video, texture, backend);
       device.queue.writeBuffer(instanceBuffer, offset, this._instanceData, 0, instanceStrideBytes);
+      this._backend!.accountant.recordBufferUpload(instanceStrideBytes);
 
       const storage = backend.getTransformStorageBuffer(needCount);
       const transformBindGroup = this._getOrCreateTransformBindGroup(device, uniformBuffer, storage.buffer, storage.tintBuffer);

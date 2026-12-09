@@ -67,6 +67,9 @@ describe('curated curriculum preservation', () => {
         'examples/audio-fx/audio-calibration.ts',
         'examples/audio-fx/record-and-replay.ts',
         'examples/audio-fx/source-effects-and-emitters.ts',
+        'examples/scene-graph/transform-bounds-lab.ts',
+        'examples/scene-graph/character-workshop.ts',
+        'examples/showcase/orbital-survey.ts',
       ].sort(),
     );
 

@@ -84,9 +84,9 @@ export class DirtyRowTracker {
    * `rows` is the CPU mirror in the store's own layout, so a row's byte offset
    * is the same on both sides.
    */
-  public flush(device: GPUDevice, buffer: GPUBuffer, rows: ArrayBufferView): void {
+  public flush(device: GPUDevice, buffer: GPUBuffer, rows: ArrayBufferView): number {
     if (!this._hasDirty) {
-      return;
+      return 0;
     }
 
     const blocks = this._blocks;
@@ -110,22 +110,27 @@ export class DirtyRowTracker {
       }
     }
 
+    let uploadedBytes = 0;
+
     if (firstBlock >= 0) {
       if (runs > maxRuns) {
-        this._writeRows(device, buffer, rows, firstBlock * this.rowsPerBlock, (lastBlock + 1) * this.rowsPerBlock);
+        uploadedBytes = this._writeRows(device, buffer, rows, firstBlock * this.rowsPerBlock, (lastBlock + 1) * this.rowsPerBlock);
       } else {
-        this._writeRuns(device, buffer, rows, firstBlock, lastBlock);
+        uploadedBytes = this._writeRuns(device, buffer, rows, firstBlock, lastBlock);
       }
     }
 
     blocks.fill(0, 0, this._blockCount);
     this._hasDirty = false;
+
+    return uploadedBytes;
   }
 
   /** One `writeBuffer` per maximal run of adjacent dirty blocks. */
-  private _writeRuns(device: GPUDevice, buffer: GPUBuffer, rows: ArrayBufferView, firstBlock: number, lastBlock: number): void {
+  private _writeRuns(device: GPUDevice, buffer: GPUBuffer, rows: ArrayBufferView, firstBlock: number, lastBlock: number): number {
     const blocks = this._blocks;
     let block = firstBlock;
+    let uploadedBytes = 0;
 
     while (block <= lastBlock) {
       if (blocks[block] === 0) {
@@ -140,18 +145,22 @@ export class DirtyRowTracker {
         block++;
       }
 
-      this._writeRows(device, buffer, rows, runStart * this.rowsPerBlock, block * this.rowsPerBlock);
+      uploadedBytes += this._writeRows(device, buffer, rows, runStart * this.rowsPerBlock, block * this.rowsPerBlock);
     }
+
+    return uploadedBytes;
   }
 
   /** One `writeBuffer` covering rows `[firstRow, endRow)`, clamped to the store. */
-  private _writeRows(device: GPUDevice, buffer: GPUBuffer, rows: ArrayBufferView, firstRow: number, endRow: number): void {
+  private _writeRows(device: GPUDevice, buffer: GPUBuffer, rows: ArrayBufferView, firstRow: number, endRow: number): number {
     const bytes = (Math.min(endRow, this._rowCount) - firstRow) * this.rowBytes;
 
     if (bytes <= 0) {
-      return;
+      return 0;
     }
 
     device.queue.writeBuffer(buffer, firstRow * this.rowBytes, rows.buffer, rows.byteOffset + firstRow * this.rowBytes, bytes);
+
+    return bytes;
   }
 }

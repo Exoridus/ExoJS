@@ -69,7 +69,7 @@ const registerProbe = (): void => {
   });
 };
 
-test('passes format 4 to nested scene and prefab readers and preserves pixel values', () => {
+test.each([4, SERIALIZATION_VERSION])('passes format %s to nested scene and prefab readers and preserves pixel values', version => {
   registerProbe();
   const root = {
     type: 'Container',
@@ -79,13 +79,13 @@ test('passes format 4 to nested scene and prefab readers and preserves pixel val
       { type: 'Label', style: { outlineWidth: 0.125 } },
     ],
   };
-  const document = deepFreeze({ version: SERIALIZATION_VERSION, root });
+  const document = deepFreeze({ version, root });
   new Scene().deserialize(document);
   const prefab = Prefab.fromJSON(document);
   expect(prefab.toJSON()).toEqual(document);
-  expect(observedReadVersions).toEqual([4]);
+  expect(observedReadVersions).toEqual([version]);
 
-  for (const tree of [prefab.instantiate(), deserializeTree(root)]) {
+  for (const tree of [prefab.instantiate(), deserializeTree(root, null, undefined, version)]) {
     const [probe, text, label] = (tree as Container).children;
     expect(probe).toHaveProperty('payload', { outlineWidth: 0.25 });
     expect(text).toHaveProperty('style.outlineWidth', 12);
@@ -93,5 +93,5 @@ test('passes format 4 to nested scene and prefab readers and preserves pixel val
     expect(label).toHaveProperty('textStyleOverrides.outlineWidth', 0.125);
   }
 
-  expect(observedReadVersions).toEqual([4, 4, 4]);
+  expect(observedReadVersions).toEqual([version, version, version]);
 });

@@ -21,6 +21,7 @@ import type { Geometry } from '#rendering/geometry/Geometry';
 import { dataTextureBytesPerPixel, estimateTextureBytes, GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
 import type { GpuTimer } from '#rendering/GpuTimer';
 import { attachmentBlendModesDiffer } from '#rendering/material/MeshMaterial';
+import { defaultPipelineState, type PipelineState } from '#rendering/material/pipelineState';
 import type { Mesh } from '#rendering/mesh/Mesh';
 import {
   assertBatchSingleAttachment,
@@ -388,6 +389,10 @@ export class WebGl2Backend implements RenderBackend {
    */
   private readonly _depthTextureStates: Map<DepthTexture, ManagedTextureState> = new Map<DepthTexture, ManagedTextureState>();
   private _depthWriteEnabled = false;
+  private _depthTestEnabled = false;
+  private _depthCompare: PipelineState['depthCompare'] = 'always';
+  private _cullMode: PipelineState['cullMode'] = 'none';
+  private _frontFace: PipelineState['frontFace'] = 'ccw';
   private readonly _textureDestroyHandlers: Map<Texture | RenderTexture, () => void> = new Map<Texture | RenderTexture, () => void>();
   private readonly _textureReleaseHandlers: Map<Texture, () => void> = new Map<Texture, () => void>();
   /** Context-local samplers for shared texture storage and material overrides. */
@@ -1000,7 +1005,7 @@ export class WebGl2Backend implements RenderBackend {
     // the vertex shaders (the row's snap-mode flag at texel 1's `.z` tells them
     // whether to snap the device origin), so the CPU seam no longer rounds the
     // translation. Geometry-boundary snapping still composes on the CPU.
-    this._transformBuffer.write(command.nodeIndex, drawable.getGlobalTransform(), drawable.tint, drawable.pixelSnapMode);
+    this._transformBuffer.write(command.nodeIndex, drawable.getGlobalTransform(), drawable.getRenderTint(), drawable.pixelSnapMode);
   }
 
   /**
@@ -1055,7 +1060,7 @@ export class WebGl2Backend implements RenderBackend {
   public pushTransform(drawable: Drawable): number {
     // Raw global transform - the vertex shaders snap the origin (see
     // {@link _writeTransformCommand}).
-    return this._transformBuffer.push(drawable.getGlobalTransform(), drawable.tint, drawable.pixelSnapMode);
+    return this._transformBuffer.push(drawable.getGlobalTransform(), drawable.getRenderTint(), drawable.pixelSnapMode);
   }
 
   /** @internal */
@@ -1186,6 +1191,7 @@ export class WebGl2Backend implements RenderBackend {
   public execute(pass: BackendRenderPass): this {
     this._flushActiveRenderer();
     this._stats.renderPasses++;
+    this._stats.backendPassInvocations!++;
     pass.execute(this);
 
     return this;
@@ -2351,27 +2357,87 @@ export class WebGl2Backend implements RenderBackend {
    * Part of the renderer SDK contract for extension renderers.
    */
   public setDepthWrite(enabled: boolean): this {
-    if (this._depthWriteEnabled === enabled) {
-      return this;
-    }
+    this._setDepthState(enabled, enabled, 'always');
 
+    return this;
+  }
+
+  /** Apply material depth/culling state; null restores ordinary 2D painter state. */
+  public setPipelineState(state: PipelineState | null): this {
+    const resolved = state ?? defaultPipelineState;
+    const hasDepth = this._renderTarget.depthTexture !== null;
+    const write = hasDepth && resolved.depthWrite;
+    const test = hasDepth && (resolved.depthTest || write);
+    const compare = resolved.depthTest ? resolved.depthCompare : 'always';
     const gl = this._context;
 
-    this._depthWriteEnabled = enabled;
+    this._setDepthState(write, test, compare);
 
-    if (enabled) {
-      // GL discards depth writes entirely while DEPTH_TEST is off, so enabling
-      // the test is what makes the write happen; ALWAYS keeps it from also
-      // deciding visibility.
-      gl.enable(gl.DEPTH_TEST);
-      gl.depthFunc(gl.ALWAYS);
-      gl.depthMask(true);
-    } else {
-      gl.depthMask(false);
-      gl.disable(gl.DEPTH_TEST);
+    if (resolved.cullMode !== this._cullMode) {
+      this._cullMode = resolved.cullMode;
+
+      if (resolved.cullMode === 'none') {
+        gl.disable(gl.CULL_FACE);
+      } else {
+        gl.enable(gl.CULL_FACE);
+        gl.cullFace(resolved.cullMode === 'back' ? gl.BACK : gl.FRONT);
+      }
+    }
+
+    if (resolved.frontFace !== this._frontFace) {
+      this._frontFace = resolved.frontFace;
+      gl.frontFace(resolved.frontFace === 'ccw' ? gl.CCW : gl.CW);
     }
 
     return this;
+  }
+
+  private _setDepthState(write: boolean, enabled: boolean, compare: PipelineState['depthCompare']): void {
+    const gl = this._context;
+
+    if (this._depthWriteEnabled !== write) {
+      this._depthWriteEnabled = write;
+      gl.depthMask(write);
+    }
+
+    if (this._depthTestEnabled !== enabled) {
+      this._depthTestEnabled = enabled;
+
+      if (enabled) {
+        gl.enable(gl.DEPTH_TEST);
+        // Context defaults use LESS; initialize the engine's first enabled test explicitly.
+        this._depthCompare = compare;
+        gl.depthFunc(this._depthComparison(compare));
+      } else {
+        gl.disable(gl.DEPTH_TEST);
+      }
+    } else if (enabled && this._depthCompare !== compare) {
+      this._depthCompare = compare;
+      gl.depthFunc(this._depthComparison(compare));
+    }
+  }
+
+  private _depthComparison(compare: PipelineState['depthCompare']): number {
+    const gl = this._context;
+
+    switch (compare) {
+      case 'never':
+        return gl.NEVER;
+      case 'less':
+        return gl.LESS;
+      case 'equal':
+        return gl.EQUAL;
+      case 'less-equal':
+        return gl.LEQUAL;
+      case 'greater':
+        return gl.GREATER;
+      case 'not-equal':
+        return gl.NOTEQUAL;
+      case 'greater-equal':
+        return gl.GEQUAL;
+      case 'always':
+        return gl.ALWAYS;
+    }
   }
 
   public resize(width: number, height: number): this {
@@ -2975,6 +3041,10 @@ export class WebGl2Backend implements RenderBackend {
     gl.disable(gl.DEPTH_TEST);
     gl.depthMask(false);
     this._depthWriteEnabled = false;
+    this._depthTestEnabled = false;
+    this._depthCompare = 'always';
+    this._cullMode = 'none';
+    this._frontFace = 'ccw';
     gl.disable(gl.STENCIL_TEST);
     gl.disable(gl.CULL_FACE);
 

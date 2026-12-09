@@ -1,4 +1,4 @@
-import type { MaterialOptions } from '#rendering/material/Material';
+import { Material, type MaterialOptions } from '#rendering/material/Material';
 import { deriveCapturePipelineKey, derivePipelineKey } from '#rendering/material/MaterialKey';
 import { MeshMaterial } from '#rendering/material/MeshMaterial';
 import { SpriteMaterial } from '#rendering/material/SpriteMaterial';
@@ -314,9 +314,53 @@ describe('MeshMaterial / SpriteMaterial', () => {
     expect(new MeshMaterial(createMaterialOptions()).target).toBe('mesh');
     expect(new SpriteMaterial(createMaterialOptions()).target).toBe('sprite');
   });
+
+  test('extension material families have unique runtime identities without a global registry', () => {
+    const target = Symbol('custom-renderer');
+
+    class CustomMaterial extends Material {
+      public readonly target = target;
+
+      public constructor(options: MaterialOptions) {
+        super(options);
+      }
+    }
+
+    const material = new CustomMaterial(createMaterialOptions());
+
+    expect(material.target).toBe(target);
+    expect(material.target).not.toBe(Symbol('custom-renderer'));
+    expect(material.target).not.toBe('mesh');
+  });
 });
 
 describe('Material.pipelineKey', () => {
+  test('interleaved warm material reads avoid registry lookups while preserving blend invalidation', () => {
+    const materials = [new MeshMaterial(createMaterialOptions()), new SpriteMaterial(createMaterialOptions())];
+    const keys = materials.map(material => material.pipelineKey);
+    const lookup = vi.spyOn(Map.prototype, 'get');
+    let checksum = 0;
+    let lookups: number;
+
+    try {
+      for (let i = 0; i < 1000; i++) {
+        checksum += materials[i % 2]!.pipelineKey;
+      }
+
+      lookups = lookup.mock.calls.length;
+    } finally {
+      lookup.mockRestore();
+    }
+
+    expect(checksum).toBe((keys[0]! + keys[1]!) * 500);
+    expect(lookups).toBe(0);
+    materials[0]!.blendMode = BlendModes.Additive;
+    expect(materials[0]!.pipelineKey).not.toBe(keys[0]);
+    expect(materials[1]!.pipelineKey).toBe(keys[1]);
+    materials[0]!.blendMode = BlendModes.Normal;
+    expect(materials[0]!.pipelineKey).toBe(keys[0]);
+  });
+
   test('warm reads avoid repeated pipeline registry lookups', () => {
     const material = new MeshMaterial(createMaterialOptions());
     const initial = material.pipelineKey;

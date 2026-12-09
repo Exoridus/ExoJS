@@ -39,12 +39,12 @@ export const writeCommonFields = (node: SceneNode, out: SerializedNode): void =>
     out.scaleY = node.scale.y;
   }
 
-  if (node.skewX !== 0) {
-    out.skewX = node.skewX;
+  if (node.shearX !== 0) {
+    out.shearX = node.shearX;
   }
 
-  if (node.skewY !== 0) {
-    out.skewY = node.skewY;
+  if (node.shearY !== 0) {
+    out.shearY = node.shearY;
   }
 
   if (node.origin.x !== 0) {
@@ -68,6 +68,20 @@ export const writeCommonFields = (node: SceneNode, out: SerializedNode): void =>
   }
 
   if (node instanceof RenderNode) {
+    const modulate = node._getOwnModulate();
+
+    if (modulate !== undefined && (modulate.r !== 255 || modulate.g !== 255 || modulate.b !== 255 || modulate.a !== 1)) {
+      out.modulate = [modulate.r, modulate.g, modulate.b, modulate.a];
+    }
+
+    if (node.alpha !== 1) {
+      out.alpha = node.alpha;
+    }
+
+    if (node.groupOpacity !== 1) {
+      out.groupOpacity = node.groupOpacity;
+    }
+
     if (!node.cullable) {
       out.cullable = false;
     }
@@ -188,16 +202,16 @@ export const applyCommonFields = (node: SceneNode, data: SerializedNode): void =
     node.scale.y = scaleY;
   }
 
-  const skewX = readNumber(data, 'skewX');
+  const shearX = readNumber(data, 'shearX') ?? readNumber(data, 'skewX');
 
-  if (skewX !== undefined) {
-    node.skewX = skewX;
+  if (shearX !== undefined) {
+    node.shearX = shearX;
   }
 
-  const skewY = readNumber(data, 'skewY');
+  const shearY = readNumber(data, 'shearY') ?? readNumber(data, 'skewY');
 
-  if (skewY !== undefined) {
-    node.skewY = skewY;
+  if (shearY !== undefined) {
+    node.shearY = shearY;
   }
 
   // The anchor is applied BEFORE the origin, and deliberately so: writing the
@@ -241,6 +255,22 @@ export const applyCommonFields = (node: SceneNode, data: SerializedNode): void =
   }
 
   if (node instanceof RenderNode) {
+    const modulate = arrayToColor(data.modulate);
+    const alpha = readNumber(data, 'alpha');
+    const groupOpacity = readNumber(data, 'groupOpacity');
+
+    if (modulate !== undefined) {
+      node.modulate = modulate;
+    }
+
+    if (alpha !== undefined) {
+      node.alpha = alpha;
+    }
+
+    if (groupOpacity !== undefined) {
+      node.groupOpacity = groupOpacity;
+    }
+
     if (data.cullable === false) {
       node.cullable = false;
     }

@@ -6,7 +6,8 @@ import { colorShaderSourcesWgsl } from '#rendering/colorShaderSources';
 import type { Drawable } from '#rendering/Drawable';
 import type { Geometry } from '#rendering/geometry/Geometry';
 import type { AnyMaterial } from '#rendering/material/Material';
-import { attachmentBlendModes, drawWritesDepth, resolveBlendMode } from '#rendering/material/MeshMaterial';
+import { attachmentBlendModes, drawUsesDepth, drawWritesDepth, MeshMaterial, resolveBlendMode } from '#rendering/material/MeshMaterial';
+import { defaultPipelineState, type PipelineState } from '#rendering/material/pipelineState';
 import { AutomaticMeshBatchCache, automaticMeshBatchVertexLimit, packAutomaticMeshNodeIndices } from '#rendering/mesh/automaticMeshBatch';
 import type { MeshIndexArray, MeshIndexFormat } from '#rendering/mesh/indices';
 import { createIndexArray, meshIndexBytes } from '#rendering/mesh/indices';
@@ -203,6 +204,7 @@ interface GeometryCacheEntry {
  * Disposed when the material's `onDispose` callback fires.
  */
 interface CustomShaderResources {
+  readonly state: PipelineState;
   shaderModule: GPUShaderModule;
   meshUniformLayout: GPUBindGroupLayout; // group 0: proj/trans/tint
   meshTextureLayout: GPUBindGroupLayout; // group 1: mesh's own texture+sampler
@@ -520,11 +522,12 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     const coordinator = backend.passCoordinator;
     const material = mesh._renderMaterial;
     const writesDepth = drawWritesDepth(material, backend.renderTarget);
+    const usesDepth = drawUsesDepth(material, backend.renderTarget);
 
     // Before the pass is acquired below: a depth attachment cannot be added to a
     // pass already open, so the switch ends it and the batch draws into a fresh
     // one.
-    if (writesDepth) {
+    if (usesDepth) {
       coordinator.beginDepthWrites();
     }
 
@@ -534,7 +537,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       // The depth aspect closes with the batch that asked for it: every other
       // renderer's pipelines are built for a pass without one, so a throw that
       // left it open would break the next unrelated flush rather than this one.
-      if (writesDepth) {
+      if (usesDepth) {
         coordinator.endDepthWrites();
       }
     }
@@ -644,7 +647,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     } else {
       // Planned before the pass was settled; writes only when the material's
       // values actually changed since its last upload.
-      applyUserUniformUpload(material!, resources, device);
+      this._backend!.accountant.recordBufferUpload(applyUserUniformUpload(material!, resources, device));
       addUserUniformBuffersInPass(resources.userUniform, this._instancedBatchUniformBuffersInPass);
 
       pass.setPipeline(
@@ -974,7 +977,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
         // clamps intermediate colors (gradients, photos) to full saturation.
         if (defaultUniformF32 !== null) {
           const offsetWords = (defaultUniformIndex * this._uniformAlignment) / Float32Array.BYTES_PER_ELEMENT;
-          const tint = dc.mesh.tint;
+          const tint = dc.mesh.getRenderTint();
 
           defaultUniformF32[offsetWords + 0] = tint.r / 255;
           defaultUniformF32[offsetWords + 1] = tint.g / 255;
@@ -1030,7 +1033,9 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
 
       if (resources.totalVertices > 0) {
         device.queue.writeBuffer(resources.vertexBuffer!, 0, resources.vertexData, 0, resources.totalVertices * vertexStrideBytes);
+        this._backend!.accountant.recordBufferUpload(resources.totalVertices * vertexStrideBytes);
         device.queue.writeBuffer(resources.indexBuffer!, 0, resources.indexData, 0, resources.totalIndexBytes);
+        this._backend!.accountant.recordBufferUpload(resources.totalIndexBytes);
       }
 
       // Refresh the user uniform UBO from the material - uploaded only when the
@@ -1042,11 +1047,14 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     // flush's sub-range within the pass.
     if (defaultVertices > 0) {
       device.queue.writeBuffer(this._vertexBuffer!, vertexBase, this._vertexData, 0, defaultVertexBytes);
+      this._backend!.accountant.recordBufferUpload(defaultVertexBytes);
       device.queue.writeBuffer(this._indexBuffer!, indexBase, this._indexStaging, 0, defaultIndexBytes);
+      this._backend!.accountant.recordBufferUpload(defaultIndexBytes);
     }
 
     if (defaultUniformData !== null) {
       device.queue.writeBuffer(this._uniformBuffer!, uniformSlotBase * this._uniformAlignment, defaultUniformData, 0, defaultUniformBytes);
+      this._backend!.accountant.recordBufferUpload(defaultUniformBytes);
     }
 
     // Any draw still in the open pass at this point may belong to ANOTHER
@@ -1071,7 +1079,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     // depth attachment or it does not, and the draws below share a pass. Every
     // pipeline recorded into it therefore declares depth/stencil state, whether
     // that particular draw writes depth or not.
-    const depthPass = this._pendingWritesDepth(backend);
+    const depthPass = this._pendingUsesDepth(backend);
 
     if (depthPass) {
       coordinator.beginDepthWrites();
@@ -1859,9 +1867,9 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   }
 
   /** Whether any pending draw of this flush writes depth into the bound target. */
-  private _pendingWritesDepth(backend: WebGpuBackend): boolean {
+  private _pendingUsesDepth(backend: WebGpuBackend): boolean {
     for (let i = 0; i < this._drawCallCount; i++) {
-      if (drawWritesDepth(this._drawCalls[i]!.customShader, backend.renderTarget)) {
+      if (drawUsesDepth(this._drawCalls[i]!.customShader, backend.renderTarget)) {
         return true;
       }
     }
@@ -1892,6 +1900,8 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   }
 
   private _canBatchAutomatic(draw: MeshDrawCall): boolean {
+    const alpha = draw.mesh.getRenderTint().a;
+
     // The existing scalar path preserves float alpha. Shared transform storage
     // is RGBA8, so only losslessly representable tints may switch to it.
     return (
@@ -1899,7 +1909,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       (this._backend?.renderTargetFormats.length ?? 1) === 1 &&
       (draw.customShader === null || nativeGraphicsBatchMaterial(draw.customShader) !== null) &&
       draw.command?.groupIndex !== undefined &&
-      Math.round(draw.mesh.tint.a * 255) / 255 === draw.mesh.tint.a
+      Math.round(alpha * 255) / 255 === alpha
     );
   }
 
@@ -1986,6 +1996,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       this._instancedNodeIndexData.byteOffset,
       indexCount * Uint32Array.BYTES_PER_ELEMENT,
     );
+    this._backend!.accountant.recordBufferUpload(indexCount * Uint32Array.BYTES_PER_ELEMENT);
 
     this._instancedNodeIndexByteOffset = byteOffset;
     this._instancedNodeIndexFrameBytes = byteOffset + indexCount * Uint32Array.BYTES_PER_ELEMENT;
@@ -2014,6 +2025,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       this._instancedNodeIndexData.byteOffset,
       count * Uint32Array.BYTES_PER_ELEMENT,
     );
+    this._backend!.accountant.recordBufferUpload(count * Uint32Array.BYTES_PER_ELEMENT);
 
     this._instancedNodeIndexByteOffset = byteOffset;
     this._instancedNodeIndexFrameBytes = byteOffset + count * Uint32Array.BYTES_PER_ELEMENT;
@@ -2038,6 +2050,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       instances.data.byteOffset,
       byteLength,
     );
+    this._backend!.accountant.recordBufferUpload(byteLength);
 
     return offset;
   }
@@ -2096,11 +2109,15 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
         entryPoint: 'fragmentMain',
         targets: [{ format, blend: getWebGpuBlendState(blendMode), writeMask: GPUColorWrite.ALL }],
       },
-      primitive: { topology: 'triangle-list', cullMode: 'none' },
+      primitive: { topology: 'triangle-list', cullMode: resources.state.cullMode, frontFace: resources.state.frontFace },
     };
 
     if (stencil !== WebGpuStencilMode.None || depth !== MeshDepthMode.None) {
-      descriptor.depthStencil = contentDepthStencilState(stencil === WebGpuStencilMode.Clip, depth === MeshDepthMode.Write);
+      descriptor.depthStencil = contentDepthStencilState(
+        stencil === WebGpuStencilMode.Clip,
+        depth === MeshDepthMode.Write,
+        depth !== MeshDepthMode.None && resources.state.depthTest ? resources.state.depthCompare : 'always',
+      );
     }
 
     pipeline = this._device!.createRenderPipeline(descriptor);
@@ -2208,6 +2225,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       data.byteOffset,
       transformUniformByteLength,
     );
+    backend.accountant.recordBufferUpload(transformUniformByteLength);
   }
 
   // ── Retained-batch record/replay (mesh opt-in) ────────────────────────────
@@ -2333,6 +2351,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     data[24] = backend.shouldPremultiplyTextureSample(texture) ? 1 : 0;
     packSnapViewport(backend, data, 28);
     device.queue.writeBuffer(state.uniformBuffer!, slot * this._uniformAlignment, data.buffer, data.byteOffset, transformUniformByteLength);
+    this._backend!.accountant.recordBufferUpload(transformUniformByteLength);
 
     const textureBindGroup = this._getTextureBindGroup(backend, texture);
     const bindGroup = this._getMeshReplayBindGroup(state, device, bundle.transformBuffer, bundle.tintBuffer);
@@ -2608,7 +2627,9 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     });
 
     this._device!.queue.writeBuffer(vertexBuffer, 0, packed.vertexData, 0, packed.vertexData.byteLength);
+    this._backend!.accountant.recordBufferUpload(packed.vertexData.byteLength);
     this._device!.queue.writeBuffer(indexBuffer, 0, packed.indexData.buffer, packed.indexData.byteOffset, packed.alignedIndexByteLen);
+    this._backend!.accountant.recordBufferUpload(packed.alignedIndexByteLen);
 
     const disposeListener = (): void => {
       const entry = this._geometryCache.get(geometry);
@@ -2700,7 +2721,9 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     }
 
     device.queue.writeBuffer(entry.vertexBuffer, 0, packed.vertexData, 0, packed.vertexData.byteLength);
+    this._backend!.accountant.recordBufferUpload(packed.vertexData.byteLength);
     device.queue.writeBuffer(entry.indexBuffer, 0, packed.indexData.buffer, packed.indexData.byteOffset, packed.alignedIndexByteLen);
+    this._backend!.accountant.recordBufferUpload(packed.alignedIndexByteLen);
 
     entry.indexCount = mesh._renderIndexCount;
     entry.indexFormat = packed.indexFormat;
@@ -2897,6 +2920,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     const indexData = new ArrayBuffer(initialIndexBytes);
 
     resources = {
+      state: material instanceof MeshMaterial ? material.pipeline : defaultPipelineState,
       shaderModule,
       meshUniformLayout,
       meshTextureLayout,
@@ -3073,7 +3097,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
 
     // tint (vec4). RGB are 0..255; normalize to 0..1 for the shader multiply
     // (u_mesh.tint is documented as 0..1, matching the default path above).
-    const tint = mesh.tint;
+    const tint = mesh.getRenderTint();
     data[off + 0] = tint.r / 255;
     data[off + 1] = tint.g / 255;
     data[off + 2] = tint.b / 255;
@@ -3081,6 +3105,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     packSnapViewport(backend, data, 28);
 
     this._device!.queue.writeBuffer(resources.meshUniformBuffer!, drawCursor * slotBytes, data);
+    backend.accountant.recordBufferUpload(data.byteLength);
   }
 
   private _getOrCreateCustomPipeline(
@@ -3139,7 +3164,8 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
         },
         primitive: {
           topology: 'triangle-list',
-          cullMode: 'none',
+          cullMode: resources.state.cullMode,
+          frontFace: resources.state.frontFace,
         },
       };
 
@@ -3147,7 +3173,11 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       // attachment is bound - the coordinator's pass carries a depth/stencil
       // attachment, and the content pipeline has to declare matching state.
       if (stencil !== WebGpuStencilMode.None || depth !== MeshDepthMode.None) {
-        descriptor.depthStencil = contentDepthStencilState(stencil === WebGpuStencilMode.Clip, depth === MeshDepthMode.Write);
+        descriptor.depthStencil = contentDepthStencilState(
+          stencil === WebGpuStencilMode.Clip,
+          depth === MeshDepthMode.Write,
+          depth !== MeshDepthMode.None && resources.state.depthTest ? resources.state.depthCompare : 'always',
+        );
       }
 
       pipeline = this._device!.createRenderPipeline(descriptor);
@@ -3204,7 +3234,7 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
     const device = this._device!;
 
     planUserUniformUpload(material, resources, device, 'mesh:material-user-uniform-buffer');
-    applyUserUniformUpload(material, resources, device);
+    this._backend!.accountant.recordBufferUpload(applyUserUniformUpload(material, resources, device));
   }
 
   private _getUserBindGroup(backend: WebGpuBackend, material: AnyMaterial, resources: CustomShaderResources): GPUBindGroup {

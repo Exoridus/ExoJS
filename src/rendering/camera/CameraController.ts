@@ -8,6 +8,7 @@ import { type Seconds, seconds } from '#core/units';
 import type { Spline2D } from '#math/Spline2D';
 import { clamp, lerp, TAU } from '#math/utils';
 import { Vector } from '#math/Vector';
+import type { Camera2D } from '#rendering/Camera2D';
 import type { View } from '#rendering/View';
 
 import type { CameraRig } from './CameraRig';
@@ -66,10 +67,10 @@ const validatePose = (state: CameraState): void => {
 };
 
 /**
- * Evaluates a camera rig once per scene update and applies its pose to a View.
+ * Evaluates a camera rig once per scene update and applies its pose to a Camera2D or a View camera.
  * Register it with the scene's systems to run after gameplay and physics
  * presentation. For a standalone View call {@link update} with seconds.
- * Each View can have one active controller.
+ * Each camera can have one active controller, including across Views sharing it.
  */
 export class CameraController {
   public readonly order = SystemOrder.Physics + 1;
@@ -120,7 +121,7 @@ export class CameraController {
     }
   };
 
-  public constructor(public readonly view: View) {
+  public constructor(public readonly view: View | Camera2D) {
     if (view.destroyed) {
       throw new Error('A camera controller cannot use a destroyed View.');
     }

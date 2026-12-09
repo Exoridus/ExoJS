@@ -6,11 +6,11 @@
   "subsystem": "math",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 10,
+  "memberCount": 11,
   "counts": {
     "constructors": 1,
     "methods": 5,
-    "properties": 4,
+    "properties": 5,
     "events": 0
   },
   "sections": [
@@ -263,7 +263,7 @@
           ],
           "params": [],
           "returnType": "Rectangle",
-          "description": "Materialize the accumulated min/max as a Rectangle. Returns the same instance across calls - copy if you need to retain it past the next mutation."
+          "description": "Materialize the accumulated min/max as a Rectangle. Returns the same instance across calls - copy if you need to retain it past the next mutation. Allocated only on the first call. Empty bounds preserve the reversed-infinity sentinel; check isEmpty before use."
         },
         {
           "name": "reset",
@@ -303,6 +303,27 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "isEmpty",
+          "signature": "isEmpty: boolean",
+          "signatureTokens": [
+            {
+              "text": "isEmpty",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Whether no point has been accumulated. A zero-area point is not empty."
+        },
         {
           "name": "maxX",
           "signature": "maxX: number",

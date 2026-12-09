@@ -21,7 +21,7 @@ import type { UniformValue } from './Material';
  *
  * Two key spaces:
  * - {@link derivePipelineKey}: shader identity + blend state (whole-draw and
- *   per-attachment) + depth writes.
+ *   per-attachment) + immutable depth and culling state.
  *   Drives GPU pipeline/program reuse and material grouping. Independent of
  *   the owning material instance, so identically configured materials share
  *   a pipeline key.

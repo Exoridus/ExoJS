@@ -440,6 +440,7 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
       this._uniformData.byteOffset,
       this._uniformData.byteLength,
     );
+    backend.accountant.recordBufferUpload(this._uniformData.byteLength);
 
     if (meshSyncRequired) {
       this._syncMeshBuffer(device, resources, mode);
@@ -561,6 +562,7 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
     const buffer = this._ensureCapacity(device, resources, targetByteLength);
 
     device.queue.writeBuffer(buffer, byteOffset, mode.data, 0, elementCount * resources.stride);
+    this._backend!.accountant.recordBufferUpload(elementCount * resources.stride);
 
     return buffer;
   }
@@ -632,6 +634,7 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
         usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
       });
       device.queue.writeBuffer(indexBuffer, 0, indexData.buffer, indexData.byteOffset, indexData.byteLength);
+      this._backend!.accountant.recordBufferUpload(indexData.byteLength);
     }
 
     const topology: GPUPrimitiveTopology = meshGeometry !== null ? meshGeometry.topology : layout.topology;
@@ -668,6 +671,7 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
         meshData instanceof Float32Array ? meshData.byteOffset : 0,
         meshData.byteLength,
       );
+      this._backend!.accountant.recordBufferUpload(meshData.byteLength);
     }
 
     return {
@@ -733,12 +737,14 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
       meshData instanceof Float32Array ? meshData.byteOffset : 0,
       meshData.byteLength,
     );
+    this._backend!.accountant.recordBufferUpload(meshData.byteLength);
 
     const indices = meshGeometry.indices;
 
     if (indices !== null && resources.indexBuffer !== null && resources.indexData !== null) {
       resources.indexData.set(new Uint8Array(indices.buffer, indices.byteOffset, indices.byteLength));
       device.queue.writeBuffer(resources.indexBuffer, 0, resources.indexData.buffer, 0, resources.indexData.byteLength);
+      this._backend!.accountant.recordBufferUpload(resources.indexData.byteLength);
     }
 
     resources.indexCount = meshGeometry.indexCount;

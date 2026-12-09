@@ -59,13 +59,13 @@
  *
  * - `PixelSnapMode.Position` - snap the node's rendered origin (the world
  *   translation) only. The origin is a single point with a well-defined device
- *   position, so it is safe under any transform (rotation, skew, non-uniform
+ *   position, so it is safe under any transform (rotation, shear, non-uniform
  *   scale).
  * - `PixelSnapMode.Geometry` - additionally snap shared geometry boundaries
  *   (NineSlice edges, repeat-segment boundaries, the sprite quad). Each unique
  *   boundary is rounded by the same pure device-space function, so adjacent
  *   quads that share a boundary value snap to the same result - seams cannot
- *   open. The shader falls back to `Position` semantics for a rotated / skewed
+ *   open. The shader falls back to `Position` semantics for a rotated / sheared
  *   transform (in the node or the view), decided in-shader from the composed
  *   linear part's cross-terms. Boundary snapping applies to the quad-based
  *   renderers only (sprite, nine-slice, repeating, tile chunk); the mesh and
@@ -88,7 +88,7 @@
  *   `x`/`y`, matrices, bounds and collision are unchanged.
  * - `Geometry` - snap a single coherent shared-boundary plan (origin + boundaries)
  *   so neighbouring quads stay seam-free. Falls back to `Position` automatically
- *   when the transform is not axis-aligned (rotation / skew). Only quad-based
+ *   when the transform is not axis-aligned (rotation / shear). Only quad-based
  *   renderers snap boundaries; mesh and text snap the origin only, so `Geometry`
  *   is equivalent to `Position` for them.
  *
