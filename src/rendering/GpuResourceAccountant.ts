@@ -112,6 +112,20 @@ export class GpuResourceAccountant {
     this._stats.bufferUploadBytes += bytes;
   }
 
+  /** Record an actual renderer-owned encoder render pass, including auxiliary texture work. */
+  public recordEncoderRenderPass(): void {
+    if (typeof this._stats.encoderRenderPasses === 'number') {
+      this._stats.encoderRenderPasses++;
+    }
+  }
+
+  /** Record one renderer-owned queue submission, including copy-only command buffers. */
+  public recordQueueSubmission(): void {
+    if (typeof this._stats.queueSubmissions === 'number') {
+      this._stats.queueSubmissions++;
+    }
+  }
+
   /** Record a GPU → CPU readback of `bytes` this frame (e.g. `mapAsync`, `readPixels`). */
   public recordDownload(bytes: number): void {
     if (bytes <= 0) {

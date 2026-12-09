@@ -317,6 +317,31 @@ const buildTextGroupOf = (count: number): { root: Container; group: RetainedCont
 };
 
 describe('WebGPU Text retained-batch record/replay', () => {
+  test('upload accounting equals independently captured queue bytes through capture, replay and private row patches', async () => {
+    const environment = createMockWebGpuEnvironment();
+    const backend = await createBackend(environment);
+    const { root, text } = buildTextGroup();
+
+    try {
+      for (let frame = 0; frame < 5; frame++) {
+        const firstWrite = environment.writes().length;
+
+        if (frame === 3) {
+          text.setPosition(4, 4);
+        }
+
+        renderFrame(backend, root);
+        const writes = environment.writes().slice(firstWrite);
+        const actualBytes = writes.reduce((total, write) => total + write.bytes.byteLength, 0);
+        expect(backend.stats.bufferUploadBytes).toBe(actualBytes);
+      }
+    } finally {
+      root.destroy();
+      backend.destroy();
+      environment.restore();
+    }
+  });
+
   test('opts in, records on the second clean frame, replays without re-collecting glyph quads', async () => {
     const environment = createMockWebGpuEnvironment();
 

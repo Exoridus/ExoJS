@@ -34,8 +34,22 @@ export interface RenderStats {
   drawCalls: number;
   /** Number of draw batches flushed this frame. */
   batches: number;
-  /** Number of render passes executed this frame. */
+  /**
+   * Legacy mixed counter: backend.execute calls, plus coordinated encoder
+   * passes on WebGPU. It is not a physical pass total or comparable across
+   * backends. Prefer backendPassInvocations and encoderRenderPasses.
+   */
   renderPasses: number;
+  /** Calls to the native backend's execute(BackendRenderPass), independent of GPU encoders. */
+  backendPassInvocations?: number;
+  /**
+   * Native backend-owned beginRenderPass calls, including texture normalization
+   * and mip generation. Null on WebGL2; absent on older extension backends.
+   * Extension code using the device directly must record its own contributions.
+   */
+  encoderRenderPasses?: number | null;
+  /** Native backend-owned queue.submit calls; null on WebGL2. Not a draw count. */
+  queueSubmissions?: number | null;
   /** Number of render-target switches this frame. */
   renderTargetChanges: number;
   /** Wall-clock duration of the frame in milliseconds. */
@@ -106,13 +120,16 @@ export interface RenderStats {
 /**
  * Allocate a zeroed {@link RenderStats} object for the first frame.
  */
-export const createRenderStats = (): RenderStats => ({
+export const createRenderStats = (encoderCounters = false): RenderStats => ({
   frame: 0,
   submittedNodes: 0,
   culledNodes: 0,
   drawCalls: 0,
   batches: 0,
   renderPasses: 0,
+  backendPassInvocations: 0,
+  encoderRenderPasses: encoderCounters ? 0 : null,
+  queueSubmissions: encoderCounters ? 0 : null,
   renderTargetChanges: 0,
   frameTimeMs: 0,
   gpuFrameTimeMs: null,
@@ -142,6 +159,19 @@ export const resetRenderStats = (stats: RenderStats): RenderStats => {
   stats.drawCalls = 0;
   stats.batches = 0;
   stats.renderPasses = 0;
+
+  if (stats.backendPassInvocations !== undefined) {
+    stats.backendPassInvocations = 0;
+  }
+
+  if (typeof stats.encoderRenderPasses === 'number') {
+    stats.encoderRenderPasses = 0;
+  }
+
+  if (typeof stats.queueSubmissions === 'number') {
+    stats.queueSubmissions = 0;
+  }
+
   stats.renderTargetChanges = 0;
   stats.frameTimeMs = 0;
   stats.rawFrameDeltaMs = 0;

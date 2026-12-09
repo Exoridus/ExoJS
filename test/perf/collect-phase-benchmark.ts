@@ -50,12 +50,14 @@ import { RenderPlanPlayer } from '../../src/rendering/plan/RenderPlanPlayer';
 import type { ScopeEntry } from '../../src/rendering/plan/RenderScope';
 import type { RenderBackend } from '../../src/rendering/RenderBackend';
 import { RenderBackendType } from '../../src/rendering/RenderBackendType';
-import type { RenderNode } from '../../src/rendering/RenderNode';
+import { RenderNode } from '../../src/rendering/RenderNode';
 import { createRenderStats, resetRenderStats } from '../../src/rendering/RenderStats';
 import { RenderTarget } from '../../src/rendering/RenderTarget';
 import { RenderTexture } from '../../src/rendering/texture/RenderTexture';
 import { TransformBuffer } from '../../src/rendering/TransformBuffer';
 import type { View } from '../../src/rendering/View';
+import { type CollectPhase, withCollectPhaseProfile } from './collect-phase-profiler';
+import { type BenchmarkResult, writeResults } from './harness';
 
 // ---------------------------------------------------------------------------
 // Config
@@ -319,21 +321,12 @@ const createStubRuntime = (): RenderBackend => {
 // of how many unwrapped frames sit between them.
 // ---------------------------------------------------------------------------
 
-type PhaseName = 'traversal' | 'cull' | 'world-transform' | 'material-key';
-
-interface ProfileFrame {
-  start: number;
-  childTime: number;
-}
-
-const phaseTotals: Record<PhaseName, number> = {
+const phaseTotals: Record<CollectPhase, number> = {
   traversal: 0,
   cull: 0,
   'world-transform': 0,
   'material-key': 0,
 };
-
-const callStack: ProfileFrame[] = [];
 
 const resetPhaseTotals = (): void => {
   phaseTotals.traversal = 0;
@@ -342,53 +335,15 @@ const resetPhaseTotals = (): void => {
   phaseTotals['material-key'] = 0;
 };
 
-const instrument = (proto: any, method: string, phase: PhaseName): (() => void) => {
-  const original = proto[method] as (...args: unknown[]) => unknown;
-
-  proto[method] = function (this: unknown, ...args: unknown[]): unknown {
-    const frame: ProfileFrame = { start: performance.now(), childTime: 0 };
-
-    callStack.push(frame);
-
-    try {
-      return original.apply(this, args);
-    } finally {
-      callStack.pop();
-
-      const elapsed = performance.now() - frame.start;
-      const selfTime = elapsed - frame.childTime;
-
-      phaseTotals[phase] += selfTime;
-
-      const parent = callStack[callStack.length - 1];
-
-      if (parent) {
-        parent.childTime += elapsed;
-      }
-    }
-  };
-
-  return () => {
-    proto[method] = original;
-  };
-};
-
-const installInstrumentation = (): (() => void) => {
-  const uninstallers = [
-    instrument(Container.prototype, 'collect', 'traversal'),
-    instrument(Container.prototype, '_collectContent', 'traversal'),
-    instrument(Drawable.prototype, 'collect', 'traversal'),
-    instrument(SceneNode.prototype, 'inView', 'cull'),
-    instrument(SceneNode.prototype, 'getGlobalTransform', 'world-transform'),
-    instrument(Drawable.prototype, '_getOrComputeMaterialKey', 'material-key'),
-  ];
-
-  return () => {
-    for (const uninstall of uninstallers) {
-      uninstall();
-    }
-  };
-};
+const profileMethods = [
+  // Container and Drawable inherit this owner: wrap it once, never once per
+  // descendant prototype (which would double-count inherited calls).
+  { prototype: RenderNode.prototype, method: 'collect', phase: 'traversal' },
+  { prototype: Container.prototype, method: '_collectContent', phase: 'traversal' },
+  { prototype: RenderNode.prototype, method: '_inCullRect', phase: 'cull' },
+  { prototype: SceneNode.prototype, method: 'getGlobalTransform', phase: 'world-transform' },
+  { prototype: Drawable.prototype, method: '_getOrComputeMaterialKey', phase: 'material-key' },
+] as const;
 
 // ---------------------------------------------------------------------------
 // Stats helpers
@@ -542,35 +497,35 @@ const runScenario = (targetNodeCount: number, mode: Mode): ScenarioReport => {
   // --- Pass B: instrumented timings (build() only needs re-measuring; we
   // still run optimize+play each iteration so pool/dirty state advances
   // identically to Pass A). ---
-  const uninstall = installInstrumentation();
+  withCollectPhaseProfile(profileMethods, phaseTotals, () => {
+    for (let f = 0; f < ITERATIONS; f++) {
+      runtime.resetStats();
 
-  for (let f = 0; f < ITERATIONS; f++) {
-    runtime.resetStats();
+      if (mode === 'mixed') {
+        applyMutations(touched, WARMUP_FRAMES + ITERATIONS + f);
+      }
 
-    if (mode === 'mixed') {
-      applyMutations(touched, WARMUP_FRAMES + ITERATIONS + f);
+      resetPhaseTotals();
+
+      const builder = RenderPlanBuilder.acquire();
+      const tb0 = performance.now();
+      const plan = builder.build(tree.root, runtime);
+      const tb1 = performance.now();
+
+      // Capture the same build window before playback makes its own transform
+      // queries. Those calls must not be attributed to collection.
+      instrumented.buildTotal.push(tb1 - tb0);
+      instrumented.traversal.push(phaseTotals.traversal);
+      instrumented.cull.push(phaseTotals.cull);
+      instrumented.worldTransform.push(phaseTotals['world-transform']);
+      instrumented.materialKey.push(phaseTotals['material-key']);
+
+      RenderPlanOptimizer.optimize(plan);
+      RenderPlanPlayer.play(plan, runtime);
+      runtime.flush();
+      RenderPlanBuilder.release(builder);
     }
-
-    resetPhaseTotals();
-
-    const builder = RenderPlanBuilder.acquire();
-    const tb0 = performance.now();
-    const plan = builder.build(tree.root, runtime);
-    const tb1 = performance.now();
-
-    RenderPlanOptimizer.optimize(plan);
-    RenderPlanPlayer.play(plan, runtime);
-    runtime.flush();
-    RenderPlanBuilder.release(builder);
-
-    instrumented.buildTotal.push(tb1 - tb0);
-    instrumented.traversal.push(phaseTotals.traversal);
-    instrumented.cull.push(phaseTotals.cull);
-    instrumented.worldTransform.push(phaseTotals['world-transform']);
-    instrumented.materialKey.push(phaseTotals['material-key']);
-  }
-
-  uninstall();
+  });
 
   runtime.destroy();
   tree.root.destroy();
@@ -671,6 +626,52 @@ const printReport = (report: ScenarioReport): void => {
  */
 const NOISE_FLOOR_PCT = 30;
 
+/** Preserve every measured sample after both passes, using the canonical result writer. */
+const rawResults = (report: ScenarioReport): BenchmarkResult[] => {
+  const row = (pass: string, phase: string, samples: readonly number[]): BenchmarkResult => ({
+    scenario: `collect-${report.nodeCount}-${report.mode}-${pass}-${phase}`,
+    iterations: samples.length,
+    avgMs: round(samples.reduce((sum, value) => sum + value, 0) / samples.length),
+    minMs: round(Math.min(...samples)),
+    maxMs: round(Math.max(...samples)),
+    medianMs: median(samples),
+    p95Ms: p95(samples),
+    p99Ms: percentile(samples, 0.99),
+    samplesMs: samples,
+    extra: {
+      nodeCount: report.nodeCount,
+      actualNodeCount: report.actualNodeCount,
+      mode: report.mode,
+      avgDrawn: report.avgDrawn,
+      avgCulled: report.avgCulled,
+      pass,
+      phase,
+      warmup: WARMUP_FRAMES,
+      mutatedFraction: MUTATED_FRACTION,
+      noiseFloorPct: NOISE_FLOOR_PCT,
+    },
+  });
+  const pipeline = report.clean.build.map((value, index) => value + report.clean.optimize[index]! + report.clean.play[index]!);
+
+  return [
+    ...Object.entries(report.clean).map(([phase, samples]) => row('clean', phase, samples)),
+    ...Object.entries(report.instrumented).map(([phase, samples]) => row('instrumented', phase, samples)),
+    row(
+      'derived',
+      'playOther',
+      report.clean.play.map((value, index) => value - report.clean.transformWrite[index]!),
+    ),
+    // These are aligned per-frame sums, unlike the historical console TOTAL,
+    // which remains a sum of separate phase medians. Flush/setup stay outside.
+    row('derived', 'pipelineTotal', pipeline),
+    row(
+      'derived',
+      'mutationAndPipelineTotal',
+      pipeline.map((value, index) => value + report.clean.mutate[index]!),
+    ),
+  ];
+};
+
 const run = (): void => {
   console.log('=============================================================');
   console.log('ExoJS collect-path phase profile — CPU-STUB BACKEND, NO GPU');
@@ -731,6 +732,8 @@ const run = (): void => {
       console.log(`  - ${line}`);
     }
   }
+
+  writeResults('collect-phase', 'Collect-Path CPU Stub Phase Samples', reports.flatMap(rawResults));
 };
 
 run();

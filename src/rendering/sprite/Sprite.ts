@@ -8,7 +8,7 @@ import { Vector } from '#math/Vector';
 import { Drawable } from '#rendering/Drawable';
 import type { AnyMaterial } from '#rendering/material/Material';
 import type { AnySpriteMaterial } from '#rendering/material/SpriteMaterial';
-import { RenderNode } from '#rendering/RenderNode';
+import { type AssetScopeValidation, RenderNode } from '#rendering/RenderNode';
 import { invalidateOnTextureLoad } from '#rendering/texture/deferredTexture';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
@@ -198,7 +198,7 @@ export class Sprite extends Drawable {
 
   public set material(material: AnySpriteMaterial | null) {
     if (material !== null && (material as AnyMaterial).target !== 'sprite') {
-      throw new Error(`Sprite requires a SpriteMaterial (got a ${(material as AnyMaterial).target} material).`);
+      throw new Error(`Sprite requires a SpriteMaterial (got a ${String((material as AnyMaterial).target)} material).`);
     }
 
     this._material = material;
@@ -212,11 +212,11 @@ export class Sprite extends Drawable {
   private _pendingWidth: number | null = null;
   private _pendingHeight: number | null = null;
 
-  public get width(): number {
+  public override get width(): number {
     return (Math.abs(this.scale.x) * this._textureFrame.width) / this._frameResolution;
   }
 
-  public set width(value: number) {
+  public override set width(value: number) {
     // A not-yet-loaded texture has a 0-wide frame, and the scale this size
     // implies cannot be computed against it without poisoning scale with NaN.
     // The value is held instead of dropped: a caller who sizes a sprite built
@@ -232,11 +232,11 @@ export class Sprite extends Drawable {
     this.scale.x = (value * this._frameResolution) / this._textureFrame.width;
   }
 
-  public get height(): number {
+  public override get height(): number {
     return (Math.abs(this.scale.y) * this._textureFrame.height) / this._frameResolution;
   }
 
-  public set height(value: number) {
+  public override set height(value: number) {
     if (this._textureFrame.height === 0) {
       this._pendingHeight = value;
 
@@ -369,11 +369,31 @@ export class Sprite extends Drawable {
     return this;
   }
 
-  public override _setAssetScope(scope: LoaderScope | null): void {
-    this._syncTextureClaim(scope);
+  // Keep the legacy declaration without exposing the internal validation type.
+  public override _setAssetScope(scope: LoaderScope | null): void;
+  /* eslint-disable @typescript-eslint/unified-signatures -- Merging exposes a stripped internal type in the public declaration. */
+  /** @internal */
+  public override _setAssetScope(scope: LoaderScope | null, validation?: AssetScopeValidation): void;
+  /* eslint-enable @typescript-eslint/unified-signatures */
+  /** @internal */
+  public override _setAssetScope(scope: LoaderScope | null, validation?: AssetScopeValidation): void {
+    super._setAssetScope(scope, validation);
+
+    // Descendant acquisition may reparent or destroy this sprite. Only the
+    // current owner may publish its own texture claim after those callbacks.
+    if ((!this.destroyed || scope === null) && this._getAssetScope() === scope) {
+      this._syncTextureClaim(scope);
+    }
   }
 
-  public override _validateAssetScope(scope: LoaderScope | null): void {
+  public override _validateAssetScope(scope: LoaderScope | null): void;
+  /* eslint-disable @typescript-eslint/unified-signatures -- Merging exposes a stripped internal type in the public declaration. */
+  /** @internal */
+  public override _validateAssetScope(scope: LoaderScope | null, validation?: AssetScopeValidation): void;
+  /* eslint-enable @typescript-eslint/unified-signatures */
+  /** @internal */
+  public override _validateAssetScope(scope: LoaderScope | null, validation?: AssetScopeValidation): void {
+    super._validateAssetScope(scope, validation);
     const asset = this._texture instanceof Texture ? this._texture._pathAsset() : null;
 
     if (scope !== null && asset !== null) {
@@ -649,7 +669,7 @@ export class Sprite extends Drawable {
   /**
    * Return `true` if the world-space point (`x`, `y`) lies inside the quad.
    * Uses a fast AABB check for axis-aligned quads, and a cross-product sign
-   * test for rotated or skewed quads.
+   * test for rotated or sheared quads.
    *
    * A {@link RenderNode.hitArea} replaces the quad test entirely.
    */
@@ -659,7 +679,7 @@ export class Sprite extends Drawable {
     }
 
     if (this._isWorldAligned()) {
-      return this.getBounds().contains(x, y);
+      return this._getWorldBounds().contains(x, y);
     }
 
     // vertices is a fixed 8-element Float32Array (4 corners).
@@ -675,7 +695,7 @@ export class Sprite extends Drawable {
 
     // Cross-product sign consistency: all four edge × (P-vertex) cross
     // products must share the same sign for P to lie inside the convex quad.
-    // This handles rotated rectangles and skewed parallelograms uniformly;
+    // This handles rotated rectangles and sheared parallelograms uniformly;
     // the dual `>=0 || <=0` form also handles mirrored (negative-scale) quads.
     const s1 = (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1);
     const s2 = (x3 - x2) * (y - y2) - (y3 - y2) * (x - x2);
@@ -698,26 +718,32 @@ export class Sprite extends Drawable {
   }
 
   public override destroy(): void {
+    if (this.destroyed) {
+      return;
+    }
+
     this._textureClaimRevision++;
 
     if (this._texture instanceof Texture) {
       this._texture._removeUpdateListener(this._onTextureUpdate);
     }
 
-    super.destroy();
+    try {
+      super.destroy();
+    } finally {
+      if (this._normals !== null) {
+        for (const normal of this._normals) {
+          normal.destroy();
+        }
 
-    if (this._normals !== null) {
-      for (const normal of this._normals) {
-        normal.destroy();
+        this._normals = null;
       }
 
-      this._normals = null;
+      this._textureFrame.destroy();
+      this._resetFrameScratch.destroy();
+      this._texture = null;
+      this._material = null;
     }
-
-    this._textureFrame.destroy();
-    this._resetFrameScratch.destroy();
-    this._texture = null;
-    this._material = null;
   }
 }
 

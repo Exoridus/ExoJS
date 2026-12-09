@@ -102,7 +102,7 @@ describe('asset references keep their interpretation', () => {
 
     const saved = { version: SERIALIZATION_VERSION, root: serializeTree(tree, loader) };
 
-    expect(saved).toEqual(typedScene);
+    expect(saved).toEqual({ ...typedScene, version: SERIALIZATION_VERSION });
 
     const prefab = Prefab.fromJSON(typedScene);
     expect(prefab.toJSON()).toEqual(typedScene);
@@ -375,7 +375,7 @@ describe('asset references keep their interpretation', () => {
   });
 
   test('documents are written with the current format version', () => {
-    expect(SERIALIZATION_VERSION).toBe(4);
+    expect(SERIALIZATION_VERSION).toBe(5);
     expect(() => migrate({ version: SERIALIZATION_VERSION + 1, root: { type: 'Container' } })).toThrow(/newer than the supported version/);
   });
 

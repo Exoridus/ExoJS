@@ -17,15 +17,8 @@ import type { ScopeEntry } from './RenderScope';
 import { type RenderTargetIdentity, RetainedCaptureSlot } from './RetainedCaptureSlot';
 import type { RetainedGroupFragment } from './RetainedGroupFragment';
 
-/**
- * Products one root may hold at once. Two, and not as a first guess: a slot
- * carries a full instruction set plus the recorded entries behind it, which is
- * the dominant memory position for a large root, and "the screen plus one
- * offscreen target" covers the cases that recur every frame - minimap, portal,
- * mirror, post-processing source. A third target in the same frame falls back
- * to re-capturing, which is what every target did before the set existed.
- */
-const MAX_CAPTURE_SLOTS = 2;
+/** Four simultaneous presentations retain independent captures; further keys use bounded LRU eviction. */
+const MAX_CAPTURE_SLOTS = 4;
 
 /**
  * The automatic persistent render representation of one **render root** - the
@@ -37,9 +30,8 @@ const MAX_CAPTURE_SLOTS = 2;
  * snapshot plus the recorded instruction set) and adds the keys a root needs
  * that a {@link RetainedContainer} deliberately does not:
  *
- * - the subtree's TRANSFORM revision - a plain container has no group matrix and
- *   no row-patch path, so a descendant move re-collects (same rule
- *   {@link RetainedPlanCache} already applies to the per-child skip);
+ * - the subtree's TRANSFORM revision - a plain container has no group matrix;
+ *   safe row patches reconcile descendant movement, otherwise it re-collects;
  * - the root's own global-transform stamp - a render root is not a closed
  *   dependency boundary, so an ancestor ABOVE it moving must invalidate even
  *   though it stamps none of the root's revisions;
@@ -58,7 +50,7 @@ const MAX_CAPTURE_SLOTS = 2;
 export class RetainedRootRepresentation {
   /**
    * The products this root holds, most recently used first, one per
-   * (backend, render target) pair. Kept as a short array rather than a map: it
+   * (backend, render target, presentation) key. Kept as a short array rather than a map: it
    * is at most {@link MAX_CAPTURE_SLOTS} long, so a linear scan is the whole
    * lookup and the order doubles as the eviction order.
    */
@@ -76,7 +68,7 @@ export class RetainedRootRepresentation {
 
   /**
    * Point this representation at the product held for `backend` drawing into
-   * `target`, evicting the least recently used one when a new pair arrives and
+   * `target` through `view`, evicting the least recently used one when a new incompatible presentation arrives and
    * the set is full. Call once per draw, before anything else on the capture
    * tier is asked or told.
    *
@@ -84,13 +76,34 @@ export class RetainedRootRepresentation {
    * unaware of the others, which is what keeps the tier's reasoning about views,
    * cull rects and thrash unchanged from when there was a single field.
    */
-  public selectCaptureSlot(backend: RenderBackend, target: RenderTargetIdentity | null): void {
+  public selectCaptureSlot(backend: RenderBackend, target: RenderTargetIdentity | null, view: View = backend.view): void {
     const slots = this._captureSlots;
+    // Authored presentations have a stable identity. Legacy ad-hoc projections
+    // (including a new View per camera step) retain target-keyed source promotion.
+    const presentation = view.root === this._root ? view : null;
+    let emptyIndex = -1;
 
     for (let index = 0; index < slots.length; index++) {
       const slot = slots[index]!;
 
-      if (slot.matchesKey(backend, target)) {
+      if (slot.matchesKey(backend, target, presentation)) {
+        this._promote(index);
+        this._capture = slot;
+
+        return;
+      }
+
+      if (!slot.hasCapture && emptyIndex === -1) {
+        emptyIndex = index;
+      }
+    }
+
+    // Compatible static captures still share their instructions. A different
+    // camera only needs its own slot when selection or generated geometry differs.
+    for (let index = 0; index < slots.length; index++) {
+      const slot = slots[index]!;
+
+      if (slot.matchesKey(backend, target) && slot.acceptsView(view)) {
         this._promote(index);
         this._capture = slot;
 
@@ -98,11 +111,16 @@ export class RetainedRootRepresentation {
       }
     }
 
-    // An untouched slot has a null key and matches nothing, so the first draw of
-    // a root lands here and simply claims it.
-    const reused = slots.length < MAX_CAPTURE_SLOTS && slots[0]!.hasCapture ? this._addSlot() : slots[slots.length - 1]!;
+    // Reuse an aborted/empty product before allocating or evicting valid work.
+    let reused: RetainedCaptureSlot;
 
-    reused.retarget(backend, target);
+    if (emptyIndex !== -1) {
+      reused = slots[emptyIndex]!;
+    } else {
+      reused = slots.length < MAX_CAPTURE_SLOTS ? this._addSlot() : slots[slots.length - 1]!;
+    }
+
+    reused.retarget(backend, target, presentation);
     this._promote(slots.indexOf(reused));
     this._capture = reused;
   }
@@ -110,7 +128,13 @@ export class RetainedRootRepresentation {
   /** Move the slot at `index` to the front of the eviction order. */
   private _promote(index: number): void {
     if (index > 0) {
-      this._captureSlots.unshift(...this._captureSlots.splice(index, 1));
+      const slot = this._captureSlots[index]!;
+
+      for (let at = index; at > 0; at--) {
+        this._captureSlots[at] = this._captureSlots[at - 1]!;
+      }
+
+      this._captureSlots[0] = slot;
     }
   }
 
@@ -137,8 +161,8 @@ export class RetainedRootRepresentation {
     // the scene, so the build gate counts the frame as one whose content it
     // already knew. Without this a mask that moves on every frame would never
     // repeat a content key, and the root it clips could never earn a source.
-    if (this._streakContent !== -1) {
-      this._streakContent = contentRevision;
+    if (this._capture.rebuildContent !== -1) {
+      this._capture.rebuildContent = contentRevision;
     }
 
     return true;
@@ -162,6 +186,16 @@ export class RetainedRootRepresentation {
 
   public beginCapture(cullRect: ReadonlyRectangle): void {
     this._capture.beginCapture(cullRect);
+  }
+
+  /** A failed collection is neither a reusable capture nor source-promotion evidence. */
+  public abortCapture(): void {
+    this._capture.invalidate();
+    this._capture.rebuildStreak = 0;
+    this._capture.rebuildContent = -1;
+    this._capture.rebuildStructure = -1;
+    this._capture.rebuildAncestry = -1;
+    this._capture.rebuildTransform = -1;
   }
 
   public noteViewRead(): void {
@@ -231,32 +265,6 @@ export class RetainedRootRepresentation {
   private _slotRecord: PersistentSlotDrawRecord | null = null;
   private readonly _slotCullRect = new Rectangle();
   private _hasSlotCullRect = false;
-  /**
-   * Consecutive frames that had to rebuild and found the subtree exactly as the
-   * rebuild before them left it, plus the keys that streak is measured against.
-   *
-   * The build gate ({@link shouldBuildSource}). One such frame proves nothing -
-   * a camera that stepped once and stopped produces exactly one, and a source
-   * built for it is one O(N) walk plus one record per drawable that will never
-   * be selected from twice. Two in a row is the signature of a camera moving
-   * across a settled scene, which is the case the source exists for.
-   *
-   * The keys are exactly the source's own, transform included, so a scene that
-   * moves something every frame can never produce the streak - and therefore
-   * never pays for a source it would have to discard on the next frame anyway.
-   * That is the gate's second job, and the more important one: without the
-   * transform key, `dynamic-heavy` and `deep-hierarchy` would re-walk their
-   * whole subtree on every dirty frame.
-   *
-   * Deliberately NOT derived from the capture keys: the source is valid
-   * independently of whether a capture exists, and a root whose captures are
-   * suppressed needs the cheap path more than any other, not less.
-   */
-  private _rebuildStreak = 0;
-  private _streakContent = -1;
-  private _streakStructure = -1;
-  private _streakAncestry = -1;
-  private _streakTransform = -1;
   /**
    * The root producer itself read the view during discovery, so there is no
    * persistable source at any granularity - attribution to the outermost
@@ -448,7 +456,7 @@ export class RetainedRootRepresentation {
    * Consecutive rebuild frames whose STRUCTURE revision had moved since the
    * previous one - the signature of a scene adding and removing nodes.
    *
-   * The second gate into a source, and the one {@link _rebuildStreak} cannot
+   * The second gate into a source, and the one the current capture streak cannot
    * be: a churning scene never produces two frames that found the subtree
    * unchanged, so without this it could never earn the items its frames would
    * then be served from. Structure specifically, and not content or transform,
@@ -469,20 +477,27 @@ export class RetainedRootRepresentation {
   private _deltaFailures = 0;
   private _deltaRefused = false;
 
-  /** Fold one rebuild frame into the build gate (see {@link _rebuildStreak}). */
+  /**
+   * Fold one rebuild frame into this presentation's source-promotion history.
+   * Two rebuilds over unchanged content distinguish continued camera movement
+   * from a single step that stopped. Transform changes reset the streak, so a
+   * dynamic scene does not pay for a source it would discard on the next frame.
+   * This history remains independent of whether capture was eligible.
+   */
   public noteRebuildKeys(contentRevision: number, structureRevision: number, ancestryStamp: number, transformRevision: number): void {
     const same =
-      this._streakContent === contentRevision &&
-      this._streakStructure === structureRevision &&
-      this._streakAncestry === ancestryStamp &&
-      this._streakTransform === transformRevision;
+      this._capture.rebuildContent === contentRevision &&
+      this._capture.rebuildStructure === structureRevision &&
+      this._capture.rebuildAncestry === ancestryStamp &&
+      this._capture.rebuildTransform === transformRevision;
 
-    this._churnStreak = this._streakStructure !== -1 && this._streakStructure !== structureRevision ? this._churnStreak + 1 : 0;
-    this._rebuildStreak = same ? this._rebuildStreak + 1 : 0;
-    this._streakContent = contentRevision;
-    this._streakStructure = structureRevision;
-    this._streakAncestry = ancestryStamp;
-    this._streakTransform = transformRevision;
+    this._churnStreak =
+      this._capture.rebuildStructure !== -1 && this._capture.rebuildStructure !== structureRevision ? this._churnStreak + 1 : 0;
+    this._capture.rebuildStreak = same ? this._capture.rebuildStreak + 1 : 0;
+    this._capture.rebuildContent = contentRevision;
+    this._capture.rebuildStructure = structureRevision;
+    this._capture.rebuildAncestry = ancestryStamp;
+    this._capture.rebuildTransform = transformRevision;
   }
 
   /**
@@ -492,16 +507,16 @@ export class RetainedRootRepresentation {
    */
   public rebuildKeysRepeat(contentRevision: number, structureRevision: number, ancestryStamp: number, transformRevision: number): boolean {
     return (
-      this._streakContent === contentRevision &&
-      this._streakStructure === structureRevision &&
-      this._streakAncestry === ancestryStamp &&
-      this._streakTransform === transformRevision
+      this._capture.rebuildContent === contentRevision &&
+      this._capture.rebuildStructure === structureRevision &&
+      this._capture.rebuildAncestry === ancestryStamp &&
+      this._capture.rebuildTransform === transformRevision
     );
   }
 
   /** Whether a missing source is worth one culling-free discovery walk now. */
   public shouldBuildSource(): boolean {
-    return !this._sourceUnbuildable && (this._rebuildStreak >= 1 || (!this._deltaRefused && this._churnStreak >= 2));
+    return !this._sourceUnbuildable && (this._capture.rebuildStreak >= 1 || (!this._deltaRefused && this._churnStreak >= 2));
   }
 
   /** Whether a source could be built for this root at all - false once discovery found the root itself reads the view. */

@@ -49,6 +49,7 @@ export { Spritesheet } from '#rendering/sprite/Spritesheet';
 // loader handle that has not delivered nor silently drops a procedurally
 // generated one. `DataTexture` stays exported for renderers that additionally
 // need to tell a CPU-buffer texture apart for their own reasons.
+export type { PipelineState } from '#rendering/material/pipelineState';
 export { DataTexture } from '#rendering/texture/DataTexture';
 export { isSampleableTexture, observeTextureChanges } from '#rendering/texture/deferredTexture';
 export { RenderTexture } from '#rendering/texture/RenderTexture';

@@ -1,4 +1,6 @@
+import { GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
 import { RenderBackendType } from '#rendering/RenderBackendType';
+import { createRenderStats } from '#rendering/RenderStats';
 import { AbstractWebGpuRenderer } from '#rendering/webgpu/AbstractWebGpuRenderer';
 import type { WebGpuBackend } from '#rendering/webgpu/WebGpuBackend';
 import { WebGpuSpriteRenderer } from '#rendering/webgpu/WebGpuSpriteRenderer';
@@ -87,13 +89,20 @@ test('failed sprite allocation releases buffers and rebuilds resources on retry'
     },
   };
   const renderer = new WebGpuSpriteRenderer();
-  const backend = { backendType: RenderBackendType.WebGpu, device } as unknown as WebGpuBackend;
+  const stats = createRenderStats(true);
+  const backend = {
+    backendType: RenderBackendType.WebGpu,
+    device,
+    accountant: new GpuResourceAccountant(stats),
+  } as unknown as WebGpuBackend;
 
   try {
     expect(() => renderer.connect(backend)).toThrow('upload failed');
+    expect(stats.bufferUploadBytes).toBe(0);
     expect(buffers).toHaveLength(2);
     expect(buffers.every(buffer => buffer.destroy.mock.calls.length === 1)).toBe(true);
     renderer.connect(backend);
+    expect(stats.bufferUploadBytes).toBe(6 * Uint16Array.BYTES_PER_ELEMENT);
     expect(device.createShaderModule).toHaveBeenCalledTimes(2);
     expect(buffers).toHaveLength(4);
     renderer.disconnect();

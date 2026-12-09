@@ -17,10 +17,10 @@ export type RenderTargetIdentity = RenderBackend['renderTarget'];
  * under and the thrash state that decides whether capturing it again is worth
  * the frame.
  *
- * A slot belongs to exactly one (backend, render target) pair for as long as it
+ * A slot belongs to one (backend, render target, presentation) key for as long as it
  * is held. That pairing is what makes it a slot rather than a field: the same
  * root drawn into a `RenderTexture` and onto the screen in one frame produces
- * two products that are individually valid and mutually useless, and a single
+ * independent products, and a single
  * field would have each draw discard the other's work every frame.
  * {@link RetainedRootRepresentation} owns the small set and decides which slot
  * a draw gets; everything below this line is unaware that more than one exists.
@@ -32,6 +32,12 @@ export type RenderTargetIdentity = RenderBackend['renderTarget'];
  */
 export class RetainedCaptureSlot {
   public readonly fragment: RetainedGroupFragment;
+  /** Source-promotion history belongs to a presentation, not to alternating cameras. */
+  public rebuildStreak = 0;
+  public rebuildContent = -1;
+  public rebuildStructure = -1;
+  public rebuildAncestry = -1;
+  public rebuildTransform = -1;
 
   private _hasCapture = false;
   private _contentRevision = -1;
@@ -45,6 +51,7 @@ export class RetainedCaptureSlot {
    */
   private _backend: RenderBackend | null = null;
   private _target: RenderTargetIdentity | null = null;
+  private _keyView: View | null = null;
   private _view: View | null = null;
   private _viewUpdateId = -1;
 
@@ -146,7 +153,12 @@ export class RetainedCaptureSlot {
    *   first test cannot.
    */
   public isCleanIgnoringTransform(contentRevision: number, structureRevision: number, ancestryStamp: number, view: View): boolean {
-    if (!this.matchesNonViewKeys(contentRevision, structureRevision, ancestryStamp)) {
+    return this.matchesNonViewKeys(contentRevision, structureRevision, ancestryStamp) && this.acceptsView(view);
+  }
+
+  /** Whether the captured selection is also valid for this presentation. */
+  public acceptsView(view: View): boolean {
+    if (!this._hasCapture) {
       return false;
     }
 
@@ -191,8 +203,8 @@ export class RetainedCaptureSlot {
   }
 
   /** Whether this slot is the one held for `backend` drawing into `target`. */
-  public matchesKey(backend: RenderBackend, target: RenderTargetIdentity | null): boolean {
-    return this._backend === backend && this._target === target;
+  public matchesKey(backend: RenderBackend, target: RenderTargetIdentity | null, view?: View | null): boolean {
+    return this._backend === backend && this._target === target && (view === undefined || this._keyView === view);
   }
 
   /** Whether this slot holds a product at all - an unkeyed or evicted slot does not. */
@@ -205,10 +217,16 @@ export class RetainedCaptureSlot {
    * product is bound to the target it was compiled for, so nothing about it
    * survives the move.
    */
-  public retarget(backend: RenderBackend, target: RenderTargetIdentity | null): void {
+  public retarget(backend: RenderBackend, target: RenderTargetIdentity | null, view: View | null): void {
     this.invalidate();
     this._backend = backend;
     this._target = target;
+    this._keyView = view;
+    this.rebuildStreak = 0;
+    this.rebuildContent = -1;
+    this.rebuildStructure = -1;
+    this.rebuildAncestry = -1;
+    this.rebuildTransform = -1;
   }
 
   /** Whether this view lies entirely inside the rect the capture culled against. */
@@ -463,6 +481,10 @@ export class RetainedCaptureSlot {
     this.invalidate();
     this.fragment.dispose();
     this._keptBounds.destroy();
+    this._captureCullRect.destroy();
+    this._backend = null;
+    this._target = null;
+    this._keyView = null;
   }
 
   private _observe(contentRevision: number, structureRevision: number, transformRevision: number, view: View): void {

@@ -7,8 +7,11 @@
  * Output: test/perf/results/scene-graph.{json,md}
  */
 
+import { SceneNode } from '../../src/core/SceneNode';
 import { Container } from '../../src/rendering/Container';
 import { Drawable } from '../../src/rendering/Drawable';
+import { RetainedContainer } from '../../src/rendering/RetainedContainer';
+import { Sprite } from '../../src/rendering/sprite/Sprite';
 import type { BenchmarkResult } from './harness';
 import { runScenario, writeResults } from './harness';
 
@@ -33,8 +36,8 @@ const results: BenchmarkResult[] = [];
 // ---------------------------------------------------------------------------
 // Scenario 1 - Deep tree transform invalidation
 // Levels: 1+10+100+1000+10000 = 11111 nodes
-// Each iteration sets position on the root - triggers _invalidateSubtreeTransform
-// propagation down all 11111 nodes.
+// Each iteration sets position on the root. Descendant matrices are lazy,
+// so this measures invalidation only, not a whole-tree matrix recompute.
 // ---------------------------------------------------------------------------
 
 {
@@ -178,28 +181,135 @@ const results: BenchmarkResult[] = [];
 
 {
   let root: Container | null = null;
+  let state = 0x506f7365;
+
+  const nextZ = (): number => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+
+    return (state >>> 0) % 1000;
+  };
 
   results.push(
     runScenario({
       name: 'zindex-churn-1k',
       setup() {
         root = new Container();
+        state = 0x506f7365;
 
         for (let i = 0; i < 1000; i++) {
           const d = makeDrawable(i * 2, 0);
-          d.zIndex = Math.floor(Math.random() * 1000);
+          d.zIndex = nextZ();
           root.addChild(d);
         }
       },
       tick() {
         // Shuffle zIndex values each frame.
         for (const child of root!.children) {
-          child.zIndex = Math.floor(Math.random() * 1000);
+          child.zIndex = nextZ();
         }
       },
       teardown() {
         root!.destroy();
         root = null;
+      },
+    }),
+  );
+}
+
+// Matched runtime cells use legacy-compatible calls so this exact harness can
+// also be executed against a clean pre-facade baseline. These are engineering
+// diagnostics; the canonical hardware campaign owns reportable GPU results.
+for (const mode of ['translation', 'rotation-scale', 'shear'] as const) {
+  const nodes: Drawable[] = [];
+  let root: Container | null = null;
+
+  results.push(
+    runScenario({
+      name: `affine-${mode}-bounds-2k`,
+      setup() {
+        root = new Container();
+
+        for (let i = 0; i < 2048; i++) {
+          const node = makeDrawable((i % 64) * 18, Math.floor(i / 64) * 18);
+          root.addChild(node);
+          nodes.push(node);
+        }
+      },
+      tick(frame) {
+        for (let i = 0; i < nodes.length; i++) {
+          const node = nodes[i]!;
+
+          if (mode === 'translation') {
+            node.setPosition((i % 64) * 18 + (frame % 23), Math.floor(i / 64) * 18 + (frame % 17));
+          } else if (mode === 'rotation-scale') {
+            node.setRotation((frame + i) % 360).setScale(1 + (frame % 7) * 0.1, 0.5 + (i % 11) * 0.1);
+          } else {
+            node.setSkew((frame % 31) - 15, ((frame + i) % 29) - 14);
+          }
+
+          node.getBounds();
+        }
+      },
+      teardown() {
+        root!.destroy();
+        root = null;
+        nodes.length = 0;
+      },
+    }),
+  );
+}
+
+for (const retained of [false, true]) {
+  const nodes: Drawable[] = [];
+  let root: Container | null = null;
+
+  results.push(
+    runScenario({
+      name: `parent-motion-world-bounds-${retained ? 'retained' : 'ordinary'}-2k`,
+      setup() {
+        root = retained ? new RetainedContainer() : new Container();
+
+        for (let i = 0; i < 2048; i++) {
+          const node = makeDrawable((i % 64) * 18, Math.floor(i / 64) * 18);
+          root.addChild(node);
+          nodes.push(node);
+        }
+      },
+      tick(frame) {
+        root!.setPosition(frame % 37, frame % 41).setRotation(frame % 360);
+
+        for (const node of nodes) {
+          node.getWorldTransform();
+          node._getWorldBounds();
+        }
+      },
+      teardown() {
+        root!.destroy();
+        root = null;
+        nodes.length = 0;
+      },
+    }),
+  );
+}
+
+for (const NodeType of [SceneNode, Drawable, Sprite]) {
+  const nodes: SceneNode[] = [];
+
+  results.push(
+    runScenario({
+      name: `${NodeType.name.toLowerCase()}-construction-destruction-512`,
+      tick() {
+        for (let i = 0; i < 512; i++) {
+          nodes.push(new NodeType());
+        }
+
+        for (const node of nodes) {
+          node.destroy();
+        }
+
+        nodes.length = 0;
       },
     }),
   );

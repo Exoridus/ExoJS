@@ -47,10 +47,14 @@ const inertFace: GPUStencilFaceState = {
  * depth/stencil attachment - the variants are never interchangeable, so callers
  * key their pipeline cache on both flags.
  */
-export const contentDepthStencilState = (stencil: boolean, depthWrite: boolean): GPUDepthStencilState => ({
+export const contentDepthStencilState = (
+  stencil: boolean,
+  depthWrite: boolean,
+  depthCompare: GPUCompareFunction = 'always',
+): GPUDepthStencilState => ({
   format: depthStencilAttachmentFormat,
   depthWriteEnabled: depthWrite,
-  depthCompare: 'always',
+  depthCompare,
   stencilFront: stencil ? stencilContentFace : inertFace,
   stencilBack: stencil ? stencilContentFace : inertFace,
   stencilReadMask: 0xff,

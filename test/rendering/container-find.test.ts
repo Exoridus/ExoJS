@@ -59,7 +59,9 @@ describe('Container.find', () => {
   test('searches descendants only and returns null or an empty array when nothing matches', () => {
     const { root, a, b, c } = buildTree();
 
-    expect(a.find(Container)).toBeNull();
+    expect(a.find(Container)).toBe(b);
+    expect(b.find(Container)).toBeNull();
+    expect(root.find(Container, { where: node => node === root })).toBeNull();
     expect(a.findAll(Sprite)).toEqual([b, c]);
     expect(root.find(Sprite, { name: 'missing' })).toBeNull();
     expect(root.findAll(Sprite, { where: () => false })).toEqual([]);

@@ -6,8 +6,8 @@ import { BoxShape, ChainShape, CircleShape, Collider, DistanceJoint, PhysicsBody
 import { colliderAt } from './support';
 
 interface FakeNode {
-  skewX: number;
-  skewY: number;
+  shearX: number;
+  shearY: number;
   x: number;
   y: number;
   rotation: number;
@@ -16,8 +16,8 @@ interface FakeNode {
 }
 
 const fakeNode = (): FakeNode => ({
-  skewX: 0,
-  skewY: 0,
+  shearX: 0,
+  shearY: 0,
   x: 0,
   y: 0,
   rotation: 0,
@@ -35,13 +35,13 @@ const fakeNode = (): FakeNode => ({
 });
 
 describe('PhysicsWorld lifecycle and mass model', () => {
-  it('rolls back the newly created body when attach rejects a skewed node', () => {
+  it('rolls back the newly created body when attach rejects a sheared node', () => {
     const world = new PhysicsWorld();
     const node = fakeNode();
 
-    node.skewX = 1;
+    node.shearX = 1;
 
-    expect(() => world.attach(node as unknown as SceneNode, { shape: new BoxShape(16, 16) })).toThrow(/skew/i);
+    expect(() => world.attach(node as unknown as SceneNode, { shape: new BoxShape(16, 16) })).toThrow(/shear/i);
     expect(world.bodies).toHaveLength(0);
     expect(world.colliders).toHaveLength(0);
     expect(world.queryPoint({ x: 0, y: 0 })).toHaveLength(0);
@@ -53,14 +53,14 @@ describe('PhysicsWorld lifecycle and mass model', () => {
     const world = new PhysicsWorld();
     const node = fakeNode();
 
-    node.skewX = 1;
+    node.shearX = 1;
     colliderAt(world, new BoxShape(10, 10), { x: 0, y: 0 });
     world.add(new PhysicsBody({ type: 'kinematic', position: { x: 8, y: 0 }, colliders: [{ shape: new BoxShape(10, 10) }] }));
     world.onCollisionStart.once(() => {
       world.attach(node as unknown as SceneNode, { shape: new BoxShape(16, 16) });
     });
 
-    expect(() => world.step(1 / 60)).toThrow(/skew/i);
+    expect(() => world.step(1 / 60)).toThrow(/shear/i);
     expect(world.bodies).toHaveLength(2);
     expect(world.colliders).toHaveLength(2);
     world.step(1 / 60);

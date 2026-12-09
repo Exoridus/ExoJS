@@ -621,24 +621,30 @@ export class AnimatedSprite<const Clips extends string = string> extends Sprite 
   }
 
   public override destroy(): void {
+    if (this.destroyed) {
+      return;
+    }
+
     this._playing = false;
     // Before `super.destroy()`, which detaches from the parent and would run
     // the sync through `_setStage(null)` anyway - doing it here first also
     // covers a sprite destroyed while already detached.
     this._syncSystemRegistration();
 
-    super.destroy();
+    try {
+      super.destroy();
+    } finally {
+      this.onComplete.destroy();
+      this.onFrame.destroy();
 
-    this.onComplete.destroy();
-    this.onFrame.destroy();
-
-    for (const clip of this._clips.values()) {
-      for (const frame of clip.frames) {
-        frame.destroy();
+      for (const clip of this._clips.values()) {
+        for (const frame of clip.frames) {
+          frame.destroy();
+        }
       }
-    }
 
-    this._clips.clear();
+      this._clips.clear();
+    }
   }
 
   /**

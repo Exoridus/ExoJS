@@ -1,3 +1,5 @@
+import { GpuResourceAccountant } from '#rendering/GpuResourceAccountant';
+import { createRenderStats } from '#rendering/RenderStats';
 import { RenderTarget } from '#rendering/RenderTarget';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { BlendModes } from '#rendering/types';
@@ -34,7 +36,9 @@ test.each([
     _ensureBackdrop(...args: unknown[]): GPUTextureView;
     _drawBlend(...args: unknown[]): void;
   };
+  const stats = createRenderStats(true);
   const backend = {
+    accountant: new GpuResourceAccountant(stats),
     renderTarget: target,
     view: target.view,
     _snapViewport: { x: 0, y: 0, width: 64, height: 64 },
@@ -48,6 +52,8 @@ test.each([
   const ensure = vi.spyOn(internals, '_ensureBackdrop').mockReturnValue({} as GPUTextureView);
   vi.spyOn(internals, '_drawBlend').mockImplementation(() => {});
   compositor.compose(backend, source, x, y, width, height, BlendModes.Darken);
+  expect(stats.queueSubmissions).toBe(device.queue.submit.mock.calls.length);
+  expect(stats.queueSubmissions).toBe(1);
   expect(ensure).toHaveBeenCalledWith(device, copy.width, copy.height, 'rgba8unorm');
   expect(Array.from(internals._blendOriginView)).toEqual([origin.x, origin.y]);
   expect(copyTextureToTexture).toHaveBeenCalledWith(
@@ -88,7 +94,9 @@ test.each([
       _blendOriginView: Float32Array;
       _drawBlend(...args: unknown[]): void;
     };
+    const stats = createRenderStats(true);
     const backend = {
+      accountant: new GpuResourceAccountant(stats),
       renderTarget: target,
       view: target.view,
       _snapViewport: { x: 0, y: 0, width: 64, height: 64 },
@@ -104,6 +112,8 @@ test.each([
 
     try {
       compositor.compose(backend, source, x, -10000, 20000, 20000, BlendModes.Darken);
+      expect(stats.queueSubmissions).toBe(device.queue.submit.mock.calls.length);
+      expect(stats.queueSubmissions).toBe(1);
 
       expect(createTexture).toHaveBeenCalledTimes(1);
       const size = createTexture.mock.calls[0][0].size;

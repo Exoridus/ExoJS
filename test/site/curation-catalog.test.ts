@@ -89,6 +89,9 @@ describe('curated curriculum preservation', () => {
         'examples/vfx/projectile-impact.ts',
         'examples/vfx/swarm-arena.ts',
         'examples/vfx/combined-explosion.ts',
+        'examples/scene-graph/transform-bounds-lab.ts',
+        'examples/scene-graph/character-workshop.ts',
+        'examples/showcase/orbital-survey.ts',
       ].sort(),
     );
 

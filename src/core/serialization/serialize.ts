@@ -6,8 +6,9 @@ import type { LoaderScope } from '#assets/LoaderScope';
 import { stableJson } from '#assets/portableData';
 import type { Component } from '#core/Component';
 import { logger } from '#core/Logger';
-import type { SceneNode } from '#core/SceneNode';
+import { SceneNode } from '#core/SceneNode';
 import type { Container } from '#rendering/Container';
+import { Drawable } from '#rendering/Drawable';
 import type { RenderNode } from '#rendering/RenderNode';
 import { Texture } from '#rendering/texture/Texture';
 
@@ -231,6 +232,10 @@ const writeNodeWith = (
 
   Object.assign(out, body);
 
+  if (node instanceof Drawable && entry.serializer.ownsChildren !== true && node.children.length > 0) {
+    out.children = node.children.map(child => ctx.writeNode(child));
+  }
+
   const components = options.omitComponents !== true ? node.components : [];
 
   if (components.length > 0) {
@@ -264,8 +269,27 @@ const readNodeWith = (data: SerializedNode, ctx: DeserializeContext, registry: S
   try {
     const node = entry.serializer.read(data, ctx);
 
+    if (!(node instanceof SceneNode)) {
+      throw new TypeError('A native node serializer must return a SceneNode.');
+    }
+
     provisional.push(node);
+
+    if (node.transformDimension !== '2d') {
+      throw new TypeError('Native 2D serialization requires a 2D node. Use an explicit view to compose different dimensions.');
+    }
+
     applyCommonFields(node, data);
+
+    if (node instanceof Drawable && entry.serializer.ownsChildren !== true && Array.isArray(data.children)) {
+      for (const child of data.children) {
+        const serialized = asSerializedNode(child);
+
+        if (serialized !== null) {
+          node.addChild(ctx.readNode(serialized) as RenderNode);
+        }
+      }
+    }
 
     if (locals !== null && Object.hasOwn(data, 'components')) {
       readNodeComponents(data.components, node, ctx, registry, locals, components);
@@ -628,12 +652,9 @@ export const deserializeSceneInto = (
 };
 
 const requireDocumentVersion = (version: unknown, kind: 'scene' | 'prefab'): number => {
-  if (
-    version === undefined ||
-    (typeof version === 'number' && Number.isInteger(version) && version >= 0 && version < SERIALIZATION_VERSION)
-  ) {
+  if (version === undefined || (typeof version === 'number' && Number.isInteger(version) && version >= 0 && version < 4)) {
     throw new Error(
-      `Cannot deserialize ${kind}: format ${version ?? 0} requires version ${SERIALIZATION_VERSION}. Re-export the document with text effects in logical pixels.`,
+      `Cannot deserialize ${kind}: format ${version ?? 0} requires version 4 or later. Re-export the document with text effects in logical pixels.`,
     );
   }
 

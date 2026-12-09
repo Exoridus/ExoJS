@@ -6,11 +6,11 @@
   "subsystem": "rendering",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 117,
+  "memberCount": 147,
   "counts": {
     "constructors": 1,
-    "methods": 51,
-    "properties": 51,
+    "methods": 67,
+    "properties": 65,
     "events": 14
   },
   "sections": [
@@ -327,6 +327,35 @@
           "description": "Mark the laid-out geometry stale without laying anything out. Subclasses call this from every setter that affects the glyph run. The content stamp is not deferred with the pass - see _onStyleChange for why a retained subtree has to learn about the change immediately even though the geometry can wait."
         },
         {
+          "name": "_onChildListChanged",
+          "signature": "_onChildListChanged(): void",
+          "signatureTokens": [
+            {
+              "text": "_onChildListChanged",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Called after this container's child list changed - an insert, a removal or a reorder - once the list and the caches derived from it are consistent again. Override in containers whose own state is derived from their children, such as a layout container that re-flows them."
+        },
+        {
           "name": "_replaceStyle",
           "signature": "_replaceStyle(style: TextStyle): void",
           "signatureTokens": [
@@ -448,6 +477,170 @@
           "params": [],
           "returnType": "void",
           "description": "Anchor against the ADVANCE box, not against the local (ink) bounds. The base implementation derives the origin from getLocalBounds(), which is right for every node whose extent is its content. Text is the exception: its ink carries SDF padding that reaches past the glyphs on all four sides, by a different amount on each. Anchoring against it would centre the padded tile rather than the text, and would push an UNanchored label off its own position by the left/top padding. The typographic box is what a caller means by \"centre this caption\"."
+        },
+        {
+          "name": "[iterator]",
+          "signature": "[iterator](): IterableIterator<RenderNode>",
+          "signatureTokens": [
+            {
+              "text": "[iterator]",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "IterableIterator",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderNode",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": "IterableIterator<RenderNode>",
+          "description": "Iterate the same frozen, cached document-order snapshot children returns - mutating the container after obtaining this iterator does not change what it yields (see children's doc comment for the full snapshot/invalidation contract)."
+        },
+        {
+          "name": "addChild",
+          "signature": "addChild(...children: RenderNode[]): this",
+          "signatureTokens": [
+            {
+              "text": "addChild",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
+              "kind": "punctuation"
+            },
+            {
+              "text": "children",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderNode",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "children",
+              "type": "RenderNode[]",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Append one or more children to the end of the child list. Each child is detached from its previous parent (if any) before being added."
+        },
+        {
+          "name": "addChildAt",
+          "signature": "addChildAt(child: RenderNode, index: number): this",
+          "signatureTokens": [
+            {
+              "text": "addChildAt",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "child",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderNode",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "index",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "child",
+              "type": "RenderNode",
+              "optional": false
+            },
+            {
+              "name": "index",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Insert child at index in the child list. The child is detached from any previous parent first. Throws if index is out of bounds, if child has already been destroy()ed, or if child is an ancestor of this container (would create a cycle). Self-as-child is a no-op. When child already belongs to this container the call is a pure reorder: the node keeps its parent, its stage and its keyboard focus."
         },
         {
           "name": "addComponent",
@@ -889,7 +1082,7 @@
             }
           ],
           "returnType": "boolean",
-          "description": "Hit-test the world-space point (x, y) against this node, honouring hitArea: with one set, the point is mapped into local space and tested against the shape; without one, the inherited bounds/oriented-box test applies. A subclass that overrides this with its own geometry test must forward to super.contains while hitArea is set, or the override silently defeats the caller's pick shape."
+          "description": "A container has no geometry of its own, so a point hits it when it hits any child. A RenderNode.hitArea replaces that union with the shape, which is how a bare layout container becomes clickable in its own right."
         },
         {
           "name": "destroy",
@@ -918,7 +1111,243 @@
           ],
           "params": [],
           "returnType": "void",
-          "description": "Releases everything this node owns, including GPU-side resources. Calling it is mandatory for a node that has acted as a render root: from its first recorded frame such a node owns a group-scoped instance, transform and tint buffer, and the backend holds that bundle until the node is destroyed or the backend itself is. Dropping the last reference is not enough - GPU lifetime is deterministic here on purpose and is not tied to garbage collection. Idempotent: a second call is a no-op."
+          "description": "Destroy this container and every node beneath it. Ownership is by containment: detaching a subtree only unlinks it, so the descendants' GPU-backed resources (cached textures, render textures) and signal listeners would outlive the tree that owned them and leak on every scene change. Idempotent: a second call is a no-op."
+        },
+        {
+          "name": "find",
+          "signature": "find(type: (...args: never[]) => T, options?: FindNodeOptions<T>): T | null",
+          "signatureTokens": [
+            {
+              "text": "find",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "type",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
+              "kind": "punctuation"
+            },
+            {
+              "text": "args",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FindNodeOptions",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "type",
+              "type": "(...args: never[]) => T",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "FindNodeOptions<T>",
+              "optional": true
+            }
+          ],
+          "returnType": "T | null",
+          "description": "The first descendant that is an instance of type (subclasses included) and matches options, or null. The search walks the subtree depth-first in child-list order, visiting a node before its children, and never matches this container itself; paint order and zIndex play no part. Names need not be unique: the first match in that order wins. The walk reads the hierarchy live and keeps no index, so it costs one visit per descendant. A where callback must not add or remove nodes. ts const player = scene.root.find(Sprite, { name: 'player' }); "
+        },
+        {
+          "name": "findAll",
+          "signature": "findAll(type: (...args: never[]) => T, options?: FindNodeOptions<T>): T[]",
+          "signatureTokens": [
+            {
+              "text": "findAll",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "type",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "...",
+              "kind": "punctuation"
+            },
+            {
+              "text": "args",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "never",
+              "kind": "keyword"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FindNodeOptions",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "T",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [
+            {
+              "name": "type",
+              "type": "(...args: never[]) => T",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "FindNodeOptions<T>",
+              "optional": true
+            }
+          ],
+          "returnType": "T[]",
+          "description": "Every descendant that is an instance of type (subclasses included) and matches options, in the order find visits them. Returns a new array each call; an empty one when nothing matches. ts const enemies = scene.root.findAll(Sprite, { name: 'enemy', where: sprite => sprite.hasComponent(Health) }); "
         },
         {
           "name": "focus",
@@ -999,6 +1428,100 @@
           ],
           "returnType": "Rectangle",
           "description": "Axis-aligned bounding box of this node in its GLOBAL-transform space. That is world space for ordinary nodes, but GROUP-LOCAL space for nodes inside an engaged RetainedContainer transform group (the group matrix is applied on the GPU, not here) - this is deliberate and matches the rendering convention. For a true world-space extent of such a node, lift this rect by the group's getWorldTransform matrix. Pass out to receive a copy you own. Without it the return value is this node's **cached** rectangle, rebuilt in place whenever the transform or the local extent changes - retaining it across frames hands you a value that silently moves. The cache is why the no-arg form does not allocate: this runs per node per frame for culling and hit-testing."
+        },
+        {
+          "name": "getChildAt",
+          "signature": "getChildAt(index: number): RenderNode",
+          "signatureTokens": [
+            {
+              "text": "getChildAt",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "index",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderNode",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "index",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "RenderNode",
+          "description": ""
+        },
+        {
+          "name": "getChildIndex",
+          "signature": "getChildIndex(child: RenderNode): number",
+          "signatureTokens": [
+            {
+              "text": "getChildIndex",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "child",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderNode",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "child",
+              "type": "RenderNode",
+              "optional": false
+            }
+          ],
+          "returnType": "number",
+          "description": ""
         },
         {
           "name": "getComponent",
@@ -1157,6 +1680,35 @@
           "params": [],
           "returnType": "Vector[]",
           "description": "Return the outward-facing edge normals used by the SAT solver. The array should be cached and reused across calls."
+        },
+        {
+          "name": "getRenderTint",
+          "signature": "getRenderTint(): Color",
+          "signatureTokens": [
+            {
+              "text": "getRenderTint",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Color",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "Color",
+          "description": "Resolved tint for native and extension renderers. Includes inherited RenderNode.modulate and RenderNode.alpha; tint remains the authored colour of this drawable alone. Treat the result as read-only. The ordinary unmodulated path returns the existing tint object."
         },
         {
           "name": "getTransform",
@@ -1556,6 +2108,176 @@
           "description": "Project this shape onto axis and write the scalar min/max into interval. Used internally by the SAT solver."
         },
         {
+          "name": "removeChild",
+          "signature": "removeChild(child: RenderNode): this",
+          "signatureTokens": [
+            {
+              "text": "removeChild",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "child",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderNode",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "child",
+              "type": "RenderNode",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Remove child from this container. No-op if not present."
+        },
+        {
+          "name": "removeChildAt",
+          "signature": "removeChildAt(index: number): this",
+          "signatureTokens": [
+            {
+              "text": "removeChildAt",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "index",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "index",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Remove an existing index; an integer beyond the list is a no-op."
+        },
+        {
+          "name": "removeChildren",
+          "signature": "removeChildren(begin?: number, end?: number): this",
+          "signatureTokens": [
+            {
+              "text": "removeChildren",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "begin",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "end",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "begin",
+              "type": "number",
+              "optional": true
+            },
+            {
+              "name": "end",
+              "type": "number",
+              "optional": true
+            }
+          ],
+          "returnType": "this",
+          "description": "Remove children in the half-open range [begin, end). Defaults to the entire child list. Throws if the range is invalid."
+        },
+        {
           "name": "removeComponent",
           "signature": "removeComponent(target: C | ComponentClass<C>): C | null",
           "signatureTokens": [
@@ -1891,6 +2613,74 @@
           "description": "Change the blend mode. No-ops if the value is unchanged. Invalidates the render cache when the blend mode actually changes."
         },
         {
+          "name": "setChildIndex",
+          "signature": "setChildIndex(child: RenderNode, index: number): this",
+          "signatureTokens": [
+            {
+              "text": "setChildIndex",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "child",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderNode",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "index",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "child",
+              "type": "RenderNode",
+              "optional": false
+            },
+            {
+              "name": "index",
+              "type": "number",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": ""
+        },
+        {
           "name": "setLocalBounds",
           "signature": "setLocalBounds(x: number, y: number, width: number, height: number): this",
           "signatureTokens": [
@@ -1999,6 +2789,53 @@
           ],
           "returnType": "this",
           "description": "Write this node's local extent and run the bounds invalidation the change implies - the node's own bounds flag, the ancestor bounds cascade, and the content-dirty stamp that keeps retained fragments from replaying the old extent. This is the only supported way to resize a node from outside getLocalBounds; the rectangle itself is handed out read-only so the invalidation cannot be forgotten. Built-in drawables (Sprite, Text, BitmapText, Mesh, ...) and custom ones alike go through here. Part of the renderer SDK contract for extension renderers."
+        },
+        {
+          "name": "setModulate",
+          "signature": "setModulate(color: Color): this",
+          "signatureTokens": [
+            {
+              "text": "setModulate",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "color",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Color",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "color",
+              "type": "Color",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": ""
         },
         {
           "name": "setOrigin",
@@ -2264,6 +3101,78 @@
           "description": ""
         },
         {
+          "name": "setShear",
+          "signature": "setShear(x: number, y?: number): this",
+          "signatureTokens": [
+            {
+              "text": "setShear",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "x",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "y",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "x",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "optional": true
+            }
+          ],
+          "returnType": "this",
+          "description": "Set both shear angles, in degrees, with one invalidation."
+        },
+        {
           "name": "setSkew",
           "signature": "setSkew(x: number, y?: number): this",
           "signatureTokens": [
@@ -2381,6 +3290,74 @@
           ],
           "returnType": "this",
           "description": "Set the tint colour by copying color into the internal Color instance. Invalidates the render cache so the change is picked up on the next frame. A retained product recognises a tint-only change and rewrites the affected row rather than re-recording, so tinting per frame stays cheap. Writing through the returned tint instance instead (sprite.tint.r = 8) bypasses that entirely and is not observed at all - assign a colour, or call RenderNode.invalidateContent after mutating in place."
+        },
+        {
+          "name": "swapChildren",
+          "signature": "swapChildren(firstChild: RenderNode, secondChild: RenderNode): this",
+          "signatureTokens": [
+            {
+              "text": "swapChildren",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "firstChild",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderNode",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "secondChild",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderNode",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "firstChild",
+              "type": "RenderNode",
+              "optional": false
+            },
+            {
+              "name": "secondChild",
+              "type": "RenderNode",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": ""
         },
         {
           "name": "syncDirty",
@@ -2867,7 +3844,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Optional pick shape in this node's LOCAL space, replacing the bounds test contains would otherwise perform. Defaults to null. The world-space point is mapped through the inverse of the node's global transform before the shape is tested, so the region follows the node's position, rotation, scale and skew like the rendered output does - the shape itself is never re-transformed and never needs updating when the node moves. Affects picking only. Bounds, culling and rendering ignore it entirely, and because the interaction system finds candidates by their bounds, a hit area reaching outside the node's bounds is only reliably picked where the two overlap. Use it to shrink or reshape a pick region, not to grow one. The shape is the caller's: it is read live on every hit test, so mutating it in place takes effect immediately, and the node never destroys it."
+          "description": "Optional pick shape in this node's LOCAL space, replacing the bounds test contains would otherwise perform. Defaults to null. The world-space point is mapped through the inverse of the node's global transform before the shape is tested, so the region follows the node's position, rotation, scale and shear like the rendered output does - the shape itself is never re-transformed and never needs updating when the node moves. Affects picking only. Bounds, culling and rendering ignore it entirely, and because the interaction system finds candidates by their bounds, a hit area reaching outside the node's bounds is only reliably picked where the two overlap. Use it to shrink or reshape a pick region, not to grow one. The shape is the caller's: it is read live on every hit test, so mutating it in place takes effect immediately, and the node never destroys it."
         },
         {
           "name": "name",
@@ -2994,6 +3971,27 @@
           "description": "The scene serializer this class brings with it. A serialization registry adopts it the first time it writes an instance, so the type round-trips without an extension. Reading a document before any instance was written needs app.serializers.register(NodeClass) first. Declare it as an own static whose target is the class itself; inherited values are ignored."
         },
         {
+          "name": "alpha",
+          "signature": "alpha: number",
+          "signatureTokens": [
+            {
+              "text": "alpha",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Inherited opacity in 0..1. Each descendant blends independently; overlapping children can accumulate greater coverage. Use groupOpacity to fade the completed subtree once. Defaults to 1 and allocates no state until set."
+        },
+        {
           "name": "anchor",
           "signature": "anchor: ObservableVector",
           "signatureTokens": [
@@ -3086,6 +4084,27 @@
           "description": ""
         },
         {
+          "name": "bottom",
+          "signature": "bottom: number",
+          "signatureTokens": [
+            {
+              "text": "bottom",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Bottommost edge of the subtree - see left."
+        },
+        {
           "name": "cacheAsTexture",
           "signature": "cacheAsTexture: boolean",
           "signatureTokens": [
@@ -3126,6 +4145,39 @@
           "params": [],
           "returnType": null,
           "description": "Resolution the cacheAsTexture texture is baked at, in device pixels per logical unit. 'inherit' (the default) matches the surface the cache is composited into, so enabling the cache does not soften the picture on a HiDPI display. Pin it to a number to trade sharpness for memory and bake cost - a cache is resolution² texels, so 1 on a DPR-3 phone is a ninth of the VRAM and a ninth of the fill per re-bake. Changing it invalidates the cache."
+        },
+        {
+          "name": "children",
+          "signature": "children: readonly RenderNode[]",
+          "signatureTokens": [
+            {
+              "text": "children",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderNode",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Snapshot of the current children in document order. Frozen and cached - repeated reads return the same array reference until the next structural change (addChild/removeChild/setChildIndex/ swapChildren/etc.), which invalidates it. A reference to a previous snapshot is unaffected by later changes - it keeps reflecting the child list as it was at the time of the read. Mutating methods (push, splice, ...) throw in normal (strict-mode) usage; go through addChild/removeChild instead so parent linkage, stage propagation, and bounds invalidation stay consistent."
         },
         {
           "name": "clip",
@@ -3320,7 +4372,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "true once destroy has run on this node. A destroyed node has released its pooled resources (transform/bounds), has been unlinked from its parent, renders nothing, and must not be reused or re-attached. The render plan skips a destroyed node, so even one handed straight to a renderer as a detached root contributes nothing."
+          "description": "true once destroy starts on this node, including during child and component teardown callbacks. It must not be reused or re-attached. On completion its pooled resources (transform/bounds) are released and it is unlinked from its parent. The render plan skips a destroyed node, so even one handed straight to a renderer as a detached root contributes nothing."
         },
         {
           "name": "filters",
@@ -3354,6 +4406,48 @@
           "params": [],
           "returnType": null,
           "description": "Filters are borrowed; destroying this node detaches them without destroying them."
+        },
+        {
+          "name": "groupOpacity",
+          "signature": "groupOpacity: number",
+          "signatureTokens": [
+            {
+              "text": "groupOpacity",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Opacity applied once after the subtree's internal blending and filters. Values below 1 establish an isolated offscreen composition boundary. Defaults to 1; inherited tint and alpha never require this capture."
+        },
+        {
+          "name": "height",
+          "signature": "height: number",
+          "signatureTokens": [
+            {
+              "text": "height",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Rendered height of the whole subtree - see width."
         },
         {
           "name": "interactive",
@@ -3431,6 +4525,27 @@
           "description": "Flow-control options - maxWidth, letterSpacing, whiteSpace etc. Handed out read-only: the node holds its own copy, so mutating the object would change nothing. Assign a new one to re-flow. Carries layout keys only. A subclass whose options bag merges style and layout into one flat object (as TextOptions does) still reports just the layout half here. Assigning an invalid maxLines or tabSize throws RangeError and preserves the previous layout."
         },
         {
+          "name": "left",
+          "signature": "left: number",
+          "signatureTokens": [
+            {
+              "text": "left",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Leftmost edge of the subtree in the node's global-transform space. These four edges are read straight off the aggregate bounds so they always span exactly width/height and agree with each other. They cannot be reconstructed from position and origin: origin is in local pixels and a container's own local bounds are empty, so the rendered extent comes entirely from the children."
+        },
+        {
           "name": "mask",
           "signature": "mask: MaskSource",
           "signatureTokens": [
@@ -3471,6 +4586,27 @@
           "params": [],
           "returnType": null,
           "description": "Largest outline width, or shadow offset plus blur, this node can draw, in logical pixels of its local space. 0 when its glyphs have no usable distance field."
+        },
+        {
+          "name": "modulate",
+          "signature": "modulate: Color",
+          "signatureTokens": [
+            {
+              "text": "modulate",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Color",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Colour modulation inherited by compatible descendant drawables, including this node's own geometry. RGB multiplication happens in linear light; alpha multiplies coverage independently. Defaults to opaque white. Assign a colour or use setModulate; after mutating the returned colour in place, call invalidateContent."
         },
         {
           "name": "origin",
@@ -3603,7 +4739,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Render-only pixel-snapping policy for this drawable. Aligns the rendered origin (PixelSnapMode.Position) or origin plus shared geometry boundaries (PixelSnapMode.Geometry) to the active render target's device-pixel grid. Purely visual: logical x/y, transforms, bounds, collision, tween and physics state are never affected, and getBounds/getGlobalTransform keep returning logical values. PixelSnapMode.Geometry is guaranteed only for axis-aligned transforms; rotation or skew (on this node, an ancestor, or the view) downgrade it to PixelSnapMode.Position for the affected frame, with no logical-state change. Snapping targets device pixels (× view scale × pixel ratio), not integer world units. Setting the current value is a no-op. Setting a value outside the PixelSnapMode enum throws and leaves the prior mode unchanged."
+          "description": "Render-only pixel-snapping policy for this drawable. Aligns the rendered origin (PixelSnapMode.Position) or origin plus shared geometry boundaries (PixelSnapMode.Geometry) to the active render target's device-pixel grid. Purely visual: logical x/y, transforms, bounds, collision, tween and physics state are never affected, and getBounds/getGlobalTransform keep returning logical values. PixelSnapMode.Geometry is guaranteed only for axis-aligned transforms; rotation or shear (on this node, an ancestor, or the view) downgrade it to PixelSnapMode.Position for the affected frame, with no logical-state change. Snapping targets device pixels (× view scale × pixel ratio), not integer world units. Setting the current value is a no-op. Setting a value outside the PixelSnapMode enum throws and leaves the prior mode unchanged."
         },
         {
           "name": "position",
@@ -3667,6 +4803,27 @@
           "params": [],
           "returnType": null,
           "description": "The resolved raster density - the explicit pixelRatio when there is one, otherwise the pixelRatio of the surface this node was last collected for (1 until it has been collected once), doubled for distance-field text whose em spans fewer than 16 device pixels. Colour glyphs are never doubled."
+        },
+        {
+          "name": "right",
+          "signature": "right: number",
+          "signatureTokens": [
+            {
+              "text": "right",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Rightmost edge of the subtree - see left."
         },
         {
           "name": "rotation",
@@ -3753,6 +4910,48 @@
           "description": "Which representation the settled layout used - 'simple' for shared atlas glyphs, 'browser' for lines the browser shaped. Follows from the content and from shaping; useful for diagnostics and benchmarks."
         },
         {
+          "name": "shearX",
+          "signature": "shearX: number",
+          "signatureTokens": [
+            {
+              "text": "shearX",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Shear of the local X basis toward +Y, in degrees. Its coefficient is tan(degrees): at zero rotation, (x, y) gains tan(shearX) * x in Y. The linear map is R(-rotation) * [[scaleX, tan(shearY)], [tan(shearX), scaleY]]. Origin is subtracted before this map; position is added afterwards. Angles approaching odd multiples of 90 degrees are ill-conditioned."
+        },
+        {
+          "name": "shearY",
+          "signature": "shearY: number",
+          "signatureTokens": [
+            {
+              "text": "shearY",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Shear of the local Y basis toward +X, in degrees. At zero rotation, (x, y) gains tan(shearY) * y in X. See shearX for composition."
+        },
+        {
           "name": "skewX",
           "signature": "skewX: number",
           "signatureTokens": [
@@ -3771,7 +4970,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Horizontal skew angle in degrees. Shears the node along the X axis (positive values lean the top edge right). Combines correctly with rotation and scale."
+          "description": ""
         },
         {
           "name": "skewY",
@@ -3792,7 +4991,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Vertical skew angle in degrees. Shears the node along the Y axis (positive values lean the left edge downward). Combines correctly with rotation and scale."
+          "description": ""
         },
         {
           "name": "style",
@@ -3879,6 +5078,69 @@
           "description": ""
         },
         {
+          "name": "top",
+          "signature": "top: number",
+          "signatureTokens": [
+            {
+              "text": "top",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Topmost edge of the subtree - see left."
+        },
+        {
+          "name": "transform",
+          "signature": "transform: Transform2D",
+          "signatureTokens": [
+            {
+              "text": "transform",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Transform2D",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Stable, node-owned 2D transform access. Allocated only on first access; direct properties and this object share the same vectors and scalar state. The transform cannot be replaced or transferred to another node."
+        },
+        {
+          "name": "transformDimension",
+          "signature": "transformDimension: \"2d\"",
+          "signatureTokens": [
+            {
+              "text": "transformDimension",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"2d\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Dimensional identity of this transform hierarchy; ordinary 2D nodes never promote to 3D."
+        },
+        {
           "name": "visible",
           "signature": "visible: boolean",
           "signatureTokens": [
@@ -3898,6 +5160,27 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "width",
+          "signature": "width: number",
+          "signatureTokens": [
+            {
+              "text": "width",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Rendered width of the whole subtree, in the node's global-transform space. Unlike Sprite.width - which scales an unscaled texture frame - a container has no intrinsic local size, so this reads the aggregate bounds directly. Those are already scaled, so multiplying by scale again would count it twice. Writing rescales scale.x to make the subtree render at the requested width."
         },
         {
           "name": "x",

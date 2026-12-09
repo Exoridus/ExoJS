@@ -88,9 +88,16 @@ export interface JsxNodeProps {
   readonly rotation?: JsxBindable<number>;
   readonly scale?: JsxBindable<JsxVectorInput>;
   readonly origin?: JsxBindable<JsxVectorInput>;
+  readonly shearX?: JsxBindable<number>;
+  readonly shearY?: JsxBindable<number>;
+  /** @deprecated Use shearX. */
   readonly skewX?: JsxBindable<number>;
+  /** @deprecated Use shearY. */
   readonly skewY?: JsxBindable<number>;
   readonly visible?: JsxBindable<boolean>;
+  readonly modulate?: JsxBindable<Color>;
+  readonly alpha?: JsxBindable<number>;
+  readonly groupOpacity?: JsxBindable<number>;
   readonly zIndex?: JsxBindable<number>;
   readonly interactive?: JsxBindable<boolean>;
   readonly draggable?: JsxBindable<boolean>;

@@ -3,6 +3,8 @@
 import { Geometry, type Material } from '@codexo/exojs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { GpuResourceAccountant } from '../../../src/rendering/GpuResourceAccountant';
+import { createRenderStats } from '../../../src/rendering/RenderStats';
 import { ParticleSystem } from '../src/ParticleSystem';
 import { WebGpuParticleRenderer } from '../src/renderers/WebGpuParticleRenderer';
 import { MeshParticles } from '../src/renderModes/MeshParticles';
@@ -20,12 +22,13 @@ interface Resources {
 }
 
 interface RendererInternals {
+  _backend: { accountant: GpuResourceAccountant };
   _createResources(mode: MeshParticles, material: Material, device: GPUDevice): Resources;
   _syncMeshBuffer(device: GPUDevice, resources: Resources, mode: MeshParticles): void;
   _destroyResources(resources: Resources): void;
 }
 
-const createDevice = (): GPUDevice =>
+const createDevice = (uploads: number[]): GPUDevice =>
   ({
     createShaderModule: () => ({}),
     createBuffer: ({ size }: GPUBufferDescriptor): BufferDouble => ({ size, bytes: new Uint8Array(size), destroy: vi.fn() }),
@@ -34,6 +37,7 @@ const createDevice = (): GPUDevice =>
         expect(offset + size).toBeLessThanOrEqual(buffer.size);
         expect(size % 4).toBe(0);
         buffer.bytes.set(new Uint8Array(source, sourceOffset, size), offset);
+        uploads.push(size);
       },
     },
   }) as unknown as GPUDevice;
@@ -55,7 +59,11 @@ describe('mutable particle mesh GPU resources', () => {
     mode.vertexGeometry.vertexData = data.subarray(4, 16);
 
     const renderer = new WebGpuParticleRenderer() as unknown as RendererInternals;
-    const device = createDevice();
+    const uploads: number[] = [];
+    const device = createDevice(uploads);
+    const stats = createRenderStats(true);
+
+    renderer._backend = { accountant: new GpuResourceAccountant(stats) };
     const resources = renderer._createResources(mode, mode.material, device);
     const bytes = (resources.meshBuffer as unknown as BufferDouble).bytes;
 
@@ -67,6 +75,8 @@ describe('mutable particle mesh GPU resources', () => {
 
     expect(Array.from(new Float32Array(bytes.buffer))).toEqual([8, 0, 0, 0, 16, 0, 1, 0, 0, 16, 0, 1]);
 
+    expect(stats.bufferUploadBytes).toBe(uploads.reduce((sum, bytes) => sum + bytes, 0));
+    expect(stats.bufferUploadBytes).toBeGreaterThan(0);
     renderer._destroyResources(resources);
     mode.destroy();
     geometry.destroy();
@@ -83,7 +93,11 @@ describe('mutable particle mesh GPU resources', () => {
     const mode = new MeshParticles({ geometry });
     const system = new ParticleSystem({ capacity: 1 });
     const renderer = new WebGpuParticleRenderer() as unknown as RendererInternals;
-    const device = createDevice();
+    const uploads: number[] = [];
+    const device = createDevice(uploads);
+    const stats = createRenderStats(true);
+
+    renderer._backend = { accountant: new GpuResourceAccountant(stats) };
     const resources = renderer._createResources(mode, mode.material, device);
     const first = resources.meshBuffer;
 
@@ -106,6 +120,8 @@ describe('mutable particle mesh GPU resources', () => {
     expect(resources.meshBuffer).toBe(grown);
     expect(resources.indexCount).toBe(3);
 
+    expect(stats.bufferUploadBytes).toBe(uploads.reduce((sum, bytes) => sum + bytes, 0));
+    expect(stats.bufferUploadBytes).toBeGreaterThan(0);
     renderer._destroyResources(resources);
     mode.destroy();
     geometry.destroy();
@@ -124,7 +140,11 @@ describe('mutable particle mesh GPU resources', () => {
     const mode = new MeshParticles({ geometry });
     const system = new ParticleSystem({ capacity: 1 });
     const renderer = new WebGpuParticleRenderer() as unknown as RendererInternals;
-    const device = createDevice();
+    const uploads: number[] = [];
+    const device = createDevice(uploads);
+    const stats = createRenderStats(true);
+
+    renderer._backend = { accountant: new GpuResourceAccountant(stats) };
     const resources = renderer._createResources(mode, mode.material, device);
 
     geometry.indices!.set([2, 1, 0]);
@@ -136,6 +156,8 @@ describe('mutable particle mesh GPU resources', () => {
 
     expect(Array.from(new Uint16Array(bytes.buffer, 0, 3))).toEqual([2, 1, 0]);
 
+    expect(stats.bufferUploadBytes).toBe(uploads.reduce((sum, bytes) => sum + bytes, 0));
+    expect(stats.bufferUploadBytes).toBeGreaterThan(0);
     renderer._destroyResources(resources);
     mode.destroy();
     geometry.destroy();

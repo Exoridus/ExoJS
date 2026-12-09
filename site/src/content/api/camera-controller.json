@@ -1,6 +1,6 @@
 {
   "title": "CameraController",
-  "description": "Evaluates a camera rig once per scene update and applies its pose to a View. Register it with the scene's systems to run after gameplay and physics presentation. For a standalone View call update with seconds. Each View can have one active controller.",
+  "description": "Evaluates a camera rig once per scene update and applies its pose to a Camera2D or a View camera. Register it with the scene's systems to run after gameplay and physics presentation. For a standalone View call update with seconds. Each camera can have one active controller, including across Views sharing it.",
   "symbol": "CameraController",
   "kind": "class",
   "subsystem": "rendering",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Evaluates a camera rig once per scene update and applies its pose to a View. Register it with the scene's systems to run after gameplay and physics presentation. For a standalone View call update with seconds. Each View can have one active controller."
+        "Evaluates a camera rig once per scene update and applies its pose to a Camera2D or a View camera. Register it with the scene's systems to run after gameplay and physics presentation. For a standalone View call update with seconds. Each camera can have one active controller, including across Views sharing it."
       ],
       "importLine": "import { CameraController } from '@codexo/exojs'",
       "sourceLink": null
@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(view: View): CameraController",
+          "signature": "new(view: Camera2D | View): CameraController",
           "signatureTokens": [
             {
               "text": "new",
@@ -46,6 +46,14 @@
             },
             {
               "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Camera2D",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
               "kind": "punctuation"
             },
             {
@@ -68,7 +76,7 @@
           "params": [
             {
               "name": "view",
-              "type": "View",
+              "type": "Camera2D | View",
               "optional": false
             }
           ],
@@ -402,7 +410,7 @@
         },
         {
           "name": "view",
-          "signature": "view: View",
+          "signature": "view: Camera2D | View",
           "signatureTokens": [
             {
               "text": "view",
@@ -410,6 +418,14 @@
             },
             {
               "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Camera2D",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
               "kind": "punctuation"
             },
             {

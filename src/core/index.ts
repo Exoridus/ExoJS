@@ -64,6 +64,7 @@ export { SystemOrder } from './SystemOrder';
 export type { SystemClass, SystemPhase, SystemRegistrationOptions } from './SystemRegistry';
 export { SystemRegistry } from './SystemRegistry';
 export { Timer } from './Timer';
+export { Transform2D } from './Transform2D';
 export type {
   Cloneable,
   DeepReadonly,

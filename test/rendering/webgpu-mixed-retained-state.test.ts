@@ -21,6 +21,9 @@ describe('mixed retained renderer state ownership', () => {
       const bundle = new WebGpuRetainedGroupBundle(new GpuResourceAccountant(backend.stats), () => {});
       const mesh = new WebGpuMeshRenderer();
       const text = new WebGpuTextRenderer();
+
+      mesh.connect(backend);
+      text.connect(backend);
       const getMesh = (): ReplayState =>
         (mesh as unknown as { _getMeshReplayState(bundle: WebGpuRetainedGroupBundle): ReplayState })._getMeshReplayState(bundle);
       const getText = (): ReplayState =>
@@ -59,6 +62,8 @@ describe('mixed retained renderer state ownership', () => {
       bundle.destroy();
       expect(meshDestroy).toHaveBeenCalledTimes(1);
       expect(textDestroy).toHaveBeenCalledTimes(1);
+      text.disconnect();
+      mesh.disconnect();
       backend.destroy();
     } finally {
       environment.restore();

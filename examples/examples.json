@@ -386,6 +386,30 @@
   ],
   "sprites-cameras": [
     {
+      "slug": "character-workshop",
+      "path": "scene-graph/character-workshop.js",
+      "language": "typescript",
+      "title": "Character Workshop: Attachments and Opacity",
+      "description": "Equip an animated adventurer by parenting a sword directly to its sprite. Compare inherited tint and alpha with composited group opacity, clipping and filters on a party of characters.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["scene", "sprite", "animation", "tint", "opacity", "retained"],
+      "capabilities": ["pointer"],
+      "level": "intermediate"
+    },
+    {
+      "slug": "orbital-survey",
+      "path": "showcase/orbital-survey.js",
+      "language": "typescript",
+      "title": "Orbital Survey: Shared World and Hangar",
+      "description": "Command a fleet through two or four cameras, set world waypoints in each viewport, and inspect ships in a separate on-demand native render texture. One simulation step serves every view; native UI displays capture reuse.",
+      "backend": "core",
+      "featured": true,
+      "tags": ["camera", "multi-view", "render-texture", "scene", "ui"],
+      "capabilities": ["pointer"],
+      "level": "advanced"
+    },
+    {
       "slug": "sprite-basics",
       "path": "sprites-textures/sprite-basics.js",
       "language": "typescript",
@@ -442,7 +466,7 @@
       "path": "sprites-textures/texture-sampling.js",
       "language": "typescript",
       "title": "Texture Sampling and Pixel Snapping",
-      "description": "Compare nearest, linear and mipmapped sampling side by side on a magnified top row and a minified bottom row. The wheel zooms the camera fractionally, the sliders set magnify and minify, P cycles render-only pixel snapping (none, position, geometry) and Space pauses the motion; only the sampler differs between columns. Wheel: fractional camera zoom. Snap changes rendering, never logical positions. Rotation/skew may fall back to position snapping.",
+      "description": "Compare nearest, linear and mipmapped sampling side by side on a magnified top row and a minified bottom row. The wheel zooms the camera fractionally, the sliders set magnify and minify, P cycles render-only pixel snapping (none, position, geometry) and Space pauses the motion; only the sampler differs between columns. Wheel: fractional camera zoom. Snap changes rendering, never logical positions. Rotation/shear may fall back to position snapping.",
       "backend": "core",
       "tags": ["sprite", "texture", "sampling", "pixel-snap"],
       "capabilities": ["keyboard", "pointer"],
@@ -1815,6 +1839,16 @@
   ],
   "performance-diagnostics": [
     {
+      "slug": "transform-bounds-lab",
+      "path": "scene-graph/transform-bounds-lab.js",
+      "language": "typescript",
+      "title": "Transform & Bounds Workshop",
+      "description": "Inspect a native ship assembly with degree-based shear, reflection, pivot offsets, retained group switching and independent world-space bounds references.",
+      "backend": "core",
+      "tags": ["scene", "transform", "shear", "bounds", "retained"],
+      "level": "intermediate"
+    },
+    {
       "slug": "pointer-and-hittest",
       "path": "debug-layer/pointer-and-hittest.js",
       "language": "typescript",
@@ -1841,8 +1875,8 @@
       "slug": "retained-container",
       "path": "scene-graph/retained-container.js",
       "language": "typescript",
-      "title": "Retained Container",
-      "description": "Compare the same 5,760 immutable catalog sprites in regular and retained containers while moving the whole field. Inspect submitted nodes and CPU frame cost.",
+      "title": "Retained Riverlands",
+      "description": "Explore 5,760 native terrain sprites with independent camera and group movement. Toggle sparse transform/tint mutations and a nested shadow; compare retained grouping with ordinary grouping and inspect actual submission/upload counters.",
       "backend": "core",
       "tags": ["scene-graph", "rendering", "performance"],
       "level": "advanced"

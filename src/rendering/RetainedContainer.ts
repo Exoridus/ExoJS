@@ -40,9 +40,9 @@ const retainedDiagnosticThreshold = 108;
  * transforms and are not group-transform-aware. `PixelSnapMode.Position` IS
  * group-aware - the shader applies the group matrix before rounding the composed
  * device origin, so a position-snapped node inside a translated/scaled group
- * still lands on the device-pixel grid (and stays recordable). Group-wide fades are done
- * per-drawable tint (the engine has no inherited alpha) or via
- * {@link RenderNode.cacheAsTexture}. Nodes with filters/mask/clip/
+ * still lands on the device-pixel grid (and stays recordable). Inherited
+ * {@link RenderNode.alpha} modulates each drawable independently;
+ * {@link RenderNode.groupOpacity} fades the composed subtree. Nodes with filters/mask/clip/
  * cacheAsTexture are supported as DIRECT children (they stay world-space and
  * re-collect every frame); nesting one deeper pushes ONLY the direct child
  * branch containing it out of the group - that sub-branch renders
@@ -501,18 +501,30 @@ export class RetainedContainer extends Container {
     }
 
     this._destroying = true;
+    let errors: unknown[] | undefined;
 
     try {
-      // dispose(): invalidates AND releases the retained GPU bundle.
-      this._fragment.dispose();
+      // Enter the shared lifetime phase before any GPU disposal callback can
+      // try to reattach this group. Keep aggregate state until unlink finishes.
+      try {
+        super.destroy();
+      } catch (error) {
+        (errors ??= []).push(error);
+      }
+
+      try {
+        // dispose(): invalidates AND releases the retained GPU bundle.
+        this._fragment.dispose();
+      } catch (error) {
+        (errors ??= []).push(error);
+      }
+
       this._groupAggregate.destroy();
       this._renderGroupAggregate?.destroy();
       this._renderGroupAggregate = null;
       this._liveBoundsChildren.length = 0;
       this._escapedBranches.clear();
       this._backdropEscapedChildren.clear();
-
-      super.destroy();
     } finally {
       this._destroying = false;
 
@@ -520,6 +532,10 @@ export class RetainedContainer extends Container {
       if (this.destroyed) {
         this._dirtyIndex().releaseConsumer();
       }
+    }
+
+    if (errors !== undefined) {
+      throw errors[0];
     }
   }
 

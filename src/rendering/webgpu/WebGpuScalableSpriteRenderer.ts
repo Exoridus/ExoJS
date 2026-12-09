@@ -260,6 +260,7 @@ export class WebGpuScalableSpriteRenderer
       usage: GPUBufferUsage.INDEX | GPUBufferUsage.COPY_DST,
     });
     device.queue.writeBuffer(this._indexBuffer, 0, quadIndices.buffer, quadIndices.byteOffset, quadIndices.byteLength);
+    this._backend!.accountant.recordBufferUpload(quadIndices.byteLength);
   }
 
   protected onDisconnect(): void {
@@ -412,7 +413,7 @@ export class WebGpuScalableSpriteRenderer
     f32[offset + 5] = uvParamY;
     f32[offset + 6] = offsetU;
     f32[offset + 7] = uvParamW;
-    u32[offset + 8] = sprite.tint.toRgba8();
+    u32[offset + 8] = sprite.getRenderTint().toRgba8();
     u32[offset + 9] = nodeIndex >>> 0;
 
     this._shaderQuadCount++;
@@ -428,7 +429,7 @@ export class WebGpuScalableSpriteRenderer
     }
 
     const flipY = sprite.texture instanceof Texture && sprite.texture.flipY;
-    const tint = sprite.tint.toRgba8();
+    const tint = sprite.getRenderTint().toRgba8();
     const words = geoStrideBytes / 4;
 
     this._ensureGeoCapacity(this._geoQuadCount + quads.length);
@@ -520,6 +521,7 @@ export class WebGpuScalableSpriteRenderer
       this._hasWrittenProjection = true;
 
       device.queue.writeBuffer(uniform, 0, this._projData.buffer, this._projData.byteOffset, this._projData.byteLength);
+      this._backend!.accountant.recordBufferUpload(this._projData.byteLength);
     }
 
     const scissor = backend.getScissorRect();
@@ -624,6 +626,7 @@ export class WebGpuScalableSpriteRenderer
     }
 
     device.queue.writeBuffer(instanceBuffer, instanceByteOffset, this._shaderInstData, 0, this._shaderQuadCount * shaderStrideBytes);
+    this._backend!.accountant.recordBufferUpload(this._shaderQuadCount * shaderStrideBytes);
 
     const storage = backend.getTransformStorageBuffer(this._maxNodeIndex + 1);
     const uniformBindGroup = this._getOrCreateTransformBindGroup(device, this._uniformBuffer!, storage.buffer);
@@ -675,6 +678,7 @@ export class WebGpuScalableSpriteRenderer
     }
 
     device.queue.writeBuffer(instanceBuffer, instanceByteOffset, this._geoInstData, 0, this._geoQuadCount * geoStrideBytes);
+    this._backend!.accountant.recordBufferUpload(this._geoQuadCount * geoStrideBytes);
 
     const storage = backend.getTransformStorageBuffer(this._maxNodeIndex + 1);
     const uniformBindGroup = this._getOrCreateTransformBindGroup(device, this._uniformBuffer!, storage.buffer);
@@ -843,6 +847,7 @@ export class WebGpuScalableSpriteRenderer
       bundle.uboViewUpdateId = view.updateId;
       bundle.uboWritten = true;
       device.queue.writeBuffer(bundle.uniformBuffer!, 0, bundle.uboData.buffer, bundle.uboData.byteOffset, retainedGroupUniformBytes);
+      this._backend!.accountant.recordBufferUpload(retainedGroupUniformBytes);
     }
 
     const active = coordinator.acquirePass();

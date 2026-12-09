@@ -436,7 +436,7 @@ export class RenderPlanPlayer {
           // The boundary node's global transform is relative to the nearest
           // ENCLOSING group (identity-parent convention), so nested
           // retained groups compose onto the outer group's world matrix.
-          scratch.copy(transformNode.getGlobalTransform());
+          scratch.copy(outer === null ? transformNode.getWorldTransform() : transformNode.getGlobalTransform());
 
           if (outer !== null) {
             scratch.combine(outer);
@@ -535,7 +535,7 @@ export class RenderPlanPlayer {
           const outer = context.activeGroupTransform;
           const scratch = (context.groupTransformScratch[context.groupTransformDepth] ??= new Matrix());
 
-          scratch.copy(instruction.node.getGlobalTransform());
+          scratch.copy(outer === null ? instruction.node.getWorldTransform() : instruction.node.getGlobalTransform());
 
           if (outer !== null) {
             scratch.combine(outer);

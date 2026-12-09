@@ -2026,7 +2026,7 @@
         },
         {
           "name": "createRenderStats",
-          "signature": "createRenderStats(): RenderStats",
+          "signature": "createRenderStats(encoderCounters?: boolean): RenderStats",
           "signatureTokens": [
             {
               "text": "createRenderStats",
@@ -2035,6 +2035,22 @@
             {
               "text": "(",
               "kind": "punctuation"
+            },
+            {
+              "text": "encoderCounters",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
             },
             {
               "text": ")",
@@ -2049,7 +2065,13 @@
               "kind": "type"
             }
           ],
-          "params": [],
+          "params": [
+            {
+              "name": "encoderCounters",
+              "type": "boolean",
+              "optional": true
+            }
+          ],
           "returnType": "RenderStats",
           "description": "Allocate a zeroed RenderStats object for the first frame."
         },
@@ -5643,7 +5665,7 @@
         },
         {
           "name": "SERIALIZATION_VERSION",
-          "signature": "SERIALIZATION_VERSION: 4",
+          "signature": "SERIALIZATION_VERSION: 5",
           "signatureTokens": [
             {
               "text": "SERIALIZATION_VERSION",
@@ -5654,13 +5676,13 @@
               "kind": "punctuation"
             },
             {
-              "text": "4",
+              "text": "5",
               "kind": "keyword"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Current scene-serialization format version. Written into every SerializedScene and SerializedPrefab. Both readers require this version."
+          "description": "Current scene-serialization format version. Written into every SerializedScene and SerializedPrefab. Readers accept versions 4 and 5. Version 5 writes shear terminology, drawable children and inherited visual modulation; readers retain version-4 transform compatibility."
         },
         {
           "name": "soundType",

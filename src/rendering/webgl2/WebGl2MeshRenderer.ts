@@ -3,7 +3,7 @@ import { colorShaderSourcesGlsl, spliceGlslPrologue } from '#rendering/colorShad
 import type { Drawable } from '#rendering/Drawable';
 import type { Geometry } from '#rendering/geometry/Geometry';
 import type { AnyMaterial, UniformValue } from '#rendering/material/Material';
-import { attachmentBlendModes, drawWritesDepth, resolveBlendMode } from '#rendering/material/MeshMaterial';
+import { attachmentBlendModes, MeshMaterial, resolveBlendMode } from '#rendering/material/MeshMaterial';
 import { AutomaticMeshBatchCache, automaticMeshBatchVertexLimit, packAutomaticMeshNodeIndices } from '#rendering/mesh/automaticMeshBatch';
 import type { MeshIndexArray, MeshIndexFormat } from '#rendering/mesh/indices';
 import { createIndexArray } from '#rendering/mesh/indices';
@@ -18,6 +18,7 @@ import { BufferTypes, BufferUsage, IndexElementTypes, RenderingPrimitives } from
 import { WebGl2Shader } from '#rendering/webgl2/WebGl2Shader';
 
 import { AbstractWebGl2Renderer } from './AbstractWebGl2Renderer';
+import { marshalMaterialUniform } from './materialUniform';
 import { createMeshBufferRuntime, createMeshDrawCommand, createMeshVaoRuntime } from './meshRenderRuntime';
 import { createWebGl2ShaderProgram } from './shaderProgram';
 import fragmentSource from './shaders/mesh.frag';
@@ -284,34 +285,34 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
       connection.dynamicInstanceBuffer,
     );
 
-    const writesDepth = drawWritesDepth(material, backend.renderTarget);
-
     backend.setBlendMode(blendMode);
-    backend.setAttachmentBlendModes(attachmentBlendModes(material), blendMode);
-    backend.setDepthWrite(writesDepth);
-    this._ensureNodeIndexCapacity(count);
 
-    const maxNodeIndex = (startNodeIndex + count - 1) >>> 0;
+    try {
+      backend.setAttachmentBlendModes(attachmentBlendModes(material), blendMode);
+      backend.setPipelineState(material instanceof MeshMaterial ? material.pipeline : null);
+      this._ensureNodeIndexCapacity(count);
 
-    for (let i = 0; i < count; i++) {
-      this._nodeIndexData[i] = (startNodeIndex + i) >>> 0;
+      const maxNodeIndex = (startNodeIndex + count - 1) >>> 0;
+
+      for (let i = 0; i < count; i++) {
+        this._nodeIndexData[i] = (startNodeIndex + i) >>> 0;
+      }
+
+      this._bindInstancedShaderState(shader, texture, material, backend, maxNodeIndex);
+      backend.bindVertexArrayObject(vao);
+      connection.dynamicNodeIndexBuffer.upload(this._nodeIndexData, 0, count);
+
+      if (instances !== null) {
+        // Upload exactly the packed instances, not the batch's whole (over-grown)
+        // storage - the VAO reads `count` strides from offset 0.
+        connection.dynamicInstanceBuffer.upload(instances.data, 0, count * instances.strideFloats);
+      }
+
+      this._bindBaseTextureSampler(backend, material);
+      vao.drawInstanced(cacheEntry.indexCount, 0, count, RenderingPrimitives.Triangles);
+    } finally {
+      this._restoreMaterialState(backend, material, blendMode);
     }
-
-    this._bindInstancedShaderState(shader, texture, material, backend, maxNodeIndex);
-    backend.bindVertexArrayObject(vao);
-    connection.dynamicNodeIndexBuffer.upload(this._nodeIndexData, 0, count);
-
-    if (instances !== null) {
-      // Upload exactly the packed instances, not the batch's whole (over-grown)
-      // storage - the VAO reads `count` strides from offset 0.
-      connection.dynamicInstanceBuffer.upload(instances.data, 0, count * instances.strideFloats);
-    }
-
-    this._bindBaseTextureSampler(backend, material);
-    vao.drawInstanced(cacheEntry.indexCount, 0, count, RenderingPrimitives.Triangles);
-    this._unbindBaseTextureSampler(backend, material);
-    backend.setAttachmentBlendModes(null, blendMode);
-    backend.setDepthWrite(false);
 
     backend.stats.batches++;
     backend.stats.drawCalls++;
@@ -601,22 +602,14 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     backend.stats.drawCalls++;
   }
 
-  /**
-   * Draw the pooled pending-draws in the half-open range `[start, end)` as one
-   * instanced batch. Callers (flush single-draw and run-batching) guarantee
-   * `end > start`, that every slot passes {@link _canBatchStatic} (a
-   * plan-path command and static geometry, so the first slot's command and
-   * geometry are non-null), and that every slot in the range shares
-   * geometry/shader/material/blend/texture (see {@link _isSameBatch}).
-   * Iterating the range in place avoids the per-batch array copy a `slice()`
-   * would allocate.
-   */
+  /** Native analytic materials batch only when tint alpha survives RGBA8 packing exactly. */
   private _canBatchAutomatic(draw: PendingMeshDraw): boolean {
+    const alpha = draw.mesh.getRenderTint().a;
+
     return (
       draw.mesh._autoBatchGeometry &&
       draw.command?.groupIndex !== undefined &&
-      (draw.material === null ||
-        (nativeGraphicsBatchMaterial(draw.material) !== null && Math.round(draw.mesh.tint.a * 255) / 255 === draw.mesh.tint.a))
+      (draw.material === null || (nativeGraphicsBatchMaterial(draw.material) !== null && Math.round(alpha * 255) / 255 === alpha))
     );
   }
 
@@ -658,16 +651,19 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     }
 
     backend.setBlendMode(first.blendMode);
-    backend.setAttachmentBlendModes(attachmentBlendModes(material), first.blendMode);
-    backend.setDepthWrite(drawWritesDepth(material, backend.renderTarget));
-    this._bindInstancedShaderState(shader, first.texture, material, backend, maxNodeIndex);
-    backend.bindVertexArrayObject(vao);
-    connection.dynamicNodeIndexBuffer.upload(this._nodeIndexData, 0, mesh.vertexCount);
-    this._bindBaseTextureSampler(backend, material);
-    vao.draw(entry.indexCount, 0, RenderingPrimitives.Triangles);
-    this._unbindBaseTextureSampler(backend, material);
-    backend.setAttachmentBlendModes(null, first.blendMode);
-    backend.setDepthWrite(false);
+
+    try {
+      backend.setAttachmentBlendModes(attachmentBlendModes(material), first.blendMode);
+      backend.setPipelineState(material instanceof MeshMaterial ? material.pipeline : null);
+      this._bindInstancedShaderState(shader, first.texture, material, backend, maxNodeIndex);
+      backend.bindVertexArrayObject(vao);
+      connection.dynamicNodeIndexBuffer.upload(this._nodeIndexData, 0, mesh.vertexCount);
+      this._bindBaseTextureSampler(backend, material);
+      vao.draw(entry.indexCount, 0, RenderingPrimitives.Triangles);
+    } finally {
+      this._restoreMaterialState(backend, material, first.blendMode);
+    }
+
     backend.stats.batches++;
     backend.stats.drawCalls++;
   }
@@ -681,33 +677,35 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     const vao = this._getOrCreateStaticGeometryVao(cacheEntry, first.shader, connection.gl, connection.dynamicNodeIndexBuffer);
 
     backend.setBlendMode(first.blendMode);
-    backend.setAttachmentBlendModes(attachmentBlendModes(first.material), first.blendMode);
-    backend.setDepthWrite(drawWritesDepth(first.material, backend.renderTarget));
 
-    let maxNodeIndex = 0;
+    try {
+      backend.setAttachmentBlendModes(attachmentBlendModes(first.material), first.blendMode);
+      backend.setPipelineState(first.material instanceof MeshMaterial ? first.material.pipeline : null);
 
-    this._ensureNodeIndexCapacity(count);
+      let maxNodeIndex = 0;
 
-    for (let i = 0; i < count; i++) {
-      // In-bounds: `start + i` ranges over `[start, end)`, all filled slots.
-      const command = this._pendingDraws[start + i]!.command!;
-      const nodeIndex = command.nodeIndex >>> 0;
+      this._ensureNodeIndexCapacity(count);
 
-      this._nodeIndexData[i] = nodeIndex;
+      for (let i = 0; i < count; i++) {
+        // In-bounds: `start + i` ranges over `[start, end)`, all filled slots.
+        const command = this._pendingDraws[start + i]!.command!;
+        const nodeIndex = command.nodeIndex >>> 0;
 
-      if (nodeIndex > maxNodeIndex) {
-        maxNodeIndex = nodeIndex;
+        this._nodeIndexData[i] = nodeIndex;
+
+        if (nodeIndex > maxNodeIndex) {
+          maxNodeIndex = nodeIndex;
+        }
       }
-    }
 
-    this._bindInstancedShaderState(first.shader, first.texture, first.material, backend, maxNodeIndex);
-    backend.bindVertexArrayObject(vao);
-    connection.dynamicNodeIndexBuffer.upload(this._nodeIndexData, 0, count);
-    this._bindBaseTextureSampler(backend, first.material);
-    vao.drawInstanced(cacheEntry.indexCount, 0, count, RenderingPrimitives.Triangles);
-    this._unbindBaseTextureSampler(backend, first.material);
-    backend.setAttachmentBlendModes(null, first.blendMode);
-    backend.setDepthWrite(false);
+      this._bindInstancedShaderState(first.shader, first.texture, first.material, backend, maxNodeIndex);
+      backend.bindVertexArrayObject(vao);
+      connection.dynamicNodeIndexBuffer.upload(this._nodeIndexData, 0, count);
+      this._bindBaseTextureSampler(backend, first.material);
+      vao.drawInstanced(cacheEntry.indexCount, 0, count, RenderingPrimitives.Triangles);
+    } finally {
+      this._restoreMaterialState(backend, first.material, first.blendMode);
+    }
 
     backend.stats.batches++;
     backend.stats.drawCalls++;
@@ -737,80 +735,82 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     const shader = draw.shader;
 
     backend.setBlendMode(draw.blendMode);
-    backend.setAttachmentBlendModes(attachmentBlendModes(draw.material), draw.blendMode);
-    backend.setDepthWrite(drawWritesDepth(draw.material, backend.renderTarget));
 
-    if (shader.uniforms.has('u_projection')) {
-      shader.getUniform('u_projection').setValue(backend.view.getTransform().toArray(false));
-    }
+    try {
+      backend.setAttachmentBlendModes(attachmentBlendModes(draw.material), draw.blendMode);
+      backend.setPipelineState(draw.material instanceof MeshMaterial ? draw.material.pipeline : null);
 
-    if (shader.uniforms.has('u_group')) {
-      const groupTransform = backend.renderGroupTransform;
+      if (shader.uniforms.has('u_projection')) {
+        shader.getUniform('u_projection').setValue(backend.view.getTransform().toArray(false));
+      }
 
-      shader.getUniform('u_group').setValue(groupTransform !== null ? groupTransform.toArray(false) : identityGroupMat3);
-    }
+      if (shader.uniforms.has('u_group')) {
+        const groupTransform = backend.renderGroupTransform;
 
-    backend.stageViewportUniform(shader);
+        shader.getUniform('u_group').setValue(groupTransform !== null ? groupTransform.toArray(false) : identityGroupMat3);
+      }
 
-    if (shader.uniforms.has('u_translation')) {
-      // Invariant: a custom mesh vertex shader must not declare BOTH `u_group`
-      // and consume `u_translation` - that would apply the group transform
-      // twice (once staged as `u_group`, once folded in here). This CPU-side
-      // compose is the fallback for shaders WITHOUT `u_group`.
-      const groupTransform = backend.renderGroupTransform;
-      const translation =
-        groupTransform !== null
-          ? this._groupComposeScratch.copy(mesh.getGlobalTransform()).combine(groupTransform)
-          : mesh.getGlobalTransform();
+      backend.stageViewportUniform(shader);
 
-      shader.getUniform('u_translation').setValue(translation.toArray(false));
-    }
+      if (shader.uniforms.has('u_translation')) {
+        // Invariant: a custom mesh vertex shader must not declare BOTH `u_group`
+        // and consume `u_translation` - that would apply the group transform
+        // twice (once staged as `u_group`, once folded in here). This CPU-side
+        // compose is the fallback for shaders WITHOUT `u_group`.
+        const groupTransform = backend.renderGroupTransform;
+        const translation =
+          groupTransform !== null
+            ? this._groupComposeScratch.copy(mesh.getGlobalTransform()).combine(groupTransform)
+            : mesh.getGlobalTransform();
 
-    if (shader.uniforms.has('u_tint')) {
-      shader.getUniform('u_tint').setValue(mesh.tint.toArray(false));
-    }
+        shader.getUniform('u_translation').setValue(translation.toArray(false));
+      }
 
-    if (shader.uniforms.has('u_texture')) {
-      shader.getUniform('u_texture').setValue(this._textureUnitScratch);
-      backend.bindTexture(draw.texture, 0);
-    }
+      if (shader.uniforms.has('u_tint')) {
+        shader.getUniform('u_tint').setValue(mesh.getRenderTint().toArray(false));
+      }
 
-    if (draw.material !== null) {
-      this._bindCustomUniforms(shader, draw.material, backend);
-    }
+      if (shader.uniforms.has('u_texture')) {
+        shader.getUniform('u_texture').setValue(this._textureUnitScratch);
+        backend.bindTexture(draw.texture, 0);
+      }
 
-    const geometry = mesh._renderGeometry;
-    // A scalar native draw still needs float tint uniforms, but its immutable
-    // geometry does not need the legacy stream just because it has no peers.
-    const native = mesh._autoBatchGeometry && draw.material !== null && this._analyticMaterialLeases.has(draw.material);
-    const entry = native && geometry?.usage === 'static' ? this._getOrCreateGeometryEntry(geometry, mesh, connection) : null;
-    const vao = entry === null ? connection.dynamicVao : this._getOrCreateStaticGeometryVao(entry, shader, connection.gl, null);
+      if (draw.material !== null) {
+        this._bindCustomUniforms(shader, draw.material, backend);
+      }
 
-    if (entry === null) {
-      const indexFormat = mesh._renderIndexFormat;
+      const geometry = mesh._renderGeometry;
+      // A scalar native draw still needs float tint uniforms, but its immutable
+      // geometry does not need the legacy stream just because it has no peers.
+      const native = mesh._autoBatchGeometry && draw.material !== null && this._analyticMaterialLeases.has(draw.material);
+      const entry = native && geometry?.usage === 'static' ? this._getOrCreateGeometryEntry(geometry, mesh, connection) : null;
+      const vao = entry === null ? connection.dynamicVao : this._getOrCreateStaticGeometryVao(entry, shader, connection.gl, null);
 
-      this._ensureVertexCapacity(mesh._renderVertexCount);
-      this._ensureIndexCapacity(mesh._renderIndexCount, indexFormat);
+      if (entry === null) {
+        const indexFormat = mesh._renderIndexFormat;
 
-      const indexScratch = this._indexScratch(indexFormat);
+        this._ensureVertexCapacity(mesh._renderVertexCount);
+        this._ensureIndexCapacity(mesh._renderIndexCount, indexFormat);
 
-      this._packVertices(mesh, 0);
-      this._packIndices(mesh, 0, indexScratch);
-      vao.setIndexType(glIndexType(indexFormat));
+        const indexScratch = this._indexScratch(indexFormat);
+
+        this._packVertices(mesh, 0);
+        this._packIndices(mesh, 0, indexScratch);
+        vao.setIndexType(glIndexType(indexFormat));
+        backend.bindVertexArrayObject(vao);
+        connection.dynamicVertexBuffer.upload(this._float32View, 0, mesh._renderVertexCount * vertexStrideWords);
+        connection.dynamicIndexBuffer.upload(indexScratch, 0, mesh._renderIndexCount);
+      } else if (backend._isRetainedCapturing) {
+        backend._poisonRetainedCaptures();
+      }
+
+      shader.sync();
       backend.bindVertexArrayObject(vao);
-      connection.dynamicVertexBuffer.upload(this._float32View, 0, mesh._renderVertexCount * vertexStrideWords);
-      connection.dynamicIndexBuffer.upload(indexScratch, 0, mesh._renderIndexCount);
-    } else if (backend._isRetainedCapturing) {
-      backend._poisonRetainedCaptures();
+      this._bindBaseTextureSampler(backend, draw.material);
+      vao.draw(mesh._renderIndexCount, 0, RenderingPrimitives.Triangles);
+    } finally {
+      this._restoreMaterialState(backend, draw.material, draw.blendMode);
     }
-
-    shader.sync();
-    backend.bindVertexArrayObject(vao);
-    this._bindBaseTextureSampler(backend, draw.material);
-    vao.draw(mesh._renderIndexCount, 0, RenderingPrimitives.Triangles);
-    this._unbindBaseTextureSampler(backend, draw.material);
-    backend.setAttachmentBlendModes(null, draw.blendMode);
-    backend.setDepthWrite(false);
 
     backend.stats.batches++;
     backend.stats.drawCalls++;
@@ -863,10 +863,13 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     }
   }
 
-  private _unbindBaseTextureSampler(backend: WebGl2Backend, material: AnyMaterial | null): void {
+  private _restoreMaterialState(backend: WebGl2Backend, material: AnyMaterial | null, blendMode: BlendModes): void {
     if (material?.sampler !== null && material?.sampler !== undefined) {
       backend.unbindMaterialSampler(0);
     }
+
+    backend.setAttachmentBlendModes(null, blendMode);
+    backend.setPipelineState(null);
   }
 
   // ── Retained-batch record/replay (mesh opt-in) ────────────────────────────
@@ -1447,7 +1450,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
       if (shader.uniforms.has(name)) {
         shader
           .getUniform(name)
-          .setValue(this._marshalUniformValue(material._getUniformValue(name) as Exclude<UniformValue, Texture | RenderTexture>));
+          .setValue(marshalMaterialUniform(material._getUniformValue(name) as Exclude<UniformValue, Texture | RenderTexture>));
       }
     }
 
@@ -1482,18 +1485,5 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     shader.getUniform(name).setValue(this._slotScratches[textureSlot]!);
 
     return textureSlot + 1;
-  }
-
-  private _marshalUniformValue(value: Exclude<UniformValue, Texture | RenderTexture>): Float32Array | Int32Array {
-    if (value instanceof Float32Array || value instanceof Int32Array) {
-      return value;
-    }
-
-    if (typeof value === 'number') {
-      return new Float32Array([value]);
-    }
-
-    // readonly tuple [a, b], [a, b, c], [a, b, c, d]
-    return new Float32Array(value as readonly number[]);
   }
 }

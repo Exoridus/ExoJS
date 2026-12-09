@@ -61,9 +61,14 @@ const nodeSetters: Readonly<Record<string, PropSetter<RenderNode>>> = {
   rotation: (node, value: number) => (node.rotation = value),
   scale: (node, value: JsxVectorInput) => setVector(node.scale, value),
   origin: (node, value: JsxVectorInput) => setVector(node.origin, value),
-  skewX: (node, value: number) => (node.skewX = value),
-  skewY: (node, value: number) => (node.skewY = value),
+  shearX: (node, value: number) => (node.shearX = value),
+  shearY: (node, value: number) => (node.shearY = value),
+  skewX: (node, value: number) => (node.shearX = value),
+  skewY: (node, value: number) => (node.shearY = value),
   visible: (node, value: boolean) => (node.visible = value),
+  modulate: (node, value: Color) => (node.modulate = value),
+  alpha: (node, value: number) => (node.alpha = value),
+  groupOpacity: (node, value: number) => (node.groupOpacity = value),
   zIndex: (node, value: number) => (node.zIndex = value),
   interactive: (node, value: boolean) => (node.interactive = value),
   draggable: (node, value: boolean) => (node.draggable = value),
@@ -361,7 +366,7 @@ const construct = (type: JsxNodeClass, props: Props): RenderNode => {
 
     node = jsxConstruct in type ? (type as unknown as AdaptedClass)[jsxConstruct](options) : new type(options as never);
 
-    if (!(node instanceof RenderNode)) {
+    if (!(node instanceof RenderNode) || (node.transformDimension as string) !== '2d') {
       throw new TypeError(`JSX: ${tagOf(type)} must construct a scene node.`);
     }
 
@@ -413,7 +418,7 @@ const call = (fn: (props: Props) => unknown, props: Props): RenderNode => {
 
   requireSynchronousHook(result, 'JSX component', 'A native JSX component must return its node synchronously.');
 
-  if (!(result instanceof RenderNode)) {
+  if (!(result instanceof RenderNode) || (result.transformDimension as string) !== '2d') {
     throw new TypeError(`JSX: ${tagOf(fn)} returned ${describe(result)}; an element function must return a scene node.`);
   }
 

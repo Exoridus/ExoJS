@@ -6,9 +6,11 @@ export type SerializedComponent = VersionedDocument & { readonly $id?: number };
 
 /**
  * Current scene-serialization format version. Written into every
- * {@link SerializedScene} and {@link SerializedPrefab}. Both readers require this version.
+ * {@link SerializedScene} and {@link SerializedPrefab}. Readers accept versions
+ * 4 and 5. Version 5 writes shear terminology, drawable children and inherited
+ * visual modulation; readers retain version-4 transform compatibility.
  */
-export const SERIALIZATION_VERSION = 4;
+export const SERIALIZATION_VERSION = 5;
 
 /**
  * Plain-old-JSON description of a single scene-graph node.

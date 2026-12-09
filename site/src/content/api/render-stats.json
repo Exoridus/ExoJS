@@ -6,11 +6,11 @@
   "subsystem": "rendering",
   "importPath": "@codexo/exojs",
   "tier": "advanced",
-  "memberCount": 15,
+  "memberCount": 18,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 15,
+    "properties": 18,
     "events": 0
   },
   "sections": [
@@ -28,6 +28,31 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "backendPassInvocations",
+          "signature": "backendPassInvocations?: number",
+          "signatureTokens": [
+            {
+              "text": "backendPassInvocations",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Calls to the native backend's execute(BackendRenderPass), independent of GPU encoders."
+        },
         {
           "name": "batches",
           "signature": "batches: number",
@@ -155,6 +180,39 @@
           "description": "Number of GPU draw calls issued this frame."
         },
         {
+          "name": "encoderRenderPasses",
+          "signature": "encoderRenderPasses?: null | number",
+          "signatureTokens": [
+            {
+              "text": "encoderRenderPasses",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Native backend-owned beginRenderPass calls, including texture normalization and mip generation. Null on WebGL2; absent on older extension backends. Extension code using the device directly must record its own contributions."
+        },
+        {
           "name": "frame",
           "signature": "frame: number",
           "signatureTokens": [
@@ -247,6 +305,39 @@
           "description": "Estimated bytes of live GPU memory: the sum over all resident textures (width · height · bytesPerPixel, including mip chains) plus all resident GPU buffers (byteLength). The GPU exposes no VRAM query, so the engine books every allocation and free itself; this is an upper-bound estimate of the engine-owned footprint, not a driver figure. Unlike the other counters this is a **running total**, not a per-frame accumulator: it is **not** zeroed by resetRenderStats - live resources outlive frames. It rises when textures/buffers are created and falls when they are destroyed."
         },
         {
+          "name": "queueSubmissions",
+          "signature": "queueSubmissions?: null | number",
+          "signatureTokens": [
+            {
+              "text": "queueSubmissions",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Native backend-owned queue.submit calls; null on WebGL2. Not a draw count."
+        },
+        {
           "name": "rawFrameDeltaMs",
           "signature": "rawFrameDeltaMs: number",
           "signatureTokens": [
@@ -286,7 +377,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Number of render passes executed this frame."
+          "description": "Legacy mixed counter: backend.execute calls, plus coordinated encoder passes on WebGPU. It is not a physical pass total or comparable across backends. Prefer backendPassInvocations and encoderRenderPasses."
         },
         {
           "name": "renderTargetChanges",

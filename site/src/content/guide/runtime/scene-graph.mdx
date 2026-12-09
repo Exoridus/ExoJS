@@ -13,7 +13,22 @@ A scene's drawables form a tree: every renderable node has zero or one parent an
 
 ## Containers and nodes
 
-Two key types: [`RenderNode`](/ExoJS/en/api/render-node/) is the abstract base for everything that can be drawn. [`Container`](/ExoJS/en/api/container/) is a `RenderNode` that holds children. Sprites, text, graphics, and meshes are all render nodes; containers are how you group them.
+[`Node2D`](/ExoJS/en/api/container/) supplies ordinary 2D structural parenting. It is the exact same class as `Container`, so existing names, `instanceof` checks and serialized container types remain valid. [`Drawable`](/ExoJS/en/api/drawable/) inherits that structure and adds its own geometry: sprites, text and meshes can directly own children. [`RenderNode`](/ExoJS/en/api/render-node/) remains the advanced base for native rendering, effects and interaction.
+
+A character can own its equipment directly:
+
+```ts
+import { Sprite, type Texture } from '@codexo/exojs';
+
+declare const playerTexture: Texture;
+declare const weaponTexture: Texture;
+
+const player = new Sprite(playerTexture);
+const weapon = new Sprite(weaponTexture).setPosition(18, 4);
+player.addChild(weapon);
+```
+
+Use a `Node2D` or `Container` when a structural grouping has no geometry of its own. Nodes without children share an empty child list and do not allocate child indices, aggregate render bounds or retained child plans. Specialized composites can impose a narrower rule: `Graphics` owns its generated meshes and still accepts only mesh children.
 
 Every scene starts with one container already in place — `this.root`. Adding a node via `this.addChild(...)` is shorthand for `this.root.addChild(...)`:
 
@@ -33,7 +48,7 @@ For larger scenes, build sub-containers and add nodes to them instead:
   title="examples/guides/scene-graph/layers.ts"
 />
 
-Containers can be added, removed, and moved between parents at any time. The hierarchy is your scene's structure.
+Nodes can be added, removed, and moved between compatible parents at any time. Native 2D admission is checked at runtime as well as by TypeScript. A future spatial node cannot silently enter this transform hierarchy; composition goes through an explicit view and texture.
 
 ## Transforms cascade
 
@@ -48,16 +63,18 @@ When a parent transforms, its children move with it. If you set the parent's pos
 
 Now moving `this.player` moves the head and body together. Rotating the player rotates them around the player's pivot. The same applies to scale.
 
-Each node carries its own transform — helpers such as `setPosition`, `setRotation`, `setScale`, `setSkew`, and `setOrigin` describe where the node lives relative to its parent (positions are pixels, rotations and skew angles are degrees). Sprites add `setAnchor(...)` on top of that, which controls which point of the texture is placed at the sprite's position. Local transforms are what you set; the global transform is the local one composed with every ancestor up the tree, which is what the renderer uses.
+Each node carries its own transform. Helpers such as `setPosition`, `setRotation`, `setScale`, `setShear` and `setOrigin` describe where the node lives relative to its parent. Positions are local units; rotation and shear angles are degrees. The owned `node.transform` access object exposes the same authoritative position, scale, origin, rotation and shear state. It is created only on first access. Sprites separately provide `setAnchor(...)`, which derives a pivot from the geometry's size.
 
-For an origin-free parent at `(100, 50)`, a child at local `(20, 0)` is at world `(120, 50)`. Rotate that parent by 90 degrees and the same child origin becomes world `(100, 70)`. The child's stored position has not changed. Keep camera conversion separate: a `View` maps this world result onto the canvas.
+Use `node.transform.getWorldMatrix(out)` or `node.getWorldTransform()` for true world coordinates. Under a `RetainedGroup`, internal render matrices and `getBounds()` can be group-relative; the world queries cross that boundary. The transform access object also provides `toWorld`, `toLocal` and `getInverseWorldMatrix`, with caller-owned output storage. An inverse query throws before changing its output when the authored transform or an ancestor is singular.
 
-## Skew
+For an origin-free parent at `(100, 50)`, a child at local `(20, 0)` is at world `(120, 50)`. Rotate that parent by positive 90 degrees and the same child origin becomes world `(100, 30)`: ExoJS node rotation turns local +X toward -Y. The child's stored position has not changed. Keep camera conversion separate: `Camera2D` supplies projection and a `View` maps it to a presentation.
 
-Skew (shear) slants the local shape along one or both axes without scaling or rotating it. Two properties control it:
+## Shear
 
-- `skewX` — shear along the X axis: positive values lean the top edge to the right.
-- `skewY` — shear along the Y axis: positive values lean the left edge downward.
+Shear changes the directions of the local basis axes. ExoJS preserves its existing tangent-angle mathematics under explicit names:
+
+- `shearX` tilts the local X basis toward +Y: at zero rotation, the output Y gains `tan(shearX) * x`.
+- `shearY` tilts the local Y basis toward +X: at zero rotation, the output X gains `tan(shearY) * y`.
 
 Both are in degrees, consistent with `rotation`. Use the compound setter when setting both at once:
 
@@ -66,14 +83,14 @@ import { Sprite } from '@codexo/exojs';
 
 declare const hero: Sprite;
 
-hero.skewX = 15;           // lean right 15°
-hero.skewY = -5;           // tilt top-left slightly
+hero.shearX = 15;         // local +X tilts toward +Y
+hero.shearY = -5;         // local +Y tilts toward -X
 
-hero.setSkew(15, -5);      // same as above
-hero.setSkew(10);          // sets both skewX and skewY to 10
+hero.setShear(15, -5);    // one invalidation for both angles
+hero.transform.setShear(10); // same state; sets both angles to 10
 ```
 
-Skew composes with position, rotation, scale, origin, and anchor. It cascades to children and invalidates bounds exactly like any other transform component. Any node with a non-zero skew is no longer axis-aligned — its bounds become the AABB of the skewed shape, and collision/hit-testing uses the exact parallelogram geometry.
+Origin is subtracted first, then the basis `[[scaleX, tan(shearY)], [tan(shearX), scaleY]]` is applied, then negative rotation, then position is added. Shear coefficients are not multiplied by scale in this preserved convention. Parent transforms compose afterward. Angles near odd multiples of 90 degrees are ill-conditioned; a basis with `scaleX * scaleY - tan(shearX) * tan(shearY) = 0` has no unique inverse. Bounds use the transformed geometry's axis-aligned envelope, while picking uses its actual geometry. `skewX`, `skewY` and `setSkew` remain deprecated aliases with identical results.
 
 Common uses:
 - **Pseudo-3D effects** — slant a floor or wall tile without a shader.
@@ -92,7 +109,7 @@ Children render in the order they were added. The first child drawn ends up at t
   title="examples/guides/scene-graph/layers.ts"
 />
 
-For dynamic z-order — characters that need to layer correctly based on their y position — assign `zIndex` to each child. ExoJS resolves sibling order from `zIndex` during render-plan playback (tie-breaker: child list order), without mutating `container.children`.
+For dynamic z-order - characters that need to layer correctly based on their y position - assign `zIndex` to each child. ExoJS resolves sibling order from `zIndex` during render-plan playback (tie-breaker: child list order), without mutating `container.children`. A renderable parent paints its own geometry before its children. Its `zIndex` places the whole subtree among its siblings; a child's `zIndex` orders within that subtree and cannot escape it. Painter ordering is separate from coordinate-space depth.
 
 <Callout type="info" title="Add order is paint order">
 Children paint in the order you add them — last added sits on top. For depth that changes at runtime (a character stepping behind a wall), set `zIndex` rather than reordering the child list.
@@ -146,9 +163,30 @@ Both walk the subtree depth-first in child-list order, visiting a node before it
 
 ## Why this stays composable
 
-Because transforms cascade and children render in order, large scenes are built by nesting smaller scenes. A `Player` container groups body, weapon, hat, and effects. A `World` container groups player, enemies, and tiles. A `Game` scene groups world and HUD.
+Because transforms cascade and children render in order, large scenes are built by nesting smaller scenes. A player sprite can own its weapon, hat and effects. A world node groups players, enemies and tiles. A game scene groups world and HUD.
 
 Each level is independent: rotating the player rotates everything inside it without the scene knowing how the player is structured internally. Replacing the player's hat doesn't touch any other code. Adding a "shake the world" effect is one rotation tween on the world container.
+
+## Inherited modulation and composed opacity
+
+`modulate` multiplies each compatible descendant's colour in linear light, including the node's own geometry. `alpha` multiplies each descendant's coverage independently. A drawable's existing `tint` affects only its own geometry. Set `modulate` to a `Color`, or call `setModulate`; after mutating the returned colour in place, call `invalidateContent()` just as for an in-place tint mutation.
+
+`groupOpacity` fades the completed subtree once, after its internal blending and filters. It creates an offscreen composition boundary when below one. Two overlapping children at `alpha = 0.5` accumulate coverage; two opaque children composed first and then faded with `groupOpacity = 0.5` retain their internal occlusion. Simple inherited tint and alpha do not require an offscreen capture.
+
+```ts
+import { Color, Node2D } from '@codexo/exojs';
+
+const party = new Node2D();
+party.modulate = new Color(180, 230, 255);
+party.alpha = 0.75;        // each member blends at reduced coverage
+party.groupOpacity = 0.5; // fade the finished party image once
+```
+
+## Retained groups
+
+`RetainedGroup` is the exact `RetainedContainer` class under a name that emphasizes its rendering responsibility. It preserves authored local coordinates while retaining group-relative records and applying the group's transform during playback. Choose it for a large subtree that moves together. Ordinary nodes keep automatic render-root retention where eligible; making every node an explicit retained boundary adds unnecessary records and batching boundaries.
+
+Filters, clipping, masks and texture caching remain independent effects. A deep effect can make its branch leave an enclosing retained transform scope so its capture uses correct world coordinates. World queries and interaction continue across these boundaries. Retention does not change `zIndex` semantics or replace the distinction between inherited alpha and composed opacity.
 
 ## Masks
 
@@ -170,6 +208,14 @@ This pattern is useful for HUD windows, minimaps, and any area where you want to
 
 ## Examples
 
+<ExamplePreview chapter="scene-graph" slug="character-workshop" />
+
+Equip and stow the animated character's weapon, then compare inherited alpha with composed opacity. The character directly owns its equipment and the native controls exercise tint, clipping and filters.
+
+<ExamplePreview chapter="scene-graph" slug="transform-bounds-lab" />
+
+Compare transformed corners against an independent scalar reference while changing shear, reflection, origin and retained grouping.
+
 <ExamplePreview chapter="scene-graph" slug="nested-transforms" />
 
 Watch the nested transforms, then change a child's local position while leaving its parent unchanged. Next change only the parent's rotation. The child's local numbers stay the same while its world position moves. Use the source's hierarchy to predict which descendants inherit each change.
@@ -188,4 +234,4 @@ A `Rectangle` mask animates across a sprite to reveal it progressively.
 
 ## Where to go next
 
-Continue with [Coordinates and views](/ExoJS/en/guide/runtime/coordinates-and-views/), which covers world-vs-screen coordinates, the camera (`View`), and how to handle different canvas sizes without breaking layout assumptions.
+Continue with [Coordinates and views](/ExoJS/en/guide/runtime/coordinates-and-views/), which covers world and screen coordinates, `Camera2D`, independent Views, and canvas sizing.
