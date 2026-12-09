@@ -11,11 +11,12 @@ import { validateFluidNumber, validateFluidResolution } from './fluidValidation'
 import { GpuField, type GpuFieldBounds } from './GpuField';
 
 /**
- * Replaces the default one-pass semi-Lagrangian scalar transport. Implemented by
- * {@link MacCormackAdvection}; a field owns the strategy assigned to it. @internal
+ * Scalar transport strategy assigned through {@link FluidFieldOptions.advection}. Obtain one from
+ * {@link MacCormackAdvection}; the field owns and destroys the strategy assigned to it.
  */
 export interface FluidTransport {
   readonly memoryBytes: number;
+  /** @internal */
   transportScalars(field: FluidField, backend: RenderBackend): void;
   destroy(): void;
 }
