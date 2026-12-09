@@ -1,4 +1,5 @@
 import { RadianceBackend } from './backends/RadianceBackend';
+import type { FieldEmission } from './FieldEmission';
 import { frameBackendOptions, type FrameLightingOptions } from './frameLighting';
 import { Lighting } from './Lighting';
 import { isLightingHost, type LightingHost } from './LightingHost';
@@ -34,6 +35,15 @@ export interface RadianceLightingOptions extends FrameLightingOptions {
    * Above one the feedback runs away; the value is clamped below it.
    */
   readonly bounce?: number;
+  /**
+   * A borrowed field that emits into the radiance cascades, so its light
+   * propagates and is blocked by occluders like any source. Every cascade walk
+   * that crosses the field's domain gathers `color * intensity` times the
+   * field's thresholded value integrated along its unblocked part, divided by
+   * `radius`, with at most `samples * 4` texel reads per walk. `radius` therefore
+   * normalizes brightness rather than bounding reach. Fixed for the system's lifetime.
+   */
+  readonly fieldEmission?: FieldEmission;
 }
 
 /**
@@ -93,6 +103,7 @@ export class RadianceLighting extends Lighting {
           cascades: options.cascades ?? null,
           interval: Math.max(0.25, options.interval ?? 1),
           bounce: Math.min(0.95, Math.max(0, options.bounce ?? 0.5)),
+          emission: options.fieldEmission,
         },
       });
 

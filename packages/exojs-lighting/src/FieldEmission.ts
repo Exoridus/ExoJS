@@ -7,11 +7,16 @@ import {
   MeshMaterial,
   type PassContext,
   RenderBatch,
+  type RenderTexture,
   Shader,
+  type UniformFieldAccessors,
   UniformType,
   type View,
 } from '@codexo/exojs';
+import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 
+import emissionCascadeFragment from './backends/shaders/chunks/emission-cascade.frag';
+import emissionCascadeWgsl from './backends/shaders/chunks/emission-cascade.wgsl';
 import fieldEmissionFragment from './backends/shaders/field-emission.frag';
 import fieldEmissionVertex from './backends/shaders/field-emission.vert';
 import fieldEmissionWgsl from './backends/shaders/field-emission.wgsl';
@@ -24,6 +29,37 @@ const emissionUniforms = {
   u_emissionControls: UniformType.Vec4,
   u_emissionColor: UniformType.Vec4,
 } as const;
+
+const cascadeEmissionUniforms = {
+  uEmissionDomain: UniformType.Vec4,
+  uEmissionControls: UniformType.Vec4,
+  uEmissionColor: UniformType.Vec4,
+} as const;
+
+interface CascadeShaderSource {
+  readonly uniforms: object;
+  readonly glsl: { readonly vertex?: string | null; readonly fragment: string } | null;
+  readonly wgsl: string | null;
+}
+
+const cascadeDomain = [0, 0, 0, 0];
+
+// Each cascade walk gathers the emission it passed before whatever stopped it.
+// Production builds drop spaces beside punctuation, so the anchors match any spacing.
+const addAlongWalks = (source: string, pattern: RegExp, insert: (end: string) => string): string => {
+  let walks = 0;
+  const composed = source.replace(pattern, (_walk: string, end: string) => {
+    walks++;
+
+    return insert(end);
+  });
+
+  if (walks !== 2) {
+    throw new Error('The radiance cascade shader is missing its field emission composition boundary.');
+  }
+
+  return composed;
+};
 
 /** The emission gather program as both native backends compile it. @internal */
 export const createFieldEmissionShader = (): Shader<typeof emissionUniforms> =>
@@ -167,6 +203,42 @@ export class FieldEmission {
     }
 
     this._samples = value;
+  }
+
+  /** A radiance cascade level that also gathers this emission along every walk. @internal */
+  public _composeCascade<S extends CascadeShaderSource>(base: S): S {
+    const glsl = addAlongWalks(
+      base.glsl?.fragment ?? '',
+      /Transfer\s+walked\s*=\s*traceSegment\(\s*near\s*,\s*([^;]*)\)\s*;/g,
+      end =>
+        `Transfer walked = traceSegment(near, ${end}); walked.radiance += fieldEmissionAlong(near, walked.transmittance > 0.0 ? (${end}) : walked.surface);`,
+    ).replace(/void\s+main\s*\(\s*\)\s*\{/, match => `${emissionCascadeFragment}\n${match}`);
+    const wgsl = addAlongWalks(
+      base.wgsl ?? '',
+      /let\s+walked\s*=\s*traceSegment\(\s*near\s*,\s*([^;]*)\)\s*;/g,
+      end =>
+        `var walked = traceSegment(near, ${end}); walked.radiance += fieldEmissionAlong(near, select(walked.surface, ${end}, walked.transmittance > 0.0));`,
+    ).replace(/@fragment\s+fn/, match => `${emissionCascadeWgsl}\n${match}`);
+
+    return new Shader({
+      uniforms: { ...base.uniforms, ...cascadeEmissionUniforms },
+      glsl: { vertex: base.glsl?.vertex ?? '', fragment: glsl },
+      wgsl,
+    }) as unknown as S;
+  }
+
+  /** Write this frame's cascade emission terms and return the live field texture. @internal */
+  public _writeCascade(uniforms: object, backend: RenderBackend): RenderTexture {
+    const texture = resolveBorrowedField(this.field, backend, 'FieldEmission', cascadeDomain);
+    const target = uniforms as UniformFieldAccessors<typeof cascadeEmissionUniforms>;
+    const [red, green, blue] = this._color;
+    const [x, y, width, height] = cascadeDomain as [number, number, number, number];
+
+    target.uEmissionDomain.set(x, y, width, height);
+    target.uEmissionControls.set(this._samples, this.field.orientation, this.channel, this._threshold);
+    target.uEmissionColor.set(red * this._intensity, green * this._intensity, blue * this._intensity, 1 / this._radius);
+
+    return texture;
   }
 
   /** Allocate the draw resources a lighting backend owns and destroys. @internal */

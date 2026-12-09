@@ -13,6 +13,7 @@ import {
   type View,
 } from '@codexo/exojs';
 
+import type { FieldEmission } from '../FieldEmission';
 import type { Light } from '../lights/Light';
 import { isEmissive, lightFalloff, lightRadius } from '../lights/reach';
 import { SunLight } from '../lights/SunLight';
@@ -139,6 +140,8 @@ export interface RadianceFieldOptions {
   readonly interval: number;
   /** How much of the light landing on a surface it gives off again, in `0..1`. */
   readonly bounce: number;
+  /** A borrowed field every cascade walk gathers emission from. */
+  readonly emission?: FieldEmission | undefined;
 }
 
 /**
@@ -203,6 +206,7 @@ export class RadianceField {
   private _interval = 1;
   private _emitterCount = 0;
   private _sun: SunLight | null = null;
+  private _emissionTexture: RenderTexture | Texture | null = null;
 
   public constructor(target: RenderTexture, frame: RenderTexture, options: RadianceFieldOptions) {
     this._target = target;
@@ -293,8 +297,18 @@ export class RadianceField {
     this._transportGather?.destroy();
     this._normalGather?.destroy();
     this._normalGather = null;
-    this._transportCascade = ShaderFilter.from(transportCascadeShader(cascadeUniforms), {
-      textures: { ...binding.textures, uFrame: this._frame, uHistory: this._bounceHistory ?? this._target },
+    const cascadeShader = transportCascadeShader(cascadeUniforms);
+    const emission = this._options.emission;
+
+    // A field emission adds its texture last, so its WebGPU binding follows every walk texture.
+    this._emissionTexture = emission?.field.texture ?? null;
+    this._transportCascade = ShaderFilter.from(emission?._composeCascade(cascadeShader) ?? cascadeShader, {
+      textures: {
+        ...binding.textures,
+        uFrame: this._frame,
+        uHistory: this._bounceHistory ?? this._target,
+        ...(emission === undefined ? {} : { uEmissionField: emission.field.texture }),
+      },
     });
     this._transportGather = ShaderFilter.from(transportGatherShader(gatherUniforms), { textures: { ...binding.textures } });
     this._walkRevision = binding.revision;
@@ -557,6 +571,13 @@ export class RadianceField {
 
     const shaded = this._normals !== null ? this._normalGather : null;
     let source = this._above;
+    const emission = this._options.emission?._writeCascade(cascade.uniforms, backend);
+
+    // Resolved here, after this frame's producers published, rather than when the frame was prepared.
+    if (emission !== undefined && emission !== this._emissionTexture) {
+      this._emissionTexture = emission;
+      cascade._setTexture('uEmissionField', emission);
+    }
 
     for (let level = this._levels - 1; level >= 0; level--) {
       const tile = 2 ** (level + 1);

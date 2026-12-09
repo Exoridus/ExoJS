@@ -1,5 +1,5 @@
 import { Color, Rectangle, ShaderFilter, TextureFormat } from '@codexo/exojs';
-import { LightmapLighting } from '@codexo/exojs/lighting';
+import { type Lighting, LightmapLighting, PolygonOccluder, RadianceLighting } from '@codexo/exojs/lighting';
 import { GpuField } from '@codexo/exojs/vfx';
 import { expect, test } from 'vitest';
 
@@ -54,6 +54,37 @@ const referenceGather = (
   }
 
   return total / weights;
+};
+
+/**
+ * The radiance a uniform unit emission over the whole domain should converge to at a
+ * receiver: the mean over directions of the chord each ray cuts through the domain, per
+ * emission radius. Independent of the cascade layout.
+ */
+const referenceRadiance = (x: number, y: number, radius: number): number => {
+  const directions = 4096;
+  let total = 0;
+
+  for (let index = 0; index < directions; index++) {
+    const angle = ((index + 0.5) / directions) * 2 * Math.PI;
+    let enter = 0;
+    let leave = Infinity;
+
+    for (const [origin, direction, low, high] of [
+      [x, Math.cos(angle), domain.x, domain.x + domain.width],
+      [y, Math.sin(angle), domain.y, domain.y + domain.height],
+    ] as const) {
+      const near = (low - origin) / direction;
+      const far = (high - origin) / direction;
+
+      enter = Math.max(enter, Math.min(near, far));
+      leave = Math.min(leave, Math.max(near, far));
+    }
+
+    total += Math.max(0, leave - enter);
+  }
+
+  return total / directions / radius;
 };
 
 /** Native GLSL and WGSL gathers compared with the CPU evaluation of the same bounded kernel. */
@@ -119,6 +150,87 @@ export const testFieldEmission = (kind: ContactBackend): void => {
       expectLight(await read(96, 72), top);
     } finally {
       lighting.destroy();
+      fill.destroy();
+      field.destroy();
+      host.destroy();
+    }
+  });
+
+  test('emits into radiance cascades that propagate it and stop it at an occluder', async () => {
+    const host = await createContactHost(kind);
+    const field = new GpuField({ width: texels, height: texels, bounds: domain, channels: ['density', 'unused', 'unused', 'one'] });
+    const color = [1, 0.5, 0.25] as const;
+    const radius = 32;
+    const emission = new FieldEmission(field, { color, intensity: 0.5, threshold: 0.5, radius, samples: 32, channel: 0 });
+    const fill = new ShaderFilter({ glsl: { fragment }, wgsl, uniforms: { uDensity: new Float32Array([1.5, 0, 0, 0]) } });
+
+    const create = (wall: boolean): Lighting => {
+      const lighting = new RadianceLighting(host.app, {
+        ambient: Color.black,
+        lightResolution: 1,
+        probeSpacing: 2,
+        bounce: 0,
+        fieldEmission: emission,
+      });
+
+      if (wall) {
+        lighting.occludeFrom(
+          new PolygonOccluder([
+            { x: 40, y: -64 },
+            { x: 44, y: -64 },
+            { x: 44, y: 320 },
+            { x: 40, y: 320 },
+          ]),
+        );
+      }
+
+      return lighting;
+    };
+
+    const read = async (lighting: Lighting, x: number, y: number): Promise<number[]> => {
+      expect(await host.render(lighting as LightmapLighting)).not.toBeNull();
+      const texture = (lighting.backend as LightmapBackend).lightTexture;
+      const result = await host.context.readPixels(texture, { region: new Rectangle(x, y, 1, 1), dataType: 'float32' });
+
+      return Array.from(result.data.slice(0, 3));
+    };
+
+    const open = create(false);
+    const walled = create(true);
+
+    try {
+      const dark = await read(open, 96, 96);
+      field.prepare(host.context.backend);
+      fill.apply(host.context.backend, field.texture, field.writeTexture);
+      field.swap();
+
+      const centre = await read(open, 96, 96);
+      const beside = await read(open, 160, 96);
+      const leftOpen = await read(open, 24, 96);
+      const leftWalled = await read(walled, 24, 96);
+      const rightWalled = await read(walled, 160, 96);
+      expect(dark).toEqual([0, 0, 0]);
+
+      for (const [actual, x] of [
+        [centre, 96.5],
+        [beside, 160.5],
+        [leftOpen, 24.5],
+      ] as const) {
+        const expected = referenceRadiance(x, 96.5, radius);
+
+        for (let channel = 0; channel < 3; channel++) {
+          expect(Math.abs(actual[channel]! / (color[channel]! * 0.5 * expected) - 1)).toBeLessThan(0.08);
+        }
+      }
+
+      // The wall between the field and the left receiver blocks every walk; the right side is unchanged.
+      for (let channel = 0; channel < 3; channel++) {
+        expect(leftWalled[channel]).toBeLessThan(leftOpen[channel]! * 0.01);
+        expect(rightWalled[channel]).toBeCloseTo(beside[channel]!, 3);
+      }
+    } finally {
+      open.destroy();
+      walled.destroy();
       fill.destroy();
       field.destroy();
       host.destroy();

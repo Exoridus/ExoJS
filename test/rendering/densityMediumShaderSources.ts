@@ -4,7 +4,10 @@ import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 import { materialUniformGroup } from '#rendering/uniforms/uniformLayout';
 
 import { LightQuads, lightQuadUniforms } from '../../packages/exojs-lighting/src/backends/lightQuads';
+import { cascadeUniforms } from '../../packages/exojs-lighting/src/backends/radianceField';
+import { transportCascadeShader } from '../../packages/exojs-lighting/src/backends/transportShaders';
 import { DensityMedium } from '../../packages/exojs-lighting/src/DensityMedium';
+import { FieldEmission } from '../../packages/exojs-lighting/src/FieldEmission';
 import { litSpriteShader } from '../../packages/exojs-lighting/src/LitMaterial';
 
 interface DensityMediumShaderSource {
@@ -18,8 +21,7 @@ interface DensityMediumShaderSource {
  * The chunks have no entry points and live below shaders/chunks; only these fully
  * composed sources belong in native shader compiler and linker inventories.
  */
-/** The forward lit-sprite shader with a density medium composed into production-stripped input. */
-export const densityLitSpriteShader = new DensityMedium({
+const stubField = {
   texture: Texture.empty as unknown as RenderTexture,
   bounds: { x: 0, y: 0, width: 4, height: 4 },
   layout: 'center',
@@ -27,7 +29,23 @@ export const densityLitSpriteShader = new DensityMedium({
   orientation: 1,
   destroyed: false,
   prepare: () => undefined,
-})._litOptions(
+} as const;
+
+/** A radiance cascade level with field emission composed into production-stripped input. */
+export const emissionCascadeShader = (() => {
+  const base = transportCascadeShader(cascadeUniforms);
+
+  return new FieldEmission(stubField)._composeCascade(
+    new Shader({
+      uniforms: base.uniforms,
+      glsl: { vertex: base.glsl!.vertex!, fragment: stripShaderSource(base.glsl!.fragment) },
+      wgsl: stripShaderSource(base.wgsl!),
+    }),
+  );
+})();
+
+/** The forward lit-sprite shader with a density medium composed into production-stripped input. */
+export const densityLitSpriteShader = new DensityMedium(stubField)._litOptions(
   new Shader({
     uniforms: litSpriteShader.uniforms,
     glsl: { fragment: stripShaderSource(litSpriteShader.glsl!.fragment) },

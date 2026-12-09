@@ -51,7 +51,7 @@ import { composeParticleGlSource } from '../../../packages/exojs-particles/src/g
 import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../../../packages/exojs-tilemap/src/tileWord';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
-import { densityLitSpriteShader, densityMediumShaderSources } from '../densityMediumShaderSources';
+import { densityLitSpriteShader, densityMediumShaderSources, emissionCascadeShader } from '../densityMediumShaderSources';
 import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
 import { particleGlShaderSources } from '../particleShaderSources';
 import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
@@ -166,6 +166,13 @@ const composedFragments: ReadonlyMap<string, string> = new Map([
     'cascade-gather-transport-normals.frag',
     withGlslUniformDeclarations(composedNormalGather.glsl!.fragment, generateGlslUniformDeclarations(composedNormalGather.uniformSchema!)),
   ],
+  [
+    'cascade-transport-emission.frag',
+    withGlslUniformDeclarations(
+      emissionCascadeShader.glsl!.fragment,
+      generateGlslUniformDeclarations(emissionCascadeShader.uniformSchema!),
+    ),
+  ],
   // Neither the chunk nor the preamble has a body of its own; the cascade's
   // composition is the smallest whole program that contains them.
   [
@@ -261,6 +268,12 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
     };
   })
   .concat([
+    {
+      name: 'cascade-transport-emission.frag',
+      source: emissionCascadeShader.glsl!.fragment,
+      runtimeSource: composeRuntimeSource('cascade-transport-emission.frag', emissionCascadeShader.glsl!.fragment),
+      stage: 'fragment',
+    } satisfies ShaderEntry,
     {
       name: 'lit-sprite-density.frag',
       source: densityLitSpriteShader.glsl!.fragment,

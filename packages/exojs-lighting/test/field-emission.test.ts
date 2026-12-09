@@ -1,7 +1,10 @@
-import { type PassContext, RenderTexture, TextureFormat, View } from '@codexo/exojs';
+import { type PassContext, RenderTexture, Shader, ShaderFilter, TextureFormat, View } from '@codexo/exojs';
 import { type RenderBackend, RenderBackendType } from '@codexo/exojs/renderer-sdk';
+import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 import { describe, expect, test, vi } from 'vitest';
 
+import { cascadeUniforms } from '../src/backends/radianceField';
+import { transportCascadeShader } from '../src/backends/transportShaders';
 import type { DensityFieldSource } from '../src/DensityMedium';
 import { FieldEmission } from '../src/FieldEmission';
 
@@ -40,6 +43,49 @@ const fakePass = (backend = {} as RenderBackend) => ({ backend, drawBatch: vi.fn
 const values = (uniform: { x: number; y: number; z: number; w: number }): number[] => [uniform.x, uniform.y, uniform.z, uniform.w];
 
 describe('borrowed field emission', () => {
+  test('gathers along both production-stripped cascade walks and writes its terms at build time', () => {
+    const { field, first, second, publish, destroy } = source();
+    const emission = new FieldEmission(field, {
+      color: [1, 0.5, 0.25],
+      intensity: 2,
+      threshold: 0.25,
+      radius: 40,
+      samples: 12,
+      channel: 2,
+    });
+    const base = transportCascadeShader(cascadeUniforms);
+    const cascade = emission._composeCascade(
+      new Shader({
+        uniforms: base.uniforms,
+        glsl: { vertex: base.glsl!.vertex!, fragment: stripShaderSource(base.glsl!.fragment) },
+        wgsl: stripShaderSource(base.wgsl!),
+      }),
+    );
+
+    expect(cascade.glsl!.fragment.match(/walked\.radiance \+= fieldEmissionAlong\(near, walked\.transmittance > 0\.0 \?/g)).toHaveLength(2);
+    expect(cascade.wgsl!.match(/var walked = traceSegment/g)).toHaveLength(2);
+    expect(cascade.wgsl).toContain('@group(1) @binding(19) var uEmissionField');
+    expect(() => emission._composeCascade({ uniforms: {}, glsl: { fragment: 'void main() {}' }, wgsl: null })).toThrow(
+      'field emission composition boundary',
+    );
+
+    const filter = ShaderFilter.from(cascade);
+    const backend = {} as RenderBackend;
+
+    expect(emission._writeCascade(filter.uniforms, backend)).toBe(first);
+    expect(field.prepare).toHaveBeenCalledWith(backend);
+
+    const uniforms = filter.uniforms as unknown as Record<string, { x: number; y: number; z: number; w: number }>;
+
+    expect(values(uniforms.uEmissionDomain!)).toEqual([-40, 20, 200, 100]);
+    expect(values(uniforms.uEmissionControls!)).toEqual([12, -1, 2, 0.25]);
+    expect(values(uniforms.uEmissionColor!)).toEqual([2, 1, 0.5, Math.fround(1 / 40)]);
+    publish();
+    expect(emission._writeCascade(filter.uniforms, backend)).toBe(second);
+    filter.destroy();
+    destroy();
+  });
+
   test('defaults to the temperature channel and validates every setting', () => {
     const { field, destroy } = source();
     const emission = new FieldEmission(field);
