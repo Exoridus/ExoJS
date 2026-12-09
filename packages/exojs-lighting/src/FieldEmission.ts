@@ -17,10 +17,12 @@ import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 
 import emissionCascadeFragment from './backends/shaders/chunks/emission-cascade.frag';
 import emissionCascadeWgsl from './backends/shaders/chunks/emission-cascade.wgsl';
+import fieldIntegralFragment from './backends/shaders/chunks/field-integral.frag';
+import fieldIntegralWgsl from './backends/shaders/chunks/field-integral.wgsl';
 import fieldEmissionFragment from './backends/shaders/field-emission.frag';
 import fieldEmissionVertex from './backends/shaders/field-emission.vert';
 import fieldEmissionWgsl from './backends/shaders/field-emission.wgsl';
-import { resolveBorrowedField } from './borrowedField';
+import { readRgb, resolveBorrowedField } from './borrowedField';
 import type { DensityFieldSource } from './DensityMedium';
 
 const emissionUniforms = {
@@ -106,8 +108,9 @@ const defaultColor = Object.freeze([1, 1, 1] as const);
  * nothing. It is a bounded artistic gather: emitted light is not shadowed by
  * occluders, not attenuated by a {@link DensityMedium}, and ignores surface
  * normals. RadianceLighting instead takes the same field as a cascade emitter
- * whose light propagates and is blocked by occluders (see
- * `RadianceLightingOptions.fieldEmission`); ForwardLighting does not accept it.
+ * whose light propagates, is blocked by occluders and is attenuated by a
+ * {@link DensityMedium} (see `RadianceLightingOptions.fieldEmission`);
+ * ForwardLighting does not accept it.
  *
  * The field contract, publication timing and ownership are the same as for
  * {@link DensityMedium}: the owner keeps reset, resize and destruction, and
@@ -147,16 +150,7 @@ export class FieldEmission {
   }
 
   public set color(value: number | readonly number[]) {
-    const [red = Number.NaN, green = Number.NaN, blue = Number.NaN] = typeof value === 'number' ? [value, value, value] : value;
-
-    if (
-      (typeof value !== 'number' && value.length !== 3) ||
-      ![red, green, blue].every(channel => Number.isFinite(channel) && channel >= 0 && channel <= 10000)
-    ) {
-      throw new RangeError('FieldEmission color needs finite linear RGB channels in [0, 10000].');
-    }
-
-    this._color = Object.freeze([red, green, blue]);
+    this._color = readRgb(value, 10000, 'FieldEmission color needs finite linear RGB channels in [0, 10000].');
   }
 
   public get intensity(): number {
@@ -217,7 +211,7 @@ export class FieldEmission {
       /Transfer\s+walked\s*=\s*traceSegment\(\s*near\s*,\s*([^;]*)\)\s*;/g,
       end =>
         `Transfer walked = traceSegment(near, ${end}); walked.radiance += fieldEmissionAlong(near, walked.transmittance > 0.0 ? (${end}) : walked.surface);`,
-    ).replace(/void\s+main\s*\(\s*\)\s*\{/, match => `${emissionCascadeFragment}\n${match}`);
+    ).replace(/void\s+main\s*\(\s*\)\s*\{/, match => `${fieldIntegralFragment}\n${emissionCascadeFragment}\n${match}`);
     const wgsl = addAlongWalks(
       base.wgsl ?? '',
       /let\s+walked\s*=\s*traceSegment\(\s*near\s*,\s*([^;]*)\)\s*;/g,
@@ -226,7 +220,7 @@ export class FieldEmission {
     ).replace(
       /@fragment\s+fn/,
       match =>
-        `@group(1) @binding(${binding}) var uEmissionField: texture_2d<f32>;\n@group(1) @binding(${binding + 1}) var uEmissionFieldSampler: sampler;\n${emissionCascadeWgsl}\n${match}`,
+        `@group(1) @binding(${binding}) var uEmissionField: texture_2d<f32>;\n@group(1) @binding(${binding + 1}) var uEmissionFieldSampler: sampler;\n${fieldIntegralWgsl}\n${emissionCascadeWgsl}\n${match}`,
     );
 
     return new Shader({

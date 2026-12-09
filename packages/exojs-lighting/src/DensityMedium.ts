@@ -11,8 +11,15 @@ import densityFragment from './backends/shaders/chunks/density-medium.frag';
 import densityWgsl from './backends/shaders/chunks/density-medium.wgsl';
 import densitySunFragment from './backends/shaders/chunks/density-sun.frag';
 import densitySunWgsl from './backends/shaders/chunks/density-sun.wgsl';
-import { resolveBorrowedField } from './borrowedField';
+import fieldIntegralFragment from './backends/shaders/chunks/field-integral.frag';
+import fieldIntegralWgsl from './backends/shaders/chunks/field-integral.wgsl';
+import mediumCascadeFragment from './backends/shaders/chunks/medium-cascade.frag';
+import mediumCascadeWgsl from './backends/shaders/chunks/medium-cascade.wgsl';
+import { readRgb, resolveBorrowedField } from './borrowedField';
 import type { LightingHost } from './LightingHost';
+
+const mediumFragment = `${fieldIntegralFragment}\n${densityFragment}`;
+const mediumWgsl = `${fieldIntegralWgsl}\n${densityWgsl}`;
 
 const mediumUniforms = {
   u_mediumDomain: UniformType.Vec4,
@@ -23,6 +30,18 @@ const mediumUniforms = {
 const densityUniforms = { ...lightQuadUniforms, ...mediumUniforms } as const;
 
 type MediumMaterial = MeshMaterial<typeof mediumUniforms>;
+
+interface CascadeShaderSource {
+  readonly uniforms: object;
+  readonly glsl: { readonly vertex?: string | null; readonly fragment: string } | null;
+  readonly wgsl: string | null;
+}
+
+/** A radiance filter this medium is composed into. @internal */
+export interface MediumTarget {
+  readonly uniforms: object;
+  _setTexture(name: string, texture: RenderTexture): void;
+}
 
 interface LitShaderSource {
   readonly uniforms: object;
@@ -90,7 +109,11 @@ export interface DensityMediumOptions {
  * `scattering * (1 - exp(-extinction * densityScale * density * scatteringDepth))`,
  * independent of the surface normal. This is an artistic single-scattering
  * approximation, not multiple scattering or a replacement for fog presentation.
- * RadianceLighting does not accept this option.
+ *
+ * RadianceLighting accepts it too (`RadianceLightingOptions.densityMedium`):
+ * every cascade walk is attenuated by the Beer-Lambert transmittance through
+ * the field, occluders still end walks, and lit receivers glow by the same
+ * single-scattering term.
  *
  * A centered scalar GpuField, including FluidField.scalars, satisfies the source
  * contract directly. Advance its producer before lighting accumulation. The live
@@ -135,22 +158,7 @@ export class DensityMedium {
   }
 
   public set extinction(value: number | readonly number[]) {
-    const red = typeof value === 'number' ? value : (value[0] ?? Number.NaN);
-    const green = typeof value === 'number' ? value : (value[1] ?? Number.NaN);
-    const blue = typeof value === 'number' ? value : (value[2] ?? Number.NaN);
-
-    if (
-      (typeof value !== 'number' && value.length !== 3) ||
-      ![red, green, blue].every(channel => Number.isFinite(channel) && channel >= 0 && channel <= 10000)
-    ) {
-      throw new RangeError('DensityMedium extinction needs finite RGB channels in [0, 10000].');
-    }
-
-    if (red === this._extinction[0] && green === this._extinction[1] && blue === this._extinction[2]) {
-      return;
-    }
-
-    this._extinction = Object.freeze([red, green, blue]);
+    this._extinction = readRgb(value, 10000, 'DensityMedium extinction needs finite RGB channels in [0, 10000].');
   }
 
   public get densityScale(): number {
@@ -182,13 +190,7 @@ export class DensityMedium {
   }
 
   public set scattering(value: number | readonly number[]) {
-    const [red = Number.NaN, green = Number.NaN, blue = Number.NaN] = typeof value === 'number' ? [value, value, value] : value;
-
-    if ((typeof value !== 'number' && value.length !== 3) || ![red, green, blue].every(channel => channel >= 0 && channel <= 1)) {
-      throw new RangeError('DensityMedium scattering needs linear RGB channels in [0, 1].');
-    }
-
-    this._scattering = Object.freeze([red, green, blue]);
+    this._scattering = readRgb(value, 1, 'DensityMedium scattering needs linear RGB channels in [0, 1].');
   }
 
   public get scatteringDepth(): number {
@@ -203,6 +205,64 @@ export class DensityMedium {
     this._scatteringDepth = value;
   }
 
+  /**
+   * A radiance shader whose walks attenuate by this medium, with the density texture at WebGPU
+   * `@group(1) @binding(binding)` and its sampler next. A shader with a receiver gather also gets
+   * the in-scattering term. @internal
+   */
+  public _composeRadiance<S extends CascadeShaderSource>(base: S, binding: number): S {
+    const walks = /traceSegment\(\s*(near|world)\s*,/g;
+    const edit = (source: string, tail: ReadonlyArray<readonly [RegExp, string]>): string =>
+      tail.reduce(
+        (text, [pattern, insert]) => (pattern.global ? text.replaceAll(pattern, insert) : text.replace(pattern, insert)),
+        source.replaceAll(walks, 'traceMedium($1,'),
+      );
+    // An emission composed earlier has already declared the integral both share.
+    const shared = (source: string | null | undefined, whole: string, own: string): string =>
+      source?.includes('fieldIntegral(') === true ? own : whole;
+    const transfer = /struct\s+Transfer\s*\{[^}]*\}\s*;?/;
+    const merge: Array<[RegExp, string]> = [
+      [/walked\.transmittance\s*\*/g, 'walked.transmittance * mediumPass *'],
+      [/walked\.radiance\s*\+\s*gave/g, 'walked.radiance + mediumPass * gave'],
+      [/walked\.radiance\s*\+=\s*fieldEmissionAlong/g, 'walked.radiance += mediumMean * fieldEmissionAlong'],
+      [/emission\.rgb\s*\*\s*\(\s*inside/, 'emission.rgb * mediumTo(clamp(dot(shape.xy - a, direction), travelled, blocked)) * (inside'],
+    ];
+    const glsl = edit(base.glsl?.fragment ?? '', [
+      ...merge,
+      [/total\s*\+\s*uniforms\.uAmbient/, 'total * (vec3(1.0) + mediumScatterAt(world)) + uniforms.uAmbient'],
+      [transfer, '$&\nvec3 mediumTo(float t);'],
+      [/void\s+main\s*\(\s*\)\s*\{/, `${shared(base.glsl?.fragment, mediumFragment, densityFragment)}\n${mediumCascadeFragment}\n$&`],
+    ]);
+    const bindings = shared(base.wgsl, mediumWgsl, densityWgsl)
+      .replace('@group(2) @binding(9)', `@group(1) @binding(${binding})`)
+      .replace('@group(2) @binding(10)', `@group(1) @binding(${binding + 1})`);
+    const wgsl = edit(base.wgsl ?? '', [
+      ...merge,
+      [/total\s*\+\s*uniforms\.uAmbient/, 'total * (vec3<f32>(1.0) + mediumScatterAt(world)) + uniforms.uAmbient'],
+      [/@fragment/, `${bindings}\n${mediumCascadeWgsl}\n$&`],
+    ]);
+
+    return new Shader({
+      uniforms: { ...base.uniforms, ...mediumUniforms },
+      glsl: { vertex: base.glsl?.vertex ?? '', fragment: glsl },
+      wgsl,
+    }) as unknown as S;
+  }
+
+  /** Write this frame's terms into every composed radiance filter and bind the live texture. @internal */
+  public _writeRadiance(backend: RenderBackend, targets: ReadonlyArray<MediumTarget | null>): void {
+    const texture = resolveBorrowedField(this.field, backend, 'DensityMedium', domain);
+
+    for (const target of targets) {
+      if (target === null) {
+        continue;
+      }
+
+      target._setTexture('u_density', texture);
+      this._write(target.uniforms as MediumMaterial['uniforms'], domain);
+    }
+  }
+
   /** Compose only when a caller opted into a density medium. @internal */
   public _createLightMaterial(
     base: Shader<typeof lightQuadUniforms>,
@@ -213,7 +273,7 @@ export class DensityMedium {
     }
 
     const glsl = compose(base.glsl.fragment, [
-      [glslMain, `${densityFragment}\n${densityLightFragment}\n$&`],
+      [glslMain, `${mediumFragment}\n${densityLightFragment}\n$&`],
       [
         /vec3\s+incident\s*=\s*v_tint\.rgb\s*\*\s*cookie\s*;/,
         '$& vec3 mediumScatter = vec3(0.0); if (falloff > 0.0 && shadow > 0.0) { incident *= mediumTransmission(mediumScatter); }',
@@ -221,7 +281,7 @@ export class DensityMedium {
       [/\*\s*surfaceTerm\(\s*toSegment\s*\)\s*\)/, '* (surfaceTerm(toSegment) + mediumScatter))'],
     ]);
     const wgsl = compose(base.wgsl, [
-      [/@fragment/, `${densityWgsl}\n${densityLightWgsl}\n$&`],
+      [/@fragment/, `${mediumWgsl}\n${densityLightWgsl}\n$&`],
       [
         /var\s+incident\s*=\s*input\.tint\.rgb\s*\*\s*cookie\s*;/,
         '$& var mediumScatter = vec3<f32>(0.0); if (falloff > 0.0 && shadow > 0.0) { incident *= mediumTransmission(input, &mediumScatter); }',
@@ -250,12 +310,12 @@ export class DensityMedium {
       [/vec2\s+world\s*=\s*a_box\.xy\s*\+\s*a_box\.zw\s*\*\s*a_position\s*;/, '$& v_mediumWorld = world;'],
     ]);
     const fragment = compose(base.glsl.fragment, [
-      [glslMain, `${densityFragment}\n${densitySunFragment}\n$&`],
+      [glslMain, `${mediumFragment}\n${densitySunFragment}\n$&`],
       [/fragColor\s*=\s*vec4\(\s*v_tint\.rgb\s*\*/, '$& mediumSunTransmission() *'],
       [/\*\s*surfaceTerm\(\s*\)\s*\)/, '* (surfaceTerm() + mediumSunScatter()))'],
     ]);
     // The sun material binds two textures before the density, so its sampler pair moves down.
-    const sunDensityWgsl = densityWgsl.replace('@binding(9)', '@binding(5)').replace('@binding(10)', '@binding(6)');
+    const sunDensityWgsl = mediumWgsl.replace('@binding(9)', '@binding(5)').replace('@binding(10)', '@binding(6)');
     const wgsl = compose(base.wgsl, [
       [/@location\(5\)\s*@interpolate\(flat\)\s*intensity\s*:\s*f32\s*,/, '$& @location(6) mediumWorld: vec2<f32>,'],
       [/let\s+world\s*=\s*input\.box\.xy\s*\+\s*input\.box\.zw\s*\*\s*input\.position\s*;/, '$& output.mediumWorld = world;'],
@@ -277,7 +337,7 @@ export class DensityMedium {
       const glsl = compose(base.glsl?.fragment ?? '', [
         [
           /void\s+main\s*\(\s*void\s*\)\s*\{/,
-          `${densityFragment}\n${densityForwardFragment}\n$& vec3 mediumScatter = mediumScatterAt(v_worldPosition);`,
+          `${mediumFragment}\n${densityForwardFragment}\n$& vec3 mediumScatter = mediumScatterAt(v_worldPosition);`,
         ],
         [
           litAnchor,
@@ -285,7 +345,7 @@ export class DensityMedium {
         ],
       ]);
       // The lit sprite binds two textures before the density, so its sampler pair moves down.
-      const forwardWgsl = densityWgsl.replace('@binding(9)', '@binding(5)').replace('@binding(10)', '@binding(6)');
+      const forwardWgsl = mediumWgsl.replace('@binding(9)', '@binding(5)').replace('@binding(10)', '@binding(6)');
       const wgsl = compose(base.wgsl ?? '', [
         [/@fragment/, `${forwardWgsl}\n${densityForwardWgsl}\n$&`],
         [
@@ -339,9 +399,13 @@ export class DensityMedium {
       material.setTexture('u_density', texture);
     }
 
-    material.uniforms.u_mediumControls.set(this.samples, this.field.orientation, this.channel, 0);
-    material.uniforms.u_mediumDomain.set(area[0], area[1], area[2], area[3]);
-    material.uniforms.u_mediumExtinction.set(this.extinction[0], this.extinction[1], this.extinction[2], this.densityScale);
-    material.uniforms.u_mediumScattering.set(this._scattering[0], this._scattering[1], this._scattering[2], this._scatteringDepth);
+    this._write(material.uniforms, area);
+  }
+
+  private _write(uniforms: MediumMaterial['uniforms'], area: readonly [number, number, number, number]): void {
+    uniforms.u_mediumControls.set(this.samples, this.field.orientation, this.channel, 0);
+    uniforms.u_mediumDomain.set(area[0], area[1], area[2], area[3]);
+    uniforms.u_mediumExtinction.set(this.extinction[0], this.extinction[1], this.extinction[2], this.densityScale);
+    uniforms.u_mediumScattering.set(this._scattering[0], this._scattering[1], this._scattering[2], this._scatteringDepth);
   }
 }

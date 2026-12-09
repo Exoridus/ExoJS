@@ -51,7 +51,13 @@ import { composeParticleGlSource } from '../../../packages/exojs-particles/src/g
 import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../../../packages/exojs-tilemap/src/tileWord';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
-import { densityLitSpriteShader, densityMediumShaderSources, emissionCascadeShader } from '../densityMediumShaderSources';
+import {
+  densityLitSpriteShader,
+  densityMediumShaderSources,
+  emissionCascadeShader,
+  mediumCascadeShader,
+  mediumGatherShaders,
+} from '../densityMediumShaderSources';
 import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
 import { particleGlShaderSources } from '../particleShaderSources';
 import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
@@ -173,6 +179,17 @@ const composedFragments: ReadonlyMap<string, string> = new Map([
       generateGlslUniformDeclarations(emissionCascadeShader.uniformSchema!),
     ),
   ],
+  [
+    'cascade-transport-medium.frag',
+    withGlslUniformDeclarations(mediumCascadeShader.glsl!.fragment, generateGlslUniformDeclarations(mediumCascadeShader.uniformSchema!)),
+  ],
+  ...mediumGatherShaders.map(
+    (shader, index) =>
+      [
+        index === 0 ? 'cascade-gather-transport-medium.frag' : 'cascade-gather-transport-normals-medium.frag',
+        withGlslUniformDeclarations(shader.glsl!.fragment, generateGlslUniformDeclarations(shader.uniformSchema!)),
+      ] as [string, string],
+  ),
   // Neither the chunk nor the preamble has a body of its own; the cascade's
   // composition is the smallest whole program that contains them.
   [
@@ -272,6 +289,12 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
       name: 'cascade-transport-emission.frag',
       source: emissionCascadeShader.glsl!.fragment,
       runtimeSource: composeRuntimeSource('cascade-transport-emission.frag', emissionCascadeShader.glsl!.fragment),
+      stage: 'fragment',
+    } satisfies ShaderEntry,
+    {
+      name: 'cascade-transport-medium.frag',
+      source: mediumCascadeShader.glsl!.fragment,
+      runtimeSource: composeRuntimeSource('cascade-transport-medium.frag', mediumCascadeShader.glsl!.fragment),
       stage: 'fragment',
     } satisfies ShaderEntry,
     {

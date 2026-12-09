@@ -4,8 +4,8 @@ import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 import { materialUniformGroup } from '#rendering/uniforms/uniformLayout';
 
 import { LightQuads, lightQuadUniforms } from '../../packages/exojs-lighting/src/backends/lightQuads';
-import { cascadeUniforms } from '../../packages/exojs-lighting/src/backends/radianceField';
-import { transportCascadeShader } from '../../packages/exojs-lighting/src/backends/transportShaders';
+import { cascadeUniforms, gatherUniforms } from '../../packages/exojs-lighting/src/backends/radianceField';
+import { transportCascadeShader, transportGatherShader } from '../../packages/exojs-lighting/src/backends/transportShaders';
 import { DensityMedium } from '../../packages/exojs-lighting/src/DensityMedium';
 import { FieldEmission } from '../../packages/exojs-lighting/src/FieldEmission';
 import { litSpriteShader } from '../../packages/exojs-lighting/src/LitMaterial';
@@ -45,6 +45,25 @@ export const emissionCascadeShader = (() => {
     19,
   );
 })();
+
+const stripped = <S extends Shader<Record<string, never>>>(base: S): Shader<Record<string, never>> =>
+  new Shader({
+    uniforms: base.uniforms,
+    glsl: { vertex: base.glsl!.vertex!, fragment: stripShaderSource(base.glsl!.fragment) },
+    wgsl: stripShaderSource(base.wgsl!),
+  });
+
+/** A radiance cascade level with field emission and a density medium composed into production-stripped input. */
+export const mediumCascadeShader = (() => {
+  const emission = new FieldEmission(stubField)._composeCascade(stripped(transportCascadeShader(cascadeUniforms) as never), 19);
+
+  return new DensityMedium(stubField)._composeRadiance(emission, 21);
+})();
+
+/** The receiver gathers with a density medium composed into production-stripped input. */
+export const mediumGatherShaders = [false, true].map(normals =>
+  new DensityMedium(stubField)._composeRadiance(stripped(transportGatherShader(gatherUniforms, normals) as never), normals ? 17 : 15),
+);
 
 /** The forward lit-sprite shader with a density medium composed into production-stripped input. */
 export const densityLitSpriteShader = new DensityMedium(stubField)._litOptions(

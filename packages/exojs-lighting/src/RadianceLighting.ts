@@ -1,4 +1,5 @@
 import { RadianceBackend } from './backends/RadianceBackend';
+import type { DensityMedium } from './DensityMedium';
 import type { FieldEmission } from './FieldEmission';
 import { frameBackendOptions, type FrameLightingOptions } from './frameLighting';
 import { Lighting } from './Lighting';
@@ -51,6 +52,14 @@ export interface RadianceLightingOptions extends FrameLightingOptions {
    * system's lifetime.
    */
   readonly fieldEmission?: FieldEmission;
+  /**
+   * A borrowed participating medium. Every cascade walk, receiver gather and
+   * bounce is attenuated by Beer-Lambert transmittance through the field, and
+   * lit receivers inside it glow by the medium's `scattering`; see
+   * {@link DensityMedium}. Occluders still end a walk. Fixed for the system's
+   * lifetime.
+   */
+  readonly densityMedium?: DensityMedium;
 }
 
 /**
@@ -111,6 +120,7 @@ export class RadianceLighting extends Lighting {
           interval: Math.max(0.25, options.interval ?? 1),
           bounce: Math.min(0.95, Math.max(0, options.bounce ?? 0.5)),
           emission: options.fieldEmission,
+          medium: options.densityMedium,
         },
       });
 

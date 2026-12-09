@@ -52,3 +52,14 @@ export const resolveBorrowedField = (field: DensityFieldSource, backend: RenderB
 
   return texture;
 };
+
+/** Read a number or an RGB triple with every channel in `[0, max]`, or throw `message`. @internal */
+export const readRgb = (value: number | readonly number[], max: number, message: string): readonly [number, number, number] => {
+  const [red = Number.NaN, green = Number.NaN, blue = Number.NaN] = typeof value === 'number' ? [value, value, value] : value;
+
+  if ((typeof value !== 'number' && value.length !== 3) || ![red, green, blue].every(channel => channel >= 0 && channel <= max)) {
+    throw new RangeError(message);
+  }
+
+  return Object.freeze([red, green, blue]);
+};

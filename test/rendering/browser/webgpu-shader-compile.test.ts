@@ -75,7 +75,13 @@ import { createFieldEmissionShader } from '../../../packages/exojs-lighting/src/
 import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
-import { densityLitSpriteShader, densityMediumShaderSources, emissionCascadeShader } from '../densityMediumShaderSources';
+import {
+  densityLitSpriteShader,
+  densityMediumShaderSources,
+  emissionCascadeShader,
+  mediumCascadeShader,
+  mediumGatherShaders,
+} from '../densityMediumShaderSources';
 import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
 import { particleWgslShaderSources } from '../particleShaderSources';
 import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
@@ -163,6 +169,14 @@ const shaders: readonly ShaderEntry[] = [
     name: 'lighting radiance cascade with field emission (stripped input, composed)',
     source: emissionCascadeShader._resolveWgsl(filterUniformGroup)!,
   },
+  {
+    name: 'lighting radiance cascade with field emission and density medium (stripped input, composed)',
+    source: mediumCascadeShader._resolveWgsl(filterUniformGroup)!,
+  },
+  ...mediumGatherShaders.map((shader, index) => ({
+    name: `lighting radiance gather${index === 0 ? '' : ' with normals'} and density medium (stripped input, composed)`,
+    source: shader._resolveWgsl(filterUniformGroup)!,
+  })),
   { name: 'lighting radiance gather (composed, generated uniform block)', source: composedGather._resolveWgsl(filterUniformGroup)! },
   {
     name: 'lighting radiance gather with normals (composed, generated uniform block)',
