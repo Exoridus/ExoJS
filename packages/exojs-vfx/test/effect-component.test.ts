@@ -132,7 +132,15 @@ describe('VisualEffectComponent', () => {
     socket.name = 'socket';
     beacon.name = 'beacon';
     arm.addChild(socket);
-    torch.addChild(arm);
+    // A same-named branch deeper in another child must not capture the path.
+    const decoy = new Container();
+    const decoyArm = new Container();
+    const decoySocket = new Container().setPosition(999, 0);
+    decoyArm.name = 'arm';
+    decoySocket.name = 'socket';
+    decoyArm.addChild(decoySocket);
+    decoy.addChild(decoyArm);
+    torch.addChild(decoy, arm);
     scene.addChild(beacon);
     const relative = torch.addComponent(new VisualEffectComponent(pulse(), { attachment: 'arm/socket' }));
     const absolute = arm.addComponent(new VisualEffectComponent(pulse(), { attachment: '/beacon' }));
@@ -148,6 +156,10 @@ describe('VisualEffectComponent', () => {
     scene.addChild(holder);
     expect(missing.instance).toBeNull();
     expect(errors.map(error => error.message)).toEqual(['VisualEffectComponent attachment "arm/missing" does not resolve.']);
+    const empty = new Container();
+    empty.addComponent(new VisualEffectComponent(pulse(), { attachment: 'arm//socket' }));
+    scene.addChild(empty);
+    expect(errors.at(-1)?.message).toContain('empty path segment');
   });
 
   test('round-trips through prefabs with a loaded definition and validates untrusted data', async () => {

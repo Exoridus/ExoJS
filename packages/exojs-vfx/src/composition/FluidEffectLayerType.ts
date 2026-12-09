@@ -64,7 +64,13 @@ class FluidEffectRuntime implements EffectLayerRuntime {
     this._field = field;
 
     if (this._source !== null) {
-      field.addSource(this._source);
+      try {
+        field.addSource(this._source);
+      } catch (error) {
+        this.node.destroy();
+
+        throw error;
+      }
     }
   }
 
@@ -79,13 +85,15 @@ class FluidEffectRuntime implements EffectLayerRuntime {
       return;
     }
 
+    const m = this.node.getWorldTransform();
+
     if (!emitting) {
+      // The closing step gets one more attempt at impulses that are due; a full queue drops them.
+      this._inject(field, m, elapsed, false);
       this._release();
 
       return;
     }
-
-    const m = this.node.getWorldTransform();
 
     if (this._source !== null && this._base !== null) {
       Object.assign(this._source, place(this._base, m, 0, 0, this._rate, this._speed), { enabled: this._enabled });
@@ -94,11 +102,15 @@ class FluidEffectRuntime implements EffectLayerRuntime {
       validateSource(this._source);
     }
 
+    this._inject(field, m, elapsed, true);
+  }
+
+  /** Disabled layers skip due impulses for good; a full pending queue retries them next step unless `retry` is off. */
+  private _inject(field: FluidField, m: ReturnType<RenderNode['getWorldTransform']>, elapsed: number, retry: boolean): void {
     let impulse = this._impulses[this._next];
 
     while (impulse !== undefined && impulse[0] <= elapsed) {
-      // A full pending queue retries the impulse on the next step.
-      if (this._enabled && !field.impulse(place(impulse[3], m, impulse[1], impulse[2], this._rate, this._speed))) {
+      if (this._enabled && !field.impulse(place(impulse[3], m, impulse[1], impulse[2], this._rate, this._speed)) && retry) {
         break;
       }
 

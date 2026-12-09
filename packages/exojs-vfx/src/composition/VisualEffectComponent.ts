@@ -1,14 +1,7 @@
-import {
-  Color,
-  Component,
-  type ComponentTypeDefinition,
-  Container,
-  RenderNode,
-  type SceneNode,
-  type SerializedAssetRef,
-} from '@codexo/exojs';
+import { Color, Component, type ComponentTypeDefinition, Container, type SceneNode, type SerializedAssetRef } from '@codexo/exojs';
 
 import type { EffectParameterDeclarations, EffectParameterValue, EffectParameterValues } from './EffectDefinition';
+import { EffectFormatError } from './EffectFormatError';
 import { EffectParameters } from './EffectParameters';
 import { VisualEffect } from './VisualEffect';
 import type { VisualEffectInstance } from './VisualEffectInstance';
@@ -119,10 +112,18 @@ export class VisualEffectComponent<D extends EffectParameterDeclarations = Effec
   }
 
   private _resolve(path: string): SceneNode {
-    let target: SceneNode | null | undefined = path.startsWith('/') ? this.scene?.root : this.node;
+    const absolute = path.startsWith('/');
+    const names = (absolute ? path.slice(1) : path).split('/');
 
-    for (const name of path.split('/').filter(Boolean)) {
-      target = target instanceof Container ? target.find(RenderNode, { name }) : null;
+    if (names.some(name => name.length === 0)) {
+      throw new EffectFormatError('attachment', `"${path}" has an empty path segment`);
+    }
+
+    let target: SceneNode | null | undefined = absolute ? this.scene?.root : this.node;
+
+    // Each segment names a direct child, so a same-named node in another branch never matches.
+    for (const name of names) {
+      target = target instanceof Container ? (target.children.find(child => child.name === name) ?? null) : null;
     }
 
     if (target === null || target === undefined) {

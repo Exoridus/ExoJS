@@ -144,7 +144,7 @@ Bindings may target `radius`, `strength`, `thickness` and `enabled`, and tracks 
 }
 ```
 
-Bindings and tracks may target `rate` (scales injected density and temperature), `speed` (scales injected velocities), both in `[0,1000]`, and `radius` (the persistent source radius); bindings may also target `enabled`, which suppresses injection and drops impulses that come due while disabled. An impulse that finds the field's 32-entry queue full is retried on the next step. Register `new FluidEffectLayerType({ field })`; the caller owns, updates, renders and destroys the field. A persistent source uses one of the field's 32 source slots. The layer completes when its window closes; injected density stays in the field. Fluid layers are stateful and reject seek.
+Bindings and tracks may target `rate` (scales injected density and temperature), `speed` (scales injected velocities), both in `[0,1000]`, and `radius` (the persistent source radius); bindings may also target `enabled`, which suppresses injection and drops impulses that come due while disabled. An impulse that finds the field's 32-entry queue full is retried on the next step; on the step that closes the window it gets one last attempt and is dropped if the queue is still full. Register `new FluidEffectLayerType({ field })`; the caller owns, updates, renders and destroys the field. A persistent source uses one of the field's 32 source slots. The layer completes when its window closes; injected density stays in the field. Fluid layers are stateful and reject seek.
 
 ## Canonical timeline entry
 

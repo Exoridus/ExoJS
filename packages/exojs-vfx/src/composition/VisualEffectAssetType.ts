@@ -50,7 +50,10 @@ const decodeDocument = (data: unknown, migrate: VisualEffectMigration | undefine
 
   const migrated = normalizeEffectDocument(migrate(effectRecord(data, '$')));
 
-  return normalizeEffectDocument({ ...migrated, metadata: { ...migrated.metadata, migratedFrom: String(version) } });
+  return normalizeEffectDocument({
+    ...migrated,
+    metadata: { ...migrated.metadata, migratedFrom: typeof version === 'number' ? String(version) : 'unversioned' },
+  });
 };
 
 /** Native loader binding. Configure custom types and migrations per loader, without a process-global registry. */

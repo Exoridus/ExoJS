@@ -29,7 +29,14 @@ class DistortionEffectRuntime implements EffectLayerRuntime {
     // Hidden until advance has placed it; the field may render before the first step.
     this._source.enabled = false;
     this._field = field;
-    field.add(this._source);
+
+    try {
+      field.add(this._source);
+    } catch (error) {
+      this.node.destroy();
+
+      throw error;
+    }
   }
 
   public get complete(): boolean {
