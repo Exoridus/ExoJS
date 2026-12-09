@@ -1,5 +1,6 @@
-import { type RenderBatch, RenderTexture, Texture, TextureFormat } from '@codexo/exojs';
+import { type RenderBatch, RenderTexture, Shader, Texture, TextureFormat } from '@codexo/exojs';
 import { type RenderBackend, RenderBackendType } from '@codexo/exojs/renderer-sdk';
+import { stripShaderSource } from '@codexo/exojs-build/shader-strip';
 import { describe, expect, test, vi } from 'vitest';
 
 import { sunQuadShader } from '../src/backends/FrameLightingBackend';
@@ -40,7 +41,34 @@ const sunBatch = (medium: DensityMedium, texture: Texture | RenderTexture) => {
 
 const unusedSun = {} as RenderBatch;
 
+const stripped = <S extends Shader<never>>(shader: S): S =>
+  new Shader({
+    uniforms: shader.uniforms,
+    glsl: { vertex: stripShaderSource(shader.glsl!.vertex!), fragment: stripShaderSource(shader.glsl!.fragment) },
+    wgsl: stripShaderSource(shader.wgsl!),
+  }) as unknown as S;
+
 describe('borrowed dynamic density medium', () => {
+  test('composes into production-stripped light and sun shaders', () => {
+    const { field, first, second } = source();
+    const medium = new DensityMedium(field);
+    const quads = new LightQuads();
+    const plain = quads.createMaterial(first, first, Texture.empty);
+    const light = medium._createLightMaterial(stripped(plain.shader as never), { u_shadow: first });
+    const sun = medium._createSunMaterial(stripped(sunQuadShader as never), { u_shadow: first, u_normal: first });
+
+    expect(light.shader.glsl!.fragment).toContain('mediumTransmission()');
+    expect(light.shader.wgsl).toContain('mediumTransmission(input)');
+    expect(sun.shader.glsl!.vertex).toContain('v_mediumWorld = world;');
+    expect(sun.shader.wgsl).toContain('mediumSunTransmission(input)');
+    light.destroy();
+    sun.destroy();
+    plain.destroy();
+    quads.destroy();
+    first.destroy();
+    second.destroy();
+  });
+
   test('validates units, sample budget and numeric optical properties', () => {
     const { field, first, second } = source();
     expect(() => new DensityMedium({ ...field, layout: 'staggered' })).toThrow('centered scalar');
