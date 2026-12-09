@@ -949,7 +949,7 @@ export class WebGpuParticleRenderer extends AbstractWebGpuRenderer<ParticleSyste
 
     // One draw-wide tint for both host and device populations. Changing it never
     // rewrites particle attributes or the shared simulation/instance buffers.
-    system.tint.writeLinear(u, 44);
+    system.getRenderTint().writeLinear(u, 44);
   }
 
   private _getPipeline(

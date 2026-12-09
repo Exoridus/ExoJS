@@ -208,7 +208,7 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
     }
 
     if (shader.uniforms.has('u_systemTint')) {
-      system.tint.writeLinear(this._systemTint);
+      system.getRenderTint().writeLinear(this._systemTint);
       shader.getUniform('u_systemTint').setValue(this._systemTint);
     }
 

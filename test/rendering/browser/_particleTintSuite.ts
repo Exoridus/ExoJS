@@ -1,4 +1,4 @@
-import { Color, Geometry, RenderTexture, Texture, TextureFormat, Time } from '@codexo/exojs';
+import { Color, Container, Geometry, RenderTexture, Texture, TextureFormat, Time } from '@codexo/exojs';
 import type { WebGl2Backend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import {
   ApplyForce,
@@ -204,4 +204,40 @@ export const particleTintSuite = (kind: 'webgl2' | 'webgpu', factory: () => Prom
       }
     },
   );
+
+  test('inherits ancestor modulate and alpha through the render tint', async () => {
+    const backend = await factory();
+    const image = texture();
+    const { source, mesh } = make(backend, image, 'quad', 'cpu');
+    const parent = new Container();
+    const target = new RenderTexture(64, 64, { format: TextureFormat.Rgba16F });
+
+    try {
+      parent.addChild(source);
+      source.setTint(firstTint);
+      parent.setModulate(new Color(0, 255, 255));
+      parent.alpha = 0.5;
+      backend.setRenderTarget(target);
+      backend.clear(Color.transparentBlack);
+      source.render(backend);
+      backend.flush();
+      const pixel = await backend.readPixels(target, 16, 32, 1, 1, 'float32');
+      const reference = expected(new Color(firstTint.r, firstTint.g, firstTint.b, firstTint.a * 0.5), 1);
+
+      expect(pixel[0]).toBeLessThan(0.003);
+
+      for (let channel = 1; channel < 4; channel++) {
+        expect(Math.abs(pixel[channel]! - reference[channel]!), `${Array.from(pixel).join(',')}`).toBeLessThan(0.003);
+      }
+
+      expect(source.tint.a).toBe(firstTint.a);
+    } finally {
+      parent.destroy();
+      mesh?.destroy();
+      image.destroy();
+      backend.setRenderTarget(null);
+      target.destroy();
+      backend.destroy();
+    }
+  });
 };
