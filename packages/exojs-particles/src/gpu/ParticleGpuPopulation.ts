@@ -61,6 +61,8 @@ const populationBufferType = (binding: number): GPUBufferBindingType => {
 export class ParticleGpuPopulation {
   public readonly instanceStrideBytes = 40;
   public readonly instanceIndirectOffset = 64;
+  /** Byte offset of the per-instance `[velocity.x, velocity.y, stage, 0]` records when the program exports motion. */
+  public readonly motionOffsetBytes: number;
   public readonly trailStrideBytes = 20;
   public readonly trailIndirectOffset = 128;
   public readonly instanceBuffer: GPUBuffer;
@@ -109,6 +111,7 @@ export class ParticleGpuPopulation {
     this._trail = trail;
     this.capacity = capacity;
     this.program = program;
+    this.motionOffsetBytes = capacity * 40;
     const particleSize = capacity * particleBytes;
     const attributeSize = Math.max(4, (capacity + program.eventCapacity) * program.attributeNames.length * 4);
     const arenaSize = arenaHeaderBytes + capacity * 12;
@@ -118,7 +121,7 @@ export class ParticleGpuPopulation {
       arenaSize,
       program.eventCapacity * 96,
       program.copyData().byteLength,
-      capacity * 40,
+      capacity * (program.exportMotion ? 56 : 40),
       attributeSize,
       trail === null ? 16 : capacity * (trail.points + 1) * 16,
       trail === null ? 4 : capacity * trail.points * 120,
@@ -148,11 +151,7 @@ export class ParticleGpuPopulation {
     const programData = program.copyData();
     const config = this._buffer(programData.byteLength, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, 'program');
 
-    this.instanceBuffer = this._buffer(
-      capacity * 40,
-      GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_SRC,
-      'instances',
-    );
+    this.instanceBuffer = this._buffer(sizes[5]!, GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_SRC, 'instances');
     this._attributes = this._buffer(attributeSize, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC, 'attributes');
     const history = this._buffer(sizes[7]!, GPUBufferUsage.STORAGE, 'history');
     this.trailBuffer = this._buffer(sizes[8]!, GPUBufferUsage.STORAGE | GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_SRC, 'ribbons');

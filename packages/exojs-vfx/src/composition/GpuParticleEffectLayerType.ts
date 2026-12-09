@@ -175,7 +175,7 @@ export class GpuParticleEffectLayerType implements EffectLayerType<GpuParticleEf
 
   public validate(data: Readonly<Record<string, unknown>>): void {
     const layer = data as unknown as GpuParticleEffectLayer;
-    const program = known(layer.program, ['stages', 'attributes', 'eventCapacity', 'maxDepth', 'maxCrossings'], 'program');
+    const program = known(layer.program, ['stages', 'attributes', 'eventCapacity', 'maxDepth', 'maxCrossings', 'exportMotion'], 'program');
     const stages = Array.isArray(program.stages) ? (program.stages as unknown[]) : [];
 
     for (const [index, raw] of stages.entries()) {

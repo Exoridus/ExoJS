@@ -91,6 +91,11 @@ fn packAt(p: Particle, draw: u32) {
   instances[base + 4u] = bitcast<u32>(p.rotation); instances[base + 5u] = p.color;
   instances[base + 6u] = bitcast<u32>(frame.uv.x); instances[base + 7u] = bitcast<u32>(frame.uv.y);
   instances[base + 8u] = bitcast<u32>(frame.uv.z); instances[base + 9u] = bitcast<u32>(frame.uv.w);
+  if ({{exportMotion}}) {
+    let motion = frame.step.x * 10u + draw * 4u;
+    instances[motion] = bitcast<u32>(p.velocity.x); instances[motion + 1u] = bitcast<u32>(p.velocity.y);
+    instances[motion + 2u] = p.stage; instances[motion + 3u] = 0u;
+  }
 }
 fn appendEvent(p: Particle, ruleIndex: u32) {
   let rule = program.rules[ruleIndex];

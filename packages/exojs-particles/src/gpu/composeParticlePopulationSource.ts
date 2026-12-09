@@ -27,4 +27,5 @@ export const composeParticlePopulationSource = (
     .replaceAll('{{rules}}', String(Math.max(1, program.eventCount)))
     .replaceAll('{{defaults}}', String(Math.max(1, program.stageCount * program.attributeNames.length)))
     .replaceAll('{{attributes}}', String(program.attributeNames.length))
-    .replaceAll('{{attributeStride}}', String(Math.max(1, program.attributeNames.length)));
+    .replaceAll('{{attributeStride}}', String(Math.max(1, program.attributeNames.length)))
+    .replaceAll('{{exportMotion}}', String(program.exportMotion));

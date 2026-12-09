@@ -61,6 +61,24 @@ hazeDeposit.deposit(backend, delta);
 
 The gradient of the compact kernel points toward the particle; the sign of `strength` selects whether the stored displacement points toward or away from it. One `DistortionPass` then refracts the background once for all particles together.
 
+## Velocity forcing and event splats
+
+A program created with `exportMotion: true` publishes each live particle's velocity and stage next to its draw instance (16 bytes per particle). Two contribution options build on it:
+
+- `mode: 'velocity'` deposits the particle velocity, scaled by `rates[0]`, into a velocity field. On a staggered field such as `FluidField.velocity` each component lands on its own face: x half a cell right of the texel centre, y half a cell down, matching how the solver and the particle field sampling read them. Particles moving through the fluid drag it along.
+- `stage` deposits only particles of one program stage. An event rule that spawns a one-step stage on `death` or `collision` turns those events into weighted splats without reading anything back.
+
+```ts
+const program = new GpuParticleProgram({
+  exportMotion: true,
+  stages: [{ lifetime: [0.6, 1.2], velocityY: [-140, -80], events: [{ on: 'death', stage: 1 }] }, { lifetime: 0.02 }],
+});
+const wake = new ParticleFieldContribution(particles, fluid.velocity, { mode: 'velocity', radius: 14, rates: [0.8, 0, 0, 0] });
+const puffs = new ParticleFieldContribution(particles, fluid.scalars, { stage: 1, radius: 20, rates: [2, 1.5, 0, 0] });
+```
+
+Velocity increments are bounded the same way as scalar ones: the aggregate peak per call stays within 4096 domain units per second, using the device count and each particle's own speed. This is an artistic momentum source, not a two-way coupled rigid-body exchange.
+
 ## Numeric and ownership boundaries
 
 The compact radial kernel is `max(0, 1 - distance² / radius²)²`. Each channel rate specifies its peak scalar increment per second per particle. The fluid density and temperature channels are dimensionless visual scalars; temperature is not measured in Kelvin. For example, a heat rate of `0.35` adds `0.35 * delta` at one particle's kernel center before contributions from overlapping particles. It is not a resolution-independent total mass specification. Radius is measured in world/domain units, so local particle positions first receive the source's native world transform. World simulation uses the identity transform and remains independent of later attachment motion.
@@ -71,7 +89,7 @@ Affine coefficients are limited to ±1e15 and field-relative translations to ±1
 
 The contribution owns a copy filter, one uniform buffer and one tiny index buffer. Shader pipeline caches and bind groups use native WebGPU resources. It borrows the population buffers only while the system exposes that population; it resolves them again on every call. Field history, particle history and native rendering ownership remain separate.
 
-WebGL2 and host-authored particle populations are explicitly unsupported by this deposition strategy. Their ordinary simulation and rendering paths remain available. This implementation contributes centered scalar density, temperature or other declared numeric channels. Snapshots and particle distortion maps use the same kernel. It does not claim staggered velocity injection, event-weighted deposition, tilemap/SDF collision or mass-conserving fluid forcing. Those require additional qualified kernels.
+WebGL2 and host-authored particle populations are explicitly unsupported by this deposition strategy. Their ordinary simulation and rendering paths remain available. This implementation contributes centered scalar channels and, in velocity mode, velocity on centered or staggered fields. Snapshots, velocity forcing and stage splats use the same kernel. It does not claim mass-conserving fluid forcing.
 
 ## Evidence
 

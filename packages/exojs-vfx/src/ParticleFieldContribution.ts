@@ -23,6 +23,17 @@ export interface ParticleFieldContributionOptions {
    * `rates * delta`. Snapshots suit per-frame consumers such as a {@link DistortionField} map.
    */
   readonly accumulate?: boolean;
+  /**
+   * `'scalar'` (default) deposits `rates` into a centered scalar field. `'velocity'` deposits each
+   * particle's velocity, scaled by `rates[0]`, into a velocity field such as `FluidField.velocity`;
+   * a staggered field receives each component on its own face. Requires a program that exports motion.
+   */
+  readonly mode?: 'scalar' | 'velocity';
+  /**
+   * Deposit only particles of this program stage. A short-lived stage spawned by an event rule turns
+   * events such as deaths or collisions into field splats. Requires a program that exports motion.
+   */
+  readonly stage?: number;
 }
 
 /**
@@ -46,9 +57,11 @@ export class ParticleFieldContribution {
   public readonly particles: ParticleSystem;
   public readonly field: GpuField;
   public readonly accumulate: boolean;
+  public readonly mode: 'scalar' | 'velocity';
+  public readonly stage: number | undefined;
 
   private readonly _copy: ShaderFilter;
-  private readonly _uniforms = new Float32Array(16);
+  private readonly _uniforms = new Float32Array(20);
   private _device: GPUDevice | null = null;
   private _pipeline: GPURenderPipeline | null = null;
   private _uniformBuffer: GPUBuffer | null = null;
@@ -59,9 +72,18 @@ export class ParticleFieldContribution {
   private _destroyed = false;
 
   public constructor(particles: ParticleSystem, field: GpuField, options: ParticleFieldContributionOptions = {}) {
-    if (field.layout !== 'center' || field.units !== 'scalar') {
-      throw new TypeError('ParticleFieldContribution requires a centered scalar GpuField.');
+    const mode = options.mode ?? 'scalar';
+
+    if (mode === 'velocity' ? field.units !== 'domain-per-second' : field.layout !== 'center' || field.units !== 'scalar') {
+      throw new TypeError('ParticleFieldContribution requires a centered scalar GpuField, or a velocity field in velocity mode.');
     }
+
+    if (options.stage !== undefined && (!Number.isInteger(options.stage) || options.stage < 0 || options.stage > 31)) {
+      throw new RangeError('ParticleFieldContribution stage must be an integer program stage index.');
+    }
+
+    this.mode = mode;
+    this.stage = options.stage;
 
     this.particles = particles;
     this.field = field;
@@ -99,7 +121,7 @@ export class ParticleFieldContribution {
 
   /** Logical owned buffer bytes. Does not count shader caches or either borrowed resource. */
   public get memoryBytes(): number {
-    return this._uniformBuffer === null ? 0 : 80;
+    return this._uniformBuffer === null ? 0 : 96;
   }
 
   /**
@@ -127,19 +149,13 @@ export class ParticleFieldContribution {
     }
 
     const gpu = backend as WebGpuBackend;
-    const population = this.particles.gpuPopulation;
+    const population = this._population(gpu);
 
     if (population === null) {
-      if (this.particles.populationOwnership !== 'device') {
-        throw new Error('ParticleFieldContribution requires ParticleSystem.gpuProgram.');
-      }
-
       return false;
     }
 
-    if (population.device !== gpu.device) {
-      throw new Error('Particles and their contribution field must use the same WebGPU device.');
-    }
+    const motion = this.mode === 'velocity' || this.stage !== undefined;
 
     population.publish();
 
@@ -159,20 +175,7 @@ export class ParticleFieldContribution {
       throw new Error('ParticleFieldContribution GPU resources were not prepared.');
     }
 
-    const uniforms = this._uniforms;
-
-    uniforms[0] = bounds.width;
-    uniforms[1] = bounds.height;
-    uniforms[2] = this._radius;
-    uniforms[3] = this.accumulate ? delta : 1;
-    uniforms[4] = transform.a;
-    uniforms[5] = transform.c;
-    uniforms[6] = transform.b;
-    uniforms[7] = transform.d;
-    uniforms[8] = relativeX;
-    uniforms[9] = relativeY;
-    uniforms[10] = population.instanceIndirectOffset / 4 + 1;
-    uniforms.set(this._rates, 12);
+    const uniforms = this._writeUniforms(transform, relativeX, relativeY, delta, population.instanceIndirectOffset / 4 + 1);
 
     // End and submit any prior draw before rewriting this reusable uniform buffer.
     gpu.flush();
@@ -210,6 +213,8 @@ export class ParticleFieldContribution {
         pass.setPipeline(pipeline);
         pass.setBindGroup(0, drawGroup);
         pass.setVertexBuffer(0, population.instanceBuffer);
+        // Without exported motion the second stream is unused but still bound.
+        pass.setVertexBuffer(1, population.instanceBuffer, motion ? population.motionOffsetBytes : 0);
         pass.setIndexBuffer(indices, 'uint16');
         pass.drawIndexedIndirect(population.indirectBuffer, population.instanceIndirectOffset);
         gpu.passCoordinator.markPassDraws();
@@ -221,6 +226,44 @@ export class ParticleFieldContribution {
     this.field.swap();
 
     return true;
+  }
+
+  private _population(gpu: WebGpuBackend): NonNullable<ParticleSystem['gpuPopulation']> | null {
+    const population = this.particles.gpuPopulation;
+
+    if (population === null) {
+      if (this.particles.populationOwnership !== 'device') {
+        throw new Error('ParticleFieldContribution requires ParticleSystem.gpuProgram.');
+      }
+
+      return null;
+    }
+
+    if (population.device !== gpu.device) {
+      throw new Error('Particles and their contribution field must use the same WebGPU device.');
+    }
+
+    if ((this.mode === 'velocity' || this.stage !== undefined) && !population.program.exportMotion) {
+      throw new Error('Velocity and stage-filtered deposits require GpuParticleProgram exportMotion.');
+    }
+
+    return population;
+  }
+
+  private _writeUniforms(transform: Matrix, relativeX: number, relativeY: number, delta: number, countIndex: number): Float32Array {
+    const uniforms = this._uniforms;
+    const bounds = this.field.bounds;
+    const staggered = this.field.layout === 'staggered';
+
+    uniforms.set([bounds.width, bounds.height, this._radius, this.accumulate ? delta : 1], 0);
+    uniforms.set([transform.a, transform.c, transform.b, transform.d, relativeX, relativeY, countIndex, 0], 4);
+    uniforms.set(this._rates, 12);
+    uniforms[16] = staggered ? (0.5 * bounds.width) / this.field.width / this._radius : 0;
+    uniforms[17] = staggered ? (0.5 * bounds.height) / this.field.height / this._radius : 0;
+    uniforms[18] = this.mode === 'velocity' ? 1 : 0;
+    uniforms[19] = this.stage ?? -1;
+
+    return uniforms;
   }
 
   /** Release only the owned copy filter and GPU buffers. */
@@ -243,7 +286,7 @@ export class ParticleFieldContribution {
     this._device = device;
     this._uniformBuffer = device.createBuffer({
       label: 'particle-field:uniforms',
-      size: 64,
+      size: 80,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
     this._indices = device.createBuffer({
@@ -260,7 +303,17 @@ export class ParticleFieldContribution {
       vertex: {
         module,
         entryPoint: 'vertexMain',
-        buffers: [{ arrayStride: stride, stepMode: 'instance', attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x2' }] }],
+        buffers: [
+          { arrayStride: stride, stepMode: 'instance', attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x2' }] },
+          {
+            arrayStride: 16,
+            stepMode: 'instance',
+            attributes: [
+              { shaderLocation: 1, offset: 0, format: 'float32x2' },
+              { shaderLocation: 2, offset: 8, format: 'uint32' },
+            ],
+          },
+        ],
       },
       fragment: {
         module,

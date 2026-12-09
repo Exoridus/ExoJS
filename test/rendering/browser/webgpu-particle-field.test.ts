@@ -204,3 +204,64 @@ test('snapshot deposits publish only current particles and drive a distortion gr
     backend.destroy();
   }
 });
+
+test('velocity deposits land on staggered faces and stage filters keep only their stage', async () => {
+  const backend = await createWebGpuTestBackend(64);
+  backend.device.pushErrorScope('validation');
+  const bounds = { x: -32, y: -32, width: 64, height: 64 };
+  const velocity = new GpuField({ width: 64, height: 64, bounds, layout: 'staggered', units: 'domain-per-second' });
+  const scalar = new GpuField({ width: 64, height: 64, bounds });
+  const particles = new ParticleSystem({
+    capacity: 64,
+    device: backend.device,
+    gpuProgram: new GpuParticleProgram({ exportMotion: true, stages: [{ lifetime: 10, velocityX: 30, velocityY: 20 }, { lifetime: 10 }] }),
+  });
+  const plain = new ParticleSystem({
+    capacity: 4,
+    device: backend.device,
+    gpuProgram: new GpuParticleProgram({ stages: [{ lifetime: 1 }] }),
+  });
+  const forcing = new ParticleFieldContribution(particles, velocity, {
+    mode: 'velocity',
+    radius: 8,
+    rates: [2, 0, 0, 0],
+    accumulate: false,
+  });
+  const splats = new ParticleFieldContribution(particles, scalar, { stage: 1, radius: 4, rates: [1, 0, 0, 0], accumulate: false });
+  const row = 32 * 64;
+
+  try {
+    particles.emitGpu(1, { x: 0.5, y: 0.5 });
+    particles.emitGpu(1, { x: -15.5, y: 0.5, stage: 1 });
+    particles.update(Time.seconds(0));
+    expect(forcing.deposit(backend, 1 / 60)).toBe(true);
+    expect(splats.deposit(backend, 1 / 60)).toBe(true);
+    backend.flush();
+    const field = await backend.readPixels(velocity.texture, 0, 0, 64, 64, 'float32');
+    // Texel 31 holds the face at x = 0 and texel 32 the face at x = 1: both half a cell from the
+    // particle, so a staggered deposit is symmetric where a centered one would peak at texel 32.
+    const kernel = (1 - (0.5 / 8) ** 2) ** 2;
+    expect(field[(row + 32) * 4]).toBeCloseTo(60 * kernel, 2);
+    expect(field[(row + 31) * 4]).toBeCloseTo(field[(row + 32) * 4]!, 4);
+    // The same holds vertically for the y component on rows 31 and 32.
+    expect(field[(row + 32) * 4 + 1]).toBeCloseTo(40 * kernel, 2);
+    expect(field[(row - 64 + 32) * 4 + 1]).toBeCloseTo(field[(row + 32) * 4 + 1]!, 4);
+    const deposits = await backend.readPixels(scalar.texture, 0, 0, 64, 64, 'float32');
+    expect(deposits[(row + 16) * 4]).toBeCloseTo(1, 3);
+    expect(deposits[(row + 32) * 4]).toBe(0);
+
+    plain.emitGpu(1);
+    plain.update(Time.seconds(0));
+    expect(() => new ParticleFieldContribution(plain, scalar, { stage: 0 }).deposit(backend, 1 / 60)).toThrow('exportMotion');
+    expect(() => new ParticleFieldContribution(particles, scalar, { mode: 'velocity' })).toThrow(TypeError);
+    expect(await backend.device.popErrorScope()).toBeNull();
+  } finally {
+    forcing.destroy();
+    splats.destroy();
+    particles.destroy();
+    plain.destroy();
+    velocity.destroy();
+    scalar.destroy();
+    backend.destroy();
+  }
+});

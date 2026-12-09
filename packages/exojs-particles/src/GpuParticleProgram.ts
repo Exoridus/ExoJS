@@ -68,6 +68,11 @@ export interface GpuParticleProgramOptions<T extends GpuParticleAttributes = Gpu
   readonly maxDepth?: number;
   /** Maximum crossed periodic/distance events per rule and particle per step. Defaults to 4, maximum 16. */
   readonly maxCrossings?: number;
+  /**
+   * Publish each live particle's velocity and stage after its draw instance, for consumers such as
+   * velocity forcing or stage-filtered field deposits. Costs 16 bytes per particle. Defaults to `false`.
+   */
+  readonly exportMotion?: boolean;
 }
 
 const kinds = ['birth', 'death', 'collision', 'lifetime', 'periodic', 'distance'] as const;
@@ -115,6 +120,7 @@ export class GpuParticleProgram<T extends GpuParticleAttributes = GpuParticleAtt
   public readonly eventCapacity: number;
   public readonly maxDepth: number;
   public readonly maxCrossings: number;
+  public readonly exportMotion: boolean;
   public readonly stageCount: number;
   public readonly eventCount: number;
   public readonly attributeNames: readonly string[];
@@ -127,6 +133,7 @@ export class GpuParticleProgram<T extends GpuParticleAttributes = GpuParticleAtt
     this.eventCapacity = integer(options.eventCapacity ?? 1024, 'eventCapacity', 1, 65536);
     this.maxDepth = integer(options.maxDepth ?? 4, 'maxDepth', 0, 16);
     this.maxCrossings = integer(options.maxCrossings ?? 4, 'maxCrossings', 1, 16);
+    this.exportMotion = options.exportMotion === true;
     const attributes: GpuParticleAttributes = options.attributes ?? {};
     const names = Object.keys(attributes).sort();
 
