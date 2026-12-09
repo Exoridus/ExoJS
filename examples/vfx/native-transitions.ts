@@ -12,6 +12,7 @@ import {
 import {
   BurnAwaySceneTransition,
   ParticleDissolveSceneTransition,
+  ParticleMorphSceneTransition,
   ParticleReconstructSceneTransition,
   PixelDissolveSceneTransition,
   PortalSceneTransition,
@@ -27,7 +28,16 @@ let navigating = false;
 const controls = {
   style: choice(
     'Native effect',
-    ['Dissolve + Reconstruct', 'Particle Dissolve', 'Particle Reconstruct', 'Burn Away', 'Pixel Dissolve', 'Star Iris', 'Portal'] as const,
+    [
+      'Dissolve + Reconstruct',
+      'Particle Morph',
+      'Particle Dissolve',
+      'Particle Reconstruct',
+      'Burn Away',
+      'Pixel Dissolve',
+      'Star Iris',
+      'Portal',
+    ] as const,
     'Dissolve + Reconstruct',
   ),
   particles: slider('Particle cells', { min: 1024, max: 65536, step: 1024, value: 32768 }),
@@ -41,6 +51,11 @@ const transition = (): SceneTransitionSelection => {
 
   if (style === 'Dissolve + Reconstruct') {
     return { exit: new ParticleDissolveSceneTransition(particles), enter: new ParticleReconstructSceneTransition(particles) };
+  }
+
+  if (style === 'Particle Morph') {
+    // Both scenes stay visible, so the morph takes the time of both phases.
+    return new ParticleMorphSceneTransition({ duration: Time.seconds(duration * 2), seed: 42, particleCount, arc: 120 });
   }
 
   if (style === 'Particle Dissolve') {
