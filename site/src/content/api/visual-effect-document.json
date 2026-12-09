@@ -6,11 +6,11 @@
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 8,
+  "memberCount": 9,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 8,
+    "properties": 9,
     "events": 0
   },
   "sections": [
@@ -28,6 +28,43 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "cues",
+          "signature": "cues?: readonly EffectCue[]",
+          "signatureTokens": [
+            {
+              "text": "cues",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "EffectCue",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Named moments for gameplay synchronization, ordered by time. Cues carry no behavior of their own."
+        },
         {
           "name": "format",
           "signature": "format: \"exojs.vfx\"",
