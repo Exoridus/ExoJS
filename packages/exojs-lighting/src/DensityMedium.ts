@@ -3,6 +3,8 @@ import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 
 import type { sunQuadUniforms } from './backends/FrameLightingBackend';
 import { type LightQuadMaterial, lightQuadUniforms } from './backends/lightQuads';
+import densityForwardFragment from './backends/shaders/chunks/density-forward.frag';
+import densityForwardWgsl from './backends/shaders/chunks/density-forward.wgsl';
 import densityLightFragment from './backends/shaders/chunks/density-light.frag';
 import densityLightWgsl from './backends/shaders/chunks/density-light.wgsl';
 import densityFragment from './backends/shaders/chunks/density-medium.frag';
@@ -10,6 +12,7 @@ import densityWgsl from './backends/shaders/chunks/density-medium.wgsl';
 import densitySunFragment from './backends/shaders/chunks/density-sun.frag';
 import densitySunWgsl from './backends/shaders/chunks/density-sun.wgsl';
 import { resolveBorrowedField } from './borrowedField';
+import type { LightingHost } from './LightingHost';
 
 const mediumUniforms = {
   u_mediumDomain: UniformType.Vec4,
@@ -20,6 +23,12 @@ const mediumUniforms = {
 const densityUniforms = { ...lightQuadUniforms, ...mediumUniforms } as const;
 
 type MediumMaterial = MeshMaterial<typeof mediumUniforms>;
+
+interface LitShaderSource {
+  readonly uniforms: object;
+  readonly glsl: { readonly fragment: string } | null;
+  readonly wgsl: string | null;
+}
 
 const domain = [0, 0, 0, 0];
 
@@ -36,6 +45,7 @@ const compose = (source: string, edits: ReadonlyArray<readonly [RegExp, string]>
   }, source);
 
 const glslMain = /void\s+main\s*\(\s*\)\s*\{/;
+const litAnchor = /lit\s*\+=\s*tint\.rgb\s*\*\s*\(\s*max\(\s*dot\(\s*normal\s*,\s*direction\s*\)\s*,\s*0\.0\s*\)/;
 
 /** Borrowed, live numeric field in world coordinates. No VFX runtime dependency. */
 export interface DensityFieldSource {
@@ -94,6 +104,7 @@ export class DensityMedium {
   private _samples = 24;
   private _scattering: readonly [number, number, number] = Object.freeze([0, 0, 0]);
   private _scatteringDepth = 32;
+  private _lit: unknown = null;
 
   public constructor(field: DensityFieldSource, options: DensityMediumOptions = {}) {
     if (field.layout !== 'center' || field.units !== 'scalar') {
@@ -256,6 +267,48 @@ export class DensityMedium {
     });
   }
 
+  /** Forward lit-sprite material options with this medium composed in; one shader is shared by every material. @internal */
+  public _litOptions<S extends LitShaderSource, T extends object>(base: S, textures: T): { shader: S; textures: T } {
+    if (this._lit === null) {
+      const glsl = compose(base.glsl?.fragment ?? '', [
+        [
+          /void\s+main\s*\(\s*void\s*\)\s*\{/,
+          `${densityFragment}\n${densityForwardFragment}\n$& vec3 mediumScatter = mediumScatterAt(v_worldPosition);`,
+        ],
+        [
+          litAnchor,
+          'lit += mediumLight(v_worldPosition, toLight, falloff * coneTerm) * tint.rgb * ((max(dot(normal, direction), 0.0) + mediumScatter)',
+        ],
+      ]);
+      // The lit sprite binds two textures before the density, so its sampler pair moves down.
+      const forwardWgsl = densityWgsl.replace('@binding(9)', '@binding(5)').replace('@binding(10)', '@binding(6)');
+      const wgsl = compose(base.wgsl ?? '', [
+        [/@fragment/, `${forwardWgsl}\n${densityForwardWgsl}\n$&`],
+        [
+          /fn\s+fragmentMain\s*\([^)]*\)\s*->\s*@location\(0\)\s*vec4<f32>\s*\{/,
+          '$& let mediumScatter = mediumScatterAt(input.worldPosition);',
+        ],
+        [/lit\s*=\s*lit\s*\+\s*/, '$& mediumLight(input.worldPosition, toLight, falloff * coneTerm) * '],
+        [/\(\s*max\(\s*dot\(\s*normal\s*,\s*direction\s*\)\s*,\s*0\.0\s*\)/, '((max(dot(normal, direction), 0.0) + mediumScatter)'],
+      ]);
+
+      this._lit = new Shader({ uniforms: { ...base.uniforms, ...mediumUniforms }, glsl: { fragment: glsl }, wgsl });
+    }
+
+    return { shader: this._lit as S, textures: { ...textures, u_density: this.field.texture } };
+  }
+
+  /** Bind the latest published surface as a lit sprite is drawn. @internal */
+  public _bindLit(material: object, host: LightingHost | null): void {
+    if (host === null) {
+      throw new Error('ForwardLighting needs its host to consume a DensityMedium.');
+    }
+
+    const texture = resolveBorrowedField(this.field, host.rendering.backend, 'DensityMedium', domain);
+
+    this._apply(material as MediumMaterial, texture, ...(domain as [number, number, number, number]));
+  }
+
   /** Resolve the latest published surface after all world producers have drawn. @internal */
   public _bind(backend: RenderBackend, batches: Iterable<RenderBatch>, sun: RenderBatch): void {
     const texture = resolveBorrowedField(this.field, backend, 'DensityMedium', domain);
@@ -269,7 +322,10 @@ export class DensityMedium {
   }
 
   private _apply(material: MediumMaterial, texture: RenderTexture, x: number, y: number, width: number, height: number): void {
-    material.setTexture('u_density', texture);
+    if (material._getTextureValue('u_density') !== texture) {
+      material.setTexture('u_density', texture);
+    }
+
     material.uniforms.u_mediumControls.set(this.samples, this.field.orientation, this.channel, 0);
     material.uniforms.u_mediumDomain.set(x, y, width, height);
     material.uniforms.u_mediumExtinction.set(this.extinction[0], this.extinction[1], this.extinction[2], this.densityScale);

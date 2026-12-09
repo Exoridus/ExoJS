@@ -1,6 +1,7 @@
 import type { Filter } from '@codexo/exojs';
 
 import { ForwardBackend } from './backends/ForwardBackend';
+import type { DensityMedium } from './DensityMedium';
 import { Lighting, type LightingOptions } from './Lighting';
 import { isLightingHost, type LightingHost } from './LightingHost';
 
@@ -16,6 +17,14 @@ export interface ForwardLightingOptions extends LightingOptions {
    * Caller-owned, and fixed for the system's lifetime.
    */
   readonly post?: readonly Filter[];
+  /**
+   * Borrowed medium every {@link LitMaterial} fragment attenuates each light
+   * through, with the medium's optional in-scattering. Each lit fragment pays up
+   * to `medium.samples * 4` texel reads per light that reaches it. The field is
+   * resolved as each lit sprite is drawn, so its producer must publish before
+   * those sprites draw. Needs the host; fixed for the system's lifetime.
+   */
+  readonly densityMedium?: DensityMedium;
 }
 
 /**
@@ -76,6 +85,6 @@ export class ForwardLighting extends Lighting {
       return;
     }
 
-    super(new ForwardBackend({ maxLights, post, app: host }), host, options);
+    super(new ForwardBackend({ maxLights, post, app: host, densityMedium: options.densityMedium }), host, options);
   }
 }

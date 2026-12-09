@@ -1,5 +1,5 @@
-import { Color, Rectangle, ShaderFilter, TextureFormat } from '@codexo/exojs';
-import { LightmapLighting, LineLight, PointLight, SunLight } from '@codexo/exojs/lighting';
+import { Color, Rectangle, ShaderFilter, Sprite, Texture, TextureFormat, View } from '@codexo/exojs';
+import { ForwardLighting, LightmapLighting, LineLight, LitMaterial, PointLight, SunLight } from '@codexo/exojs/lighting';
 import { GpuField } from '@codexo/exojs/vfx';
 import { expect, test } from 'vitest';
 
@@ -162,6 +162,75 @@ export const testDensityMedium = (kind: ContactBackend): void => {
         expect(sun[channel]).toBeCloseTo(0.5 * Math.exp(-32.5 * extinction[channel]!) * (1 + scattered(channel)), 2);
       }
     } finally {
+      lighting.destroy();
+      fill.destroy();
+      field.destroy();
+      host.destroy();
+    }
+  });
+
+  test('attenuates and scatters ForwardLighting per lit sprite fragment against the slab reference', async () => {
+    const host = await createContactHost(kind);
+    const field = new GpuField({
+      width: 64,
+      height: 64,
+      bounds: { x: 64, y: 64, width: 64, height: 128 },
+      channels: ['density', 'unused', 'unused', 'one'],
+    });
+    const extinction = [0.01, 0.02, 0.04];
+    const albedo = [0.5, 0.7, 0.9];
+    const medium = new DensityMedium(field, {
+      extinction: [0.01, 0.02, 0.04],
+      samples: 32,
+      scattering: [0.5, 0.7, 0.9],
+      scatteringDepth: 16,
+    });
+    const lighting = new ForwardLighting(host.app, { maxLights: 1, ambient: Color.black, densityMedium: medium });
+    lighting.add(new PointLight({ color: Color.white, radius: 300, height: 64 })).setPosition(32.5, 96.5);
+    const material = new LitMaterial({ lighting });
+    const white = Texture.fromColor(Color.white, 1);
+    const surface = new Sprite(white);
+    const fill = new ShaderFilter({ glsl: { fragment }, wgsl, uniforms: { uDensity: new Float32Array([1, 0, 0, 0]) } });
+
+    surface.width = 256;
+    surface.height = 256;
+    surface.material = material;
+    host.context.view = new View(128, 128, 256, 256);
+
+    const read = async (x: number, y: number) => {
+      lighting.update();
+      host.context.renderTo(surface, { target: host.app.frameTexture, clear: Color.black });
+      const result = await host.context.readPixels(host.app.frameTexture, { region: new Rectangle(x, y, 1, 1), dataType: 'uint8' });
+
+      return Array.from(result.data.slice(0, 3), item => item / 255);
+    };
+
+    // Flat surface under a light 64 units up: N dot L is 64 / hypot(d, 64).
+    const expected = (distance: number, inside: number, scatter: boolean) =>
+      extinction.map(
+        (sigma, channel) =>
+          (1 - distance / 300) ** 2 *
+          Math.exp(-inside * sigma) *
+          (64 / Math.hypot(distance, 64) + (scatter ? albedo[channel]! * (1 - Math.exp(-sigma * 16)) : 0)),
+      );
+
+    try {
+      const clear = await read(96, 96);
+      field.prepare(host.context.backend);
+      fill.apply(host.context.backend, field.texture, field.writeTexture);
+      field.swap();
+      const inside = await read(96, 96);
+      const beyond = await read(160, 96);
+
+      for (let channel = 0; channel < 3; channel++) {
+        expect(clear[channel]).toBeCloseTo(expected(64, 0, false)[channel]!, 2);
+        expect(inside[channel]).toBeCloseTo(expected(64, 32.5, true)[channel]!, 2);
+        expect(beyond[channel]).toBeCloseTo(expected(128, 64, false)[channel]!, 2);
+      }
+    } finally {
+      surface.destroy();
+      material.destroy();
+      white.destroy();
       lighting.destroy();
       fill.destroy();
       field.destroy();

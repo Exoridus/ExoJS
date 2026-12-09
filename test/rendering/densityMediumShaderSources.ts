@@ -5,6 +5,7 @@ import { materialUniformGroup } from '#rendering/uniforms/uniformLayout';
 
 import { LightQuads, lightQuadUniforms } from '../../packages/exojs-lighting/src/backends/lightQuads';
 import { DensityMedium } from '../../packages/exojs-lighting/src/DensityMedium';
+import { litSpriteShader } from '../../packages/exojs-lighting/src/LitMaterial';
 
 interface DensityMediumShaderSource {
   readonly name: string;
@@ -17,6 +18,24 @@ interface DensityMediumShaderSource {
  * The chunks have no entry points and live below shaders/chunks; only these fully
  * composed sources belong in native shader compiler and linker inventories.
  */
+/** The forward lit-sprite shader with a density medium composed into production-stripped input. */
+export const densityLitSpriteShader = new DensityMedium({
+  texture: Texture.empty as unknown as RenderTexture,
+  bounds: { x: 0, y: 0, width: 4, height: 4 },
+  layout: 'center',
+  units: 'scalar',
+  orientation: 1,
+  destroyed: false,
+  prepare: () => undefined,
+})._litOptions(
+  new Shader({
+    uniforms: litSpriteShader.uniforms,
+    glsl: { fragment: stripShaderSource(litSpriteShader.glsl!.fragment) },
+    wgsl: stripShaderSource(litSpriteShader.wgsl!),
+  }),
+  {},
+).shader;
+
 export const densityMediumShaderSources: readonly DensityMediumShaderSource[] = (() => {
   const fieldTexture = new RenderTexture(4, 4);
   const medium = new DensityMedium({

@@ -6,6 +6,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { sunQuadShader } from '../src/backends/FrameLightingBackend';
 import { LightQuads } from '../src/backends/lightQuads';
 import { type DensityFieldSource, DensityMedium } from '../src/DensityMedium';
+import { litSpriteShader } from '../src/LitMaterial';
 
 const source = () => {
   const first = new RenderTexture(8, 8);
@@ -73,6 +74,28 @@ describe('borrowed dynamic density medium', () => {
     second.destroy();
   });
 
+  test('composes once into the production-stripped forward lit-sprite shader', () => {
+    const { field, first, second } = source();
+    const medium = new DensityMedium(field);
+    const base = new Shader({
+      uniforms: litSpriteShader.uniforms,
+      glsl: { fragment: stripShaderSource(litSpriteShader.glsl!.fragment) },
+      wgsl: stripShaderSource(litSpriteShader.wgsl!),
+    });
+    const options = medium._litOptions(base, { u_lights: second });
+    const lit = options.shader;
+
+    expect(medium._litOptions(litSpriteShader, {}).shader).toBe(lit);
+    expect(lit.glsl!.fragment).toContain('mediumLight(v_worldPosition, toLight, falloff * coneTerm) * tint.rgb * ((');
+    expect(lit.wgsl).toContain('mediumLight(input.worldPosition, toLight, falloff * coneTerm) *');
+    expect(lit.wgsl).toContain('+ mediumScatter)');
+    expect(lit.wgsl).toContain('@binding(5) var u_density');
+    expect(Object.keys(lit.uniforms)).toContain('u_mediumScattering');
+    expect(options.textures).toEqual({ u_lights: second, u_density: first });
+    first.destroy();
+    second.destroy();
+  });
+
   test('validates units, sample budget and numeric optical properties', () => {
     const { field, first, second } = source();
     expect(() => new DensityMedium({ ...field, layout: 'staggered' })).toThrow('centered scalar');
@@ -107,8 +130,9 @@ describe('borrowed dynamic density medium', () => {
     const backend = {} as RenderBackend;
     medium._bind(backend, batches, sun.batch);
     expect(field.prepare).toHaveBeenCalledWith(backend);
-    expect(bind).toHaveBeenLastCalledWith('u_density', first);
-    expect(sunBind).toHaveBeenLastCalledWith('u_density', first);
+    expect(material._getTextureValue('u_density')).toBe(first);
+    expect(sun.material._getTextureValue('u_density')).toBe(first);
+    expect(bind).not.toHaveBeenCalled();
     expect(sun.material.shader.wgsl).toContain('@binding(5)');
     publish();
     medium.densityScale = 3;

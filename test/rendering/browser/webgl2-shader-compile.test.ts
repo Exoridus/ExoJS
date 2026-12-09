@@ -51,7 +51,7 @@ import { composeParticleGlSource } from '../../../packages/exojs-particles/src/g
 import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../../../packages/exojs-tilemap/src/tileWord';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
-import { densityMediumShaderSources } from '../densityMediumShaderSources';
+import { densityLitSpriteShader, densityMediumShaderSources } from '../densityMediumShaderSources';
 import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
 import { particleGlShaderSources } from '../particleShaderSources';
 import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
@@ -129,6 +129,7 @@ const generatedUniformBlocks: ReadonlyMap<string, string> = new Map([
   ['lut-3d.frag', generateGlslUniformDeclarations(lut3dShaderSource.uniformSchema!)],
   ['lut-rgb1d.frag', generateGlslUniformDeclarations(lutRgb1dShaderSource.uniformSchema!)],
   ['lit-sprite.frag', generateGlslUniformDeclarations(litSpriteShader.uniformSchema!)],
+  ['lit-sprite-density.frag', generateGlslUniformDeclarations(densityLitSpriteShader.uniformSchema!)],
   ['angular-average.frag', generateGlslUniformDeclarations(angularAverageShader.uniformSchema!)],
   ['shadow-march.frag', generateGlslUniformDeclarations(shadowMarchShader.uniformSchema!)],
   ['sun-shadow-march.frag', generateGlslUniformDeclarations(sunShadowMarchShader.uniformSchema!)],
@@ -236,7 +237,7 @@ ${INSTANCE_TRANSFORM_GLSL}
 ${filled}`
     : name.startsWith('text-') && name.endsWith('.frag')
       ? composeTextAtlasFragmentGlsl(filled, name !== 'text-color.frag')
-      : name === 'lit-sprite.frag'
+      : name.startsWith('lit-sprite')
         ? composeSpriteMaterialFragmentGlsl(filled)
         : filled;
   // Layered on top rather than chosen instead: a source can both be spliced by
@@ -260,6 +261,12 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
     };
   })
   .concat([
+    {
+      name: 'lit-sprite-density.frag',
+      source: densityLitSpriteShader.glsl!.fragment,
+      runtimeSource: composeRuntimeSource('lit-sprite-density.frag', densityLitSpriteShader.glsl!.fragment),
+      stage: 'fragment',
+    } satisfies ShaderEntry,
     ...particleGlShaderSources.map(({ name, source }): ShaderEntry => ({
       name: `${name}.vert`,
       source,
@@ -366,6 +373,7 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   // The custom sprite-material path: the engine owns the vertex stage, and the
   // lighting package's lit fragment is the in-repo counterpart it links with.
   ['sprite-material.vert', 'lit-sprite.frag'],
+  ['sprite-material.vert', 'lit-sprite-density.frag'],
   // The lighting package's own instanced-batch programs: the light quads, the
   // composite that multiplies the frame by them, and the occluder debug view.
   ['light-quad.vert', 'light-quad.frag'],
