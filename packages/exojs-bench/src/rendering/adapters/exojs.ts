@@ -50,6 +50,7 @@ import {
   litSpriteAt,
 } from '../lighting';
 import {
+  isDeviceParticles,
   isParticleLifecycle,
   isParticles,
   PARTICLE_ALPHA,
@@ -124,6 +125,7 @@ import {
   worldExtent,
   type WorldRect,
 } from '../world';
+import { createDeviceParticleScene, type DeviceParticleScene } from './exojsDeviceParticles';
 
 /**
  * One array-backed mesh leaf: the same SPRITE_SIZE quad a sprite leaf covers,
@@ -742,6 +744,20 @@ export const createExoJsAdapter = (backendFilter?: readonly Backend[], config: E
     }
   };
 
+  /** The device-owned particle scene, or `null` for every other archetype. */
+  let deviceParticles: DeviceParticleScene | null = null;
+
+  const buildDeviceParticleScene = (spec: ArchetypeSpec, nodeCount: number): void => {
+    const texture = new Texture(createParticleCanvas());
+    deviceParticles = createDeviceParticleScene(app!.backend, texture, nodeCount);
+    particleSystem = deviceParticles.system;
+    particleTexture = texture;
+    particleSpec = spec;
+    particleLifetime = PARTICLE_LIFETIME;
+    root = new Container();
+    root.addChild(deviceParticles.system);
+  };
+
   /** Drop the particle scene so a rebuild (or teardown) leaks no GPU resources. */
   const releaseParticles = (): void => {
     particleSystem?.destroy();
@@ -750,6 +766,7 @@ export const createExoJsAdapter = (backendFilter?: readonly Backend[], config: E
     particleTexture = null;
     particleSpec = null;
     particleLifetime = null;
+    deviceParticles = null;
   };
 
   /** The lighting system of the lit scenes, and the pass that draws the field it lights. */
@@ -1132,6 +1149,12 @@ export const createExoJsAdapter = (backendFilter?: readonly Backend[], config: E
         return;
       }
 
+      if (isDeviceParticles(spec)) {
+        buildDeviceParticleScene(spec, nodeCount);
+
+        return;
+      }
+
       // The lit scenes keep the sprite path but leave the render path: the
       // renderer works on the frame the application drew, so the scene has to
       // be drawn into one.
@@ -1485,7 +1508,9 @@ export const createExoJsAdapter = (backendFilter?: readonly Backend[], config: E
       // respawning ARE the per-frame work it measures. The draw-only scene
       // advances nothing - it submits the same quads every frame by design.
       if (particleSpec !== null && particleSystem !== null) {
-        if (particleLifetime !== null) {
+        if (deviceParticles !== null) {
+          deviceParticles.step();
+        } else if (particleLifetime !== null) {
           particleSystem.update(PARTICLE_STEP as Seconds);
           fillParticles(particleSystem.capacity, false);
         }

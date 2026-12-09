@@ -144,7 +144,15 @@ describe('arm coverage', () => {
     const cells = buildMatrix([fakeAdapter('exojs', 'current')], ['webgl2']);
     const covered = new Set(cells.map(cell => cell.archetype));
 
-    expect(covered.size).toBe(ARCHETYPES.length);
+    expect(covered.size).toBe(ARCHETYPES.filter(archetype => archetype.backends?.includes('webgl2') ?? true).length);
+  });
+
+  test('a backend-specific archetype gets cells on its own backend only', () => {
+    const both = { ...fakeAdapter('exojs', 'current'), supports: () => true };
+    const cells = buildMatrix([both], ['webgl2', 'webgpu']).filter(cell => cell.archetype === 'vfx-device-particles');
+
+    expect(cells.length).toBeGreaterThan(0);
+    expect(new Set(cells.map(cell => cell.backend))).toEqual(new Set(['webgpu']));
   });
 
   test('the culled Pixi variant is measured only where culling can remove something', () => {

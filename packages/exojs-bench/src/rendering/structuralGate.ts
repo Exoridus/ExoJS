@@ -46,6 +46,8 @@ export const UNGUARDED_ARCHETYPES: Readonly<Partial<Record<ArchetypeId, string>>
   'dirty-50': 'independent SwiftShader and hardware counter acquisition at the gate load is pending; no qualified baseline is recorded',
   'dirty-75': 'independent SwiftShader and hardware counter acquisition at the gate load is pending; no qualified baseline is recorded',
   'dirty-100': 'independent SwiftShader and hardware counter acquisition at the gate load is pending; no qualified baseline is recorded',
+  'vfx-device-particles':
+    'independent SwiftShader and hardware counter acquisition at the gate load is pending; no qualified baseline is recorded',
 };
 
 /** Identity of one guarded cell. */
