@@ -252,6 +252,27 @@ test('shape emission samples covered texels by weight and expires uncovered part
   }
 });
 
+test('populations share a compiled specialization only while one of them is alive', () => {
+  const program = new GpuParticleProgram({ stages: [{ lifetime: 1 }] });
+  const shared = (system: ParticleSystem): unknown => (system.gpuPopulation as unknown as { _shared: unknown })._shared;
+  const first = make(program, 8);
+  const second = make(program, 16);
+  tick(first, 0);
+  tick(second, 0);
+  const specialization = shared(first);
+
+  expect(shared(second)).toBe(specialization);
+  first.destroy();
+  const third = make(program, 8);
+  tick(third, 0);
+  expect(shared(third)).toBe(specialization);
+  second.destroy();
+  third.destroy();
+  const fourth = make(program, 8);
+  tick(fourth, 0);
+  expect(shared(fourth)).not.toBe(specialization);
+});
+
 test('GPU events inherit snapshots even when source slots are recycled before children render', async () => {
   const program = new GpuParticleProgram({
     attributes: { temperature: 'f32', material: 'u32' } as const,

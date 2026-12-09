@@ -25,6 +25,8 @@ interface SharedProgram {
   readonly fieldLayout: GPUBindGroupLayout;
   readonly pipelineLayout: GPUPipelineLayout;
   readonly pipelines: Map<Entry, GPUComputePipeline>;
+  /** Live populations using this specialization; the last one to go drops it from the cache. */
+  users: number;
 }
 
 interface SharedDeviceResources {
@@ -202,10 +204,12 @@ export class ParticleGpuPopulation {
         fieldLayout,
         pipelineLayout: device.createPipelineLayout({ bindGroupLayouts: [layout, fieldLayout] }),
         pipelines: new Map(),
+        users: 0,
       };
       deviceResources.programs.set(code, shared);
     }
 
+    shared.users++;
     this._shared = shared;
     this._deviceResources = deviceResources;
     this._zeroFieldView = deviceResources.zeroFieldView;
@@ -411,6 +415,14 @@ export class ParticleGpuPopulation {
     }
 
     this._buffers.length = 0;
+
+    if (--this._shared.users === 0) {
+      for (const [code, program] of this._deviceResources.programs) {
+        if (program === this._shared) {
+          this._deviceResources.programs.delete(code);
+        }
+      }
+    }
   }
 
   private _interleave(soa: ArrayBuffer): ArrayBuffer {
