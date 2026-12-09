@@ -145,6 +145,13 @@ export interface EffectTimelineEntry<K extends string = string> {
   readonly position?: { readonly x: number; readonly y: number };
 }
 
+/** A named moment on the timeline, dispatched through {@link VisualEffectInstance.onCue}. */
+export interface EffectCue {
+  readonly id: string;
+  /** Playback time in seconds from the start of each cycle. */
+  readonly at: number;
+}
+
 /** Version 1 of the native `<name>.vfx.json` document. */
 export interface VisualEffectDocument<D extends EffectParameterDeclarations = EffectParameterDeclarations> {
   readonly format: 'exojs.vfx';
@@ -152,6 +159,8 @@ export interface VisualEffectDocument<D extends EffectParameterDeclarations = Ef
   readonly id: string;
   readonly parameters: D;
   readonly timeline: readonly EffectTimelineEntry[];
+  /** Named moments for gameplay synchronization, ordered by time. Cues carry no behavior of their own. */
+  readonly cues?: readonly EffectCue[];
   /** Repeat the timeline. Every cycle drains before the next, bounding live resources. */
   readonly loop: boolean;
   /** Shared images; source paths are relative to the VFX asset file. */

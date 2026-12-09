@@ -1,7 +1,7 @@
-import { type CompletionOutcome, Container, Matrix, type RenderNode, type SceneNode, type Texture } from '@codexo/exojs';
+import { type CompletionOutcome, Container, Matrix, type RenderNode, type SceneNode, Signal, type Texture } from '@codexo/exojs';
 import { Curve } from '@codexo/exojs/particles';
 
-import type { EffectParameterDeclarations, EffectParameterValues, EffectTimelineEntry } from './EffectDefinition';
+import type { EffectCue, EffectParameterDeclarations, EffectParameterValues, EffectTimelineEntry } from './EffectDefinition';
 import { EffectFormatError } from './EffectFormatError';
 import type { EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
 import { EffectParameters } from './EffectParameters';
@@ -66,6 +66,11 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
   public readonly definition: VisualEffect<D>;
   public readonly parameters: EffectParameterValues<D>;
   public readonly seed: number;
+  /**
+   * Dispatches each document cue once per cycle when playback reaches it, with the cue id and the
+   * zero-based cycle. A seek dispatches nothing; cues after the seek time fire as playback reaches them.
+   */
+  public readonly onCue = new Signal<[id: string, cycle: number]>();
   private readonly _parameters: EffectParameters<D>;
   private readonly _textures: ReadonlyMap<string, Texture>;
   private readonly _layers = new Map<string, ActiveLayer>();
@@ -80,6 +85,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
   private _pending = 0;
   private _cycle = 0;
   private _next = 0;
+  private _nextCue = 0;
   private _rate = 1;
   private _outcome: CompletionOutcome | undefined;
   private _finished!: Promise<CompletionOutcome>;
@@ -276,6 +282,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
     this._next = 0;
     this._time = time;
     this._pending = 0;
+    this._nextCue = this._cues.filter(cue => cue.at <= time).length;
     const paused = this._state === 'paused';
     this._state = 'playing';
     this._advance(0);
@@ -367,9 +374,14 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
     this._onSettled = undefined;
     this._beforeReplay = undefined;
     this._attachment = null;
+    this.onCue.destroy();
     this._attachmentMatrix.destroy();
     this._parentInverse.destroy();
     super.destroy();
+  }
+
+  private get _cues(): readonly EffectCue[] {
+    return this.definition.document.cues ?? [];
   }
 
   /** @internal - scheduling ownership, separate from scene/node ownership. */
@@ -387,6 +399,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
     this._time = 0;
     this._pending = 0;
     this._next = 0;
+    this._nextCue = 0;
     this._finished = new Promise(resolve => {
       this._resolve = resolve;
     });
@@ -481,6 +494,10 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
       }
     }
 
+    if (!this._dispatchCues(to, run)) {
+      return;
+    }
+
     const revision = this._parameters.revision;
 
     for (const active of this._layers.values()) {
@@ -522,6 +539,23 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
 
     this._time = to;
     this._completeIfDrained();
+  }
+
+  private _dispatchCues(to: number, run: number): boolean {
+    for (
+      let cue = this._cues[this._nextCue];
+      this._state === 'playing' && cue !== undefined && cue.at <= to + 1e-12;
+      cue = this._cues[this._nextCue]
+    ) {
+      this._nextCue++;
+      this.onCue.dispatch(cue.id, this._cycle);
+
+      if (!this._isCurrent(run)) {
+        return false;
+      }
+    }
+
+    return true;
   }
 
   private _stepSize(): number {
@@ -604,6 +638,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
       this._cycle++;
       this._time = 0;
       this._next = 0;
+      this._nextCue = 0;
 
       return;
     }

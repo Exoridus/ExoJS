@@ -1,4 +1,5 @@
 import type {
+  EffectCue,
   EffectCurveKey,
   EffectLayerDefinition,
   EffectParameterDefinition,
@@ -393,7 +394,7 @@ const propertyType = (property: EffectProperty): EffectParameterDefinition['type
 /** Validate and copy one version-1 document; no renderer or module registration occurs. */
 export const normalizeEffectDocument = (value: unknown): VisualEffectDocument => {
   const document = effectRecord(value, '$');
-  keys(document, ['format', 'version', 'id', 'parameters', 'timeline', 'loop', 'resources', 'metadata'], '$');
+  keys(document, ['format', 'version', 'id', 'parameters', 'timeline', 'cues', 'loop', 'resources', 'metadata'], '$');
 
   if (document.format !== 'exojs.vfx' || document.version !== 1) {
     fail('$.version', 'unsupported format or version; expected exojs.vfx version 1');
@@ -534,12 +535,30 @@ export const normalizeEffectDocument = (value: unknown): VisualEffectDocument =>
     fail('$.loop', 'looping requires a nonempty finite timeline; continuous layers already run until stopped');
   }
 
+  const cycle = loop ? Math.max(...ordered.map(entry => entry.at + (entry.duration as number))) : 86400;
+  const cueIds = new Set<string>();
+  const cues = list(document.cues ?? [], '$.cues', 256).map((raw, index): EffectCue => {
+    const path = `$.cues[${index}]`;
+    const item = effectRecord(raw, path);
+    keys(item, ['id', 'at'], path);
+    const name = id(item.id, `${path}.id`);
+
+    if (cueIds.has(name)) {
+      fail(`${path}.id`, 'duplicate cue identifier');
+    }
+
+    cueIds.add(name);
+
+    return { id: name, at: number(item.at, `${path}.at`, 0, cycle) };
+  });
+
   return {
     format: 'exojs.vfx',
     version: 1,
     id: id(document.id, '$.id'),
     parameters,
     timeline: ordered,
+    ...(cues.length === 0 ? {} : { cues: cues.sort((a, b) => a.at - b.at) }),
     loop,
     resources,
     ...(metadata === undefined ? {} : { metadata }),

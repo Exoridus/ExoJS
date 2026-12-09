@@ -61,6 +61,7 @@ The actual campfire, explosion and shockwave assets are checked in at `examples/
 | `id`         | Stable effect identifier.                                                                    |
 | `parameters` | Optional declaration record, normalized to `{}`; at most 128 parameters.                     |
 | `timeline`   | Required canonical array, at most 1024 entries. Empty one-shot effects complete immediately. |
+| `cues`       | Optional array of at most 256 `{ id, at }` markers, ordered by time on normalization.        |
 | `loop`       | Optional boolean, default false. Requires a nonempty finite timeline.                        |
 | `resources`  | Optional named texture dependency record, default `{}`.                                      |
 | `metadata`   | Optional bounded string record for editor provenance, never evaluated.                       |
@@ -84,6 +85,16 @@ A binding has `parameter`, `property`, and optional numeric `scale`/`offset`. Co
 A track has `property` and `keys: [{t,v}, ...]`. Keys use normalized layer time `t` in `[0,1]`, are sorted, and reject duplicate times. Each curve has 1-128 keys. Tracks are numeric, at most 32 per layer, and may animate each property once. They use the existing native `Curve` evaluator and override a binding targeting the same property. Continuous-duration layers reject normalized-time tracks. Colors and booleans are not curve tracks in version 1.
 
 Parameter changes are live instance data. Structural changes, including capacity, resource names, module lists, space or timeline structure, require a new definition. A saved document stores authored defaults, not a running simulation or pending completion promise. The example deliberately writes edited parameter defaults before saving.
+
+## Cues
+
+A cue names a moment on the timeline, such as the frame a projectile should deal damage or a camera should shake. Cue IDs are unique within the document. `at` is seconds from the start of each cycle; for a looping effect it must not exceed the cycle length, so every cue fires on every cycle. Cues carry no behavior: `VisualEffectInstance.onCue` dispatches the cue ID and the zero-based cycle when playback reaches the cue, so gameplay stays authoritative for whatever the moment means.
+
+A cue fires once per cycle, during the update that reaches its time, and only while the instance is playing: a stopped, draining or paused instance dispatches no cues. `seek` dispatches nothing and resumes with the first cue after the seek time; `replay` starts again from the first cue.
+
+```json
+"cues": [{ "id": "impact", "at": 0.35 }]
+```
 
 ## Device particle layer
 
@@ -203,4 +214,4 @@ Custom JSON has depth limit 32, a 65536-node budget, arrays of at most 4096 elem
 
 Version 1 is additive to the unified optional `@codexo/exojs/vfx` API. Existing particles remain valid low-level native objects. During v0.22, `/particles` is a deprecated identity-preserving compatibility entry; removal is planned for v0.23. See [migration-v022.md](migration-v022.md).
 
-The implemented schema does not yet include standardized fluid/light definitions, multiple particle output descriptors, GPU event/subemitter programs, asset checkpoints, serialized attachment names/map placement components, arbitrary module serialization, shader uniform graphs, or a full editor. These are future extensions requiring real runtime contracts and migrations. Unknown forms fail instead of creating no-op placeholder layers. The current native example qualifies load/edit/save/reload/replay and independent placement, while visual/hardware qualification remains separately reported.
+Cues are additive to version 1, so documents without them are unchanged. The implemented schema does not yet include standardized fluid/light definitions, multiple particle output descriptors, GPU event/subemitter programs, asset checkpoints, serialized attachment names/map placement components, arbitrary module serialization, shader uniform graphs, or a full editor. These are future extensions requiring real runtime contracts and migrations. Unknown forms fail instead of creating no-op placeholder layers. The current native example qualifies load/edit/save/reload/replay and independent placement, while visual/hardware qualification remains separately reported.

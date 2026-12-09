@@ -12,6 +12,7 @@ export interface VisualEffectOptions<D extends EffectParameterDeclarations = Eff
   readonly id: string;
   readonly parameters?: D;
   readonly timeline: EffectTimeline<keyof D & string> | ReadonlyArray<EffectTimelineEntry<keyof D & string>>;
+  readonly cues?: VisualEffectDocument['cues'];
   readonly loop?: boolean;
   readonly resources?: VisualEffectDocument['resources'];
   readonly metadata?: VisualEffectDocument['metadata'];
@@ -56,6 +57,7 @@ export class VisualEffect<const D extends EffectParameterDeclarations = EffectPa
       id: options.id,
       parameters: options.parameters ?? {},
       timeline: options.timeline instanceof EffectTimeline ? options.timeline.entries : options.timeline,
+      ...(options.cues === undefined ? {} : { cues: options.cues }),
       loop: options.loop ?? false,
       resources: options.resources ?? {},
       ...(options.metadata === undefined ? {} : { metadata: options.metadata }),

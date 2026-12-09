@@ -133,6 +133,22 @@ Playback divides incoming elapsed time into steps of at most 1/60 second, includ
 
 The system reuses a snapshot array for dispatch. Newly played and replayed instances can prepare their time-zero output immediately, but receive no elapsed-time step from a dispatch already in progress. Recursive system or instance updates are ignored. Synchronous cancellation or replay from a custom `instantiate`, `set` or `advance` hook cannot continue using an old runtime. Native component scene-membership callbacks may replay a settled instance; the previous run's resources are retired independently before invoking those callbacks. Each run has an independent completion promise.
 
+### Cues
+
+Named cues mark gameplay moments without giving the effect authority over them. Declare them in the document or in `VisualEffectOptions.cues` and listen on the instance:
+
+```ts
+const slash = new VisualEffect({ id: 'slash', timeline, cues: [{ id: 'impact', at: 0.18 }] });
+const instance = system.play(slash);
+instance.onCue.add((id, cycle) => {
+  if (id === 'impact') {
+    combat.applyHit(target);
+  }
+});
+```
+
+A cue fires once per cycle in the update that reaches it, only while playing, and never on `seek`. See [the asset format](asset-format.md#cues) for validation rules.
+
 ## Lifecycle and ownership
 
 | Operation                           | Result                                                                                                                         |
