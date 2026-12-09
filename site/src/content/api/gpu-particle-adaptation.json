@@ -1,0 +1,225 @@
+{
+  "title": "GpuParticleAdaptation",
+  "description": "Opt-in cost control for one device-owned particle system: a device-measured, provable bound on where its particles can be, used to cull drawing and to run hidden populations at a reduced rate. Create one per system and pass it as `ParticleSystemOptions.gpuAdaptation`. **When bounds are provable.** The device reduces every live position, grown by the quad radius of its scale, into one box after each step; the box reaches the CPU one or more frames late through a 16-byte asynchronous copy that never stalls the step. Until the first measurement lands the bound is unknown. Afterwards the box grows by the largest speed a particle can reach times the simulated time since the measurement, by the stage position offsets of every event generation, by the box of emit commands issued since, by the largest scale a spawned particle can have and by the reach of the ribbon history. The speed comes from the program: stage velocity intervals, constant and curl acceleration over the longest lifetime, velocity inherited through event links, and the largest `emitGpu` velocity seen. The bound is unknown, and the population is treated as visible, when: a stage has a plane; `velocity`, `exchange`, `shape`, `surface` or `distance` field bindings are or were set since the last `clearParticles()`; a checkpoint was restored; the device was replaced. A `bounds` option replaces all of this with the caller's guarantee. Bounds are expressed in simulation space and converted with the transform the system draws with. Culling drops the draw through the scene's own cull test, so it also skips the frame's draw work for retained plans. Simulation of a hidden system is reduced only if a collected frame showed it outside every view, so a visible particle is first drawn at the old rate for at most one frame after a camera jump. Borrowed `ParticleRenderOutput` nodes are never culled, but count as views.",
+  "symbol": "GpuParticleAdaptation",
+  "kind": "class",
+  "subsystem": "particles",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 6,
+  "counts": {
+    "constructors": 1,
+    "methods": 0,
+    "properties": 5,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Opt-in cost control for one device-owned particle system: a device-measured, provable bound on where its particles can be, used to cull drawing and to run hidden populations at a reduced rate. Create one per system and pass it as `ParticleSystemOptions.gpuAdaptation`.",
+        "**When bounds are provable.** The device reduces every live position, grown by the quad radius of its scale, into one box after each step; the box reaches the CPU one or more frames late through a 16-byte asynchronous copy that never stalls the step. Until the first measurement lands the bound is unknown. Afterwards the box grows by the largest speed a particle can reach times the simulated time since the measurement, by the stage position offsets of every event generation, by the box of emit commands issued since, by the largest scale a spawned particle can have and by the reach of the ribbon history. The speed comes from the program: stage velocity intervals, constant and curl acceleration over the longest lifetime, velocity inherited through event links, and the largest `emitGpu` velocity seen. The bound is unknown, and the population is treated as visible, when: a stage has a plane; `velocity`, `exchange`, `shape`, `surface` or `distance` field bindings are or were set since the last `clearParticles()`; a checkpoint was restored; the device was replaced. A `bounds` option replaces all of this with the caller's guarantee. Bounds are expressed in simulation space and converted with the transform the system draws with.",
+        "Culling drops the draw through the scene's own cull test, so it also skips the frame's draw work for retained plans. Simulation of a hidden system is reduced only if a collected frame showed it outside every view, so a visible particle is first drawn at the old rate for at most one frame after a camera jump. Borrowed `ParticleRenderOutput` nodes are never culled, but count as views."
+      ],
+      "importLine": "import { GpuParticleAdaptation } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(options?: GpuParticleAdaptationOptions): GpuParticleAdaptation",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleAdaptationOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleAdaptation",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "GpuParticleAdaptationOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "GpuParticleAdaptation",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "source",
+          "signature": "source: string",
+          "signatureTokens": [
+            {
+              "text": "source",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "WGSL appended to the population shader; entry points must be listed in the population's entry type."
+        },
+        {
+          "name": "stats",
+          "signature": "stats: GpuParticleAdaptationStats",
+          "signatureTokens": [
+            {
+              "text": "stats",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleAdaptationStats",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "bounds",
+          "signature": "bounds: GpuParticleBounds | null",
+          "signatureTokens": [
+            {
+              "text": "bounds",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleBounds",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The current provable bound in simulation space, or null when it is unknown."
+        },
+        {
+          "name": "hidden",
+          "signature": "hidden: boolean",
+          "signatureTokens": [
+            {
+              "text": "hidden",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Whether the last collected frames showed the population outside every view; always false without a hidden policy."
+        },
+        {
+          "name": "quality",
+          "signature": "quality: number",
+          "signatureTokens": [
+            {
+              "text": "quality",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Fraction of emitted particles kept; lower it under load. Takes effect for the next emitGpu."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-particles/src/GpuParticleAdaptation.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/GpuParticleAdaptation.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-particles/src/GpuParticleAdaptation.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/GpuParticleAdaptation.ts"
+}

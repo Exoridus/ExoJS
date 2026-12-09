@@ -48,7 +48,7 @@ export interface ParticlePopulationState {
 
 /** Emission commands one step accepts; enough for hundreds of emitters sharing one population. */
 const maxEmissions = 256;
-const emissionBase = 68;
+const emissionBase = 72;
 /** Texels per row of the surface texture; each triangle takes two rgba32float texels. */
 const surfaceRowTexels = 4096;
 const frameBytes = (emissionBase + maxEmissions * 8) * 4;
@@ -57,7 +57,26 @@ const copyable = (): number => GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST
 const particleBytes = 80;
 const arenaHeaderBytes = 160;
 const workgroupSize = 64;
-type Entry = 'initialize' | 'begin' | 'simulate' | 'reserveEvents' | 'spawnEvents' | 'reserveHost' | 'spawnHost' | 'finalize' | 'trails';
+type Entry =
+  | 'initialize'
+  | 'begin'
+  | 'simulate'
+  | 'reserveEvents'
+  | 'spawnEvents'
+  | 'reserveHost'
+  | 'spawnHost'
+  | 'finalize'
+  | 'trails'
+  | 'boundsReset'
+  | 'bounds';
+
+/** Optional compute work compiled into a population's shader and recorded after each step. @internal */
+export interface ParticleGpuExtension {
+  /** WGSL appended to the population shader; entry points must be listed in the population's entry type. */
+  readonly source: string;
+  /** Called while the step's commands are recorded, after the compact list and indirect arguments are final. */
+  record(encoder: GPUCommandEncoder, population: ParticleGpuPopulation): void;
+}
 
 /** Resources of the optional fluid exchange entry point, created on first binding. */
 interface ExchangeState {
@@ -130,6 +149,7 @@ export class ParticleGpuPopulation {
   public lastUploadBytes = 0;
 
   private readonly _trail: GpuTrailSettings | null;
+  private readonly _extension: ParticleGpuExtension | null;
   private readonly _dispatchArguments: GPUBuffer;
   private readonly _particles: GPUBuffer;
   private readonly _attributes: GPUBuffer;
@@ -163,12 +183,19 @@ export class ParticleGpuPopulation {
   private _elapsed = 0;
   private _destroyed = false;
 
-  public constructor(device: GPUDevice, capacity: number, program: GpuParticleProgram, trail: GpuTrailSettings | null = null) {
+  public constructor(
+    device: GPUDevice,
+    capacity: number,
+    program: GpuParticleProgram,
+    trail: GpuTrailSettings | null = null,
+    extension: ParticleGpuExtension | null = null,
+  ) {
     if (!Number.isInteger(capacity) || capacity < 1 || capacity > 1_048_576) {
       throw new RangeError('GPU particle capacity must be an integer from 1 through 1048576.');
     }
 
     this.device = device;
+    this._extension = extension;
     this._trail = trail;
     this.capacity = capacity;
     this.program = program;
@@ -222,7 +249,7 @@ export class ParticleGpuPopulation {
     const adapterInfo = device.adapterInfo as GPUAdapterInfo | undefined;
 
     this._softwareAdapter = adapterInfo?.isFallbackAdapter ?? false;
-    const code = composeParticlePopulationSource(program, trail, this._softwareAdapter ? 'software' : 'hardware');
+    const code = composeParticlePopulationSource(program, trail, this._softwareAdapter ? 'software' : 'hardware', extension?.source);
     this._code = code;
     let deviceResources = sharedResources.get(device);
 
@@ -379,25 +406,27 @@ export class ParticleGpuPopulation {
     const encoder = this._encoder();
 
     this.lastDispatchCount = 0;
-    this._dispatch(encoder, 'begin', 1);
+    this.dispatch(encoder, 'begin', 1);
     this._dispatchExchange(encoder);
-    this._dispatch(encoder, 'simulate', null, 96);
+    this.dispatch(encoder, 'simulate', null, 96);
 
     if (this.program.eventCount > 0) {
-      this._dispatch(encoder, 'reserveEvents', 1);
-      this._dispatch(encoder, 'spawnEvents', null, 112);
+      this.dispatch(encoder, 'reserveEvents', 1);
+      this.dispatch(encoder, 'spawnEvents', null, 112);
     }
 
     if (this._requested > 0) {
-      this._dispatch(encoder, 'reserveHost', 1);
-      this._dispatch(encoder, 'spawnHost', Math.ceil(this._requested / workgroupSize));
+      this.dispatch(encoder, 'reserveHost', 1);
+      this.dispatch(encoder, 'spawnHost', Math.ceil(this._requested / workgroupSize));
     }
 
-    this._dispatch(encoder, 'finalize', 1);
+    this.dispatch(encoder, 'finalize', 1);
 
     if (this._trail !== null) {
-      this._dispatch(encoder, 'trails', null, 96);
+      this.dispatch(encoder, 'trails', null, 96);
     }
+
+    this._extension?.record(encoder, this);
 
     // A borrowed field can be destroyed or resized before a deferred submission, which would
     // invalidate the steps of every population sharing it; such steps submit at once. Software
@@ -410,6 +439,11 @@ export class ParticleGpuPopulation {
     this._commandCount = 0;
     this._requested = 0;
     this._step = (this._step + 1) >>> 0;
+  }
+
+  /** Four floats an extension reads as `frame.extension`. */
+  public setExtensionParameters(x: number, y = 0, z = 0, w = 0): void {
+    this._floats.set([x, y, z, w], 68);
   }
 
   /** The current frame's single atlas region. The caller owns its texture. */
@@ -425,7 +459,7 @@ export class ParticleGpuPopulation {
     this._requested = 0;
     this._elapsed = 0;
     this._writeFrame(0);
-    this._dispatch(this._encoder(), 'initialize', Math.ceil(this.capacity / workgroupSize));
+    this.dispatch(this._encoder(), 'initialize', Math.ceil(this.capacity / workgroupSize));
   }
 
   /**
@@ -896,7 +930,8 @@ export class ParticleGpuPopulation {
     this.lastUploadBytes = bytes;
   }
 
-  private _dispatch(encoder: GPUCommandEncoder, entry: Entry, groups: number | null, offset = 0): void {
+  /** Records one entry point; a null group count dispatches indirectly from the arena word at the byte offset. @internal */
+  public dispatch(encoder: GPUCommandEncoder, entry: Entry, groups: number | null, offset = 0): void {
     // Distinct passes make producer/consumer publication explicit; no cross-workgroup barrier is assumed.
     if (groups === null) {
       encoder.copyBufferToBuffer(this.indirectBuffer, offset, this._dispatchArguments, 0, 12);

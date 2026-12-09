@@ -20,6 +20,7 @@ import { ParticleGlState } from '#gpu/ParticleGlState';
 import type { ParticleGpuDriver } from '#gpu/ParticleGpuDriver';
 import type { ParticleGpuPopulation } from '#gpu/ParticleGpuPopulation';
 import { ParticleGpuState } from '#gpu/ParticleGpuState';
+import type { GpuParticleAdaptation } from '#GpuParticleAdaptation';
 import type { GpuParticleFieldBindings } from '#GpuParticleFieldBindings';
 import type { GpuParticleDiagnostics, GpuParticleEmissionOptions, GpuParticleProgram } from '#GpuParticleProgram';
 import type { DeathModule } from '#modules/DeathModule';
@@ -110,6 +111,8 @@ const getDefaultRenderMode = (): ParticleRenderMode => {
 export interface ParticleSystemOptions {
   /** Explicit device-owned population. Requires WebGPU and ordinary QuadParticles; host modules are not mixed into this strategy. */
   readonly gpuProgram?: GpuParticleProgram;
+  /** Cost control for a device-owned system; one adaptation belongs to one system. Requires `gpuProgram`. */
+  readonly gpuAdaptation?: GpuParticleAdaptation | null;
   /**
    * Coordinates of particle attributes and module parameters. Local follows the node, world stays fixed when it moves or is reparented.
    * `emit()` writes directly in this space; `emitFrom()` and AttachedSpawn convert source-local positions and velocities explicitly.
@@ -338,7 +341,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
 
     const eventOptions = validateParticleOptions(options, frames, capacity);
 
-    this._gpu = options.gpuProgram?._createDriver(capacity) ?? null;
+    this._gpu = options.gpuProgram?._createDriver(capacity, options.gpuAdaptation) ?? null;
     this.capacity = capacity;
     this.simulationSpace = options.simulationSpace ?? 'local';
 
@@ -561,6 +564,11 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     return this._gpuState;
   }
 
+  /** The cost-control policy passed at construction, if any. */
+  public get gpuAdaptation(): GpuParticleAdaptation | null {
+    return this._gpu?.adaptation ?? null;
+  }
+
   /** The device program this system was built with, or `null` for a host-authored system. */
   public get gpuProgram(): GpuParticleProgram | null {
     return this._gpu?.program ?? null;
@@ -609,6 +617,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     }
 
     this._gpu.population?.restoreState(state);
+    this._gpu.adaptation?.restored();
 
     return this;
   }
@@ -1091,6 +1100,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
    */
   public override collect(builder: RenderPlanBuilder, seq?: number): void {
     this.prepareParticleBackend(builder.backend);
+    this._gpu?.adaptation?.observe(builder.cullRect, this, true);
     super.collect(builder, seq);
   }
 
@@ -1165,7 +1175,8 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
         const surface = this._gpu.surface;
         const surfaceTransform =
           surface instanceof SceneNode ? this._sourceTransform(surface, this._surfaceTransform) && this._surfaceTransform : null;
-        this._gpu.update(dt, this._backend, this._texture, this._frames[0] ?? this._textureFrame, surfaceTransform);
+        this._gpu.update(dt, this._backend, this._texture, this._frames[0] ?? this._textureFrame, surfaceTransform, this.vertices);
+        this._gpu.adaptation?.applyCull(this);
 
         return this;
       }

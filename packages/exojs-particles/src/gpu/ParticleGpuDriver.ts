@@ -3,6 +3,7 @@
 import type { Matrix, ReadonlyRectangle, Texture } from '@codexo/exojs';
 import type { RenderBackend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
+import type { GpuParticleAdaptation } from '#GpuParticleAdaptation';
 import type { GpuParticleFieldBindings } from '#GpuParticleFieldBindings';
 import type { GpuParticleDiagnostics, GpuParticleEmissionOptions, GpuParticleProgram } from '#GpuParticleProgram';
 import type { GpuTrailSettings } from '#renderModes/ParticleRenderMode';
@@ -27,6 +28,7 @@ export class ParticleGpuDriver {
   public constructor(
     public readonly program: GpuParticleProgram,
     public readonly capacity: number,
+    public adaptation: GpuParticleAdaptation | null = null,
   ) {}
 
   public emit(count: number, options: GpuParticleEmissionOptions): void {
@@ -36,7 +38,17 @@ export class ParticleGpuDriver {
       return;
     }
 
-    if (this._emissions.length === 256 || this._requested + count > this.capacity) {
+    const full = this._emissions.length === 256 || this._requested + count > this.capacity;
+
+    if (this.adaptation !== null) {
+      count = this.adaptation.admit(count, options, full);
+
+      if (count <= 0) {
+        return;
+      }
+    }
+
+    if (full || this._requested + count > this.capacity) {
       throw new RangeError('emitGpu exceeds the bounded per-step command or particle budget.');
     }
 
@@ -56,6 +68,7 @@ export class ParticleGpuDriver {
 
   public setFields(bindings: GpuParticleFieldBindings | null): void {
     this._fields = bindings === null ? null : { ...bindings };
+    this.adaptation?.noteFields(bindings);
   }
 
   public async readDiagnostics(): Promise<GpuParticleDiagnostics> {
@@ -96,7 +109,10 @@ export class ParticleGpuDriver {
       return false;
     }
 
-    this.population ??= this.program.createPopulation(device, this.capacity, trail);
+    if (this.population === null) {
+      this.adaptation?.attach(this.program, trail);
+      this.population = this.program.createPopulation(device, this.capacity, trail, this.adaptation);
+    }
 
     return true;
   }
@@ -107,12 +123,24 @@ export class ParticleGpuDriver {
     texture: Texture,
     frame: ReadonlyRectangle,
     surfaceTransform: Matrix | false | null = null,
+    quad: Float32Array | null = null,
   ): void {
     validateGpuParticleStep(dt);
     const population = this.population;
 
     if (population === null) {
       return;
+    }
+
+    if (this.adaptation !== null) {
+      dt = this.adaptation.schedule(dt);
+
+      if (dt < 0) {
+        return;
+      }
+
+      validateGpuParticleStep(dt);
+      this.adaptation.advance(dt, population, quad!);
     }
 
     const width = Math.max(1, texture.width);
@@ -135,6 +163,7 @@ export class ParticleGpuDriver {
 
   public clear(): void {
     this.population?.clear();
+    this.adaptation?.reset();
     this._emissions.length = 0;
     this._requested = 0;
     this.diagnostics = null;
@@ -143,10 +172,12 @@ export class ParticleGpuDriver {
   public release(): void {
     this.population?.destroy();
     this.population = null;
+    this.adaptation?.invalidate();
   }
 
   public destroy(): void {
     this.release();
+    this.adaptation?.detach();
     this._emissions.length = 0;
     this._requested = 0;
     this.diagnostics = null;

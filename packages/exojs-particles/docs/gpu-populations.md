@@ -144,6 +144,61 @@ for (const torch of torches) {
 
 A diagnostic run of `gpu-particle-instances-benchmark.ts` (RTX 5070 Ti, one process, five samples) put 1,024 systems of capacity 256 at 5.0 ms CPU submission and 43.6 ms queue wait per step, and the same particles as 1,024 emitters of one population at under 0.1 ms submission and 3.0 ms wait. Particles of a shared population outlive the emitter that spawned them, and per-instance parameters are limited to what an emission carries (position, velocity, stage and seed); instances that need their own tint, texture or program keep their own systems.
 
+## Bounds, culling and adaptive execution
+
+`GpuParticleAdaptation` is an opt-in cost policy for one device-owned system, passed as `ParticleSystemOptions.gpuAdaptation`. Systems without it pay nothing beyond a null check, and the code is only part of a bundle that imports the class.
+
+```ts
+const particles = new ParticleSystem({
+  capacity: 65536,
+  gpuProgram: program,
+  gpuAdaptation: new GpuParticleAdaptation({ cull: true, hidden: { interval: 0.25, emission: 0.5 } }),
+});
+particles.gpuAdaptation!.quality = 0.5; // under frame pressure: keep half of the emitted particles
+```
+
+### Bounds
+
+After each step a compute pass reduces every live position, grown by the quad radius of its scale, into one box in the arena header. A 16-byte copy of that box is mapped asynchronously (at most one in flight; the step never waits for it) and reaches the CPU one or more frames late. `adaptation.bounds` is that measurement made current: it grows by the largest speed a particle can reach times the simulated seconds since the measurement, by the stage position offsets of every event generation, by the box of `emitGpu` origins issued since (grown by the largest spawnable scale), and by the reach of the ribbon history. The speed bound is derived from the program: stage velocity intervals, constant and curl acceleration over the longest lifetime, velocity inherited through event links, and the largest `emitGpu` velocity seen. Drag, restitution of at most 1 and occupancy collision cannot raise it.
+
+The bound is unknown (`null`), and the population is treated as visible everywhere, when:
+
+- no measurement has completed yet, or the device or population was replaced;
+- a stage has a `plane`;
+- `velocity`, `exchange`, `shape`, `surface` or `distance` bindings were set since the last `clearParticles()`, or an emission used `fromShape`/`fromSurface`, because those can move or place particles arbitrarily far;
+- a checkpoint was restored, until `clearParticles()`.
+
+The `bounds` option declares a box in simulation space instead and replaces all of the above; the caller guarantees that every particle, glyph and ribbon stays inside it, which is the way to use culling with fields or plane collision. Bounds are in simulation space; the system's draw transform converts them to world space.
+
+### Draw culling
+
+With `cull: true` the system publishes its world-space bound as the scene node's `cullArea` and sets `cullable`, so the ordinary view test drops the draw. This is a CPU decision from a conservative box, not a readback of live counts, so it can keep a draw that shows nothing but never drops one that shows a particle. `cullArea` is replaced (not edited) whenever the box changes, which invalidates retained plans; it changes every simulated frame while particles move. An unknown bound restores unconditional drawing. `ParticleRenderOutput` nodes are never culled but count as views.
+
+### Hidden populations
+
+With `hidden` set, a population whose last collected frames showed it outside every view (bound known and not intersecting any plan's cull rectangle) runs at a reduced rate. This implies `cull`, because the cull area is how the scene reports views.
+
+- `interval`: seconds between steps while hidden (default 0.25); `Infinity` freezes it. Skipped updates only accumulate time.
+- A step after a hidden stretch covers the accumulated time, at most `maxCatchUp` seconds (default 0.5); older time is dropped, so a long-frozen population resumes slightly behind real time. One large Euler step is exact for constant velocity and approximate otherwise; event crossings are bounded per step as usual.
+- `emission` (default 1) keeps that fraction of emitted particles while hidden, and `quality` keeps that fraction at all times. Thinning carries the fraction over between commands, so one particle per call at 0.25 yields one in four. `quality` is the lever for a frame budget: the engine does not measure GPU time itself.
+- Visibility is learned from the previous collected frame. After a camera jump onto a hidden population the first frame is drawn from the reduced-rate state and the next update catches up. A system that is not collected at all (an invisible parent, for instance) keeps its last verdict.
+- Emission commands wait for the next executed step and count towards its 256-command budget. While hidden, a command that does not fit is dropped (`stats.droppedCommands`) instead of throwing. Shared populations keep their command order; thinning applies per command.
+- Trail sampling is not reduced: the history interval is part of the compiled program.
+- `clearParticles()` resets the bound to empty and discards pending commands; `destroy()` discards an in-flight measurement. Pausing the caller's update loop pauses everything, including the measurement.
+
+### Diagnostic measurement
+
+`scripts/perf/gpu-particle-adaptive-benchmark.ts` renders 32 systems of 131,072 live particles each with the policies off, with `cull`, and with `hidden`, half of the systems far outside the 800x600 view. It reports the CPU time of a frame (updates plus render submission) and the wall time per frame including queue drain. Engineering diagnostic only: medians of five repetitions of 60 frames, three separate runs, headless Chromium, not reportable qualification and not rendered frame pacing.
+
+| Adapter                          | Scene                                    | off                  | cull                | hidden              |
+| -------------------------------- | ---------------------------------------- | -------------------- | ------------------- | ------------------- |
+| RTX 5070 Ti (hardware)           | half outside the view, wall ms per frame | 5.8 (5.6, 5.8, 10.5) | 4.4 (4.4, 4.4, 4.9) | 3.4 (3.4, 3.4, 3.4) |
+| RTX 5070 Ti (hardware)           | all in view, wall ms per frame           | 9.8                  | 10.0                | 9.9                 |
+| SwiftShader, 16 systems of 2,048 | half outside, wall ms per frame          | 372                  | 227                 | 231                 |
+| SwiftShader, 16 systems of 2,048 | all in view, wall ms per frame           | 460                  | 458                 | 456                 |
+
+When nothing is culled the policy costs about 0.1 ms of CPU per frame for 32 systems (the reduction pass, the 16-byte copy and its submission) and no measurable GPU time against the run-to-run spread of about 5 percent. Hidden simulation saves compute on top of the draw; on SwiftShader the draw dominates, so the two arms are equal there.
+
 ## Qualification
 
 Named regression commands:
@@ -172,6 +227,6 @@ Physical qualification uses `--require-hardware --expected-adapter "5070 Ti"` an
 
 ## Remaining boundaries
 
-This implementation does not supply unrestricted GPU update modules, a general curl-noise library, independent per-output simulation, automatic analytic execution selection, adaptive-quality policy or asynchronous GPU spatial bounds. Existing low-level host modules and shape APIs remain available with their established fallback rules. A shared multi-stage GPU population is a useful pool within one system; it is not claimed to batch unrelated systems or materials automatically.
+This implementation does not supply unrestricted GPU update modules, a general curl-noise library, independent per-output simulation, automatic analytic execution selection, automatic GPU-time-driven quality control or device-side visibility decisions (culling uses the late bound described above). Existing low-level host modules and shape APIs remain available with their established fallback rules. A shared multi-stage GPU population is a useful pool within one system; it is not claimed to batch unrelated systems or materials automatically.
 
 The native showcase `vfx/gpu-native-fireworks` exercises three device-local event stages, retained GPU ribbons, independent quad output, native controls and bounded asynchronous diagnostics. The broader integrated VFX examples exercise composition, asset playback and bidirectional fields separately. Qualification of those integrations and physical/visual acceptance remain separate from this particle contract.

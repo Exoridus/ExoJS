@@ -6,11 +6,11 @@
   "subsystem": "particles",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 8,
+  "memberCount": 9,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 8,
+    "properties": 9,
     "events": 0
   },
   "sections": [
@@ -102,6 +102,39 @@
           "params": [],
           "returnType": null,
           "description": "Maximum accepted event deliveries per update, including explicit events. Defaults to 256."
+        },
+        {
+          "name": "gpuAdaptation",
+          "signature": "gpuAdaptation?: GpuParticleAdaptation | null",
+          "signatureTokens": [
+            {
+              "text": "gpuAdaptation",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleAdaptation",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Cost control for a device-owned system; one adaptation belongs to one system. Requires gpuProgram."
         },
         {
           "name": "gpuProgram",

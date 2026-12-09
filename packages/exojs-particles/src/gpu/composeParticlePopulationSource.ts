@@ -16,8 +16,10 @@ export const composeParticlePopulationSource = (
   program: GpuParticleProgram,
   trail: GpuTrailSettings | null = null,
   strategy: ParticleExecutionStrategy = 'hardware',
+  extension = '',
 ): string =>
   source
+    .replace('{{extension}}', () => extension)
     .replace('{{strategy}}', strategy === 'hardware' ? hardwareStrategy : softwareStrategy)
     .replaceAll('{{trailPoints}}', String(trail?.points ?? 0))
     .replaceAll('{{trailStride}}', String((trail?.points ?? 0) + 1))

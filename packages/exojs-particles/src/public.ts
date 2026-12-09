@@ -6,6 +6,13 @@ export type { ParticleEvent, ParticleEventTrigger } from './events/ParticleEvent
 export { ParticleEventModule } from './events/ParticleEventModule';
 export { GpuParticleCheckpoint } from './gpu/GpuParticleCheckpoint';
 export { ParticleModuleKeyCollisionError } from './gpu/ParticleModuleKeyCollisionError';
+export type {
+  GpuParticleAdaptationOptions,
+  GpuParticleAdaptationStats,
+  GpuParticleBounds,
+  GpuParticleHiddenPolicy,
+} from './GpuParticleAdaptation';
+export { GpuParticleAdaptation } from './GpuParticleAdaptation';
 export type { GpuParticleFieldBindings, GpuParticleFieldSource, GpuParticleFluidExchange } from './GpuParticleFieldBindings';
 export {
   type GpuParticleAttributes,

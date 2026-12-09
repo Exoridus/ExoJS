@@ -97,6 +97,7 @@ export class ParticleRenderOutput extends Drawable {
     }
 
     this.particleSystem.prepareParticleBackend(builder.backend);
+    this.particleSystem.gpuAdaptation?.observe(builder.cullRect, this, false);
     super.collect(builder, seq);
   }
 

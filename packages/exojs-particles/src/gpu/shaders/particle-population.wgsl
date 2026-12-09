@@ -19,7 +19,7 @@ struct Program {
 }
 struct Event { parent: Particle, rule: u32, first: u32, count: u32, unused: u32 }
 struct Emission { position: vec2<f32>, velocity: vec2<f32>, count: u32, stage: u32, seed: u32, first: u32 }
-struct Frame { step: vec4<u32>, limits: vec4<u32>, time: vec4<f32>, uv: vec4<f32>, velocityBounds: vec4<f32>, scalarBounds: vec4<f32>, fieldParams: vec4<f32>, fieldModes: vec4<u32>, collisionBounds: vec4<f32>, collisionParams: vec4<f32>, shapeBounds: vec4<f32>, shapeParams: vec4<f32>, distanceBounds: vec4<f32>, distanceParams: vec4<f32>, surfaceMatrix: vec4<f32>, surfaceParams: vec4<f32>, contactParams: vec4<f32>, emissions: array<Emission, 256> }
+struct Frame { step: vec4<u32>, limits: vec4<u32>, time: vec4<f32>, uv: vec4<f32>, velocityBounds: vec4<f32>, scalarBounds: vec4<f32>, fieldParams: vec4<f32>, fieldModes: vec4<u32>, collisionBounds: vec4<f32>, collisionParams: vec4<f32>, shapeBounds: vec4<f32>, shapeParams: vec4<f32>, distanceBounds: vec4<f32>, distanceParams: vec4<f32>, surfaceMatrix: vec4<f32>, surfaceParams: vec4<f32>, contactParams: vec4<f32>, extension: vec4<f32>, emissions: array<Emission, 256> }
 @group(0) @binding(0) var<uniform> frame: Frame;
 @group(0) @binding(2) var<storage, read_write> arena: array<atomic<u32>>;
 @group(0) @binding(3) var<storage, read_write> events: array<Event>;
@@ -393,6 +393,7 @@ fn finalize() {
 }
 
 
+{{extension}}
 @compute @workgroup_size(64)
 fn trails(@builtin(global_invocation_id) id: vec3<u32>) {
   if (id.x >= atomicLoad(&arena[0])) { return; }

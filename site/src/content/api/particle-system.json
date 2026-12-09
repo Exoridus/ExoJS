@@ -6,11 +6,11 @@
   "subsystem": "particles",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 142,
+  "memberCount": 143,
   "counts": {
     "constructors": 4,
     "methods": 61,
-    "properties": 63,
+    "properties": 64,
     "events": 14
   },
   "sections": [
@@ -3986,6 +3986,35 @@
           "params": [],
           "returnType": null,
           "description": "Atlas frames declared on this system, or empty when the texture is used as a single frame. Each particle's textureIndex selects an entry from this list; anything out of range shows frame 0."
+        },
+        {
+          "name": "gpuAdaptation",
+          "signature": "gpuAdaptation: GpuParticleAdaptation | null",
+          "signatureTokens": [
+            {
+              "text": "gpuAdaptation",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleAdaptation",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The cost-control policy passed at construction, if any."
         },
         {
           "name": "gpuDiagnostics",

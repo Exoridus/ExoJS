@@ -1,6 +1,7 @@
 import { composeParticlePopulationSource } from '../../packages/exojs-particles/src/gpu/composeParticlePopulationSource';
 import { composeParticleGlSource } from '../../packages/exojs-particles/src/gpu/particleGlSource';
 import { composeParticleWgslSource } from '../../packages/exojs-particles/src/gpu/particleWgslSource';
+import particleBoundsWgsl from '../../packages/exojs-particles/src/gpu/shaders/particle-bounds.wgsl';
 import particleExpireWgsl from '../../packages/exojs-particles/src/gpu/shaders/particle-expire.wgsl';
 import { GpuParticleProgram } from '../../packages/exojs-particles/src/GpuParticleProgram';
 import { CollideWithPlane } from '../../packages/exojs-particles/src/modules/CollideWithPlane';
@@ -51,6 +52,8 @@ export const particleWgslShaderSources = [
   { name: 'particle-expiry', source: particleExpireWgsl },
   { name: 'particle-device-empty', source: composeParticlePopulationSource(new GpuParticleProgram({ stages: [{}] })) },
   { name: 'particle-device-events-and-attributes', source: composeParticlePopulationSource(deviceProgram) },
+  { name: 'particle-device-bounds', source: composeParticlePopulationSource(deviceProgram, null, 'hardware', particleBoundsWgsl) },
+  { name: 'particle-device-software-bounds', source: composeParticlePopulationSource(deviceProgram, null, 'software', particleBoundsWgsl) },
   { name: 'particle-device-software-events-and-attributes', source: composeParticlePopulationSource(deviceProgram, null, 'software') },
   {
     name: 'particle-device-software-trails',

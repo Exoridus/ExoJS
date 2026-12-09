@@ -1,5 +1,6 @@
 import { ParticleGpuDriver } from '#gpu/ParticleGpuDriver';
-import { ParticleGpuPopulation } from '#gpu/ParticleGpuPopulation';
+import { type ParticleGpuExtension, ParticleGpuPopulation } from '#gpu/ParticleGpuPopulation';
+import type { GpuParticleAdaptation } from '#GpuParticleAdaptation';
 import type { GpuTrailSettings } from '#renderModes/ParticleRenderMode';
 
 /** Scalar storage types supported by a device-owned particle program. */
@@ -125,10 +126,13 @@ export class GpuParticleProgram<T extends GpuParticleAttributes = GpuParticleAtt
   public readonly eventCount: number;
   public readonly attributeNames: readonly string[];
   public readonly attributeTypes: readonly GpuParticleAttributeType[];
+  /** The stage definitions this program was built from. Treat as immutable. */
+  public readonly stages: readonly GpuParticleStage[];
 
   private readonly _data: ArrayBuffer;
 
   public constructor(options: GpuParticleProgramOptions<T>) {
+    this.stages = options.stages as readonly GpuParticleStage[];
     this.stageCount = integer(options.stages.length, 'stage count', 1, 32);
     this.eventCapacity = integer(options.eventCapacity ?? 1024, 'eventCapacity', 1, 65536);
     this.maxDepth = integer(options.maxDepth ?? 4, 'maxDepth', 0, 16);
@@ -297,13 +301,18 @@ export class GpuParticleProgram<T extends GpuParticleAttributes = GpuParticleAtt
   }
 
   /** Creates the device execution owned by one ParticleSystem. @internal */
-  public _createDriver(capacity: number): ParticleGpuDriver {
-    return new ParticleGpuDriver(this, capacity);
+  public _createDriver(capacity: number, adaptation: GpuParticleAdaptation | null = null): ParticleGpuDriver {
+    return new ParticleGpuDriver(this, capacity, adaptation);
   }
 
   /** Creates independently owned native execution resources. @internal */
-  public createPopulation(device: GPUDevice, capacity: number, trail: GpuTrailSettings | null = null): ParticleGpuPopulation {
-    return new ParticleGpuPopulation(device, capacity, this, trail);
+  public createPopulation(
+    device: GPUDevice,
+    capacity: number,
+    trail: GpuTrailSettings | null = null,
+    extension: ParticleGpuExtension | null = null,
+  ): ParticleGpuPopulation {
+    return new ParticleGpuPopulation(device, capacity, this, trail, extension);
   }
 
   /** A copy of the validated native wire representation. @internal */
