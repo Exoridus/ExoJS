@@ -92,6 +92,7 @@ describe('curated curriculum preservation', () => {
         'examples/scene-graph/transform-bounds-lab.ts',
         'examples/scene-graph/character-workshop.ts',
         'examples/showcase/orbital-survey.ts',
+        'examples/vfx/character-transport.ts',
       ].sort(),
     );
 
