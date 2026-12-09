@@ -6,11 +6,11 @@
   "subsystem": "lighting",
   "importPath": "@codexo/exojs/lighting",
   "tier": "stable",
-  "memberCount": 10,
+  "memberCount": 11,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 10,
+    "properties": 11,
     "events": 0
   },
   "sections": [
@@ -102,6 +102,31 @@
           "params": [],
           "returnType": null,
           "description": "Levels in the cascade chain. Defaults to as many as the view's own diagonal needs, which is what keeps the far end of a scene from going dark on a large surface."
+        },
+        {
+          "name": "fieldEmission",
+          "signature": "fieldEmission?: FieldEmission",
+          "signatureTokens": [
+            {
+              "text": "fieldEmission",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FieldEmission",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "A borrowed field that emits into the radiance cascades, so its light propagates and is blocked by occluders like any source. Every cascade walk that crosses the field's domain gathers color * intensity times the field's thresholded value integrated along its unblocked part, divided by radius, with at most samples * 4 texel reads per walk. radius therefore normalizes brightness rather than bounding reach. Fixed for the system's lifetime."
         },
         {
           "name": "fieldMargin",

@@ -105,7 +105,9 @@ const defaultColor = Object.freeze([1, 1, 1] as const);
  * and a fragment farther than `radius` from any emitting value receives
  * nothing. It is a bounded artistic gather: emitted light is not shadowed by
  * occluders, not attenuated by a {@link DensityMedium}, and ignores surface
- * normals. ForwardLighting and RadianceLighting do not accept this option.
+ * normals. RadianceLighting instead takes the same field as a cascade emitter
+ * whose light propagates and is blocked by occluders (see
+ * `RadianceLightingOptions.fieldEmission`); ForwardLighting does not accept it.
  *
  * The field contract, publication timing and ownership are the same as for
  * {@link DensityMedium}: the owner keeps reset, resize and destruction, and

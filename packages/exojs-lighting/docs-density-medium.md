@@ -1,6 +1,6 @@
 # Direct-light extinction from a live density field
 
-`DensityMedium` lets `LightmapLighting` consume a live centered numeric field without importing the VFX runtime. `FluidField.scalars` is directly compatible. Its R channel already holds the fluid density used for smoke/fog presentation.
+`DensityMedium` lets `LightmapLighting` and a host-built `ForwardLighting` consume a live centered numeric field without importing the VFX runtime. `FluidField.scalars` is directly compatible. Its R channel already holds the fluid density used for smoke/fog presentation.
 
 ```ts
 import { DensityMedium, LightmapLighting } from '@codexo/exojs/lighting';
@@ -45,10 +45,36 @@ The result multiplies the light's existing shadow, cookie, normal and thin-sheet
 | Lightmap, point/spot lights | Direct GPU sampling and bounded RGB optical-depth integration |
 | Lightmap, line lights       | The same integration from the nearest point on the segment    |
 | Lightmap, Sun lights        | The same integration toward the light, clipped to the domain  |
-| ForwardLighting             | No density-medium option                                      |
+| ForwardLighting             | The same integration per lit sprite fragment and light        |
 | RadianceLighting            | No density-medium option                                      |
 
-This slice supplies extinction of direct light. It does not claim volumetric multiple scattering, physically complete in-scattering, radiance-cascade medium transport or a 3D participating-medium solver. Fog drawn into the native lightmapped frame receives the ordinary lighting of that frame. Its presentation shader's local shading remains an explicit artistic approximation.
+The medium does not claim volumetric multiple scattering, radiance-cascade medium transport or a 3D participating-medium solver. Fog drawn into the native lightmapped frame receives the ordinary lighting of that frame. Its presentation shader's local shading remains an explicit artistic approximation.
+
+## In-scattering
+
+`scattering` (default `0`) opts into single scattering: lit density glows with the light passing through it. For each receiving fragment at world position `p`, every light adds its already attenuated incident light `E` again, scaled by the medium column at `p` instead of by the surface normal:
+
+```text
+S = scattering * (1 - exp(-sigma * k * rho(p) * scatteringDepth))
+out = E * (surface + S)
+```
+
+`scattering` is the linear RGB single-scattering albedo in `[0, 1]`, and `scatteringDepth` (default `32`, world units) is the thickness of the medium column the viewer looks through. The column term is the closed form for a homogeneous column that scatters isotropically and attenuates its own scattered light, so `S` saturates at `scattering` and never adds more than `E * scattering`. `E` already carries the light's falloff, cone, cookie, shadow, thin-sheet transmission and the medium's own transmittance from the emitter to `p`. Point, spot, line and sun lights scatter in LightmapLighting, and point, spot and line lights in ForwardLighting.
+
+This is an artistic single-scattering approximation for a top-down 2D view, not physically complete in-scattering: there is no phase function, no multiple scattering, no scattering between receivers and no shadowing of the viewer column by the medium elsewhere. Scattered light goes into the light target or the lit sprite term, so it is visible where the frame has color to light, as all lightmap light is. Density outside the domain scatters nothing. `scattering` and `scatteringDepth` are live validated settings. A positive `scattering` costs one bilinear density reconstruction (four texel reads) per receiving fragment and light, on top of the extinction samples; at `0` the scattering term reads nothing.
+
+## ForwardLighting
+
+Pass the medium to a host-built `ForwardLighting` and every `LitMaterial` composes it in:
+
+```ts
+const lighting = scene.systems.add(
+  new ForwardLighting(app, { maxLights: 16, densityMedium: new DensityMedium(fluid.scalars, { scattering: 0.6 }) }),
+);
+crate.material = new LitMaterial({ lighting });
+```
+
+Each lit sprite fragment integrates each light that reaches it (positive falloff and cone) along the planar ray from the light's nearest emitting point, the same transmittance and scattering contract as above, so each lit fragment takes at most `(samples + 1) * 4` density reads per light. Every lit material of the system shares one composed shader. The field is resolved and prepared as each lit sprite is queued, so its producer must publish before those sprites draw; a medium needs the host overload. Without `densityMedium`, `ForwardLighting` and `LitMaterial` link none of this code and keep the original shader.
 
 ## Updates, ownership and ordering
 
@@ -64,7 +90,7 @@ Lighting resolves `field.texture` during its accumulation draw, after the world 
 
 ## Quality and cost
 
-Each affected light fragment takes at most `samples * 4` density texture reads, after rejecting rays that do not cross the domain or receive no incident light. The four reads implement bilinear reconstruction. A lower lightmap resolution reduces affected fragments; fewer samples reduce per-fragment integration cost. A density feature thinner than the spacing between midpoint samples can be missed. Sampling is a bounded visual approximation and must be qualified at the intended domain resolution, light reach and quality budget.
+Each affected light fragment takes at most `samples * 4` density texture reads, plus four with in-scattering,, after rejecting rays that do not cross the domain or receive no incident light. The four reads implement bilinear reconstruction. A lower lightmap resolution reduces affected fragments; fewer samples reduce per-fragment integration cost. A density feature thinner than the spacing between midpoint samples can be missed. Sampling is a bounded visual approximation and must be qualified at the intended domain resolution, light reach and quality budget.
 
 RGBA16F, the default FluidField representation, is the portable native WebGPU binding. Although the shader reconstructs samples with integer texel reads, the current Mesh material contract declares color textures as filterable bindings. An RGBA32F field therefore requires the granted `float32-filterable` WebGPU feature; an incompatible field is rejected explicitly. WebGL2 uses integer texel fetches and does not require the float-linear extension for this reconstruction. No hidden field conversion is allocated.
 
@@ -72,7 +98,7 @@ Without a medium, the original light shader is retained: no density branch, text
 
 `examples/vfx/density-lighting.ts` demonstrates moving lights, a moving fluid obstacle with an ordinary native occluder, wind, evolving density, fog presentation, an extinction comparison slider and actual backend/resource diagnostics. The same live scalar field drives both consumers.
 
-Browser regressions compare real GLSL and WGSL output with independently calculated homogeneous-slab transmission, check a Y-varying density field to distinguish texture orientations, then test publication changes and reset. Contract tests cover live bindings, caller ownership, validation and the absent-medium path. Software-adapter results verify these cases; they do not establish physical GPU performance.
+Browser regressions compare real GLSL and WGSL output with independently calculated homogeneous-slab transmission and in-scattering, for Lightmap point and sun lights and for ForwardLighting sprites, check a Y-varying density field to distinguish texture orientations, then test publication changes and reset. Contract tests cover live bindings, caller ownership, validation and the absent-medium path. Software-adapter results verify these cases; they do not establish physical GPU performance.
 
 ## Field emission
 
@@ -98,9 +124,25 @@ L = color * intensity * sum(w_i * e(p + o_i)) / sum(w_i),   w_i = (1 - |o_i|^2 /
 
 A uniform value covering the whole disc therefore adds exactly `color * intensity * (value - threshold)`, and a fragment farther than `radius` from every emitting texel receives nothing. The cost per covered fragment is at most `samples * 4` texel reads, independent of field resolution and light count. Fill is the domain plus the radius on each side at the lightmap resolution, clipped to the view.
 
-This is a bounded artistic gather, not radiance transport. Emitted light is not shadowed by occluders, not attenuated by a `DensityMedium`, and ignores surface normals. A narrow emitting feature with few taps produces visible steps as a receiver moves away from it; raise `samples` or lower `radius`. The light target clamps to `1.0` where it falls back to `rgba8`. ForwardLighting and RadianceLighting do not accept this option.
+In LightmapLighting this is a bounded artistic gather, not radiance transport. Emitted light is not shadowed by occluders, not attenuated by a `DensityMedium`, and ignores surface normals. A narrow emitting feature with few taps produces visible steps as a receiver moves away from it; raise `samples` or lower `radius`. The light target clamps to `1.0` where it falls back to `rgba8`. ForwardLighting does not accept this option.
 
-Field contract, publication timing, ownership, the absolute-coordinate domain limits and the WebGPU float32-filterable boundary are the same as for `DensityMedium`. `color`, `intensity`, `threshold`, `radius` and `samples` are live validated settings. Without `fieldEmission`, `LightmapLighting` links none of this code and draws nothing extra. Browser regressions compare GLSL and WGSL output with an independent CPU evaluation of the kernel inside, beside and beyond a uniform patch, and with a Y ramp that separates the two storage orientations.
+### Radiance emission
+
+`RadianceLighting` accepts the same `fieldEmission` as an emitter in its radiance cascades, so field light propagates, fills the space it stands in and is blocked by occluders like any other source:
+
+```ts
+scene.systems.add(new RadianceLighting({ fieldEmission: new FieldEmission(fluid.scalars, { color: [1, 0.45, 0.12], radius: 96 }) }));
+```
+
+Every cascade walk that crosses the field's domain adds the emission it passes before whatever stopped it, as radiance along that ray:
+
+```text
+L = color * intensity * integral(max(e(s) - threshold, 0) ds) / radius
+```
+
+The integral is a midpoint rule over the walk's unblocked part inside the domain, with no more samples than the field has texels along it and at most `samples`, so each walk takes at most `samples * 4` texel reads. A receiver inside a uniform emitting disc of radius `radius` therefore receives `color * intensity * (value - threshold)`, matching the lightmap gather, but here `radius` normalizes brightness rather than bounding reach: light continues past it and thins as cascade light does. Bounce re-emits it like any other light. The emitting field itself is not an occluder, and emitted light is not attenuated by a `DensityMedium`, which RadianceLighting does not accept. The short walk from each receiver to its nearest probes gathers no field emission, so emission closer than about one probe spacing to a receiver is represented only through the probes. Browser regressions compare GLSL and WGSL output against an independent CPU integration of the chord each direction cuts through a uniform domain, and check that an occluder wall blocks the emission completely while the unblocked side is unchanged.
+
+Field contract, publication timing, ownership, the absolute-coordinate domain limits and the WebGPU float32-filterable boundary are the same as for `DensityMedium`; RadianceLighting resolves the field when it builds its cascades. `color`, `intensity`, `threshold`, `radius` and `samples` are live validated settings. Without `fieldEmission`, `LightmapLighting` links none of this code and draws nothing extra. Browser regressions compare GLSL and WGSL output with an independent CPU evaluation of the kernel inside, beside and beyond a uniform patch, and with a Y ramp that separates the two storage orientations.
 
 ## Reproducible source-module measurement
 
