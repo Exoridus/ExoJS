@@ -6,6 +6,8 @@ This engineering report accompanies the implementation on `feat/v022-scene-found
 
 | Report                                                         | Contents                                                                                                                                                |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Qualification and exact identities](qualification.md)         | Final runtime/build provenance, installed consumers, unit and CI results, package budgets, corrected defects and remaining acceptance gates             |
+| [Matched performance and allocation](performance.md)           | Both complete CPU campaigns, collection-profiler correction, favorable and adverse measurements, memory limits and reproducible commands                |
 | [Architecture and spatial handoff](architecture.md)            | Source audit, eight-engine primary research, selected graph, rejected alternatives, API decision matrix, migration and specialized spatial requirements |
 | [Transforms and bounds](transforms.md)                         | Authoritative transform storage, lazy owned facade, exact shear conventions, singularity policy, independent scalar oracles and bounds contracts        |
 | [Cameras and presentations](views.md)                          | Camera ownership, legacy View compatibility, demand rendering, retained capture identity, input mapping, source selection and VFX integration           |
