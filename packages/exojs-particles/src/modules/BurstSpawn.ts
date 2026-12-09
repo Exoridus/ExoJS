@@ -46,7 +46,8 @@ export interface BurstSpawnConfig extends ParticleSpawnFields {
 export class BurstSpawn extends SpawnModule {
   public config: BurstSpawnConfig;
 
-  private readonly _elapsed: number[] = [];
+  /** @internal - restored by composition checkpoints. */
+  public readonly _elapsed: number[] = [];
   private readonly _vec = new Vector();
   private readonly _color = new Color();
 

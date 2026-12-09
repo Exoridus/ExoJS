@@ -184,7 +184,8 @@ export class ParticleStorage implements ParticleBatch {
   /** Upper bound of the range that can hold live particles. Owned by the system. */
   public count = 0;
 
-  private _nextSpawnId = 0;
+  /** @internal - restored by composition checkpoints. */
+  public _nextSpawnId = 0;
 
   public constructor(capacity: number) {
     this.capacity = capacity;

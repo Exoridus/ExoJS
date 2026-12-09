@@ -5,7 +5,7 @@ import type { EffectCue, EffectParameterDeclarations, EffectParameterValues, Eff
 import { EffectFormatError } from './EffectFormatError';
 import type { EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
 import { EffectParameters } from './EffectParameters';
-import { ParticleEffectRuntime } from './ParticleEffectRuntime';
+import { ParticleEffectRuntime, type ParticleLayerCheckpoint } from './ParticleEffectRuntime';
 import { RingEffectRuntime } from './RingEffectRuntime';
 import type { VisualEffect } from './VisualEffect';
 
@@ -28,9 +28,27 @@ export interface VisualEffectPlayOptions<D extends EffectParameterDeclarations =
   readonly attachmentOptions?: EffectAttachmentOptions;
   /** Bounded catch-up work per update. Unconsumed elapsed time remains in pendingTime. Default 240. */
   readonly maxStepsPerUpdate?: number;
+  /**
+   * Effect seconds between seek checkpoints of `particles` layers. Omit to replay every stateful
+   * seek from time zero. Checkpoints are captured only by seeks and copy about 70 bytes per live
+   * particle; changing a parameter or the instance's world transform discards them.
+   */
+  readonly checkpointInterval?: number;
+  /** Retained checkpoints; the oldest is dropped first. Default 8. */
+  readonly maxCheckpoints?: number;
+  /** Fixed 1/60-second replay updates one stateful seek may run; a longer seek throws before changing state. Default 3600. */
+  readonly maxSeekSteps?: number;
 }
 
 export type VisualEffectState = 'playing' | 'paused' | 'draining' | 'completed' | 'cancelled' | 'failed';
+
+interface EffectCheckpoint {
+  readonly frame: number;
+  readonly time: number;
+  readonly pending: number;
+  readonly next: number;
+  readonly layers: ReadonlyMap<string, ParticleLayerCheckpoint>;
+}
 
 interface ActiveLayer {
   readonly entry: EffectTimelineEntry;
@@ -60,7 +78,7 @@ const finite = (value: number, name: string, min = -1e9, max = 1e9): number => {
 /**
  * Independent playback and native scene hierarchy. No particle, light or texture
  * supplied by another owner is destroyed. Stateful playback advances in bounded
- * substeps; analytic-only definitions additionally support direct seek.
+ * substeps; analytic layers seek directly and `particles` layers seek by replay.
  */
 export class VisualEffectInstance<D extends EffectParameterDeclarations = EffectParameterDeclarations> extends Container {
   public readonly definition: VisualEffect<D>;
@@ -76,6 +94,12 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
   private readonly _layers = new Map<string, ActiveLayer>();
   private readonly _dependencies = new Map<string, EffectLayerRuntime>();
   private readonly _maxSteps: number;
+  private readonly _checkpointInterval: number;
+  private readonly _maxCheckpoints: number;
+  private readonly _maxSeekSteps: number;
+  private readonly _checkpoints: EffectCheckpoint[] = [];
+  private _checkpointKey = '';
+  private _seeking = false;
   private readonly _attachmentMatrix = new Matrix();
   private readonly _parentInverse = new Matrix();
   private _state: VisualEffectState = 'playing';
@@ -114,8 +138,12 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
 
     this._maxSteps = finite(options.maxStepsPerUpdate ?? 240, 'maxStepsPerUpdate', 1, 4096);
 
-    if (!Number.isInteger(this._maxSteps)) {
-      throw new RangeError('maxStepsPerUpdate must be an integer.');
+    this._checkpointInterval = finite(options.checkpointInterval ?? 0, 'checkpointInterval', 0, 86400);
+    this._maxCheckpoints = finite(options.maxCheckpoints ?? 8, 'maxCheckpoints', 1, 1024);
+    this._maxSeekSteps = finite(options.maxSeekSteps ?? 3600, 'maxSeekSteps', 1, 1e6);
+
+    if (!Number.isInteger(this._maxSteps) || !Number.isInteger(this._maxCheckpoints) || !Number.isInteger(this._maxSeekSteps)) {
+      throw new RangeError('maxStepsPerUpdate, maxCheckpoints and maxSeekSteps must be integers.');
     }
 
     this._parameters = new EffectParameters(definition.document.parameters, options.parameters);
@@ -259,18 +287,34 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
     return this;
   }
 
-  /** Direct evaluation is available only when every layer declares analytic execution. */
+  /**
+   * Recreates the layers at `time` without dispatching cues, preserving a paused state. Analytic
+   * layers evaluate it directly. `particles` layers replay from the nearest earlier checkpoint, or
+   * from zero, in fixed 1/60-second updates with the current parameters: the result equals playback
+   * in 1/60-second updates at rate 1. Device-owned and stateful custom layers reject seek.
+   *
+   * @throws {RangeError} If the replay would exceed `maxSeekSteps`; the instance is unchanged.
+   */
   public seek(time: number): this {
     this._assertLive();
     finite(time, 'seek time', 0, this.definition.duration);
+    const analytic = this.definition.analytic;
 
-    if (!this.definition.analytic) {
-      throw new Error('Stateful visual effects must replay; arbitrary particle or fluid reverse seeking is unsupported.');
+    if (
+      !analytic &&
+      !this.definition.document.timeline.every(
+        ({ layer }) => layer.type === 'particles' || layer.type === 'ring' || this.definition._layerType(layer.type)?.analytic === true,
+      )
+    ) {
+      throw new Error('Stateful device or custom visual effect layers must replay; only analytic and particles layers seek.');
     }
 
     if (this._outcome !== undefined) {
       throw new Error('Replay a settled visual effect before seeking.');
     }
+
+    const frames = Math.floor(time * 60 + 1e-6);
+    const checkpoint = analytic ? undefined : this._checkpointFor(time, frames);
 
     const run = this._run;
     this._disposeLayers();
@@ -280,12 +324,27 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
     }
 
     this._next = 0;
-    this._time = time;
+    this._time = analytic ? time : 0;
     this._pending = 0;
     this._nextCue = this._cues.filter(cue => cue.at <= time).length;
     const paused = this._state === 'paused';
     this._state = 'playing';
-    this._advance(0);
+
+    if (analytic) {
+      this._advance(0);
+    } else {
+      this._seeking = true;
+
+      try {
+        this._replay(time, frames, checkpoint, run);
+      } catch (error) {
+        if (this._isCurrent(run)) {
+          this._settle({ status: 'failed', error });
+        }
+      } finally {
+        this._seeking = false;
+      }
+    }
 
     if (paused && this.outcome === undefined) {
       this._state = 'paused';
@@ -340,18 +399,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
       }
 
       this._pending = finite(this._pending + delta * this._rate, 'pending effect time', 0, 86400);
-      this._advance(0);
-      let steps = 0;
-
-      while (this._pending > 1e-12 && this._isCurrent(run) && steps++ < this._maxSteps) {
-        const step = this._stepSize();
-        this._pending = Math.max(0, this._pending - step);
-        this._advance(step);
-      }
-
-      if (this._isCurrent(run) && this._state === 'playing' && this._next === 0 && this.definition.document.loop) {
-        this._advance(0);
-      }
+      this._consume(run, this._maxSteps);
     } catch (error) {
       if (this._isCurrent(run)) {
         this._settle({ status: 'failed', error });
@@ -541,7 +589,121 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
     this._completeIfDrained();
   }
 
+  private _consume(run: number, limit: number): void {
+    this._advance(0);
+    let steps = 0;
+
+    while (this._pending > 1e-12 && this._isCurrent(run) && steps++ < limit) {
+      const step = this._stepSize();
+      this._pending = Math.max(0, this._pending - step);
+      this._advance(step);
+    }
+
+    if (this._isCurrent(run) && this._state === 'playing' && this._next === 0 && this.definition.document.loop) {
+      this._advance(0);
+    }
+  }
+
+  private _checkpointFor(time: number, frames: number): EffectCheckpoint | undefined {
+    const transform = this.getWorldTransform();
+    const key = [this._parameters.revision, transform.a, transform.b, transform.c, transform.d, transform.x, transform.y].join(',');
+    let checkpoint: EffectCheckpoint | undefined;
+
+    if (key !== this._checkpointKey) {
+      this._checkpointKey = key;
+      this._checkpoints.length = 0;
+    }
+
+    for (const candidate of this._checkpoints) {
+      if (candidate.frame <= frames && candidate.frame > (checkpoint?.frame ?? -1)) {
+        checkpoint = candidate;
+      }
+    }
+
+    const steps = frames - (checkpoint?.frame ?? 0) + (time - frames / 60 > 1e-9 ? 1 : 0);
+
+    if (steps > this._maxSeekSteps) {
+      throw new RangeError(`Seeking needs ${steps} replay updates; maxSeekSteps is ${this._maxSeekSteps}.`);
+    }
+
+    return checkpoint;
+  }
+
+  /** Repeats update's arithmetic for 1/60-second frames so a replay matches straight playback bit for bit. */
+  private _replay(time: number, frames: number, checkpoint: EffectCheckpoint | undefined, run: number): void {
+    let frame = 0;
+
+    if (checkpoint !== undefined) {
+      frame = checkpoint.frame;
+      this._time = checkpoint.time;
+      this._pending = checkpoint.pending;
+
+      for (const entry of this.definition.document.timeline.slice(0, checkpoint.next)) {
+        this._next++;
+        this._activate(entry);
+
+        if (!this._isCurrent(run)) {
+          return;
+        }
+      }
+
+      for (const [id, state] of checkpoint.layers) {
+        (this._layers.get(id)?.runtime as ParticleEffectRuntime)._restore(state);
+      }
+    }
+
+    const interval = this._checkpointInterval;
+    const cycle = this._cycle;
+    let mark = (Math.floor(frame / 60 / interval + 1e-9) + 1) * interval;
+
+    while (frame < frames && this._isCurrent(run)) {
+      this._pending += 1 / 60;
+      this._consume(run, Infinity);
+      frame++;
+
+      if (interval > 0 && frame / 60 + 1e-9 >= mark && this._isCurrent(run) && this._cycle === cycle) {
+        this._capture(frame);
+        mark = (Math.floor(frame / 60 / interval + 1e-9) + 1) * interval;
+      }
+    }
+
+    if (time - frames / 60 > 1e-9 && this._isCurrent(run)) {
+      this._pending += time - frames / 60;
+      this._consume(run, Infinity);
+    }
+  }
+
+  private _capture(frame: number): void {
+    const layers = new Map<string, ParticleLayerCheckpoint>();
+
+    if (this._checkpoints.some(checkpoint => checkpoint.frame === frame)) {
+      return;
+    }
+
+    for (const [id, active] of this._layers) {
+      if (active.runtime instanceof ParticleEffectRuntime) {
+        const state = active.runtime._capture();
+
+        if (state === undefined) {
+          return;
+        }
+
+        layers.set(id, state);
+      }
+    }
+
+    this._checkpoints.push({ frame, time: this._time, pending: this._pending, next: this._next, layers });
+
+    if (this._checkpoints.length > this._maxCheckpoints) {
+      this._checkpoints.shift();
+    }
+  }
+
   private _dispatchCues(to: number, run: number): boolean {
+    if (this._seeking) {
+      return true;
+    }
+
     for (
       let cue = this._cues[this._nextCue];
       this._state === 'playing' && cue !== undefined && cue.at <= to + 1e-12;

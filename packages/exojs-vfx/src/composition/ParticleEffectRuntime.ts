@@ -1,4 +1,4 @@
-import { BlendModes, Color, Random, Time, Vector } from '@codexo/exojs';
+import { BlendModes, Color, Random, type RandomState, Time, Vector } from '@codexo/exojs';
 import {
   AlphaFadeOverLifetime,
   ApplyForce,
@@ -17,6 +17,37 @@ import type { EffectParameterValue, EffectProperty, ParticleEffectLayer } from '
 import { EffectFormatError } from './EffectFormatError';
 import type { EffectLayerContext, EffectLayerRuntime } from './EffectLayerType';
 
+/** Host channels a checkpoint copies. CPU steps compact live particles into `[0, count)`. */
+const channels = [
+  'posX',
+  'posY',
+  'velX',
+  'velY',
+  'scaleX',
+  'scaleY',
+  'rotations',
+  'rotationSpeeds',
+  'color',
+  'seed',
+  'elapsed',
+  'lifetime',
+  'frame',
+  'alive',
+  'spawnIds',
+  'eventDepth',
+] as const;
+
+/** A host copy of one particle layer's simulation and spawn state. */
+export interface ParticleLayerCheckpoint {
+  readonly random: RandomState;
+  readonly accumulator: number;
+  readonly burst: readonly number[];
+  readonly stopped: boolean;
+  readonly spawnId: number;
+  readonly count: number;
+  readonly channels: ReadonlyArray<Float32Array | Float64Array | Uint32Array | Uint16Array | Uint8Array>;
+}
+
 const sample = (value: number | readonly [number, number], random: Random): number =>
   typeof value === 'number' ? value : random.next(value[0], value[1]);
 
@@ -24,6 +55,7 @@ const sample = (value: number | readonly [number, number], random: Random): numb
 export class ParticleEffectRuntime implements EffectLayerRuntime {
   public readonly node: ParticleSystem;
   private readonly _rate: Constant<number>;
+  private readonly _rateSpawn: RateSpawn;
   private readonly _burst: BurstSpawn;
   private readonly _burstCount: number;
   private readonly _color: Color;
@@ -76,7 +108,7 @@ export class ParticleEffectRuntime implements EffectLayerRuntime {
         },
       },
     };
-    const rate = new RateSpawn({ ...fields, rate: { sample: () => (this._enabled ? this._rate.value : 0) } });
+    const rate = (this._rateSpawn = new RateSpawn({ ...fields, rate: { sample: () => (this._enabled ? this._rate.value : 0) } }));
     this._burstCount = layer.burst ?? 0;
     const burst = (this._burst = new BurstSpawn({ ...fields, schedule: [{ time: 0, count: this._burstCount }] }));
 
@@ -143,6 +175,46 @@ export class ParticleEffectRuntime implements EffectLayerRuntime {
 
   public destroy(): void {
     this.node.destroy();
+  }
+
+  /** @internal - undefined while the population is simulated on a device, which has no host copy. */
+  public _capture(): ParticleLayerCheckpoint | undefined {
+    if (this.node.simulationBackend !== 'cpu') {
+      return undefined;
+    }
+
+    const storage = this.node._storage;
+
+    return {
+      random: this._random.captureState(),
+      accumulator: this._rateSpawn._accumulator,
+      burst: [...this._burst._elapsed],
+      stopped: this._stopped,
+      spawnId: storage._nextSpawnId,
+      count: storage.count,
+      channels: channels.map(name => storage[name].slice(0, storage.count)),
+    };
+  }
+
+  /** @internal - expects a fresh runtime of the same layer, activated at the checkpoint time. */
+  public _restore(state: ParticleLayerCheckpoint): void {
+    if (state.stopped && !this._stopped) {
+      this._stopped = true;
+      this.node.clearSpawnModules();
+    }
+
+    const storage = this.node._storage;
+    this._random.restoreState(state.random);
+    this._rateSpawn._accumulator = state.accumulator;
+    this._burst._elapsed.splice(0, Infinity, ...state.burst);
+
+    for (const [index, name] of channels.entries()) {
+      storage[name].set(state.channels[index] as never);
+    }
+
+    storage.alive.fill(0, state.count);
+    storage.count = state.count;
+    storage._nextSpawnId = state.spawnId;
   }
 
   private _addModules(layer: ParticleEffectLayer): void {

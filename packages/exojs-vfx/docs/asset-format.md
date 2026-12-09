@@ -153,7 +153,7 @@ Range distributions and uniform disk/direction sampling use the native seeded `R
 
 ## Analytic ring layer
 
-`type` is `ring`; defaults are radius 50, width 3, tint `#ffffff`, opacity 1 and additive false. Radius is bounded to `[0,1000000]`, authored width `[0,100000]`, opacity `[0,1]`. It creates an ordinary native `Graphics` ring and updates geometry only when presentation values change. Supported bindings are `radius`, `width`, `opacity`, `tint`, `enabled`. Numeric tracks can directly evaluate the ring at a requested local time. Analytic-only definitions support direct seek; stateful particle definitions do not.
+`type` is `ring`; defaults are radius 50, width 3, tint `#ffffff`, opacity 1 and additive false. Radius is bounded to `[0,1000000]`, authored width `[0,100000]`, opacity `[0,1]`. It creates an ordinary native `Graphics` ring and updates geometry only when presentation values change. Supported bindings are `radius`, `width`, `opacity`, `tint`, `enabled`. Numeric tracks can directly evaluate the ring at a requested local time. Rings seek by direct evaluation; particle layers seek by deterministic replay, see [composition](composition.md#attachments-world-residuals-and-seeking).
 
 ## Resources and native loading
 

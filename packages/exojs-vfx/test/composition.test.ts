@@ -260,7 +260,8 @@ describe('native reusable visual effect playback', () => {
     instance.seek(0.25);
     expect(instance.elapsed).toBe(0.25);
     const stateful = new VisualEffectInstance(particles());
-    expect(() => stateful.seek(0)).toThrow('Stateful');
+    stateful.seek(0.05);
+    expect(stateful.elapsed).toBeCloseTo(0.05);
     instance.destroy();
     stateful.destroy();
   });
