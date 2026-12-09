@@ -6,11 +6,11 @@
   "subsystem": "particles",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 6,
+  "memberCount": 7,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 6,
+    "properties": 7,
     "events": 0
   },
   "sections": [
@@ -28,6 +28,31 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "fromShape",
+          "signature": "fromShape?: boolean",
+          "signatureTokens": [
+            {
+              "text": "fromShape",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Place each particle at a position sampled from the bound shape field, weighted by its R channel, offset by x/y. See GpuParticleFieldBindings.shape."
+        },
         {
           "name": "seed",
           "signature": "seed?: number",

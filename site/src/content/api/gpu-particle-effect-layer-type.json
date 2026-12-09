@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(): GpuParticleEffectLayerType",
+          "signature": "new(options?: GpuParticleEffectLayerTypeOptions): GpuParticleEffectLayerType",
           "signatureTokens": [
             {
               "text": "new",
@@ -39,6 +39,22 @@
             {
               "text": "(",
               "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleEffectLayerTypeOptions",
+              "kind": "type"
             },
             {
               "text": ")",
@@ -53,7 +69,13 @@
               "kind": "type"
             }
           ],
-          "params": [],
+          "params": [
+            {
+              "name": "options",
+              "type": "GpuParticleEffectLayerTypeOptions",
+              "optional": true
+            }
+          ],
           "returnType": "GpuParticleEffectLayerType",
           "description": ""
         }

@@ -6,11 +6,11 @@
   "subsystem": "particles",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 8,
+  "memberCount": 9,
   "counts": {
     "constructors": 1,
     "methods": 0,
-    "properties": 7,
+    "properties": 8,
     "events": 0
   },
   "sections": [
@@ -209,6 +209,27 @@
             },
             {
               "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "exportMotion",
+          "signature": "exportMotion: boolean",
+          "signatureTokens": [
+            {
+              "text": "exportMotion",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
               "kind": "keyword"
             }
           ],

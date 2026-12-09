@@ -90,7 +90,7 @@ const fire = new FieldEmission(fluid.scalars, {
 scene.systems.add(new LightmapLighting({ densityMedium: new DensityMedium(fluid.scalars), fieldEmission: fire }));
 ```
 
-The emission is one additive draw into the light target, covering the field's domain grown by `radius`. Each covered lightmap fragment takes `samples` taps (default 16, at most 64) on a golden-angle disc of that radius. Each tap reconstructs `max(value - threshold, 0)` bilinearly with integer texel loads; the field is zero outside its domain. Tap weights fall smoothly from 1 at the centre to 0 at the rim, and the fragment receives the weighted mean times `color * intensity`:
+The emission is one additive draw into the light target, covering the field's domain grown by `radius`. Each covered lightmap fragment takes `samples` taps (default 16, at most 64) on a golden-angle disc of that radius. Each tap reconstructs `max(value - threshold, 0)` bilinearly with integer texel loads; the field is zero outside its domain, so bilinear reconstruction lets an edge texel reach half a texel beyond the domain, and emitted light correspondingly up to half a texel beyond `radius`. Tap weights fall smoothly from 1 at the centre to 0 at the rim, and the fragment receives the weighted mean times `color * intensity`:
 
 ```text
 L = color * intensity * sum(w_i * e(p + o_i)) / sum(w_i),   w_i = (1 - |o_i|^2 / radius^2)^2

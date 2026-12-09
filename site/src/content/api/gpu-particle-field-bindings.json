@@ -6,11 +6,11 @@
   "subsystem": "particles",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 5,
+  "memberCount": 8,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 5,
+    "properties": 8,
     "events": 0
   },
   "sections": [
@@ -28,6 +28,56 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "collision",
+          "signature": "collision?: GpuParticleFieldSource",
+          "signatureTokens": [
+            {
+              "text": "collision",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleFieldSource",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Centered occupancy: R above 0.5 is solid, for example a tilemap or obstacle raster. A particle whose step ends inside a solid cell returns to its previous position on each blocked axis, that velocity component reflects with collisionRestitution, and collision event rules fire. Collision is per step and per cell: a particle fast enough to cross a whole cell in one step can tunnel through it."
+        },
+        {
+          "name": "collisionRestitution",
+          "signature": "collisionRestitution?: number",
+          "signatureTokens": [
+            {
+              "text": "collisionRestitution",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Kept fraction of the reflected velocity component, in [0, 1]. Defaults to 0.5."
+        },
         {
           "name": "densityAttribute",
           "signature": "densityAttribute?: string",
@@ -77,6 +127,31 @@
           "params": [],
           "returnType": null,
           "description": "Centered R density and G temperature."
+        },
+        {
+          "name": "shape",
+          "signature": "shape?: GpuParticleFieldSource",
+          "signatureTokens": [
+            {
+              "text": "shape",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleFieldSource",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Centered emission weights in [0, 1] (R), for emitGpu commands with fromShape. The field can be redrawn every frame, for example a sprite, text or mask rendered into a GpuField, so emission follows animated content without a readback. Each particle tries up to 32 random positions and keeps one with probability equal to its weight; a particle that finds none expires unseen and is counted in uncoveredShapeSamples."
         },
         {
           "name": "temperatureAttribute",

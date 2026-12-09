@@ -6,11 +6,11 @@
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 3,
+  "memberCount": 5,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 3,
+    "properties": 5,
     "events": 0
   },
   "sections": [
@@ -52,6 +52,39 @@
           "params": [],
           "returnType": null,
           "description": "true (default) adds each step to the previous publication. false publishes a snapshot of the current particles instead: the field is cleared and each kernel peaks at rates, not rates * delta. Snapshots suit per-frame consumers such as a DistortionField map."
+        },
+        {
+          "name": "mode",
+          "signature": "mode?: \"scalar\" | \"velocity\"",
+          "signatureTokens": [
+            {
+              "text": "mode",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"scalar\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"velocity\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "'scalar' (default) deposits rates into a centered scalar field. 'velocity' deposits each particle's velocity, scaled by rates[0], into a velocity field such as FluidField.velocity; a staggered field receives each component on its own face. Requires a program that exports motion."
         },
         {
           "name": "radius",
@@ -142,6 +175,31 @@
           "params": [],
           "returnType": null,
           "description": "Peak RGBA channel increments per second per particle. Defaults to [1, 0, 0, 0]."
+        },
+        {
+          "name": "stage",
+          "signature": "stage?: number",
+          "signatureTokens": [
+            {
+              "text": "stage",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Deposit only particles of this program stage. A short-lived stage spawned by an event rule turns events such as deaths or collisions into field splats. Requires a program that exports motion."
         }
       ],
       "paragraphs": [],

@@ -6,11 +6,11 @@
   "subsystem": "particles",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 3,
+  "memberCount": 4,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 3,
+    "properties": 4,
     "events": 0
   },
   "sections": [
@@ -28,6 +28,31 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "detach",
+          "signature": "detach?: boolean",
+          "signatureTokens": [
+            {
+              "text": "detach",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Keep a dying particle's ribbon after death: the particle stops, disappears from quad outputs and fires no further events, while its ribbon retracts into the death position over points * interval seconds; then the slot is freed. Lingering particles count as alive in diagnostics and occupy capacity until their ribbon is gone. Defaults to false."
+        },
         {
           "name": "interval",
           "signature": "interval?: number",

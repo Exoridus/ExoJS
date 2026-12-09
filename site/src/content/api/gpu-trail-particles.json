@@ -1,6 +1,6 @@
 {
   "title": "GpuTrailParticles",
-  "description": "Device-resident history and ribbon triangles for an explicit GpuParticleProgram. Histories use stable slots and generations; compact draw order never reassigns a trail. Sampling runs during simulation, independently of visibility. Segments have butt caps and a linear tail fade. They expire with the particle; detached residual trails are not retained.",
+  "description": "Device-resident history and ribbon triangles for an explicit GpuParticleProgram. Histories use stable slots and generations; compact draw order never reassigns a trail. Sampling runs during simulation, independently of visibility. Segments have butt caps and a linear tail fade. They expire with the particle unless `detach` keeps them for one more trail length.",
   "symbol": "GpuTrailParticles",
   "kind": "class",
   "subsystem": "particles",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Device-resident history and ribbon triangles for an explicit GpuParticleProgram. Histories use stable slots and generations; compact draw order never reassigns a trail. Sampling runs during simulation, independently of visibility. Segments have butt caps and a linear tail fade. They expire with the particle; detached residual trails are not retained."
+        "Device-resident history and ribbon triangles for an explicit GpuParticleProgram. Histories use stable slots and generations; compact draw order never reassigns a trail. Sampling runs during simulation, independently of visibility. Segments have butt caps and a linear tail fade. They expire with the particle unless `detach` keeps them for one more trail length."
       ],
       "importLine": "import { GpuTrailParticles } from '@codexo/exojs/vfx'",
       "sourceLink": null

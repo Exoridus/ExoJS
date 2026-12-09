@@ -10,7 +10,7 @@ import {
   type Seconds,
   Time,
 } from '@codexo/exojs';
-import { DensityMedium, LightmapLighting, LineLight, OccluderComponent, PointLight, SunLight } from '@codexo/exojs/lighting';
+import { DensityMedium, FieldEmission, LightmapLighting, LineLight, OccluderComponent, PointLight, SunLight } from '@codexo/exojs/lighting';
 import {
   FluidField,
   FluidRenderer,
@@ -58,6 +58,8 @@ class CombinedExplosionScene extends Scene {
   });
   private readonly fire = new FluidRenderer(this.fluid, { mode: 'fire', opacity: 1, exposure: 0.6, resolution: 0.6 });
   private readonly medium = new DensityMedium(this.fluid.scalars, { extinction: 0.02, samples: 24 });
+  // Hot fluid (temperature in G) lights the crates and floor around the fireball.
+  private readonly glow = new FieldEmission(this.fluid.scalars, { color: [1, 0.45, 0.12], intensity: 0.6, threshold: 0.2, radius: 140 });
   private readonly debris = new ParticleSystem({
     capacity: 8192,
     simulationSpace: 'world',
@@ -91,7 +93,9 @@ class CombinedExplosionScene extends Scene {
     this.track(this.fluid);
     this.track(this.fire);
     this.track(this.overlay);
-    this.systems.add(new LightmapLighting({ ambient: new Color(0x0c1118), lightResolution: 0.5, densityMedium: this.medium }));
+    this.systems.add(
+      new LightmapLighting({ ambient: new Color(0x0c1118), lightResolution: 0.5, densityMedium: this.medium, fieldEmission: this.glow }),
+    );
     const floor = this.track(new Graphics());
     floor.fillColor = new Color(0x7d8794);
     floor.drawRectangle(0, 0, 1200, 520);

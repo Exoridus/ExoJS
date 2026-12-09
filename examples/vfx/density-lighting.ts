@@ -1,12 +1,12 @@
 import { Application, Color, FixedResolutionCanvasSizing, Graphics, type RenderingContext, Scene, type Seconds } from '@codexo/exojs';
-import { DensityMedium, LightmapLighting, OccluderComponent, PointLight } from '@codexo/exojs/lighting';
+import { DensityMedium, FieldEmission, LightmapLighting, OccluderComponent, PointLight } from '@codexo/exojs/lighting';
 import { FluidField, FluidObstacle, FluidRenderer, FluidSource } from '@codexo/exojs/vfx';
 import { type DemoPanel, demoPanel, slider, startExample, toggle } from '@examples/runtime';
 
 const controls = {
   wind: slider('Wind', { min: -90, max: 90, step: 1, value: 25 }),
   extinction: slider('Extinction', { min: 0, max: 0.04, step: 0.001, value: 0.018 }),
-  density: slider('Density', { min: 0, max: 8, step: 0.1, value: 3 }),
+  glow: slider('Fog glow', { min: 0, max: 1.5, step: 0.05, value: 0.4 }),
   moving: toggle('Moving obstacle / lights', true),
 };
 
@@ -22,6 +22,8 @@ class DensityLightingScene extends Scene {
   });
   private readonly display = new FluidRenderer(this.fluid, { mode: 'fog', color: [0.65, 0.72, 0.8], opacity: 0.6, detail: 0.15 });
   private readonly medium = new DensityMedium(this.fluid.scalars, { extinction: [0.014, 0.018, 0.022], samples: 24 });
+  // The same density also emits a faint cyan light that spreads 80 units around the fog.
+  private readonly glow = new FieldEmission(this.fluid.scalars, { channel: 0, color: [0.35, 0.75, 1], intensity: 0.4, radius: 80 });
   private readonly source = new FluidSource({ x: 390, y: 340, radius: 90, density: 3, velocityY: -30 });
   private readonly obstacle = new FluidObstacle({ x: 650, y: 245, radius: 42 });
   private readonly lamp = new PointLight({ color: new Color(0xffdca0), radius: 1100, intensity: 1.8, softness: 0.15 });
@@ -37,7 +39,9 @@ class DensityLightingScene extends Scene {
     this.track(this.fluid);
     this.track(this.display);
     this.fluid.addSource(this.source).addObstacle(this.obstacle);
-    this.systems.add(new LightmapLighting({ ambient: new Color(0x121820), lightResolution: 0.5, densityMedium: this.medium }));
+    this.systems.add(
+      new LightmapLighting({ ambient: new Color(0x121820), lightResolution: 0.5, densityMedium: this.medium, fieldEmission: this.glow }),
+    );
     const floor = this.track(new Graphics());
     floor.fillColor = new Color(0x8895a4);
     floor.drawRectangle(0, 0, 1200, 520);
@@ -72,7 +76,7 @@ class DensityLightingScene extends Scene {
       title: 'DENSITY / NATIVE LIGHT TRANSPORT',
       layout: 'bar',
       controls,
-      hint: 'One live GPU density field drives fog and direct-light extinction. Set extinction to zero to compare. Simulation stays on the GPU.',
+      hint: 'One live GPU density field drives fog, direct-light extinction and, through FieldEmission, a faint glow. Set extinction or glow to zero to compare.',
       actions: {
         'Pause / Resume': () => {
           this.simulationPaused = !this.simulationPaused;
@@ -87,7 +91,6 @@ class DensityLightingScene extends Scene {
     const dt = this.simulationPaused ? 0 : Math.min(delta, 1 / 15);
     this.time += dt;
     this.fluid.windX = this.panel.values.wind;
-    this.source.density = this.panel.values.density;
     const extinction = this.panel.values.extinction;
     this.medium.extinction = [extinction * 0.78, extinction, extinction * 1.22];
     const phase = this.panel.values.moving ? this.time : 0;
@@ -100,6 +103,7 @@ class DensityLightingScene extends Scene {
     this.marker.setPosition(this.obstacle.x, this.obstacle.y);
     this.lamp.y = 220 + Math.sin(phase * 0.5) * 80;
     this.lampMarker.setPosition(this.lamp.x, this.lamp.y);
+    this.glow.intensity = this.panel.values.glow;
     this.fluid.update(dt);
     this.statusTime += delta;
 

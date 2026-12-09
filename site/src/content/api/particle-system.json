@@ -6,11 +6,11 @@
   "subsystem": "particles",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 139,
+  "memberCount": 141,
   "counts": {
     "constructors": 4,
     "methods": 59,
-    "properties": 62,
+    "properties": 64,
     "events": 14
   },
   "sections": [
@@ -1332,7 +1332,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Queue at most 16 bounded initialization commands per step. No particle objects or host lifetime clocks are created."
+          "description": "Queue at most 256 bounded initialization commands per step. No particle objects or host lifetime clocks are created."
         },
         {
           "name": "focus",
@@ -3960,6 +3960,108 @@
           "params": [],
           "returnType": null,
           "description": "true for WebGPU compute or WebGL2 transform-feedback simulation."
+        },
+        {
+          "name": "gpuPopulation",
+          "signature": "gpuPopulation: ParticleGpuPopulation | null",
+          "signatureTokens": [
+            {
+              "text": "gpuPopulation",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleGpuPopulation",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "gpuProgram",
+          "signature": "gpuProgram: GpuParticleProgram<Readonly<Record<string, GpuParticleAttributeType>>> | null",
+          "signatureTokens": [
+            {
+              "text": "gpuProgram",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleProgram",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Record",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleAttributeType",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The device program this system was built with, or null for a host-authored system."
         },
         {
           "name": "hasAtlas",

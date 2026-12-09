@@ -6,11 +6,11 @@
   "subsystem": "particles",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 11,
+  "memberCount": 12,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 11,
+    "properties": 12,
     "events": 0
   },
   "sections": [
@@ -258,6 +258,27 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "uncoveredShapeSamples",
+          "signature": "uncoveredShapeSamples: number",
+          "signatureTokens": [
+            {
+              "text": "uncoveredShapeSamples",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Shape emissions of the last step that found no covered texel; those particles expire unseen."
         }
       ],
       "paragraphs": [],
