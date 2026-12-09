@@ -175,7 +175,21 @@ describe('VisualEffectComponent', () => {
         new ObjectLayer({
           id: 1,
           name: 'entities',
-          objects: [{ kind: 'point', id: 7, name: 'brazier', type: 'Brazier', x: 120, y: 40, visible: true, rotation: 0, properties: {} }],
+          objects: [
+            {
+              kind: 'point',
+              id: 7,
+              name: 'brazier',
+              type: 'Brazier',
+              x: 120,
+              y: 40,
+              width: 0,
+              height: 0,
+              visible: true,
+              rotation: 0,
+              properties: {},
+            },
+          ],
         }),
       ],
     });

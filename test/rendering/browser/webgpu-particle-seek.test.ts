@@ -25,7 +25,6 @@ const snapshot = async (instance: VisualEffectInstance): Promise<number[][]> => 
 
 const effect = new VisualEffect({
   id: 'seekable-sparks',
-  duration: 4,
   layerTypes: [new GpuParticleEffectLayerType()],
   timeline: [
     {
