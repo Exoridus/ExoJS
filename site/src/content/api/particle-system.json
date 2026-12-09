@@ -6,11 +6,11 @@
   "subsystem": "particles",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 141,
+  "memberCount": 140,
   "counts": {
     "constructors": 4,
     "methods": 59,
-    "properties": 64,
+    "properties": 63,
     "events": 14
   },
   "sections": [
@@ -3960,35 +3960,6 @@
           "params": [],
           "returnType": null,
           "description": "true for WebGPU compute or WebGL2 transform-feedback simulation."
-        },
-        {
-          "name": "gpuPopulation",
-          "signature": "gpuPopulation: ParticleGpuPopulation | null",
-          "signatureTokens": [
-            {
-              "text": "gpuPopulation",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "ParticleGpuPopulation",
-              "kind": "type"
-            },
-            {
-              "text": " | ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "null",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
         },
         {
           "name": "gpuProgram",
