@@ -173,10 +173,7 @@ class NativeEffectAssetsScene extends Scene {
     const resources = Object.fromEntries(
       Object.entries(original.resources).map(([name, resource]) => [
         name,
-        {
-          ...resource,
-          source: new URL(resource.source, descriptors[selection].source).href,
-        },
+        resource.type === 'texture' ? { ...resource, source: new URL(resource.source, descriptors[selection].source).href } : resource,
       ]),
     );
     const document: VisualEffectDocument = { ...original, parameters, resources };

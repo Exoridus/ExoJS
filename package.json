@@ -140,6 +140,11 @@
       "types": "./dist/esm/vfx/formats/index.d.ts",
       "import": "./dist/esm/vfx/formats/index.js",
       "default": "./dist/esm/vfx/formats/index.js"
+    },
+    "./vfx/lighting": {
+      "types": "./dist/esm/vfx/lighting/index.d.ts",
+      "import": "./dist/esm/vfx/lighting/index.js",
+      "default": "./dist/esm/vfx/lighting/index.js"
     }
   },
   "imports": {
@@ -371,6 +376,16 @@
         "../../index.js",
         "../renderer-sdk.js",
         "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/vfx/lighting",
+      "path": "dist/esm/vfx/lighting/index.js",
+      "limit": "1.5 KB",
+      "gzip": true,
+      "ignore": [
+        "../../index.js",
+        "../../lighting/index.js"
       ]
     },
     {

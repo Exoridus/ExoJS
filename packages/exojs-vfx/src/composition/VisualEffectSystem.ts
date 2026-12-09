@@ -1,4 +1,5 @@
 import { type Container, type SceneNode, type Seconds, type SystemContext } from '@codexo/exojs';
+import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 
 import type { EffectParameterDeclarations } from './EffectDefinition';
 import type { VisualEffect } from './VisualEffect';
@@ -14,6 +15,12 @@ export interface VisualEffectSystemOptions {
    * (`id => session.get(id)` of a `MapObjectSpawner` session), for `{ object }` attachments.
    */
   readonly resolveObject?: (id: string) => SceneNode | null | undefined;
+  /**
+   * Live objects for `external` effect resources by name, such as the level's FluidField. Each
+   * playback borrows the ones its document declares, unless its play options supply them, so
+   * placed {@link VisualEffectComponent}s need no per-instance wiring.
+   */
+  readonly resources?: Readonly<Record<string, object>>;
 }
 
 /**
@@ -25,6 +32,7 @@ export class VisualEffectSystem {
   private readonly _configuredRoot: Container | undefined;
   private readonly _capacity: number;
   private readonly _resolveObject: ((id: string) => SceneNode | null | undefined) | undefined;
+  private readonly _resources: Readonly<Record<string, object>>;
   private _root: Container | null;
   private _destroyed = false;
   private _detaching = false;
@@ -37,6 +45,7 @@ export class VisualEffectSystem {
     this._root = options.root ?? null;
     this._capacity = options.capacity ?? 1024;
     this._resolveObject = options.resolveObject;
+    this._resources = { ...options.resources };
 
     if (!Number.isInteger(this._capacity) || this._capacity < 1 || this._capacity > 65536) {
       throw new RangeError('VisualEffectSystem capacity must be an integer in [1, 65536].');
@@ -83,7 +92,10 @@ export class VisualEffectSystem {
     options: VisualEffectPlayOptions<D> = {},
   ): VisualEffectInstance<D> {
     this._requireAvailable();
-    const instance = new VisualEffectInstance(definition, options);
+    const resources = Object.fromEntries(
+      Object.entries(this._resources).filter(([name]) => Object.hasOwn(definition.document.resources, name)),
+    );
+    const instance = new VisualEffectInstance(definition, { ...options, resources: { ...resources, ...options.resources } });
     const erased = instance as unknown as VisualEffectInstance;
 
     const activate = (): void => {
@@ -139,6 +151,13 @@ export class VisualEffectSystem {
       this._snapshot.length = 0;
       this._runs.length = 0;
       this._updating = false;
+    }
+  }
+
+  /** {@link VisualEffectInstance.execute} for every active instance. */
+  public execute(backend: RenderBackend): void {
+    for (const instance of this._instances) {
+      instance.execute(backend);
     }
   }
 

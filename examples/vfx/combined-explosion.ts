@@ -36,7 +36,7 @@ const controls = {
 /** Timing lives in the asset; the scene owns every simulation and light its cues start. */
 const explosion = new VisualEffect({
   id: 'explosion',
-  timeline: [{ id: 'shock', at: 0, duration: 0.4, layer: { type: 'ring', radius: 140, width: 10, tint: '#ffd9a0', additive: true } }],
+  timeline: [{ id: 'shock', at: 0, duration: 0.4, layer: { type: 'ring', radius: 140, thickness: 10, tint: '#ffd9a0', additive: true } }],
   cues: [
     { id: 'flash', at: 0 },
     { id: 'debris', at: 0.02 },

@@ -234,7 +234,7 @@ describe('native reusable visual effect playback', () => {
           id: 'ring',
           at: 0,
           duration: 1,
-          layer: { type: 'ring', width: 0 },
+          layer: { type: 'ring', thickness: 0 },
           bindings: [{ parameter: 'radius', property: 'radius' }],
           tracks: [
             {

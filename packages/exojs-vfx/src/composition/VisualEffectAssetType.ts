@@ -29,22 +29,22 @@ const resolveResource = (reference: string, source: string): string => {
 };
 
 /**
- * Converts a parsed document whose `version` is missing or not 1 into version-1 data. The result is
- * validated like any other document; the loader then records the original version as
- * `metadata.migratedFrom`.
+ * Converts a parsed document whose `version` is missing or unknown into version 1 or 2 data. The
+ * result is validated like any other document; the loader then records the original version as
+ * `metadata.migratedFrom`. Version 1 documents migrate to version 2 without a hook.
  */
 export type VisualEffectMigration = (document: Readonly<Record<string, unknown>>) => unknown;
 
 /** Loader options for {@link VisualEffectAssetType}. */
 export interface VisualEffectAssetTypeOptions {
-  /** Without a migration, documents of any version other than 1 fail to load. */
+  /** Without a migration, documents of any version other than 1 or 2 fail to load. */
   readonly migrate?: VisualEffectMigration;
 }
 
 const decodeDocument = (data: unknown, migrate: VisualEffectMigration | undefined): VisualEffectDocument => {
   const version = (data as { version?: unknown } | null)?.version;
 
-  if (migrate === undefined || version === 1) {
+  if (migrate === undefined || version === 1 || version === 2) {
     return normalizeEffectDocument(data);
   }
 
@@ -83,14 +83,15 @@ export class VisualEffectAssetType extends AssetType<VisualEffectDocument, Visua
     return {
       async create(document, context) {
         const entries = await Promise.all(
-          Object.entries(document.resources).map(async ([name, resource]) => {
-            const texture: Texture = await context.dependencies.load({
-              type: 'texture',
-              source: resolveResource(resource.source, context.source),
-            });
-
-            return [name, texture] as const;
-          }),
+          Object.entries(document.resources).flatMap(([name, resource]) =>
+            resource.type === 'texture'
+              ? [
+                  context.dependencies
+                    .load({ type: 'texture', source: resolveResource(resource.source, context.source) })
+                    .then((texture: Texture) => [name, texture] as const),
+                ]
+              : [],
+          ),
         );
 
         return VisualEffect.fromJSON(document, { textures: new Map(entries), layerTypes });

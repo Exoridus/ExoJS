@@ -1,8 +1,19 @@
 /// <reference types="@webgpu/types" />
 
 import { BlendModes, Color, Container, type RenderNode, Time } from '@codexo/exojs';
-import { type GpuParticleCheckpoint, GpuParticleProgram, type GpuParticleRange, ParticleSystem } from '@codexo/exojs/particles';
+import {
+  type GpuParticleCheckpoint,
+  GpuParticleProgram,
+  type GpuParticleRange,
+  GpuTrailParticles,
+  ParticleRenderOutput,
+  ParticleSystem,
+  QuadParticles,
+} from '@codexo/exojs/particles';
+import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 
+import { GpuField } from '../GpuField';
+import { ParticleFieldContribution } from '../ParticleFieldContribution';
 import type { EffectParameterValue, EffectProperty, GpuParticleEffectLayer } from './EffectDefinition';
 import { EffectFormatError } from './EffectFormatError';
 import type { EffectLayerCheckpoint, EffectLayerContext, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
@@ -47,6 +58,10 @@ const nested: Readonly<Record<string, readonly string[]>> = {
 };
 const eventKeys = ['on', 'stage', 'count', 'interval', 'inheritVelocity', 'inheritColor', 'inheritScale', 'inheritAttributes'];
 const emissionKeys = ['at', 'count', 'stage', 'x', 'y', 'velocityX', 'velocityY', 'seed'];
+const outputKeys: Readonly<Record<string, readonly string[]>> = {
+  render: ['type', 'mode', 'texture', 'tint', 'additive', 'renderOrder'],
+  field: ['type', 'field', 'mode', 'radius', 'rates', 'accumulate', 'stage'],
+};
 
 /** Rejects misspelled authoring keys, which the program would otherwise ignore. */
 const known = (value: unknown, allowed: readonly string[], path: string): Record<string, unknown> => {
@@ -66,6 +81,48 @@ const known = (value: unknown, allowed: readonly string[], path: string): Record
 const finite = (value: unknown, path: string, min: number, max: number, whole = false): void => {
   if (value !== undefined && (typeof value !== 'number' || !(value >= min && value <= max) || (whole && !Number.isInteger(value)))) {
     throw new EffectFormatError(path, `expected a${whole ? 'n integer' : ' finite number'} in [${min}, ${max}]`);
+  }
+};
+
+/** Checks trail options and outputs, which the program constructor never sees. */
+const validateOutputs = (layer: GpuParticleEffectLayer, stageCount: number): void => {
+  if (layer.trail !== undefined) {
+    known(layer.trail, ['points', 'width', 'interval', 'detach'], 'trail');
+
+    try {
+      new GpuTrailParticles(layer.trail);
+    } catch (error) {
+      throw new EffectFormatError('trail', error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  for (const [index, raw] of (layer.outputs ?? []).entries()) {
+    const path = `outputs[${index}]`;
+    const output = known(raw, outputKeys[(raw as { type?: string }).type ?? ''] ?? ['type'], path);
+    const rates = output.rates as unknown[] | undefined;
+
+    if (
+      output.mode !== undefined &&
+      !(output.type === 'render' ? ['quads', 'trail'] : ['scalar', 'velocity']).includes(output.mode as string)
+    ) {
+      throw new EffectFormatError(`${path}.mode`, 'unknown output mode');
+    }
+
+    if (output.mode === 'trail' && layer.trail === undefined) {
+      throw new EffectFormatError(`${path}.mode`, 'a trail output needs the layer trail history');
+    }
+
+    if (rates !== undefined && (!Array.isArray(rates) || rates.length !== 4)) {
+      throw new EffectFormatError(`${path}.rates`, 'expected four channel rates');
+    }
+
+    for (const [channel, rate] of (rates ?? []).entries()) {
+      finite(rate, `${path}.rates[${channel}]`, -4096, 4096);
+    }
+
+    finite(output.radius, `${path}.radius`, 0.0001, 1e6);
+    finite(output.stage, `${path}.stage`, 0, stageCount - 1, true);
+    finite(output.renderOrder, `${path}.renderOrder`, -1e9, 1e9);
   }
 };
 
@@ -116,7 +173,8 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
   private readonly _seed: number;
   private readonly _color: Color;
   private readonly _capacity: number;
-  private _opacity = 1;
+  private readonly _deposits: ParticleFieldContribution[] = [];
+  private _pending = 0;
   private _enabled = true;
   private _rate = 1;
   private _speed = 1;
@@ -135,15 +193,21 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
       const options = {
         capacity: this._capacity,
         gpuProgram: program,
+        ...(layer.trail === undefined ? {} : { render: new GpuTrailParticles(layer.trail) }),
         ...(context.device === undefined ? {} : { device: context.device }),
       };
       const system = texture === undefined ? new ParticleSystem(options) : new ParticleSystem(texture, options);
 
       system.setTint(this._color);
       system.setBlendMode(layer.additive === true ? BlendModes.Additive : BlendModes.Normal);
-      this.node = system;
+
       this._target = system;
+      this.node = layer.outputs === undefined ? system : this._outputs(layer, context, system);
     } else {
+      if (layer.outputs !== undefined) {
+        throw new EffectFormatError('outputs', 'a pooled device particle layer draws and deposits with its pool');
+      }
+
       const poolProgram = pool.gpuProgram;
 
       if (pool.destroyed || pool.simulationSpace !== 'world' || poolProgram === null) {
@@ -163,6 +227,51 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
 
   public get complete(): boolean {
     return this._elapsed >= this._settleAt;
+  }
+
+  private _outputs(layer: GpuParticleEffectLayer, context: EffectLayerContext, system: ParticleSystem): Container {
+    const node = new Container();
+
+    node.addChild(system);
+
+    for (const output of layer.outputs ?? []) {
+      if (output.type === 'field') {
+        const field = context.resources.get(output.field);
+
+        if (!(field instanceof GpuField)) {
+          node.destroy();
+
+          throw new EffectFormatError(`outputs.${output.field}`, 'expected a GpuField resource');
+        }
+
+        const { type: _type, field: _field, ...options } = output;
+        this._deposits.push(new ParticleFieldContribution(system, field, options));
+        continue;
+      }
+
+      const trail = output.mode === 'trail';
+      const texture = output.texture === undefined ? undefined : context.textures.get(output.texture);
+      const draw = new ParticleRenderOutput(system, {
+        ...(trail === (layer.trail !== undefined) ? {} : { render: trail ? new GpuTrailParticles(layer.trail) : new QuadParticles() }),
+        ...(texture === undefined ? {} : { texture }),
+      });
+
+      draw.setTint(Color.fromHex(output.tint ?? layer.tint ?? '#ffffff'));
+      draw.setBlendMode((output.additive ?? layer.additive) === true ? BlendModes.Additive : BlendModes.Normal);
+      draw.zIndex = output.renderOrder ?? 0;
+      node.addChild(draw);
+    }
+
+    return node;
+  }
+
+  /** Deposits the population into its field outputs once per frame. */
+  public execute(backend: RenderBackend): void {
+    for (const deposit of this._deposits) {
+      deposit.deposit(backend, Math.min(this._pending, 1));
+    }
+
+    this._pending = 0;
   }
 
   public get device(): GPUDevice | null {
@@ -199,6 +308,7 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
 
   public advance(delta: number, elapsed: number, emitting: boolean): void {
     this._elapsed = elapsed;
+    this._pending += delta;
 
     if (emitting) {
       // emitGpu accepts at most 256 commands per step; later ones follow on the next step.
@@ -248,28 +358,24 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
     }
 
     if (property === 'tint' && value instanceof Color) {
-      this._color.copy(value);
+      this._target.setTint(this._color.copy(value));
     } else if (property === 'enabled' && typeof value === 'boolean') {
       this._enabled = value;
-
-      return;
     } else if (property === 'opacity' && typeof value === 'number' && value >= 0 && value <= 1) {
-      this._opacity = value;
+      // Group opacity fades the population and every render output alike.
+      this.node.alpha = value;
     } else if ((property === 'rate' || property === 'speed') && typeof value === 'number' && value >= 0 && value <= 1000) {
       this[property === 'rate' ? '_rate' : '_speed'] = value;
-
-      return;
     } else {
       throw new EffectFormatError(`binding.${property}`, 'unsupported device particle property');
     }
-
-    const alpha = this._color.a;
-    this._color.a = alpha * this._opacity;
-    this._target.setTint(this._color);
-    this._color.a = alpha;
   }
 
   public destroy(): void {
+    for (const deposit of this._deposits) {
+      deposit.destroy();
+    }
+
     this.node.destroy();
   }
 }
@@ -312,6 +418,8 @@ export class GpuParticleEffectLayerType implements EffectLayerType<GpuParticleEf
     } catch (error) {
       throw new EffectFormatError('program', error instanceof Error ? error.message : String(error));
     }
+
+    validateOutputs(layer, stages.length);
 
     for (const [index, raw] of layer.emissions.entries()) {
       const emission = known(raw, emissionKeys, `emissions[${index}]`);

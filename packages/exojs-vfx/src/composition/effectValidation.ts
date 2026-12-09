@@ -4,6 +4,7 @@ import type {
   EffectLayerDefinition,
   EffectParameterDefinition,
   EffectProperty,
+  EffectResource,
   EffectTimelineEntry,
   GpuParticleEffectLayer,
   ParticleEffectLayer,
@@ -15,10 +16,11 @@ import { EffectFormatError } from './EffectFormatError';
 const identifier = /^[A-Za-z][A-Za-z0-9_.-]{0,127}$/;
 const color = /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
 const forbidden = new Set(['__proto__', 'prototype', 'constructor']);
-const properties = new Set(['rate', 'size', 'speed', 'opacity', 'radius', 'width', 'strength', 'thickness', 'tint', 'enabled']);
+const properties = new Set(['rate', 'size', 'speed', 'opacity', 'radius', 'strength', 'thickness', 'tint', 'enabled']);
 /** Top-level keys of field layers; their separately imported runtimes validate values and nested data. */
 const fieldLayerKeys = {
   distortion: [
+    'field',
     'kind',
     'radius',
     'strength',
@@ -33,7 +35,8 @@ const fieldLayerKeys = {
     'aspect',
     'rotation',
   ],
-  fluid: ['source', 'impulses'],
+  fluid: ['field', 'source', 'impulses'],
+  light: ['kind', 'tint', 'intensity', 'radius', 'height', 'softness', 'angle', 'coneSoftness'],
 };
 
 const fail = (path: string, message: string): never => {
@@ -259,7 +262,7 @@ const particleLayer = (item: Record<string, unknown>, path: string): ParticleEff
 
 /** Bounded data clone; GpuParticleEffectLayerType validates program and emission semantics. */
 const gpuParticleLayer = (item: Record<string, unknown>, path: string): GpuParticleEffectLayer => {
-  keys(item, ['type', 'capacity', 'texture', 'tint', 'additive', 'program', 'emissions'], path);
+  keys(item, ['type', 'capacity', 'texture', 'tint', 'additive', 'program', 'emissions', 'trail', 'outputs'], path);
 
   return {
     type: 'gpu-particles',
@@ -269,6 +272,12 @@ const gpuParticleLayer = (item: Record<string, unknown>, path: string): GpuParti
     additive: boolean(item.additive ?? false, `${path}.additive`),
     program: json(effectRecord(item.program, `${path}.program`), `${path}.program`) as GpuParticleEffectLayer['program'],
     emissions: json(list(item.emissions, `${path}.emissions`, 256), `${path}.emissions`) as GpuParticleEffectLayer['emissions'],
+    ...(item.trail === undefined
+      ? {}
+      : { trail: json(effectRecord(item.trail, `${path}.trail`), `${path}.trail`) as NonNullable<GpuParticleEffectLayer['trail']> }),
+    ...(item.outputs === undefined
+      ? {}
+      : { outputs: json(list(item.outputs, `${path}.outputs`, 8), `${path}.outputs`) as NonNullable<GpuParticleEffectLayer['outputs']> }),
   };
 };
 
@@ -286,12 +295,12 @@ const layer = (value: unknown, path: string): EffectLayerDefinition => {
   }
 
   if (type === 'ring') {
-    keys(item, ['type', 'radius', 'width', 'tint', 'opacity', 'additive'], path);
+    keys(item, ['type', 'radius', 'thickness', 'tint', 'opacity', 'additive'], path);
 
     return {
       type,
       radius: number(item.radius ?? 50, `${path}.radius`, 0, 1e6),
-      width: number(item.width ?? 3, `${path}.width`, 0, 1e5),
+      thickness: number(item.thickness ?? 3, `${path}.thickness`, 0, 1e5),
       tint: tint(item.tint ?? '#ffffff', `${path}.tint`),
       opacity: number(item.opacity ?? 1, `${path}.opacity`, 0, 1),
       additive: boolean(item.additive ?? false, `${path}.additive`),
@@ -302,7 +311,7 @@ const layer = (value: unknown, path: string): EffectLayerDefinition => {
     return gpuParticleLayer(item, path);
   }
 
-  if (type === 'distortion' || type === 'fluid') {
+  if (type === 'distortion' || type === 'fluid' || type === 'light') {
     keys(item, ['type', ...fieldLayerKeys[type]], path);
 
     return json(item, path) as EffectLayerDefinition;
@@ -347,14 +356,21 @@ const parameterDeclarations = (value: unknown): Record<string, EffectParameterDe
   return parameters;
 };
 
-const textureResources = (value: unknown): VisualEffectDocument['resources'] => {
+const effectResources = (value: unknown): VisualEffectDocument['resources'] => {
   const resourceData = effectRecord(value ?? {}, '$.resources');
-  const resources: Record<string, { type: 'texture'; source: string }> = {};
+  const resources: Record<string, EffectResource> = {};
 
   for (const name of Object.keys(resourceData).sort()) {
     id(name, `$.resources.${name}`);
     const path = `$.resources.${name}`;
     const resource = effectRecord(resourceData[name], path);
+
+    if (resource.type === 'external') {
+      keys(resource, ['type'], path);
+      resources[name] = { type: 'external' };
+      continue;
+    }
+
     keys(resource, ['type', 'source'], path);
     const source = resource.source;
 
@@ -365,7 +381,7 @@ const textureResources = (value: unknown): VisualEffectDocument['resources'] => 
       source.length > 4096 ||
       /^(?:javascript|data):/i.test(source)
     ) {
-      return fail(path, 'expected a texture source path');
+      return fail(path, 'expected a texture source path or an external resource');
     }
 
     resources[name] = { type: 'texture', source };
@@ -402,7 +418,11 @@ const supportedProperties = (type: EffectLayerDefinition['type']): readonly stri
   }
 
   if (type === 'ring') {
-    return ['radius', 'width', 'opacity', 'tint', 'enabled'];
+    return ['radius', 'thickness', 'opacity', 'tint', 'enabled'];
+  }
+
+  if (type === 'light') {
+    return ['radius', 'opacity', 'tint', 'enabled'];
   }
 
   if (type === 'gpu-particles') {
@@ -428,18 +448,94 @@ const propertyType = (property: EffectProperty): EffectParameterDefinition['type
   return property === 'enabled' ? 'boolean' : 'number';
 };
 
-/** Validate and copy one version-1 document; no renderer or module registration occurs. */
+/** Version 1 named the ring stroke `width`, which scene nodes use for their size since version 2. */
+const renameRingWidth = (entry: unknown): unknown => {
+  const item = entry as Record<string, unknown> | null;
+  const ring = item?.layer as Record<string, unknown> | undefined;
+
+  if (ring?.type !== 'ring') {
+    return entry;
+  }
+
+  const { width, ...stroke } = ring;
+  const rename = (values: unknown): unknown =>
+    Array.isArray(values)
+      ? values.map((value: Record<string, unknown> | null) => (value?.property === 'width' ? { ...value, property: 'thickness' } : value))
+      : values;
+
+  return {
+    ...item,
+    layer: width === undefined ? stroke : { ...stroke, thickness: width },
+    ...(item?.bindings === undefined ? {} : { bindings: rename(item.bindings) }),
+    ...(item?.tracks === undefined ? {} : { tracks: rename(item.tracks) }),
+  };
+};
+
+/** Upgrades a version-1 document to version 2 and records `metadata.migratedFrom`. */
+const upgrade = (document: Record<string, unknown>): Record<string, unknown> => ({
+  ...document,
+  version: 2,
+  timeline: Array.isArray(document.timeline) ? document.timeline.map(renameRingWidth) : document.timeline,
+  metadata: { migratedFrom: '1', ...(document.metadata as object | undefined) },
+});
+
+const resourceOf = (
+  resources: VisualEffectDocument['resources'],
+  name: string | undefined,
+  type: EffectResource['type'],
+  path: string,
+): void => {
+  if (name !== undefined && resources[name]?.type !== type) {
+    fail(path, `unknown ${type} resource`);
+  }
+};
+
+/** Checks that every resource a layer names is declared with the kind the layer needs. */
+const layerResources = (definition: EffectLayerDefinition, resources: VisualEffectDocument['resources'], path: string): void => {
+  if (definition.type === 'particles' || definition.type === 'gpu-particles') {
+    resourceOf(resources, definition.texture, 'texture', `${path}.texture`);
+  }
+
+  if (definition.type === 'distortion' || definition.type === 'fluid') {
+    resourceOf(resources, definition.field, 'external', `${path}.field`);
+  }
+
+  if (definition.type === 'gpu-particles') {
+    for (const [index, output] of (definition.outputs ?? []).entries()) {
+      const outputPath = `${path}.outputs[${index}]`;
+      // Outputs are unvalidated author data until the registered runtime checks them.
+      const kind: string = output.type;
+
+      if (output.type === 'field') {
+        resourceOf(resources, output.field, 'external', `${outputPath}.field`);
+      } else if (kind === 'render') {
+        resourceOf(resources, output.texture, 'texture', `${outputPath}.texture`);
+      } else {
+        fail(`${outputPath}.type`, 'expected render or field');
+      }
+    }
+  }
+};
+
+/**
+ * Validate and copy one document; no renderer or module registration occurs. Version 1 documents are
+ * upgraded to version 2 first.
+ */
 export const normalizeEffectDocument = (value: unknown): VisualEffectDocument => {
-  const document = effectRecord(value, '$');
+  let document = effectRecord(value, '$');
   keys(document, ['format', 'version', 'id', 'parameters', 'timeline', 'cues', 'loop', 'resources', 'metadata'], '$');
 
-  if (document.format !== 'exojs.vfx' || document.version !== 1) {
-    fail('$.version', 'unsupported format or version; expected exojs.vfx version 1');
+  if (document.format === 'exojs.vfx' && document.version === 1) {
+    document = upgrade(document);
+  }
+
+  if (document.format !== 'exojs.vfx' || document.version !== 2) {
+    fail('$.version', 'unsupported format or version; expected exojs.vfx version 1 or 2');
   }
 
   const parameters = parameterDeclarations(document.parameters);
 
-  const resources = textureResources(document.resources);
+  const resources = effectResources(document.resources);
 
   const ids = new Set<string>();
   const timeline = list(document.timeline, '$.timeline').map((raw, index): EffectTimelineEntry => {
@@ -512,9 +608,7 @@ export const normalizeEffectDocument = (value: unknown): VisualEffectDocument =>
     const position = effectRecord(item.position ?? { x: 0, y: 0 }, `${path}.position`);
     keys(position, ['x', 'y'], `${path}.position`);
 
-    if (definition.type === 'particles' && definition.texture !== undefined && !Object.hasOwn(resources, definition.texture)) {
-      fail(`${path}.layer.texture`, 'unknown texture resource');
-    }
+    layerResources(definition, resources, `${path}.layer`);
 
     return {
       id: name,
@@ -591,7 +685,7 @@ export const normalizeEffectDocument = (value: unknown): VisualEffectDocument =>
 
   return {
     format: 'exojs.vfx',
-    version: 1,
+    version: 2,
     id: id(document.id, '$.id'),
     parameters,
     timeline: ordered,

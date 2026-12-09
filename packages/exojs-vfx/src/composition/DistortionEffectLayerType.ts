@@ -1,10 +1,10 @@
 import { Container, type RenderNode } from '@codexo/exojs';
 
-import type { DistortionField } from '../DistortionField';
+import { DistortionField } from '../DistortionField';
 import { DistortionSource } from '../DistortionSource';
 import type { DistortionEffectLayer, EffectParameterValue, EffectProperty } from './EffectDefinition';
 import { EffectFormatError } from './EffectFormatError';
-import type { EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
+import type { EffectLayerContext, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
 
 const limits: Readonly<Record<string, readonly [number, number]>> = {
   radius: [0, 1e6],
@@ -13,7 +13,7 @@ const limits: Readonly<Record<string, readonly [number, number]>> = {
 };
 
 const source = (layer: DistortionEffectLayer): DistortionSource => {
-  const { type: _type, ...options } = layer;
+  const { type: _type, field: _field, ...options } = layer;
 
   return new DistortionSource(options);
 };
@@ -82,11 +82,11 @@ class DistortionEffectRuntime implements EffectLayerRuntime {
 /** Options for {@link DistortionEffectLayerType}. */
 export interface DistortionEffectLayerTypeOptions {
   /**
-   * Receives every layer's source. The caller owns, renders and destroys the field after the
-   * instances that use it; its domain must be world coordinates, since sources follow the
-   * layer's world position.
+   * Receives the source of every layer that names no `field` resource. The caller owns, renders and
+   * destroys the field after the instances that use it; its domain must be world coordinates, since
+   * sources follow the layer's world position.
    */
-  readonly field: DistortionField;
+  readonly field?: DistortionField;
 }
 
 /**
@@ -98,9 +98,9 @@ export interface DistortionEffectLayerTypeOptions {
 export class DistortionEffectLayerType implements EffectLayerType<DistortionEffectLayer> {
   public readonly type = 'distortion';
   public readonly analytic = true;
-  private readonly _field: DistortionField;
+  private readonly _field: DistortionField | undefined;
 
-  public constructor(options: DistortionEffectLayerTypeOptions) {
+  public constructor(options: DistortionEffectLayerTypeOptions = {}) {
     this._field = options.field;
   }
 
@@ -113,7 +113,13 @@ export class DistortionEffectLayerType implements EffectLayerType<DistortionEffe
     }
   }
 
-  public instantiate(layer: DistortionEffectLayer): EffectLayerRuntime {
-    return new DistortionEffectRuntime(layer, this._field);
+  public instantiate(layer: DistortionEffectLayer, context: EffectLayerContext): EffectLayerRuntime {
+    const field = layer.field === undefined ? this._field : context.resources.get(layer.field);
+
+    if (!(field instanceof DistortionField)) {
+      throw new EffectFormatError('field', 'expected a DistortionField resource or a registered field');
+    }
+
+    return new DistortionEffectRuntime(layer, field);
   }
 }

@@ -1,10 +1,10 @@
 import { Container, type Matrix, type RenderNode } from '@codexo/exojs';
 
-import { type FluidField, validateSource } from '../FluidField';
+import { FluidField, validateSource } from '../FluidField';
 import { FluidSource, type FluidSourceOptions } from '../FluidSource';
 import type { EffectParameterValue, EffectProperty, FluidEffectLayer } from './EffectDefinition';
 import { EffectFormatError } from './EffectFormatError';
-import type { EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
+import type { EffectLayerContext, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
 import { effectRecord } from './effectValidation';
 
 const sourceKeys = ['radius', 'density', 'temperature', 'velocityX', 'velocityY', 'radialVelocity', 'spin', 'color'];
@@ -147,11 +147,11 @@ class FluidEffectRuntime implements EffectLayerRuntime {
 /** Options for {@link FluidEffectLayerType}. */
 export interface FluidEffectLayerTypeOptions {
   /**
-   * Receives every layer's source and impulses. The caller owns the field, updates and renders it,
-   * and destroys it after the instances that use it; its domain must be world coordinates, since
-   * injections follow the layer's world transform.
+   * Receives the source and impulses of every layer that names no `field` resource. The caller owns
+   * the field, updates and renders it, and destroys it after the instances that use it; its domain
+   * must be world coordinates, since injections follow the layer's world transform.
    */
-  readonly field: FluidField;
+  readonly field?: FluidField;
 }
 
 /**
@@ -164,9 +164,9 @@ export interface FluidEffectLayerTypeOptions {
 export class FluidEffectLayerType implements EffectLayerType<FluidEffectLayer> {
   public readonly type = 'fluid';
   public readonly analytic = false;
-  private readonly _field: FluidField;
+  private readonly _field: FluidField | undefined;
 
-  public constructor(options: FluidEffectLayerTypeOptions) {
+  public constructor(options: FluidEffectLayerTypeOptions = {}) {
     this._field = options.field;
   }
 
@@ -194,7 +194,13 @@ export class FluidEffectLayerType implements EffectLayerType<FluidEffectLayer> {
     }
   }
 
-  public instantiate(layer: FluidEffectLayer): EffectLayerRuntime {
-    return new FluidEffectRuntime(layer, this._field);
+  public instantiate(layer: FluidEffectLayer, context: EffectLayerContext): EffectLayerRuntime {
+    const field = layer.field === undefined ? this._field : context.resources.get(layer.field);
+
+    if (!(field instanceof FluidField)) {
+      throw new EffectFormatError('field', 'expected a FluidField resource or a registered field');
+    }
+
+    return new FluidEffectRuntime(layer, field);
   }
 }

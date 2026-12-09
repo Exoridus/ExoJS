@@ -44,8 +44,8 @@ const controls = {
 const impact = new VisualEffect({
   id: 'arcane-impact',
   timeline: [
-    { id: 'flash', at: 0, duration: 0.35, layer: { type: 'ring', radius: 90, width: 18, tint: '#c9a2ff', additive: true } },
-    { id: 'echo', at: 0.12, duration: 0.5, layer: { type: 'ring', radius: 150, width: 6, tint: '#7fd8ff', additive: true } },
+    { id: 'flash', at: 0, duration: 0.35, layer: { type: 'ring', radius: 90, thickness: 18, tint: '#c9a2ff', additive: true } },
+    { id: 'echo', at: 0.12, duration: 0.5, layer: { type: 'ring', radius: 150, thickness: 6, tint: '#7fd8ff', additive: true } },
   ],
   cues: [
     { id: 'shockwave', at: 0 },

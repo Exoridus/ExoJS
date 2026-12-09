@@ -2,6 +2,7 @@
 
 import { type CompletionOutcome, Container, Matrix, type RenderNode, type SceneNode, Signal, type Texture } from '@codexo/exojs';
 import { Curve } from '@codexo/exojs/particles';
+import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 
 import type { EffectCue, EffectParameterDeclarations, EffectParameterValues, EffectTimelineEntry } from './EffectDefinition';
 import { EffectFormatError } from './EffectFormatError';
@@ -28,6 +29,11 @@ export interface VisualEffectPlayOptions<D extends EffectParameterDeclarations =
   readonly playbackRate?: number;
   readonly attachment?: SceneNode;
   readonly attachmentOptions?: EffectAttachmentOptions;
+  /**
+   * The live objects for the document's `external` resources, such as a FluidField. Every declared
+   * external resource needs one. The instance borrows them; the caller destroys them after it.
+   */
+  readonly resources?: Readonly<Record<string, object>>;
   /** Bounded catch-up work per update. Unconsumed elapsed time remains in pendingTime. Default 240. */
   readonly maxStepsPerUpdate?: number;
   /**
@@ -70,6 +76,18 @@ const releaseLayers = (layers: ReadonlyMap<string, ParticleLayerCheckpoint | Eff
   }
 };
 
+/** The supplied objects for exactly the document's `external` resources. */
+const borrowedResources = (definition: VisualEffect, supplied: Readonly<Record<string, object>> = {}): ReadonlyMap<string, object> => {
+  const resources = new Map(Object.entries(supplied));
+  const declared = Object.entries(definition.document.resources).filter(([, resource]) => resource.type === 'external');
+
+  if (declared.length !== resources.size || declared.some(([name]) => !(resources.get(name) instanceof Object))) {
+    throw new EffectFormatError('resources', 'supply exactly the declared external resources');
+  }
+
+  return resources;
+};
+
 const seedFor = (seed: number, name: string): number => {
   let value = seed >>> 0;
 
@@ -104,6 +122,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
   public readonly onCue = new Signal<[id: string, cycle: number]>();
   private readonly _parameters: EffectParameters<D>;
   private readonly _textures: ReadonlyMap<string, Texture>;
+  private readonly _externals: ReadonlyMap<string, object>;
   private readonly _layers = new Map<string, ActiveLayer>();
   private readonly _dependencies = new Map<string, EffectLayerRuntime>();
   private readonly _maxSteps: number;
@@ -163,6 +182,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
     this._parameters = new EffectParameters(definition.document.parameters, options.parameters);
     this.parameters = this._parameters.values;
     this._textures = definition._resources();
+    this._externals = borrowedResources(definition, options.resources);
     this._offsetX = finite(options.position?.x ?? 0, 'position.x');
     this._offsetY = finite(options.position?.y ?? 0, 'position.y');
     this._baseScale = finite(options.scale ?? 1, 'scale', 0, 1e6);
@@ -218,6 +238,17 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
   /** Borrow a live native node for inspection; its lifetime remains the instance's. */
   public layer(id: string): RenderNode | undefined {
     return this._layers.get(id)?.runtime.node;
+  }
+
+  /**
+   * Run the GPU work active layers do outside the scene draw, such as the field outputs of device
+   * particle layers. Call once per frame from `Scene.draw` with the pass's backend, before the
+   * fields' consumers render; deposits then trail the particle simulation by one frame.
+   */
+  public execute(backend: RenderBackend): void {
+    for (const active of this._layers.values()) {
+      active.runtime.execute?.(backend);
+    }
   }
 
   public setParameters(values: Partial<EffectParameterValues<D>>): this {
@@ -515,6 +546,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
       seed: seedFor(this.seed, entry.id),
       textures: this._textures,
       dependencies,
+      resources: this._externals,
       ...(this._device === undefined ? {} : { device: this._device }),
     };
     let runtime: EffectLayerRuntime;
@@ -1005,7 +1037,7 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
     // Rotation zero with native scale/skew setters represents the full affine basis,
     // including shear from nonuniformly scaled attachment ancestors.
     this.setPosition(matrix.x, matrix.y).setRotation(0).setScale(matrix.a, matrix.d);
-    this.setSkew((Math.atan(matrix.c) * 180) / Math.PI, (Math.atan(matrix.b) * 180) / Math.PI);
+    this.setShear((Math.atan(matrix.c) * 180) / Math.PI, (Math.atan(matrix.b) * 180) / Math.PI);
   }
 
   private _isCurrent(run: number): boolean {

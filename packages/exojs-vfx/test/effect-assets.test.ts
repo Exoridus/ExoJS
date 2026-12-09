@@ -9,7 +9,7 @@ import { VisualEffectInstance } from '../src/composition/VisualEffectInstance';
 
 const fixture = () => ({
   format: 'exojs.vfx',
-  version: 1,
+  version: 2,
   id: 'campfire',
   parameters: {
     intensity: { type: 'number', default: 1, min: 0, max: 4 },
@@ -57,7 +57,7 @@ describe('versioned native VFX asset data', () => {
     [
       'future version',
       (value: any) => {
-        value.version = 2;
+        value.version = 3;
       },
     ],
     [

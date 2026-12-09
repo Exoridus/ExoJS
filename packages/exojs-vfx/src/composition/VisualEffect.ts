@@ -36,6 +36,7 @@ const separateRuntimes: ReadonlyMap<string, string> = new Map([
   ['gpu-particles', 'GpuParticleEffectLayerType'],
   ['distortion', 'DistortionEffectLayerType'],
   ['fluid', 'FluidEffectLayerType'],
+  ['light', 'LightEffectLayerType'],
 ]);
 
 let assetType: VisualEffectAssetType | undefined;
@@ -60,7 +61,7 @@ export class VisualEffect<const D extends EffectParameterDeclarations = EffectPa
   public constructor(options: VisualEffectOptions<D>) {
     const document = normalizeEffectDocument({
       format: 'exojs.vfx',
-      version: 1,
+      version: 2,
       id: options.id,
       parameters: options.parameters ?? {},
       timeline: options.timeline instanceof EffectTimeline ? options.timeline.entries : options.timeline,
@@ -121,7 +122,7 @@ export class VisualEffect<const D extends EffectParameterDeclarations = EffectPa
     return normalizeEffectDocument(this.document) as unknown as VisualEffectDocument<D>;
   }
 
-  /** Runtime data is always validated; unsupported versions are explicit failures. */
+  /** Runtime data is always validated; version 1 migrates to version 2, other versions fail explicitly. */
   public static fromJSON(data: unknown, options: Pick<VisualEffectOptions, 'textures' | 'layerTypes'> = {}): VisualEffect {
     const document = normalizeEffectDocument(data);
 

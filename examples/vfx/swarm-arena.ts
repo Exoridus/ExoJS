@@ -83,7 +83,7 @@ const createImpact = (pool: ParticleSystem): VisualEffect =>
     id: 'drone-impact',
     layerTypes: [new GpuParticleEffectLayerType({ pools: [pool] })],
     timeline: [
-      { id: 'flash', at: 0, duration: 0.25, layer: { type: 'ring', radius: 36, width: 6, tint: '#ffd27a', additive: true } },
+      { id: 'flash', at: 0, duration: 0.25, layer: { type: 'ring', radius: 36, thickness: 6, tint: '#ffd27a', additive: true } },
       { id: 'sparks', at: 0, duration: 0.05, layer: { type: 'gpu-particles', program: sparkProgram, emissions: [{ at: 0, count: 48 }] } },
     ],
   });

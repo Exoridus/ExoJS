@@ -10,7 +10,7 @@ export class RingEffectRuntime implements EffectLayerRuntime {
   public complete = false;
   private readonly _color: Color;
   private _radius: number;
-  private _width: number;
+  private _thickness: number;
   private _opacity: number;
   private _enabled = true;
   private _dirty = true;
@@ -18,7 +18,7 @@ export class RingEffectRuntime implements EffectLayerRuntime {
 
   public constructor(layer: RingEffectLayer) {
     this._radius = layer.radius ?? 50;
-    this._width = layer.width ?? 3;
+    this._thickness = layer.thickness ?? 3;
     this._opacity = layer.opacity ?? 1;
     this._color = Color.fromHex(layer.tint ?? '#ffffff');
     this._additive = layer.additive === true;
@@ -35,7 +35,7 @@ export class RingEffectRuntime implements EffectLayerRuntime {
       const color = this._color.clone();
       color.a *= this._opacity;
       this.node.lineColor = color;
-      this.node.lineWidth = this._width;
+      this.node.lineWidth = this._thickness;
       this.node.drawCircle(0, 0, this._radius);
 
       for (const child of this.node.children) {
@@ -69,9 +69,9 @@ export class RingEffectRuntime implements EffectLayerRuntime {
     if (property === 'radius') {
       this._dirty ||= this._radius !== value;
       this._radius = value;
-    } else if (property === 'width') {
-      this._dirty ||= this._width !== value;
-      this._width = value;
+    } else if (property === 'thickness') {
+      this._dirty ||= this._thickness !== value;
+      this._thickness = value;
     } else if (property === 'opacity') {
       this._dirty ||= this._opacity !== value;
       this._opacity = value;
