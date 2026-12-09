@@ -54,7 +54,7 @@ export const particleWgslShaderSources = [
   { name: 'particle-device-software-events-and-attributes', source: composeParticlePopulationSource(deviceProgram, null, 'software') },
   {
     name: 'particle-device-software-trails',
-    source: composeParticlePopulationSource(deviceProgram, { points: 8, width: 2, interval: 1 / 30 }, 'software'),
+    source: composeParticlePopulationSource(deviceProgram, { points: 8, width: 2, interval: 1 / 30, detach: true }, 'software'),
   },
   {
     name: 'particle-device-maximum-attributes',
@@ -62,11 +62,21 @@ export const particleWgslShaderSources = [
   },
   {
     name: 'particle-device-trail',
-    source: composeParticlePopulationSource(new GpuParticleProgram({ stages: [{}] }), { points: 8, width: 2, interval: 1 / 30 }),
+    source: composeParticlePopulationSource(new GpuParticleProgram({ stages: [{}] }), {
+      points: 8,
+      width: 2,
+      interval: 1 / 30,
+      detach: false,
+    }),
   },
   {
     name: 'particle-device-trail-maximum',
-    source: composeParticlePopulationSource(new GpuParticleProgram({ stages: [{}] }), { points: 64, width: 2, interval: 1 / 30 }),
+    source: composeParticlePopulationSource(new GpuParticleProgram({ exportMotion: true, stages: [{}] }), {
+      points: 64,
+      width: 2,
+      interval: 1 / 30,
+      detach: true,
+    }),
   },
   ...programs.flatMap(({ name, modules }) => [
     {

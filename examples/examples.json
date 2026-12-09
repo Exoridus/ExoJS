@@ -1110,6 +1110,17 @@
       "tags": ["vfx", "particles", "native"],
       "level": "advanced",
       "capabilities": ["pointer", "keyboard", "webgpu"]
+    },
+    {
+      "slug": "swarm-arena",
+      "path": "vfx/swarm-arena.js",
+      "language": "typescript",
+      "title": "Swarm Arena",
+      "description": "Hundreds of drones trigger impact assets whose sparks share one pooled device population, collide with a GPU occupancy field and leave detached trails, while a rotating sigil emits dust through shape sampling.",
+      "backend": "webgpu",
+      "tags": ["vfx", "particles", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "webgpu"]
     }
   ],
   "lighting": [

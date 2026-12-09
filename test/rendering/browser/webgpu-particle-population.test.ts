@@ -457,7 +457,7 @@ test('pooled effect layers emit every instance into one world-space population',
   const effect = (programStages: typeof stages): VisualEffect =>
     new VisualEffect({
       id: 'pooled-burst',
-      layerTypes: [new GpuParticleEffectLayerType({ pool: () => pool })],
+      layerTypes: [new GpuParticleEffectLayerType({ pools: [pool] })],
       timeline: [
         {
           id: 'burst',
@@ -486,9 +486,12 @@ test('pooled effect layers emit every instance into one world-space population',
       .map(p => [p.x, p.y])
       .sort((a, b) => a[0]! - b[0]!);
     expect(xs).toEqual([...Array(3).fill([133, 4]), ...Array(3).fill([233, 4]), ...Array(3).fill([333, 4])]);
-    const mismatched = new VisualEffectInstance(effect([{ lifetime: 5 }])).update(0);
-    expect(String((mismatched.outcome as { error?: unknown } | undefined)?.error)).toContain('identical program');
-    mismatched.destroy();
+    // A different program keeps a private population; the pool gains nothing.
+    const unmatched = new VisualEffectInstance(effect([{ lifetime: 5 }])).update(0);
+    expect(unmatched.layer('burst')).toBeInstanceOf(ParticleSystem);
+    tick(pool, 0);
+    expect(await pool.readGpuDiagnostics()).toMatchObject({ alive: 9 });
+    unmatched.destroy();
   } finally {
     for (const instance of instances) {
       instance.destroy();

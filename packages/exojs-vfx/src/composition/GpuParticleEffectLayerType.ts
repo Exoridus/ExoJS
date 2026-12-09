@@ -87,14 +87,14 @@ const sameProgram = (a: GpuParticleProgram, b: GpuParticleProgram): boolean => {
 /** Options for {@link GpuParticleEffectLayerType}. */
 export interface GpuParticleEffectLayerTypeOptions {
   /**
-   * Returns a world-space device population that instances of this layer emit into instead of
-   * creating their own, or `undefined` for a private one. Hundreds of concurrent effects then share
-   * one population, its passes and its draw. The pool must be built from an identical program; the
-   * caller owns it, adds it to the scene and updates it once per frame. Pooled layers place
-   * emissions through the instance's world transform; their particles outlive the instance, and
-   * their tint, opacity, texture and blend mode are the pool's.
+   * World-space device populations that layer instances emit into instead of creating their own.
+   * A layer uses the first pool built from an identical program and keeps a private population when
+   * none matches. Hundreds of concurrent effects then share one population, its passes and its draw.
+   * The caller owns each pool, adds it to the scene and updates it once per frame. Pooled layers
+   * place emissions through the instance's world transform; their particles outlive the instance,
+   * and their tint, opacity, texture and blend mode are the pool's.
    */
-  readonly pool?: (layer: GpuParticleEffectLayer) => ParticleSystem | undefined;
+  readonly pools?: readonly ParticleSystem[];
 }
 
 /** Device-owned population with scheduled emissions; simulation and drawing remain ParticleSystem's. */
@@ -133,8 +133,8 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
     } else {
       const poolProgram = pool.gpuProgram;
 
-      if (pool.destroyed || pool.simulationSpace !== 'world' || poolProgram === null || !sameProgram(poolProgram, program)) {
-        throw new EffectFormatError('program', 'a gpu-particles pool must be a live world-space system built from an identical program');
+      if (pool.destroyed || pool.simulationSpace !== 'world' || poolProgram === null) {
+        throw new EffectFormatError('program', 'a gpu-particles pool must be a live world-space device system');
       }
 
       this._capacity = pool.capacity;
@@ -237,10 +237,10 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
 export class GpuParticleEffectLayerType implements EffectLayerType<GpuParticleEffectLayer> {
   public readonly type = 'gpu-particles';
   public readonly analytic = false;
-  private readonly _pool: GpuParticleEffectLayerTypeOptions['pool'];
+  private readonly _pools: readonly ParticleSystem[];
 
   public constructor(options: GpuParticleEffectLayerTypeOptions = {}) {
-    this._pool = options.pool;
+    this._pools = options.pools ?? [];
   }
 
   public validate(data: Readonly<Record<string, unknown>>): void {
@@ -288,6 +288,13 @@ export class GpuParticleEffectLayerType implements EffectLayerType<GpuParticleEf
   }
 
   public instantiate(layer: GpuParticleEffectLayer, context: EffectLayerContext): EffectLayerRuntime {
-    return new GpuParticleEffectRuntime(layer, context, this._pool?.(layer));
+    let pool: ParticleSystem | undefined;
+
+    if (this._pools.length > 0) {
+      const program = new GpuParticleProgram(layer.program);
+      pool = this._pools.find(candidate => candidate.gpuProgram !== null && sameProgram(candidate.gpuProgram, program));
+    }
+
+    return new GpuParticleEffectRuntime(layer, context, pool);
   }
 }
