@@ -560,6 +560,11 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
   }
 
   /** Device-owned state borrowed by native renderers and qualification tools. @internal */
+  /** The device program this system was built with, or `null` for a host-authored system. */
+  public get gpuProgram(): GpuParticleProgram | null {
+    return this._gpu?.program ?? null;
+  }
+
   public get gpuPopulation(): ParticleGpuPopulation | null {
     return this._gpu?.population ?? null;
   }

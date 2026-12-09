@@ -450,6 +450,54 @@ test('native rendering consumes GPU indirect counts and live scalar/velocity fie
   }
 });
 
+test('pooled effect layers emit every instance into one world-space population', async () => {
+  const stages = [{ lifetime: 10 }];
+  const pool = new ParticleSystem({ capacity: 256, simulationSpace: 'world', device, gpuProgram: new GpuParticleProgram({ stages }) });
+  systems.push(pool);
+  const effect = (programStages: typeof stages): VisualEffect =>
+    new VisualEffect({
+      id: 'pooled-burst',
+      layerTypes: [new GpuParticleEffectLayerType({ pool: () => pool })],
+      timeline: [
+        {
+          id: 'burst',
+          at: 0,
+          duration: 0.2,
+          position: { x: 32, y: 4 },
+          layer: { type: 'gpu-particles', program: { stages: programStages }, emissions: [{ at: 0, count: 3, x: 1 }] },
+        },
+      ],
+    });
+  const pooled = effect(stages);
+  const instances = [100, 200, 300].map(x => {
+    const instance = new VisualEffectInstance(pooled, { seed: x });
+    instance.position.set(x, 0);
+
+    return instance;
+  });
+
+  try {
+    for (const instance of instances) {
+      instance.update(0);
+    }
+
+    tick(pool, 0);
+    const xs = live((await pool.gpuPopulation!.readState()).particles)
+      .map(p => [p.x, p.y])
+      .sort((a, b) => a[0]! - b[0]!);
+    expect(xs).toEqual([...Array(3).fill([133, 4]), ...Array(3).fill([233, 4]), ...Array(3).fill([333, 4])]);
+    const mismatched = new VisualEffectInstance(effect([{ lifetime: 5 }])).update(0);
+    expect(String((mismatched.outcome as { error?: unknown } | undefined)?.error)).toContain('identical program');
+    mismatched.destroy();
+  } finally {
+    for (const instance of instances) {
+      instance.destroy();
+    }
+  }
+
+  expect(pool.destroyed).toBe(false);
+});
+
 test('visual effects play scheduled device-owned populations through native rendering', async () => {
   const backend = await createWebGpuTestBackend(64);
   backend.device.pushErrorScope('validation');

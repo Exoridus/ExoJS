@@ -23,7 +23,7 @@ export type {
 export { EffectFormatError } from './EffectFormatError';
 export type { AnyEffectLayerType, EffectLayerContext, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
 export { EffectTimeline } from './EffectTimeline';
-export { GpuParticleEffectLayerType } from './GpuParticleEffectLayerType';
+export { GpuParticleEffectLayerType, type GpuParticleEffectLayerTypeOptions } from './GpuParticleEffectLayerType';
 export { VisualEffect, type VisualEffectOptions } from './VisualEffect';
 export { VisualEffectAssetType } from './VisualEffectAssetType';
 export {

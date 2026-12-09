@@ -1,4 +1,4 @@
-import { BlendModes, Color, Time } from '@codexo/exojs';
+import { BlendModes, Color, Container, type RenderNode, Time } from '@codexo/exojs';
 import { GpuParticleProgram, type GpuParticleRange, ParticleSystem } from '@codexo/exojs/particles';
 
 import type { EffectParameterValue, EffectProperty, GpuParticleEffectLayer } from './EffectDefinition';
@@ -68,9 +68,40 @@ const mix = (seed: number, index: number): number => {
   return (value ^ (value >>> 16)) >>> 0;
 };
 
+const sameProgram = (a: GpuParticleProgram, b: GpuParticleProgram): boolean => {
+  const left = new Uint8Array(a.copyData());
+  const right = new Uint8Array(b.copyData());
+
+  return (
+    left.length === right.length &&
+    left.every((byte, index) => byte === right[index]) &&
+    a.attributeNames.join(',') === b.attributeNames.join(',') &&
+    a.attributeTypes.join(',') === b.attributeTypes.join(',') &&
+    a.eventCapacity === b.eventCapacity &&
+    a.maxDepth === b.maxDepth &&
+    a.maxCrossings === b.maxCrossings &&
+    a.exportMotion === b.exportMotion
+  );
+};
+
+/** Options for {@link GpuParticleEffectLayerType}. */
+export interface GpuParticleEffectLayerTypeOptions {
+  /**
+   * Returns a world-space device population that instances of this layer emit into instead of
+   * creating their own, or `undefined` for a private one. Hundreds of concurrent effects then share
+   * one population, its passes and its draw. The pool must be built from an identical program; the
+   * caller owns it, adds it to the scene and updates it once per frame. Pooled layers place
+   * emissions through the instance's world transform; their particles outlive the instance, and
+   * their tint, opacity, texture and blend mode are the pool's.
+   */
+  readonly pool?: (layer: GpuParticleEffectLayer) => ParticleSystem | undefined;
+}
+
 /** Device-owned population with scheduled emissions; simulation and drawing remain ParticleSystem's. */
 class GpuParticleEffectRuntime implements EffectLayerRuntime {
-  public readonly node: ParticleSystem;
+  public readonly node: RenderNode;
+  private readonly _target: ParticleSystem;
+  private readonly _pooled: boolean;
   private readonly _emissions: Array<GpuParticleEffectLayer['emissions'][number]>;
   private readonly _residual: number;
   private readonly _seed: number;
@@ -84,16 +115,33 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
   private _elapsed = 0;
   private _settleAt = Infinity;
 
-  public constructor(layer: GpuParticleEffectLayer, context: EffectLayerContext) {
+  public constructor(layer: GpuParticleEffectLayer, context: EffectLayerContext, pool: ParticleSystem | undefined) {
     const program = new GpuParticleProgram(layer.program);
-    const texture = layer.texture === undefined ? undefined : context.textures.get(layer.texture);
-    this._capacity = layer.capacity ?? 4096;
-    const options = { capacity: this._capacity, gpuProgram: program };
-
-    this.node = texture === undefined ? new ParticleSystem(options) : new ParticleSystem(texture, options);
     this._color = Color.fromHex(layer.tint ?? '#ffffff');
-    this.node.setTint(this._color);
-    this.node.setBlendMode(layer.additive === true ? BlendModes.Additive : BlendModes.Normal);
+    this._pooled = pool !== undefined;
+
+    if (pool === undefined) {
+      const texture = layer.texture === undefined ? undefined : context.textures.get(layer.texture);
+      this._capacity = layer.capacity ?? 4096;
+      const options = { capacity: this._capacity, gpuProgram: program };
+      const system = texture === undefined ? new ParticleSystem(options) : new ParticleSystem(texture, options);
+
+      system.setTint(this._color);
+      system.setBlendMode(layer.additive === true ? BlendModes.Additive : BlendModes.Normal);
+      this.node = system;
+      this._target = system;
+    } else {
+      const poolProgram = pool.gpuProgram;
+
+      if (pool.destroyed || pool.simulationSpace !== 'world' || poolProgram === null || !sameProgram(poolProgram, program)) {
+        throw new EffectFormatError('program', 'a gpu-particles pool must be a live world-space system built from an identical program');
+      }
+
+      this._capacity = pool.capacity;
+      this.node = new Container();
+      this._target = pool;
+    }
+
     this._emissions = [...layer.emissions].sort((a, b) => a.at - b.at);
     this._seed = context.seed;
     // Completion cannot read the device back, so it waits for the longest possible event chain.
@@ -119,12 +167,7 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
         const count = Math.min(this._capacity, Math.round(emission.count * this._rate));
 
         if (this._enabled && count > 0) {
-          this.node.emitGpu(count, {
-            ...emission,
-            velocityX: (emission.velocityX ?? 0) * this._speed,
-            velocityY: (emission.velocityY ?? 0) * this._speed,
-            seed: emission.seed ?? mix(this._seed, this._next),
-          });
+          this._emit(emission, count);
         }
 
         this._next++;
@@ -133,10 +176,32 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
       this._settleAt = elapsed + this._residual;
     }
 
-    this.node.update(Time.seconds(delta));
+    if (!this._pooled) {
+      this._target.update(Time.seconds(delta));
+    }
+  }
+
+  private _emit(emission: GpuParticleEffectLayer['emissions'][number], count: number): void {
+    let x = emission.x ?? 0;
+    let y = emission.y ?? 0;
+    let velocityX = (emission.velocityX ?? 0) * this._speed;
+    let velocityY = (emission.velocityY ?? 0) * this._speed;
+
+    if (this._pooled) {
+      const m = this.node.getWorldTransform();
+
+      [x, y] = [m.a * x + m.b * y + m.x, m.c * x + m.d * y + m.y];
+      [velocityX, velocityY] = [m.a * velocityX + m.b * velocityY, m.c * velocityX + m.d * velocityY];
+    }
+
+    this._target.emitGpu(count, { ...emission, x, y, velocityX, velocityY, seed: emission.seed ?? mix(this._seed, this._next) });
   }
 
   public set(property: EffectProperty, value: EffectParameterValue): void {
+    if (this._pooled && (property === 'tint' || property === 'opacity')) {
+      throw new EffectFormatError(`binding.${property}`, 'a pooled device particle layer draws with its pool');
+    }
+
     if (property === 'tint' && value instanceof Color) {
       this._color.copy(value);
     } else if (property === 'enabled' && typeof value === 'boolean') {
@@ -155,7 +220,7 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
 
     const alpha = this._color.a;
     this._color.a = alpha * this._opacity;
-    this.node.setTint(this._color);
+    this._target.setTint(this._color);
     this._color.a = alpha;
   }
 
@@ -172,6 +237,11 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
 export class GpuParticleEffectLayerType implements EffectLayerType<GpuParticleEffectLayer> {
   public readonly type = 'gpu-particles';
   public readonly analytic = false;
+  private readonly _pool: GpuParticleEffectLayerTypeOptions['pool'];
+
+  public constructor(options: GpuParticleEffectLayerTypeOptions = {}) {
+    this._pool = options.pool;
+  }
 
   public validate(data: Readonly<Record<string, unknown>>): void {
     const layer = data as unknown as GpuParticleEffectLayer;
@@ -218,6 +288,6 @@ export class GpuParticleEffectLayerType implements EffectLayerType<GpuParticleEf
   }
 
   public instantiate(layer: GpuParticleEffectLayer, context: EffectLayerContext): EffectLayerRuntime {
-    return new GpuParticleEffectRuntime(layer, context);
+    return new GpuParticleEffectRuntime(layer, context, this._pool?.(layer));
   }
 }

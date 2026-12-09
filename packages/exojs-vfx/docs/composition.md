@@ -29,6 +29,13 @@ const sparks = new VisualEffect({
 
 A device population cannot be read back without stalling, so a `gpu-particles` layer completes after its emission window plus the longest stage lifetime times `maxDepth + 1`, the longest possible event chain. Bindable properties are `tint`, `opacity`, `enabled`, `rate` and `speed`. `rate` multiplies the particle count of each scheduled emission when it fires (rounded, at most the capacity), and `speed` multiplies the emission velocity; stage velocities are part of the program and stay unchanged. Both accept values in `[0, 1000]`.
 
+Many concurrent effects can share one population. `new GpuParticleEffectLayerType({ pool })` asks `pool(layer)` for a world-space `ParticleSystem` built from an identical program; instances of that layer then emit into it through their world transform instead of creating a population, a pass sequence and a draw each. The caller owns the pool, adds it to the scene and updates it once per frame. Pooled particles outlive the instance that spawned them, and tint, opacity, texture and blend mode belong to the pool, so `tint` and `opacity` bindings fail on a pooled layer. A pool with a different program fails the instance when it starts.
+
+```ts
+const sparks = new ParticleSystem(spark, { capacity: 65536, simulationSpace: 'world', gpuProgram: new GpuParticleProgram(impact.program) });
+const layerType = new GpuParticleEffectLayerType({ pool: layer => (layer.program === impact.program ? sparks : undefined) });
+```
+
 ## Author and play
 
 ```ts
