@@ -21,6 +21,7 @@ import {
   FluidRenderer,
   GpuField,
   MacCormackAdvection,
+  MultigridPressure,
   RefractionFilter,
 } from '@codexo/exojs/vfx';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
@@ -445,6 +446,101 @@ export const registerVfxFieldTests = (name: string, create: () => Promise<Backen
       const ratio = referenceNorm(referenceDivergence(domain, actual)) / referenceNorm(referenceDivergence(domain, initial));
       expect(ratio).toBeGreaterThan(0.3);
       expect(ratio).toBeLessThan(1);
+    });
+
+    const divergenceNorm = async (simulation: FluidField): Promise<number> => {
+      const diagnostics = await read(simulation.diagnosticsField.texture);
+      let sum = 0;
+
+      for (let index = 0; index < diagnostics.length; index += 4) {
+        sum += diagnostics[index]! ** 2;
+      }
+
+      return Math.sqrt(sum);
+    };
+
+    test('reaches a lower multigrid divergence residual than Jacobi at no more passes', async () => {
+      // A slow global pressure mode plus detail, around a raster obstacle; slow modes dominate Jacobi's error.
+      const size = 32;
+      const domain = { width: size, height: size };
+      const slow = referenceGradientMode(domain, 1, 1);
+      const detail = referenceGradientMode(domain, 5, 3);
+      const initial = slow.map((value, index) => value + 0.3 * detail[index]!);
+
+      const project = async (pressureSolver: MultigridPressure | null, pressureIterations = 4) => {
+        const simulation = fluid({
+          width: size,
+          height: size,
+          bounds: { x: 0, y: 0, width: size, height: size },
+          pressureIterations,
+          pressureSolver,
+        });
+        simulation.addObstacle(new FluidObstacle({ kind: 'box', x: 20, y: 12, width: 4, height: 10 }));
+        seedField(simulation.velocity, initial);
+        simulation.project(backend);
+
+        return { residual: await divergenceNorm(simulation), passes: simulation.stats.lastPasses };
+      };
+
+      const unprojected = await project(null);
+
+      // Measured ratios are about 0.6, 0.18 and 0.043 of the equal-pass Jacobi residual on both backends.
+      for (const [cycles, ratio] of [
+        [1, 0.75],
+        [2, 0.25],
+        [4, 0.1],
+      ] as const) {
+        const multigrid = await project(new MultigridPressure({ cycles }));
+        // Same initialization and fixed passes: the unprojected run has four Jacobi sweeps.
+        const jacobi = await project(null, multigrid.passes - unprojected.passes + 4);
+
+        expect(multigrid.passes).toBe(jacobi.passes);
+        expect(multigrid.residual).toBeLessThan(jacobi.residual * ratio);
+
+        if (cycles === 4) {
+          expect(multigrid.residual).toBeLessThan(unprojected.residual * 0.02);
+        }
+      }
+    });
+
+    test('agrees with the dense reference and converged Jacobi around an obstacle on anisotropic cells', async () => {
+      const domain = { width: 16, height: 16, extentX: 16, extentY: 24 };
+      const obstacle = new FluidObstacle({ kind: 'box', x: 9, y: 12, width: 4, height: 6 });
+      const initial = referenceGradientMode(domain, 4, 3);
+
+      const run = async (pressureSolver: MultigridPressure | null) => {
+        const simulation = fluid({ bounds: { x: 0, y: 0, width: 16, height: 24 }, pressureSolver });
+        simulation.addObstacle(obstacle);
+        seedField(simulation.velocity, initial);
+        simulation.project(backend);
+        const obstacles = await read(simulation.obstacleField.texture);
+
+        return {
+          velocity: await read(simulation.velocity.texture),
+          solids: Array.from({ length: 256 }, (_, cell) => obstacles[cell * 4]!),
+        };
+      };
+
+      const jacobi = await run(null);
+      const multigrid = await run(new MultigridPressure({ cycles: 4 }));
+      const expected = referenceProject({ ...domain, solids: multigrid.solids }, initial);
+      let reference = 0;
+      let converged = 0;
+      let jacobiReference = 0;
+
+      for (let index = 0; index < expected.length; index += 4) {
+        for (const channel of [index, index + 1]) {
+          reference = Math.max(reference, Math.abs(multigrid.velocity[channel]! - expected[channel]!));
+          converged = Math.max(converged, Math.abs(multigrid.velocity[channel]! - jacobi.velocity[channel]!));
+          jacobiReference = Math.max(jacobiReference, Math.abs(jacobi.velocity[channel]! - expected[channel]!));
+        }
+      }
+
+      // Jacobi converges on this short mode (about 0.003 from the reference); multigrid matches both.
+      expect(multigrid.solids.some(Boolean)).toBe(true);
+      expect(jacobiReference).toBeLessThan(0.006);
+      expect(reference).toBeLessThan(0.005);
+      expect(converged).toBeLessThan(0.008);
     });
 
     test('decays density, heat and dye exponentially and consumes identical fixed steps at 30 and 60 Hz', async () => {

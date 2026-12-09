@@ -6,11 +6,11 @@
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 16,
+  "memberCount": 17,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 16,
+    "properties": 17,
     "events": 0
   },
   "sections": [
@@ -259,7 +259,40 @@
           ],
           "params": [],
           "returnType": null,
-          "description": ""
+          "description": "Damped Jacobi sweeps per projection, 4 through 128. Unused while a pressure solver is assigned."
+        },
+        {
+          "name": "pressureSolver",
+          "signature": "pressureSolver?: FluidPressureSolver | null",
+          "signatureTokens": [
+            {
+              "text": "pressureSolver",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FluidPressureSolver",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Replaces the Jacobi pressure loop, for example with a MultigridPressure. null (default) keeps Jacobi. The field takes ownership of the solver."
         },
         {
           "name": "smokeWeight",

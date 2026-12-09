@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { FluidField } from '../src/FluidField';
 import { FluidObstacle } from '../src/FluidObstacle';
 import { FluidSource } from '../src/FluidSource';
+import { MultigridPressure } from '../src/MultigridPressure';
 import { referenceDivergence, referenceGradientMode, referenceNorm, referenceProject } from './fluidReference';
 
 const backendFixture = () => {
@@ -367,5 +368,37 @@ describe('Independent pressure qualification reference', () => {
     expect(() => {
       field.advection = second;
     }).toThrow('destroyed');
+  });
+});
+
+describe('MultigridPressure', () => {
+  test('replaces the Jacobi loop with V-cycles over halved levels and owns its resources', () => {
+    const { backend } = backendFixture();
+    const passes = capturePasses();
+    const solver = new MultigridPressure({ cycles: 2 });
+    const field = new FluidField({ width: 32, height: 20, pressureIterations: 64, pressureSolver: solver });
+
+    field.project(backend);
+    // Levels 16x10, 8x5, 4x3 and 2x2: six passes per finer level and four coarsest sweeps.
+    // The second cycle first refines velocity with three fullscreen passes.
+    expect(field.stats.lastPasses).toBe(12 + 6 + 2 * (6 * 4 + 4) + 3);
+    expect(passes.filter(pass => pass.operation === 9)).toHaveLength(2);
+    expect(solver.renderTextures).toBe(8);
+    expect(field.stats.renderTextures).toBe(20);
+    expect(solver.memoryBytes).toBe((16 * 10 + 8 * 5 + 4 * 3 + 2 * 2) * 16);
+    expect(field.stats.memoryBytes).toBe(32 * 20 * 96 + solver.memoryBytes + 4608);
+    field.resize(16, 16);
+    field.project(backend);
+    expect(solver.renderTextures).toBe(6);
+    field.destroy();
+    expect(solver.memoryBytes).toBe(0);
+    expect(() => solver.solvePressure(field, backend)).toThrow('destroyed');
+  });
+
+  test('rejects cycle counts outside 1 through 8 and non-integers', () => {
+    expect(() => new MultigridPressure({ cycles: 0 })).toThrow(RangeError);
+    expect(() => new MultigridPressure({ cycles: 9 })).toThrow(RangeError);
+    expect(() => new MultigridPressure({ cycles: 1.5 })).toThrow(RangeError);
+    expect(new MultigridPressure().cycles).toBe(2);
   });
 });

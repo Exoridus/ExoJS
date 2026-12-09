@@ -21,6 +21,18 @@ export interface FluidTransport {
   destroy(): void;
 }
 
+/**
+ * Pressure solver assigned through {@link FluidFieldOptions.pressureSolver}. Obtain one from
+ * {@link MultigridPressure}; the field owns and destroys the solver assigned to it.
+ */
+export interface FluidPressureSolver {
+  readonly memoryBytes: number;
+  readonly renderTextures: number;
+  /** @internal */
+  solvePressure(field: FluidField, backend: RenderBackend): void;
+  destroy(): void;
+}
+
 /** Bounded simulation controls; resolutions are independent of camera size and DPR. */
 export interface FluidFieldOptions {
   /**
@@ -32,7 +44,13 @@ export interface FluidFieldOptions {
   readonly width?: number;
   readonly height?: number;
   readonly bounds?: GpuFieldBounds;
+  /** Damped Jacobi sweeps per projection, 4 through 128. Unused while a pressure solver is assigned. */
   readonly pressureIterations?: number;
+  /**
+   * Replaces the Jacobi pressure loop, for example with a {@link MultigridPressure}. `null`
+   * (default) keeps Jacobi. The field takes ownership of the solver.
+   */
+  readonly pressureSolver?: FluidPressureSolver | null;
   readonly fixedStep?: number;
   readonly maxSubsteps?: number;
   readonly velocityDissipation?: number;
@@ -116,6 +134,7 @@ export class FluidField {
 
   public readonly fixedStep: number;
   public readonly maxSubsteps: number;
+  public readonly pressureSolver: FluidPressureSolver | null;
 
   private readonly _fields: readonly GpuField[];
   private _advection: FluidTransport | null;
@@ -164,6 +183,7 @@ export class FluidField {
     this.maxSubsteps = validateInteger(options.maxSubsteps ?? 4, 'maxSubsteps', 1, 8);
     this._pressureIterations = validateInteger(options.pressureIterations ?? 32, 'pressureIterations', 4, 128);
     this._advection = options.advection ?? null;
+    this.pressureSolver = options.pressureSolver ?? null;
     this.velocityDissipation = options.velocityDissipation ?? 0.12;
     this.densityDissipation = options.densityDissipation ?? 0.2;
     this.temperatureDissipation = options.temperatureDissipation ?? 1.2;
@@ -474,6 +494,7 @@ export class FluidField {
     this._obstacles.length = 0;
     this._impulses.length = 0;
     this._advection?.destroy();
+    this.pressureSolver?.destroy();
     this._resources.destroy();
   }
 
@@ -495,8 +516,12 @@ export class FluidField {
     this._run(backend, 4, this.diagnosticsField);
     this._run(backend, 9, this.pressure);
 
-    for (let iteration = 0; iteration < this._pressureIterations; iteration++) {
-      this._run(backend, 5, this.pressure);
+    if (this.pressureSolver) {
+      this.pressureSolver.solvePressure(this, backend);
+    } else {
+      for (let iteration = 0; iteration < this._pressureIterations; iteration++) {
+        this._run(backend, 5, this.pressure);
+      }
     }
 
     this._run(backend, 6, this.velocity);
@@ -626,10 +651,15 @@ export class FluidField {
 
   private _updateMemory(): void {
     const transport = this._advection?.memoryBytes ?? 0;
+    const solver = this.pressureSolver;
 
     this._stats.memoryBytes =
-      this.width * this.height * 96 + transport + this._sourceData.buffer.byteLength + this._shapeData.buffer.byteLength;
-    this._stats.renderTextures = transport ? 14 : 12;
+      this.width * this.height * 96 +
+      transport +
+      (solver?.memoryBytes ?? 0) +
+      this._sourceData.buffer.byteLength +
+      this._shapeData.buffer.byteLength;
+    this._stats.renderTextures = (transport ? 14 : 12) + (solver?.renderTextures ?? 0);
   }
 
   private _assertLive(): void {

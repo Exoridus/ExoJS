@@ -62,7 +62,37 @@ The public range is 4 through 128 pressure iterations, with 32 by default. This 
 (1 - (2/3) * (1 - cos(2*pi*k/N)))^m
 ```
 
-As an algorithm analysis, 40 iterations on a 128-square grid retain approximately 96.84% of the `k=1` mode but 12.45% of the `k=8` mode. These numbers are derived from the discrete operator, not GPU benchmarks. Closed boundaries change the eigenmodes; the conclusion about slow global pressure correction remains. Qualification must therefore report residual divergence and include smooth manufactured fields, not just show a visually plausible local impulse. No supported configuration is advertised as an exact incompressible solve. Multilevel pressure is a future quality improvement, not an implemented capability.
+As an algorithm analysis, 40 iterations on a 128-square grid retain approximately 96.84% of the `k=1` mode but 12.45% of the `k=8` mode. These numbers are derived from the discrete operator, not GPU benchmarks. Closed boundaries change the eigenmodes; the conclusion about slow global pressure correction remains. Qualification must therefore report residual divergence and include smooth manufactured fields, not just show a visually plausible local impulse. No supported configuration is advertised as an exact incompressible solve. The opt-in multigrid solver below removes long modes in a few cycles, but it is still bounded and approximate.
+
+### Multigrid pressure
+
+`pressureSolver: new MultigridPressure({ cycles })` replaces the Jacobi loop; `pressureIterations` is then unused. `cycles` ranges from 1 to 8, with 2 by default. The field owns the solver and destroys it with itself. Like MacCormack transport, the solver is a separately imported class with its own shader: a field without it carries only the dispatch hook (55 bytes gzip in the field feature set).
+
+The hierarchy halves both axes, rounding up, until neither exceeds two cells: 64, 32, 16, 8, 4 and 2 below a 128-square field. Each coarse level is one RGBA16F pair holding the correction, the right-hand side and a solid flag. The finest level is the field itself, using the same normalized right-hand side and Jacobi pass as the default solver.
+
+- **Restriction** sums the residuals of the four child cells. A coarse cell is four times larger, so the sum is the rediscretized coarse equation, and because both axes halve, the anisotropic neighbor coefficients carry over unchanged. A coarse cell is solid only when all of its children are solid or outside the domain, so coarse obstacles are conservatively thinner and never seal off a fluid gap.
+- **Smoothing** uses two damped Jacobi sweeps before and two after the coarse correction on every level, and four on the coarsest. Relaxation is `4/5`, the factor that best damps short modes of the five-point stencil. The plain Jacobi loop keeps `2/3`.
+- **Prolongation** interpolates the coarse correction bilinearly from fluid coarse cells only, renormalizing the remaining weights in the same way as the scalar sampler. Solid cells keep zero pressure, and the result is clamped to the same +/-2048 bound.
+
+Each cycle after the first subtracts the current pressure gradient from velocity, recomputes the divergence and solves for the remaining correction from zero. A long mode's potential is about `N / pi` times larger than its neighbor differences, so rounding an accumulated half-float potential sets a residual floor that grows with resolution. In the same 128-square test, one cycle without this step left about 20% of the residual after four Jacobi sweeps, and more cycles did not lower it. With the step, the floor is set by velocity storage instead. After a multigrid projection, `pressure` therefore holds the last cycle's correction potential, not the accumulated one.
+
+A cycle submits `6 * L + 4` passes for `L` coarse levels: 28 at 32-square, 40 at 128-square and 52 at 512-square. Each cycle after the first adds three fullscreen passes. A fixed step therefore uses `cycles * (6 * L + 4) + 3 * (cycles - 1) + 10` passes, and a stand-alone projection uses 4 fewer. The levels add `16` bytes for each coarse cell, about a third of the field's cell count in total. That is 87,360 bytes and twelve render textures at 128-square, allocated on the first projection and reported in `stats`.
+
+The browser suite measures the solver's own divergence diagnostic (L2 norm) after one projection. The fixture is a 32-square field with a box obstacle, seeded with the slowest manufactured mode plus 0.3 of mode (5, 3). Jacobi runs exactly as many passes as each multigrid configuration. Measurements are from the local qualification run:
+
+| Configuration                  | Passes |  WebGPU |  WebGL2 |
+| ------------------------------ | -----: | ------: | ------: |
+| Four Jacobi sweeps (reference) |     20 |   1.226 |   1.227 |
+| Multigrid, 1 cycle             |     44 |   0.238 |   0.236 |
+| Jacobi, equal passes           |     44 |   0.398 |   0.395 |
+| Multigrid, 2 cycles            |     75 |  0.0468 |  0.0461 |
+| Jacobi, equal passes           |     75 |   0.255 |   0.253 |
+| Multigrid, 4 cycles            |    137 | 0.00878 | 0.00870 |
+| Jacobi, equal passes           |    137 |   0.203 |   0.200 |
+
+A diagnostic WebGPU run of the same fixture at 128-square, measured with and without the obstacle, gave the following equal-pass pairs. One cycle reached 0.093 against 0.351 for 40 Jacobi sweeps. Two cycles reached 0.015 against 0.306, and three reached 0.0027 to 0.0054 against 0.268. The default 32 sweeps leave 0.360. For correctness, a 16 x 16 field on a 16 x 24 domain with a box obstacle projects manufactured mode (4, 3), which 128 Jacobi sweeps resolve. On both backends, four multigrid cycles deviate from the dense finite-volume reference by at most 0.0013 per face velocity and from the converged Jacobi result by at most 0.0035. Jacobi itself deviates from the reference by up to 0.0028.
+
+Coarse passes cost about the same as fullscreen passes when per-pass overhead dominates (see [qualification](qualification.md#fluid-pressure-pass-cost)). The useful comparison is therefore residual per pass, not per texel.
 
 Choose a grid aspect ratio that gives approximately square domain cells. Non-square cells use the correct anisotropic coefficients, but extreme cell aspect ratios make the pressure problem poorly conditioned and can require a normalized potential beyond the explicit half-float storage bound. Dimension/domain validation protects finite resource and shader inputs; it is not a pressure-accuracy guarantee for every allowed aspect ratio.
 
@@ -80,9 +110,9 @@ Reset, resize and domain replacement discard all simulation history and pending 
 
 The six field pairs occupy `width * height * 96` logical texture bytes. Source and obstacle descriptor textures add 4,608 bytes. This is approximately 1.50 MiB at 128-square, 6.00 MiB at 256-square and 24.00 MiB at 512-square, before backend framebuffer/pipeline overhead. The twelve render textures are allocated once and resized only on explicit request. Descriptor uploads are small bounded user input, never a copy of simulation fields.
 
-A regular fixed step uses `pressureIterations + 10` shader passes, plus one obstacle raster pass per execution batch. A stand-alone projection uses `pressureIterations + 6`, including obstacle rasterization. Initializing or recovering the field clears twelve surfaces. `stats.lastPasses` includes these logical clear passes; backend draw counts can therefore differ. `stats.cpuSubmissionMs` measures CPU submission elapsed time only; it is not GPU duration or a physical-hardware performance claim. Full effect measurements must include scalar colorization, compositing, glow/distortion, source upload and final display as well as simulation.
+With the default Jacobi solver, a regular fixed step uses `pressureIterations + 10` shader passes, plus one obstacle raster pass per execution batch; multigrid counts are given above. A stand-alone projection uses `pressureIterations + 6`, including obstacle rasterization. Initializing or recovering the field clears twelve surfaces. `stats.lastPasses` includes these logical clear passes; backend draw counts can therefore differ. `stats.cpuSubmissionMs` measures CPU submission elapsed time only; it is not GPU duration or a physical-hardware performance claim. Full effect measurements must include scalar colorization, compositing, glow/distortion, source upload and final display as well as simulation.
 
-The current solver uses the same fragment-pass implementation on WebGL2 and WebGPU. A compute implementation is not claimed. A large number of pressure passes can be CPU submission-bound even at modest resolutions; the present API leaves room for a different internal pressure solver without changing field sampling contracts.
+The current solver uses the same fragment-pass implementation on WebGL2 and WebGPU. A compute implementation is not claimed. A large number of pressure passes can be submission-bound even at modest resolutions. The measured per-pass cost and the evaluated pass fusions are recorded in [qualification](qualification.md#fluid-pressure-pass-cost).
 
 ## Independent qualification
 
@@ -90,7 +120,7 @@ The current solver uses the same fragment-pass implementation on WebGL2 and WebG
 
 The CPU-reference tests establish those properties independently. Resource/scheduling tests exercise bounded catch-up, single application of impulses, camera sharing, GPU read/write separation, reuse, resize, lifecycle and the projection seam. Browser regressions also check that a manufactured curl-free MAC gradient does not acquire wall curl, tangential advection preserves a constant field next to outer and raster obstacle walls, and the density diagnostic presents the raw field independently of display grain and animation time. A half-float store has about one part in 2,048 relative rounding error for normal values; pressure subtraction and long iteration chains magnify that error. Backend comparisons must use measured residuals and justified absolute/relative tolerances rather than demand bit equality or hide residuals behind visually chosen thresholds.
 
-Additional useful browser fixtures are constant-field advection, translation of an affine scalar away from boundaries, exact exponential density/heat decay, positive dye transport without new extrema, zero scalar inside obstacles, manufactured pressure gradients on anisotropic cells, closed-wall normal velocities and field resize/recovery. Semi-Lagrangian advection is dissipative and is not mass-conserving. MacCormack/BFECC detail recovery, diffusion, open boundaries, obstacle distance fields and a multilevel pressure solve are evaluated follow-ups, not current runtime capabilities.
+Additional useful browser fixtures are constant-field advection, translation of an affine scalar away from boundaries, exact exponential density/heat decay, positive dye transport without new extrema, zero scalar inside obstacles, manufactured pressure gradients on anisotropic cells, closed-wall normal velocities and field resize/recovery. Semi-Lagrangian advection is dissipative and is not mass-conserving. BFECC detail recovery, diffusion, open boundaries and obstacle distance fields are evaluated follow-ups, not current runtime capabilities.
 
 ## Primary technical references
 

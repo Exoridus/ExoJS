@@ -12,6 +12,8 @@ import copyFragment from '../../packages/exojs-vfx/src/shaders/vfx-field-copy.fr
 import copyWgsl from '../../packages/exojs-vfx/src/shaders/vfx-field-copy.wgsl';
 import displayFragment from '../../packages/exojs-vfx/src/shaders/vfx-fluid-display.frag';
 import displayWgsl from '../../packages/exojs-vfx/src/shaders/vfx-fluid-display.wgsl';
+import multigridFragment from '../../packages/exojs-vfx/src/shaders/vfx-fluid-multigrid.frag';
+import multigridWgsl from '../../packages/exojs-vfx/src/shaders/vfx-fluid-multigrid.wgsl';
 import metaballFragment from '../../packages/exojs-vfx/src/shaders/vfx-metaball-field.frag';
 import metaballWgsl from '../../packages/exojs-vfx/src/shaders/vfx-metaball-field.wgsl';
 import glowFragment from '../../packages/exojs-vfx/src/shaders/vfx-optical-glow.frag';
@@ -32,6 +34,7 @@ export const vfxShaderSources = [
   { name: 'vfx-distortion-field', fragment: distortionFragment, wgsl: distortionWgsl },
   { name: 'vfx-feedback', fragment: feedbackFragment, wgsl: feedbackWgsl },
   { name: 'vfx-fluid-display', fragment: displayFragment, wgsl: displayWgsl },
+  { name: 'vfx-fluid-multigrid', fragment: multigridFragment, wgsl: multigridWgsl },
   { name: 'vfx-optical-glow', fragment: glowFragment, wgsl: glowWgsl },
   { name: 'vfx-refraction', fragment: refractionFragment, wgsl: refractionWgsl },
 ].map(({ name, fragment, wgsl }) => ({ name, shader: createFilterShader({ glsl: { fragment }, wgsl }) }));

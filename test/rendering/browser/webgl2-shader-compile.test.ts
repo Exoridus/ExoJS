@@ -312,6 +312,7 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   ['default-vertex.vert', 'vfx-distortion-field.frag'],
   ['default-vertex.vert', 'vfx-feedback.frag'],
   ['default-vertex.vert', 'vfx-fluid-display.frag'],
+  ['default-vertex.vert', 'vfx-fluid-multigrid.frag'],
   ['default-vertex.vert', 'vfx-optical-glow.frag'],
   ['default-vertex.vert', 'vfx-refraction.frag'],
   ['sprite.vert', 'sprite.frag'],

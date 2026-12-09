@@ -61,7 +61,7 @@ Budgets are per capability, and each has an explicit import set:
 | `@codexo/exojs/lighting`                    | everything                                                                |          50 KB |
 | Lightmap without cascades                   | `LightmapLighting`, `PointLight`, `SpotLight`, `PolygonOccluder`          |        22.6 KB |
 
-The field feature set keeps the original 21.5 KB limit, which was set when the entry contained only that feature set. Capabilities added since then must stay opt-in for it to hold. For example, MacCormack transport is a separately imported `MacCormackAdvection` that rewrites the solver source in its own filter.
+The field feature set keeps the original 21.5 KB limit, which was set when the entry contained only that feature set. Capabilities added since then must stay opt-in for it to hold. For example, MacCormack transport is a separately imported `MacCormackAdvection` that rewrites the solver source in its own filter. Likewise, `MultigridPressure` brings its own shader and levels; only its 55-byte dispatch hook is in the field feature set.
 
 Before this model, the unified candidate failed three budgets:
 
@@ -74,6 +74,29 @@ Before this model, the unified candidate failed three budgets:
 The two aggregate ceilings were raised once, from 100 KB to 115 KB for full `/vfx` and from 47 KB to 50 KB for full Lighting, to make room for the remaining feature set. Every per-capability limit, including the field feature set guard, stayed where it was. Final aggregate budgets are set after the feature set is complete; there are no further automatic increases.
 
 The ceilings are upper bounds, not targets. The minimal particle consumer, for instance, measures about 25.1 KB, against 27.3 KB before the event dispatcher and the device-population driver became opt-in.
+
+## Fluid pressure pass cost
+
+This is a diagnostic measurement, not a qualification run. It used headless Chromium through the `browser-webgpu` Vitest project on an NVIDIA Blackwell adapter. The browser masked the device description, so the adapter was not verified. Each value is the wall time per fixed step of the default fluid configuration with one persistent source. Each sample spans 30 steps between `queue.onSubmittedWorkDone()` synchronizations, and the table reports the median of seven samples from one process. Pass counts are `stats.lastPasses`.
+
+| Pressure solver     | Passes (128 / 256 / 512) | 128-square | 256-square | 512-square |
+| ------------------- | -----------------------: | ---------: | ---------: | ---------: |
+| Jacobi, 8 sweeps    |             19 / 19 / 19 |    2.09 ms |    2.06 ms |    2.02 ms |
+| Jacobi, 32 sweeps   |             43 / 43 / 43 |    4.58 ms |    4.44 ms |    4.33 ms |
+| Jacobi, 72 sweeps   |             83 / 83 / 83 |    8.51 ms |    8.54 ms |    8.15 ms |
+| Jacobi, 128 sweeps  |          139 / 139 / 139 |   14.27 ms |   14.60 ms |   13.60 ms |
+| Multigrid, 1 cycle  |             51 / 57 / 63 |    5.66 ms |    6.88 ms |    6.61 ms |
+| Multigrid, 2 cycles |           94 / 106 / 118 |   10.07 ms |   11.83 ms |   12.43 ms |
+
+Step time grows by about 0.10 ms per pass and barely changes from 128-square to 512-square. On this adapter, the solver is therefore bound by per-pass overhead, not by texel work. CPU submission (`stats.cpuSubmissionMs`) accounts for about 0.057 ms of each pass: 0.50 ms at 19 passes and 7.4 ms at 139 passes for 128-square. Coarse multigrid passes cost about the same as fullscreen ones. At 128-square, one cycle costs 1.24 times the default 32-sweep step and leaves about a quarter of its residual (see [the solver contract](solver.md#multigrid-pressure)).
+
+Pass fusion was evaluated against this per-pass cost:
+
+- **Divergence and the first Jacobi sweep.** A filter pass writes one target, and divergence and pressure are separate fields. The part that can be fused is therefore the zero-pressure reset: the first sweep from zero needs only the cell's own divergence. That saves one pass per projection. The predicted saving is about 0.1 ms, or 2% of the default 43-pass step, which is smaller than the 2 to 15% spread between the fastest and slowest samples of one configuration. It would also add solver shader text to the field feature set. It is not implemented.
+- **Density and dye advection.** These are also two targets without multiple render targets in `ShaderFilter`, so fusing them saves at most one pass, with the same conclusion.
+- **Several Jacobi sweeps per compute dispatch.** WebGPU workgroup memory with halo cells would divide the pressure pass count several-fold, which is the only candidate with leverage when per-pass overhead dominates. It is a separate WebGPU-only algorithm with redundant halo work and a different rounding sequence (intermediate sweeps would stay in f32), and WebGL2 has no counterpart. It needs hardware-qualified evidence before it can replace the shared fragment path, and is not implemented.
+
+The measurement is reproducible with a temporary browser test that times `FluidField.simulate` as described. It is not kept in the suite because wall-time assertions are not stable in CI.
 
 ## Device particle population profiles
 

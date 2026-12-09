@@ -6,7 +6,7 @@ export type { DistortionKind, DistortionSourceOptions } from './DistortionSource
 export { DistortionSource } from './DistortionSource';
 export type { FeedbackFieldOptions, FeedbackFieldStats } from './FeedbackField';
 export { FeedbackField } from './FeedbackField';
-export type { FluidFieldOptions, FluidFieldStats, FluidTransport } from './FluidField';
+export type { FluidFieldOptions, FluidFieldStats, FluidPressureSolver, FluidTransport } from './FluidField';
 export { FluidField } from './FluidField';
 export type { FluidObstacleOptions } from './FluidObstacle';
 export { FluidObstacle } from './FluidObstacle';
@@ -17,6 +17,8 @@ export { FluidSource } from './FluidSource';
 export type { GpuFieldBounds, GpuFieldLayout, GpuFieldOptions, GpuFieldUnits } from './GpuField';
 export { GpuField } from './GpuField';
 export { MacCormackAdvection } from './MacCormackAdvection';
+export type { MultigridPressureOptions } from './MultigridPressure';
+export { MultigridPressure } from './MultigridPressure';
 export type { OpticalGlowMode, OpticalGlowOptions } from './OpticalGlow';
 export { OpticalGlow } from './OpticalGlow';
 export type { RefractionFilterOptions } from './RefractionFilter';

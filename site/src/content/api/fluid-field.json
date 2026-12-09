@@ -6,11 +6,11 @@
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 39,
+  "memberCount": 40,
   "counts": {
     "constructors": 1,
     "methods": 13,
-    "properties": 25,
+    "properties": 26,
     "events": 0
   },
   "sections": [
@@ -925,6 +925,35 @@
           "params": [],
           "returnType": null,
           "description": "Pressure potential, not physical pressure in pascals."
+        },
+        {
+          "name": "pressureSolver",
+          "signature": "pressureSolver: FluidPressureSolver | null",
+          "signatureTokens": [
+            {
+              "text": "pressureSolver",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FluidPressureSolver",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
         },
         {
           "name": "scalars",
