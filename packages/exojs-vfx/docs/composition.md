@@ -27,7 +27,7 @@ const sparks = new VisualEffect({
 });
 ```
 
-A device population cannot be read back without stalling, so a `gpu-particles` layer completes after its emission window plus the longest stage lifetime times `maxDepth + 1`, the longest possible event chain. Only `tint`, `opacity` and `enabled` are bindable.
+A device population cannot be read back without stalling, so a `gpu-particles` layer completes after its emission window plus the longest stage lifetime times `maxDepth + 1`, the longest possible event chain. Bindable properties are `tint`, `opacity`, `enabled`, `rate` and `speed`. `rate` multiplies the particle count of each scheduled emission when it fires (rounded, at most the capacity), and `speed` multiplies the emission velocity; stage velocities are part of the program and stay unchanged. Both accept values in `[0, 1000]`.
 
 ## Author and play
 

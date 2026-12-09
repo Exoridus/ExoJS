@@ -114,4 +114,45 @@ describe('device particle effect layers', () => {
       emit.mockRestore();
     }
   });
+
+  test('bind rate and speed to scheduled emissions and reject unsupported properties', () => {
+    const emit = vi.spyOn(ParticleSystem.prototype, 'emitGpu').mockImplementation(() => undefined as never);
+    const definition = new VisualEffect({
+      id: 'bound-sparks',
+      parameters: { power: { type: 'number', default: 0.5, min: 0, max: 4 } },
+      layerTypes: [new GpuParticleEffectLayerType()],
+      timeline: [
+        {
+          id: 'sparks',
+          at: 0,
+          duration: 0.5,
+          layer: { ...layer, emissions: [{ at: 0, count: 32, velocityX: 10 }] },
+          bindings: [
+            { parameter: 'power', property: 'rate' },
+            { parameter: 'power', property: 'speed', scale: 2 },
+          ],
+        },
+      ],
+    });
+    const instance = new VisualEffectInstance(definition, { seed: 3 });
+
+    try {
+      instance.update(0.1);
+      expect(emit.mock.calls[0]![0]).toBe(16);
+      expect(emit.mock.calls[0]![1]).toMatchObject({ velocityX: 10, velocityY: 0 });
+    } finally {
+      instance.destroy();
+      emit.mockRestore();
+    }
+
+    expect(
+      () =>
+        new VisualEffect({
+          id: 'sized',
+          parameters: { power: { type: 'number', default: 1 } },
+          layerTypes: [new GpuParticleEffectLayerType()],
+          timeline: [{ id: 'sparks', at: 0, duration: 0.5, layer, bindings: [{ parameter: 'power', property: 'size' }] }],
+        }),
+    ).toThrow('unknown parameter/property');
+  });
 });

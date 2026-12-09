@@ -75,8 +75,11 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
   private readonly _residual: number;
   private readonly _seed: number;
   private readonly _color: Color;
+  private readonly _capacity: number;
   private _opacity = 1;
   private _enabled = true;
+  private _rate = 1;
+  private _speed = 1;
   private _next = 0;
   private _elapsed = 0;
   private _settleAt = Infinity;
@@ -84,7 +87,8 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
   public constructor(layer: GpuParticleEffectLayer, context: EffectLayerContext) {
     const program = new GpuParticleProgram(layer.program);
     const texture = layer.texture === undefined ? undefined : context.textures.get(layer.texture);
-    const options = { capacity: layer.capacity ?? 4096, gpuProgram: program };
+    this._capacity = layer.capacity ?? 4096;
+    const options = { capacity: this._capacity, gpuProgram: program };
 
     this.node = texture === undefined ? new ParticleSystem(options) : new ParticleSystem(texture, options);
     this._color = Color.fromHex(layer.tint ?? '#ffffff');
@@ -112,8 +116,15 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
           break;
         }
 
-        if (this._enabled) {
-          this.node.emitGpu(emission.count, { ...emission, seed: emission.seed ?? mix(this._seed, this._next) });
+        const count = Math.min(this._capacity, Math.round(emission.count * this._rate));
+
+        if (this._enabled && count > 0) {
+          this.node.emitGpu(count, {
+            ...emission,
+            velocityX: (emission.velocityX ?? 0) * this._speed,
+            velocityY: (emission.velocityY ?? 0) * this._speed,
+            seed: emission.seed ?? mix(this._seed, this._next),
+          });
         }
 
         this._next++;
@@ -134,6 +145,10 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
       return;
     } else if (property === 'opacity' && typeof value === 'number' && value >= 0 && value <= 1) {
       this._opacity = value;
+    } else if ((property === 'rate' || property === 'speed') && typeof value === 'number' && value >= 0 && value <= 1000) {
+      this[property === 'rate' ? '_rate' : '_speed'] = value;
+
+      return;
     } else {
       throw new EffectFormatError(`binding.${property}`, 'unsupported device particle property');
     }

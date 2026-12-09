@@ -380,6 +380,10 @@ const supportedProperties = (type: EffectLayerDefinition['type']): readonly stri
     return ['radius', 'width', 'opacity', 'tint', 'enabled'];
   }
 
+  if (type === 'gpu-particles') {
+    return ['rate', 'speed', 'opacity', 'tint', 'enabled'];
+  }
+
   return [...properties];
 };
 
