@@ -1,4 +1,12 @@
-import { Color, Component, type ComponentTypeDefinition, type SerializedAssetRef } from '@codexo/exojs';
+import {
+  Color,
+  Component,
+  type ComponentTypeDefinition,
+  Container,
+  RenderNode,
+  type SceneNode,
+  type SerializedAssetRef,
+} from '@codexo/exojs';
 
 import type { EffectParameterDeclarations, EffectParameterValue, EffectParameterValues } from './EffectDefinition';
 import { EffectParameters } from './EffectParameters';
@@ -14,6 +22,13 @@ export interface VisualEffectComponentOptions<D extends EffectParameterDeclarati
   readonly inheritScale?: boolean;
   /** Replays the effect after each natural completion while the component stays active. */
   readonly loop?: boolean;
+  /**
+   * Attaches to a named node instead of the component's node, resolved each time the component
+   * enables: every `/`-separated name selects the first descendant with that name (in
+   * {@link Container.find} order) of the previous match, starting at the component's node, or at
+   * the scene root with a leading `/`. Enabling fails when the path does not resolve.
+   */
+  readonly attachment?: string;
   /** Plays through this system instead of the first VisualEffectSystem of the node's scene. */
   readonly system?: VisualEffectSystem;
 }
@@ -27,6 +42,7 @@ export interface VisualEffectComponentDocument {
   readonly inheritRotation?: boolean;
   readonly inheritScale?: boolean;
   readonly loop?: boolean;
+  readonly attachment?: string;
 }
 
 /**
@@ -67,6 +83,7 @@ export class VisualEffectComponent<D extends EffectParameterDeclarations = Effec
       seed = 0,
       inheritRotation = true,
       inheritScale = true,
+      attachment,
     } = this.options;
 
     if (system === undefined || system === null) {
@@ -75,7 +92,7 @@ export class VisualEffectComponent<D extends EffectParameterDeclarations = Effec
 
     this._watch(
       (this._instance = system.play(this.definition, {
-        attachment: this.node,
+        attachment: attachment === undefined ? this.node : this._resolve(attachment),
         attachmentOptions: { inheritRotation, inheritScale },
         parameters,
         seed,
@@ -99,6 +116,20 @@ export class VisualEffectComponent<D extends EffectParameterDeclarations = Effec
     if (instance.outcome !== undefined) {
       instance.destroy();
     }
+  }
+
+  private _resolve(path: string): SceneNode {
+    let target: SceneNode | null | undefined = path.startsWith('/') ? this.scene?.root : this.node;
+
+    for (const name of path.split('/').filter(Boolean)) {
+      target = target instanceof Container ? target.find(RenderNode, { name }) : null;
+    }
+
+    if (target === null || target === undefined) {
+      throw new Error(`VisualEffectComponent attachment "${path}" does not resolve.`);
+    }
+
+    return target;
   }
 
   private _watch(instance: VisualEffectInstance<D>): void {
@@ -168,7 +199,7 @@ export const visualEffectComponentType: ComponentTypeDefinition<VisualEffectComp
       }
 
       const record = input as Record<string, unknown>;
-      const { effect, parameters, seed } = record;
+      const { effect, parameters, seed, attachment } = record;
 
       if (typeof effect !== 'string' && (typeof effect !== 'object' || effect === null)) {
         return fail('effect');
@@ -178,6 +209,10 @@ export const visualEffectComponentType: ComponentTypeDefinition<VisualEffectComp
         return fail('seed');
       }
 
+      if (attachment !== undefined && !(typeof attachment === 'string' && attachment.length > 0 && attachment.length <= 4096)) {
+        return fail('attachment');
+      }
+
       return {
         effect: effect as SerializedAssetRef,
         ...parseParameters(parameters),
@@ -185,6 +220,7 @@ export const visualEffectComponentType: ComponentTypeDefinition<VisualEffectComp
         ...optionalBoolean(record, 'inheritRotation'),
         ...optionalBoolean(record, 'inheritScale'),
         ...optionalBoolean(record, 'loop'),
+        ...(attachment !== undefined && { attachment }),
       };
     },
   },

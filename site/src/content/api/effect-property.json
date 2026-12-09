@@ -28,7 +28,7 @@
       "members": [
         {
           "name": "EffectProperty",
-          "signature": "\"enabled\" | \"opacity\" | \"radius\" | \"rate\" | \"size\" | \"speed\" | \"tint\" | \"width\"",
+          "signature": "\"enabled\" | \"opacity\" | \"radius\" | \"rate\" | \"size\" | \"speed\" | \"strength\" | \"thickness\" | \"tint\" | \"width\"",
           "signatureTokens": [
             {
               "text": "\"enabled\"",
@@ -72,6 +72,22 @@
             },
             {
               "text": "\"speed\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"strength\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"thickness\"",
               "kind": "keyword"
             },
             {

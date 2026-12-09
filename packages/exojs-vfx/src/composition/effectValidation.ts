@@ -15,7 +15,26 @@ import { EffectFormatError } from './EffectFormatError';
 const identifier = /^[A-Za-z][A-Za-z0-9_.-]{0,127}$/;
 const color = /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
 const forbidden = new Set(['__proto__', 'prototype', 'constructor']);
-const properties = new Set(['rate', 'size', 'speed', 'opacity', 'radius', 'width', 'tint', 'enabled']);
+const properties = new Set(['rate', 'size', 'speed', 'opacity', 'radius', 'width', 'strength', 'thickness', 'tint', 'enabled']);
+/** Top-level keys of field layers; their separately imported runtimes validate values and nested data. */
+const fieldLayerKeys = {
+  distortion: [
+    'kind',
+    'radius',
+    'strength',
+    'falloff',
+    'thickness',
+    'frequency',
+    'speed',
+    'phase',
+    'directionX',
+    'directionY',
+    'chromatic',
+    'aspect',
+    'rotation',
+  ],
+  fluid: ['source', 'impulses'],
+};
 
 const fail = (path: string, message: string): never => {
   throw new EffectFormatError(path, message);
@@ -283,6 +302,12 @@ const layer = (value: unknown, path: string): EffectLayerDefinition => {
     return gpuParticleLayer(item, path);
   }
 
+  if (type === 'distortion' || type === 'fluid') {
+    keys(item, ['type', ...fieldLayerKeys[type]], path);
+
+    return json(item, path) as EffectLayerDefinition;
+  }
+
   if (type !== 'particles') {
     return fail(`${path}.type`, 'unknown layer type');
   }
@@ -382,6 +407,14 @@ const supportedProperties = (type: EffectLayerDefinition['type']): readonly stri
 
   if (type === 'gpu-particles') {
     return ['rate', 'speed', 'opacity', 'tint', 'enabled'];
+  }
+
+  if (type === 'distortion') {
+    return ['radius', 'strength', 'thickness', 'enabled'];
+  }
+
+  if (type === 'fluid') {
+    return ['radius', 'rate', 'speed', 'enabled'];
   }
 
   return [...properties];

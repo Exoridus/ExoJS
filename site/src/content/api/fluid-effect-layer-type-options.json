@@ -1,0 +1,71 @@
+{
+  "title": "FluidEffectLayerTypeOptions",
+  "description": "Options for FluidEffectLayerType.",
+  "symbol": "FluidEffectLayerTypeOptions",
+  "kind": "interface",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Options for FluidEffectLayerType."
+      ],
+      "importLine": "import { FluidEffectLayerTypeOptions } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "field",
+          "signature": "field: FluidField",
+          "signatureTokens": [
+            {
+              "text": "field",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FluidField",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Receives every layer's source and impulses. The caller owns the field, updates and renders it, and destroys it after the instances that use it; its domain must be world coordinates, since injections follow the layer's world transform."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/composition/FluidEffectLayerType.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/composition/FluidEffectLayerType.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/composition/FluidEffectLayerType.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/composition/FluidEffectLayerType.ts"
+}

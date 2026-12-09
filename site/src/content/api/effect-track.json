@@ -63,7 +63,7 @@
         },
         {
           "name": "property",
-          "signature": "property: \"opacity\" | \"radius\" | \"rate\" | \"size\" | \"speed\" | \"width\"",
+          "signature": "property: \"opacity\" | \"radius\" | \"rate\" | \"size\" | \"speed\" | \"strength\" | \"thickness\" | \"width\"",
           "signatureTokens": [
             {
               "text": "property",
@@ -107,6 +107,22 @@
             },
             {
               "text": "\"speed\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"strength\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"thickness\"",
               "kind": "keyword"
             },
             {

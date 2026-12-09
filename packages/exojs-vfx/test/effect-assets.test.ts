@@ -277,4 +277,38 @@ describe('versioned native VFX asset data', () => {
     });
     await expect(factory.create(document, { source: 'bad.vfx.json', dependencies: { load } } as never)).rejects.toThrow('missing image');
   });
+
+  test('migrates other versions only through an explicit hook and records provenance', async () => {
+    const decode = (type: VisualEffectAssetType, value: unknown) =>
+      Promise.resolve().then(() => type.codec.decode(JSON.stringify(value), {} as never));
+    const { timeline, ...rest } = fixture();
+    const legacy = { ...rest, version: 0, layers: timeline, metadata: { author: 'old' } };
+    const migrate = vi.fn(({ layers, ...document }: Readonly<Record<string, unknown>>) => ({ ...document, version: 1, timeline: layers }));
+    const migrating = new VisualEffectAssetType([], { migrate });
+
+    const migrated = await decode(migrating, legacy);
+    expect(migrated.metadata).toEqual({ author: 'old', migratedFrom: '0' });
+    expect(migrated.timeline).toEqual(VisualEffect.fromJSON(fixture()).document.timeline);
+    expect(VisualEffect.fromJSON(JSON.parse(JSON.stringify(migrated))).toJSON()).toEqual(migrated);
+    expect(migrate).toHaveBeenCalledTimes(1);
+
+    expect(await decode(migrating, fixture())).toEqual(VisualEffect.fromJSON(fixture()).toJSON());
+    expect(migrate).toHaveBeenCalledTimes(1);
+
+    const unmigrated = { ...fixture(), version: 0 };
+    await expect(decode(new VisualEffectAssetType(), unmigrated)).rejects.toThrow('unsupported format or version');
+    await expect(decode(new VisualEffectAssetType([], { migrate: document => document }), unmigrated)).rejects.toThrow(
+      'unsupported format or version',
+    );
+    await expect(
+      decode(
+        new VisualEffectAssetType([], {
+          migrate: () => {
+            throw new Error('unknown legacy layout');
+          },
+        }),
+        legacy,
+      ),
+    ).rejects.toThrow('unknown legacy layout');
+  });
 });

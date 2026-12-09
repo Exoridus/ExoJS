@@ -28,10 +28,26 @@
       "members": [
         {
           "name": "EffectLayerDefinition",
-          "signature": "CustomEffectLayer | GpuParticleEffectLayer | ParticleEffectLayer | RingEffectLayer",
+          "signature": "CustomEffectLayer | DistortionEffectLayer | FluidEffectLayer | GpuParticleEffectLayer | ParticleEffectLayer | RingEffectLayer",
           "signatureTokens": [
             {
               "text": "CustomEffectLayer",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "DistortionEffectLayer",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FluidEffectLayer",
               "kind": "type"
             },
             {

@@ -6,11 +6,11 @@
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 6,
+  "memberCount": 7,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 6,
+    "properties": 7,
     "events": 0
   },
   "sections": [
@@ -28,6 +28,31 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "attachment",
+          "signature": "attachment?: string",
+          "signatureTokens": [
+            {
+              "text": "attachment",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Attaches to a named node instead of the component's node, resolved each time the component enables: every /-separated name selects the first descendant with that name (in Container.find order) of the previous match, starting at the component's node, or at the scene root with a leading /. Enabling fails when the path does not resolve."
+        },
         {
           "name": "inheritRotation",
           "signature": "inheritRotation?: boolean",

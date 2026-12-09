@@ -694,7 +694,8 @@ const removeEntry = <T>(entries: T[], entry: T): void => {
   }
 };
 
-const validateSource = (source: FluidSource): void => {
+/** @internal */
+export const validateSource = (source: FluidSource): void => {
   const color: readonly number[] = source.color;
 
   if (color.length !== 3) {

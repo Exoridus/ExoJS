@@ -4,7 +4,7 @@ import { visualEffectFormat } from '#formats/visualEffectFormat';
 
 import type { VisualEffectDocument } from './EffectDefinition';
 import type { AnyEffectLayerType } from './EffectLayerType';
-import { normalizeEffectDocument } from './effectValidation';
+import { effectRecord, normalizeEffectDocument } from './effectValidation';
 import { VisualEffect } from './VisualEffect';
 
 const origin = 'https://exojs.invalid/';
@@ -28,7 +28,32 @@ const resolveResource = (reference: string, source: string): string => {
   return source.startsWith('/') ? `/${relative}` : relative;
 };
 
-/** Native loader binding. Configure custom types per loader, without a process-global registry. */
+/**
+ * Converts a parsed document whose `version` is missing or not 1 into version-1 data. The result is
+ * validated like any other document; the loader then records the original version as
+ * `metadata.migratedFrom`.
+ */
+export type VisualEffectMigration = (document: Readonly<Record<string, unknown>>) => unknown;
+
+/** Loader options for {@link VisualEffectAssetType}. */
+export interface VisualEffectAssetTypeOptions {
+  /** Without a migration, documents of any version other than 1 fail to load. */
+  readonly migrate?: VisualEffectMigration;
+}
+
+const decodeDocument = (data: unknown, migrate: VisualEffectMigration | undefined): VisualEffectDocument => {
+  const version = (data as { version?: unknown } | null)?.version;
+
+  if (migrate === undefined || version === 1) {
+    return normalizeEffectDocument(data);
+  }
+
+  const migrated = normalizeEffectDocument(migrate(effectRecord(data, '$')));
+
+  return normalizeEffectDocument({ ...migrated, metadata: { ...migrated.metadata, migratedFrom: String(version) } });
+};
+
+/** Native loader binding. Configure custom types and migrations per loader, without a process-global registry. */
 export class VisualEffectAssetType extends AssetType<VisualEffectDocument, VisualEffect, undefined, string> {
   public readonly id = visualEffectFormat.id;
   public override readonly extensions = visualEffectFormat.extensions;
@@ -36,11 +61,17 @@ export class VisualEffectAssetType extends AssetType<VisualEffectDocument, Visua
   public override readonly codec: AssetSourceCodec<VisualEffectDocument, string> = {
     fromResponse: (response, context) => jsonSourceCodec.fromResponse(response, context),
     fromBytes: bytes => Promise.resolve(new TextDecoder().decode(bytes)),
-    decode: stored => Promise.resolve(normalizeEffectDocument(JSON.parse(stored))),
+    decode: stored => Promise.resolve(decodeDocument(JSON.parse(stored), this._migrate)),
   };
 
-  public constructor(private readonly _layerTypes: readonly AnyEffectLayerType[] = []) {
+  private readonly _migrate: VisualEffectMigration | undefined;
+
+  public constructor(
+    private readonly _layerTypes: readonly AnyEffectLayerType[] = [],
+    options: VisualEffectAssetTypeOptions = {},
+  ) {
     super();
+    this._migrate = options.migrate;
   }
 
   public createFactory(): AssetFactory<VisualEffectDocument, VisualEffect> {

@@ -1,7 +1,9 @@
+export { DistortionEffectLayerType, type DistortionEffectLayerTypeOptions } from './DistortionEffectLayerType';
 export type {
   BooleanEffectParameter,
   ColorEffectParameter,
   CustomEffectLayer,
+  DistortionEffectLayer,
   EffectBinding,
   EffectCurveKey,
   EffectLayerDefinition,
@@ -12,6 +14,9 @@ export type {
   EffectProperty,
   EffectTimelineEntry,
   EffectTrack,
+  FluidEffectImpulse,
+  FluidEffectInjection,
+  FluidEffectLayer,
   GpuParticleEffectEmission,
   GpuParticleEffectLayer,
   NumberEffectParameter,
@@ -23,9 +28,10 @@ export type {
 export { EffectFormatError } from './EffectFormatError';
 export type { AnyEffectLayerType, EffectLayerContext, EffectLayerRuntime, EffectLayerType } from './EffectLayerType';
 export { EffectTimeline } from './EffectTimeline';
+export { FluidEffectLayerType, type FluidEffectLayerTypeOptions } from './FluidEffectLayerType';
 export { GpuParticleEffectLayerType, type GpuParticleEffectLayerTypeOptions } from './GpuParticleEffectLayerType';
 export { VisualEffect, type VisualEffectOptions } from './VisualEffect';
-export { VisualEffectAssetType } from './VisualEffectAssetType';
+export { VisualEffectAssetType, type VisualEffectAssetTypeOptions, type VisualEffectMigration } from './VisualEffectAssetType';
 export {
   VisualEffectComponent,
   type VisualEffectComponentDocument,

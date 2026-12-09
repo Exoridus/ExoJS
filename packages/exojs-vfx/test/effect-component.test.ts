@@ -63,7 +63,7 @@ const harness = async () => {
     }
   };
 
-  return { scene, system, frame };
+  return { app, scene, system, frame };
 };
 
 const settle = async (): Promise<void> => {
@@ -122,6 +122,34 @@ describe('VisualEffectComponent', () => {
     explicit.destroy();
   });
 
+  test('attaches to a named target resolved from the node or the scene root and fails explicitly when unresolved', async () => {
+    const { app, scene, frame } = await harness();
+    const torch = new Container();
+    const arm = new Container();
+    const socket = new Container().setPosition(30, 0);
+    const beacon = new Container().setPosition(500, 20);
+    arm.name = 'arm';
+    socket.name = 'socket';
+    beacon.name = 'beacon';
+    arm.addChild(socket);
+    torch.addChild(arm);
+    scene.addChild(beacon);
+    const relative = torch.addComponent(new VisualEffectComponent(pulse(), { attachment: 'arm/socket' }));
+    const absolute = arm.addComponent(new VisualEffectComponent(pulse(), { attachment: '/beacon' }));
+    scene.addChild(torch.setPosition(100, 0));
+    frame();
+    expect(relative.instance!.getWorldTransform().x).toBeCloseTo(130);
+    expect(absolute.instance!.getWorldTransform().x).toBeCloseTo(500);
+
+    const holder = new Container();
+    const missing = holder.addComponent(new VisualEffectComponent(pulse(), { attachment: 'arm/missing' }));
+    const errors: Error[] = [];
+    app.onError.add(error => errors.push(error));
+    scene.addChild(holder);
+    expect(missing.instance).toBeNull();
+    expect(errors.map(error => error.message)).toEqual(['VisualEffectComponent attachment "arm/missing" does not resolve.']);
+  });
+
   test('round-trips through prefabs with a loaded definition and validates untrusted data', async () => {
     const loader = new Loader();
     const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(sparks().toJSON())));
@@ -136,6 +164,7 @@ describe('VisualEffectComponent', () => {
           seed: 9,
           inheritScale: false,
           loop: true,
+          attachment: 'socket',
           parameters: { intensity: 5, color: new Color(0, 255, 0, 0.5) },
         }),
       );
@@ -148,6 +177,7 @@ describe('VisualEffectComponent', () => {
           seed: 9,
           inheritScale: false,
           loop: true,
+          attachment: 'socket',
           parameters: { intensity: 5, color: '#00ff007f' },
         },
       ]);
@@ -155,6 +185,7 @@ describe('VisualEffectComponent', () => {
       const restored = copy.getComponent(VisualEffectComponent)!;
       expect(restored.definition).toBe(definition);
       expect(restored.options.seed).toBe(9);
+      expect(restored.options.attachment).toBe('socket');
       expect(restored.options.parameters?.color).toBeInstanceOf(Color);
 
       const withBody = (body: Record<string, unknown>) => {
@@ -169,6 +200,8 @@ describe('VisualEffectComponent', () => {
       expect(withBody({ parameters: { color: 'red' } })).toThrow('parameters.color');
       expect(withBody({ seed: -1 })).toThrow('seed');
       expect(withBody({ loop: 'yes' })).toThrow('loop');
+      expect(withBody({ attachment: '' })).toThrow('attachment');
+      expect(withBody({ attachment: 3 })).toThrow('attachment');
       expect(() => Prefab.from(new Container().addComponent(new VisualEffectComponent(sparks())).node, loader, registry)).toThrow(
         'loaded through the loader',
       );

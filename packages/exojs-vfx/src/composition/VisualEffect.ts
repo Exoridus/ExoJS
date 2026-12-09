@@ -31,6 +31,13 @@ const freeze = (value: object): void => {
   Object.freeze(value);
 };
 
+/** Built-in layer types whose runtimes ship separately, keyed to the class that registers them. */
+const separateRuntimes: ReadonlyMap<string, string> = new Map([
+  ['gpu-particles', 'GpuParticleEffectLayerType'],
+  ['distortion', 'DistortionEffectLayerType'],
+  ['fluid', 'FluidEffectLayerType'],
+]);
+
 let assetType: VisualEffectAssetType | undefined;
 
 /**
@@ -65,7 +72,7 @@ export class VisualEffect<const D extends EffectParameterDeclarations = EffectPa
     const types = new Map<string, AnyEffectLayerType>();
 
     for (const type of options.layerTypes ?? []) {
-      if ((type.type !== 'gpu-particles' && !/^custom:[A-Za-z][A-Za-z0-9_.-]{0,127}$/.test(type.type)) || types.has(type.type)) {
+      if ((!separateRuntimes.has(type.type) && !/^custom:[A-Za-z][A-Za-z0-9_.-]{0,127}$/.test(type.type)) || types.has(type.type)) {
         throw new EffectFormatError('layerTypes', 'custom type names must be valid and unique');
       }
 
@@ -81,13 +88,15 @@ export class VisualEffect<const D extends EffectParameterDeclarations = EffectPa
         const type = types.get(entry.layer.type);
 
         if (type === undefined) {
+          const runtime = separateRuntimes.get(entry.layer.type);
+
           throw new EffectFormatError(
             `timeline.${entry.id}.type`,
-            entry.layer.type === 'gpu-particles' ? 'register GpuParticleEffectLayerType in layerTypes' : `unregistered ${entry.layer.type}`,
+            runtime === undefined ? `unregistered ${entry.layer.type}` : `register ${runtime} in layerTypes`,
           );
         }
 
-        type.validate(entry.layer.type === 'gpu-particles' ? (entry.layer as unknown as Record<string, unknown>) : entry.layer.data);
+        type.validate('data' in entry.layer ? entry.layer.data : (entry.layer as unknown as Record<string, unknown>));
         analytic &&= type.analytic;
       }
     }

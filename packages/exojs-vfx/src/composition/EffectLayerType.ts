@@ -1,6 +1,13 @@
 import type { RenderNode, Texture } from '@codexo/exojs';
 
-import type { CustomEffectLayer, EffectParameterValue, EffectProperty, GpuParticleEffectLayer } from './EffectDefinition';
+import type {
+  CustomEffectLayer,
+  DistortionEffectLayer,
+  EffectParameterValue,
+  EffectProperty,
+  FluidEffectLayer,
+  GpuParticleEffectLayer,
+} from './EffectDefinition';
 
 /** An instance-owned layer; node is an ordinary native render node. */
 export interface EffectLayerRuntime {
@@ -22,10 +29,12 @@ export interface EffectLayerContext {
 
 /**
  * Runtime code for a named layer type: an app-authored `custom:` type, or a built-in type whose
- * runtime ships separately (`gpu-particles`, see GpuParticleEffectLayerType). Registration belongs
+ * runtime ships separately (`gpu-particles`, `distortion`, `fluid`). Registration belongs
  * to a definition or configured VisualEffectAssetType; files contain data only, never code.
  */
-export interface EffectLayerType<L extends CustomEffectLayer | GpuParticleEffectLayer = CustomEffectLayer> {
+export interface EffectLayerType<
+  L extends CustomEffectLayer | GpuParticleEffectLayer | DistortionEffectLayer | FluidEffectLayer = CustomEffectLayer,
+> {
   readonly type: L['type'];
   /** True only when advance can directly evaluate any nonnegative elapsed time. */
   readonly analytic: boolean;
@@ -35,4 +44,8 @@ export interface EffectLayerType<L extends CustomEffectLayer | GpuParticleEffect
 }
 
 /** Any registrable layer runtime: a custom type or a separately shipped built-in one. */
-export type AnyEffectLayerType = EffectLayerType | EffectLayerType<GpuParticleEffectLayer>;
+export type AnyEffectLayerType =
+  | EffectLayerType
+  | EffectLayerType<GpuParticleEffectLayer>
+  | EffectLayerType<DistortionEffectLayer>
+  | EffectLayerType<FluidEffectLayer>;

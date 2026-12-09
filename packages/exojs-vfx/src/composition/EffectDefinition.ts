@@ -1,6 +1,9 @@
 import type { Color } from '@codexo/exojs';
 import type { GpuParticleProgramOptions } from '@codexo/exojs/particles';
 
+import type { DistortionSourceOptions } from '../DistortionSource';
+import type { FluidSourceOptions } from '../FluidSource';
+
 /** A bounded continuous parameter; live changes never resize a population. */
 export interface NumberEffectParameter {
   readonly type: 'number';
@@ -40,7 +43,7 @@ export interface EffectCurveKey {
   readonly v: number;
 }
 
-export type EffectProperty = 'rate' | 'size' | 'speed' | 'opacity' | 'radius' | 'width' | 'tint' | 'enabled';
+export type EffectProperty = 'rate' | 'size' | 'speed' | 'opacity' | 'radius' | 'width' | 'strength' | 'thickness' | 'tint' | 'enabled';
 
 /** Numeric bindings evaluate value * scale + offset; other types copy by value. */
 export interface EffectBinding<K extends string = string> {
@@ -128,7 +131,44 @@ export interface GpuParticleEffectLayer {
   readonly emissions: readonly GpuParticleEffectEmission[];
 }
 
-export type EffectLayerDefinition = ParticleEffectLayer | RingEffectLayer | GpuParticleEffectLayer | CustomEffectLayer;
+/**
+ * One DistortionSource contributed to the caller's DistortionField at the layer's world position
+ * while the layer's window is open. Omitted values use the DistortionSource defaults. Its runtime is
+ * the separately imported DistortionEffectLayerType.
+ */
+export interface DistortionEffectLayer extends Omit<DistortionSourceOptions, 'x' | 'y'> {
+  readonly type: 'distortion';
+}
+
+/** Fluid injection values; omitted values use the FluidSource defaults. */
+export type FluidEffectInjection = Omit<FluidSourceOptions, 'x' | 'y' | 'enabled'>;
+
+/** One FluidField impulse at layer-local seconds. */
+export interface FluidEffectImpulse extends FluidEffectInjection {
+  readonly at: number;
+  /** Offset from the layer origin in layer-local units. */
+  readonly x?: number;
+  readonly y?: number;
+}
+
+/**
+ * Injection into the caller's FluidField: a persistent source at the layer's world position while
+ * the layer's window is open, scheduled impulses, or both. Its runtime is the separately imported
+ * FluidEffectLayerType.
+ */
+export interface FluidEffectLayer {
+  readonly type: 'fluid';
+  readonly source?: FluidEffectInjection;
+  readonly impulses?: readonly FluidEffectImpulse[];
+}
+
+export type EffectLayerDefinition =
+  | ParticleEffectLayer
+  | RingEffectLayer
+  | GpuParticleEffectLayer
+  | DistortionEffectLayer
+  | FluidEffectLayer
+  | CustomEffectLayer;
 
 /** The one canonical record for a layer's timing, painter order, dependencies and bindings. */
 export interface EffectTimelineEntry<K extends string = string> {

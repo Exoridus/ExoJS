@@ -12,6 +12,7 @@ import {
 } from '@codexo/exojs';
 import { type WebGl2Backend, type WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 import {
+  DistortionEffectLayerType,
   DistortionField,
   DistortionPass,
   DistortionSource,
@@ -23,6 +24,8 @@ import {
   MacCormackAdvection,
   MultigridPressure,
   RefractionFilter,
+  VisualEffect,
+  VisualEffectInstance,
 } from '@codexo/exojs/vfx';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 
@@ -155,6 +158,36 @@ export const registerVfxFieldTests = (name: string, create: () => Promise<Backen
       expect(field.field.revision).toBe(revision);
       expect(backend.stats.drawCalls).toBe(stableDraws);
       expect(two[(16 * 32 + 16) * 4]).toBeLessThan(-10);
+    });
+
+    test('renders a distortion effect layer like the equivalent source and clears it when the layer completes', async () => {
+      const bounds = { x: 0, y: 0, width: 64, height: 64 };
+      const values = { kind: 'directional' as const, radius: 40, strength: 8, directionX: -1, directionY: 0 };
+      const field = own(new DistortionField({ width: 32, height: 32, bounds }));
+      const effect = new VisualEffect({
+        id: 'push',
+        layerTypes: [new DistortionEffectLayerType({ field })],
+        timeline: [{ id: 'push', at: 0, duration: 0.1, layer: { type: 'distortion', ...values } }],
+      });
+      const instance = own(new VisualEffectInstance(effect, { position: { x: 32, y: 32 } }));
+      instance.update(1 / 60);
+      field.render(backend);
+      const played = await read(field.field.texture);
+      const reference = own(new DistortionField({ width: 32, height: 32, bounds }));
+      reference.add(new DistortionSource({ ...values, x: 32, y: 32 }));
+      reference.render(backend);
+
+      expect(Array.from(played)).toEqual(Array.from(await read(reference.field.texture)));
+      expect(played[(16 * 32 + 16) * 4]).toBeLessThan(-1);
+
+      instance.update(0.2);
+      expect(instance.state).toBe('completed');
+      field.render(backend);
+      const empty = own(new DistortionField({ width: 32, height: 32, bounds }));
+      empty.render(backend);
+      const cleared = await read(field.field.texture);
+      expect(cleared[(16 * 32 + 16) * 4]).toBe(0);
+      expect(Array.from(cleared)).toEqual(Array.from(await read(empty.field.texture)));
     });
 
     test('samples the live scalar-field gradient in domain units without a CPU copy', async () => {

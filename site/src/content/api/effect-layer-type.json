@@ -1,6 +1,6 @@
 {
   "title": "EffectLayerType",
-  "description": "Runtime code for a named layer type: an app-authored `custom:` type, or a built-in type whose runtime ships separately (`gpu-particles`, see GpuParticleEffectLayerType). Registration belongs to a definition or configured VisualEffectAssetType; files contain data only, never code.",
+  "description": "Runtime code for a named layer type: an app-authored `custom:` type, or a built-in type whose runtime ships separately (`gpu-particles`, `distortion`, `fluid`). Registration belongs to a definition or configured VisualEffectAssetType; files contain data only, never code.",
   "symbol": "EffectLayerType",
   "kind": "interface",
   "subsystem": "vfx",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Runtime code for a named layer type: an app-authored `custom:` type, or a built-in type whose runtime ships separately (`gpu-particles`, see GpuParticleEffectLayerType). Registration belongs to a definition or configured VisualEffectAssetType; files contain data only, never code."
+        "Runtime code for a named layer type: an app-authored `custom:` type, or a built-in type whose runtime ships separately (`gpu-particles`, `distortion`, `fluid`). Registration belongs to a definition or configured VisualEffectAssetType; files contain data only, never code."
       ],
       "importLine": "import { EffectLayerType } from '@codexo/exojs/vfx'",
       "sourceLink": null

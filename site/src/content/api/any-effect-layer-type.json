@@ -30,11 +30,51 @@
       "members": [
         {
           "name": "AnyEffectLayerType",
-          "signature": "EffectLayerType | EffectLayerType<GpuParticleEffectLayer>",
+          "signature": "EffectLayerType | EffectLayerType<DistortionEffectLayer> | EffectLayerType<FluidEffectLayer> | EffectLayerType<GpuParticleEffectLayer>",
           "signatureTokens": [
             {
               "text": "EffectLayerType",
               "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "EffectLayerType",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "DistortionEffectLayer",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "EffectLayerType",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FluidEffectLayer",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": " | ",
