@@ -543,6 +543,47 @@ export const registerVfxFieldTests = (name: string, create: () => Promise<Backen
       expect(converged).toBeLessThan(0.008);
     });
 
+    test('agrees with the dense reference on an odd, non-square grid whose coarse levels round up', async () => {
+      const domain = { width: 33, height: 17, extentX: 33, extentY: 17 };
+      const obstacle = new FluidObstacle({ kind: 'box', x: 20, y: 8, width: 5, height: 5 });
+      const initial = referenceGradientMode(domain, 4, 3);
+
+      const run = async (pressureSolver: MultigridPressure | null) => {
+        const simulation = fluid({ width: 33, height: 17, bounds: { x: 0, y: 0, width: 33, height: 17 }, pressureSolver });
+        simulation.addObstacle(obstacle);
+        seedField(simulation.velocity, initial);
+        simulation.project(backend);
+        const obstacles = await read(simulation.obstacleField.texture);
+
+        return {
+          velocity: await read(simulation.velocity.texture),
+          solids: Array.from({ length: 561 }, (_, cell) => obstacles[cell * 4]!),
+        };
+      };
+
+      const jacobi = await run(null);
+      const multigrid = await run(new MultigridPressure({ cycles: 8 }));
+      const expected = referenceProject({ ...domain, solids: multigrid.solids }, initial);
+      let reference = 0;
+      let converged = 0;
+      let jacobiReference = 0;
+
+      for (let index = 0; index < expected.length; index += 4) {
+        for (const channel of [index, index + 1]) {
+          reference = Math.max(reference, Math.abs(multigrid.velocity[channel]! - expected[channel]!));
+          converged = Math.max(converged, Math.abs(multigrid.velocity[channel]! - jacobi.velocity[channel]!));
+          jacobiReference = Math.max(jacobiReference, Math.abs(jacobi.velocity[channel]! - expected[channel]!));
+        }
+      }
+
+      // Eight cycles: at this size four leave about 0.006 of half-float and smoothing error, so the
+      // tolerance would not separate an edge-indexing mistake from slow convergence.
+      expect(multigrid.solids.some(Boolean)).toBe(true);
+      expect(jacobiReference).toBeLessThan(0.006);
+      expect(reference).toBeLessThan(0.005);
+      expect(converged).toBeLessThan(0.008);
+    });
+
     test('decays density, heat and dye exponentially and consumes identical fixed steps at 30 and 60 Hz', async () => {
       const first = fluid({ densityDissipation: 2, temperatureDissipation: 4, pressureIterations: 4 });
       const second = fluid({ densityDissipation: 2, temperatureDissipation: 4, pressureIterations: 4 });

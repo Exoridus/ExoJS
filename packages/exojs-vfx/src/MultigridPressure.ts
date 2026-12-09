@@ -43,6 +43,7 @@ export class MultigridPressure implements FluidPressureSolver {
   private readonly _levels: GpuField[] = [];
   private _filter: ShaderFilter | null = null;
   private _destroyed = false;
+  private _field: FluidField | null = null;
 
   public constructor(options: MultigridPressureOptions = {}) {
     const cycles = validateFluidNumber(options.cycles ?? 2, 'multigrid cycles', 1, 8);
@@ -68,6 +69,12 @@ export class MultigridPressure implements FluidPressureSolver {
       throw new Error('MultigridPressure has been destroyed.');
     }
 
+    // Levels are sized for one field; sharing an instance would resize them every projection.
+    if (this._field !== null && this._field !== field) {
+      throw new Error('MultigridPressure serves one FluidField; create one per field.');
+    }
+
+    this._field = field;
     const levels = this._prepare(field, backend);
     const filter = (this._filter ??= new ShaderFilter({
       glsl: { fragment },
@@ -115,19 +122,21 @@ export class MultigridPressure implements FluidPressureSolver {
     // Jacobi loop keeps its own 2/3.
     field._step[3] = 0.8;
 
-    for (let iteration = 0; iteration < this.cycles; iteration++) {
-      if (iteration > 0) {
-        // Refine on velocity: the next cycle solves only the remaining divergence, so its small
-        // potential is not lost to half-float rounding of the accumulated one.
-        field._run(backend, 6, field.velocity);
-        field._run(backend, 4, field.diagnosticsField);
-        field._run(backend, 9, field.pressure);
+    try {
+      for (let iteration = 0; iteration < this.cycles; iteration++) {
+        if (iteration > 0) {
+          // Refine on velocity: the next cycle solves only the remaining divergence, so its small
+          // potential is not lost to half-float rounding of the accumulated one.
+          field._run(backend, 6, field.velocity);
+          field._run(backend, 4, field.diagnosticsField);
+          field._run(backend, 9, field.pressure);
+        }
+
+        cycle(null, 0);
       }
-
-      cycle(null, 0);
+    } finally {
+      field._step[3] = relaxation;
     }
-
-    field._step[3] = relaxation;
   }
 
   public destroy(): void {
