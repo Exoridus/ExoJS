@@ -149,6 +149,7 @@ const runScenario = (scenario: RenderingScenario): RenderingResult => {
   let frameTimeSum = 0;
   let drawnSum = 0;
   let culledSum = 0;
+  const samplesMs = new Array<number>(FRAME_COUNT);
 
   for (let frame = 0; frame < FRAME_COUNT; frame++) {
     runtime.resetStats();
@@ -157,18 +158,29 @@ const runScenario = (scenario: RenderingScenario): RenderingResult => {
     const t0 = performance.now();
     scenario.root.render(runtime);
     runtime.flush();
-    frameTimeSum += performance.now() - t0;
+    const elapsed = performance.now() - t0;
+
+    samplesMs[frame] = elapsed;
+    frameTimeSum += elapsed;
 
     drawnSum += runtime.stats.submittedNodes;
     culledSum += runtime.stats.culledNodes;
   }
 
+  // Storage is allocated before timing; distribution work happens afterward.
+  // Preserve every cold-inclusive sample and the existing rounded mean.
+  const sorted = [...samplesMs].sort((a, b) => a - b);
+  const middle = Math.floor(FRAME_COUNT / 2);
   const result: RenderingResult = {
     scenario: scenario.name,
     iterations: FRAME_COUNT,
     avgMs: Number((frameTimeSum / FRAME_COUNT).toFixed(4)),
-    minMs: 0, // rendering tracks frame sum only
-    maxMs: 0,
+    minMs: Number(sorted[0]!.toFixed(4)),
+    maxMs: Number(sorted[sorted.length - 1]!.toFixed(4)),
+    medianMs: (sorted[middle - 1]! + sorted[middle]!) / 2,
+    p95Ms: sorted[Math.ceil(FRAME_COUNT * 0.95) - 1],
+    p99Ms: sorted[Math.ceil(FRAME_COUNT * 0.99) - 1],
+    samplesMs,
     nodeCount: scenario.root.children.length,
     avgDrawn: Number((drawnSum / FRAME_COUNT).toFixed(1)),
     avgCulled: Number((culledSum / FRAME_COUNT).toFixed(1)),

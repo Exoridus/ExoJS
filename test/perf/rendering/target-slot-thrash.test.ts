@@ -229,16 +229,68 @@ describe('retained products — one root, several render targets per frame', () 
     expect(both).toEqual({ draws: 20, cleanMisses: 0, commits: 0, culledNodes: 0 });
   });
 
-  test('a third target in one frame evicts rather than growing the set', () => {
+  test('four targets replay and a fifth reuses the least recently used product', () => {
     const arm = openScene();
-    const counts = withoutPersistentSlots(() => measure(arm, [arm.first, arm.second, null]));
+    const third = new RenderTexture(VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
+    const fourth = new RenderTexture(VIEWPORT_WIDTH, VIEWPORT_HEIGHT);
 
-    // Two products are held, so the least recently used one is evicted on every
-    // draw and the frame pays what a single field paid for two targets. The cap
-    // is the point: a product is a full instruction set plus its recorded
-    // entries, and "screen plus one offscreen" is the case worth serving.
-    expect(slotCount(arm.root)).toBe(2);
-    expect(counts.cleanMisses).toBeGreaterThan(0);
+    live.unshift(() => {
+      third.destroy();
+      fourth.destroy();
+    });
+
+    withoutPersistentSlots(() => {
+      const targets = [arm.first, arm.second, third, null];
+      const counts = measure(arm, targets);
+      const representation = (
+        arm.root as unknown as { _retainedRootRepresentation(): RetainedRootRepresentation }
+      )._retainedRootRepresentation();
+      const fragments = targets.map(target => {
+        drawFrame(arm, [target]);
+
+        return representation.fragment;
+      });
+      const probe = installCaptureCounter();
+
+      try {
+        expect(counts).toEqual({ draws: 40, cleanMisses: 0, commits: 0, culledNodes: 0 });
+        expect(slotCount(arm.root)).toBe(4);
+        expect(new Set(fragments).size).toBe(4);
+
+        // Touch the oldest target: the second target must now be evicted,
+        // proving access order rather than insertion order selects the victim.
+        drawFrame(arm, [arm.first]);
+        expect(representation.fragment).toBe(fragments[0]);
+        expect(probe.misses).toBe(0);
+
+        drawFrame(arm, [fourth]);
+        expect(slotCount(arm.root)).toBe(4);
+        expect(representation.fragment).toBe(fragments[1]);
+        expect(probe.misses).toBeGreaterThan(0);
+        expect(probe.commits).toBe(1);
+
+        // The three survivors and newly captured fifth target all replay.
+        // Reusing the evicted slot must neither grow the cache nor invalidate
+        // another target's recorded product.
+        probe.reset();
+        arm.harness.backend.resetStats();
+        drawFrame(arm, [third, null, arm.first, fourth]);
+        expect(slotCount(arm.root)).toBe(4);
+        expect(probe.misses).toBe(0);
+        expect(probe.commits).toBe(0);
+        expect(arm.harness.backend.stats.culledNodes).toBe(0);
+
+        // Returning to the evicted second target must collect again and reuse
+        // the next least recently used allocation, now the third target's.
+        drawFrame(arm, [arm.second]);
+        expect(slotCount(arm.root)).toBe(4);
+        expect(representation.fragment).toBe(fragments[2]);
+        expect(probe.misses).toBeGreaterThan(0);
+        expect(probe.commits).toBe(1);
+      } finally {
+        probe.restore();
+      }
+    });
   });
 
   test('the indexed slot tier is keyed on the backend alone and absorbs the target switch', () => {

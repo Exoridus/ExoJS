@@ -51,7 +51,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Borrow this camera. Pose options cannot be combined with an explicit camera."
+          "description": "Borrow this camera in an ordinary View. Pose options cannot be combined with an explicit camera. View subclasses own their camera to preserve legacy projection hooks; put shared projection overrides in a Camera2D subclass."
         },
         {
           "name": "center",

@@ -34,6 +34,12 @@ A View borrows an explicitly supplied camera, root and target. Track each owned 
 
 Destroying a View releases its own viewport and any camera it created. Borrowed cameras, roots and targets stay alive. Destroying a borrowed camera makes all Views using it unusable. If several presentations need independent movement, give them separate cameras.
 
+### Existing View subclasses
+
+Existing View subclasses can keep overriding the protected `updateTransform()` and `updateBounds()` hooks and calling their superclass implementations. The hooks still run lazily when the camera becomes dirty, including overrides declared as class fields. They operate on the View's owned camera state, so projection, inverse conversion and visibility bounds remain connected.
+
+View subclasses always own their camera and reject the new `{ camera }` borrowing option, even when a particular subclass has no projection override. To share custom projection between presentations, put the overrides in a `Camera2D` subclass and pass that camera to ordinary `new View({ camera, ... })` instances. Custom public projection getters should also move to Camera2D; the legacy compatibility contract covers the protected recomputation hooks.
+
 ## Follow a world-space target
 
 A camera can follow a plain object with world-space `x`/`y`, or a `SceneNode`. For a SceneNode, `Camera2D.follow` and its `View.follow` forwarding method use `getWorldTransform()` and follow the transformed local `(0, 0)` origin, including RetainedContainer boundaries. This is not automatically the position pivot of an anchored sprite. Follow an origin-free parent node when its position is the desired target.

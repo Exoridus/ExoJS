@@ -56,6 +56,7 @@ import { RenderTarget } from '../../src/rendering/RenderTarget';
 import { RenderTexture } from '../../src/rendering/texture/RenderTexture';
 import { TransformBuffer } from '../../src/rendering/TransformBuffer';
 import type { View } from '../../src/rendering/View';
+import { type BenchmarkResult, writeResults } from './harness';
 
 // ---------------------------------------------------------------------------
 // Config
@@ -671,6 +672,52 @@ const printReport = (report: ScenarioReport): void => {
  */
 const NOISE_FLOOR_PCT = 30;
 
+/** Preserve every measured sample after both passes, using the canonical result writer. */
+const rawResults = (report: ScenarioReport): BenchmarkResult[] => {
+  const row = (pass: string, phase: string, samples: readonly number[]): BenchmarkResult => ({
+    scenario: `collect-${report.nodeCount}-${report.mode}-${pass}-${phase}`,
+    iterations: samples.length,
+    avgMs: round(samples.reduce((sum, value) => sum + value, 0) / samples.length),
+    minMs: round(Math.min(...samples)),
+    maxMs: round(Math.max(...samples)),
+    medianMs: median(samples),
+    p95Ms: p95(samples),
+    p99Ms: percentile(samples, 0.99),
+    samplesMs: samples,
+    extra: {
+      nodeCount: report.nodeCount,
+      actualNodeCount: report.actualNodeCount,
+      mode: report.mode,
+      avgDrawn: report.avgDrawn,
+      avgCulled: report.avgCulled,
+      pass,
+      phase,
+      warmup: WARMUP_FRAMES,
+      mutatedFraction: MUTATED_FRACTION,
+      noiseFloorPct: NOISE_FLOOR_PCT,
+    },
+  });
+  const pipeline = report.clean.build.map((value, index) => value + report.clean.optimize[index]! + report.clean.play[index]!);
+
+  return [
+    ...Object.entries(report.clean).map(([phase, samples]) => row('clean', phase, samples)),
+    ...Object.entries(report.instrumented).map(([phase, samples]) => row('instrumented', phase, samples)),
+    row(
+      'derived',
+      'playOther',
+      report.clean.play.map((value, index) => value - report.clean.transformWrite[index]!),
+    ),
+    // These are aligned per-frame sums, unlike the historical console TOTAL,
+    // which remains a sum of separate phase medians. Flush/setup stay outside.
+    row('derived', 'pipelineTotal', pipeline),
+    row(
+      'derived',
+      'mutationAndPipelineTotal',
+      pipeline.map((value, index) => value + report.clean.mutate[index]!),
+    ),
+  ];
+};
+
 const run = (): void => {
   console.log('=============================================================');
   console.log('ExoJS collect-path phase profile — CPU-STUB BACKEND, NO GPU');
@@ -731,6 +778,8 @@ const run = (): void => {
       console.log(`  - ${line}`);
     }
   }
+
+  writeResults('collect-phase', 'Collect-Path CPU Stub Phase Samples', reports.flatMap(rawResults));
 };
 
 run();

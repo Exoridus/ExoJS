@@ -34,6 +34,18 @@ The reviewer found no substantive cleanup, reentry or source-ownership flaw in t
 
 The reviewer inspected the independent blend and authored-point pixel references in the browser fixtures but did not execute browser tests during this review.
 
+## Legacy extension compatibility follow-up
+
+After the unchanged package-surface gate identified missing legacy declarations, the reviewer inspected the frozen [View](../../../src/rendering/View.ts) compatibility bridge, the error-only [Camera2D](../../../src/rendering/Camera2D.ts) invalidator, restored Sprite scope overloads and their focused fixtures. No substantive source-level state, reentry, ownership or type-exposure defect was found.
+
+The protected `View.updateTransform()` and `updateBounds()` signatures retain polymorphic `this`. A private camera subclass dispatches these hooks lazily for View subclasses, including deeper inheritance and class fields initialized after `super()`. Reentrant getters continue through native calculation instead of recursively invoking the hook. A failed hook rearms translation, rotation, scaling, inverse and bounds channels, so a partially modified matrix cannot become the next retry's clean basis. Destruction clears the callbacks before native camera teardown, including when a destruction listener throws.
+
+Ordinary Views still construct or borrow an ordinary Camera2D and query it directly; only View subclasses allocate bridge state and callbacks. Every View subclass rejects the newly introduced camera-borrowing option before claiming the supplied camera. Shared custom projection uses a Camera2D subclass with ordinary Views. The qualified compatibility contract covers the protected recomputation hooks; arbitrary public projection overrides migrate to Camera2D, as documented in the [view report](views.md).
+
+Sprite's legacy one-argument scope overloads remain public; the optional validation overload and implementation are internal. Their runtime logic is unchanged. The bridge class is not exported, the public camera property remains typed Camera2D, and the error-retry helper is protected and internal. Final emitted declaration and installed-consumer checks remain parent qualification gates rather than conclusions inferred solely from these source annotations.
+
+The reviewer inspected all ten [runtime compatibility cases](../../../test/rendering/view-subclass-compatibility.test.ts) and the [public type fixture](../../../test/type-tests/view-subclass-hooks.type-test.ts). The implementation agent's frozen evidence reports 122 tests passing across four suites, a successful strict scoped type check and passing named lint. An initial exact floating-point assertion observed `25.999999999999996` against `26`; the retained failure was resolved by a `1e-12` numerical tolerance without changing runtime behavior. The manifest at `.workspace/foundation/views/legacy-view-hooks-manifest.json` records input and log fingerprints. The independent reviewer performed no additional runtime execution for this follow-up.
+
 ## Evidence classification and limits
 
 The reviewer personally executed only the coordinated source-runtime ownership probe, before and after repair. The original exit code was 1 and the corrected exit code was 0. The probe source, both logs, the pre-fix focused diff and before/after source fingerprints are preserved with the qualification evidence. These are independent diagnostic observations, not timing measurements.

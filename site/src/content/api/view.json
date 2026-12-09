@@ -6,10 +6,10 @@
   "subsystem": "rendering",
   "importPath": "@codexo/exojs",
   "tier": "stable",
-  "memberCount": 46,
+  "memberCount": 48,
   "counts": {
     "constructors": 2,
-    "methods": 30,
+    "methods": 32,
     "properties": 14,
     "events": 0
   },
@@ -1571,6 +1571,64 @@
           ],
           "returnType": "this",
           "description": ""
+        },
+        {
+          "name": "updateBounds",
+          "signature": "updateBounds(): this",
+          "signatureTokens": [
+            {
+              "text": "updateBounds",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "this",
+          "description": "Recalculate visibility bounds through the legacy owned-camera subclass hook."
+        },
+        {
+          "name": "updateTransform",
+          "signature": "updateTransform(): this",
+          "signatureTokens": [
+            {
+              "text": "updateTransform",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "this",
+          "description": "Recalculate the owned camera projection. Legacy subclasses may override this lazy hook and continue through super.updateTransform(). For a projection shared by ordinary Views, specialize Camera2D instead."
         },
         {
           "name": "uvToWorld",

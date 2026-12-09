@@ -487,6 +487,12 @@ export class Camera2D {
     return this;
   }
 
+  /** Rearm every projection channel after a failed legacy View hook. @internal */
+  protected _invalidateProjection(): void {
+    this._flags.addMask(CameraFlags.Transform);
+    this._setDirty();
+  }
+
   /**
    * Return the cached clip-to-world inverse matrix, recalculating it if dirty.
    * Use this to convert screen-space coordinates (e.g. mouse position) to world space.

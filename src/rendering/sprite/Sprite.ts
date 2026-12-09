@@ -369,6 +369,13 @@ export class Sprite extends Drawable {
     return this;
   }
 
+  // Keep the legacy declaration without exposing the internal validation type.
+  public override _setAssetScope(scope: LoaderScope | null): void;
+  /* eslint-disable @typescript-eslint/unified-signatures -- Merging exposes a stripped internal type in the public declaration. */
+  /** @internal */
+  public override _setAssetScope(scope: LoaderScope | null, validation?: AssetScopeValidation): void;
+  /* eslint-enable @typescript-eslint/unified-signatures */
+  /** @internal */
   public override _setAssetScope(scope: LoaderScope | null, validation?: AssetScopeValidation): void {
     super._setAssetScope(scope, validation);
 
@@ -379,6 +386,12 @@ export class Sprite extends Drawable {
     }
   }
 
+  public override _validateAssetScope(scope: LoaderScope | null): void;
+  /* eslint-disable @typescript-eslint/unified-signatures -- Merging exposes a stripped internal type in the public declaration. */
+  /** @internal */
+  public override _validateAssetScope(scope: LoaderScope | null, validation?: AssetScopeValidation): void;
+  /* eslint-enable @typescript-eslint/unified-signatures */
+  /** @internal */
   public override _validateAssetScope(scope: LoaderScope | null, validation?: AssetScopeValidation): void {
     super._validateAssetScope(scope, validation);
     const asset = this._texture instanceof Texture ? this._texture._pathAsset() : null;

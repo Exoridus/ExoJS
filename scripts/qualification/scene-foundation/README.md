@@ -75,7 +75,7 @@ Drawable subclasses also inherit Container's width/height accessors. The isolate
 
 Serialization writes version 5 and reads versions 4 and 5. Existing class tags remain unchanged. Version 5 carries drawable children, canonical shear fields and inherited visual properties. Legacy `skewX`, `skewY` and `setSkew` remain deprecated aliases with unchanged coefficients. Custom composite serializers declare when they own child serialization.
 
-Camera pose/projection moved to Camera2D. Existing View constructors, follow/shake APIs and convenient pose properties delegate to the same camera state. Projection-hook subclasses migrate to Camera2D. Mutable render passes still have one pipeline owner; camera sharing does not authorize sharing pass instances.
+Camera pose/projection moved to Camera2D. Existing View constructors, follow/shake APIs and convenient pose properties delegate to the same camera state. Existing protected View hooks remain supported with an owned camera. View subclasses reject the newly introduced camera-borrowing option; shared custom projections use a Camera2D subclass with ordinary Views. Mutable render passes still have one pipeline owner; camera sharing does not authorize sharing pass instances.
 
 Mesh materials retain legacy always-pass depth writes and add an optional immutable depth/cull descriptor. Renderer compatibility can use nominal symbols, while existing built-in families retain validation. Historical upload statistics remain historical: corrected counters do not retroactively repair old measurements.
 

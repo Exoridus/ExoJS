@@ -28,6 +28,7 @@ The latest VFX runtime changes are limited to motion/stage-aware particle field 
 | Check                                                                                                                              | Result                                                       | Meaning                                                                                                                                                   |
 | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Original `GpuField`, `DistortionPass`, `RefractionFilter` and their transitive imports against candidate public source entrypoints | Pass                                                         | Canonical strict extension compiler settings, including exact optional properties and unchecked-index handling, accept the field/camera/render-pass seam. |
+| The same original implementation entries against rebuilt public Core and renderer-SDK declarations                                 | Pass                                                         | Resolution audit observes 474 built declaration files and no Core implementation source fallback.                                                         |
 | Original `gpu-field`, `distortion-contracts`, `composition` unit suites against candidate Core                                     | 71 tests passed in 3 files                                   | Existing resource ownership/publication/recovery, distortion mapping/composition and effect lifecycle assertions execute unchanged.                       |
 | Entire extracted VFX source against clean `next` at `3f12358929f48409275fb8e584d92b2a05939bb9`                                     | 9 diagnostics                                                | Independent VFX particle additions are not present in the baseline.                                                                                       |
 | Entire extracted VFX source against foundation candidate source                                                                    | The same 9 diagnostics plus 2 `EnergyBeam.width` diagnostics | The generalized drawable hierarchy creates one concrete additional public member migration.                                                               |
@@ -37,6 +38,10 @@ The unit run uses the repository's canonical Vitest configuration, real shader/w
 A subsequent source-side run after the foundation's lifecycle corrections froze reran the three original suites from the latest `6af34e6fde54955cdfd370f024f77bbcdcd933fe` extraction. All 71 tests passed again. The candidate runtime source-tree SHA-256 was `1eab6b709d30c0c2a003821d4679646f9e7676edbdc4f00a836067d5e0404677` before and after the run, covering 1,489 tracked or untracked source files under `src/` and `packages/*/src/`. The preserved manifest also fingerprints the canonical Vitest configuration, isolated redirect configuration and complete log. This rerun was required by the changed Core lifecycle behavior, rather than by the byte-identical VFX inputs.
 
 This evidence is a source-stage integration check of the shared, uncommitted foundation candidate. Git HEAD was still `3f12358929f48409275fb8e584d92b2a05939bb9` during the monitored rerun. Final frozen-head and built-declaration identities must accompany its final qualification record.
+
+A subsequent public-declaration check compiled the unchanged bounded entries from VFX head `6af34e6fde54955cdfd370f024f77bbcdcd933fe` against rebuilt Core at published foundation commit `a3f0c3280fd7b4fecd3f85b58f655e549c14d699` plus two approved Sprite `@internal` annotation corrections. The embedded build identity was `a3f0c32-dirty`; this is not relabeled as a clean-head artifact. Compilation passed with canonical strict extension settings. The `--listFiles` audit resolved 474 engine files under `dist/`, no engine implementation files under `src/`, and no workspace-package implementation fallback. The sole admitted engine source-side file was the explicitly listed ambient `src/typings.d.ts`.
+
+The complete 1,063-file `dist/esm/**/*.d.ts` tree had SHA-256 `01c4afd40e1f260eb2b05aef76a9413cfcfeca24db38299f3afe8750853cd1ce` before and after compilation, using the sorted path/content hashing convention above. The bounded declaration configuration SHA-256 was `7306774e08be783f23e4f01024496353b559293e5052e60cf477c31a787509ae`. A final clean publication/build may repeat this bounded check with its own exact artifact identity; neither this pass nor the original unit tests qualifies the independent particle additions or resolves the `EnergyBeam.width` migration.
 
 ## Required integration work
 
@@ -125,5 +130,27 @@ Then run the unchanged original inputs:
 pnpm exec exo-tsc --noEmit -p .workspace/foundation/vfx-compatibility/tsconfig.focus-source.json
 pnpm exec vitest run --config .workspace/foundation/vfx-compatibility/vitest.config.ts --project vfx-foundation-compat
 ```
+
+After the candidate's canonical build, create `tsconfig.focus-declarations.json` beside the source configuration to check the published declaration surface without the Core source conditions:
+
+```json
+{
+  "extends": "./tsconfig.focus-source.json",
+  "compilerOptions": {
+    "customConditions": ["@codexo/exojs-vfx-source"],
+    "paths": {
+      "@codexo/exojs": ["../../../dist/esm/index.d.ts"],
+      "@codexo/exojs/renderer-sdk": ["../../../dist/esm/renderer-sdk.d.ts"],
+      "@codexo/exojs/particles": ["../../../dist/esm/particles/index.d.ts"]
+    }
+  }
+}
+```
+
+```bash
+pnpm exec exo-tsc --noEmit --listFiles -p .workspace/foundation/vfx-compatibility/tsconfig.focus-declarations.json
+```
+
+Preserve the complete compiler output and inspect its file list: Core and renderer-SDK dependencies must resolve to built `.d.ts` files, with no silent fallback to engine implementation sources. Preserve the declaration-tree fingerprint before and after the check alongside the build revision.
 
 The full-source diagnostic replaces the three implementation roots with an `include` of `packages/exojs-vfx/src/**/*.ts`, retaining the engine global declarations. Run it against each checkout's canonical public source mappings without changing the extracted VFX files. Keep the nonzero exit statuses and complete compiler output; do not remove the incompatible files or weaken compiler flags to produce a nominal pass.

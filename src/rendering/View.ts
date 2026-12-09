@@ -21,7 +21,11 @@ export type ViewShakeOptions = CameraShakeOptions;
 
 /** Options for a two-dimensional scene presentation. */
 export interface ViewOptions extends CameraOptions2D {
-  /** Borrow this camera. Pose options cannot be combined with an explicit camera. */
+  /**
+   * Borrow this camera in an ordinary View. Pose options cannot be combined with
+   * an explicit camera. View subclasses own their camera to preserve legacy
+   * projection hooks; put shared projection overrides in a Camera2D subclass.
+   */
   camera?: Camera2D;
   /** Scene subtree presented by {@link RenderingContext.renderView}. Caller-owned. */
   root?: RenderNode;
@@ -60,6 +64,7 @@ export class View {
   public constructor(optionsOrX: ViewOptions | number = {}, centerY = 0, width = 0, height = 0) {
     const options = typeof optionsOrX === 'number' ? null : optionsOrX;
     const camera = options?.camera;
+    const subclass = new.target !== View;
 
     if (camera !== undefined && !(camera instanceof Camera2D)) {
       throw new TypeError('View camera must be a Camera2D instance.');
@@ -76,16 +81,32 @@ export class View {
       throw new Error('View cannot borrow a destroyed camera.');
     }
 
+    if (camera !== undefined && subclass) {
+      throw new TypeError('View subclasses cannot borrow a camera. Move shared projection overrides to a Camera2D subclass.');
+    }
+
+    // Field overrides are initialized after super(), so every owned-camera
+    // subclass needs the bridge. Ordinary Views retain the direct camera path.
+    const Camera = subclass ? ViewCamera2D : Camera2D;
+
     this._ownsCamera = camera === undefined;
     this.camera =
       camera ??
       (typeof optionsOrX === 'number'
-        ? new Camera2D(optionsOrX, centerY, width, height)
-        : new Camera2D({
+        ? new Camera(optionsOrX, centerY, width, height)
+        : new Camera({
             ...optionsOrX,
             center: optionsOrX.center ?? { x: (optionsOrX.target?.width ?? 0) / 2, y: (optionsOrX.target?.height ?? 0) / 2 },
             size: optionsOrX.size ?? { width: optionsOrX.target?.width ?? 0, height: optionsOrX.target?.height ?? 0 },
           }));
+
+    if (subclass) {
+      (this.camera as ViewCamera2D).bindViewHooks(
+        () => this.updateTransform(),
+        () => this.updateBounds(),
+      );
+    }
+
     this.root = options?.root ?? null;
     this.target = options?.target ?? null;
     this.clear = options?.clear ?? null;
@@ -286,12 +307,38 @@ export class View {
     return this.camera.getTransform();
   }
 
+  /**
+   * Recalculate the owned camera projection. Legacy subclasses may override
+   * this lazy hook and continue through `super.updateTransform()`.
+   * For a projection shared by ordinary Views, specialize Camera2D instead.
+   */
+  protected updateTransform(): this {
+    if (this.camera instanceof ViewCamera2D) {
+      this.camera.updateNativeTransform();
+    } else {
+      this.camera.getTransform();
+    }
+
+    return this;
+  }
+
   public getInverseTransform(): Matrix {
     return this.camera.getInverseTransform();
   }
 
   public getBounds(out?: Rectangle): Rectangle {
     return this.camera.getBounds(out);
+  }
+
+  /** Recalculate visibility bounds through the legacy owned-camera subclass hook. */
+  protected updateBounds(): this {
+    if (this.camera instanceof ViewCamera2D) {
+      this.camera.updateNativeBounds();
+    } else {
+      this.camera.getBounds();
+    }
+
+    return this;
   }
 
   /** Set the normalized viewport without allocating a rectangle. */
@@ -432,5 +479,82 @@ export class View {
     if (failures !== undefined) {
       throw new AggregateError(failures, 'View.destroy(): several destruction steps threw.');
     }
+  }
+}
+
+/**
+ * Owns the same camera state as Camera2D, dispatching only legacy View subclass
+ * hooks. No bridge or per-query capability check is used by ordinary Views.
+ */
+class ViewCamera2D extends Camera2D {
+  private _transformHook: (() => void) | null = null;
+  private _boundsHook: (() => void) | null = null;
+  private _updatingTransform = false;
+  private _updatingBounds = false;
+
+  public bindViewHooks(transform: () => void, bounds: () => void): void {
+    this._transformHook = transform;
+    this._boundsHook = bounds;
+  }
+
+  public updateNativeTransform(): void {
+    super.updateTransform();
+  }
+
+  public updateNativeBounds(): void {
+    super.updateBounds();
+  }
+
+  protected override updateTransform(): this {
+    if (this._transformHook === null || this._updatingTransform) {
+      return super.updateTransform();
+    }
+
+    this._updatingTransform = true;
+
+    try {
+      this._transformHook();
+
+      return this;
+    } catch (error) {
+      // A nested getter may have cleared native dirty bits before the outer
+      // hook failed. Restore every projection channel for a complete retry.
+      if (!this.destroyed) {
+        this._invalidateProjection();
+      }
+
+      throw error;
+    } finally {
+      this._updatingTransform = false;
+    }
+  }
+
+  protected override updateBounds(): this {
+    if (this._boundsHook === null || this._updatingBounds) {
+      return super.updateBounds();
+    }
+
+    this._updatingBounds = true;
+
+    try {
+      this._boundsHook();
+
+      return this;
+    } catch (error) {
+      if (!this.destroyed) {
+        this._invalidateProjection();
+      }
+
+      throw error;
+    } finally {
+      this._updatingBounds = false;
+    }
+  }
+
+  public override destroy(): void {
+    // Release the closures' owner even if a camera destruction listener fails.
+    this._transformHook = null;
+    this._boundsHook = null;
+    super.destroy();
   }
 }
