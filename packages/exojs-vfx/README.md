@@ -27,6 +27,7 @@ The canonical `EffectTimeline` and declarative timeline array normalize into one
 - [Shared fields and bidirectional particle/fluid coupling](docs/particle-field-coupling.md)
 - [Analytic energy connections and implicit surfaces](docs/procedural-primitives.md)
 - [Particle and procedural scene transitions](docs/native-transitions.md)
+- [Native transitions compared with PixelFX](docs/pixelfx-comparison.md)
 - [Native Lighting density extinction](../exojs-lighting/docs-density-medium.md)
 
 The current asset schema implements native particle layers, analytic rings and explicitly registered custom layer data. GPU programs, fluids and Lighting remain independently usable native APIs; their full serialized composition graphs are not yet builtin asset layer types. The integration report records remaining work and qualification boundaries.
