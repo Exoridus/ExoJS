@@ -3,7 +3,7 @@
 import type { Seconds } from '@codexo/exojs';
 import type { Signal } from '@codexo/exojs';
 import type { ReadonlyRectangle } from '@codexo/exojs';
-import { Matrix, type SceneNode } from '@codexo/exojs';
+import { Matrix, SceneNode } from '@codexo/exojs';
 import { Rectangle } from '@codexo/exojs';
 import { Drawable } from '@codexo/exojs';
 import { logger } from '@codexo/exojs';
@@ -212,6 +212,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
   public readonly simulationSpace: 'local' | 'world';
   private readonly _particleTransform = new Matrix();
   private readonly _emissionTransform = new Matrix();
+  private readonly _surfaceTransform = new Matrix();
 
   /**
    * The simulation's channel storage. Handed to update modules and render modes
@@ -1123,7 +1124,10 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
       const dt = delta;
 
       if (this._gpu !== null) {
-        this._gpu.update(dt, this._backend, this._texture, this._frames[0] ?? this._textureFrame);
+        const surface = this._gpu.surface;
+        const surfaceTransform =
+          surface instanceof SceneNode ? this._sourceTransform(surface, this._surfaceTransform) && this._surfaceTransform : null;
+        this._gpu.update(dt, this._backend, this._texture, this._frames[0] ?? this._textureFrame, surfaceTransform);
 
         return this;
       }

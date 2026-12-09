@@ -345,7 +345,7 @@ test('sparse births, interval events and collision events produce independent bo
   expect(await system.readGpuDiagnostics()).toMatchObject({ alive: 5, free: 9995, events: 4 });
   expect(system.lastDispatchCount).toBe(5);
   // The frame header only; this step queued no emission commands.
-  expect(system.lastUploadBytes).toBe(192);
+  expect(system.lastUploadBytes).toBe(272);
 });
 
 test('clear cancels pending commands and inspections while preserving slot generations', async () => {

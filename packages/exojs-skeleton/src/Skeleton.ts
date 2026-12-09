@@ -626,6 +626,23 @@ export class Skeleton<Schema extends SkeletonSchema = SkeletonSchema> extends Co
     return out;
   }
 
+  /**
+   * The native mesh a mesh attachment is drawn with, skinned to the current pose, or `null` when the
+   * slot shows something else or has not been drawn yet. The skeleton owns the mesh and rewrites its
+   * vertices on every pose update; borrow it, for example as a particle emission surface, but do not
+   * destroy, reparent or edit it.
+   */
+  public getSlotMesh(slot: Schema['slots'] | Slot): Mesh | null {
+    const target = typeof slot === 'string' ? this.slot(slot) : slot;
+    const attachment = target.attachment;
+
+    if (attachment?.type !== 'mesh' || !target.visible) {
+      return null;
+    }
+
+    return this._meshes[target.index]?.get(attachment)?.mesh ?? null;
+  }
+
   /** Map a skeleton-space point to scene coordinates. */
   public skeletonToGlobal<T extends { x: number; y: number }>(x: number, y: number, out: T): T {
     const m = this.getGlobalTransform();

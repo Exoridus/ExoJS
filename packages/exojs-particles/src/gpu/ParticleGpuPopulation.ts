@@ -1,18 +1,46 @@
 /// <reference types="@webgpu/types" />
 
+import type { Matrix } from '@codexo/exojs';
 import type { WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
 import type { GpuParticleFieldBindings, GpuParticleFieldSource } from '#GpuParticleFieldBindings';
 import type { GpuParticleDiagnostics, GpuParticleEmissionOptions, GpuParticleProgram } from '#GpuParticleProgram';
 import type { GpuTrailSettings } from '#renderModes/ParticleRenderMode';
+import { ParticleSurfaceTriangles } from '#sampling/ParticleSurface';
 
 import { composeParticlePopulationSource } from './composeParticlePopulationSource';
 import { validateGpuParticleEmission } from './validateGpuParticleEmission';
 import { validateGpuParticleStep } from './validateGpuParticleStep';
 
+const within = (value: number, max: number): boolean => value >= 0 && value <= max;
+
+/** Velocity influence, restitution, friction, kill flag, contact radius and tracing iterations, validated. */
+const fieldParameters = (bindings: GpuParticleFieldBindings): [number, number, number, number, number, number] => {
+  const {
+    velocityInfluence: influence = 1,
+    collisionRestitution: restitution = 0.5,
+    collisionFriction: friction = 0,
+    collisionRadius: radius = 0,
+    collisionIterations: iterations = 16,
+    collisionResponse: response = 'bounce',
+  } = bindings;
+
+  if (!within(influence, 1e6) || !within(restitution, 1) || !within(friction, 1) || !within(radius, 1e6)) {
+    throw new RangeError('Particle field influence and radius must be finite and nonnegative, restitution and friction in [0, 1].');
+  }
+
+  if (!Number.isInteger(iterations) || iterations < 1 || iterations > 64 || (response !== 'bounce' && response !== 'kill')) {
+    throw new RangeError("Particle collision iterations must be 1 through 64 and response 'bounce' or 'kill'.");
+  }
+
+  return [influence, restitution, friction, response === 'kill' ? 1 : 0, radius, iterations];
+};
+
 /** Emission commands one step accepts; enough for hundreds of emitters sharing one population. */
 const maxEmissions = 256;
-const emissionBase = 48;
+const emissionBase = 68;
+/** Texels per row of the surface texture; each triangle takes two rgba32float texels. */
+const surfaceRowTexels = 4096;
 const frameBytes = (emissionBase + maxEmissions * 8) * 4;
 const particleBytes = 80;
 const arenaHeaderBytes = 160;
@@ -91,6 +119,9 @@ export class ParticleGpuPopulation {
   private readonly _softwareAdapter: boolean;
   private readonly _bindGroup: GPUBindGroup;
   private readonly _zeroFieldView: GPUTextureView;
+  private _surface: ParticleSurfaceTriangles | null = null;
+  private _surfaceTexture: GPUTexture | null = null;
+  private _surfaceView: GPUTextureView | null = null;
   private _fieldBindGroup: GPUBindGroup;
   /** Bind groups keyed by each field view in binding order. */
   private readonly _fieldGroups = new WeakMap<GPUTextureView, unknown>();
@@ -191,7 +222,7 @@ export class ParticleGpuPopulation {
         })),
       });
       const fieldLayout = device.createBindGroupLayout({
-        entries: [0, 1, 2, 3].map(binding => ({
+        entries: [0, 1, 2, 3, 4, 5].map(binding => ({
           binding,
           visibility: GPUShaderStage.COMPUTE,
           texture: { sampleType: 'unfilterable-float' as const },
@@ -213,7 +244,7 @@ export class ParticleGpuPopulation {
     this._shared = shared;
     this._deviceResources = deviceResources;
     this._zeroFieldView = deviceResources.zeroFieldView;
-    this._fieldBindGroup = this._fieldGroup(this._zeroFieldView, this._zeroFieldView, this._zeroFieldView, this._zeroFieldView);
+    this._fieldBindGroup = this._fieldGroup(...this._zeroFields());
     this._words.set([0, 0, 0xffffffff, 0xffffffff], 28);
 
     const resources = [
@@ -249,8 +280,9 @@ export class ParticleGpuPopulation {
       throw new RangeError('emitGpu commands exceed the bounded per-step command or particle budget.');
     }
 
-    // Bit 31 of the stage word flags shape sampling; stages are below 32.
-    const stage = (options.stage ?? 0) | (options.fromShape === true ? 0x80000000 : 0);
+    // Bits 31 and 30 of the stage word flag shape and surface sampling; stages are below 32.
+    const stage =
+      ((options.stage ?? 0) | (options.fromShape === true ? 0x80000000 : 0) | (options.fromSurface === true ? 0x40000000 : 0)) >>> 0;
     const seed = options.seed ?? this._step;
     const values = [options.x ?? 0, options.y ?? 0, options.velocityX ?? 0, options.velocityY ?? 0];
 
@@ -263,14 +295,20 @@ export class ParticleGpuPopulation {
   }
 
   /** Resolves live borrowed publications; the producing field must be stepped before this call. */
-  public setFields(backend: WebGpuBackend | null, bindings: GpuParticleFieldBindings | null): void {
+  public setFields(
+    backend: WebGpuBackend | null,
+    bindings: GpuParticleFieldBindings | null,
+    surfaceTransform: Matrix | false | null = null,
+  ): void {
     this._words.set([0, 0, 0xffffffff, 0xffffffff], 28);
     this._floats[38] = 0;
     this._floats[46] = 0;
+    this._floats[55] = 0;
+    this._floats[62] = 0;
     this._borrowsFields = bindings !== null;
 
     if (bindings === null) {
-      this._fieldBindGroup = this._fieldGroup(this._zeroFieldView, this._zeroFieldView, this._zeroFieldView, this._zeroFieldView);
+      this._fieldBindGroup = this._fieldGroup(...this._zeroFields());
 
       return;
     }
@@ -279,28 +317,22 @@ export class ParticleGpuPopulation {
       throw new Error('Particle fields require the same native WebGPU backend as their population.');
     }
 
-    const influence = bindings.velocityInfluence ?? 1;
-
-    if (!Number.isFinite(influence) || influence < 0 || influence > 1e6) {
-      throw new RangeError('Particle field velocity influence must be finite and nonnegative.');
-    }
-
-    const restitution = bindings.collisionRestitution ?? 0.5;
-
-    if (!Number.isFinite(restitution) || restitution < 0 || restitution > 1) {
-      throw new RangeError('Particle collision restitution must be in [0, 1].');
-    }
+    const [influence, restitution, ...contact] = fieldParameters(bindings);
 
     const velocity = this._resolveField(backend, bindings.velocity, 16, false);
     const scalars = this._resolveField(backend, bindings.scalars, 20, true);
     const collision = this._resolveField(backend, bindings.collision, 32, true);
     const shape = this._resolveField(backend, bindings.shape, 40, true);
+    const distance = this._resolveField(backend, bindings.distance, 48, true, true);
+    const surface = this._resolveSurface(bindings, surfaceTransform);
 
     this._writeFieldParameters(bindings, influence, restitution);
+    this._floats.set([bindings.distance?.orientation ?? 1, contact[2], contact[3], bindings.distance === undefined ? 0 : 1], 52);
+    this._floats.set([contact[0], contact[1], 0, 0], 64);
 
     this._scalarDestination(bindings, bindings.densityAttribute, 30);
     this._scalarDestination(bindings, bindings.temperatureAttribute, 31);
-    this._fieldBindGroup = this._fieldGroup(velocity, scalars, collision, shape);
+    this._fieldBindGroup = this._fieldGroup(velocity, scalars, collision, shape, distance, surface);
     backend.flush();
   }
 
@@ -415,6 +447,9 @@ export class ParticleGpuPopulation {
     }
 
     this._buffers.length = 0;
+    this._surfaceTexture?.destroy();
+    this._surfaceTexture = null;
+    this._surfaceView = null;
 
     if (--this._shared.users === 0) {
       for (const [code, program] of this._deviceResources.programs) {
@@ -466,12 +501,18 @@ export class ParticleGpuPopulation {
     field: GpuParticleFieldSource | undefined,
     offset: number,
     scalar: boolean,
+    distance = false,
   ): GPUTextureView {
     if (field === undefined) {
       return this._zeroFieldView;
     }
 
-    if (field.destroyed || (scalar ? field.layout !== 'center' || field.units !== 'scalar' : field.units !== 'domain-per-second')) {
+    if (
+      field.destroyed ||
+      (scalar
+        ? field.layout !== 'center' || (field.units !== 'scalar' && !(distance && field.units === 'domain'))
+        : field.units !== 'domain-per-second')
+    ) {
       throw new Error('Particle field layout, units or lifetime are incompatible.');
     }
 
@@ -500,6 +541,62 @@ export class ParticleGpuPopulation {
     this._floats.set([bounds.x, bounds.y, bounds.width, bounds.height], offset);
 
     return backend.getTextureBinding(field.texture).view;
+  }
+
+  private _zeroFields(): GPUTextureView[] {
+    return [0, 1, 2, 3, 4, 5].map(() => this._zeroFieldView);
+  }
+
+  /** Uploads corners and the area table after a geometry change and publishes the surface transform. */
+  private _resolveSurface(bindings: GpuParticleFieldBindings, transform: Matrix | false | null): GPUTextureView {
+    const source = bindings.surface;
+
+    if (source === undefined) {
+      return this._zeroFieldView;
+    }
+
+    const triangles = (this._surface ??= new ParticleSurfaceTriangles());
+
+    if (triangles.update(source) && triangles.count > 0) {
+      this._uploadSurface(triangles);
+    }
+
+    // false: the source node is destroyed or its transform into simulation space is singular.
+    const m = transform === false ? null : transform;
+    const valid = triangles.area > 0 && transform !== false && (m === null || [m.a, m.b, m.c, m.d, m.x, m.y].every(Number.isFinite));
+    this._floats.set(m === null ? [1, 0, 0, 1] : [m.a, m.b, m.c, m.d], 56);
+    this._floats.set([m?.x ?? 0, m?.y ?? 0, valid ? triangles.count : 0, valid ? triangles.area : 0], 60);
+
+    return this._surfaceView ?? this._zeroFieldView;
+  }
+
+  private _uploadSurface(triangles: ParticleSurfaceTriangles): void {
+    const texels = triangles.count * 2;
+    const width = Math.min(texels, surfaceRowTexels);
+    const height = Math.ceil(texels / surfaceRowTexels);
+
+    if (this._surfaceTexture === null || this._surfaceTexture.width < width || this._surfaceTexture.height < height) {
+      this._surfaceTexture?.destroy();
+      this._surfaceTexture = this.device.createTexture({
+        label: 'particle-surface',
+        size: [surfaceRowTexels, height],
+        format: 'rgba32float',
+        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+      });
+      this._surfaceView = this._surfaceTexture.createView();
+    }
+
+    const data = new Float32Array(surfaceRowTexels * height * 4);
+
+    for (let triangle = 0; triangle < triangles.count; triangle++) {
+      data.set(triangles.corners.subarray(triangle * 6, triangle * 6 + 6), triangle * 8);
+      data[triangle * 8 + 6] = triangles.cumulative[triangle] ?? 0;
+    }
+
+    this.device.queue.writeTexture({ texture: this._surfaceTexture }, data, { bytesPerRow: surfaceRowTexels * 16 }, [
+      surfaceRowTexels,
+      height,
+    ]);
   }
 
   private _fieldGroup(...views: GPUTextureView[]): GPUBindGroup {

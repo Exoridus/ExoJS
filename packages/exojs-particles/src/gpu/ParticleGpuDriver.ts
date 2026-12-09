@@ -1,6 +1,6 @@
 /// <reference types="@webgpu/types" />
 
-import type { ReadonlyRectangle, Texture } from '@codexo/exojs';
+import type { Matrix, ReadonlyRectangle, Texture } from '@codexo/exojs';
 import type { RenderBackend, WebGpuBackend } from '@codexo/exojs/renderer-sdk';
 
 import type { GpuParticleFieldBindings } from '#GpuParticleFieldBindings';
@@ -42,6 +42,11 @@ export class ParticleGpuDriver {
 
     this._emissions.push({ count, options: { ...options } });
     this._requested += count;
+  }
+
+  /** The bound emission surface, whose scene transform the owning system resolves each step. */
+  public get surface(): GpuParticleFieldBindings['surface'] {
+    return this._fields?.surface;
   }
 
   public setFields(bindings: GpuParticleFieldBindings | null): void {
@@ -91,7 +96,13 @@ export class ParticleGpuDriver {
     return true;
   }
 
-  public update(dt: number, backend: RenderBackend | null, texture: Texture, frame: ReadonlyRectangle): void {
+  public update(
+    dt: number,
+    backend: RenderBackend | null,
+    texture: Texture,
+    frame: ReadonlyRectangle,
+    surfaceTransform: Matrix | false | null = null,
+  ): void {
     validateGpuParticleStep(dt);
     const population = this.population;
 
@@ -105,7 +116,7 @@ export class ParticleGpuDriver {
     const maxY = (frame.y + frame.height) / height;
 
     population.setUv(frame.x / width, texture.flipY ? maxY : minY, (frame.x + frame.width) / width, texture.flipY ? minY : maxY);
-    population.setFields(backend as WebGpuBackend | null, this._fields);
+    population.setFields(backend as WebGpuBackend | null, this._fields, surfaceTransform);
     backend?.flush();
 
     for (const command of this._emissions) {

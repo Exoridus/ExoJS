@@ -1,6 +1,8 @@
 import type { RenderTexture } from '@codexo/exojs';
 import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 
+import type { ParticleSurfaceSource } from '#sampling/ParticleSurface';
+
 /** A borrowed numeric field. Its live texture getter is resolved after preparation on every particle step. */
 export interface GpuParticleFieldSource {
   readonly texture: RenderTexture;
@@ -37,8 +39,35 @@ export interface GpuParticleFieldBindings {
    * tunnel through it.
    */
   readonly collision?: GpuParticleFieldSource;
-  /** Kept fraction of the reflected velocity component, in [0, 1]. Defaults to 0.5. */
+  /** Kept fraction of the reflected velocity component, in [0, 1]. Defaults to 0.5. Applies to `collision` and `distance`. */
   readonly collisionRestitution?: number;
+  /**
+   * Fraction of the tangential velocity removed per contact, in [0, 1]. Defaults to 0. For `collision`
+   * the tangent is the unblocked axis; when both axes are blocked, no tangent remains.
+   */
+  readonly collisionFriction?: number;
+  /** `'bounce'` (default) reflects; `'kill'` also ends the particle, firing its death rules. Applies to `collision` and `distance`. */
+  readonly collisionResponse?: 'bounce' | 'kill';
+  /**
+   * Centered signed distance in domain units (R, negative inside, units `'domain'`), for example a
+   * `SignedDistanceField` generated on the GPU from an occupancy mask, or any field drawn by a shader.
+   * Each step sphere-traces the segment from the previous to the integrated position, advancing by
+   * the bilinearly sampled distance minus {@link collisionRadius}, at least a quarter texel. At the
+   * first contact the particle moves onto the surface, inward velocity reflects about the normalized
+   * central-difference gradient (where it vanishes: the reversed motion direction, or `(0, -1)` at
+   * rest) with restitution and friction, `collision` rules fire, and the rest of the step is dropped.
+   * Outside the field bounds the distance to the bounds is used, so obstacles exist only inside.
+   *
+   * Remaining tunneling: features thinner than a quarter texel or lost in the field's rasterization;
+   * obstacles that move farther than their thickness in one step (a particle found inside is pushed
+   * out along the gradient, which can be the far side); and a particle that uses up
+   * {@link collisionIterations} stops at the last free sample for that step instead of colliding.
+   */
+  readonly distance?: GpuParticleFieldSource;
+  /** Contact radius against `distance`, in domain units. Defaults to 0. */
+  readonly collisionRadius?: number;
+  /** Sphere-tracing samples per particle and step against `distance`, an integer from 1 through 64. Defaults to 16. */
+  readonly collisionIterations?: number;
   /**
    * Centered emission weights in [0, 1] (R), for `emitGpu` commands with `fromShape`. The field can
    * be redrawn every frame, for example a sprite, text or mask rendered into a `GpuField`, so
@@ -47,4 +76,13 @@ export interface GpuParticleFieldBindings {
    * unseen and is counted in `uncoveredShapeSamples`.
    */
   readonly shape?: GpuParticleFieldSource;
+  /**
+   * Triangle surface for `emitGpu` commands with `fromSurface`, such as a core `Mesh` or a skeleton's
+   * skinned slot mesh. Corners and an area table are uploaded only when vertex or index values change
+   * (checked once per step, one comparison per element), and a scene node's world transform is
+   * applied on the device each step. Each particle picks a triangle in proportion to its area and a
+   * uniform barycentric point, from its emission seed. At most 65,536 triangles; an area-less
+   * surface counts its particles in `uncoveredShapeSamples`.
+   */
+  readonly surface?: ParticleSurfaceSource;
 }

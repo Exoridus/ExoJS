@@ -325,6 +325,11 @@ export interface GpuParticleEmissionOptions {
    * channel, offset by `x`/`y`. See {@link GpuParticleFieldBindings.shape}.
    */
   readonly fromShape?: boolean;
+  /**
+   * Place each particle on the bound `surface`, offset by `x`/`y` in simulation units. Exclusive
+   * with `fromShape`. See {@link GpuParticleFieldBindings.surface}.
+   */
+  readonly fromSurface?: boolean;
 }
 
 /** An explicitly requested asynchronous snapshot; ordinary update and draw never require this readback. */
@@ -340,6 +345,6 @@ export interface GpuParticleDiagnostics {
   readonly depthLimitedEvents: number;
   readonly truncatedCrossingRules: number;
   readonly invalidParticles: number;
-  /** Shape emissions of the last step that found no covered texel; those particles expire unseen. */
+  /** Shape or surface emissions of the last step that found no covered texel or no surface area; those particles expire unseen. */
   readonly uncoveredShapeSamples: number;
 }

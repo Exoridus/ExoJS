@@ -49,6 +49,7 @@ export type { TrailParticlesOptions } from './renderModes/TrailParticles';
 export { TrailParticles } from './renderModes/TrailParticles';
 export type { ParticlePathOptions, ParticlePixelOptions, ParticlePixelSource, ParticleSurfaceOptions } from './sampling/ParticleShape';
 export { ParticleShape } from './sampling/ParticleShape';
+export type { ParticleSurfaceSource } from './sampling/ParticleSurface';
 export type { ShapeCorrespondenceOptions } from './sampling/ShapeCorrespondence';
 export { ShapeCorrespondence } from './sampling/ShapeCorrespondence';
 export type { SweptTrailOptions } from './trails/SweptTrail';

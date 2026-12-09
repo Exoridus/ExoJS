@@ -278,7 +278,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Shape emissions of the last step that found no covered texel; those particles expire unseen."
+          "description": "Shape or surface emissions of the last step that found no covered texel or no surface area; those particles expire unseen."
         }
       ],
       "paragraphs": [],

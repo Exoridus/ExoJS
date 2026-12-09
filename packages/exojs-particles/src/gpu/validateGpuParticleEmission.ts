@@ -16,4 +16,8 @@ export const validateGpuParticleEmission = (capacity: number, stages: number, co
   if (values.some(value => !Number.isFinite(value) || Math.abs(value) > 1e20)) {
     throw new RangeError('emitGpu requires finite bounded coordinates.');
   }
+
+  if (options.fromShape === true && options.fromSurface === true) {
+    throw new RangeError('emitGpu samples either a shape field or a surface, not both.');
+  }
 };

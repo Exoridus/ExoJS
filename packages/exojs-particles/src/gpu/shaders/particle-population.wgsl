@@ -19,7 +19,7 @@ struct Program {
 }
 struct Event { parent: Particle, rule: u32, first: u32, count: u32, unused: u32 }
 struct Emission { position: vec2<f32>, velocity: vec2<f32>, count: u32, stage: u32, seed: u32, first: u32 }
-struct Frame { step: vec4<u32>, limits: vec4<u32>, time: vec4<f32>, uv: vec4<f32>, velocityBounds: vec4<f32>, scalarBounds: vec4<f32>, fieldParams: vec4<f32>, fieldModes: vec4<u32>, collisionBounds: vec4<f32>, collisionParams: vec4<f32>, shapeBounds: vec4<f32>, shapeParams: vec4<f32>, emissions: array<Emission, 256> }
+struct Frame { step: vec4<u32>, limits: vec4<u32>, time: vec4<f32>, uv: vec4<f32>, velocityBounds: vec4<f32>, scalarBounds: vec4<f32>, fieldParams: vec4<f32>, fieldModes: vec4<u32>, collisionBounds: vec4<f32>, collisionParams: vec4<f32>, shapeBounds: vec4<f32>, shapeParams: vec4<f32>, distanceBounds: vec4<f32>, distanceParams: vec4<f32>, surfaceMatrix: vec4<f32>, surfaceParams: vec4<f32>, contactParams: vec4<f32>, emissions: array<Emission, 256> }
 @group(0) @binding(0) var<uniform> frame: Frame;
 @group(0) @binding(2) var<storage, read_write> arena: array<atomic<u32>>;
 @group(0) @binding(3) var<storage, read_write> events: array<Event>;
@@ -32,6 +32,8 @@ struct Frame { step: vec4<u32>, limits: vec4<u32>, time: vec4<f32>, uv: vec4<f32
 @group(1) @binding(1) var scalarField: texture_2d<f32>;
 @group(1) @binding(2) var collisionField: texture_2d<f32>;
 @group(1) @binding(3) var shapeField: texture_2d<f32>;
+@group(1) @binding(4) var distanceField: texture_2d<f32>;
+@group(1) @binding(5) var surfaceField: texture_2d<f32>;
 
 fn fieldTexel(field: texture_2d<f32>, index: vec2<i32>, orientation: f32) -> vec4<f32> {
   let size = vec2<i32>(textureDimensions(field));
@@ -60,7 +62,62 @@ fn collideGrid(before: vec2<f32>, p: ptr<function, Particle>) -> bool {
   let both = !blockedX && !blockedY;
   if (blockedX || both) { (*p).position.x = before.x; (*p).velocity.x *= -frame.collisionParams.y; }
   if (blockedY || both) { (*p).position.y = before.y; (*p).velocity.y *= -frame.collisionParams.y; }
+  // Friction acts on the one free axis; a corner contact has no tangent.
+  if (blockedX != blockedY) { if (blockedX) { (*p).velocity.y *= 1.0 - frame.contactParams.x; } else { (*p).velocity.x *= 1.0 - frame.contactParams.x; } }
   return true;
+}
+// A lower bound on the distance to any obstacle: inside the bounds the sampled field, outside it the
+// larger of the gap to the bounds and the edge sample minus that gap (the field is 1-Lipschitz).
+fn distanceAt(point: vec2<f32>) -> f32 {
+  let b = frame.distanceBounds;
+  let edge = clamp(point, b.xy, b.xy + b.zw);
+  let value = fieldSample(distanceField, edge, b, vec2(0.5), frame.distanceParams.x).r;
+  let gap = length(point - edge);
+  return select(value, max(gap, value - gap), gap > 0.0);
+}
+// Sphere tracing from the previous to the integrated position; see GpuParticleFieldBindings.distance.
+fn collideDistance(before: vec2<f32>, p: ptr<function, Particle>) -> bool {
+  if (frame.distanceParams.w < 0.5) { return false; }
+  let size = vec2<f32>(textureDimensions(distanceField));
+  let h = min(frame.distanceBounds.z / size.x, frame.distanceBounds.w / size.y);
+  let segment = (*p).position - before; let span = length(segment);
+  let direction = select(vec2(0.0), segment / span, span > 0.0);
+  var t = 0.0; var x = before; var depth = 0.0; var contact = false;
+  for (var i = 0u; i < 64u; i++) {
+    if (f32(i) >= frame.distanceParams.z) { break; }
+    x = before + direction * t; depth = distanceAt(x) - frame.distanceParams.y;
+    if (depth <= 0.0) { contact = true; break; }
+    if (t >= span) { break; }
+    t = min(t + max(depth, h * 0.25), span);
+  }
+  (*p).position = x;
+  if (!contact) { return false; }
+  var n = vec2(distanceAt(x + vec2(h, 0.0)) - distanceAt(x - vec2(h, 0.0)), distanceAt(x + vec2(0.0, h)) - distanceAt(x - vec2(0.0, h)));
+  let norm = length(n);
+  if (norm > 1e-9 * h) { n /= norm; } else if (span > 0.0) { n = -direction; } else { n = vec2(0.0, -1.0); }
+  (*p).position = x - n * depth;
+  let speed = dot((*p).velocity, n);
+  if (speed >= 0.0) { return false; }
+  (*p).velocity = ((*p).velocity - n * speed) * (1.0 - frame.contactParams.x) - n * (speed * frame.collisionParams.y);
+  return true;
+}
+// Area-weighted triangle, then uniform barycentric coordinates; w is 0 for a surface without area.
+fn surfaceTexel(index: u32) -> vec4<f32> { return textureLoad(surfaceField, vec2<i32>(i32(index % 4096u), i32(index / 4096u)), 0); }
+fn sampleSurface(seed: u32) -> vec3<f32> {
+  let count = u32(frame.surfaceParams.z);
+  if (count == 0u) { return vec3(0.0); }
+  let pick = random(seed, 200u) * frame.surfaceParams.w;
+  var low = 0u; var high = count - 1u;
+  for (var i = 0u; i < 17u; i++) {
+    if (low >= high) { break; }
+    let middle = (low + high) / 2u;
+    if (surfaceTexel(middle * 2u + 1u).z <= pick) { low = middle + 1u; } else { high = middle; }
+  }
+  let a = surfaceTexel(low * 2u); let b = surfaceTexel(low * 2u + 1u);
+  let root = sqrt(random(seed, 201u)); let u = 1.0 - root; let v = root * random(seed, 202u);
+  let local = u * a.xy + v * a.zw + (1.0 - u - v) * b.xy;
+  let m = frame.surfaceMatrix;
+  return vec3(local.x * m.x + local.y * m.y + frame.surfaceParams.x, local.x * m.z + local.y * m.w + frame.surfaceParams.y, 1.0);
 }
 // Weighted rejection sampling; w is 0 when no attempt is accepted.
 fn sampleShape(seed: u32) -> vec3<f32> {
@@ -245,7 +302,12 @@ fn simulate(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocat
         if (speed < 0.0) { p.velocity -= stage.planeNormal * ((1.0 + stage.restitution) * speed); collided = true; }
       }
     }
-    if (!lingering) { collided = collideGrid(before.position, &p) || collided; }
+    if (!lingering) {
+      let contact = collideDistance(before.position, &p) || collideGrid(before.position, &p);
+      collided = contact || collided;
+      // A killing contact ends the particle this step, so its collision and death rules both fire.
+      if (contact && frame.contactParams.y > 0.5) { p.age = max(p.age, p.lifetime); }
+    }
     if ({{trailPoints}}u > 0u) {
       let base = slot * {{trailStride}}u; var state = history[base];
       if (p.age - bitcast<f32>(state.z) >= {{trailInterval}}) {
@@ -310,6 +372,7 @@ fn spawnHost(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invoca
     let seed = mixSeed(command.seed ^ (ticket - command.first));
     var origin = command.position; var uncovered = false;
     if ((command.stage & 0x80000000u) != 0u) { let sample = sampleShape(seed); origin += sample.xy; uncovered = sample.z == 0.0; }
+    if ((command.stage & 0x40000000u) != 0u) { let sample = sampleSurface(seed); origin += sample.xy; uncovered = sample.z == 0.0; }
     spawned = spawn(slot, command.stage & 31u, origin, command.velocity, seed, 0u, 0xffffffffu, 0u, 0xffffffffu, &p);
     if (spawned && uncovered) {
       // Same treatment as an unhealthy spawn: invisible, no events, freed next step.

@@ -82,7 +82,7 @@ A GPU trail source can feed quad and ribbon outputs simultaneously. Histories ar
 
 ### Collision fields
 
-`collision` binds a centered occupancy field: texels with R above 0.5 are solid. A tilemap or obstacle layout rasterized into a `GpuField` once, or a field that a fluid obstacle pass updates every frame, both work. A particle whose step ends in a solid cell returns to its previous coordinate on each blocked axis, that velocity component reflects scaled by `collisionRestitution` (default 0.5), and the stage's `collision` event rules fire, exactly as for the analytic plane.
+`collision` binds a centered occupancy field: texels with R above 0.5 are solid. A tilemap or obstacle layout rasterized into a `GpuField` once, or a field that a fluid obstacle pass updates every frame, both work. A particle whose step ends in a solid cell returns to its previous coordinate on each blocked axis, that velocity component reflects scaled by `collisionRestitution` (default 0.5), and the stage's `collision` event rules fire, exactly as for the analytic plane. `collisionFriction` damps the velocity along the one unblocked axis, and `collisionResponse: 'kill'` also ends the particle on contact.
 
 ```ts
 sparks.setGpuFields({ collision: tileOccupancy, collisionRestitution: 0.3 });
@@ -97,6 +97,27 @@ The test is one texel lookup at the end position per step. A particle that cross
 ```ts
 sparks.setGpuFields({ shape: logoMask });
 sparks.emitGpu(512, { fromShape: true, velocityY: -20 });
+```
+
+### Signed-distance collision
+
+`distance` binds a centered signed-distance field in domain units: negative inside obstacles, positive outside. `SignedDistanceField` generates one on the GPU from any mask field (an occupancy raster, a sprite or a tilemap drawn into a `GpuField`) by jump flooding, on WebGL2 and WebGPU, without a readback. Each step traces the segment from the particle's previous position to its integrated position, advancing by the sampled distance minus `collisionRadius` (at least a quarter texel, at most `collisionIterations` samples, default 16). At the first contact the particle moves onto the surface, its inward velocity reflects about the normalized gradient with `collisionRestitution`, `collisionFriction` removes that share of the tangential velocity, and `collision` rules fire. `collisionResponse: 'kill'` additionally ends the particle, so its death rules fire in the same step.
+
+```ts
+const walls = new SignedDistanceField({ width: 256, height: 256, bounds: level });
+walls.generate(backend, occupancy);
+sparks.setGpuFields({ distance: walls.field, collisionRestitution: 0.4, collisionFriction: 0.2 });
+```
+
+Unlike the occupancy test, a fast particle cannot pass through an obstacle thicker than a quarter texel within one step. What remains: features thinner than that or lost in the mask's rasterization; obstacles that move farther than their thickness in one step (a particle found inside is pushed out along the gradient, which can be the far side); and a particle that uses up its iterations stops at its last free sample for that step instead of colliding. Host particles use `CollideWithDistanceField` with a distance function or a host grid and the same response semantics; it keeps such a system on the CPU path, because functions and host arrays cannot run in shaders.
+
+### Surface emission
+
+`surface` binds a triangle surface for commands emitted with `fromSurface: true`: a core `Mesh`, the skinned mesh a skeleton draws for a slot (`skeleton.getSlotMesh('cape')`), or any object with `vertices` and `indices`. Each particle picks a triangle in proportion to its area and a uniform barycentric point from its emission seed, so the same seed gives the same positions. Corners and the area table are uploaded only after the vertex or index values change, which the population checks once per step with one comparison per element; a scene node's world transform is applied on the device every step, so moving, animated and skinned surfaces are followed without per-particle CPU work. Surfaces hold at most 65,536 triangles; a surface without area, or a node whose transform is singular, counts its particles in `uncoveredShapeSamples`. Host particles wrap any spawner in `SurfaceSpawn`, which samples the same distribution with a seeded stream on every backend.
+
+```ts
+embers.setGpuFields({ surface: skeleton.getSlotMesh('cape')! });
+embers.emitGpu(64, { fromSurface: true, velocityY: -12 });
 ```
 
 ## Live draw tint and opacity
@@ -149,6 +170,6 @@ Physical qualification uses `--require-hardware --expected-adapter "5070 Ti"` an
 
 ## Remaining boundaries
 
-This implementation does not supply unrestricted GPU update modules, mesh-surface extraction, animated skeleton sampling, signed-distance collision with surface normals, a general curl-noise library, independent per-output simulation, automatic analytic execution selection, adaptive-quality policy or asynchronous GPU spatial bounds. Existing low-level host modules and shape APIs remain available with their established fallback rules. A shared multi-stage GPU population is a useful pool within one system; it is not claimed to batch unrelated systems or materials automatically.
+This implementation does not supply unrestricted GPU update modules, a general curl-noise library, independent per-output simulation, automatic analytic execution selection, adaptive-quality policy or asynchronous GPU spatial bounds. Existing low-level host modules and shape APIs remain available with their established fallback rules. A shared multi-stage GPU population is a useful pool within one system; it is not claimed to batch unrelated systems or materials automatically.
 
 The native showcase `vfx/gpu-native-fireworks` exercises three device-local event stages, retained GPU ribbons, independent quad output, native controls and bounded asynchronous diagnostics. The broader integrated VFX examples exercise composition, asset playback and bidirectional fields separately. Qualification of those integrations and physical/visual acceptance remain separate from this particle contract.
