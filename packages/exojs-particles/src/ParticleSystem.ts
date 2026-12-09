@@ -585,7 +585,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     return this._gpu?.diagnostics ?? null;
   }
 
-  /** Queue at most 16 bounded initialization commands per step. No particle objects or host lifetime clocks are created. */
+  /** Queue at most 256 bounded initialization commands per step. No particle objects or host lifetime clocks are created. */
   public emitGpu(count: number, options: GpuParticleEmissionOptions = {}): this {
     if (this._gpu === null || this.destroyed) {
       throw new Error('emitGpu requires a live ParticleSystem with a GpuParticleProgram.');

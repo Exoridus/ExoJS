@@ -10,7 +10,10 @@ import { composeParticlePopulationSource } from './composeParticlePopulationSour
 import { validateGpuParticleEmission } from './validateGpuParticleEmission';
 import { validateGpuParticleStep } from './validateGpuParticleStep';
 
-const frameBytes = 640;
+/** Emission commands one step accepts; enough for hundreds of emitters sharing one population. */
+const maxEmissions = 256;
+const emissionBase = 32;
+const frameBytes = (emissionBase + maxEmissions * 8) * 4;
 const particleBytes = 80;
 const arenaHeaderBytes = 160;
 const workgroupSize = 64;
@@ -207,7 +210,7 @@ export class ParticleGpuPopulation {
     this._deviceResources = deviceResources;
     this._zeroFieldView = deviceResources.zeroFieldView;
     this._fieldBindGroup = this._fieldGroup(this._zeroFieldView, this._zeroFieldView);
-    this._words.set([0, 0, 0xffffffff, 0xffffffff], 156);
+    this._words.set([0, 0, 0xffffffff, 0xffffffff], 28);
 
     const resources = [
       this._frame,
@@ -238,7 +241,7 @@ export class ParticleGpuPopulation {
       return;
     }
 
-    if (this._commandCount === 16 || this._requested + count > this.capacity) {
+    if (this._commandCount === maxEmissions || this._requested + count > this.capacity) {
       throw new RangeError('emitGpu commands exceed the bounded per-step command or particle budget.');
     }
 
@@ -246,7 +249,7 @@ export class ParticleGpuPopulation {
     const seed = options.seed ?? this._step;
     const values = [options.x ?? 0, options.y ?? 0, options.velocityX ?? 0, options.velocityY ?? 0];
 
-    const base = 16 + this._commandCount * 8;
+    const base = emissionBase + this._commandCount * 8;
 
     this._floats.set(values, base);
     this._words.set([count, stage, seed, this._requested], base + 4);
@@ -256,7 +259,7 @@ export class ParticleGpuPopulation {
 
   /** Resolves live borrowed publications; the producing field must be stepped before this call. */
   public setFields(backend: WebGpuBackend | null, bindings: GpuParticleFieldBindings | null): void {
-    this._words.set([0, 0, 0xffffffff, 0xffffffff], 156);
+    this._words.set([0, 0, 0xffffffff, 0xffffffff], 28);
     this._borrowsFields = bindings !== null;
 
     if (bindings === null) {
@@ -311,16 +314,16 @@ export class ParticleGpuPopulation {
       return backend.getTextureBinding(field.texture).view;
     };
 
-    const velocity = resolve(bindings.velocity, 144, false);
-    const scalars = resolve(bindings.scalars, 148, true);
+    const velocity = resolve(bindings.velocity, 16, false);
+    const scalars = resolve(bindings.scalars, 20, true);
 
-    this._floats.set([influence, bindings.velocity?.orientation ?? 1, bindings.scalars?.orientation ?? 1, 0], 152);
-    this._words[156] = bindings.velocity === undefined ? 0 : 1;
-    this._words[157] = bindings.velocity?.layout === 'staggered' ? 1 : 0;
+    this._floats.set([influence, bindings.velocity?.orientation ?? 1, bindings.scalars?.orientation ?? 1, 0], 24);
+    this._words[28] = bindings.velocity === undefined ? 0 : 1;
+    this._words[29] = bindings.velocity?.layout === 'staggered' ? 1 : 0;
 
     for (const [name, offset] of [
-      [bindings.densityAttribute, 158],
-      [bindings.temperatureAttribute, 159],
+      [bindings.densityAttribute, 30],
+      [bindings.temperatureAttribute, 31],
     ] as const) {
       if (name !== undefined) {
         const index = this.program.attributeNames.indexOf(name);
@@ -538,9 +541,11 @@ export class ParticleGpuPopulation {
     this._elapsed = (this._elapsed + dt) % 4096;
     this._floats[8] = dt;
     this._floats[9] = this._elapsed;
-    this.device.queue.writeBuffer(this._frame, 0, this._frameData);
+    // Only the header and the commands queued for this step are uploaded.
+    const bytes = (emissionBase + this._commandCount * 8) * 4;
+    this.device.queue.writeBuffer(this._frame, 0, this._frameData, 0, bytes);
     this.lastUploadCount = 1;
-    this.lastUploadBytes = frameBytes;
+    this.lastUploadBytes = bytes;
   }
 
   private _dispatch(encoder: GPUCommandEncoder, entry: Entry, groups: number | null, offset = 0): void {

@@ -36,7 +36,7 @@ export class ParticleGpuDriver {
       return;
     }
 
-    if (this._emissions.length === 16 || this._requested + count > this.capacity) {
+    if (this._emissions.length === 256 || this._requested + count > this.capacity) {
       throw new RangeError('emitGpu exceeds the bounded per-step command or particle budget.');
     }
 

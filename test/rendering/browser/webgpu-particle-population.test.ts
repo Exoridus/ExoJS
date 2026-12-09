@@ -120,6 +120,30 @@ test('device allocation, exact capacity, lifetime recycling and indirect counts 
   expect(system.lastUploadCount).toBe(1);
 });
 
+test('one step places 256 emitter commands at their own positions in one population', async () => {
+  const system = make(new GpuParticleProgram({ stages: [{ lifetime: 10 }] }), 1024);
+
+  for (let emitter = 0; emitter < 256; emitter++) {
+    system.emitGpu(1 + (emitter % 3), { x: emitter * 10, y: -emitter, seed: emitter });
+  }
+
+  expect(() => system.emitGpu(1)).toThrow('per-step command');
+  tick(system, 0);
+  const expected = Array.from({ length: 256 }, (_, emitter) => 1 + (emitter % 3)).reduce((sum, count) => sum + count, 0);
+  expect(await system.readGpuDiagnostics()).toMatchObject({ alive: expected, born: expected });
+  const particles = live((await system.gpuPopulation!.readState()).particles);
+  const perEmitter = new Map<number, number>();
+
+  for (const particle of particles) {
+    const emitter = Math.round(particle.x / 10);
+    expect(particle.y).toBeCloseTo(-emitter, 4);
+    perEmitter.set(emitter, (perEmitter.get(emitter) ?? 0) + 1);
+  }
+
+  expect([...perEmitter].every(([emitter, count]) => count === 1 + (emitter % 3))).toBe(true);
+  expect(system.lastUploadBytes).toBeLessThan(9000);
+});
+
 test('GPU events inherit snapshots even when source slots are recycled before children render', async () => {
   const program = new GpuParticleProgram({
     attributes: { temperature: 'f32', material: 'u32' } as const,
@@ -191,7 +215,8 @@ test('sparse births, interval events and collision events produce independent bo
   tick(system, 0.2);
   expect(await system.readGpuDiagnostics()).toMatchObject({ alive: 5, free: 9995, events: 4 });
   expect(system.lastDispatchCount).toBe(5);
-  expect(system.lastUploadBytes).toBe(640);
+  // The frame header only; this step queued no emission commands.
+  expect(system.lastUploadBytes).toBe(128);
 });
 
 test('clear cancels pending commands and inspections while preserving slot generations', async () => {

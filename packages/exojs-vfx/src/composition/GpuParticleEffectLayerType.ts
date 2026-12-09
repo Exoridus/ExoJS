@@ -108,8 +108,8 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
     this._elapsed = elapsed;
 
     if (emitting) {
-      // emitGpu accepts at most 16 commands per step; later ones follow on the next step.
-      for (let commands = 0; commands < 16 && this._next < this._emissions.length; commands++) {
+      // emitGpu accepts at most 256 commands per step; later ones follow on the next step.
+      for (let commands = 0; commands < 256 && this._next < this._emissions.length; commands++) {
         const emission = this._emissions[this._next];
 
         if (emission === undefined || emission.at > elapsed) {

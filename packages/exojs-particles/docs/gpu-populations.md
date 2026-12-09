@@ -52,7 +52,7 @@ GPU child requests have priority over host requests in the same step. Simultaneo
 
 Producer and consumer passes are separate. An atomic append counter never acts as a device-wide publication fence. Dispatch arguments are copied device-to-device into a distinct indirect buffer because one buffer cannot be writable storage and an indirect dispatch argument in the same synchronization scope. Rendering reads indirect draw arguments after compute publication.
 
-Host commands are bounded to 16 per step and at most population capacity total requested particles. The command queue rejects over-budget calls before mutation. GPU events are bounded to the configured event capacity, eight links per stage, at most 32 children per event, and a maximum child depth of 16. The population capacity is at most 1,048,576, additionally constrained by the active device's buffer and dispatch limits. Exhausted capacity drops child or host requests without an unbounded retry queue.
+Host commands are bounded to 256 per step, so hundreds of emitters can share one population and its passes, and at most population capacity total requested particles. The command queue rejects over-budget calls before mutation. GPU events are bounded to the configured event capacity, eight links per stage, at most 32 children per event, and a maximum child depth of 16. The population capacity is at most 1,048,576, additionally constrained by the active device's buffer and dispatch limits. Exhausted capacity drops child or host requests without an unbounded retry queue.
 
 ## Numerical and event semantics
 
@@ -87,6 +87,20 @@ Every built-in particle presentation (quads, meshes, ribbons and trails) multipl
 The GLSL renderer offers optional `u_systemTint`, a linear RGB/straight-alpha vec4. The WGSL draw block appends the equivalent `tint: vec4<f32>` at byte 176, making the block 192 bytes. Its existing 176-byte projection/transform/flags/bounds prefix is unchanged, so custom shaders using that prefix remain valid. Custom shaders opt into the new field explicitly. These uniforms describe presentation, not shared material or particle storage.
 
 Native pixel regressions use colored translucent textures, nonwhite per-particle colors, fractional node alpha and independent borrowed outputs. They cover CPU rendering on both backends, WebGL2 transform feedback, host-authored WebGPU, device-owned WebGPU and all four built-in presentation shader families. The device paths verify that tint-only redraws neither dispatch simulation nor write their population instance buffers.
+
+## Many emitters, one population
+
+Every population pays its own compute passes and frame upload each step, so a thousand small systems cost a thousand pass sequences even when each holds a few dozen particles. When the instances share a program, texture and blend mode, emit them into one world-space population instead: each emitter is an `emitGpu` command with its own position, velocity and seed, and a step accepts up to 256 commands. Only the header and the queued commands are uploaded.
+
+```ts
+const sparks = new ParticleSystem({ capacity: 262144, simulationSpace: 'world', gpuProgram: program });
+
+for (const torch of torches) {
+  sparks.emitGpu(2, { x: torch.x, y: torch.y, seed: torch.id });
+}
+```
+
+A diagnostic run of `gpu-particle-instances-benchmark.ts` (RTX 5070 Ti, one process, five samples) put 1,024 systems of capacity 256 at 5.0 ms CPU submission and 43.6 ms queue wait per step, and the same particles as 1,024 emitters of one population at under 0.1 ms submission and 3.0 ms wait. Particles of a shared population outlive the emitter that spawned them, and per-instance parameters are limited to what an emission carries (position, velocity, stage and seed); instances that need their own tint, texture or program keep their own systems.
 
 ## Qualification
 

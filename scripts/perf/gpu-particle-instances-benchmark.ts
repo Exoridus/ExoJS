@@ -4,6 +4,8 @@
  * Optional --instances 64,256,1024 --capacity 256 --repetitions 5 --browser-args '["--use-webgpu-adapter=swiftshader"]'.
  * Startup covers construction, the first update and its queue wait on a fresh device; steady samples
  * cover CPU submission of one update for every instance plus the queue wait. No frame-rate claim.
+ * --shared runs the same particles as N emitters of one population with N times the capacity; emitters
+ * start 16 per step so the baseline's per-step command limit applies to both arms.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -22,6 +24,7 @@ const { values } = parseArgs({
     capacity: { type: 'string', default: '256' },
     repetitions: { type: 'string', default: '5' },
     'browser-args': { type: 'string', default: '[]' },
+    shared: { type: 'boolean', default: false },
   },
 });
 
@@ -79,7 +82,7 @@ try {
 
     for (const version of versions) {
       const cell = await page.evaluate(
-        async ({ version, instances, capacity, repetitions }) => {
+        async ({ version, instances, capacity, repetitions, shared }) => {
           const core = await import(`/${version}/esm/index.js`);
           const particles = await import(`/${version}/esm/particles/index.js`);
           const adapter = await navigator.gpu.requestAdapter();
@@ -88,11 +91,23 @@ try {
           device.addEventListener('uncapturederror', event => errors.push((event as GPUUncapturedErrorEvent).error.message));
           const program = new particles.GpuParticleProgram({ stages: [{ lifetime: 10, velocityX: [-20, 20], velocityY: [-20, 20] }] });
           const startupStart = performance.now();
-          const systems = Array.from({ length: instances }, () => new particles.ParticleSystem({ capacity, device, gpuProgram: program }));
+          const systems = shared
+            ? [new particles.ParticleSystem({ capacity: capacity * instances, device, gpuProgram: program })]
+            : Array.from({ length: instances }, () => new particles.ParticleSystem({ capacity, device, gpuProgram: program }));
 
-          for (const system of systems) {
-            system.emitGpu(capacity / 4, { seed: 7 });
-            system.update(core.Time.seconds(0));
+          if (shared) {
+            for (let emitter = 0; emitter < instances; emitter++) {
+              systems[0]!.emitGpu(capacity / 4, { x: emitter, seed: emitter });
+
+              if (emitter % 16 === 15 || emitter === instances - 1) {
+                systems[0]!.update(core.Time.seconds(0));
+              }
+            }
+          } else {
+            for (const system of systems) {
+              system.emitGpu(capacity / 4, { seed: 7 });
+              system.update(core.Time.seconds(0));
+            }
           }
 
           (systems[0]!.gpuPopulation as { publish?: () => void } | null)?.publish?.();
@@ -128,7 +143,7 @@ try {
           const destroyMs = performance.now() - destroyStart;
           device.destroy();
 
-          if (errors.length > 0 || alive !== capacity / 4) {
+          if (errors.length > 0 || alive !== (shared ? instances : 1) * (capacity / 4)) {
             throw new Error(`Instance benchmark correctness failed: alive ${alive}; ${errors.join('; ')}`);
           }
 
@@ -136,6 +151,7 @@ try {
 
           return {
             version,
+            mode: shared ? 'shared' : 'separate',
             instances,
             capacity,
             adapter: `${adapter!.info.vendor} ${adapter!.info.architecture} ${adapter!.info.description}`.trim(),
@@ -146,7 +162,7 @@ try {
             destroyMs,
           };
         },
-        { version, instances, capacity: Number(values.capacity), repetitions: Number(values.repetitions) },
+        { version, instances, capacity: Number(values.capacity), repetitions: Number(values.repetitions), shared: values.shared },
       );
       cells.push(cell);
       process.stdout.write(`${JSON.stringify(cell)}\n`);

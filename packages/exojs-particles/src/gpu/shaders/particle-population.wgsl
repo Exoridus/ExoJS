@@ -19,7 +19,7 @@ struct Program {
 }
 struct Event { parent: Particle, rule: u32, first: u32, count: u32, unused: u32 }
 struct Emission { position: vec2<f32>, velocity: vec2<f32>, count: u32, stage: u32, seed: u32, first: u32 }
-struct Frame { step: vec4<u32>, limits: vec4<u32>, time: vec4<f32>, uv: vec4<f32>, emissions: array<Emission, 16>, velocityBounds: vec4<f32>, scalarBounds: vec4<f32>, fieldParams: vec4<f32>, fieldModes: vec4<u32> }
+struct Frame { step: vec4<u32>, limits: vec4<u32>, time: vec4<f32>, uv: vec4<f32>, velocityBounds: vec4<f32>, scalarBounds: vec4<f32>, fieldParams: vec4<f32>, fieldModes: vec4<u32>, emissions: array<Emission, 256> }
 @group(0) @binding(0) var<uniform> frame: Frame;
 @group(0) @binding(2) var<storage, read_write> arena: array<atomic<u32>>;
 @group(0) @binding(3) var<storage, read_write> events: array<Event>;
@@ -257,14 +257,12 @@ fn reserveHost() {
 fn spawnHost(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocation_index) local: u32) {
   let ticket = id.x; var p: Particle; var spawned = false; var draw = 0u;
   if (ticket < atomicLoad(&arena[6])) {
-    for (var index = 0u; index < frame.step.w; index++) {
-      let command = frame.emissions[index];
-      if (ticket >= command.first && ticket < command.first + command.count) {
-        let slot = atomicLoad(&arena[40u + atomicLoad(&arena[8]) - 1u - ticket]);
-        spawned = spawn(slot, command.stage, command.position, command.velocity, mixSeed(command.seed ^ (ticket - command.first)), 0u, 0xffffffffu, 0u, 0xffffffffu, &p);
-        break;
-      }
-    }
+    // Commands are ordered by their first ticket, so the owner is the last one starting at or before it.
+    var low = 0u; var high = frame.step.w;
+    while (high - low > 1u) { let middle = (low + high) / 2u; if (frame.emissions[middle].first <= ticket) { low = middle; } else { high = middle; } }
+    let command = frame.emissions[low];
+    let slot = atomicLoad(&arena[40u + atomicLoad(&arena[8]) - 1u - ticket]);
+    spawned = spawn(slot, command.stage, command.position, command.velocity, mixSeed(command.seed ^ (ticket - command.first)), 0u, 0xffffffffu, 0u, 0xffffffffu, &p);
   }
   if (spawned) { draw = claimDraw(true); }
   reserveGroup(local, true);
