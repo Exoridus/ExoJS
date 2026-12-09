@@ -31,7 +31,8 @@ fn vertexMain(input: MorphInput) -> MorphOutput {
     let delay = morphRandom(seed) * 0.35;
     let t = clamp((uniforms.motion.z - delay) / (1.0 - delay), 0.0, 1.0);
     let angle = morphRandom(seed + 1u) * 6.28318530718;
-    let swing = vec2(cos(angle), sin(angle)) * uniforms.motion.w * sin(t * 3.14159265359);
+    let wave = sin(t * 3.14159265359);
+    let swing = vec2(cos(angle), sin(angle)) * uniforms.motion.w * wave * wave;
     let position = mix(input.origin, input.destination, t * t * (3.0 - 2.0 * t)) * uniforms.motion.xy + swing;
     var output: MorphOutput;
     output.position = vec4(exoInstanceClipPosition(position, input.nodeIndex), 0.0, 1.0);
