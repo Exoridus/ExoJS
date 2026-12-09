@@ -141,7 +141,9 @@ describe('stateful particle seek', () => {
     const bounded = create({ checkpointInterval: 0.1, maxCheckpoints: 2 });
     bounded.seek(1);
     expect(counted(() => bounded.seek(0.95)).updates).toBeLessThan(baseline.updates);
-    expect(counted(() => bounded.seek(0.35)).updates).toBe(baseline.updates);
+    // Eviction keeps the retained checkpoints spread over time, so an early one survives.
+    expect(counted(() => bounded.seek(0.35)).updates).toBeLessThan(baseline.updates);
+    expect(snapshot(bounded)).toEqual(straight(0.35));
     baseline.result.destroy();
     bounded.destroy();
 
@@ -158,6 +160,11 @@ describe('stateful particle seek', () => {
     limited.destroy();
     expect(() => new VisualEffectInstance(definition, { maxSeekSteps: 0 })).toThrow(RangeError);
     expect(() => new VisualEffectInstance(definition, { checkpointInterval: -1 })).toThrow(RangeError);
+
+    const stopped = create();
+    stopped.update(0.1).stop();
+    expect(() => stopped.seek(0.2)).toThrow('draining');
+    stopped.destroy();
   });
 
   test('dispatches no cues, preserves pause and keeps rejecting device and stateful custom layers', () => {

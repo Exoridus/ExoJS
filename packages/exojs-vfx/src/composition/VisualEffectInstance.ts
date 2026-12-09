@@ -34,7 +34,7 @@ export interface VisualEffectPlayOptions<D extends EffectParameterDeclarations =
    * particle; changing a parameter or the instance's world transform discards them.
    */
   readonly checkpointInterval?: number;
-  /** Retained checkpoints; the oldest is dropped first. Default 8. */
+  /** Retained checkpoints; beyond it, the one closest in time to its predecessor is dropped. Default 8. */
   readonly maxCheckpoints?: number;
   /** Fixed 1/60-second replay updates one stateful seek may run; a longer seek throws before changing state. Default 3600. */
   readonly maxSeekSteps?: number;
@@ -311,6 +311,11 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
 
     if (this._outcome !== undefined) {
       throw new Error('Replay a settled visual effect before seeking.');
+    }
+
+    // Seeking rebuilds a playing timeline; a stopped instance would start emitting again.
+    if (this._state === 'draining' || (this._state === 'paused' && this._pausedState === 'draining')) {
+      throw new Error('Replay a draining visual effect before seeking.');
     }
 
     const frames = Math.floor(time * 60 + 1e-6);
@@ -693,9 +698,20 @@ export class VisualEffectInstance<D extends EffectParameterDeclarations = Effect
     }
 
     this._checkpoints.push({ frame, time: this._time, pending: this._pending, next: this._next, layers });
+    this._checkpoints.sort((a, b) => a.frame - b.frame);
 
     if (this._checkpoints.length > this._maxCheckpoints) {
-      this._checkpoints.shift();
+      // Drop the checkpoint closest to its predecessor, so the kept ones stay spread over time.
+      const frames = this._checkpoints.map(checkpoint => checkpoint.frame);
+      let closest = 1;
+
+      for (let index = 2; index < frames.length; index++) {
+        if ((frames[index] ?? 0) - (frames[index - 1] ?? 0) < (frames[closest] ?? 0) - (frames[closest - 1] ?? 0)) {
+          closest = index;
+        }
+      }
+
+      this._checkpoints.splice(closest, 1);
     }
   }
 

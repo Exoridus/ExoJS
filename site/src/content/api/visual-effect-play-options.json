@@ -124,7 +124,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Retained checkpoints; the oldest is dropped first. Default 8."
+          "description": "Retained checkpoints; beyond it, the one closest in time to its predecessor is dropped. Default 8."
         },
         {
           "name": "maxSeekSteps",
