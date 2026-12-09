@@ -19,7 +19,7 @@ struct Program {
 }
 struct Event { parent: Particle, rule: u32, first: u32, count: u32, unused: u32 }
 struct Emission { position: vec2<f32>, velocity: vec2<f32>, count: u32, stage: u32, seed: u32, first: u32 }
-struct Frame { step: vec4<u32>, limits: vec4<u32>, time: vec4<f32>, uv: vec4<f32>, velocityBounds: vec4<f32>, scalarBounds: vec4<f32>, fieldParams: vec4<f32>, fieldModes: vec4<u32>, emissions: array<Emission, 256> }
+struct Frame { step: vec4<u32>, limits: vec4<u32>, time: vec4<f32>, uv: vec4<f32>, velocityBounds: vec4<f32>, scalarBounds: vec4<f32>, fieldParams: vec4<f32>, fieldModes: vec4<u32>, collisionBounds: vec4<f32>, collisionParams: vec4<f32>, emissions: array<Emission, 256> }
 @group(0) @binding(0) var<uniform> frame: Frame;
 @group(0) @binding(2) var<storage, read_write> arena: array<atomic<u32>>;
 @group(0) @binding(3) var<storage, read_write> events: array<Event>;
@@ -30,6 +30,7 @@ struct Frame { step: vec4<u32>, limits: vec4<u32>, time: vec4<f32>, uv: vec4<f32
 @group(0) @binding(8) var<storage, read_write> ribbons: array<u32>;
 @group(1) @binding(0) var velocityField: texture_2d<f32>;
 @group(1) @binding(1) var scalarField: texture_2d<f32>;
+@group(1) @binding(2) var collisionField: texture_2d<f32>;
 
 fn fieldTexel(field: texture_2d<f32>, index: vec2<i32>, orientation: f32) -> vec4<f32> {
   let size = vec2<i32>(textureDimensions(field));
@@ -44,6 +45,21 @@ fn fieldSample(field: texture_2d<f32>, point: vec2<f32>, bounds: vec4<f32>, offs
   let index = vec2<i32>(floor(p)); let blend = fract(p);
   return mix(mix(fieldTexel(field, index, orientation), fieldTexel(field, index + vec2(1, 0), orientation), blend.x),
     mix(fieldTexel(field, index + vec2(0, 1), orientation), fieldTexel(field, index + vec2(1, 1), orientation), blend.x), blend.y);
+}
+fn solidAt(point: vec2<f32>) -> bool {
+  let uv = (point - frame.collisionBounds.xy) / frame.collisionBounds.zw;
+  if (any(uv < vec2(0.0)) || any(uv >= vec2(1.0))) { return false; }
+  return fieldTexel(collisionField, vec2<i32>(floor(uv * vec2<f32>(textureDimensions(collisionField)))), frame.collisionParams.x).r > 0.5;
+}
+// Per-axis response against an occupancy raster: a blocked axis keeps its previous coordinate and reflects.
+fn collideGrid(before: vec2<f32>, p: ptr<function, Particle>) -> bool {
+  if (frame.collisionParams.z < 0.5 || !solidAt((*p).position)) { return false; }
+  let blockedX = solidAt(vec2((*p).position.x, before.y));
+  let blockedY = solidAt(vec2(before.x, (*p).position.y));
+  let both = !blockedX && !blockedY;
+  if (blockedX || both) { (*p).position.x = before.x; (*p).velocity.x *= -frame.collisionParams.y; }
+  if (blockedY || both) { (*p).position.y = before.y; (*p).velocity.y *= -frame.collisionParams.y; }
+  return true;
 }
 fn sampleFields(p: ptr<function, Particle>, dt: f32) {
   if (frame.fieldModes.x != 0u) {
@@ -210,6 +226,7 @@ fn simulate(@builtin(global_invocation_id) id: vec3<u32>, @builtin(local_invocat
         if (speed < 0.0) { p.velocity -= stage.planeNormal * ((1.0 + stage.restitution) * speed); collided = true; }
       }
     }
+    collided = collideGrid(before.position, &p) || collided;
     if ({{trailPoints}}u > 0u) {
       let base = slot * {{trailStride}}u; var state = history[base];
       if (p.age - bitcast<f32>(state.z) >= {{trailInterval}}) {

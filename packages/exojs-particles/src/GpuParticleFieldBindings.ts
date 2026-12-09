@@ -29,4 +29,14 @@ export interface GpuParticleFieldBindings {
   /** Declared f32 channels receiving the current samples. */
   readonly densityAttribute?: string;
   readonly temperatureAttribute?: string;
+  /**
+   * Centered occupancy: R above 0.5 is solid, for example a tilemap or obstacle raster. A particle
+   * whose step ends inside a solid cell returns to its previous position on each blocked axis, that
+   * velocity component reflects with {@link collisionRestitution}, and `collision` event rules fire.
+   * Collision is per step and per cell: a particle fast enough to cross a whole cell in one step can
+   * tunnel through it.
+   */
+  readonly collision?: GpuParticleFieldSource;
+  /** Kept fraction of the reflected velocity component, in [0, 1]. Defaults to 0.5. */
+  readonly collisionRestitution?: number;
 }

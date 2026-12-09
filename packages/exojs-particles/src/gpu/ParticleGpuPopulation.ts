@@ -12,7 +12,7 @@ import { validateGpuParticleStep } from './validateGpuParticleStep';
 
 /** Emission commands one step accepts; enough for hundreds of emitters sharing one population. */
 const maxEmissions = 256;
-const emissionBase = 32;
+const emissionBase = 40;
 const frameBytes = (emissionBase + maxEmissions * 8) * 4;
 const particleBytes = 80;
 const arenaHeaderBytes = 160;
@@ -90,7 +90,7 @@ export class ParticleGpuPopulation {
   private readonly _bindGroup: GPUBindGroup;
   private readonly _zeroFieldView: GPUTextureView;
   private _fieldBindGroup: GPUBindGroup;
-  private readonly _fieldGroups = new WeakMap<GPUTextureView, WeakMap<GPUTextureView, GPUBindGroup>>();
+  private readonly _fieldGroups = new WeakMap<GPUTextureView, WeakMap<GPUTextureView, WeakMap<GPUTextureView, GPUBindGroup>>>();
   private readonly _frameData = new ArrayBuffer(frameBytes);
   private readonly _floats = new Float32Array(this._frameData);
   private readonly _words = new Uint32Array(this._frameData);
@@ -188,7 +188,7 @@ export class ParticleGpuPopulation {
         })),
       });
       const fieldLayout = device.createBindGroupLayout({
-        entries: [0, 1].map(binding => ({
+        entries: [0, 1, 2].map(binding => ({
           binding,
           visibility: GPUShaderStage.COMPUTE,
           texture: { sampleType: 'unfilterable-float' as const },
@@ -208,7 +208,7 @@ export class ParticleGpuPopulation {
     this._shared = shared;
     this._deviceResources = deviceResources;
     this._zeroFieldView = deviceResources.zeroFieldView;
-    this._fieldBindGroup = this._fieldGroup(this._zeroFieldView, this._zeroFieldView);
+    this._fieldBindGroup = this._fieldGroup(this._zeroFieldView, this._zeroFieldView, this._zeroFieldView);
     this._words.set([0, 0, 0xffffffff, 0xffffffff], 28);
 
     const resources = [
@@ -259,10 +259,11 @@ export class ParticleGpuPopulation {
   /** Resolves live borrowed publications; the producing field must be stepped before this call. */
   public setFields(backend: WebGpuBackend | null, bindings: GpuParticleFieldBindings | null): void {
     this._words.set([0, 0, 0xffffffff, 0xffffffff], 28);
+    this._floats[38] = 0;
     this._borrowsFields = bindings !== null;
 
     if (bindings === null) {
-      this._fieldBindGroup = this._fieldGroup(this._zeroFieldView, this._zeroFieldView);
+      this._fieldBindGroup = this._fieldGroup(this._zeroFieldView, this._zeroFieldView, this._zeroFieldView);
 
       return;
     }
@@ -277,65 +278,21 @@ export class ParticleGpuPopulation {
       throw new RangeError('Particle field velocity influence must be finite and nonnegative.');
     }
 
-    const resolve = (field: GpuParticleFieldSource | undefined, offset: number, scalar: boolean): GPUTextureView => {
-      if (field === undefined) {
-        return this._zeroFieldView;
-      }
+    const restitution = bindings.collisionRestitution ?? 0.5;
 
-      if (field.destroyed || (scalar ? field.layout !== 'center' || field.units !== 'scalar' : field.units !== 'domain-per-second')) {
-        throw new Error('Particle field layout, units or lifetime are incompatible.');
-      }
-
-      field.prepare(backend);
-
-      if ((field.orientation !== 1 && field.orientation !== -1) || (field.layout !== 'center' && field.layout !== 'staggered')) {
-        throw new Error('Particle fields require a known layout and native texture orientation.');
-      }
-
-      const bounds = field.bounds;
-
-      if (
-        ![bounds.x, bounds.y, bounds.width, bounds.height, bounds.x + bounds.width, bounds.y + bounds.height].every(value =>
-          Number.isFinite(Math.fround(value)),
-        ) ||
-        Math.fround(bounds.width) < 2 ** -126 ||
-        Math.fround(bounds.height) < 2 ** -126 ||
-        Math.fround(bounds.x + bounds.width) <= Math.fround(bounds.x) ||
-        Math.fround(bounds.y + bounds.height) <= Math.fround(bounds.y)
-      ) {
-        throw new RangeError(
-          'Particle field domain requires finite distinct absolute Float32 corners and positive normal extents; rebase narrow translated domains.',
-        );
-      }
-
-      this._floats.set([bounds.x, bounds.y, bounds.width, bounds.height], offset);
-
-      return backend.getTextureBinding(field.texture).view;
-    };
-
-    const velocity = resolve(bindings.velocity, 16, false);
-    const scalars = resolve(bindings.scalars, 20, true);
-
-    this._floats.set([influence, bindings.velocity?.orientation ?? 1, bindings.scalars?.orientation ?? 1, 0], 24);
-    this._words[28] = bindings.velocity === undefined ? 0 : 1;
-    this._words[29] = bindings.velocity?.layout === 'staggered' ? 1 : 0;
-
-    for (const [name, offset] of [
-      [bindings.densityAttribute, 30],
-      [bindings.temperatureAttribute, 31],
-    ] as const) {
-      if (name !== undefined) {
-        const index = this.program.attributeNames.indexOf(name);
-
-        if (bindings.scalars === undefined || index === -1 || this.program.attributeTypes[index] !== 'f32') {
-          throw new Error('Particle scalar sampling requires a scalar field and a declared f32 destination attribute.');
-        }
-
-        this._words[offset] = index;
-      }
+    if (!Number.isFinite(restitution) || restitution < 0 || restitution > 1) {
+      throw new RangeError('Particle collision restitution must be in [0, 1].');
     }
 
-    this._fieldBindGroup = this._fieldGroup(velocity, scalars);
+    const velocity = this._resolveField(backend, bindings.velocity, 16, false);
+    const scalars = this._resolveField(backend, bindings.scalars, 20, true);
+    const collision = this._resolveField(backend, bindings.collision, 32, true);
+
+    this._writeFieldParameters(bindings, influence, restitution);
+
+    this._scalarDestination(bindings, bindings.densityAttribute, 30);
+    this._scalarDestination(bindings, bindings.temperatureAttribute, 31);
+    this._fieldBindGroup = this._fieldGroup(velocity, scalars, collision);
     backend.flush();
   }
 
@@ -465,7 +422,69 @@ export class ParticleGpuPopulation {
     return target.buffer;
   }
 
-  private _fieldGroup(velocity: GPUTextureView, scalars: GPUTextureView): GPUBindGroup {
+  private _writeFieldParameters(bindings: GpuParticleFieldBindings, influence: number, restitution: number): void {
+    this._floats.set([influence, bindings.velocity?.orientation ?? 1, bindings.scalars?.orientation ?? 1, 0], 24);
+    this._words[28] = bindings.velocity === undefined ? 0 : 1;
+    this._words[29] = bindings.velocity?.layout === 'staggered' ? 1 : 0;
+    this._floats.set([bindings.collision?.orientation ?? 1, restitution, bindings.collision === undefined ? 0 : 1, 0], 36);
+  }
+
+  private _scalarDestination(bindings: GpuParticleFieldBindings, name: string | undefined, offset: number): void {
+    if (name === undefined) {
+      return;
+    }
+
+    const index = this.program.attributeNames.indexOf(name);
+
+    if (bindings.scalars === undefined || index === -1 || this.program.attributeTypes[index] !== 'f32') {
+      throw new Error('Particle scalar sampling requires a scalar field and a declared f32 destination attribute.');
+    }
+
+    this._words[offset] = index;
+  }
+
+  private _resolveField(
+    backend: WebGpuBackend,
+    field: GpuParticleFieldSource | undefined,
+    offset: number,
+    scalar: boolean,
+  ): GPUTextureView {
+    if (field === undefined) {
+      return this._zeroFieldView;
+    }
+
+    if (field.destroyed || (scalar ? field.layout !== 'center' || field.units !== 'scalar' : field.units !== 'domain-per-second')) {
+      throw new Error('Particle field layout, units or lifetime are incompatible.');
+    }
+
+    field.prepare(backend);
+
+    if ((field.orientation !== 1 && field.orientation !== -1) || (field.layout !== 'center' && field.layout !== 'staggered')) {
+      throw new Error('Particle fields require a known layout and native texture orientation.');
+    }
+
+    const bounds = field.bounds;
+
+    if (
+      ![bounds.x, bounds.y, bounds.width, bounds.height, bounds.x + bounds.width, bounds.y + bounds.height].every(value =>
+        Number.isFinite(Math.fround(value)),
+      ) ||
+      Math.fround(bounds.width) < 2 ** -126 ||
+      Math.fround(bounds.height) < 2 ** -126 ||
+      Math.fround(bounds.x + bounds.width) <= Math.fround(bounds.x) ||
+      Math.fround(bounds.y + bounds.height) <= Math.fround(bounds.y)
+    ) {
+      throw new RangeError(
+        'Particle field domain requires finite distinct absolute Float32 corners and positive normal extents; rebase narrow translated domains.',
+      );
+    }
+
+    this._floats.set([bounds.x, bounds.y, bounds.width, bounds.height], offset);
+
+    return backend.getTextureBinding(field.texture).view;
+  }
+
+  private _fieldGroup(velocity: GPUTextureView, scalars: GPUTextureView, collision: GPUTextureView): GPUBindGroup {
     let byScalar = this._fieldGroups.get(velocity);
 
     if (byScalar === undefined) {
@@ -473,17 +492,21 @@ export class ParticleGpuPopulation {
       this._fieldGroups.set(velocity, byScalar);
     }
 
-    let group = byScalar.get(scalars);
+    let byCollision = byScalar.get(scalars);
+
+    if (byCollision === undefined) {
+      byCollision = new WeakMap();
+      byScalar.set(scalars, byCollision);
+    }
+
+    let group = byCollision.get(collision);
 
     if (group === undefined) {
       group = this.device.createBindGroup({
         layout: this._shared.fieldLayout,
-        entries: [
-          { binding: 0, resource: velocity },
-          { binding: 1, resource: scalars },
-        ],
+        entries: [velocity, scalars, collision].map((resource, binding) => ({ binding, resource })),
       });
-      byScalar.set(scalars, group);
+      byCollision.set(collision, group);
     }
 
     return group;

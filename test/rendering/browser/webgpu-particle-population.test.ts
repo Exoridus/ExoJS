@@ -43,6 +43,7 @@ const live = (
   x: number;
   y: number;
   vx: number;
+  vy: number;
   parentSlot: number;
   parentGeneration: number;
 }> => {
@@ -60,6 +61,7 @@ const live = (
         x: floats[base]!,
         y: floats[base + 1]!,
         vx: floats[base + 2]!,
+        vy: floats[base + 3]!,
         parentSlot: words[base + 17]!,
         parentGeneration: words[base + 18]!,
       });
@@ -144,6 +146,57 @@ test('one step places 256 emitter commands at their own positions in one populat
   expect(system.lastUploadBytes).toBeLessThan(9000);
 });
 
+test('occupancy collision blocks each axis, reflects with restitution and fires collision events', async () => {
+  const backend = await createWebGpuTestBackend(64);
+  const resources: Array<{ destroy(): void }> = [];
+  backend.device.pushErrorScope('validation');
+  materializeRendererBindings(backend, particlesExtension.renderers!);
+  const occupancy = new GpuField({ width: 4, height: 4, bounds: { x: 0, y: 0, width: 64, height: 64 } });
+  const data = new Float32Array(4 * 4 * 4);
+
+  // Column 2 and row 3 are solid.
+  for (let index = 0; index < 16; index++) {
+    data[index * 4] = index % 4 === 2 || index >> 2 === 3 ? 1 : 0;
+  }
+
+  const texture = new DataTexture({ width: 4, height: 4, format: TextureFormat.Rgba32F, data });
+  const input = new RenderTexture(1, 1, { format: TextureFormat.Rgba16F });
+  const filter = new ShaderFilter({ glsl: { fragment: seedFragment }, wgsl: seedWgsl, uniforms: { uData: texture } });
+  const system = new ParticleSystem({
+    capacity: 16,
+    gpuProgram: new GpuParticleProgram({ stages: [{ lifetime: 10, events: [{ on: 'collision', stage: 1 }] }, { lifetime: 10 }] }),
+  });
+  resources.push(occupancy, texture, input, filter, system);
+
+  try {
+    system.render(backend);
+    backend.flush();
+    occupancy.prepare(backend);
+    filter.apply(backend, input, occupancy.writeTexture);
+    occupancy.swap();
+    system.setGpuFields({ collision: occupancy, collisionRestitution: 2 });
+    expect(() => tick(system, 0)).toThrow(RangeError);
+    system.setGpuFields({ collision: occupancy, collisionRestitution: 0.5 });
+    system.emitGpu(1, { x: 24, y: 8, velocityX: 40 });
+    system.emitGpu(1, { x: 8, y: 40, velocityY: 40 });
+    tick(system, 0);
+    tick(system, 0.25);
+    const parents = live((await system.gpuPopulation!.readState()).particles).filter(p => p.stage === 0);
+    const wall = parents.find(p => p.y < 20)!;
+    const floor = parents.find(p => p.y > 20)!;
+    expect([wall.x, wall.y, wall.vx, wall.vy]).toEqual([24, 8, -20, 0]);
+    expect([floor.x, floor.y, floor.vx, floor.vy]).toEqual([8, 40, 0, -20]);
+    expect(await system.readGpuDiagnostics()).toMatchObject({ alive: 4, events: 2 });
+    expect(await backend.device.popErrorScope()).toBeNull();
+  } finally {
+    for (const resource of resources) {
+      resource.destroy();
+    }
+
+    backend.destroy();
+  }
+});
+
 test('GPU events inherit snapshots even when source slots are recycled before children render', async () => {
   const program = new GpuParticleProgram({
     attributes: { temperature: 'f32', material: 'u32' } as const,
@@ -216,7 +269,7 @@ test('sparse births, interval events and collision events produce independent bo
   expect(await system.readGpuDiagnostics()).toMatchObject({ alive: 5, free: 9995, events: 4 });
   expect(system.lastDispatchCount).toBe(5);
   // The frame header only; this step queued no emission commands.
-  expect(system.lastUploadBytes).toBe(128);
+  expect(system.lastUploadBytes).toBe(160);
 });
 
 test('clear cancels pending commands and inspections while preserving slot generations', async () => {

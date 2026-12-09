@@ -80,6 +80,16 @@ Velocity coupling relaxes the particle velocity toward the sampled fluid velocit
 
 A GPU trail source can feed quad and ribbon outputs simultaneously. Histories are allocated once, addressed by stable slot/generation, and observed during update even when rendering is culled. At most one history point is recorded per step after the configured interval; long steps retain a chord, not imaginary curvature. Ribbon geometry is device-generated, with butt-ended segment quads and a linear tail fade. Geometry work is bounded by alive population times configured points. Reused slots start a new history. Trails expire with their particle; detached post-death trails are not retained. Additional trail outputs must share the source's history/geometry configuration.
 
+### Collision fields
+
+`collision` binds a centered occupancy field: texels with R above 0.5 are solid. A tilemap or obstacle layout rasterized into a `GpuField` once, or a field that a fluid obstacle pass updates every frame, both work. A particle whose step ends in a solid cell returns to its previous coordinate on each blocked axis, that velocity component reflects scaled by `collisionRestitution` (default 0.5), and the stage's `collision` event rules fire, exactly as for the analytic plane.
+
+```ts
+sparks.setGpuFields({ collision: tileOccupancy, collisionRestitution: 0.3 });
+```
+
+The test is one texel lookup at the end position per step. A particle that crosses a whole cell in one step can pass through it; keep `speed * dt` below the cell size or use a finer field.
+
 ## Live draw tint and opacity
 
 Every built-in particle presentation (quads, meshes, ribbons and trails) multiplies the particle's authored color by the drawing node's `tint`. RGB is decoded from sRGB once, multiplied in linear light and associated with the combined alpha once. `setTint(new Color(r, g, b, opacity))` changes a draw-wide uniform; it does not rewrite the population's color attributes or advance simulation. A `ParticleRenderOutput` has its own tint and opacity, independently of its source and other outputs. The ordinary texture alpha-association policy still applies.
