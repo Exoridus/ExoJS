@@ -29,6 +29,8 @@ export { type Metaball, MetaballField, type MetaballFieldOptions } from './Metab
 export { ParticleFieldContribution, type ParticleFieldContributionOptions } from './ParticleFieldContribution';
 export { BurnAwaySceneTransition } from './transitions/BurnAwaySceneTransition';
 export { ParticleDissolveSceneTransition } from './transitions/ParticleDissolveSceneTransition';
+export type { ParticleMorphSceneTransitionOptions } from './transitions/ParticleMorphSceneTransition';
+export { ParticleMorphSceneTransition } from './transitions/ParticleMorphSceneTransition';
 export { ParticleReconstructSceneTransition } from './transitions/ParticleReconstructSceneTransition';
 export type { ParticleSceneTransitionOptions } from './transitions/ParticleSceneTransition';
 export { PixelDissolveSceneTransition } from './transitions/PixelDissolveSceneTransition';

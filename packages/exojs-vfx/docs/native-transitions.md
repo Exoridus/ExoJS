@@ -45,7 +45,21 @@ This execution is stateless and analytic. It does not claim numerical particle s
 
 `particleCount` is the exact number of quads, from 1 through 65536 (default 8192). `dispersion` is a logical pixel travel scale, from 0 through 1000000 (default 200). `seed` is a uint32. `coverColor` is a copied native sRGB `Color`, made opaque for the loading hold. The base indexed geometry uses four vertices and six indices per particle; large populations use 32-bit indices. Both transition classes allocate it lazily, only for a valid capture in their particle phase, and release it at session teardown. HDR scene color remains linear and premultiplied; no byte-color sampling conversion is introduced.
 
-The pair does not match shapes between two scene captures. Outgoing dissolution and incoming reconstruction meet at the safe opaque hold. Two-capture morph/transport remains separate work requiring an explicit validated correspondence/preload contract.
+The pair does not match shapes between two scene captures. Outgoing dissolution and incoming reconstruction meet at the safe opaque hold.
+
+## Two-capture morph
+
+`ParticleMorphSceneTransition` keeps both scenes visible at once. It commits immediately like `CrossFadeSceneTransition`, freezes the outgoing scene as a snapshot, and lets the incoming scene keep rendering into its own texture. Every cell of the outgoing capture is paired with one cell of the incoming capture through a seeded permutation; each quad then flies from its own cell to its partner's while its color blends from the outgoing to the incoming sample:
+
+```ts
+import { ParticleMorphSceneTransition } from '@codexo/exojs/vfx';
+
+await app.scenes.change(ForestScene, {
+  transition: new ParticleMorphSceneTransition({ duration: Time.seconds(1.2), particleCount: 16384, arc: 120, seed: 7 }),
+});
+```
+
+Corners carry both cell rectangles, so the first frame reproduces the outgoing snapshot exactly and the last frame the incoming scene's current pixels. Quads change size on the way when the two cells differ in width. `arc` is the peak sideways swing in logical pixels and each cell waits a seeded delay of up to 35 % of the duration. Like the other capture transitions the motion is analytic: one static mesh, one draw per frame, two borrowed capture bindings and no readback. The pairing is a deterministic shuffle, not a content-aware correspondence; matching shapes between scenes would need an explicit correspondence contract.
 
 ## Profiles and parameters
 

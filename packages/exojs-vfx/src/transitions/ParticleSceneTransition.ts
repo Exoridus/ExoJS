@@ -166,43 +166,52 @@ export abstract class ParticleSceneTransition extends PhasedSceneTransition<Part
   }
 }
 
-/** Exact cell count with full coverage, including prime counts and incomplete final grid rows. @internal */
-export const createParticleGeometry = (count: number, aspect: number): Geometry => {
+/** Cell rectangles `[left, top, right, bottom]` in normalized screen space, covering it exactly for any count, including primes. @internal */
+export const particleCells = (count: number, aspect: number): Float32Array => {
   const rows = Math.max(1, Math.min(count, Math.round(Math.sqrt(count / aspect))));
   const columns = Math.floor(count / rows);
   const remainder = count % rows;
-  const vertices = new Float32Array(count * 16);
-  const indices = count * 4 <= 65536 ? new Uint16Array(count * 6) : new Uint32Array(count * 6);
+  const cells = new Float32Array(count * 4);
   let particle = 0;
 
   for (let row = 0; row < rows; row++) {
-    const cells = columns + (row < remainder ? 1 : 0);
-    const top = row / rows;
-    const bottom = (row + 1) / rows;
+    const cellsInRow = columns + (row < remainder ? 1 : 0);
 
-    for (let column = 0; column < cells; column++) {
-      const left = column / cells;
-      const right = (column + 1) / cells;
-      const x = (left + right) / 2;
-      const y = (top + bottom) / 2;
+    for (let column = 0; column < cellsInRow; column++) {
+      cells.set([column / cellsInRow, row / rows, (column + 1) / cellsInRow, (row + 1) / rows], particle++ * 4);
+    }
+  }
 
-      for (let corner = 0; corner < 4; corner++) {
-        const offset = particle * 16 + corner * 4;
-        vertices[offset] = corner === 0 || corner === 3 ? left : right;
-        vertices[offset + 1] = corner < 2 ? top : bottom;
-        vertices[offset + 2] = x;
-        vertices[offset + 3] = y;
-      }
+  return cells;
+};
 
-      const base = particle * 4;
-      const index = particle * 6;
-      indices[index] = base;
-      indices[index + 1] = base + 1;
-      indices[index + 2] = base + 2;
-      indices[index + 3] = base;
-      indices[index + 4] = base + 2;
-      indices[index + 5] = base + 3;
-      particle++;
+/** Two triangles per quad over `count` four-vertex quads. @internal */
+export const quadIndices = (count: number): Uint16Array | Uint32Array => {
+  const indices = count * 4 <= 65536 ? new Uint16Array(count * 6) : new Uint32Array(count * 6);
+
+  for (let particle = 0; particle < count; particle++) {
+    indices.set(
+      [0, 1, 2, 0, 2, 3].map(corner => particle * 4 + corner),
+      particle * 6,
+    );
+  }
+
+  return indices;
+};
+
+/** Exact cell count with full coverage, including prime counts and incomplete final grid rows. @internal */
+export const createParticleGeometry = (count: number, aspect: number): Geometry => {
+  const cells = particleCells(count, aspect);
+  const vertices = new Float32Array(count * 16);
+
+  for (let particle = 0; particle < count; particle++) {
+    const [left, top, right, bottom] = cells.subarray(particle * 4, particle * 4 + 4) as unknown as [number, number, number, number];
+
+    for (let corner = 0; corner < 4; corner++) {
+      vertices.set(
+        [corner === 0 || corner === 3 ? left : right, corner < 2 ? top : bottom, (left + right) / 2, (top + bottom) / 2],
+        particle * 16 + corner * 4,
+      );
     }
   }
 
@@ -212,7 +221,7 @@ export const createParticleGeometry = (count: number, aspect: number): Geometry 
       { name: 'a_texcoord', size: 2, type: 'f32', normalized: false, offset: 8 },
     ],
     vertexData: vertices,
-    indices,
+    indices: quadIndices(count),
     stride: 16,
     usage: 'static',
   });
