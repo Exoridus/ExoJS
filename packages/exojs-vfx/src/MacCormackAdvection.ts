@@ -33,7 +33,7 @@ const rewrite = (source: string, edits: ReadonlyArray<readonly [string, string]>
       throw new Error('The fluid solver source no longer matches the MacCormack transport rewrite.');
     }
 
-    return text.replace(pattern, () => replacement);
+    return text.replaceAll(pattern, () => replacement);
   }, source);
 
 /** Solver sources with the correction attached; throws when an anchor is missing or ambiguous. @internal */
