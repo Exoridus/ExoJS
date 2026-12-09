@@ -4,6 +4,8 @@ import fluidFragment from '../../packages/exojs-vfx/src/shaders/fluid.frag';
 import fluidWgsl from '../../packages/exojs-vfx/src/shaders/fluid.wgsl';
 import surfaceFragment from '../../packages/exojs-vfx/src/shaders/vfx-density-surface.frag';
 import surfaceWgsl from '../../packages/exojs-vfx/src/shaders/vfx-density-surface.wgsl';
+import distanceFragment from '../../packages/exojs-vfx/src/shaders/vfx-distance-field.frag';
+import distanceWgsl from '../../packages/exojs-vfx/src/shaders/vfx-distance-field.wgsl';
 import distortionFragment from '../../packages/exojs-vfx/src/shaders/vfx-distortion-field.frag';
 import distortionWgsl from '../../packages/exojs-vfx/src/shaders/vfx-distortion-field.wgsl';
 import feedbackFragment from '../../packages/exojs-vfx/src/shaders/vfx-feedback.frag';
@@ -29,6 +31,7 @@ export const vfxShaderSources = [
   { name: 'vfx-field-copy', fragment: copyFragment, wgsl: copyWgsl },
   { name: 'vfx-transition', fragment: transitionFragment, wgsl: transitionWgsl },
   { name: 'vfx-metaball-field', fragment: metaballFragment, wgsl: metaballWgsl },
+  { name: 'vfx-distance-field', fragment: distanceFragment, wgsl: distanceWgsl },
   { name: 'vfx-density-surface', fragment: surfaceFragment, wgsl: surfaceWgsl },
   { name: 'fluid', fragment: fluidFragment, wgsl: fluidWgsl },
   { name: 'vfx-distortion-field', fragment: distortionFragment, wgsl: distortionWgsl },

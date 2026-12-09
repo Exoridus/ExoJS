@@ -373,6 +373,7 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   ['default-vertex.vert', 'output.frag'],
   ['default-vertex.vert', 'vfx-density-surface.frag'],
   ['default-vertex.vert', 'vfx-metaball-field.frag'],
+  ['default-vertex.vert', 'vfx-distance-field.frag'],
   ['default-vertex.vert', 'vfx-transition.frag'],
   ['default-vertex.vert', 'vfx-field-copy.frag'],
   // The lighting package's shadow march runs on the same fullscreen quad: the

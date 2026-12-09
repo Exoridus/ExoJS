@@ -29,6 +29,7 @@ export { DensitySurface, type DensitySurfaceOptions } from './DensitySurface';
 export { EnergyBeam, type EnergyBeamOptions } from './EnergyBeam';
 export { type Metaball, MetaballField, type MetaballFieldOptions } from './MetaballField';
 export { ParticleFieldContribution, type ParticleFieldContributionOptions } from './ParticleFieldContribution';
+export { SignedDistanceField, type SignedDistanceFieldMask, type SignedDistanceFieldOptions } from './SignedDistanceField';
 export { BurnAwaySceneTransition } from './transitions/BurnAwaySceneTransition';
 export { ParticleDissolveSceneTransition } from './transitions/ParticleDissolveSceneTransition';
 export type { ParticleMorphSceneTransitionOptions } from './transitions/ParticleMorphSceneTransition';
