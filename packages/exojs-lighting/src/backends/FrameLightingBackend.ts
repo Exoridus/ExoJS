@@ -23,6 +23,7 @@ import {
 } from '@codexo/exojs';
 
 import type { DensityMedium } from '../DensityMedium';
+import type { FieldEmission, FieldEmissionDraw } from '../FieldEmission';
 import type { LightingDebugView, LightingQuality } from '../Lighting';
 import type { LightingHost } from '../LightingHost';
 import type { Light } from '../lights/Light';
@@ -167,6 +168,8 @@ export type ShadowFillerOption = 'auto' | 'cpu' | 'gpu';
 export interface FrameLightingBackendOptions {
   /** Borrowed direct-light extinction field, consumed by the lightmap path only. */
   readonly densityMedium?: DensityMedium | undefined;
+  /** Borrowed emitting field, drawn into the light target by the lightmap path only. */
+  readonly fieldEmission?: FieldEmission | undefined;
   /** The host whose frame is lit. The backend installs its passes in `app.framePasses`. */
   readonly app: LightingHost;
   /**
@@ -318,6 +321,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
   private _shadowMap: DataTexture<TextureFormat.Rgba32F>;
   private readonly _lightQuads = new LightQuads();
   private readonly _densityMedium: DensityMedium | undefined;
+  private readonly _emission: FieldEmissionDraw | null;
   /**
    * The directional lights' rows, in a texture of their own. A sun's row is
    * linear where a point light's is polar, so the two are numbered per texture
@@ -349,6 +353,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
 
   protected constructor(options: FrameLightingBackendOptions) {
     this._densityMedium = options.densityMedium;
+    this._emission = options.fieldEmission?._createDraw() ?? null;
     this._app = options.app;
     this._resolution = options.resolution;
     this._shadowResolution = options.shadowResolution;
@@ -1138,6 +1143,7 @@ export abstract class FrameLightingBackend implements LightingBackend {
     this._lightBatches.clear();
     this._sunBatch.destroy();
     this._sunMaterial.destroy();
+    this._emission?.destroy();
 
     for (const byNormal of this._normalBatches.values()) {
       for (const group of byNormal.values()) {
@@ -1180,6 +1186,8 @@ export abstract class FrameLightingBackend implements LightingBackend {
     if (this._sunBatch.count > 0) {
       pass.drawBatch(this._sunBatch, { view: this._app.rendering.view });
     }
+
+    this._emission?.draw(pass, this._app.rendering.view);
   }
 
   /**

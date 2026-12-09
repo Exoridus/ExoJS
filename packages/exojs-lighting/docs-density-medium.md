@@ -38,7 +38,7 @@ T = exp(-sigma * k * integral(rho(s) ds))
 
 This is the standard exponential transmittance formulation described in [PBRT, Transmittance](https://www.pbr-book.org/4ed/Volume_Scattering/Transmittance). The implementation approximates the integral with a bounded midpoint rule. It clamps density to the nonnegative finite RGBA16F range and optical depth to 80 before exponentiation. Negative density contributes no extinction.
 
-The result multiplies the light's existing shadow, cookie, normal and thin-sheet transmission terms. Emissive particles are not automatically lights, and density is not converted into per-cell Light or Occluder objects.
+The result multiplies the light's existing shadow, cookie, normal and thin-sheet transmission terms. Density is not converted into per-cell Light or Occluder objects. A field can emit light into the same lightmap through [`FieldEmission`](#field-emission), which gathers it directly on the GPU.
 
 | Lighting path               | Density-medium behavior                                       |
 | --------------------------- | ------------------------------------------------------------- |
@@ -73,6 +73,34 @@ Without a medium, the original light shader is retained: no density branch, text
 `examples/vfx/density-lighting.ts` demonstrates moving lights, a moving fluid obstacle with an ordinary native occluder, wind, evolving density, fog presentation, an extinction comparison slider and actual backend/resource diagnostics. The same live scalar field drives both consumers.
 
 Browser regressions compare real GLSL and WGSL output with independently calculated homogeneous-slab transmission, check a Y-varying density field to distinguish texture orientations, then test publication changes and reset. Contract tests cover live bindings, caller ownership, validation and the absent-medium path. Software-adapter results verify these cases; they do not establish physical GPU performance.
+
+## Field emission
+
+`FieldEmission` borrows the same kind of centered scalar field and adds its values to `LightmapLighting` as light, so a fire, plasma or glowing deposit lights its surroundings without per-cell `Light` objects. The default channel is G, the temperature of `FluidField.scalars`; a `ParticleFieldContribution` target works the same way with the channel it deposits into.
+
+```ts
+import { DensityMedium, FieldEmission, LightmapLighting } from '@codexo/exojs/lighting';
+
+const fire = new FieldEmission(fluid.scalars, {
+  color: [1, 0.45, 0.12], // linear RGB per unit of emitting value
+  intensity: 0.8,
+  threshold: 0.2, // temperature below this emits nothing
+  radius: 96, // world units the light reaches beyond its source
+});
+scene.systems.add(new LightmapLighting({ densityMedium: new DensityMedium(fluid.scalars), fieldEmission: fire }));
+```
+
+The emission is one additive draw into the light target, covering the field's domain grown by `radius`. Each covered lightmap fragment takes `samples` taps (default 16, at most 64) on a golden-angle disc of that radius. Each tap reconstructs `max(value - threshold, 0)` bilinearly with integer texel loads; the field is zero outside its domain. Tap weights fall smoothly from 1 at the centre to 0 at the rim, and the fragment receives the weighted mean times `color * intensity`:
+
+```text
+L = color * intensity * sum(w_i * e(p + o_i)) / sum(w_i),   w_i = (1 - |o_i|^2 / radius^2)^2
+```
+
+A uniform value covering the whole disc therefore adds exactly `color * intensity * (value - threshold)`, and a fragment farther than `radius` from every emitting texel receives nothing. The cost per covered fragment is at most `samples * 4` texel reads, independent of field resolution and light count. Fill is the domain plus the radius on each side at the lightmap resolution, clipped to the view.
+
+This is a bounded artistic gather, not radiance transport. Emitted light is not shadowed by occluders, not attenuated by a `DensityMedium`, and ignores surface normals. A narrow emitting feature with few taps produces visible steps as a receiver moves away from it; raise `samples` or lower `radius`. The light target clamps to `1.0` where it falls back to `rgba8`. ForwardLighting and RadianceLighting do not accept this option.
+
+Field contract, publication timing, ownership, the absolute-coordinate domain limits and the WebGPU float32-filterable boundary are the same as for `DensityMedium`. `color`, `intensity`, `threshold`, `radius` and `samples` are live validated settings. Without `fieldEmission`, `LightmapLighting` links none of this code and draws nothing extra. Browser regressions compare GLSL and WGSL output with an independent CPU evaluation of the kernel inside, beside and beyond a uniform patch, and with a Y ramp that separates the two storage orientations.
 
 ## Reproducible source-module measurement
 

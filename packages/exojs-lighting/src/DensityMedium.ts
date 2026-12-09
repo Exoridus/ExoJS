@@ -1,5 +1,5 @@
 import { BlendModes, MeshMaterial, type RenderBatch, type RenderTexture, Shader, type Texture, UniformType } from '@codexo/exojs';
-import { type RenderBackend, RenderBackendType } from '@codexo/exojs/renderer-sdk';
+import type { RenderBackend } from '@codexo/exojs/renderer-sdk';
 
 import type { sunQuadUniforms } from './backends/FrameLightingBackend';
 import { type LightQuadMaterial, lightQuadUniforms } from './backends/lightQuads';
@@ -9,6 +9,7 @@ import densityFragment from './backends/shaders/chunks/density-medium.frag';
 import densityWgsl from './backends/shaders/chunks/density-medium.wgsl';
 import densitySunFragment from './backends/shaders/chunks/density-sun.frag';
 import densitySunWgsl from './backends/shaders/chunks/density-sun.wgsl';
+import { resolveBorrowedField } from './borrowedField';
 
 const mediumUniforms = {
   u_mediumDomain: UniformType.Vec4,
@@ -18,6 +19,8 @@ const mediumUniforms = {
 const densityUniforms = { ...lightQuadUniforms, ...mediumUniforms } as const;
 
 type MediumMaterial = MeshMaterial<typeof mediumUniforms>;
+
+const domain = [0, 0, 0, 0];
 
 // Production builds drop spaces beside punctuation, so composition anchors match any spacing.
 const compose = (source: string, edits: ReadonlyArray<readonly [RegExp, string]>): string =>
@@ -209,46 +212,8 @@ export class DensityMedium {
 
   /** Resolve the latest published surface after all world producers have drawn. @internal */
   public _bind(backend: RenderBackend, batches: Iterable<RenderBatch>, sun: RenderBatch): void {
-    const field = this.field;
-
-    if (field.destroyed) {
-      throw new Error('The density field borrowed by Lighting has been destroyed.');
-    }
-
-    const bounds = field.bounds;
-    const x = Math.fround(bounds.x);
-    const y = Math.fround(bounds.y);
-    const width = Math.fround(bounds.width);
-    const height = Math.fround(bounds.height);
-    const right = Math.fround(x + width);
-    const bottom = Math.fround(y + height);
-
-    if (
-      !Number.isFinite(x) ||
-      !Number.isFinite(y) ||
-      !Number.isFinite(width) ||
-      !Number.isFinite(height) ||
-      !Number.isFinite(right) ||
-      !Number.isFinite(bottom) ||
-      right <= x ||
-      bottom <= y ||
-      width < 2 ** -126 ||
-      height < 2 ** -126
-    ) {
-      throw new RangeError('Lighting density requires finite distinct float32 world-space corners and positive normal float32 extents.');
-    }
-
-    field.prepare(backend);
-    const texture = field.texture;
-
-    // Native mesh user-texture layouts currently declare filterable color
-    // bindings even when this shader uses integer texel loads. Half floats work
-    // everywhere; full floats need the granted WebGPU float32-filterable feature.
-    if (backend.backendType === RenderBackendType.WebGpu && !backend.getColorFormatCapabilities(texture.format).filterable) {
-      throw new Error(
-        'DensityMedium requires a filterable native WebGPU color binding; use an RGBA16F field or enable float32-filterable.',
-      );
-    }
+    const texture = resolveBorrowedField(this.field, backend, 'DensityMedium', domain);
+    const [x, y, width, height] = domain as [number, number, number, number];
 
     for (const batch of batches) {
       this._apply(batch.material as MediumMaterial, texture, x, y, width, height);

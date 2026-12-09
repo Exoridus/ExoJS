@@ -3,6 +3,7 @@
 // constructed directly and added to the system registry that should tick it.
 
 export { type DensityFieldSource, DensityMedium, type DensityMediumOptions } from './DensityMedium';
+export { FieldEmission, type FieldEmissionOptions } from './FieldEmission';
 export type { ForwardLightingOptions, StandaloneForwardLightingOptions } from './ForwardLighting';
 export { ForwardLighting } from './ForwardLighting';
 export type { FrameLightingOptions } from './frameLighting';

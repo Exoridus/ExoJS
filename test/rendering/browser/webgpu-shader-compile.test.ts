@@ -71,6 +71,7 @@ import { cascadeUniforms, gatherUniforms } from '../../../packages/exojs-lightin
 import lightQuadWgsl from '../../../packages/exojs-lighting/src/backends/shaders/light-quad.wgsl';
 import { shadowMarchShader, sunShadowMarchShader } from '../../../packages/exojs-lighting/src/backends/shadowMarch';
 import { transportCascadeShader, transportGatherShader } from '../../../packages/exojs-lighting/src/backends/transportShaders';
+import { createFieldEmissionShader } from '../../../packages/exojs-lighting/src/FieldEmission';
 import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
@@ -148,6 +149,10 @@ const shaders: readonly ShaderEntry[] = [
   { name: 'lighting alpha mask (instanced)', source: alphaMaskShader._resolveWgsl(materialUniformGroup)! },
   { name: 'lighting light quad (generated uniform block, instanced)', source: lightQuadShader._resolveWgsl(materialUniformGroup)! },
   { name: 'lighting sun quad (generated uniform block, instanced)', source: sunQuadShader._resolveWgsl(materialUniformGroup)! },
+  {
+    name: 'lighting field emission (generated uniform block, instanced)',
+    source: createFieldEmissionShader()._resolveWgsl(materialUniformGroup)!,
+  },
   { name: 'lighting lit sprite (composed, generated uniform block)', source: litSpriteWgsl },
   { name: 'lighting radiance cascade (composed, generated uniform block)', source: composedCascade._resolveWgsl(filterUniformGroup)! },
   { name: 'lighting radiance gather (composed, generated uniform block)', source: composedGather._resolveWgsl(filterUniformGroup)! },

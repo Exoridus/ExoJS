@@ -1,5 +1,6 @@
 import { LightmapBackend } from './backends/LightmapBackend';
 import type { DensityMedium } from './DensityMedium';
+import type { FieldEmission } from './FieldEmission';
 import { frameBackendOptions, type FrameLightingOptions } from './frameLighting';
 import { Lighting } from './Lighting';
 import { isLightingHost, type LightingHost } from './LightingHost';
@@ -9,6 +10,8 @@ import { TransmissionOccluderField } from './occluders/TransmissionOccluderField
 export interface LightmapLightingOptions extends FrameLightingOptions {
   /** Borrowed world-space density that attenuates direct light from every light type. */
   readonly densityMedium?: DensityMedium;
+  /** Borrowed scalar field whose values emit light into the lightmap. */
+  readonly fieldEmission?: FieldEmission;
 }
 
 /**
@@ -48,6 +51,7 @@ export class LightmapLighting extends Lighting {
       new LightmapBackend({
         ...settings(target),
         densityMedium: options.densityMedium,
+        fieldEmission: options.fieldEmission,
       });
 
     super(host === null ? create : create(host), host, options, new TransmissionOccluderField());

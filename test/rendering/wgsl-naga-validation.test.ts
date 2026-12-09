@@ -60,6 +60,7 @@ import { alphaMaskShader } from '../../packages/exojs-lighting/src/backends/alph
 import { lightQuadUniforms, sunQuadShader } from '../../packages/exojs-lighting/src/backends/FrameLightingBackend';
 import lightQuadWgsl from '../../packages/exojs-lighting/src/backends/shaders/light-quad.wgsl';
 import { shadowMarchShader, sunShadowMarchShader } from '../../packages/exojs-lighting/src/backends/shadowMarch';
+import { createFieldEmissionShader } from '../../packages/exojs-lighting/src/FieldEmission';
 import { litSpriteShader } from '../../packages/exojs-lighting/src/LitMaterial';
 import { analyticGraphicsShaderSources } from './analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from './analyticGraphicsStrokeShaderSources';
@@ -114,6 +115,7 @@ const shaders: ReadonlyArray<readonly [name: string, source: string]> = [
   ['lighting alpha mask (instanced)', alphaMaskShader._resolveWgsl(materialUniformGroup)!],
   ['lighting light quad (generated uniform block, instanced)', lightQuadShader._resolveWgsl(materialUniformGroup)!],
   ['lighting sun quad (generated uniform block, instanced)', sunQuadShader._resolveWgsl(materialUniformGroup)!],
+  ['lighting field emission (generated uniform block, instanced)', createFieldEmissionShader()._resolveWgsl(materialUniformGroup)!],
   ['lighting lit sprite (composed, generated uniform block)', litSpriteWgsl],
 ];
 

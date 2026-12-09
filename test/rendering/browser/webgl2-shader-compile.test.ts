@@ -45,6 +45,7 @@ import {
   transportCascadeShader,
   transportGatherShader,
 } from '../../../packages/exojs-lighting/src/backends/transportShaders';
+import { createFieldEmissionShader } from '../../../packages/exojs-lighting/src/FieldEmission';
 import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
 import { composeParticleGlSource } from '../../../packages/exojs-particles/src/gpu/particleGlSource';
 import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../../../packages/exojs-tilemap/src/tileWord';
@@ -134,6 +135,8 @@ const generatedUniformBlocks: ReadonlyMap<string, string> = new Map([
   ['light-composite.frag', generateGlslUniformDeclarations(lightCompositeShader.uniformSchema!)],
   ['light-quad.frag', generateGlslUniformDeclarations(buildUniformSchemaLayout(lightQuadUniforms, undefined)!)],
   ['sun-quad.frag', generateGlslUniformDeclarations(buildUniformSchemaLayout(sunQuadUniforms, undefined)!)],
+  ['field-emission.vert', generateGlslUniformDeclarations(createFieldEmissionShader().uniformSchema!)],
+  ['field-emission.frag', generateGlslUniformDeclarations(createFieldEmissionShader().uniformSchema!)],
 ]);
 
 /**
@@ -371,6 +374,7 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   ['alpha-mask.vert', 'alpha-mask.frag'],
   ['sun-quad.vert', 'sun-quad.frag'],
   ['occluder-mask.vert', 'occluder-mask.frag'],
+  ['field-emission.vert', 'field-emission.frag'],
 ];
 
 const programLinkCases = [
