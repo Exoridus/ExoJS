@@ -1,0 +1,302 @@
+struct SpatialSceneUniforms {
+  viewProj: mat4x4<f32>,
+  lightViewProj: mat4x4<f32>,
+  cameraPos: vec4<f32>,      // xyz = eye, w = shadowEnabled
+  cameraRight: vec4<f32>,    // xyz = right, w = shadowBias
+  cameraUp: vec4<f32>,       // xyz = up, w = isWebGpu (1.0)
+  sunDir: vec4<f32>,         // xyz = dir toward sun, w = sunIntensity
+  sunColor: vec4<f32>,       // rgb = sun color, w = ambientIntensity
+  skyAmbient: vec4<f32>,     // rgb = sky, w = fogStart
+  groundAmbient: vec4<f32>,  // rgb = ground, w = fogEnd
+  fogColor: vec4<f32>,       // rgb = fog color, w = fogDensity
+  screenParams: vec4<f32>,   // xy = invScreenSize, z = numPointLights, w = useTextureArray
+  pointLightPos: array<vec4<f32>, 8>,
+  pointLightCol: array<vec4<f32>, 8>,
+};
+
+struct DrawControl {
+  useOrderIndex: u32,
+  shadowPass: u32,
+  renderMode: u32,  // 0 = opaque/cutout, 1 = sorted transparent, 2 = WBOIT MRT, 3 = shadow depth
+  pad: u32,
+};
+
+struct SpatialInstance {
+  r0: vec4<f32>,     // col0.xyz, pos.x
+  r1: vec4<f32>,     // col1.xyz, pos.y
+  r2: vec4<f32>,     // col2.xyz, pos.z
+  color: vec4<f32>,  // linear RGBA
+  uvRect: vec4<f32>, // u0, v0, uScale, vScale
+  materialMeta: vec4<f32>,   // texSlot, flags, emissive, specular
+};
+
+@group(0) @binding(0) var<uniform> scene: SpatialSceneUniforms;
+@group(0) @binding(1) var<uniform> ctrl: DrawControl;
+@group(0) @binding(2) var<storage, read> instances: array<SpatialInstance>;
+@group(0) @binding(3) var<storage, read> orderIndices: array<u32>;
+
+@group(1) @binding(0) var texSampler: sampler;
+@group(1) @binding(1) var texArray: texture_2d_array<f32>;
+@group(1) @binding(2) var shadowMap: texture_depth_2d;
+@group(1) @binding(3) var opaqueDepth: texture_depth_2d;
+
+@group(2) @binding(0) var tex0: texture_2d<f32>;
+@group(2) @binding(1) var tex1: texture_2d<f32>;
+@group(2) @binding(2) var tex2: texture_2d<f32>;
+@group(2) @binding(3) var tex3: texture_2d<f32>;
+@group(2) @binding(4) var tex4: texture_2d<f32>;
+@group(2) @binding(5) var tex5: texture_2d<f32>;
+@group(2) @binding(6) var tex6: texture_2d<f32>;
+@group(2) @binding(7) var tex7: texture_2d<f32>;
+@group(2) @binding(8) var tex8: texture_2d<f32>;
+@group(2) @binding(9) var tex9: texture_2d<f32>;
+@group(2) @binding(10) var tex10: texture_2d<f32>;
+@group(2) @binding(11) var tex11: texture_2d<f32>;
+
+struct VertexInput {
+  @location(0) position: vec3<f32>,
+  @location(1) normal: vec3<f32>,
+  @location(2) uv: vec2<f32>,
+  @location(3) color: vec4<f32>,
+  @builtin(instance_index) instanceIndex: u32,
+};
+
+struct VertexOutput {
+  @builtin(position) clipPos: vec4<f32>,
+  @location(0) worldPos: vec3<f32>,
+  @location(1) normal: vec3<f32>,
+  @location(2) uv: vec2<f32>,
+  @location(3) color: vec4<f32>,
+  @location(4) materialMeta: vec4<f32>,
+  @location(5) shadowCoord: vec4<f32>,
+};
+
+struct WboitOutput {
+  @location(0) accum: vec4<f32>,
+  @location(1) reveal: vec4<f32>,
+};
+
+fn invertTranspose3x3(m: mat3x3<f32>) -> mat3x3<f32> {
+  let c0 = m[0];
+  let c1 = m[1];
+  let c2 = m[2];
+  let t0 = cross(c1, c2);
+  let t1 = cross(c2, c0);
+  let t2 = cross(c0, c1);
+  let det = dot(c0, t0);
+  if (abs(det) < 1e-6) {
+    return m;
+  }
+  let invDet = 1.0 / det;
+  return mat3x3<f32>(t0 * invDet, t1 * invDet, t2 * invDet);
+}
+
+@vertex
+fn vs_main(in: VertexInput) -> VertexOutput {
+  let slot = select(in.instanceIndex, orderIndices[in.instanceIndex], ctrl.useOrderIndex != 0u);
+  let inst = instances[slot];
+  let flags = i32(inst.materialMeta.y + 0.5);
+  let instOrigin = vec3<f32>(inst.r0.w, inst.r1.w, inst.r2.w);
+  let sx = length(inst.r0.xyz);
+  let sy = length(inst.r1.xyz);
+
+  var worldPos: vec3<f32>;
+  var worldNormal: vec3<f32>;
+
+  if ((flags & 1) != 0) {
+    // Cylindrical Y-axis billboard
+    let camRightXZ = vec3<f32>(scene.cameraRight.x, 0.0, scene.cameraRight.z);
+    let rLen = length(camRightXZ);
+    let rightDir = select(vec3<f32>(1.0, 0.0, 0.0), camRightXZ / max(rLen, 1e-5), rLen > 1e-4);
+    worldPos = instOrigin + rightDir * (in.position.x * sx) + vec3<f32>(0.0, in.position.y * sy, 0.0);
+    let toCam = vec3<f32>(scene.cameraPos.x - instOrigin.x, 0.0, scene.cameraPos.z - instOrigin.z);
+    let cLen = length(toCam);
+    worldNormal = select(vec3<f32>(0.0, 0.0, 1.0), toCam / max(cLen, 1e-5), cLen > 1e-4);
+  } else if ((flags & 2) != 0) {
+    // Spherical camera-facing billboard
+    worldPos = instOrigin + scene.cameraRight.xyz * (in.position.x * sx) + scene.cameraUp.xyz * (in.position.y * sy);
+    let toCam = scene.cameraPos.xyz - instOrigin;
+    let cLen = length(toCam);
+    worldNormal = select(vec3<f32>(0.0, 1.0, 0.0), toCam / max(cLen, 1e-5), cLen > 1e-4);
+  } else {
+    let m3 = mat3x3<f32>(inst.r0.xyz, inst.r1.xyz, inst.r2.xyz);
+    worldPos = m3 * in.position + instOrigin;
+    let normalMat = invertTranspose3x3(m3);
+    worldNormal = normalize(normalMat * in.normal);
+  }
+
+  var out: VertexOutput;
+  out.worldPos = worldPos;
+  out.normal = worldNormal;
+  out.uv = inst.uvRect.xy + in.uv * inst.uvRect.zw;
+  out.color = in.color * inst.color;
+  out.materialMeta = inst.materialMeta;
+  out.shadowCoord = scene.lightViewProj * vec4<f32>(worldPos, 1.0);
+  out.clipPos = select(scene.viewProj * vec4<f32>(worldPos, 1.0), out.shadowCoord, ctrl.shadowPass != 0u);
+  return out;
+}
+
+fn sampleMaterialTexture(slot: i32, uv: vec2<f32>, ddx: vec2<f32>, ddy: vec2<f32>) -> vec4<f32> {
+  if (scene.screenParams.w > 0.5) {
+    return textureSampleGrad(texArray, texSampler, uv, slot, ddx, ddy);
+  }
+  switch (slot) {
+    case 0: { return textureSampleGrad(tex0, texSampler, uv, ddx, ddy); }
+    case 1: { return textureSampleGrad(tex1, texSampler, uv, ddx, ddy); }
+    case 2: { return textureSampleGrad(tex2, texSampler, uv, ddx, ddy); }
+    case 3: { return textureSampleGrad(tex3, texSampler, uv, ddx, ddy); }
+    case 4: { return textureSampleGrad(tex4, texSampler, uv, ddx, ddy); }
+    case 5: { return textureSampleGrad(tex5, texSampler, uv, ddx, ddy); }
+    case 6: { return textureSampleGrad(tex6, texSampler, uv, ddx, ddy); }
+    case 7: { return textureSampleGrad(tex7, texSampler, uv, ddx, ddy); }
+    case 8: { return textureSampleGrad(tex8, texSampler, uv, ddx, ddy); }
+    case 9: { return textureSampleGrad(tex9, texSampler, uv, ddx, ddy); }
+    case 10: { return textureSampleGrad(tex10, texSampler, uv, ddx, ddy); }
+    default: { return textureSampleGrad(tex11, texSampler, uv, ddx, ddy); }
+  }
+}
+
+fn computeShadow(shadowCoord: vec4<f32>, normal: vec3<f32>) -> f32 {
+  if (scene.cameraPos.w < 0.5) {
+    return 1.0;
+  }
+  let proj = shadowCoord.xyz / max(shadowCoord.w, 1e-5);
+  let uv = vec2<f32>(proj.x * 0.5 + 0.5, 0.5 - proj.y * 0.5);
+  let depth = proj.z;
+  if (uv.x <= 0.01 || uv.x >= 0.99 || uv.y <= 0.01 || uv.y >= 0.99 || depth > 1.0 || depth < 0.0) {
+    return 1.0;
+  }
+  let ndl = max(dot(normal, normalize(scene.sunDir.xyz)), 0.0);
+  let bias = max(scene.cameraRight.w * (1.0 - ndl), scene.cameraRight.w * 0.35);
+  let dims = vec2<i32>(textureDimensions(shadowMap));
+  let baseCoord = vec2<i32>(uv * vec2<f32>(dims));
+  var lit = 0.0;
+  for (var y = -1; y <= 1; y = y + 1) {
+    for (var x = -1; x <= 1; x = x + 1) {
+      let c = clamp(baseCoord + vec2<i32>(x, y), vec2<i32>(0), dims - vec2<i32>(1));
+      let mapDepth = textureLoad(shadowMap, c, 0);
+      lit = lit + select(0.0, 1.0, depth - bias <= mapDepth);
+    }
+  }
+  return mix(0.32, 1.0, lit / 9.0);
+}
+
+fn shadeFragment(in: VertexOutput, frontFacing: bool, tex: vec4<f32>) -> vec3<f32> {
+  let flags = i32(in.materialMeta.y + 0.5);
+  let emissive = in.materialMeta.z;
+  let specPower = in.materialMeta.w;
+  let albedo = tex.rgb * in.color.rgb;
+  var finalRgb: vec3<f32>;
+
+  if ((flags & 4) != 0) {
+    finalRgb = albedo * (1.0 + emissive);
+  } else {
+    var N = normalize(in.normal);
+    if (!frontFacing) {
+      N = -N;
+    }
+    let V = normalize(scene.cameraPos.xyz - in.worldPos);
+    let L = normalize(scene.sunDir.xyz);
+    let ndl = max(dot(N, L), 0.0);
+
+    let hemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
+    let ambient = mix(scene.groundAmbient.rgb, scene.skyAmbient.rgb, hemi) * scene.sunColor.w;
+    let shadow = select(1.0, computeShadow(in.shadowCoord, N), (flags & 16) != 0);
+    let diffuse = scene.sunColor.rgb * (ndl * scene.sunDir.w * shadow);
+
+    let H = normalize(L + V);
+    let spec = pow(max(dot(N, H), 0.0), 32.0) * specPower * shadow * step(0.01, ndl);
+    let specular = scene.sunColor.rgb * spec;
+
+    let lightCount = i32(scene.screenParams.z + 0.5);
+    var pointContrib = vec3<f32>(0.0);
+    for (var i = 0; i < 8; i = i + 1) {
+      if (i >= lightCount) {
+        break;
+      }
+      let lp = scene.pointLightPos[i];
+      let lc = scene.pointLightCol[i];
+      let toL = lp.xyz - in.worldPos;
+      let dist = length(toL);
+      var atten = clamp(1.0 - dist / max(lp.w, 0.001), 0.0, 1.0);
+      atten = atten * atten;
+      let pNdl = max(dot(N, toL / max(dist, 1e-4)), 0.18);
+      pointContrib = pointContrib + lc.rgb * (lc.w * atten * pNdl);
+    }
+
+    finalRgb = albedo * (ambient + diffuse + pointContrib) + specular + albedo * emissive;
+  }
+
+  if (scene.fogColor.w > 0.0001) {
+    let dist = length(scene.cameraPos.xyz - in.worldPos);
+    var fogFactor = clamp((dist - scene.skyAmbient.w) / max(scene.groundAmbient.w - scene.skyAmbient.w, 0.001), 0.0, 1.0);
+    fogFactor = clamp(fogFactor * scene.fogColor.w, 0.0, 0.92);
+    finalRgb = mix(finalRgb, scene.fogColor.rgb, fogFactor);
+  }
+
+  return finalRgb;
+}
+
+@fragment
+fn fs_main(in: VertexOutput, @builtin(front_facing) frontFacing: bool) -> @location(0) vec4<f32> {
+  let ddx = dpdx(in.uv);
+  let ddy = dpdy(in.uv);
+  let slot = i32(in.materialMeta.x + 0.5);
+  let flags = i32(in.materialMeta.y + 0.5);
+  let tex = sampleMaterialTexture(slot, in.uv, ddx, ddy);
+  let alpha = tex.a * in.color.a;
+
+  if ((flags & 8) != 0 && alpha < 0.45) {
+    discard;
+  }
+
+  let finalRgb = shadeFragment(in, frontFacing, tex);
+  let outA = select(alpha, 1.0, ctrl.renderMode == 0u);
+  return vec4<f32>(finalRgb * outA, outA);
+}
+
+@fragment
+fn fs_shadow(in: VertexOutput) -> @location(0) vec4<f32> {
+  let ddx = dpdx(in.uv);
+  let ddy = dpdy(in.uv);
+  let slot = i32(in.materialMeta.x + 0.5);
+  let flags = i32(in.materialMeta.y + 0.5);
+  let tex = sampleMaterialTexture(slot, in.uv, ddx, ddy);
+  let alpha = tex.a * in.color.a;
+
+  if ((flags & 8) != 0 && alpha < 0.45) {
+    discard;
+  }
+
+  return vec4<f32>(1.0);
+}
+
+@fragment
+fn fs_wboit(in: VertexOutput, @builtin(front_facing) frontFacing: bool) -> WboitOutput {
+  let ddx = dpdx(in.uv);
+  let ddy = dpdy(in.uv);
+  let slot = i32(in.materialMeta.x + 0.5);
+  let flags = i32(in.materialMeta.y + 0.5);
+  let tex = sampleMaterialTexture(slot, in.uv, ddx, ddy);
+  let alpha = tex.a * in.color.a;
+
+  if ((flags & 8) != 0 && alpha < 0.45) {
+    discard;
+  }
+
+  let dims = vec2<i32>(textureDimensions(opaqueDepth));
+  let coord = clamp(vec2<i32>(in.clipPos.xy), vec2<i32>(0), dims - vec2<i32>(1));
+  let bgDepth = textureLoad(opaqueDepth, coord, 0);
+  if (in.clipPos.z > bgDepth + 1e-5) {
+    discard;
+  }
+
+  let finalRgb = shadeFragment(in, frontFacing, tex);
+  let zView = max(length(scene.cameraPos.xyz - in.worldPos), 0.1);
+  let w = clamp(alpha * max(1e-2, 3e3 * pow(max(1.0 - zView / 90.0, 0.02), 3.0)), 1e-3, 1e3);
+
+  var out: WboitOutput;
+  out.accum = vec4<f32>(finalRgb * alpha * w, alpha * w);
+  out.reveal = vec4<f32>(alpha, alpha, alpha, alpha);
+  return out;
+}
