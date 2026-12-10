@@ -39,11 +39,13 @@ const fieldParameters = (bindings: GpuParticleFieldBindings): [number, number, n
 /** A device-resident copy of a population's state; destroy its buffers when it is no longer needed. @internal */
 export interface ParticlePopulationState {
   readonly device: GPUDevice;
+  readonly program: GpuParticleProgram;
   readonly buffers: readonly GPUBuffer[];
   readonly step: number;
   readonly readBank: number;
   readonly elapsed: number;
   readonly layout: string;
+  readonly publish: () => void;
 }
 
 /** Emission commands one step accepts; enough for hundreds of emitters sharing one population. */
@@ -476,15 +478,31 @@ export class ParticleGpuPopulation {
       return copy;
     });
 
-    return { device: this.device, buffers, step: this._step, readBank: this._readBank, elapsed: this._elapsed, layout: this._layout() };
+    const { device, _deviceResources: shared } = this;
+
+    return {
+      device,
+      program: this.program,
+      buffers,
+      step: this._step,
+      readBank: this._readBank,
+      elapsed: this._elapsed,
+      layout: this._layout(),
+      publish: () => submitShared(device, shared),
+    };
   }
 
   /** Replaces the complete state with a captured one; recorded commands keep their order. */
   public restoreState(state: ParticlePopulationState): void {
     this._assertIdle();
 
-    if (state.device !== this.device || state.layout !== this._layout() || state.buffers.length !== this._state.length) {
-      throw new Error('A particle population state restores only into a population of the same shape on the same device.');
+    if (
+      state.device !== this.device ||
+      state.layout !== this._layout() ||
+      state.buffers.length !== this._state.length ||
+      !this.program._matches(state.program)
+    ) {
+      throw new Error('A particle checkpoint requires the same program, population shape and device.');
     }
 
     const encoder = this._encoder();

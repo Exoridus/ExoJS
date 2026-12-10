@@ -7,12 +7,15 @@ import type { ParticlePopulationState } from './ParticleGpuPopulation';
 export class GpuParticleCheckpoint {
   /** Bytes of device memory the copy holds. */
   public readonly byteLength: number;
+  /** @internal */
+  public readonly _emissionCarry: number;
 
   private _state: ParticlePopulationState | null;
 
   /** @internal */
-  public constructor(state: ParticlePopulationState) {
+  public constructor(state: ParticlePopulationState, emissionCarry: number) {
     this._state = state;
+    this._emissionCarry = emissionCarry;
     this.byteLength = state.buffers.reduce((sum, buffer) => sum + buffer.size, 0);
   }
 
@@ -31,6 +34,8 @@ export class GpuParticleCheckpoint {
 
   /** Releases the device copy. Restores already recorded keep their data. */
   public destroy(): void {
+    this._state?.publish();
+
     for (const buffer of this._state?.buffers ?? []) {
       buffer.destroy();
     }

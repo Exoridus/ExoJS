@@ -106,6 +106,25 @@ const validateAdaptation = (layer: GpuParticleEffectLayer): void => {
   }
 };
 
+const validateFieldOutput = (output: Record<string, unknown>, path: string, stageCount: number, exportMotion: boolean): void => {
+  const rates = output.rates as unknown[] | undefined;
+
+  if (rates !== undefined && (!Array.isArray(rates) || rates.length !== 4)) {
+    throw new EffectFormatError(`${path}.rates`, 'expected four channel rates');
+  }
+
+  for (const [channel, rate] of (rates ?? []).entries()) {
+    finite(rate, `${path}.rates[${channel}]`, -4096, 4096);
+  }
+
+  finite(output.radius, `${path}.radius`, 0.0001, 1e6);
+  finite(output.stage, `${path}.stage`, 0, stageCount - 1, true);
+
+  if ((output.mode === 'velocity' || output.stage !== undefined) && !exportMotion) {
+    throw new EffectFormatError(path, 'velocity and stage-filtered field outputs require program.exportMotion');
+  }
+};
+
 /** Checks trail, adaptation and output options, which the program constructor never sees. */
 const validateOutputs = (layer: GpuParticleEffectLayer, stageCount: number): void => {
   validateAdaptation(layer);
@@ -123,7 +142,6 @@ const validateOutputs = (layer: GpuParticleEffectLayer, stageCount: number): voi
   for (const [index, raw] of (layer.outputs ?? []).entries()) {
     const path = `outputs[${index}]`;
     const output = known(raw, outputKeys[(raw as { type?: string }).type ?? ''] ?? ['type'], path);
-    const rates = output.rates as unknown[] | undefined;
 
     if (
       output.mode !== undefined &&
@@ -136,17 +154,11 @@ const validateOutputs = (layer: GpuParticleEffectLayer, stageCount: number): voi
       throw new EffectFormatError(`${path}.mode`, 'a trail output needs the layer trail history');
     }
 
-    if (rates !== undefined && (!Array.isArray(rates) || rates.length !== 4)) {
-      throw new EffectFormatError(`${path}.rates`, 'expected four channel rates');
+    if (output.type === 'field') {
+      validateFieldOutput(output, path, stageCount, layer.program.exportMotion === true);
+    } else {
+      finite(output.renderOrder, `${path}.renderOrder`, -1e9, 1e9);
     }
-
-    for (const [channel, rate] of (rates ?? []).entries()) {
-      finite(rate, `${path}.rates[${channel}]`, -4096, 4096);
-    }
-
-    finite(output.radius, `${path}.radius`, 0.0001, 1e6);
-    finite(output.stage, `${path}.stage`, 0, stageCount - 1, true);
-    finite(output.renderOrder, `${path}.renderOrder`, -1e9, 1e9);
   }
 };
 
@@ -156,22 +168,6 @@ const mix = (seed: number, index: number): number => {
   value = Math.imul(value ^ (value >>> 15), 0x846ca68b);
 
   return (value ^ (value >>> 16)) >>> 0;
-};
-
-const sameProgram = (a: GpuParticleProgram, b: GpuParticleProgram): boolean => {
-  const left = new Uint8Array(a.copyData());
-  const right = new Uint8Array(b.copyData());
-
-  return (
-    left.length === right.length &&
-    left.every((byte, index) => byte === right[index]) &&
-    a.attributeNames.join(',') === b.attributeNames.join(',') &&
-    a.attributeTypes.join(',') === b.attributeTypes.join(',') &&
-    a.eventCapacity === b.eventCapacity &&
-    a.maxDepth === b.maxDepth &&
-    a.maxCrossings === b.maxCrossings &&
-    a.exportMotion === b.exportMotion
-  );
 };
 
 /** Options for {@link GpuParticleEffectLayerType}. */
@@ -259,32 +255,40 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
 
     node.addChild(system);
 
-    for (const output of layer.outputs ?? []) {
-      if (output.type === 'field') {
-        const field = context.resources.get(output.field);
+    try {
+      for (const output of layer.outputs ?? []) {
+        if (output.type === 'field') {
+          const field = context.resources.get(output.field);
 
-        if (!(field instanceof GpuField)) {
-          node.destroy();
+          if (!(field instanceof GpuField)) {
+            throw new EffectFormatError(`outputs.${output.field}`, 'expected a GpuField resource');
+          }
 
-          throw new EffectFormatError(`outputs.${output.field}`, 'expected a GpuField resource');
+          const { type: _type, field: _field, ...options } = output;
+          this._deposits.push(new ParticleFieldContribution(system, field, options));
+          continue;
         }
 
-        const { type: _type, field: _field, ...options } = output;
-        this._deposits.push(new ParticleFieldContribution(system, field, options));
-        continue;
+        const trail = output.mode === 'trail';
+        const texture = output.texture === undefined ? undefined : context.textures.get(output.texture);
+        const draw = new ParticleRenderOutput(system, {
+          ...(trail === (layer.trail !== undefined) ? {} : { render: trail ? new GpuTrailParticles(layer.trail) : new QuadParticles() }),
+          ...(texture === undefined ? {} : { texture }),
+        });
+
+        draw.setTint(Color.fromHex(output.tint ?? layer.tint ?? '#ffffff'));
+        draw.setBlendMode((output.additive ?? layer.additive) === true ? BlendModes.Additive : BlendModes.Normal);
+        draw.zIndex = output.renderOrder ?? 0;
+        node.addChild(draw);
+      }
+    } catch (error) {
+      for (const deposit of this._deposits) {
+        deposit.destroy();
       }
 
-      const trail = output.mode === 'trail';
-      const texture = output.texture === undefined ? undefined : context.textures.get(output.texture);
-      const draw = new ParticleRenderOutput(system, {
-        ...(trail === (layer.trail !== undefined) ? {} : { render: trail ? new GpuTrailParticles(layer.trail) : new QuadParticles() }),
-        ...(texture === undefined ? {} : { texture }),
-      });
+      node.destroy();
 
-      draw.setTint(Color.fromHex(output.tint ?? layer.tint ?? '#ffffff'));
-      draw.setBlendMode((output.additive ?? layer.additive) === true ? BlendModes.Additive : BlendModes.Normal);
-      draw.zIndex = output.renderOrder ?? 0;
-      node.addChild(draw);
+      throw error;
     }
 
     return node;
@@ -481,6 +485,6 @@ export class GpuParticleEffectLayerType implements EffectLayerType<GpuParticleEf
 
     const program = new GpuParticleProgram(layer.program);
 
-    return this._pools.find(candidate => candidate.gpuProgram !== null && sameProgram(candidate.gpuProgram, program));
+    return this._pools.find(candidate => candidate.gpuProgram?._matches(program) === true);
   }
 }

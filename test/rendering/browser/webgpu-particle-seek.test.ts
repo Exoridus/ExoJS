@@ -1,5 +1,8 @@
+import { Time } from '@codexo/exojs';
 import { vi } from 'vitest';
 
+import { GpuParticleAdaptation } from '../../../packages/exojs-particles/src/GpuParticleAdaptation';
+import { GpuParticleProgram } from '../../../packages/exojs-particles/src/GpuParticleProgram';
 import { ParticleSystem } from '../../../packages/exojs-particles/src/ParticleSystem';
 import { GpuParticleEffectLayerType } from '../../../packages/exojs-vfx/src/composition/GpuParticleEffectLayerType';
 import { VisualEffect } from '../../../packages/exojs-vfx/src/composition/VisualEffect';
@@ -54,6 +57,77 @@ const effect = new VisualEffect({
       },
     },
   ],
+});
+
+test('destroying a checkpoint preserves queued captures and restores', async () => {
+  const backend = await createWebGpuTestBackend(64);
+  const program = new GpuParticleProgram({ stages: [{ lifetime: 10 }] });
+  const system = new ParticleSystem({ gpuProgram: program, capacity: 64, device: backend.device });
+  backend.device.pushErrorScope('validation');
+
+  try {
+    system.emitGpu(7).update(Time.seconds(0));
+    system.captureGpuState().destroy();
+    const checkpoint = system.captureGpuState();
+    system.clearParticles();
+    system.restoreGpuState(checkpoint);
+    checkpoint.destroy();
+
+    expect((await system.readGpuDiagnostics()).alive).toBe(7);
+    expect(await backend.device.popErrorScope()).toBeNull();
+  } finally {
+    system.destroy();
+    backend.destroy();
+  }
+});
+
+test('restoring a checkpoint preserves fractional emission for a new adapted system', async () => {
+  const backend = await createWebGpuTestBackend(64);
+  const program = new GpuParticleProgram({ stages: [{ lifetime: 10 }] });
+  const create = () =>
+    new ParticleSystem({ gpuProgram: program, gpuAdaptation: new GpuParticleAdaptation({ quality: 0.5 }), device: backend.device });
+  const source = create();
+  const restored = create();
+
+  try {
+    source.emitGpu(1).update(Time.seconds(0));
+    const checkpoint = source.captureGpuState();
+
+    try {
+      restored.restoreGpuState(checkpoint);
+      restored.emitGpu(1).update(Time.seconds(0));
+      expect((await restored.readGpuDiagnostics()).alive).toBe(1);
+    } finally {
+      checkpoint.destroy();
+    }
+  } finally {
+    source.destroy();
+    restored.destroy();
+    backend.destroy();
+  }
+});
+
+test('a checkpoint requires an identical program even when two populations have the same buffer layout', async () => {
+  const backend = await createWebGpuTestBackend(64);
+  const start = (velocityX: number) =>
+    new ParticleSystem({ capacity: 64, gpuProgram: new GpuParticleProgram({ stages: [{ velocityX }] }), device: backend.device });
+  const source = start(1);
+  const different = start(2);
+
+  try {
+    source.update(Time.seconds(0));
+    const checkpoint = source.captureGpuState();
+
+    try {
+      expect(() => different.restoreGpuState(checkpoint)).toThrow('same program');
+    } finally {
+      checkpoint.destroy();
+    }
+  } finally {
+    source.destroy();
+    different.destroy();
+    backend.destroy();
+  }
 });
 
 test('seeking a device particle effect restores the simulated state of straight playback', async () => {

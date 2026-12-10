@@ -319,6 +319,26 @@ export class GpuParticleProgram<T extends GpuParticleAttributes = GpuParticleAtt
   public copyData(): ArrayBuffer {
     return this._data.slice(0, this._data.byteLength);
   }
+
+  /** Compares the complete device program and its public attribute layout. @internal */
+  public _matches(other: GpuParticleProgram): boolean {
+    if (this === other) {
+      return true;
+    }
+
+    const right = new Uint8Array(other._data);
+
+    return (
+      this._data.byteLength === right.length &&
+      this.attributeNames.join(',') === other.attributeNames.join(',') &&
+      this.attributeTypes.join(',') === other.attributeTypes.join(',') &&
+      this.eventCapacity === other.eventCapacity &&
+      this.maxDepth === other.maxDepth &&
+      this.maxCrossings === other.maxCrossings &&
+      this.exportMotion === other.exportMotion &&
+      new Uint8Array(this._data).every((byte, index) => byte === right[index])
+    );
+  }
 }
 
 /** One bounded host command; the device chooses slots and initializes every particle. */

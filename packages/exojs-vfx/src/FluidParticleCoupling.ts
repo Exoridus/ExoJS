@@ -60,6 +60,8 @@ export class FluidParticleCoupling {
   private readonly _stages: number;
   private _base: GpuParticleFieldBindings = {};
   private _device: GPUDevice | null = null;
+  private _backend: WebGpuBackend | null = null;
+  private _detachFields: (() => void) | null = null;
   private _accumulator: GPUBuffer | null = null;
   private _applyVelocity: GPURenderPipeline | null = null;
   private _applyScalars: GPURenderPipeline | null = null;
@@ -115,8 +117,10 @@ export class FluidParticleCoupling {
       this._device = gpu.device;
     }
 
+    this._backend = gpu;
+
     if (this._accumulator?.size !== bytes) {
-      this._accumulator?.destroy();
+      this._destroyAccumulator();
       this._accumulator = gpu.device.createBuffer({
         label: 'fluid-particle-coupling:accumulator',
         size: bytes,
@@ -128,19 +132,22 @@ export class FluidParticleCoupling {
     const current = (): GPUBuffer => this._buffer();
 
     this._base = base;
-    this.particles.setGpuFields({
-      ...base,
-      velocity: this.fluid.velocity,
-      exchange: {
-        // Resolved on every particle step, so a resized fluid never sees a destroyed buffer.
-        get accumulator() {
-          return current();
+    this._detachFields = this.particles._borrowGpuFields(
+      {
+        ...base,
+        velocity: this.fluid.velocity,
+        exchange: {
+          // Resolved on every particle step, so a resized fluid never sees a destroyed buffer.
+          get accumulator() {
+            return current();
+          },
+          solids: this.fluid.obstacleField,
+          stages: this._stages,
+          ...this._rest,
         },
-        solids: this.fluid.obstacleField,
-        stages: this._stages,
-        ...this._rest,
       },
-    });
+      base,
+    );
   }
 
   /**
@@ -180,6 +187,8 @@ export class FluidParticleCoupling {
   public destroy(): void {
     if (!this._destroyed) {
       this._destroyed = true;
+      this._detachFields?.();
+      this._detachFields = null;
       this._release();
     }
   }
@@ -253,12 +262,24 @@ export class FluidParticleCoupling {
     return this._accumulator;
   }
 
-  private _release(): void {
-    this._accumulator?.destroy();
+  private _destroyAccumulator(): void {
+    if (this._accumulator === null) {
+      return;
+    }
+
+    // Both the particle step and the fluid publication can have recorded work using this buffer.
+    this.particles.gpuPopulation?.publish();
+    this._backend?.flush();
+    this._accumulator.destroy();
     this._accumulator = null;
+  }
+
+  private _release(): void {
+    this._destroyAccumulator();
     this._applyVelocity = null;
     this._applyScalars = null;
     this._device = null;
+    this._backend = null;
     this._groups = new WeakMap();
     this._scalarGroups = new WeakMap();
   }

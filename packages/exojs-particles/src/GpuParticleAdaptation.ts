@@ -319,9 +319,15 @@ export class GpuParticleAdaptation {
   }
 
   /** @internal */
-  public restored(): void {
+  public get emissionCarry(): number {
+    return this._carry;
+  }
+
+  /** @internal */
+  public restored(emissionCarry: number): void {
     this.invalidate();
     this._tainted = true;
+    this._carry = emissionCarry;
   }
 
   /** @internal */
@@ -407,7 +413,9 @@ export class GpuParticleAdaptation {
       }
     }
 
-    const step = this._isHidden ? Math.min(this._accumulated, hidden.maxCatchUp) : dt + Math.min(this._accumulated, hidden.maxCatchUp);
+    const step = this._isHidden
+      ? Math.min(this._accumulated, hidden.maxCatchUp)
+      : Math.min(dt + this._accumulated, Math.max(dt, hidden.maxCatchUp));
 
     this._accumulated = 0;
 

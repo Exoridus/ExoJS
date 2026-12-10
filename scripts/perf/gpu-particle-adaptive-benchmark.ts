@@ -90,7 +90,7 @@ try {
         await app.start();
         app.stop();
         const { device } = app.backend as unknown as { readonly device: GPUDevice };
-        const info = (await navigator.gpu.requestAdapter())!.info;
+        const info = device.adapterInfo;
         const errors: string[] = [];
 
         device.addEventListener('uncapturederror', event => errors.push((event as GPUUncapturedErrorEvent).error.message));

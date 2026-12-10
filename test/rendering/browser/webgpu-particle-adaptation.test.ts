@@ -3,6 +3,7 @@ import { Rectangle, Time } from '@codexo/exojs';
 import { GpuParticleAdaptation } from '../../../packages/exojs-particles/src/GpuParticleAdaptation';
 import { GpuParticleProgram } from '../../../packages/exojs-particles/src/GpuParticleProgram';
 import { ParticleSystem } from '../../../packages/exojs-particles/src/ParticleSystem';
+import { GpuField } from '../../../packages/exojs-vfx/src/GpuField';
 
 const systems: ParticleSystem[] = [];
 const errors: string[] = [];
@@ -147,6 +148,26 @@ test('motion the program cannot bound leaves the bound unknown unless the caller
   expect(declared.bounds).toEqual({ minX: -5, minY: -6, maxX: 5, maxY: 6 });
 });
 
+test('clearing particles preserves the unknown bound while a velocity field is still bound', () => {
+  const adaptation = new GpuParticleAdaptation({ cull: true });
+  const system = make(new GpuParticleProgram({ stages: [{ lifetime: 100 }] }), adaptation);
+  const velocity = new GpuField({ width: 8, height: 8, units: 'domain-per-second' });
+
+  try {
+    tick(system, 0);
+    system.setGpuFields({ velocity });
+    system.clearParticles();
+    expect(adaptation.bounds).toBeNull();
+
+    system.setGpuFields(null);
+    system.clearParticles();
+    expect(adaptation.bounds?.minX).toBe(Infinity);
+  } finally {
+    system.setGpuFields(null);
+    velocity.destroy();
+  }
+});
+
 test('a population outside every view runs at a reduced rate and catches up with the accumulated time', async () => {
   const adaptation = new GpuParticleAdaptation({ hidden: { interval: 0.25, maxCatchUp: 0.5, emission: 0.5 } });
   const system = make(new GpuParticleProgram({ stages: [{ lifetime: 100, velocityX: 10 }] }), adaptation);
@@ -190,6 +211,22 @@ test('quality thins emission deterministically', async () => {
   system.emitGpu(3);
   tick(system, 0);
   expect(await system.readGpuDiagnostics()).toMatchObject({ alive: 5 });
+});
+
+test.each([
+  [0.1, 0.5],
+  [60, 60],
+])('resuming a frozen population bounds the catch-up step with %s seconds elapsed', (delta, expected) => {
+  const adaptation = new GpuParticleAdaptation({
+    bounds: { x: 0, y: 0, width: 10, height: 10 },
+    hidden: { interval: Infinity, maxCatchUp: 0.5 },
+  });
+  const system = make(new GpuParticleProgram({ stages: [{ lifetime: 100 }] }), adaptation);
+
+  adaptation.observe(new Rectangle(100, 100, 10, 10), system, true);
+  expect(adaptation.schedule(1)).toBe(-1);
+  adaptation.observe(new Rectangle(0, 0, 10, 10), system, true);
+  expect(adaptation.schedule(delta)).toBe(expected);
 });
 
 test('culling follows the provable bound through the node cull area and restores drawing when it is unknown', async () => {

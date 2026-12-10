@@ -597,7 +597,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
       throw new Error('captureGpuState requires a stepped device population without queued emissions.');
     }
 
-    return new GpuParticleCheckpoint(population.captureState());
+    return new GpuParticleCheckpoint(population.captureState(), this._gpu.adaptation?.emissionCarry ?? 0);
   }
 
   /**
@@ -617,7 +617,7 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     }
 
     this._gpu.population?.restoreState(state);
-    this._gpu.adaptation?.restored();
+    this._gpu.adaptation?.restored(checkpoint._emissionCarry);
 
     return this;
   }
@@ -631,6 +631,15 @@ export class ParticleSystem extends Drawable implements ParticleEmitter {
     this._gpu.setFields(bindings);
 
     return this;
+  }
+
+  /** Installs one owner's bindings and restores its fallback only if they are still active. @internal */
+  public _borrowGpuFields(bindings: GpuParticleFieldBindings, fallback: GpuParticleFieldBindings): () => void {
+    if (this._gpu === null || this.destroyed) {
+      throw new Error('GPU field bindings require a live device-owned particle system.');
+    }
+
+    return this._gpu.borrowFields(bindings, fallback);
   }
 
   /** Most recently requested device snapshot, or null until one completes. Never refreshed implicitly. */

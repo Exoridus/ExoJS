@@ -19,6 +19,31 @@ const scale = 16384;
 const owned: Array<{ destroy(): void }> = [];
 const errors: string[] = [];
 
+test('destroying a coupling leaves the borrowed particle system usable', async () => {
+  const backend = await createWebGpuTestBackend(32);
+  const fluid = new FluidField({ width: 16, height: 16 });
+  const system = new ParticleSystem({ capacity: 64, gpuProgram: new GpuParticleProgram({ stages: [{ lifetime: 10 }] }) });
+  const coupling = new FluidParticleCoupling(system, fluid, { mass, dragRate: 1 });
+
+  try {
+    backend.device.pushErrorScope('validation');
+    system.prepareParticleBackend(backend);
+    coupling.attach(backend);
+    system.emitGpu(1).update(Time.seconds(1 / 60));
+    coupling.destroy();
+    system.update(Time.seconds(1 / 60));
+
+    expect((await system.readGpuDiagnostics()).alive).toBe(1);
+    expect(await backend.device.popErrorScope()).toBeNull();
+    expect(fluid.destroyed).toBe(false);
+  } finally {
+    coupling.destroy();
+    system.destroy();
+    fluid.destroy();
+    backend.destroy();
+  }
+});
+
 const half = (value: number): number => {
   const holder = new (globalThis as unknown as { Float16Array: new (length: number) => Float32Array }).Float16Array(1);
 

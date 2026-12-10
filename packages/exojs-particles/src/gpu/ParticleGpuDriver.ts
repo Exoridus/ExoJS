@@ -71,6 +71,17 @@ export class ParticleGpuDriver {
     this.adaptation?.noteFields(bindings);
   }
 
+  public borrowFields(bindings: GpuParticleFieldBindings, fallback: GpuParticleFieldBindings): () => void {
+    this.setFields(bindings);
+    const installed = this._fields;
+
+    return () => {
+      if (this._fields === installed) {
+        this.setFields(fallback);
+      }
+    };
+  }
+
   public async readDiagnostics(): Promise<GpuParticleDiagnostics> {
     const population = this.population;
 
@@ -164,6 +175,7 @@ export class ParticleGpuDriver {
   public clear(): void {
     this.population?.clear();
     this.adaptation?.reset();
+    this.adaptation?.noteFields(this._fields);
     this._emissions.length = 0;
     this._requested = 0;
     this.diagnostics = null;

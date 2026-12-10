@@ -214,6 +214,8 @@ describe('native VFX document version 2', () => {
       [{ outputs: [{ type: 'render', mode: 'lines' }] }, 'output mode'],
       [{ outputs: [{ type: 'field', field: 'heat', rates: [1] }] }, 'four channel rates'],
       [{ outputs: [{ type: 'field', field: 'heat', stage: 4 }] }, 'stage'],
+      [{ program: { stages: [{}] }, outputs: [{ type: 'field', field: 'heat', mode: 'velocity' }] }, 'exportMotion'],
+      [{ program: { stages: [{}] }, outputs: [{ type: 'field', field: 'heat', stage: 0 }] }, 'exportMotion'],
       [{ outputs: [{ type: 'field', field: 'heat', colour: 1 }] }, 'unknown property'],
       [{ outputs: [{ type: 'field', field: 'missing' }] }, 'unknown external resource'],
       [{ outputs: [{ type: 'sound' }] }, 'expected render or field'],
@@ -228,6 +230,39 @@ describe('native VFX document version 2', () => {
     expect(() =>
       VisualEffect.fromJSON(deviceDocument({ ...sparks, outputs: Array.from({ length: 9 }, () => ({ type: 'render' })) }), registered),
     ).toThrow();
+  });
+
+  test('cleans up earlier output resources when a later borrowed field has incompatible units', () => {
+    const first = new GpuField({ width: 8, height: 8 });
+    const second = new GpuField({ width: 8, height: 8, units: 'domain-per-second' });
+    const definition = VisualEffect.fromJSON(
+      {
+        ...(deviceDocument({
+          ...sparks,
+          outputs: [
+            { type: 'field', field: 'heat' },
+            { type: 'field', field: 'velocity' },
+          ],
+        }) as object),
+        resources: { heat: { type: 'external' }, velocity: { type: 'external' } },
+      },
+      { layerTypes: [new GpuParticleEffectLayerType()] },
+    );
+    const instance = new VisualEffectInstance(definition, { resources: { heat: first, velocity: second } });
+    const destroy = vi.spyOn(ParticleFieldContribution.prototype, 'destroy');
+
+    try {
+      instance.update(0);
+      expect(instance.state).toBe('failed');
+      expect(destroy).toHaveBeenCalledTimes(1);
+      expect(first.destroyed).toBe(false);
+      expect(second.destroyed).toBe(false);
+    } finally {
+      instance.destroy();
+      destroy.mockRestore();
+      first.destroy();
+      second.destroy();
+    }
   });
 
   test('plays point and spot light layers that shine while their window is open', () => {

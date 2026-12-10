@@ -47,7 +47,7 @@ Budgets are per capability, and each has an explicit import set:
 
 | Entry                                       | Import set                                                                | Ceiling (gzip) |
 | ------------------------------------------- | ------------------------------------------------------------------------- | -------------: |
-| `@codexo/exojs/vfx`                         | everything                                                                |         115 KB |
+| `@codexo/exojs/vfx`                         | everything                                                                |         125 KB |
 | field feature set                           | `GpuField`, distortion, refraction, fluid, `FeedbackField`, `OpticalGlow` |        21.5 KB |
 | field resource                              | `GpuField`                                                                |         2.2 KB |
 | minimal particles (`/vfx` and `/particles`) | `ParticleSystem`, `BurstSpawn`, `ApplyForce`                              |          26 KB |
@@ -58,7 +58,7 @@ Budgets are per capability, and each has an explicit import set:
 | energy beam                                 | `EnergyBeam`                                                              |         2.4 KB |
 | composition                                 | `VisualEffect`, `EffectTimeline`, `VisualEffectSystem`                    |          40 KB |
 | combined                                    | particles, fluid, distortion, `VisualEffect`                              |          50 KB |
-| `@codexo/exojs/lighting`                    | everything                                                                |          50 KB |
+| `@codexo/exojs/lighting`                    | everything                                                                |          52 KB |
 | Lightmap without cascades                   | `LightmapLighting`, `PointLight`, `SpotLight`, `PolygonOccluder`          |        22.6 KB |
 
 The field feature set keeps the original 21.5 KB limit, which was set when the entry contained only that feature set. Capabilities added since then must stay opt-in for it to hold. For example, MacCormack transport is a separately imported `MacCormackAdvection` that rewrites the solver source in its own filter. Likewise, `MultigridPressure` brings its own shader and levels; only its 55-byte dispatch hook is in the field feature set.
@@ -71,7 +71,18 @@ Before this model, the unified candidate failed three budgets:
 | Lightmap                            |   22,511 | 22,090 |
 | `/vfx` aggregate (field-only limit) |   94,174 | 21,500 |
 
-The two aggregate ceilings were raised once, from 100 KB to 115 KB for full `/vfx` and from 47 KB to 50 KB for full Lighting, to make room for the remaining feature set. Every per-capability limit, including the field feature set guard, stayed where it was. Final aggregate budgets are set after the feature set is complete; there are no further automatic increases.
+The final aggregate ceilings allow 125 KB for the unified VFX entry and 52 KB for Lighting. The unified entry includes signed-distance collision and surface sampling, conservative particle-fluid exchange, fused pressure solving, adaptive populations, checkpoint seeking and version 2 composition. Lighting includes participating media in the Radiance Cascades backend. Existing per-capability ceilings still guard selective imports, and the optional light layer remains in `/vfx/lighting`.
+
+| Entry                                  | Gzip bytes | Ceiling in bytes | Headroom |
+| -------------------------------------- | ---------: | ---------------: | -------: |
+| Full VFX                               |    122,521 |          125,000 |    2,479 |
+| Full Lighting                          |     50,330 |           52,000 |    1,670 |
+| Optional VFX lighting layer            |        782 |            1,000 |      218 |
+| Minimal particles through either entry |     25,557 |           26,000 |      443 |
+
+The focused ownership and validation fixes add 303 gzip bytes to the full VFX entry. Lighting is unchanged from the pre-review build. The matching minimal-particle sizes complement the installed-package assertion that `/vfx` and `/particles` resolve identical bindings and produce identical consumer bundle bytes.
+
+Rebuilding consecutive production milestones measured an increase of 4,645 bytes for the SDF and surface sampling group, including the beam thickness rename, 1,044 for checkpoints and attachments, 5,540 for exchange and pressure, 1,359 for the version 2 asset changes before adaptation, and 3,127 for adaptive execution. Radiance participating media increased full Lighting by 658 bytes. These are differences between complete minified gzip bundles in integration order. Gzip savings and shared code depend on the surrounding bundle.
 
 The ceilings are upper bounds, not targets. The minimal particle consumer, for instance, measures about 25.1 KB, against 27.3 KB before the event dispatcher and the device-population driver became opt-in.
 
