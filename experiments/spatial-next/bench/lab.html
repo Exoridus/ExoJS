@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ExoJS Native Spatial Research Lab</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #090d16;
+        color: #e4eaf6;
+        font-family:
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          sans-serif;
+        overflow: hidden;
+      }
+      #stage-wrap {
+        width: 960px;
+        height: 600px;
+        position: relative;
+        margin: 0;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage-wrap">
+      <canvas id="stage" width="960" height="600"></canvas>
+    </div>
+    <script type="module" src="./lab.ts"></script>
+  </body>
+</html>
