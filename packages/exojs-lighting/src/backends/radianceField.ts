@@ -13,6 +13,8 @@ import {
   type View,
 } from '@codexo/exojs';
 
+import type { DensityMedium } from '../DensityMedium';
+import type { FieldEmission } from '../FieldEmission';
 import type { Light } from '../lights/Light';
 import { isEmissive, lightFalloff, lightRadius } from '../lights/reach';
 import { SunLight } from '../lights/SunLight';
@@ -139,6 +141,10 @@ export interface RadianceFieldOptions {
   readonly interval: number;
   /** How much of the light landing on a surface it gives off again, in `0..1`. */
   readonly bounce: number;
+  /** A borrowed field every cascade walk gathers emission from. */
+  readonly emission?: FieldEmission | undefined;
+  /** A borrowed density field every walk attenuates by. */
+  readonly medium?: DensityMedium | undefined;
 }
 
 /**
@@ -203,6 +209,7 @@ export class RadianceField {
   private _interval = 1;
   private _emitterCount = 0;
   private _sun: SunLight | null = null;
+  private _emissionTexture: RenderTexture | Texture | null = null;
 
   public constructor(target: RenderTexture, frame: RenderTexture, options: RadianceFieldOptions) {
     this._target = target;
@@ -293,10 +300,28 @@ export class RadianceField {
     this._transportGather?.destroy();
     this._normalGather?.destroy();
     this._normalGather = null;
-    this._transportCascade = ShaderFilter.from(transportCascadeShader(cascadeUniforms), {
-      textures: { ...binding.textures, uFrame: this._frame, uHistory: this._bounceHistory ?? this._target },
-    });
-    this._transportGather = ShaderFilter.from(transportGatherShader(gatherUniforms), { textures: { ...binding.textures } });
+    const medium = this._options.medium;
+    const emission = this._options.emission;
+    let cascadeShader = transportCascadeShader(cascadeUniforms);
+
+    const textures = { ...binding.textures, uFrame: this._frame, uHistory: this._bounceHistory ?? this._target };
+
+    this._emissionTexture = emission?.field.texture ?? null;
+    const slot = Object.keys(textures).length * 2 + 1;
+    // WebGPU numbers a filter's textures in declaration order from binding 1, each followed by
+    // its sampler, so the emission texture appended last takes the slot after every listed one.
+    cascadeShader = emission?._composeCascade(cascadeShader, slot) ?? cascadeShader;
+    this._transportCascade = ShaderFilter.from(
+      medium?._composeRadiance(cascadeShader, slot + (emission === undefined ? 0 : 2)) ?? cascadeShader,
+      {
+        textures: {
+          ...textures,
+          ...(emission === undefined ? null : { uEmissionField: emission.field.texture }),
+          ...(medium === undefined ? null : { u_density: medium.field.texture }),
+        },
+      },
+    );
+    this._transportGather = this._gatherFilter(false, { ...binding.textures });
     this._walkRevision = binding.revision;
     this._buildNormalGather();
   }
@@ -334,8 +359,18 @@ export class RadianceField {
       return;
     }
 
-    this._normalGather = ShaderFilter.from(transportGatherShader(gatherUniforms, true), {
-      textures: { ...this._walk.textures, uNormal: this._normals },
+    this._normalGather = this._gatherFilter(true, { ...this._walk.textures, uNormal: this._normals });
+  }
+
+  private _gatherFilter(
+    normals: boolean,
+    textures: Record<string, RenderTexture | Texture>,
+  ): ShaderFilter<typeof gatherUniforms & typeof transportUniforms> {
+    const medium = this._options.medium;
+    const shader = transportGatherShader(gatherUniforms, normals);
+
+    return ShaderFilter.from(medium?._composeRadiance(shader, Object.keys(textures).length * 2 + 1) ?? shader, {
+      textures: medium === undefined ? textures : { ...textures, u_density: medium.field.texture },
     });
   }
 
@@ -557,6 +592,15 @@ export class RadianceField {
 
     const shaded = this._normals !== null ? this._normalGather : null;
     let source = this._above;
+    const emission = this._options.emission?._writeCascade(cascade.uniforms, backend);
+
+    // Resolved here, after this frame's producers published, rather than when the frame was prepared.
+    if (emission !== undefined && emission !== this._emissionTexture) {
+      this._emissionTexture = emission;
+      cascade._setTexture('uEmissionField', emission);
+    }
+
+    this._options.medium?._writeRadiance(backend, [cascade, gather, this._normalGather]);
 
     for (let level = this._levels - 1; level >= 0; level--) {
       const tile = 2 ** (level + 1);

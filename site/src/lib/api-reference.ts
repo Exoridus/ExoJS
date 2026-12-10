@@ -20,6 +20,7 @@ export const API_SUBSYSTEM_ORDER = [
   'tilemap-physics',
   'lighting',
   'pathfinding',
+  'vfx',
   'skeleton',
   'skeleton-spine',
   'aseprite',
@@ -104,6 +105,10 @@ export const API_SUBSYSTEM_META: Record<ApiSubsystem, { label: string; descripti
   pathfinding: {
     label: 'Pathfinding (Core subpath)',
     description: 'The @codexo/exojs/pathfinding subpath: deterministic A* and jump-point search over weighted grids and waypoint graphs.',
+  },
+  vfx: {
+    label: 'Visual effects (Core subpath)',
+    description: 'The optional @codexo/exojs/vfx subpath: GPU fields, fluid simulation, shared distortion and procedural effect rendering.',
   },
   skeleton: {
     label: 'Skeleton (Core subpath)',

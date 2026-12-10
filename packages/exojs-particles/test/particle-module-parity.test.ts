@@ -7,6 +7,7 @@ import { ApplyForce } from '../src/modules/ApplyForce';
 import { AttractToPoint } from '../src/modules/AttractToPoint';
 import { ColorOverLifetime } from '../src/modules/ColorOverLifetime';
 import { ColorOverSpeed } from '../src/modules/ColorOverSpeed';
+import { CurlNoise } from '../src/modules/CurlNoise';
 import { Drag } from '../src/modules/Drag';
 import { OrbitalForce } from '../src/modules/OrbitalForce';
 import { RepelFromPoint } from '../src/modules/RepelFromPoint';
@@ -26,6 +27,7 @@ const batch = (): ParticleBatch => ({
   rotation: { angle: new Float32Array(1), speed: new Float32Array(1) },
   timing: { elapsed: new Float32Array([0.5]), lifetime: new Float32Array([1]) },
   color: new Uint32Array([0xffffffff]),
+  seed: new Uint32Array([1]),
   frame: new Uint16Array(1),
   isAlive: () => true,
 });
@@ -47,6 +49,7 @@ describe('backend-neutral particle modules', () => {
     new RepelFromPoint(1, 2, 3),
     new OrbitalForce(1, 2, 3),
     new Turbulence(1),
+    new CurlNoise(1),
     new ScaleOverLifetime(curve),
     new VelocityOverLifetime(curve),
     new AlphaFadeOverLifetime(curve),

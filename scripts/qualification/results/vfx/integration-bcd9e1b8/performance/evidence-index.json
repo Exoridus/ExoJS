@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "kind": "retained-native-vfx-software-integration-evidence",
+  "measuredCleanCandidate": "5e6b6e691f4e3c44ac7d07bd514c4af0afc56d63",
+  "measuredGitTree": "7aa88337b7bc5028727fa0cba3d65885b27a51c8",
+  "integrationBase": "bcd9e1b8a395a8dec6c26502048dbffbc8eb749b",
+  "runtimeSourceHash": "a5fced6361964eb1477856b60cbf9b001f9a5df2",
+  "nativeExampleSourceAndGeneratedHash": "b53a30c82e03bd5772b819265f00ebb926a32325",
+  "coverage": {
+    "completedPrimaryCells": 12,
+    "completedShockwaveCells": 18,
+    "completedInvocations": 4,
+    "allInvocationsDiagnosticPassed": true,
+    "measuredFramesPerCompletedCell": 8,
+    "warmupFramesPerCompletedCell": 24,
+    "repeatsPerCell": 1,
+    "failedProfiles": 0,
+    "retries": 0,
+    "standardDeadlineMs": 120000,
+    "preselectedHighWebGpuFluidDeadlineMs": 300000,
+    "allFinalCandidateServedBytesCheckedAgainstCurrentFiles": true,
+    "independentlyVerifiedServedFileCount": 725,
+    "engineCountedSceneFieldDownloadBytesAcrossCompletedCells": 0,
+    "engineCountedSceneFieldDownloadCallsAcrossCompletedCells": 0,
+    "physicalGpuQualification": false
+  },
+  "preservation": "Raw JSON values, source heads, settings and statuses are unchanged. JSON formatting is allowed only after parsed/canonical equality checks. Text logs remain byte-identical. Derived CSV uses LF line endings.",
+  "historicalEvidence": {
+    "index": "../../performance/evidence-index.json",
+    "indexSha256": "ec73fdb6bb17826afa88fc5531d223d7e3c8e60b05bd90b36ffadebae7c6bce9",
+    "originalMeasuredCandidate": "93048e1d19c40de1fc084387984fa6af5da2e561",
+    "originalFailuresAndRawValuesPreserved": true
+  },
+  "artifacts": [
+    {
+      "file": "primary-webgl2-120s.raw.json",
+      "category": "integration-candidate",
+      "originalPath": ".workspace/vfx-qualification/integration-bcd9e1b8/primary-webgl2/report.json",
+      "originalBytes": 236647,
+      "originalSha256": "4d44d6dc7cd02512a52a08b3ece094e1ebc552338b0c6c067838878f987ec758",
+      "retainedBytes": 236563,
+      "retainedSha256": "ddabe38ea18bf625215b5d499904aa05d667d1b019c1daba52c1371220c4d0b9",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "e2fd76e871ca8b6554b6b404511ab56515497d3d2e0d13e2083e52921865141a"
+    },
+    {
+      "file": "logs/primary-webgl2.log",
+      "category": "campaign-log",
+      "originalPath": ".workspace/vfx/integration-5e6b6e69-primary-webgl2.log",
+      "originalBytes": 830,
+      "originalSha256": "5ec211d8fe37ce5d59d9d0f5ddb910690876510c3e5d00131617bc298a567ccb",
+      "retainedBytes": 830,
+      "retainedSha256": "5ec211d8fe37ce5d59d9d0f5ddb910690876510c3e5d00131617bc298a567ccb",
+      "byteIdentical": true,
+      "jsonSemanticEqualityVerified": null
+    },
+    {
+      "file": "primary-webgpu-low-balanced-120s.raw.json",
+      "category": "integration-candidate",
+      "originalPath": ".workspace/vfx-qualification/integration-bcd9e1b8/primary-webgpu-low-balanced/report.json",
+      "originalBytes": 201200,
+      "originalSha256": "a89cd93b6b96e256c8f041ed329c9020c431e974a1fbc18ea6b35b273f2edb35",
+      "retainedBytes": 201140,
+      "retainedSha256": "cae24bfd51f65e7cdf852059839a785489cf686f1fe302a64e6ee92c3a5ec377",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "c04ea736a1714a6175ddd83c45661a88ed3a8ae9b3725883c8d056bf2c7769df"
+    },
+    {
+      "file": "logs/primary-webgpu-low-balanced.log",
+      "category": "campaign-log",
+      "originalPath": ".workspace/vfx/integration-5e6b6e69-primary-webgpu-low-balanced.log",
+      "originalBytes": 600,
+      "originalSha256": "f746ccc0e0bc4bf81882678a32bfbe0142aadbbb2bd9c4ea6e7bec1f4bb10adb",
+      "retainedBytes": 600,
+      "retainedSha256": "f746ccc0e0bc4bf81882678a32bfbe0142aadbbb2bd9c4ea6e7bec1f4bb10adb",
+      "byteIdentical": true,
+      "jsonSemanticEqualityVerified": null
+    },
+    {
+      "file": "primary-webgpu-high-300s.raw.json",
+      "category": "integration-candidate",
+      "originalPath": ".workspace/vfx-qualification/integration-bcd9e1b8/primary-webgpu-high/report.json",
+      "originalBytes": 165825,
+      "originalSha256": "3aff7f05be3f6795d1fb149fbb09bdae992250a6c1ecb66eeb9e81d715bc9d6a",
+      "retainedBytes": 165771,
+      "retainedSha256": "82a8da846c6ea2774e76a81804d485007ed5e1a29101848dfaea9274be90e010",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "67af54c267e7b98e4711aaed8c1bf2c1b3c38827510f1932e357d201aac56029"
+    },
+    {
+      "file": "logs/primary-webgpu-high.log",
+      "category": "campaign-log",
+      "originalPath": ".workspace/vfx/integration-5e6b6e69-primary-webgpu-high.log",
+      "originalBytes": 332,
+      "originalSha256": "de077d67191e363dd8dc8a7f97879c78cbea99b46c0fcec54b467c49baf0ee23",
+      "retainedBytes": 332,
+      "retainedSha256": "de077d67191e363dd8dc8a7f97879c78cbea99b46c0fcec54b467c49baf0ee23",
+      "byteIdentical": true,
+      "jsonSemanticEqualityVerified": null
+    },
+    {
+      "file": "shockwaves-120s.raw.json",
+      "category": "integration-candidate",
+      "originalPath": ".workspace/vfx-qualification/integration-bcd9e1b8/shockwaves/report.json",
+      "originalBytes": 425002,
+      "originalSha256": "42b89b3f418edc34cd035ab7d7922fe5b3fe26fb298c8702865285e018992d93",
+      "retainedBytes": 424906,
+      "retainedSha256": "9d1c5c95e140e5e6d9705f6b5c7c4eb674887a4e0de2c5fb88a8927c63c7b460",
+      "byteIdentical": false,
+      "jsonSemanticEqualityVerified": true,
+      "parsedCanonicalSha256": "7b6561dd54ef425a8d99d71bd83d574f00f417932d5dea2e14cd417eb5438d4d"
+    },
+    {
+      "file": "logs/shockwaves.log",
+      "category": "campaign-log",
+      "originalPath": ".workspace/vfx/integration-5e6b6e69-shockwaves.log",
+      "originalBytes": 2655,
+      "originalSha256": "492ae4229d04bc34296a616d00eec56a823ddc0b639fc618b342cbd0c4edf3cb",
+      "retainedBytes": 2655,
+      "retainedSha256": "492ae4229d04bc34296a616d00eec56a823ddc0b639fc618b342cbd0c4edf3cb",
+      "byteIdentical": true,
+      "jsonSemanticEqualityVerified": null
+    }
+  ],
+  "derivedArtifacts": [
+    {
+      "file": "README.md",
+      "sha256": "e72fd58bada73d7acf60cc1543a2731fb4cc8e469287f0289e5b78face792fd3",
+      "bytes": 15450
+    },
+    {
+      "file": "completed-cells.csv",
+      "sha256": "b231a7c22287cbc524f266ac3081266c3238baa4063df92f58723a6e22e6fc80",
+      "bytes": 10987
+    }
+  ]
+}

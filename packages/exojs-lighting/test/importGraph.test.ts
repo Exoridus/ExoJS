@@ -127,6 +127,19 @@ describe('lighting import graph', () => {
     expect(forward.has('backends/ForwardBackend.ts')).toBe(true);
   });
 
+  test.each(['LightmapLighting.ts', 'ForwardLighting.ts', 'LitMaterial.ts', 'RadianceLighting.ts'])(
+    '%s links the opt-in field consumers only by type',
+    entry => {
+      const linked = linkedBy(entry);
+
+      expect(linked.size).toBeGreaterThan(3);
+
+      for (const module of ['FieldEmission.ts', 'DensityMedium.ts', 'borrowedField.ts', 'backends/shaders/field-emission.frag']) {
+        expect({ module, linked: linked.has(module) }).toEqual({ module, linked: false });
+      }
+    },
+  );
+
   test('the abstract base names a backend without linking one', () => {
     const base = linkedBy('Lighting.ts');
 

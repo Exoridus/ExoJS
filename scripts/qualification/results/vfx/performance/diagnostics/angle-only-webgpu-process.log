@@ -1,0 +1,37 @@
+2026-12-07T16:53:19.608Z pw:browser <launching> /workspace/scratch/f7f7e538fba1/exojs/.workspace/vfx/chromium-angle-only.py --disable-field-trial-config --disable-background-networking --disable-background-timer-throttling --disable-backgrounding-occluded-windows --disable-back-forward-cache --disable-breakpad --disable-client-side-phishing-detection --disable-component-extensions-with-background-pages --disable-component-update --no-default-browser-check --disable-default-apps --disable-dev-shm-usage --disable-edgeupdater --disable-extensions --disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion --enable-features=CDPScreenshotNewSurface --allow-pre-commit-input --disable-hang-monitor --disable-ipc-flooding-protection --disable-popup-blocking --disable-prompt-on-repost --disable-renderer-backgrounding --disable-updater-scheduler --force-color-profile=srgb --metrics-recording-only --no-first-run --password-store=basic --use-mock-keychain --no-service-autorun --export-tagged-pdf --disable-search-engine-choice-screen --unsafely-disable-devtools-self-xss-warnings --edge-skip-compat-layer-relaunch --disable-infobars --disable-search-engine-choice-screen --disable-sync --enable-unsafe-swiftshader --headless --hide-scrollbars --mute-audio --blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4 --no-sandbox --enable-unsafe-webgpu --ignore-gpu-blocklist --user-data-dir=/tmp/playwright_chromiumdev_profile-wLf9H5 --remote-debugging-pipe --no-startup-window
+2026-12-07T16:53:19.618Z pw:browser <launched> pid=95
+2026-12-07T16:53:19.655Z pw:browser [pid=95][err] DIAGNOSTIC_ACTUAL_CHROMIUM_ARGUMENTS ["/tmp/chromium", "--use-angle=swiftshader", "--disable-field-trial-config", "--disable-background-networking", "--disable-background-timer-throttling", "--disable-backgrounding-occluded-windows", "--disable-back-forward-cache", "--disable-breakpad", "--disable-client-side-phishing-detection", "--disable-component-extensions-with-background-pages", "--disable-component-update", "--no-default-browser-check", "--disable-default-apps", "--disable-dev-shm-usage", "--disable-edgeupdater", "--disable-extensions", "--disable-features=AvoidUnnecessaryBeforeUnloadCheckSync,DestroyProfileOnBrowserClose,DialMediaRouteProvider,GlobalMediaControls,HttpsUpgrades,LensOverlay,MediaRouter,PaintHolding,ThirdPartyStoragePartitioning,BlockOriginHeaderModificationOnRedirect,Translate,AutoDeElevate,OptimizationHints,msForceBrowserSignIn,msEdgeUpdateLaunchServicesPreferredVersion", "--enable-features=CDPScreenshotNewSurface", "--allow-pre-commit-input", "--disable-hang-monitor", "--disable-ipc-flooding-protection", "--disable-popup-blocking", "--disable-prompt-on-repost", "--disable-renderer-backgrounding", "--disable-updater-scheduler", "--force-color-profile=srgb", "--metrics-recording-only", "--no-first-run", "--password-store=basic", "--use-mock-keychain", "--no-service-autorun", "--export-tagged-pdf", "--disable-search-engine-choice-screen", "--unsafely-disable-devtools-self-xss-warnings", "--edge-skip-compat-layer-relaunch", "--disable-infobars", "--disable-search-engine-choice-screen", "--disable-sync", "--enable-unsafe-swiftshader", "--headless", "--hide-scrollbars", "--mute-audio", "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4", "--no-sandbox", "--enable-unsafe-webgpu", "--ignore-gpu-blocklist", "--user-data-dir=/tmp/playwright_chromiumdev_profile-wLf9H5", "--remote-debugging-pipe", "--no-startup-window"]
+2026-12-07T16:53:19.674Z pw:browser [pid=95][err] [1207/175319.673945:ERROR:../net/base/address_tracker_linux.cc:224] Could not create NETLINK socket: Operation not permitted (1)
+VFX webgpu inferno Low sources native repeat 1: starting
+2026-12-07T16:53:19.706Z pw:browser [pid=95][err] [1207/175319.704736:WARNING:../sandbox/policy/linux/sandbox_linux.cc:405] InitializeSandbox() called with multiple threads in process gpu-process.
+2026-12-07T16:53:24.539Z pw:browser [pid=95][err] [1207/175324.537067:ERROR:../gpu/command_buffer/service/shared_image/shared_image_factory.cc:882] Could not find SharedImageBackingFactory with params: usage: Gles2Read|RasterRead|DisplayRead|WebgpuRead|WebgpuSwapChainTexture|RasterWrite|WebgpuWrite, format: RGBA_8888, share_between_threads: 0, gmb_type: empty, size: 1200x720, debug_label: WebGPUSwapBufferProvider_Pid:154
+2026-12-07T16:53:24.539Z pw:browser [pid=95][err] [1207/175324.537413:ERROR:../gpu/command_buffer/service/shared_image/shared_image_factory.cc:950] CreateSharedImage: could not create backing.
+2026-12-07T16:53:24.542Z pw:browser [pid=95][err] [1207/175324.537928:ERROR:../gpu/ipc/service/shared_image_stub.cc:246] SharedImageStub: Unable to create shared image
+2026-12-07T16:53:24.587Z pw:browser [pid=95] <gracefully close start>
+2026-12-07T16:53:26.593Z pw:browser [pid=95][err] [1207/175326.593053:ERROR:../gpu/command_buffer/service/shared_image/shared_image_manager.cc:260] SharedImageManager::ProduceSkia: Trying to Produce a Skia representation from a non-existent mailbox.
+2026-12-07T16:53:26.659Z pw:browser [pid=95] <process did exit: exitCode=0, signal=null>
+2026-12-07T16:53:26.660Z pw:browser [pid=95] starting temporary directories cleanup
+2026-12-07T16:53:26.665Z pw:browser [pid=95] finished temporary directories cleanup
+2026-12-07T16:53:26.665Z pw:browser [pid=95] <gracefully close end>
+VFX evidence: .workspace/vfx-qualification/candidate-ed44a222-webgpu-angle-only
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'Backend loss invalidated the measurement.'
+- null
+
+    at runVfxPerformance (/workspace/scratch/f7f7e538fba1/exojs/scripts/qualification/vfx-performance.ts:463:24)
+    at async <anonymous> (/workspace/scratch/f7f7e538fba1/exojs/scripts/qualification/vfx-performance.ts:568:3) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'Backend loss invalidated the measurement.',
+  expected: null,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.3

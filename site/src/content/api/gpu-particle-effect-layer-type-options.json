@@ -1,0 +1,87 @@
+{
+  "title": "GpuParticleEffectLayerTypeOptions",
+  "description": "Options for GpuParticleEffectLayerType.",
+  "symbol": "GpuParticleEffectLayerTypeOptions",
+  "kind": "interface",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 1,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 1,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Options for GpuParticleEffectLayerType."
+      ],
+      "importLine": "import { GpuParticleEffectLayerTypeOptions } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "pools",
+          "signature": "pools?: readonly ParticleSystem[]",
+          "signatureTokens": [
+            {
+              "text": "pools",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleSystem",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "World-space device populations that layer instances emit into instead of creating their own. A layer uses the first pool built from an identical program and keeps a private population when none matches. Hundreds of concurrent effects then share one population, its passes and its draw. The caller owns each pool, adds it to the scene and updates it once per frame. Pooled layers place emissions through the instance's world transform; their particles outlive the instance, and their tint, opacity, texture and blend mode are the pool's."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/composition/GpuParticleEffectLayerType.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/composition/GpuParticleEffectLayerType.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/composition/GpuParticleEffectLayerType.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/composition/GpuParticleEffectLayerType.ts"
+}

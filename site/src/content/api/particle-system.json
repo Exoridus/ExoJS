@@ -4,13 +4,13 @@
   "symbol": "ParticleSystem",
   "kind": "class",
   "subsystem": "particles",
-  "importPath": "@codexo/exojs/particles",
+  "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 152,
+  "memberCount": 173,
   "counts": {
     "constructors": 4,
-    "methods": 67,
-    "properties": 67,
+    "methods": 77,
+    "properties": 78,
     "events": 14
   },
   "sections": [
@@ -26,7 +26,7 @@
         "**Per-frame order in update (CPU mode):** 1. Run every spawn module. 2. Integrate position from velocity, rotation from rotationSpeed, advance `elapsed`. 3. Run every update module on the live range. 4. Compact: scan `[0, liveCount)` forward, fire death modules on expired slots, copy survivors down. `liveCount` shrinks to the survivor count.",
         "**GPU update order:** spawn and upload initial values, advance CPU expiry clocks, mark terminal slots, then integrate and apply modules on the GPU. Terminal snapshots include that step's module results. Death callbacks are asynchronous and bounded; see ParticleDeathContext. Clearing or destroying the system cancels pending callbacks."
       ],
-      "importLine": "import { ParticleSystem } from '@codexo/exojs/particles'",
+      "importLine": "import { ParticleSystem } from '@codexo/exojs/vfx'",
       "sourceLink": null
     },
     {
@@ -687,6 +687,53 @@
           "description": "Registers a death module. The system takes ownership: clearDeathModules and destroy call destroy() on it, so one instance must not be shared between systems."
         },
         {
+          "name": "addEventModule",
+          "signature": "addEventModule(module: ParticleEventModule): this",
+          "signatureTokens": [
+            {
+              "text": "addEventModule",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "module",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleEventModule",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "module",
+              "type": "ParticleEventModule",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Registers an owned synchronous event module. Requires CPU simulation so snapshots and ordering are authoritative. Existing DeathModule callbacks retain their asynchronous GPU behavior when no event module is present."
+        },
+        {
           "name": "addFilter",
           "signature": "addFilter(filter: Filter): this",
           "signatureTokens": [
@@ -857,11 +904,69 @@
           "description": "Release keyboard focus from this node if it currently holds it."
         },
         {
+          "name": "captureGpuState",
+          "signature": "captureGpuState(): GpuParticleCheckpoint",
+          "signatureTokens": [
+            {
+              "text": "captureGpuState",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleCheckpoint",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "GpuParticleCheckpoint",
+          "description": "Copies the device population's complete state on the GPU, without a readback, for example as a timeline checkpoint. The copy restores into this system or into a new one built from an identical program, capacity and render mode on the same device. Requires a population that has stepped on its device and no queued emitGpu commands. The caller owns the checkpoint and destroys it."
+        },
+        {
           "name": "clearDeathModules",
           "signature": "clearDeathModules(): this",
           "signatureTokens": [
             {
               "text": "clearDeathModules",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "this",
+          "description": ""
+        },
+        {
+          "name": "clearEventModules",
+          "signature": "clearEventModules(): this",
+          "signatureTokens": [
+            {
+              "text": "clearEventModules",
               "kind": "name"
             },
             {
@@ -1189,6 +1294,267 @@
           "params": [],
           "returnType": "ParticleWriter | null",
           "description": "Brings one particle into existence and returns a writer for its initial values, or null when the system is at capacity. The particle starts at the spawn defaults - origin, no velocity, unit scale, no rotation, opaque white, frame 0, one second of life - so a caller writes only what it varies. The returned writer is a cursor that the next emit() rebinds, so it must not be stored. Emission is the only per-particle write that is true on every backend: spawn values originate on the CPU and are uploaded from there, while everything the simulation integrates afterwards lives wherever the simulation runs."
+        },
+        {
+          "name": "emitEvent",
+          "signature": "emitEvent(name: string, x?: number, y?: number): this",
+          "signatureTokens": [
+            {
+              "text": "emitEvent",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "name",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "x",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "y",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false
+            },
+            {
+              "name": "x",
+              "type": "number",
+              "optional": true
+            },
+            {
+              "name": "y",
+              "type": "number",
+              "optional": true
+            }
+          ],
+          "returnType": "this",
+          "description": "Queues a named visual event in simulation coordinates. Callbacks may append to the current bounded delivery batch."
+        },
+        {
+          "name": "emitFrom",
+          "signature": "emitFrom(source: SceneNode, initialize?: (particle: ParticleWriter) => void): boolean",
+          "signatureTokens": [
+            {
+              "text": "emitFrom",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "source",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "SceneNode",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "initialize",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "particle",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleWriter",
+              "kind": "type"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "SceneNode",
+              "optional": false
+            },
+            {
+              "name": "initialize",
+              "type": "(particle: ParticleWriter) => void",
+              "optional": true
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Emits in a node's local coordinates, converting position and velocity into this system's simulation space. Scale and rotation remain authored in simulation units. The initializer must finish this writer before another emission. Returns false at capacity, after destruction, or when a local target transform is singular."
+        },
+        {
+          "name": "emitGpu",
+          "signature": "emitGpu(count: number, options?: GpuParticleEmissionOptions): this",
+          "signatureTokens": [
+            {
+              "text": "emitGpu",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "count",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleEmissionOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "count",
+              "type": "number",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "GpuParticleEmissionOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "this",
+          "description": "Queue at most 256 bounded initialization commands per step. No particle objects or host lifetime clocks are created."
         },
         {
           "name": "find",
@@ -1759,6 +2125,35 @@
           "description": "Return the outward-facing edge normals used by the SAT solver. The array should be cached and reused across calls."
         },
         {
+          "name": "getParticleTransform",
+          "signature": "getParticleTransform(): Matrix",
+          "signatureTokens": [
+            {
+              "text": "getParticleTransform",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Matrix",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": "Matrix",
+          "description": "Simulation-to-world transform for particle renderers, which do not consume shared transform-group records. Borrowed; do not mutate."
+        },
+        {
           "name": "getRenderTint",
           "signature": "getRenderTint(): Color",
           "signatureTokens": [
@@ -2185,6 +2580,47 @@
           "description": "Project this shape onto axis and write the scalar min/max into interval. Used internally by the SAT solver."
         },
         {
+          "name": "readGpuDiagnostics",
+          "signature": "readGpuDiagnostics(): Promise<GpuParticleDiagnostics>",
+          "signatureTokens": [
+            {
+              "text": "readGpuDiagnostics",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Promise",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleDiagnostics",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": "Promise<GpuParticleDiagnostics>",
+          "description": "Explicit asynchronous count/overflow inspection. Simulation and indirect drawing never wait for it."
+        },
+        {
           "name": "removeChild",
           "signature": "removeChild(child: RenderNode): this",
           "signatureTokens": [
@@ -2553,6 +2989,53 @@
           "description": ""
         },
         {
+          "name": "restoreGpuState",
+          "signature": "restoreGpuState(checkpoint: GpuParticleCheckpoint): this",
+          "signatureTokens": [
+            {
+              "text": "restoreGpuState",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "checkpoint",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleCheckpoint",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "checkpoint",
+              "type": "GpuParticleCheckpoint",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Replaces the device population's state with a checkpoint's, creating the population on the checkpoint's device when this system has none yet. Simulation continues from the restored step exactly as from the captured one. Queued emitGpu commands are rejected."
+        },
+        {
           "name": "rotate",
           "signature": "rotate(degrees: number): this",
           "signatureTokens": [
@@ -2785,6 +3268,61 @@
           ],
           "returnType": "this",
           "description": ""
+        },
+        {
+          "name": "setGpuFields",
+          "signature": "setGpuFields(bindings: GpuParticleFieldBindings | null): this",
+          "signatureTokens": [
+            {
+              "text": "setGpuFields",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "bindings",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleFieldBindings",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "bindings",
+              "type": "GpuParticleFieldBindings | null",
+              "optional": false
+            }
+          ],
+          "returnType": "this",
+          "description": "Borrow fields without transferring ownership; sample their latest published textures on each update."
         },
         {
           "name": "setLocalBounds",
@@ -3604,7 +4142,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Per-frame entry point. Routes to CPU or GPU pipeline based on auto-detection at first call."
+          "description": "Per-frame entry point. Reentrant calls during a module or event callback do not start a second step."
         },
         {
           "name": "updateBounds",
@@ -3899,6 +4437,35 @@
           "description": "Optional human-readable identity for this node. Defaults to null. Purely a label the engine never interprets: useful for debugging, find-by-name lookups, prefab references, and as a stable key when merging serialized state back onto an existing tree. Not required to be unique."
         },
         {
+          "name": "simulationSpace",
+          "signature": "simulationSpace: \"local\" | \"world\"",
+          "signatureTokens": [
+            {
+              "text": "simulationSpace",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"local\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"world\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
           "name": "tabIndex",
           "signature": "tabIndex: number",
           "signatureTokens": [
@@ -3996,7 +4563,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Actual count of live particles. May be below liveCount on the GPU path."
+          "description": "Host live count; device-owned programs return the latest explicit diagnostic snapshot, or zero before inspection."
         },
         {
           "name": "alpha",
@@ -4344,6 +4911,27 @@
           "description": ""
         },
         {
+          "name": "deliveredEvents",
+          "signature": "deliveredEvents: number",
+          "signatureTokens": [
+            {
+              "text": "deliveredEvents",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Synchronous event callbacks delivered in the most recent update."
+        },
+        {
           "name": "destroyed",
           "signature": "destroyed: boolean",
           "signatureTokens": [
@@ -4363,6 +4951,27 @@
           "params": [],
           "returnType": null,
           "description": "true once destroy starts on this node, including during child and component teardown callbacks. It must not be reused or re-attached. On completion its pooled resources (transform/bounds) are released and it is unlinked from its parent. The render plan skips a destroyed node, so even one handed straight to a renderer as a detached root contributes nothing."
+        },
+        {
+          "name": "droppedEvents",
+          "signature": "droppedEvents: number",
+          "signatureTokens": [
+            {
+              "text": "droppedEvents",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Total synchronous event deliveries dropped at the queue or recursion limit."
         },
         {
           "name": "filters",
@@ -4431,6 +5040,64 @@
           "description": "Atlas frames declared on this system, or empty when the texture is used as a single frame. Each particle's textureIndex selects an entry from this list; anything out of range shows frame 0."
         },
         {
+          "name": "gpuAdaptation",
+          "signature": "gpuAdaptation: GpuParticleAdaptation | null",
+          "signatureTokens": [
+            {
+              "text": "gpuAdaptation",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleAdaptation",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The cost-control policy passed at construction, if any."
+        },
+        {
+          "name": "gpuDiagnostics",
+          "signature": "gpuDiagnostics: GpuParticleDiagnostics | null",
+          "signatureTokens": [
+            {
+              "text": "gpuDiagnostics",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleDiagnostics",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Most recently requested device snapshot, or null until one completes. Never refreshed implicitly."
+        },
+        {
           "name": "gpuMode",
           "signature": "gpuMode: boolean",
           "signatureTokens": [
@@ -4450,6 +5117,79 @@
           "params": [],
           "returnType": null,
           "description": "true for WebGPU compute or WebGL2 transform-feedback simulation."
+        },
+        {
+          "name": "gpuProgram",
+          "signature": "gpuProgram: GpuParticleProgram<Readonly<Record<string, GpuParticleAttributeType>>> | null",
+          "signatureTokens": [
+            {
+              "text": "gpuProgram",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleProgram",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Record",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleAttributeType",
+              "kind": "type"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "The device program this system was built with, or null for a host-authored system."
         },
         {
           "name": "groupOpacity",
@@ -4555,6 +5295,69 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "lastDispatchCount",
+          "signature": "lastDispatchCount: number",
+          "signatureTokens": [
+            {
+              "text": "lastDispatchCount",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Compute or transform-feedback passes submitted by the last GPU update."
+        },
+        {
+          "name": "lastUploadBytes",
+          "signature": "lastUploadBytes: number",
+          "signatureTokens": [
+            {
+              "text": "lastUploadBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Buffer bytes uploaded by the last GPU update; excludes allocation, lookup tables and death downloads."
+        },
+        {
+          "name": "lastUploadCount",
+          "signature": "lastUploadCount: number",
+          "signatureTokens": [
+            {
+              "text": "lastUploadCount",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Buffer upload calls made by the last GPU update."
         },
         {
           "name": "left",
@@ -4691,6 +5494,27 @@
           "description": ""
         },
         {
+          "name": "particleSystem",
+          "signature": "particleSystem: this",
+          "signatureTokens": [
+            {
+              "text": "particleSystem",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "this",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Borrowed native target, when this emitting face delegates to a ParticleSystem. Preserves attachment composition through bounded emitters."
+        },
+        {
           "name": "pixelSnapMode",
           "signature": "pixelSnapMode: PixelSnapMode",
           "signatureTokens": [
@@ -4710,6 +5534,35 @@
           "params": [],
           "returnType": null,
           "description": "Render-only pixel-snapping policy for this drawable. Aligns the rendered origin (PixelSnapMode.Position) or origin plus shared geometry boundaries (PixelSnapMode.Geometry) to the active render target's device-pixel grid. Purely visual: logical x/y, transforms, bounds, collision, tween and physics state are never affected, and getBounds/getGlobalTransform keep returning logical values. PixelSnapMode.Geometry is guaranteed only for axis-aligned transforms; rotation or shear (on this node, an ancestor, or the view) downgrade it to PixelSnapMode.Position for the affected frame, with no logical-state change. Snapping targets device pixels (× view scale × pixel ratio), not integer world units. Setting the current value is a no-op. Setting a value outside the PixelSnapMode enum throws and leaves the prior mode unchanged."
+        },
+        {
+          "name": "populationOwnership",
+          "signature": "populationOwnership: \"device\" | \"host\"",
+          "signatureTokens": [
+            {
+              "text": "populationOwnership",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"device\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"host\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Whether live slots and lifetime are owned by the device or the existing host strategy."
         },
         {
           "name": "position",

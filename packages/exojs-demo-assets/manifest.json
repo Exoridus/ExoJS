@@ -4,8 +4,8 @@
   "version": "0.1.1",
   "profiles": {
     "standard": {
-      "files": 200,
-      "bytes": 34788981
+      "files": 203,
+      "bytes": 34794063
     },
     "extended": {
       "files": 1,
@@ -1812,6 +1812,36 @@
       "bytes": 419655,
       "sha256": "de9c7a241128caaf3f4e87c474acb9a12018b178847ecdccb0d9eaaaea01bcda",
       "provenance": "pixelfx-transitions"
+    },
+    {
+      "key": "vfxCampfire",
+      "type": "json",
+      "category": "vfx",
+      "profile": "standard",
+      "path": "vfx/campfire.vfx.json",
+      "bytes": 1870,
+      "sha256": "6a0ef8f42cd94df2ecbba1d220e1f627e5809ec1cdb134ef442cdb12e5d0db2a",
+      "provenance": "exojs"
+    },
+    {
+      "key": "vfxExplosion",
+      "type": "json",
+      "category": "vfx",
+      "profile": "standard",
+      "path": "vfx/explosion.vfx.json",
+      "bytes": 2230,
+      "sha256": "882b56638d24cf0c914ecbd9f9e780e4e02c0e98401c136416d2b2f3a6faae04",
+      "provenance": "exojs"
+    },
+    {
+      "key": "vfxShockwave",
+      "type": "json",
+      "category": "vfx",
+      "profile": "standard",
+      "path": "vfx/shockwave.vfx.json",
+      "bytes": 982,
+      "sha256": "a1c680d59a40840672f74f0b9e7766bd411bc0ee571c29e342a9746d89b5f48d",
+      "provenance": "exojs"
     }
   ],
   "files": [
@@ -3395,6 +3425,30 @@
       "path": "maps/tiny-dungeon-map.tmj",
       "bytes": 3498,
       "sha256": "0b458144d44f634e480def810d7d409ca8a628dbffe96ea2ab93cbe1934e2b02",
+      "role": "entry",
+      "profile": "standard",
+      "provenance": "exojs"
+    },
+    {
+      "path": "vfx/campfire.vfx.json",
+      "bytes": 1870,
+      "sha256": "6a0ef8f42cd94df2ecbba1d220e1f627e5809ec1cdb134ef442cdb12e5d0db2a",
+      "role": "entry",
+      "profile": "standard",
+      "provenance": "exojs"
+    },
+    {
+      "path": "vfx/explosion.vfx.json",
+      "bytes": 2230,
+      "sha256": "882b56638d24cf0c914ecbd9f9e780e4e02c0e98401c136416d2b2f3a6faae04",
+      "role": "entry",
+      "profile": "standard",
+      "provenance": "exojs"
+    },
+    {
+      "path": "vfx/shockwave.vfx.json",
+      "bytes": 982,
+      "sha256": "a1c680d59a40840672f74f0b9e7766bd411bc0ee571c29e342a9746d89b5f48d",
       "role": "entry",
       "profile": "standard",
       "provenance": "exojs"

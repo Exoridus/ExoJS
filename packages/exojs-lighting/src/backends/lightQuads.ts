@@ -12,6 +12,7 @@ import {
   UniformType,
 } from '@codexo/exojs';
 
+import type { DensityMedium } from '../DensityMedium';
 import type { OccluderField } from '../occluders/OccluderField';
 import { maxTransmissionSegments, TransmissionOccluderField, transmissionStride } from '../occluders/TransmissionOccluderField';
 import lightQuadFragment from './shaders/light-quad.frag';
@@ -32,17 +33,21 @@ export class LightQuads {
   private _texture: DataTexture<TextureFormat.Rgba32F> | null = null;
   private _count = 0;
 
-  public createMaterial(shadows: Texture | RenderTexture, normals: Texture | RenderTexture, cookie: Texture): LightQuadMaterial {
-    const material = new MeshMaterial({
-      shader: new Shader({
-        uniforms: lightQuadUniforms,
-        glsl: { vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${lightQuadVertex}`, fragment: lightQuadFragment },
-        wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${lightQuadWgsl}`,
-      }),
-      // Declaration order defines group(2) binding order on WebGPU.
-      textures: { u_shadow: shadows, u_normal: normals, u_cookie: cookie, u_transmission: this._texture ?? cookie },
-      blendMode: BlendModes.Additive,
+  public createMaterial(
+    shadows: Texture | RenderTexture,
+    normals: Texture | RenderTexture,
+    cookie: Texture,
+    medium?: DensityMedium,
+  ): LightQuadMaterial {
+    const shader = new Shader({
+      uniforms: lightQuadUniforms,
+      glsl: { vertex: `#version 300 es\n${INSTANCE_TRANSFORM_GLSL}\n${lightQuadVertex}`, fragment: lightQuadFragment },
+      wgsl: `${INSTANCE_TRANSFORM_WGSL}\n${lightQuadWgsl}`,
     });
+    // Declaration order defines group(2) binding order on WebGPU.
+    const textures = { u_shadow: shadows, u_normal: normals, u_cookie: cookie, u_transmission: this._texture ?? cookie };
+    const material =
+      medium?._createLightMaterial(shader, textures) ?? new MeshMaterial({ shader, textures, blendMode: BlendModes.Additive });
     material.uniforms.u_transmissionCount.set(this._count);
 
     return material;

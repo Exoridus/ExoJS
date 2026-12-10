@@ -1,8 +1,11 @@
 import type { Rectangle, Texture } from '@codexo/exojs';
 
 import type { GlslContribution } from '#modules/GlslContribution';
+import { lookupSize } from '#modules/particleLookup';
+import type { ParticleTextureBinding } from '#modules/ParticleShaderContribution';
 import type { UpdateModule } from '#modules/UpdateModule';
 import { getWgslFieldLayout, getWgslUniformByteSize, type WgslPrimitive } from '#modules/WgslContribution';
+import type { ParticleStorage } from '#ParticleStorage';
 import type { ParticleSystem } from '#ParticleSystem';
 
 import { composeParticleGlSource } from './particleGlSource';
@@ -10,7 +13,9 @@ import type { ParticleDeathRecord } from './ParticleGpuState';
 import { ParticleModuleKeyCollisionError } from './ParticleModuleKeyCollisionError';
 import fragmentSource from './shaders/particle-simulate.frag';
 
-const stride = 80;
+const stride = 84;
+const strideWords = stride / 4;
+const uploadBatchSize = 256;
 const varyingNames = [
   'o_position',
   'o_scale',
@@ -24,6 +29,7 @@ const varyingNames = [
   'o_marker',
   'o_slot',
   'o_simScale',
+  'o_seed',
 ];
 
 interface ModuleSlot {
@@ -42,9 +48,15 @@ interface StagingSlot {
 
 /** Owns the transform-feedback simulation and its directly renderable ping-pong buffers. */
 export class ParticleGlState {
-  /** The first 40 bytes match quad instances; simulation channels occupy the remaining 40 bytes. */
+  /** The first 40 bytes match quad instances; simulation channels occupy the remaining 44 bytes. */
   public readonly instanceStride = stride;
   public onDestroy: (() => void) | null = null;
+  /** Buffer transfer and transform-feedback counts for the last update, excluding program creation and readbacks. */
+  public lastUploadBytes = 0;
+  public lastUploadCount = 0;
+  public lastDispatchCount = 0;
+  private _pendingUploadBytes = 0;
+  private _pendingUploadCount = 0;
 
   private readonly _buffers: WebGLBuffer[] = [];
   private readonly _vaos: WebGLVertexArrayObject[] = [];
@@ -54,9 +66,10 @@ export class ParticleGlState {
   private readonly _oldTextures: Array<WebGLTexture | null> = [];
   private readonly _oldSamplers: Array<WebGLSampler | null> = [];
   private readonly _expirySlots: number[] = [];
-  private readonly _scratch = new ArrayBuffer(stride);
-  private readonly _scratchFloats = new Float32Array(this._scratch);
-  private readonly _scratchUints = new Uint32Array(this._scratch);
+  private readonly _markerSlots: number[] = [];
+  private readonly _uploadCapacity: number;
+  private readonly _scratchFloats: Float32Array<ArrayBuffer>;
+  private readonly _scratchUints: Uint32Array<ArrayBuffer>;
   private readonly _expiry = new Float32Array([1]);
   private readonly _staging: StagingSlot[] = [];
   private readonly _staged: StagingSlot[] = [];
@@ -91,8 +104,12 @@ export class ParticleGlState {
     textureFrame: Rectangle,
     reportsDeaths = false,
   ) {
-    if (gl.getParameter(gl.MAX_TRANSFORM_FEEDBACK_INTERLEAVED_COMPONENTS) < 20 || gl.getParameter(gl.MAX_VERTEX_ATTRIBS) < 10) {
-      throw new Error('Particle transform feedback requires 20 interleaved components and 10 vertex attributes.');
+    this._uploadCapacity = Math.min(capacity, uploadBatchSize);
+    this._scratchFloats = new Float32Array(this._uploadCapacity * strideWords);
+    this._scratchUints = new Uint32Array(this._scratchFloats.buffer, this._scratchFloats.byteOffset, this._scratchFloats.length);
+
+    if (gl.getParameter(gl.MAX_TRANSFORM_FEEDBACK_INTERLEAVED_COMPONENTS) < 21 || gl.getParameter(gl.MAX_VERTEX_ATTRIBS) < 11) {
+      throw new Error('Particle transform feedback requires 21 interleaved components and 11 vertex attributes.');
     }
 
     this._capture();
@@ -119,6 +136,7 @@ export class ParticleGlState {
           [1, 64],
           [1, 68],
           [2, 72],
+          [1, 80],
         ];
 
         for (let index = 0; index < attributes.length; index++) {
@@ -126,7 +144,7 @@ export class ParticleGlState {
 
           gl.enableVertexAttribArray(index);
 
-          if (index === 2 || index === 6 || index === 8) {
+          if (index === 2 || index === 6 || index === 8 || index === 10) {
             gl.vertexAttribIPointer(index, size!, gl.UNSIGNED_INT, stride, offset!);
           } else {
             gl.vertexAttribPointer(index, size!, gl.FLOAT, false, stride, offset!);
@@ -239,22 +257,7 @@ export class ParticleGlState {
             throw new Error(`Missing particle lookup texture: ${contribution.key}.${binding.name}`);
           }
 
-          const lookup = this._require(gl.createTexture());
-
-          this._textures.push(lookup);
-          this._textureUniforms.push(gl.getUniformLocation(program, `u_${contribution.key}_${binding.name}`));
-          gl.activeTexture(gl.TEXTURE0 + this._textures.length);
-          gl.bindTexture(gl.TEXTURE_2D, lookup);
-          this._textureParameters();
-          const scalar = binding.format === 'r32float';
-
-          this._uploadPixels(
-            scalar ? gl.R32F : gl.RGBA8,
-            pixels.length / (scalar ? 1 : 4),
-            scalar ? gl.RED : gl.RGBA,
-            scalar ? gl.FLOAT : gl.UNSIGNED_BYTE,
-            pixels,
-          );
+          this._uploadLookup(contribution.key, binding, pixels);
         }
 
         return { module, contribution, data, fields };
@@ -327,49 +330,92 @@ export class ParticleGlState {
 
   public uploadDirty(system: ParticleSystem, slots: Iterable<number>): void {
     const gl = this.gl;
-    const storage = system._storage;
-    const f = this._scratchFloats;
-    const u = this._scratchUints;
     const previous = gl.getParameter(gl.ARRAY_BUFFER_BINDING) as WebGLBuffer | null;
 
     gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
 
     try {
+      let first = -1;
+      let last = -1;
+
       for (const slot of slots) {
-        f[0] = storage.posX[slot]!;
-        f[1] = storage.posY[slot]!;
-        f[2] = storage.scaleX[slot]!;
-        f[3] = storage.scaleY[slot]!;
-        f[4] = storage.rotations[slot]!;
-        u[5] = storage.color[slot]!;
-        f[10] = storage.velX[slot]!;
-        f[11] = storage.velY[slot]!;
-        f[12] = storage.rotationSpeeds[slot]!;
-        f[13] = storage.elapsed[slot]!;
-        f[14] = storage.lifetime[slot]!;
-        u[15] = storage.frame[slot]!;
-        f[16] = 0;
-        u[17] = slot;
-        f[18] = storage.scaleX[slot]!;
-        f[19] = storage.scaleY[slot]!;
-        gl.bufferSubData(gl.ARRAY_BUFFER, slot * stride, f);
+        if (first < 0) {
+          first = slot;
+          last = slot;
+        } else if (last - first + 1 < this._uploadCapacity && (slot === last + 1 || slot === first - 1)) {
+          first = Math.min(first, slot);
+          last = Math.max(last, slot);
+        } else {
+          this._uploadRange(system._storage, first, last - first + 1);
+          first = slot;
+          last = slot;
+        }
+      }
+
+      if (first >= 0) {
+        this._uploadRange(system._storage, first, last - first + 1);
       }
     } finally {
       gl.bindBuffer(gl.ARRAY_BUFFER, previous);
     }
   }
 
-  public uploadExpiry(slot: number, report = true): void {
-    const gl = this.gl;
-    const previous = gl.getParameter(gl.ARRAY_BUFFER_BINDING) as WebGLBuffer | null;
+  private _uploadRange(storage: ParticleStorage, first: number, count: number): void {
+    const f = this._scratchFloats;
+    const u = this._scratchUints;
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
-    gl.bufferSubData(gl.ARRAY_BUFFER, slot * stride + 64, this._expiry);
-    gl.bindBuffer(gl.ARRAY_BUFFER, previous);
+    for (let i = 0; i < count; i++) {
+      const slot = first + i;
+      const offset = i * strideWords;
+
+      f[offset] = storage.posX[slot]!;
+      f[offset + 1] = storage.posY[slot]!;
+      f[offset + 2] = storage.scaleX[slot]!;
+      f[offset + 3] = storage.scaleY[slot]!;
+      f[offset + 4] = storage.rotations[slot]!;
+      u[offset + 5] = storage.color[slot]!;
+      f[offset + 10] = storage.velX[slot]!;
+      f[offset + 11] = storage.velY[slot]!;
+      f[offset + 12] = storage.rotationSpeeds[slot]!;
+      f[offset + 13] = storage.elapsed[slot]!;
+      f[offset + 14] = storage.lifetime[slot]!;
+      u[offset + 15] = storage.frame[slot]!;
+      f[offset + 16] = 0;
+      u[offset + 17] = slot;
+      f[offset + 18] = storage.scaleX[slot]!;
+      f[offset + 19] = storage.scaleY[slot]!;
+      u[offset + 20] = storage.seed[slot]!;
+    }
+
+    this.gl.bufferSubData(this.gl.ARRAY_BUFFER, first * stride, f, 0, count * strideWords);
+    this._pendingUploadBytes += count * stride;
+    this._pendingUploadCount++;
+  }
+
+  public uploadExpiry(slot: number, report = true): void {
+    this._markerSlots.push(slot);
 
     if (report) {
       this._expirySlots.push(slot);
     }
+  }
+
+  private _flushExpiries(): void {
+    if (this._markerSlots.length === 0) {
+      return;
+    }
+
+    const gl = this.gl;
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
+
+    for (const slot of this._markerSlots) {
+      gl.bufferSubData(gl.ARRAY_BUFFER, slot * stride + 64, this._expiry);
+      this.lastUploadBytes += 4;
+      this.lastUploadCount++;
+    }
+
+    this._markerSlots.length = 0;
   }
 
   /** Advances simulation and returns whether a death batch was staged, including any earlier backlog. */
@@ -380,9 +426,15 @@ export class ParticleGlState {
 
     const gl = this.gl;
 
+    this.lastUploadBytes = this._pendingUploadBytes;
+    this.lastUploadCount = this._pendingUploadCount;
+    this.lastDispatchCount = 0;
+    this._pendingUploadBytes = 0;
+    this._pendingUploadCount = 0;
     this._capture(this._textures.length + 1);
 
     try {
+      this._flushExpiries();
       gl.useProgram(this._program);
       gl.uniform1f(this._dtUniform, dt);
       gl.uniform1ui(this._frameCountUniform, this._frameCount);
@@ -422,6 +474,7 @@ export class ParticleGlState {
         gl.enable(gl.RASTERIZER_DISCARD);
         gl.beginTransformFeedback(gl.POINTS);
         gl.drawArrays(gl.POINTS, 0, liveCount);
+        this.lastDispatchCount++;
         gl.endTransformFeedback();
         gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null);
         this._current = next;
@@ -474,7 +527,7 @@ export class ParticleGlState {
 
         const gl = this.gl;
         const previous = gl.getParameter(gl.COPY_READ_BUFFER_BINDING) as WebGLBuffer | null;
-        const view = new Float32Array(slot.data, 0, slot.count * 20);
+        const view = new Float32Array(slot.data, 0, slot.count * strideWords);
         const uints = new Uint32Array(slot.data);
 
         gl.bindBuffer(gl.COPY_READ_BUFFER, slot.buffer);
@@ -488,7 +541,7 @@ export class ParticleGlState {
         const records: ParticleDeathRecord[] = [];
 
         for (let i = 0; i < slot.count; i++) {
-          const o = i * 20;
+          const o = i * strideWords;
 
           records.push({
             x: view[o]!,
@@ -552,6 +605,7 @@ export class ParticleGlState {
   public discardDeaths(): void {
     this._backlogCount = 0;
     this._expirySlots.length = 0;
+    this._markerSlots.length = 0;
 
     for (const slot of this._staged) {
       this.gl.deleteSync(slot.sync);
@@ -679,6 +733,43 @@ export class ParticleGlState {
     this._staged.length = 0;
   }
 
+  private _uploadLookup(key: string, binding: ParticleTextureBinding, pixels: Float32Array<ArrayBuffer> | Uint8Array<ArrayBuffer>): void {
+    const gl = this.gl;
+    const scalar = binding.format === 'r32float';
+    const floating = binding.format !== 'rgba8unorm';
+    const width = binding.width ?? lookupSize;
+    const height = binding.height ?? 1;
+    const maxSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) as number;
+
+    if (
+      !Number.isSafeInteger(width) ||
+      !Number.isSafeInteger(height) ||
+      width < 1 ||
+      height < 1 ||
+      width > maxSize ||
+      height > maxSize ||
+      pixels.length !== width * height * (scalar ? 1 : 4) ||
+      (floating ? !(pixels instanceof Float32Array) : !(pixels instanceof Uint8Array))
+    ) {
+      throw new RangeError(`Invalid particle lookup texture: ${key}.${binding.name}`);
+    }
+
+    const lookup = this._require(gl.createTexture());
+
+    this._textures.push(lookup);
+    this._textureUniforms.push(gl.getUniformLocation(this._program!, `u_${key}_${binding.name}`));
+    gl.activeTexture(gl.TEXTURE0 + this._textures.length);
+    gl.bindTexture(gl.TEXTURE_2D, lookup);
+    this._textureParameters();
+    let internalFormat: number = gl.RGBA8;
+
+    if (floating) {
+      internalFormat = scalar ? gl.R32F : gl.RGBA32F;
+    }
+
+    this._uploadPixels(internalFormat, width, scalar ? gl.RED : gl.RGBA, floating ? gl.FLOAT : gl.UNSIGNED_BYTE, pixels, height);
+  }
+
   private _textureParameters(): void {
     const gl = this.gl;
 
@@ -694,6 +785,7 @@ export class ParticleGlState {
     format: number,
     type: number,
     data: Float32Array<ArrayBuffer> | Uint8Array<ArrayBuffer>,
+    height = 1,
   ): void {
     const gl = this.gl;
     const unpack = gl.getParameter(gl.PIXEL_UNPACK_BUFFER_BINDING) as WebGLBuffer | null;
@@ -714,7 +806,7 @@ export class ParticleGlState {
         gl.pixelStorei(parameters[i]!, i === 0 ? 1 : 0);
       }
 
-      gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, width, 1, 0, format, type, data);
+      gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, width, height, 0, format, type, data);
     } finally {
       for (let i = 0; i < parameters.length; i++) {
         gl.pixelStorei(parameters[i]!, previous[i]!);

@@ -519,6 +519,14 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       return;
     }
 
+    // A renderer switch normally publishes queued meshes. An explicit batch
+    // may use this same renderer, so publish its predecessors before recording
+    // the immediate draw. flush() keeps the current pass open; the existing
+    // append/growth and uniform-alias checks below still guard later uploads.
+    if (this._drawCallCount > 0) {
+      this.flush();
+    }
+
     const coordinator = backend.passCoordinator;
     const material = mesh._renderMaterial;
     const writesDepth = drawWritesDepth(material, backend.renderTarget);

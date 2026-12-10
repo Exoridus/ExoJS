@@ -9,6 +9,7 @@ import { createWebGl2ShaderProgram } from '@codexo/exojs/renderer-sdk';
 import { WebGl2VertexArrayObject, type WebGl2VertexArrayObjectRuntime } from '@codexo/exojs/renderer-sdk';
 
 import type { ParticleGlState } from '#gpu/ParticleGlState';
+import type { ParticleRenderOutput } from '#ParticleRenderOutput';
 import type { ParticleSystem } from '#ParticleSystem';
 import { assertVertexGeometryCompatible } from '#renderModes/ParticleBufferLayout';
 import type { ParticleRenderMode } from '#renderModes/ParticleRenderMode';
@@ -112,7 +113,8 @@ interface ParticleModeResources {
  * object, stepping per vertex (divisor 0) beside the per-instance one, and its
  * geometry supplies the topology and indices instead.
  */
-export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSystem> {
+export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSystem | ParticleRenderOutput> {
+  private readonly _systemTint = new Float32Array(4);
   /**
    * The particle system's transform is bound as a `u_systemTransform` uniform and
    * each particle is positioned system-locally, so this renderer never reads the
@@ -170,7 +172,8 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
     this._batchSize = batchSize;
   }
 
-  public render(system: ParticleSystem): this {
+  public render(system: ParticleSystem | ParticleRenderOutput): this {
+    const owner = system.particleSystem;
     const backend = this.getBackend();
     const { texture } = system;
     const blendMode = backend.activeDrawCommand?.material.blendMode ?? system.blendMode;
@@ -197,11 +200,16 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
     // can sync them in one go. Guarded by declaration: they are offers to the
     // mode's shader, not requirements on it.
     if (shader.uniforms.has('u_systemTransform')) {
-      shader.getUniform('u_systemTransform').setValue(system.getGlobalTransform().toArray(false));
+      shader.getUniform('u_systemTransform').setValue(system.getParticleTransform().toArray(false));
     }
 
     if (shader.uniforms.has('u_localBounds')) {
-      shader.getUniform('u_localBounds').setValue(system.vertices);
+      shader.getUniform('u_localBounds').setValue(owner.vertices);
+    }
+
+    if (shader.uniforms.has('u_systemTint')) {
+      system.getRenderTint().writeLinear(this._systemTint);
+      shader.getUniform('u_systemTint').setValue(this._systemTint);
     }
 
     if (shader.uniforms.has('u_associateSample')) {
@@ -210,10 +218,14 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
         .setValue(backend.shouldPremultiplyTextureSample(texture) ? SAMPLE_ASSOCIATED : SAMPLE_STRAIGHT);
     }
 
-    const simulation = system.glState;
+    const simulation = owner.glState;
+
+    if (simulation !== null && !mode.gpuEligible) {
+      throw new Error('This particle output cannot consume the live GPU instance layout.');
+    }
 
     if (simulation === null) {
-      mode.build(system, system._storage);
+      mode.build(owner, owner._storage);
     }
 
     this._pendingMode = mode;

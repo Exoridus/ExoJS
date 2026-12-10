@@ -1,0 +1,124 @@
+{
+  "title": "ParticleSurfaceSource",
+  "description": "A 2D triangle surface that particles are emitted from. Core `Mesh` satisfies it structurally, and so does the skinned `Mesh` a skeleton shows for a mesh attachment (`Skeleton.getSlotMesh`). Emitters read the current arrays on every step, so in-place vertex animation is followed. When the source is a scene node, its world transform maps the local vertices into the simulation space.",
+  "symbol": "ParticleSurfaceSource",
+  "kind": "interface",
+  "subsystem": "particles",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 2,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 2,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "A 2D triangle surface that particles are emitted from. Core `Mesh` satisfies it structurally, and so does the skinned `Mesh` a skeleton shows for a mesh attachment (`Skeleton.getSlotMesh`). Emitters read the current arrays on every step, so in-place vertex animation is followed. When the source is a scene node, its world transform maps the local vertices into the simulation space."
+      ],
+      "importLine": "import { ParticleSurfaceSource } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "indices",
+          "signature": "indices: ArrayLike<number> | null",
+          "signatureTokens": [
+            {
+              "text": "indices",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ArrayLike",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Triangle vertex indices, or null for an unindexed triangle list."
+        },
+        {
+          "name": "vertices",
+          "signature": "vertices: ArrayLike<number>",
+          "signatureTokens": [
+            {
+              "text": "vertices",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ArrayLike",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Interleaved local x/y pairs of the current geometry."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-particles/src/sampling/ParticleSurface.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/sampling/ParticleSurface.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-particles/src/sampling/ParticleSurface.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/sampling/ParticleSurface.ts"
+}

@@ -1,0 +1,155 @@
+{
+  "title": "GpuParticleAdaptationStats",
+  "description": "Counters since attachment.",
+  "symbol": "GpuParticleAdaptationStats",
+  "kind": "interface",
+  "subsystem": "particles",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 5,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 5,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Counters since attachment."
+      ],
+      "importLine": "import { GpuParticleAdaptationStats } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "droppedCommands",
+          "signature": "droppedCommands: number",
+          "signatureTokens": [
+            {
+              "text": "droppedCommands",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Commands dropped because a deferred step's command budget was full while hidden."
+        },
+        {
+          "name": "measurements",
+          "signature": "measurements: number",
+          "signatureTokens": [
+            {
+              "text": "measurements",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Extent measurements that completed."
+        },
+        {
+          "name": "skippedSteps",
+          "signature": "skippedSteps: number",
+          "signatureTokens": [
+            {
+              "text": "skippedSteps",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Updates that only accumulated time because the population was hidden."
+        },
+        {
+          "name": "steps",
+          "signature": "steps: number",
+          "signatureTokens": [
+            {
+              "text": "steps",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Simulation steps that ran."
+        },
+        {
+          "name": "thinnedParticles",
+          "signature": "thinnedParticles: number",
+          "signatureTokens": [
+            {
+              "text": "thinnedParticles",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Particles removed from emit commands by quality or hidden emission scaling."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-particles/src/GpuParticleAdaptation.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/GpuParticleAdaptation.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-particles/src/GpuParticleAdaptation.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/GpuParticleAdaptation.ts"
+}

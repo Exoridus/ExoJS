@@ -1,0 +1,308 @@
+{
+  "title": "FluidEffectLayerType",
+  "description": "Runtime for the built-in `fluid` layer: register it in VisualEffectOptions.layerTypes or a VisualEffectAssetType. A layer completes when its window closes; injected density stays in the caller's field. Each persistent source uses one of the field's 32 source slots. `rate` scales injected density and temperature, `speed` injected velocities, and `radius` overrides the persistent source radius. Fluid layers are stateful and reject seek.",
+  "symbol": "FluidEffectLayerType",
+  "kind": "class",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 5,
+  "counts": {
+    "constructors": 1,
+    "methods": 2,
+    "properties": 2,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Runtime for the built-in `fluid` layer: register it in VisualEffectOptions.layerTypes or a VisualEffectAssetType. A layer completes when its window closes; injected density stays in the caller's field. Each persistent source uses one of the field's 32 source slots. `rate` scales injected density and temperature, `speed` injected velocities, and `radius` overrides the persistent source radius. Fluid layers are stateful and reject seek."
+      ],
+      "importLine": "import { FluidEffectLayerType } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(options?: FluidEffectLayerTypeOptions): FluidEffectLayerType",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FluidEffectLayerTypeOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FluidEffectLayerType",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "options",
+              "type": "FluidEffectLayerTypeOptions",
+              "optional": true
+            }
+          ],
+          "returnType": "FluidEffectLayerType",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "instantiate",
+          "signature": "instantiate(layer: FluidEffectLayer, context: EffectLayerContext): EffectLayerRuntime",
+          "signatureTokens": [
+            {
+              "text": "instantiate",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "layer",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FluidEffectLayer",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "context",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "EffectLayerContext",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "EffectLayerRuntime",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "layer",
+              "type": "FluidEffectLayer",
+              "optional": false
+            },
+            {
+              "name": "context",
+              "type": "EffectLayerContext",
+              "optional": false
+            }
+          ],
+          "returnType": "EffectLayerRuntime",
+          "description": ""
+        },
+        {
+          "name": "validate",
+          "signature": "validate(data: Readonly<Record<string, unknown>>): void",
+          "signatureTokens": [
+            {
+              "text": "validate",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "data",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Record",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "data",
+              "type": "Readonly<Record<string, unknown>>",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "Receives a custom layer's data, or the whole normalized built-in layer."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "analytic",
+          "signature": "analytic: false",
+          "signatureTokens": [
+            {
+              "text": "analytic",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "false",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "True only when advance can directly evaluate any nonnegative elapsed time."
+        },
+        {
+          "name": "type",
+          "signature": "type: \"fluid\"",
+          "signatureTokens": [
+            {
+              "text": "type",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"fluid\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/composition/FluidEffectLayerType.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/composition/FluidEffectLayerType.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/composition/FluidEffectLayerType.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/composition/FluidEffectLayerType.ts"
+}

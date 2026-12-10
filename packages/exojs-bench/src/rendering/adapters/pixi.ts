@@ -28,7 +28,7 @@ import {
 
 import { mutationSignature, selectMutationIndices, wobbleOffsetAt } from '../../shared/mutation';
 import { BLUR_KERNEL_SIGMAS, BLUR_TAPS_PER_SIDE } from '../archetypes';
-import { pixiCulledCovers } from '../coverage';
+import { pixiCovers, pixiCulledCovers } from '../coverage';
 import type { ArchetypeSpec, Backend, EngineAdapter, LayoutDigestReport } from '../EngineAdapter';
 import {
   isParticleLifecycle,
@@ -854,7 +854,7 @@ export const createPixiAdapter = (config: PixiAdapterConfig = 'default'): Engine
     },
 
     coversArchetype(spec: ArchetypeSpec): boolean {
-      return config === 'default' || pixiCulledCovers(spec);
+      return config === 'default' ? pixiCovers(spec) : pixiCulledCovers(spec);
     },
 
     async init(canvas: HTMLCanvasElement, target: Backend): Promise<void> {

@@ -163,6 +163,12 @@ export const RUNTIME_MODULES = [
     role: 'runtime-module',
     subpath: 'skeleton',
   },
+  {
+    name: '@codexo/exojs-module-vfx',
+    dir: 'packages/exojs-vfx',
+    role: 'runtime-module',
+    subpath: 'vfx',
+  },
 ] as const satisfies readonly RuntimeModule[];
 
 /** A runtime module that was published under its own name before it moved into Core. */

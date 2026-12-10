@@ -966,6 +966,196 @@
       "tags": ["rendering", "advanced", "custom", "webgpu"],
       "capabilities": ["webgpu"],
       "level": "advanced"
+    },
+    {
+      "slug": "black-hole",
+      "path": "vfx/black-hole.js",
+      "language": "typescript",
+      "title": "Black Hole",
+      "description": "Bend a procedural star chart through one shared distortion field, with an accretion-inspired HDR surface and an undistorted foreground frame.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"],
+      "featured": true
+    },
+    {
+      "slug": "inferno",
+      "path": "vfx/inferno.js",
+      "language": "typescript",
+      "title": "Inferno",
+      "description": "GPU smoke, rising heat, transported density, temperature-colored fire, bloom and shared temperature-gradient refraction.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"],
+      "featured": true
+    },
+    {
+      "slug": "living-fog",
+      "path": "vfx/living-fog.js",
+      "language": "typescript",
+      "title": "Living Fog",
+      "description": "A moving traveler and analytic pillars disturb a GPU fog field. Stir the fog with the pointer and compare simulation resolutions.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"],
+      "featured": true
+    },
+    {
+      "slug": "arcane-portal",
+      "path": "vfx/arcane-portal.js",
+      "language": "typescript",
+      "title": "Arcane Portal",
+      "description": "A moving procedural aperture combines curved refraction, a swirling interior and animated HDR filaments.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "shockwave-impact-lab",
+      "path": "vfx/shockwave-impact-lab.js",
+      "language": "typescript",
+      "title": "Shockwave & Impact Lab",
+      "description": "Overlapping pressure waves share one GPU distortion field and one captured background. Click to add simultaneous impacts.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "energy-shield",
+      "path": "vfx/energy-shield.js",
+      "language": "typescript",
+      "title": "Energy Shield",
+      "description": "Local refraction and an analytic emissive shield respond to multiple simultaneous interactive impacts.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "fluid-playground",
+      "path": "vfx/fluid-playground.js",
+      "language": "typescript",
+      "title": "Fluid Playground",
+      "description": "Inject colored dye and momentum into a GPU fluid, adjust quality and wind, and inspect density, temperature and velocity separately.",
+      "backend": "core",
+      "tags": ["vfx", "fields", "gpu", "procedural"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "native-transitions",
+      "path": "vfx/native-transitions.js",
+      "language": "typescript",
+      "title": "Native Procedural Transitions",
+      "description": "Native Burn Away, Pixel Dissolve, Star Iris and Portal transitions with safe slow-loading holds and borrowed scene captures.",
+      "backend": "core",
+      "tags": ["vfx", "native", "composition"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "character-transport",
+      "path": "vfx/character-transport.js",
+      "language": "typescript",
+      "title": "Character Transport",
+      "description": "A sprite dissolves into device particles sampled from its own pixels, streams with trails to a pad while bending the scene, stirring a fluid wisp and lighting the way, then reassembles. WebGPU only.",
+      "backend": "core",
+      "tags": ["vfx", "native", "composition"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "density-lighting",
+      "path": "vfx/density-lighting.js",
+      "language": "typescript",
+      "title": "Live Density & Light Transmission",
+      "description": "A shared GPU fluid density field attenuates native point and spot lights while moving obstacles and wind shape the fog.",
+      "backend": "core",
+      "tags": ["vfx", "native", "composition"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "analytic-energy-surfaces",
+      "path": "vfx/analytic-energy-surfaces.js",
+      "language": "typescript",
+      "title": "Analytic Energy & Implicit Surfaces",
+      "description": "Moving attachment connections, branching multi-layer energy ribbons, GPU metaball fields and antialiased implicit surfaces with reversible analytic playback.",
+      "backend": "core",
+      "tags": ["vfx", "native", "composition"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "native-effect-assets",
+      "path": "vfx/native-effect-assets.js",
+      "language": "typescript",
+      "title": "Reusable Native VFX Assets",
+      "description": "Load, edit, save and replay canonical versioned effects with typed parameters, independent map instances and moving native attachments.",
+      "backend": "core",
+      "tags": ["vfx", "particles", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard"]
+    },
+    {
+      "slug": "gpu-native-fireworks",
+      "path": "vfx/gpu-native-fireworks.js",
+      "language": "typescript",
+      "title": "GPU Native Fireworks",
+      "description": "Device-owned spawning, bounded multistage GPU events, GPU ribbon history and a shared quad output from one particle population.",
+      "backend": "webgpu",
+      "tags": ["vfx", "particles", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard", "webgpu"]
+    },
+    {
+      "slug": "particle-fluid-coupling",
+      "path": "vfx/particle-fluid-coupling.js",
+      "language": "typescript",
+      "title": "Particle / Fluid Coupling",
+      "description": "Native GPU particles sample fluid velocity and deposit density and temperature into the same shared field without playback readbacks.",
+      "backend": "webgpu",
+      "tags": ["vfx", "particles", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard", "webgpu"]
+    },
+    {
+      "slug": "combined-explosion",
+      "path": "vfx/combined-explosion.js",
+      "language": "typescript",
+      "title": "Combined Explosion",
+      "description": "An explosion asset cues a real light flash, device particle debris and fluid fire; smoke from the same field dims point, line and sun lights on their way to the floor.",
+      "backend": "webgpu",
+      "tags": ["vfx", "lighting", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard", "webgpu"]
+    },
+    {
+      "slug": "projectile-impact",
+      "path": "vfx/projectile-impact.js",
+      "language": "typescript",
+      "title": "Projectile Impact",
+      "description": "A curl-driven device particle trail bends the scene through a per-frame particle snapshot, feeds smoke into a fluid, and an impact asset cues the shockwave.",
+      "backend": "webgpu",
+      "tags": ["vfx", "particles", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "keyboard", "webgpu"]
+    },
+    {
+      "slug": "swarm-arena",
+      "path": "vfx/swarm-arena.js",
+      "language": "typescript",
+      "title": "Swarm Arena",
+      "description": "Hundreds of drones trigger impact assets whose sparks share one pooled device population, collide with a GPU occupancy field and leave detached trails, while a rotating sigil emits dust through shape sampling.",
+      "backend": "webgpu",
+      "tags": ["vfx", "particles", "native"],
+      "level": "advanced",
+      "capabilities": ["pointer", "webgpu"]
     }
   ],
   "lighting": [
@@ -1127,6 +1317,66 @@
       "description": "SwayModule supplies apply(), glsl() and wgsl() with shared uniforms, so the same custom particle behaviour runs on the CPU, in WebGL2 transform feedback or as a WebGPU compute pass; the status shows which path runs.",
       "backend": "core",
       "tags": ["particles", "advanced", "webgpu"],
+      "level": "advanced"
+    },
+    {
+      "slug": "dissolve-reassemble",
+      "path": "particles/dissolve-reassemble.js",
+      "language": "typescript",
+      "title": "Dissolve & Reassemble",
+      "description": "Turn original RGBA artwork into colored particles, disperse it and reconstruct a glyph or halo. Control progress, targets and timing.",
+      "backend": "core",
+      "tags": ["particles", "morphing", "color"],
+      "level": "advanced"
+    },
+    {
+      "slug": "arcane-blade",
+      "path": "particles/arcane-blade.js",
+      "language": "typescript",
+      "title": "Arcane Blade",
+      "description": "A native swept weapon trail with distance sampling, age retention and secondary sparks. Compare motion speeds, directions and camera zoom.",
+      "backend": "core",
+      "tags": ["particles", "trails", "geometry"],
+      "level": "advanced"
+    },
+    {
+      "slug": "fireworks-evolution",
+      "path": "particles/fireworks-evolution.js",
+      "language": "typescript",
+      "title": "Fireworks Evolution",
+      "description": "Bounded multi-stage event emissions with inherited attributes. Synchronous event stages use CPU; eligible final embers use the attached GPU backend.",
+      "backend": "core",
+      "tags": ["particles", "events", "composition"],
+      "level": "advanced"
+    },
+    {
+      "slug": "particle-morphing-lab",
+      "path": "particles/particle-morphing-lab.js",
+      "language": "typescript",
+      "title": "Particle Morphing Lab",
+      "description": "Compare deterministic spatial, index and shuffled shape correspondence using sampled contours and triangle surfaces on CPU or automatic GPU simulation.",
+      "backend": "core",
+      "tags": ["particles", "morphing", "advanced"],
+      "level": "advanced"
+    },
+    {
+      "slug": "advanced-particle-stress-lab",
+      "path": "particles/advanced-particle-stress-lab.js",
+      "language": "typescript",
+      "title": "Advanced Particle Stress Lab",
+      "description": "Measure native particle population, update submission time, buffer uploads and event overflow. Toggle CPU, automatic GPU simulation, trails and sub-emitters.",
+      "backend": "core",
+      "tags": ["particles", "performance", "advanced"],
+      "level": "advanced"
+    },
+    {
+      "slug": "magic-projectile",
+      "path": "particles/magic-projectile.js",
+      "language": "typescript",
+      "title": "Magic Projectile",
+      "description": "Native particle trails, distance events and analytic plane collisions combine with bounded inherited impact emissions.",
+      "backend": "core",
+      "tags": ["particles", "collision", "trails"],
       "level": "advanced"
     }
   ],

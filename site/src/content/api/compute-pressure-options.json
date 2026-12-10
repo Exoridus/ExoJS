@@ -1,0 +1,125 @@
+{
+  "title": "ComputePressureOptions",
+  "description": "Options of a ComputePressure solver.",
+  "symbol": "ComputePressureOptions",
+  "kind": "interface",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 3,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 3,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Options of a ComputePressure solver."
+      ],
+      "importLine": "import { ComputePressureOptions } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "iterations",
+          "signature": "iterations?: number",
+          "signatureTokens": [
+            {
+              "text": "iterations",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Damped Jacobi sweeps per projection, 4 through 128; the fused strategy rounds up to a multiple of sweepsPerDispatch. Defaults to 32."
+        },
+        {
+          "name": "strategy",
+          "signature": "strategy?: ComputePressureStrategy",
+          "signatureTokens": [
+            {
+              "text": "strategy",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ComputePressureStrategy",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "'fused' runs workgroup-local compute sweeps and requires WebGPU; 'fragment' runs the portable fragment passes on any backend. 'auto' (default) selects fused on WebGPU and fragment on WebGL2."
+        },
+        {
+          "name": "sweepsPerDispatch",
+          "signature": "sweepsPerDispatch?: number",
+          "signatureTokens": [
+            {
+              "text": "sweepsPerDispatch",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Sweeps fused in workgroup memory per dispatch, 1 through 4. Defaults to 4."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/ComputePressure.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/ComputePressure.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/ComputePressure.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/ComputePressure.ts"
+}

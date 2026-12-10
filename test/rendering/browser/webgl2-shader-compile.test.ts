@@ -45,12 +45,22 @@ import {
   transportCascadeShader,
   transportGatherShader,
 } from '../../../packages/exojs-lighting/src/backends/transportShaders';
+import { createFieldEmissionShader } from '../../../packages/exojs-lighting/src/FieldEmission';
 import { litSpriteShader } from '../../../packages/exojs-lighting/src/LitMaterial';
 import { composeParticleGlSource } from '../../../packages/exojs-particles/src/gpu/particleGlSource';
 import { TILE_DIAGONAL_BIT, TILE_ROW_MASK, TILE_TEXTURE_SLOT_SHIFT } from '../../../packages/exojs-tilemap/src/tileWord';
 import { analyticGraphicsShaderSources } from '../analyticGraphicsShaderSources';
 import { analyticGraphicsStrokeShaderSources } from '../analyticGraphicsStrokeShaderSources';
+import {
+  densityLitSpriteShader,
+  densityMediumShaderSources,
+  emissionCascadeShader,
+  mediumCascadeShader,
+  mediumGatherShaders,
+} from '../densityMediumShaderSources';
 import { gpuGraphicsStrokeShaderSources } from '../gpuGraphicsStrokeShaderSources';
+import { particleGlShaderSources } from '../particleShaderSources';
+import { particleTransitionShaderSources } from '../particleTransitionShaderSources';
 
 // Core shaders plus the extension packages' own - the particle stage ships
 // from `@codexo/exojs-particles`, so a glob over `src/` alone would leave the
@@ -92,8 +102,14 @@ const analyticProgramPairs = [
   ...analyticGraphicsShaderSources,
   ...analyticGraphicsStrokeShaderSources,
   ...gpuGraphicsStrokeShaderSources,
+  ...densityMediumShaderSources,
+  ...particleTransitionShaderSources,
 ].map(({ name }): readonly [string, string] => [`${name}.vert`, `${name}.frag`]);
 const analyticStageNames = new Set(analyticProgramPairs.flat());
+const particleProgramPairs = particleGlShaderSources.map(({ name }): readonly [string, string] => [
+  `${name}.vert`,
+  'particle-simulate.frag',
+]);
 
 // Values for the `{{NAME}}` placeholders a source cannot state for itself,
 // keyed by file. Imported from the module that owns each value rather than
@@ -119,12 +135,15 @@ const generatedUniformBlocks: ReadonlyMap<string, string> = new Map([
   ['lut-3d.frag', generateGlslUniformDeclarations(lut3dShaderSource.uniformSchema!)],
   ['lut-rgb1d.frag', generateGlslUniformDeclarations(lutRgb1dShaderSource.uniformSchema!)],
   ['lit-sprite.frag', generateGlslUniformDeclarations(litSpriteShader.uniformSchema!)],
+  ['lit-sprite-density.frag', generateGlslUniformDeclarations(densityLitSpriteShader.uniformSchema!)],
   ['angular-average.frag', generateGlslUniformDeclarations(angularAverageShader.uniformSchema!)],
   ['shadow-march.frag', generateGlslUniformDeclarations(shadowMarchShader.uniformSchema!)],
   ['sun-shadow-march.frag', generateGlslUniformDeclarations(sunShadowMarchShader.uniformSchema!)],
   ['light-composite.frag', generateGlslUniformDeclarations(lightCompositeShader.uniformSchema!)],
   ['light-quad.frag', generateGlslUniformDeclarations(buildUniformSchemaLayout(lightQuadUniforms, undefined)!)],
   ['sun-quad.frag', generateGlslUniformDeclarations(buildUniformSchemaLayout(sunQuadUniforms, undefined)!)],
+  ['field-emission.vert', generateGlslUniformDeclarations(createFieldEmissionShader().uniformSchema!)],
+  ['field-emission.frag', generateGlslUniformDeclarations(createFieldEmissionShader().uniformSchema!)],
 ]);
 
 /**
@@ -153,6 +172,24 @@ const composedFragments: ReadonlyMap<string, string> = new Map([
     'cascade-gather-transport-normals.frag',
     withGlslUniformDeclarations(composedNormalGather.glsl!.fragment, generateGlslUniformDeclarations(composedNormalGather.uniformSchema!)),
   ],
+  [
+    'cascade-transport-emission.frag',
+    withGlslUniformDeclarations(
+      emissionCascadeShader.glsl!.fragment,
+      generateGlslUniformDeclarations(emissionCascadeShader.uniformSchema!),
+    ),
+  ],
+  [
+    'cascade-transport-medium.frag',
+    withGlslUniformDeclarations(mediumCascadeShader.glsl!.fragment, generateGlslUniformDeclarations(mediumCascadeShader.uniformSchema!)),
+  ],
+  ...mediumGatherShaders.map(
+    (shader, index) =>
+      [
+        index === 0 ? 'cascade-gather-transport-medium.frag' : 'cascade-gather-transport-normals-medium.frag',
+        withGlslUniformDeclarations(shader.glsl!.fragment, generateGlslUniformDeclarations(shader.uniformSchema!)),
+      ] as [string, string],
+  ),
   // Neither the chunk nor the preamble has a body of its own; the cascade's
   // composition is the smallest whole program that contains them.
   [
@@ -224,7 +261,7 @@ ${INSTANCE_TRANSFORM_GLSL}
 ${filled}`
     : name.startsWith('text-') && name.endsWith('.frag')
       ? composeTextAtlasFragmentGlsl(filled, name !== 'text-color.frag')
-      : name === 'lit-sprite.frag'
+      : name.startsWith('lit-sprite')
         ? composeSpriteMaterialFragmentGlsl(filled)
         : filled;
   // Layered on top rather than chosen instead: a source can both be spliced by
@@ -249,6 +286,30 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
   })
   .concat([
     {
+      name: 'cascade-transport-emission.frag',
+      source: emissionCascadeShader.glsl!.fragment,
+      runtimeSource: composeRuntimeSource('cascade-transport-emission.frag', emissionCascadeShader.glsl!.fragment),
+      stage: 'fragment',
+    } satisfies ShaderEntry,
+    {
+      name: 'cascade-transport-medium.frag',
+      source: mediumCascadeShader.glsl!.fragment,
+      runtimeSource: composeRuntimeSource('cascade-transport-medium.frag', mediumCascadeShader.glsl!.fragment),
+      stage: 'fragment',
+    } satisfies ShaderEntry,
+    {
+      name: 'lit-sprite-density.frag',
+      source: densityLitSpriteShader.glsl!.fragment,
+      runtimeSource: composeRuntimeSource('lit-sprite-density.frag', densityLitSpriteShader.glsl!.fragment),
+      stage: 'fragment',
+    } satisfies ShaderEntry,
+    ...particleGlShaderSources.map(({ name, source }): ShaderEntry => ({
+      name: `${name}.vert`,
+      source,
+      runtimeSource: source,
+      stage: 'vertex',
+    })),
+    {
       name: 'gallery-dissolve.frag',
       source: galleryDissolveShader.glsl!.fragment,
       runtimeSource: withGlslUniformDeclarations(
@@ -256,23 +317,27 @@ const shaders: readonly ShaderEntry[] = Object.entries(shaderModules)
         generateGlslUniformDeclarations(galleryDissolveShader.uniformSchema!),
       ),
       stage: 'fragment',
-    },
-    ...[...analyticGraphicsShaderSources, ...analyticGraphicsStrokeShaderSources, ...gpuGraphicsStrokeShaderSources].flatMap(
-      ({ name, glsl }): ShaderEntry[] => [
-        {
-          name: `${name}.vert`,
-          source: glsl.vertex,
-          runtimeSource: composeRuntimeSource(`${name}.vert`, glsl.vertex),
-          stage: 'vertex',
-        },
-        {
-          name: `${name}.frag`,
-          source: glsl.fragment,
-          runtimeSource: composeRuntimeSource(`${name}.frag`, glsl.fragment),
-          stage: 'fragment',
-        },
-      ],
-    ),
+    } satisfies ShaderEntry,
+    ...[
+      ...analyticGraphicsShaderSources,
+      ...analyticGraphicsStrokeShaderSources,
+      ...gpuGraphicsStrokeShaderSources,
+      ...densityMediumShaderSources,
+      ...particleTransitionShaderSources,
+    ].flatMap(({ name, glsl }): ShaderEntry[] => [
+      {
+        name: `${name}.vert`,
+        source: glsl.vertex,
+        runtimeSource: composeRuntimeSource(`${name}.vert`, glsl.vertex),
+        stage: 'vertex',
+      },
+      {
+        name: `${name}.frag`,
+        source: glsl.fragment,
+        runtimeSource: composeRuntimeSource(`${name}.frag`, glsl.fragment),
+        stage: 'fragment',
+      },
+    ]),
   ])
   .sort((a, b) => a.name.localeCompare(b.name));
 
@@ -286,6 +351,13 @@ const sourceByName: Record<string, string> = Object.fromEntries(shaders.map(entr
 // dead `.vert`/`.frag` cannot sit in the folder being compiled-but-never-used:
 // it has to be wired, declared or removed.
 const programPairs: ReadonlyArray<readonly [string, string]> = [
+  ['default-vertex.vert', 'fluid.frag'],
+  ['default-vertex.vert', 'vfx-distortion-field.frag'],
+  ['default-vertex.vert', 'vfx-feedback.frag'],
+  ['default-vertex.vert', 'vfx-fluid-display.frag'],
+  ['default-vertex.vert', 'vfx-fluid-multigrid.frag'],
+  ['default-vertex.vert', 'vfx-optical-glow.frag'],
+  ['default-vertex.vert', 'vfx-refraction.frag'],
   ['sprite.vert', 'sprite.frag'],
   // Persistent-indexed sprite variant: same fragment stage, slot-fetching vertex stage.
   ['sprite-indexed.vert', 'sprite.frag'],
@@ -293,6 +365,8 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   ...analyticProgramPairs,
   ['particle.vert', 'particle.frag'],
   ['particle-simulate.vert', 'particle-simulate.frag'],
+  // Composed simulation variants share the transform-feedback fragment stage.
+  ...particleProgramPairs,
   ['ribbon.vert', 'ribbon.frag'],
   ['trail.vert', 'trail.frag'],
   ['text.vert', 'text-color.frag'],
@@ -320,6 +394,11 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   ['default-vertex.vert', 'lut-3d.frag'],
   ['default-vertex.vert', 'lut-rgb1d.frag'],
   ['default-vertex.vert', 'output.frag'],
+  ['default-vertex.vert', 'vfx-density-surface.frag'],
+  ['default-vertex.vert', 'vfx-metaball-field.frag'],
+  ['default-vertex.vert', 'vfx-distance-field.frag'],
+  ['default-vertex.vert', 'vfx-transition.frag'],
+  ['default-vertex.vert', 'vfx-field-copy.frag'],
   // The lighting package's shadow march runs on the same fullscreen quad: the
   // occluder mask in, one shadow row per light out.
   ['default-vertex.vert', 'shadow-march.frag'],
@@ -331,6 +410,7 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   // The custom sprite-material path: the engine owns the vertex stage, and the
   // lighting package's lit fragment is the in-repo counterpart it links with.
   ['sprite-material.vert', 'lit-sprite.frag'],
+  ['sprite-material.vert', 'lit-sprite-density.frag'],
   // The lighting package's own instanced-batch programs: the light quads, the
   // composite that multiplies the frame by them, and the occluder debug view.
   ['light-quad.vert', 'light-quad.frag'],
@@ -340,11 +420,13 @@ const programPairs: ReadonlyArray<readonly [string, string]> = [
   ['alpha-mask.vert', 'alpha-mask.frag'],
   ['sun-quad.vert', 'sun-quad.frag'],
   ['occluder-mask.vert', 'occluder-mask.frag'],
+  ['field-emission.vert', 'field-emission.frag'],
 ];
 
 const programLinkCases = [
   ...programPairs.map(([vertex, fragment]) => [vertex, fragment, 'as authored'] as const),
   ...analyticProgramPairs.map(([vertex, fragment]) => [vertex, fragment, 'stripped'] as const),
+  ...particleProgramPairs.map(([vertex, fragment]) => [vertex, fragment, 'stripped'] as const),
 ];
 
 const referencedShaderFiles = new Set(programPairs.flat());

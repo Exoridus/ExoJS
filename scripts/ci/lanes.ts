@@ -179,7 +179,9 @@ export const LANES: readonly Lane[] = [
         name: 'Chromium / WebGPU Core',
         preflight: 'chromium-webgpu',
         requires: ['webgpu-device'],
-        timeoutMinutes: 15,
+        // A typical runner needs about 12 minutes; slower runners take up to
+        // 1.4 times as long for every file alike.
+        timeoutMinutes: 20,
         env: webgpuEnv,
         xvfb: true,
         command: `node scripts/ci/affected-run.ts --project=browser-webgpu ${junit('webgpu')}`,
@@ -198,7 +200,8 @@ export const LANES: readonly Lane[] = [
     local: 'browser',
     junit: true,
     affectedProjects: ['browser-webgpu', 'browser-webgpu-media'],
-    timeoutMinutes: 30,
+    // Above both rows (20 + 6) plus setup, so a row deadline fires first.
+    timeoutMinutes: 35,
   },
   {
     id: 'firefox',

@@ -56,7 +56,7 @@ Quad particles can run on WebGL2 transform feedback or WebGPU compute. GPU routi
 
 Custom update modules always implement `apply()` and can add explicit `glsl()` and `wgsl()` contributions. Uniform declarations and `writeUniforms()` are shared, and `textureData()` provides the lookup bytes. CPU, GLSL and WGSL bodies run after integration in registration order. Shader bodies treat lifetime and elapsed as read-only because expiry and slot reuse belong to the host. The custom module example below shows all three implementations.
 
-Built-in curve and gradient modules use 256-sample tables with explicit linear interpolation on every backend. Curves use Float32 values; gradient samples use RGBA8 and round interpolated channels to the nearest byte. Features narrower than one table interval are approximated. Changing a table requires clearing and re-registering the modules; uniform parameters update every frame. Turbulence shares an integer lattice hash, but floating-point results need not be bit-identical.
+Built-in curve and gradient modules use 256-sample tables with explicit linear interpolation on every backend. Curves use Float32 values; gradient samples use RGBA8 and round interpolated channels to the nearest byte. Features narrower than one table interval are approximated. Changing a table requires clearing and re-registering the modules; uniform parameters update every frame. Turbulence and CurlNoise share an integer lattice hash, but floating-point results need not be bit-identical. Prefer CurlNoise for smoke and wisps: its field is divergence-free, so a cloud swirls without bunching or spreading.
 
 Mesh particles retain their existing WebGPU compute path and use CPU simulation on WebGL2. Ribbon and trail simulation remains on the CPU.
 

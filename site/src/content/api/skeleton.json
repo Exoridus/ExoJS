@@ -6,10 +6,10 @@
   "subsystem": "skeleton",
   "importPath": "@codexo/exojs/skeleton",
   "tier": "stable",
-  "memberCount": 138,
+  "memberCount": 139,
   "counts": {
     "constructors": 1,
-    "methods": 67,
+    "methods": 68,
     "properties": 55,
     "events": 15
   },
@@ -2002,6 +2002,81 @@
           "params": [],
           "returnType": "Vector[]",
           "description": "Return the outward-facing edge normals used by the SAT solver. The array should be cached and reused across calls."
+        },
+        {
+          "name": "getSlotMesh",
+          "signature": "getSlotMesh(slot: Schema[\"slots\"] | Slot): Mesh | null",
+          "signatureTokens": [
+            {
+              "text": "getSlotMesh",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "slot",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Schema",
+              "kind": "type"
+            },
+            {
+              "text": "[",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"slots\"",
+              "kind": "keyword"
+            },
+            {
+              "text": "]",
+              "kind": "punctuation"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Slot",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Mesh",
+              "kind": "type"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "null",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "slot",
+              "type": "Schema[\"slots\"] | Slot",
+              "optional": false
+            }
+          ],
+          "returnType": "Mesh | null",
+          "description": "The native mesh a mesh attachment is drawn with, skinned to the current pose, or null when the slot shows something else or has not been drawn yet. The skeleton owns the mesh and rewrites its vertices on every pose update; borrow it, for example as a particle emission surface, but do not destroy, reparent or edit it."
         },
         {
           "name": "getTransform",

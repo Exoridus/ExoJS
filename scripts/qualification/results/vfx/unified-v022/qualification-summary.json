@@ -1,0 +1,2662 @@
+{
+  "schemaVersion": 1,
+  "kind": "compact final local qualification with separated hosted evidence",
+  "localQualificationStatus": "passed",
+  "overallReleaseQualification": "not-complete: unchanged size and strict binary-identity gates remain failed; latest completed hosted ffe run has 21 successful jobs and 2 failures (size gate and derived verdict). Final local 0ae examples have targeted source checks, production Playground smoke and 14 resolved native profiles with the original capture-timing failure preserved. Final publication, maintainer visual acceptance and physical GPU qualification remain outstanding.",
+  "identity": {
+    "qualifiedLocalCommit": "cc09b69775c01d3b14e41b0680d4ecf49518a3c4",
+    "publishedCommit": "7bae9a6a7e1e0da74e989e6f5029718ca3749921",
+    "hostedCheckoutCommit": "53c1261f89df1188407850a2609aa44516337a47",
+    "identicalGitTree": "359e7aafc14e277496cc898c962ba764acf6b1d4",
+    "localPublishedAndHostedCheckoutTreesIdentical": true,
+    "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+    "localProductionDistribution": {
+      "sha256": "6bf88d64f8ccf408c7202cbfff007aa931c2ed43e83bf918e01b00bf6227dc3f",
+      "bytes": 37442931,
+      "fileCount": 4550
+    },
+    "bundleHarnessDistribution": {
+      "sha256": "30d600c27d451cdea8fcc111a33592848f11bb2e6e9a46af832d6e98eaaffd88",
+      "bytes": 37442931,
+      "fileCount": 4550
+    },
+    "distributionFileMapsIdentical": true,
+    "fingerprintOrderingNote": "Both SHA256 values hash path\u0000bytes\u0000fileSHA256\n records. The production runner sorts Python Path components; the bundle harness sorts complete path strings. Every path, byte count and file hash is identical; only manifest ordering differs.",
+    "scope": "Runtime qualification identity on the post-review 7bae tree. Subsequent example/documentation repairs retain the Core runtime source and distribution. Local 0ae170c adds the transition-control snapshot fix to the visual repairs; final source publication is pending.",
+    "currentSource": {
+      "localCommit": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "tree": "9629d3f20b4649f2e3cb2b2832b0bbff33cd365f",
+      "publicationStatus": "prepared-GitHub-object-only; branch-not-advanced-at-this-snapshot",
+      "preparedGitHubCommit": "029159bfcdea5711a586a1326ac2b90dfa4fcf93",
+      "preparedGitHubTree": "9629d3f20b4649f2e3cb2b2832b0bbff33cd365f",
+      "preparedGitHubIdentityEvidence": "Root-reported prepared GitHub object; branch publication remains pending.",
+      "publishedAncestor": "ffe2526f1715711ec88ca074bafca84259672e65",
+      "baseRuntimePublishedCommit": "7bae9a6a7e1e0da74e989e6f5029718ca3749921",
+      "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+      "runtimeSourceUnchanged": true,
+      "coreRuntimeDistributionUnchanged": true,
+      "cleanAtVerification": true,
+      "verifiedAt": "2026-12-08T00:25:50.082459+00:00"
+    },
+    "previousPublishedExampleSource": {
+      "publishedCommit": "ffe2526f1715711ec88ca074bafca84259672e65",
+      "tree": "53a3c8d1d778afe063c60105198d87dcc4c05ca6",
+      "cleanAtVerification": true,
+      "baseRuntimePublishedCommit": "7bae9a6a7e1e0da74e989e6f5029718ca3749921",
+      "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+      "runtimeSourceUnchanged": true,
+      "publishedDiffSha256": "caf83063b8ade10a021ceaeca57eabf350b079139c884a61de86e97f5269b9c7",
+      "verifiedAt": "2026-12-08T00:08:00.357934+00:00"
+    },
+    "previousLocalVisualRepairSource": {
+      "localCommit": "9825a9cd683b5e4769f8980f815045d9e6cc04b7",
+      "tree": "1f80497dc45837ae6f4a3511cfe6b803667ba497",
+      "publicationStatus": "not-published-at-this-snapshot",
+      "publishedParent": "ffe2526f1715711ec88ca074bafca84259672e65",
+      "baseRuntimePublishedCommit": "7bae9a6a7e1e0da74e989e6f5029718ca3749921",
+      "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+      "runtimeSourceUnchanged": true,
+      "coreRuntimeDistributionUnchanged": true,
+      "cleanAtVerification": true,
+      "committedDiffSha256": "20e7e244012b828656054860b174b3d3bcab7c9ca65eb95c871a28a2b7de8f0f",
+      "verifiedAt": "2026-12-08T00:19:24.570617+00:00"
+    }
+  },
+  "localPostReview": {
+    "startedAt": "2026-12-07T23:33:36.083160+00:00",
+    "finishedAt": "2026-12-07T23:39:59.101420+00:00",
+    "cleanAtStart": true,
+    "commandsPassed": 10,
+    "commandsFailed": 0,
+    "fullUnit": {
+      "passed": 23524,
+      "skipped": 146,
+      "failed": 0,
+      "total": 23670,
+      "command": ["node", "--import", "tsx", "scripts/run-tests.ts", "--project=exojs*", "--project=rendering-perf"],
+      "rawReport": {
+        "sourcePath": ".workspace/vfx-unification/post-review-iimaejl_/full-unit-vitest-report.json",
+        "originalRelativePath": "post-review-iimaejl_/full-unit-vitest-report.json",
+        "archiveEntry": "evidence/vfx-unified-v022/post-review-iimaejl_/full-unit-vitest-report.json",
+        "bytes": 8289960,
+        "sha256": "8749b5766206b9bbdb6a0e4397ecaacca7a859e97846e6902f5b1f0d07b0a3bd"
+      },
+      "preservation": "Exact official wrapper command and retry logic; read-only descriptor retained its temporary JSON bytes before normal cleanup.",
+      "passedFiles": 1373,
+      "skippedFiles": 1,
+      "totalFiles": 1374,
+      "skipBreakdown": {
+        "nagaUnavailable": 142,
+        "optionalBenchmarkAndRenderingSweep": 4
+      },
+      "nagaQualification": "Local Naga cases skipped because the CLI is unavailable; the separately labeled pre-review hosted run passed all 142. No final-tree local Naga pass is claimed."
+    },
+    "releaseDistribution": {
+      "passedTests": 33,
+      "failedTests": 0,
+      "passedFiles": 6
+    },
+    "packagePackPublint": {
+      "passedPackages": 17,
+      "failedPackages": 0,
+      "publicationPerformed": false
+    },
+    "externalConsumers": {
+      "status": "all pass",
+      "successfulChecksPrinted": 41,
+      "scope": [
+        "Core and public subpath imports",
+        "Bundler and NodeNext TypeScript",
+        "installed Node ESM imports from packed tarballs",
+        "JSX/react-jsx/react-jsxdev consumers",
+        "React/ExoJS coexistence",
+        "legacy shim identity and side-effect checks"
+      ]
+    },
+    "productionDistributionUnchanged": true,
+    "commands": [
+      {
+        "name": "full-unit",
+        "argv": ["node", "--import", "tsx", "scripts/run-tests.ts", "--project=exojs*", "--project=rendering-perf"],
+        "exitCode": 0,
+        "startedAt": "2026-12-07T23:33:36.105076+00:00",
+        "finishedAt": "2026-12-07T23:37:28.092583+00:00",
+        "rawLog": {
+          "sourcePath": ".workspace/vfx-unification/post-review-iimaejl_/full-unit.log",
+          "originalRelativePath": "post-review-iimaejl_/full-unit.log",
+          "archiveEntry": "evidence/vfx-unified-v022/post-review-iimaejl_/full-unit.log",
+          "bytes": 573642,
+          "sha256": "be022ead35228833a2effec78aef00275e32b6f421a909e4b04d8011c5c16f18"
+        }
+      },
+      {
+        "name": "freshness",
+        "argv": ["node", "--import", "tsx", "scripts/check-dist-fresh.ts"],
+        "exitCode": 0,
+        "startedAt": "2026-12-07T23:37:28.093621+00:00",
+        "finishedAt": "2026-12-07T23:37:28.245944+00:00",
+        "rawLog": {
+          "sourcePath": ".workspace/vfx-unification/post-review-iimaejl_/freshness.log",
+          "originalRelativePath": "post-review-iimaejl_/freshness.log",
+          "archiveEntry": "evidence/vfx-unified-v022/post-review-iimaejl_/freshness.log",
+          "bytes": 46,
+          "sha256": "e011c1a12e8dcdb97999881e12049299b50fb77b0ae232cbc3889aef4dc26992"
+        }
+      },
+      {
+        "name": "release-dist",
+        "argv": ["pnpm", "exec", "vitest", "run", "--project=release-dist"],
+        "exitCode": 0,
+        "startedAt": "2026-12-07T23:37:28.246320+00:00",
+        "finishedAt": "2026-12-07T23:38:27.248224+00:00",
+        "rawLog": {
+          "sourcePath": ".workspace/vfx-unification/post-review-iimaejl_/release-dist.log",
+          "originalRelativePath": "post-review-iimaejl_/release-dist.log",
+          "archiveEntry": "evidence/vfx-unified-v022/post-review-iimaejl_/release-dist.log",
+          "bytes": 179,
+          "sha256": "6cd9a7109537a363063822d55c074fca9058c04a3f2ff4c3ef6e3d02195c6f85"
+        }
+      },
+      {
+        "name": "exports",
+        "argv": ["node", "--import", "tsx", "scripts/verify-exports.ts"],
+        "exitCode": 0,
+        "startedAt": "2026-12-07T23:38:27.248691+00:00",
+        "finishedAt": "2026-12-07T23:38:27.320700+00:00",
+        "rawLog": {
+          "sourcePath": ".workspace/vfx-unification/post-review-iimaejl_/exports.log",
+          "originalRelativePath": "post-review-iimaejl_/exports.log",
+          "archiveEntry": "evidence/vfx-unified-v022/post-review-iimaejl_/exports.log",
+          "bytes": 52,
+          "sha256": "2b72b249d38ee3d7309241c7214887d0e21d641ead9f7659c30f548100274dd0"
+        }
+      },
+      {
+        "name": "declaration-imports",
+        "argv": ["node", "--import", "tsx", "scripts/verify-declaration-imports.ts"],
+        "exitCode": 0,
+        "startedAt": "2026-12-07T23:38:27.321045+00:00",
+        "finishedAt": "2026-12-07T23:38:27.780376+00:00",
+        "rawLog": {
+          "sourcePath": ".workspace/vfx-unification/post-review-iimaejl_/declaration-imports.log",
+          "originalRelativePath": "post-review-iimaejl_/declaration-imports.log",
+          "archiveEntry": "evidence/vfx-unified-v022/post-review-iimaejl_/declaration-imports.log",
+          "bytes": 123,
+          "sha256": "5c8eed07ba47b13026ebf690c9dafc290b3b03fb394d5e8535919f85ef3ea924"
+        }
+      },
+      {
+        "name": "declaration-semantics",
+        "argv": ["node", "--import", "tsx", "scripts/verify-declaration-semantics.ts"],
+        "exitCode": 0,
+        "startedAt": "2026-12-07T23:38:27.781204+00:00",
+        "finishedAt": "2026-12-07T23:38:31.123676+00:00",
+        "rawLog": {
+          "sourcePath": ".workspace/vfx-unification/post-review-iimaejl_/declaration-semantics.log",
+          "originalRelativePath": "post-review-iimaejl_/declaration-semantics.log",
+          "archiveEntry": "evidence/vfx-unified-v022/post-review-iimaejl_/declaration-semantics.log",
+          "bytes": 290,
+          "sha256": "b0079cfe2f88f487252de5a073a29f368e2f10c134e5de2bea710067806e092e"
+        }
+      },
+      {
+        "name": "lockstep",
+        "argv": ["node", "--import", "tsx", "scripts/verify-lockstep-versions.ts"],
+        "exitCode": 0,
+        "startedAt": "2026-12-07T23:38:31.124218+00:00",
+        "finishedAt": "2026-12-07T23:38:31.201479+00:00",
+        "rawLog": {
+          "sourcePath": ".workspace/vfx-unification/post-review-iimaejl_/lockstep.log",
+          "originalRelativePath": "post-review-iimaejl_/lockstep.log",
+          "archiveEntry": "evidence/vfx-unified-v022/post-review-iimaejl_/lockstep.log",
+          "bytes": 115,
+          "sha256": "fe9e0901102c218553e65ca0045778daddf209553ef892c07a202f78eae74050"
+        }
+      },
+      {
+        "name": "release-matrix",
+        "argv": ["node", "--import", "tsx", "scripts/verify-release-matrix.ts"],
+        "exitCode": 0,
+        "startedAt": "2026-12-07T23:38:31.202060+00:00",
+        "finishedAt": "2026-12-07T23:38:31.279501+00:00",
+        "rawLog": {
+          "sourcePath": ".workspace/vfx-unification/post-review-iimaejl_/release-matrix.log",
+          "originalRelativePath": "post-review-iimaejl_/release-matrix.log",
+          "archiveEntry": "evidence/vfx-unified-v022/post-review-iimaejl_/release-matrix.log",
+          "bytes": 3137,
+          "sha256": "efb46186240ac423a02b1808ab2981c18fae8ee257af19e4e455f7a3d4d4e2c9"
+        }
+      },
+      {
+        "name": "publish-check",
+        "argv": ["node", "--import", "tsx", "scripts/verify-publish.ts"],
+        "exitCode": 0,
+        "startedAt": "2026-12-07T23:38:31.279842+00:00",
+        "finishedAt": "2026-12-07T23:38:58.870269+00:00",
+        "rawLog": {
+          "sourcePath": ".workspace/vfx-unification/post-review-iimaejl_/publish-check.log",
+          "originalRelativePath": "post-review-iimaejl_/publish-check.log",
+          "archiveEntry": "evidence/vfx-unified-v022/post-review-iimaejl_/publish-check.log",
+          "bytes": 845,
+          "sha256": "7d571ff157107bc5691e18e2bc7e339320818d83a422c5f6eb36b9c1dd53f711"
+        }
+      },
+      {
+        "name": "external-consumers",
+        "argv": ["node", "--import", "tsx", "scripts/release/external-consumers.ts"],
+        "exitCode": 0,
+        "startedAt": "2026-12-07T23:38:58.870802+00:00",
+        "finishedAt": "2026-12-07T23:39:58.945297+00:00",
+        "rawLog": {
+          "sourcePath": ".workspace/vfx-unification/post-review-iimaejl_/external-consumers.log",
+          "originalRelativePath": "post-review-iimaejl_/external-consumers.log",
+          "archiveEntry": "evidence/vfx-unified-v022/post-review-iimaejl_/external-consumers.log",
+          "bytes": 2503,
+          "sha256": "ee27628e25024dd10d8947512050e2cd2bac2add43b0a02dfb516ab3fc16a7dd"
+        }
+      }
+    ],
+    "report": {
+      "sourcePath": ".workspace/vfx-unification/post-review-iimaejl_/report.json",
+      "originalRelativePath": "post-review-iimaejl_/report.json",
+      "archiveEntry": "evidence/vfx-unified-v022/post-review-iimaejl_/report.json",
+      "bytes": 5922,
+      "sha256": "abc8436a10566c940bd19bdcce2473e748049d36d32b09116f6d5af8de1de2eb"
+    },
+    "distributionInventories": [
+      {
+        "sourcePath": ".workspace/vfx-unification/post-review-iimaejl_/distribution-before.json",
+        "originalRelativePath": "post-review-iimaejl_/distribution-before.json",
+        "archiveEntry": "evidence/vfx-unified-v022/post-review-iimaejl_/distribution-before.json",
+        "bytes": 807741,
+        "sha256": "8541e62f48ec3ed19f2e7bcc0fc944472e71baac1f33d308be91fd3e056e5d83"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/post-review-iimaejl_/distribution-after.json",
+        "originalRelativePath": "post-review-iimaejl_/distribution-after.json",
+        "archiveEntry": "evidence/vfx-unified-v022/post-review-iimaejl_/distribution-after.json",
+        "bytes": 807741,
+        "sha256": "8541e62f48ec3ed19f2e7bcc0fc944472e71baac1f33d308be91fd3e056e5d83"
+      }
+    ]
+  },
+  "fullRuleEslint": {
+    "status": "pass by complete configured coverage with exact unchanged inputs",
+    "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+    "currentTree": "9629d3f20b4649f2e3cb2b2832b0bbff33cd365f",
+    "configuredEngineAndPackageFiles": 4055,
+    "uncoveredOrChanged": [],
+    "remainingFindings": [],
+    "changedConfigurations": [],
+    "policy": "Only changed/new/failing paths rerun, with the full unchanged ESLint rules; original failed attempts retained.",
+    "originalFailedBatches": ["engine-023", "engine-025"],
+    "compositionRecheck": {
+      "name": "composition-review-001",
+      "files": [
+        "packages/exojs-vfx/src/composition/EffectParameters.ts",
+        "packages/exojs-vfx/src/composition/RingEffectRuntime.ts",
+        "packages/exojs-vfx/src/composition/VisualEffectInstance.ts",
+        "packages/exojs-vfx/src/composition/VisualEffectSystem.ts",
+        "packages/exojs-vfx/src/composition/effectValidation.ts",
+        "packages/exojs-vfx/test/composition-reentrancy.test.ts",
+        "packages/exojs-vfx/test/composition.test.ts",
+        "packages/exojs-vfx/test/effect-assets.test.ts"
+      ],
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0,
+      "findings": [],
+      "executedAgain": false,
+      "evidence": "../composition-review-lint-final.log",
+      "inputEquivalence": "post-hook exact input-equivalence verification of successful focused full-rule ESLint"
+    },
+    "summary": {
+      "sourcePath": ".workspace/vfx-unification/eslint-full-chunks/final-coverage-summary-0ae170c6.json",
+      "originalRelativePath": "eslint-full-chunks/final-coverage-summary-0ae170c6.json",
+      "archiveEntry": "evidence/vfx-unified-v022/eslint-full-chunks/final-coverage-summary-0ae170c6.json",
+      "bytes": 10192,
+      "sha256": "74f92bf296c06f42e60ee9ab1943a1703056782f381b1c8381bcd65077d5d5fd"
+    },
+    "fullFileProof": {
+      "sourcePath": ".workspace/vfx-unification/eslint-full-chunks/final-file-coverage-0ae170c6.json",
+      "originalRelativePath": "eslint-full-chunks/final-file-coverage-0ae170c6.json",
+      "archiveEntry": "evidence/vfx-unified-v022/eslint-full-chunks/final-file-coverage-0ae170c6.json",
+      "bytes": 1039105,
+      "sha256": "8d3b066dfdc3ac6c558234ad1637ee39b4b17068539b2a529c8bd1ef14152804"
+    },
+    "originalInventory": {
+      "sourcePath": ".workspace/vfx-unification/eslint-full-chunks/inventory.json",
+      "originalRelativePath": "eslint-full-chunks/inventory.json",
+      "archiveEntry": "evidence/vfx-unified-v022/eslint-full-chunks/inventory.json",
+      "bytes": 711246,
+      "sha256": "7ee4643cb130348c1f55c870a25bfd521374695ac7b80be1ee531387ddf0731d"
+    },
+    "originalRun": {
+      "sourcePath": ".workspace/vfx-unification/eslint-full-chunks/summary.json",
+      "originalRelativePath": "eslint-full-chunks/summary.json",
+      "archiveEntry": "evidence/vfx-unified-v022/eslint-full-chunks/summary.json",
+      "bytes": 40645,
+      "sha256": "7686fcd7d21f149b9119bc9f066a7268c53c3c7d705b6ef48c176a08ebaacf8c"
+    },
+    "site": {
+      "configuredFiles": 226,
+      "batches": 10,
+      "errors": 0,
+      "warnings": 0,
+      "changedConfigurations": [],
+      "sourceRevision": "f3dc6588596003eb52df16ad765f2149cc363980",
+      "originalAttempt": {
+        "command": "pnpm exec node --import tsx scripts/lint.ts",
+        "cwd": "/workspace/scratch/109b10211664/exojs/site",
+        "exit_code": 1,
+        "raw_log": "site-lint.log",
+        "classification": "ESLint child OS-killed without lint diagnostics; original script continued to Stylelint. This is a failed resource attempt."
+      },
+      "recoveryMethod": "Unchanged site ESLint configuration and complete configured scope recovered in separate processes; no overrides/fixes/cache.",
+      "summary": {
+        "sourcePath": ".workspace/vfx-unification/site-eslint-chunks/summary.json",
+        "originalRelativePath": "site-eslint-chunks/summary.json",
+        "archiveEntry": "evidence/vfx-unified-v022/site-eslint-chunks/summary.json",
+        "bytes": 3776,
+        "sha256": "e26cb7674f29cf5760e272b409b9a4081a2dc5e888ee2e98cf4042f78d66ba75"
+      },
+      "recoverySummary": {
+        "sourcePath": ".workspace/vfx-unification/site-lint-recovery-summary.json",
+        "originalRelativePath": "site-lint-recovery-summary.json",
+        "archiveEntry": "evidence/vfx-unified-v022/site-lint-recovery-summary.json",
+        "bytes": 1269,
+        "sha256": "bf2a2145be38488b0d889ed01bb1902656c414b6e303e1ef0c2d55680b8b0559"
+      }
+    },
+    "limitations": "Resource-failed whole-process attempts remain retained; complete scope was processed in isolated chunks with the unchanged full rule configuration. This is not a reduced-rule lint pass.",
+    "previousRuntimeCoverage": {
+      "sourceRevision": "cc09b69775c01d3b14e41b0680d4ecf49518a3c4",
+      "tree": "359e7aafc14e277496cc898c962ba764acf6b1d4",
+      "summary": {
+        "sourcePath": ".workspace/vfx-unification/eslint-full-chunks/final-coverage-summary.json",
+        "originalRelativePath": "eslint-full-chunks/final-coverage-summary.json",
+        "archiveEntry": "evidence/vfx-unified-v022/eslint-full-chunks/final-coverage-summary.json",
+        "bytes": 3702,
+        "sha256": "7d562a104e6b218e0c9cc0f63d21d1ea4a1027efea9f2a1a612e5ef37bd6735a"
+      },
+      "fullFileProof": {
+        "sourcePath": ".workspace/vfx-unification/eslint-full-chunks/final-file-coverage.json",
+        "originalRelativePath": "eslint-full-chunks/final-file-coverage.json",
+        "archiveEntry": "evidence/vfx-unified-v022/eslint-full-chunks/final-file-coverage.json",
+        "bytes": 1038160,
+        "sha256": "a6474f61a9edd41f7d27315024d99e0dd973a91b3c3b145d4378895eac8a6025"
+      }
+    },
+    "exampleRepairRecheck": {
+      "name": "example-repair-001",
+      "files": ["examples/vfx/particle-fluid-coupling.ts"],
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0,
+      "findings": [],
+      "executedAgain": false,
+      "evidence": "../playground-source-repair/report.json",
+      "command": ["pnpm", "exec", "eslint", "--max-warnings=0", "examples/vfx/particle-fluid-coupling.ts"],
+      "inputEquivalence": "Published ffe2526f diff SHA256 equals retained targeted-check diff SHA256; all other 4054 configured files and all 79 configuration inputs remain byte-identical.",
+      "changedFile": {
+        "path": "examples/vfx/particle-fluid-coupling.ts",
+        "previousSha256": "31917488fe0e5316f55dacd7ea1481fd21701d9109930b230fe29093957897bf",
+        "currentSha256": "0c67057a4f1eca7f31fb8f0089818c63316a90fc8520ef36fa59fa20b4a2a8b7"
+      },
+      "diffSha256": "caf83063b8ade10a021ceaeca57eabf350b079139c884a61de86e97f5269b9c7",
+      "normalCommitHook": {
+        "status": "passed as observed by root",
+        "localCommit": "0f3e3e37504bebfff1ee67df277c7bb34c0ad147",
+        "tree": "53a3c8d1d778afe063c60105198d87dcc4c05ca6",
+        "publishedCommit": "ffe2526f1715711ec88ca074bafca84259672e65",
+        "evidenceKind": "Root-observed tool session 61825 transcript; no persisted raw hook log. The independently retained targeted ESLint run is the primary evidence for this coverage extension.",
+        "bypass": false
+      }
+    },
+    "configurationInputsChecked": 79,
+    "unchangedPreviouslyCoveredFiles": 4054,
+    "previousPublishedExampleCoverage": {
+      "sourceRevision": "ffe2526f1715711ec88ca074bafca84259672e65",
+      "tree": "53a3c8d1d778afe063c60105198d87dcc4c05ca6",
+      "summary": {
+        "sourcePath": ".workspace/vfx-unification/eslint-full-chunks/final-coverage-summary-ffe2526f.json",
+        "originalRelativePath": "eslint-full-chunks/final-coverage-summary-ffe2526f.json",
+        "archiveEntry": "evidence/vfx-unified-v022/eslint-full-chunks/final-coverage-summary-ffe2526f.json",
+        "bytes": 6041,
+        "sha256": "3952a1562d10981a02e5571a7bfaa7c7718c54b05447e50b7c0085279b212f0d"
+      },
+      "fullFileProof": {
+        "sourcePath": ".workspace/vfx-unification/eslint-full-chunks/final-file-coverage-ffe2526f.json",
+        "originalRelativePath": "eslint-full-chunks/final-file-coverage-ffe2526f.json",
+        "archiveEntry": "evidence/vfx-unified-v022/eslint-full-chunks/final-file-coverage-ffe2526f.json",
+        "bytes": 1038358,
+        "sha256": "0f6f2f4d898f755a89aa6f4e3a976bb304bfe8dca03943455a1e1ebd41366a43"
+      }
+    },
+    "exampleVisualRepairRecheck": {
+      "name": "example-visual-repairs-001",
+      "files": ["examples/vfx/density-lighting.ts", "examples/vfx/native-effect-assets.ts", "examples/vfx/particle-fluid-coupling.ts"],
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0,
+      "findings": [],
+      "executedAgain": false,
+      "evidence": "../example-visual-repairs/report.json",
+      "command": [
+        "pnpm",
+        "exec",
+        "eslint",
+        "--max-warnings=0",
+        "examples/vfx/particle-fluid-coupling.ts",
+        "examples/vfx/native-effect-assets.ts",
+        "examples/vfx/density-lighting.ts"
+      ],
+      "inputEquivalence": "Committed 9825a9cd diff SHA256 matches the retained full-rule targeted-check diff; all 4052 other covered files and all 79 configuration inputs are byte-identical. No lint process was rerun for this proof.",
+      "changedFiles": [
+        {
+          "path": "examples/vfx/density-lighting.ts",
+          "previousSha256": "eaac3e87f4089be5b846f49358304a1e7fc0446644bee0c97579248d7303209e",
+          "currentSha256": "f8217b166b7ab45f80c3322536d2f8c7885b5531d7a4c98670a17a31eb70f96e"
+        },
+        {
+          "path": "examples/vfx/native-effect-assets.ts",
+          "previousSha256": "002659082eeed97a3aff18ffddbdd63e9665063833df198603fc573824d89d18",
+          "currentSha256": "bb0a5d1d81d905d46b803292f444fca06a338feda4a40d155af91e57af1c1598"
+        },
+        {
+          "path": "examples/vfx/particle-fluid-coupling.ts",
+          "previousSha256": "0c67057a4f1eca7f31fb8f0089818c63316a90fc8520ef36fa59fa20b4a2a8b7",
+          "currentSha256": "9b4863fea205d8ec3dee47d5eb9dff418a87dd0c65ce39733403a4af565f14b6"
+        }
+      ],
+      "diffSha256": "20e7e244012b828656054860b174b3d3bcab7c9ca65eb95c871a28a2b7de8f0f",
+      "normalCommitHook": {
+        "status": "passed",
+        "localCommit": "9825a9cd683b5e4769f8980f815045d9e6cc04b7",
+        "tree": "1f80497dc45837ae6f4a3511cfe6b803667ba497",
+        "bypass": false,
+        "rawLog": {
+          "sourcePath": ".workspace/vfx-unification/example-visual-repairs/commit.log",
+          "originalRelativePath": "example-visual-repairs/commit.log",
+          "archiveEntry": "evidence/vfx-unified-v022/example-visual-repairs/commit.log",
+          "bytes": 1580,
+          "sha256": "d66fb093995994b6a45692a29a7f7eb891a788e015287d96b25c03c58c168c39"
+        },
+        "inputHashesUnchangedAfterHook": true
+      }
+    },
+    "previousVisualRepairCoverage": {
+      "sourceRevision": "9825a9cd683b5e4769f8980f815045d9e6cc04b7",
+      "tree": "1f80497dc45837ae6f4a3511cfe6b803667ba497",
+      "summary": {
+        "sourcePath": ".workspace/vfx-unification/eslint-full-chunks/final-coverage-summary-9825a9cd.json",
+        "originalRelativePath": "eslint-full-chunks/final-coverage-summary-9825a9cd.json",
+        "archiveEntry": "evidence/vfx-unified-v022/eslint-full-chunks/final-coverage-summary-9825a9cd.json",
+        "bytes": 8527,
+        "sha256": "d1e4d1e116d4ae7d663efbb07ae2ea9ae4c8272948760fd36c74b039b4c62cff"
+      },
+      "fullFileProof": {
+        "sourcePath": ".workspace/vfx-unification/eslint-full-chunks/final-file-coverage-9825a9cd.json",
+        "originalRelativePath": "eslint-full-chunks/final-file-coverage-9825a9cd.json",
+        "archiveEntry": "evidence/vfx-unified-v022/eslint-full-chunks/final-file-coverage-9825a9cd.json",
+        "bytes": 1038844,
+        "sha256": "be936a9524934ba9e44f967d0cdc0544c342bdf54a44c8f4a74386e3b61caf0e"
+      }
+    },
+    "transitionControlsRecheck": {
+      "name": "transition-controls-repair-001",
+      "files": ["examples/vfx/native-transitions.ts"],
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0,
+      "findings": [],
+      "executedAgain": false,
+      "evidence": "../transition-controls-repair/report.json",
+      "command": ["pnpm", "exec", "eslint", "--max-warnings=0", "examples/vfx/native-transitions.ts"],
+      "inputEquivalence": "The source SHA256 before/after successful full-rule targeted lint and after the ordinary commit hook is identical. All 4054 other covered files and all 79 configuration inputs remain byte-identical; no lint process was rerun for this proof.",
+      "changedFile": {
+        "path": "examples/vfx/native-transitions.ts",
+        "previousSha256": "3c49d3c1faaa0c91523ae284a084491053c5437cdae766edefaf1bd0ab25bf69",
+        "currentSha256": "60b68f28ef065157f43dc66371e94a51732d0ee9c5b6998dca8a010857988b75"
+      },
+      "normalCommitHook": {
+        "status": "passed",
+        "localCommit": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+        "tree": "9629d3f20b4649f2e3cb2b2832b0bbff33cd365f",
+        "bypass": false,
+        "rawLog": {
+          "sourcePath": ".workspace/vfx-unification/transition-controls-repair/commit.log",
+          "originalRelativePath": "transition-controls-repair/commit.log",
+          "archiveEntry": "evidence/vfx-unified-v022/transition-controls-repair/commit.log",
+          "bytes": 988,
+          "sha256": "bf5a4f69f722a4f5c0630fde655d8b7c2d3996fcd77b5dd86c01288894b8b3ed"
+        },
+        "inputHashUnchangedAfterHook": true
+      }
+    }
+  },
+  "hostedPostReview": {
+    "status": "failed",
+    "observedWorkflowStatus": "completed",
+    "conclusion": "failure",
+    "observedUpdatedAt": "2026-12-08T00:03:37Z",
+    "runId": 47946975419,
+    "runAttempt": 1,
+    "url": "https://github.com/Exoridus/ExoJS/actions/runs/47946975419",
+    "head": "7bae9a6a7e1e0da74e989e6f5029718ca3749921",
+    "checkout": "53c1261f89df1188407850a2609aa44516337a47",
+    "tree": "359e7aafc14e277496cc898c962ba764acf6b1d4",
+    "matchesQualifiedLocalTree": true,
+    "qualification": "The final retained hosted run failed: the WebGPU Core command reached its outer deadline after 145 of 159 selected files passed, the chained Media command did not run, and the unchanged package-size gate failed. The derived verdict also failed. Completed jobs retain their individual evidence; this run does not qualify the full WebGPU or Media campaign.",
+    "evidence": [
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-7bae9a6a/run-final.json",
+        "originalRelativePath": "ci-7bae9a6a/run-final.json",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-7bae9a6a/run-final.json",
+        "bytes": 13840,
+        "sha256": "fd224731d4d3b19b2b97acccbc48eac614e52f0beb312e5d38e075a4c6e5c503"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-7bae9a6a/jobs-final.json",
+        "originalRelativePath": "ci-7bae9a6a/jobs-final.json",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-7bae9a6a/jobs-final.json",
+        "bytes": 95994,
+        "sha256": "e565b94f822af17de9f44e254fea3d6022f1ead6a22da121d354cfbb11a69d64"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-7bae9a6a/checkout-merge.json",
+        "originalRelativePath": "ci-7bae9a6a/checkout-merge.json",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-7bae9a6a/checkout-merge.json",
+        "bytes": 2823,
+        "sha256": "d0d5f4287e0945e62a4b73cb2a26132166a96d1853c05fbb8165cfac2d6829a3"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-7bae9a6a/pull-request-head.json",
+        "originalRelativePath": "ci-7bae9a6a/pull-request-head.json",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-7bae9a6a/pull-request-head.json",
+        "bytes": 1333,
+        "sha256": "5129e84e8b2c4bb07cd7231a1c6e5d916b283040a00692bb3dc81114498c7d11"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-7bae9a6a/run-02.json",
+        "originalRelativePath": "ci-7bae9a6a/run-02.json",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-7bae9a6a/run-02.json",
+        "bytes": 13837,
+        "sha256": "5bc8e20b998d359d643ad96bd7279d271c5de8dbdf1bb017c6b82a91f1616c08"
+      }
+    ],
+    "jobCounts": {
+      "total": 23,
+      "success": 19,
+      "failure": 3,
+      "skipped": 1
+    },
+    "jobs": [
+      {
+        "id": 147074884432,
+        "name": "plan",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147075011822,
+        "name": "gates (lint)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147075011870,
+        "name": "gates (sync)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147075011871,
+        "name": "test (tilemap)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147075011886,
+        "name": "test (webgl)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147075011889,
+        "name": "gates (typecheck)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147075011913,
+        "name": "test (audio)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147075011917,
+        "name": "test (firefox)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147075011930,
+        "name": "build",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147075011946,
+        "name": "test (webgpu)",
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      {
+        "id": 147075011958,
+        "name": "test (bench)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147075011978,
+        "name": "test (unit)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147076588740,
+        "name": "verify (create-exo-app)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147076588770,
+        "name": "site",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147076588775,
+        "name": "verify (package)",
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      {
+        "id": 147076588789,
+        "name": "verify (release)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147078983154,
+        "name": "smoke (examples)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147078983158,
+        "name": "smoke (playground-lifecycle)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147078983178,
+        "name": "smoke (playground-assets)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147078983235,
+        "name": "smoke (playground-rendering)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147078983256,
+        "name": "smoke (playground-shell)",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 147083665132,
+        "name": "skip-budget",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 147085844956,
+        "name": "verdict",
+        "status": "completed",
+        "conclusion": "failure"
+      }
+    ],
+    "webgpuCore": {
+      "jobId": 147075011946,
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47946975419/job/147075011946",
+      "status": "failed-outer-timeout",
+      "timeoutSeconds": 900,
+      "reportedElapsedSeconds": 902,
+      "selectedFiles": 159,
+      "completedPassedFiles": 145,
+      "observedFailedFiles": 0,
+      "uncompletedFiles": 14,
+      "diagnostic": "FAIL (timeout): outer deadline reached; the owned process tree was stopped",
+      "interpretation": "No FILE_END FAIL was recorded before the outer timeout. The remaining 14 selected files are unqualified by this run; their correctness is not inferred from the 145 completed files.",
+      "rawLog": {
+        "sourcePath": ".workspace/vfx-unification/ci-7bae9a6a/job-147075011946.log",
+        "originalRelativePath": "ci-7bae9a6a/job-147075011946.log",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-7bae9a6a/job-147075011946.log",
+        "bytes": 142203,
+        "sha256": "894a565852092e892cad4352fdbed30a79b5c0667c12b5f76e9106fbfbfcddca"
+      }
+    },
+    "webgpuMedia": {
+      "status": "not-run",
+      "reason": "The Media qualification command follows WebGPU Core with shell &&, and Core exited unsuccessfully on its outer deadline.",
+      "completedFiles": 0
+    },
+    "packageGate": {
+      "jobId": 147076588775,
+      "status": "failed",
+      "reason": "The unchanged size-limit gate rejected lighting, ordinary lightmap, and the unified VFX namespace. No threshold was raised.",
+      "exactLocalBundleResults": "bundle-summary.json",
+      "rawLog": {
+        "sourcePath": ".workspace/vfx-unification/ci-7bae9a6a/job-147076588775.log",
+        "originalRelativePath": "ci-7bae9a6a/job-147076588775.log",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-7bae9a6a/job-147076588775.log",
+        "bytes": 33884,
+        "sha256": "bb8469cf73050cf3a60e25c7937a4d4292a8ccc64c4cd9527385e83e3f5d3aaa"
+      }
+    },
+    "unit": {
+      "status": "passed",
+      "jobId": 147075011978,
+      "testsPassed": 23655,
+      "testsSkipped": 15,
+      "testsFailed": 0,
+      "filesPassed": 1373,
+      "filesSkipped": 1,
+      "nagaPassed": 142,
+      "nagaSkipped": 0,
+      "allocationPassed": 18,
+      "physicsPerfPassed": 2,
+      "qualification": "Successful hosted unit, required Naga, allocation and physics performance lanes for the 7bae runtime tree; the overall hosted run remains failed and this result is not a replacement for incomplete WebGPU coverage.",
+      "evidence": [
+        {
+          "sourcePath": ".workspace/vfx-unification/ci-7bae9a6a/summary.json",
+          "originalRelativePath": "ci-7bae9a6a/summary.json",
+          "archiveEntry": "evidence/vfx-unified-v022/ci-7bae9a6a/summary.json",
+          "bytes": 11634,
+          "sha256": "9e08bfbd9c2a3a5b5c34ae92ecb0aa3cd22ae9e6270b9a3fb1c46f56e8c62397"
+        },
+        {
+          "sourcePath": ".workspace/vfx-unification/ci-7bae9a6a/job-147075011978.log",
+          "originalRelativePath": "ci-7bae9a6a/job-147075011978.log",
+          "archiveEntry": "evidence/vfx-unified-v022/ci-7bae9a6a/job-147075011978.log",
+          "bytes": 93500,
+          "sha256": "6416ef42af7e978836b0be40a2939c45d0936aeff850d2d4b04b0253a81ce948"
+        },
+        {
+          "sourcePath": ".workspace/vfx-unification/ci-7bae9a6a/unit.junit.xml",
+          "originalRelativePath": "ci-7bae9a6a/unit.junit.xml",
+          "archiveEntry": "evidence/vfx-unified-v022/ci-7bae9a6a/unit.junit.xml",
+          "bytes": 5871627,
+          "sha256": "ab4350b985514362bf1f4a459fc6c105a5cbae8af7dccce738667041bd90dee0"
+        },
+        {
+          "sourcePath": ".workspace/vfx-unification/ci-7bae9a6a/unit-naga-qualified.json",
+          "originalRelativePath": "ci-7bae9a6a/unit-naga-qualified.json",
+          "archiveEntry": "evidence/vfx-unified-v022/ci-7bae9a6a/unit-naga-qualified.json",
+          "bytes": 42111,
+          "sha256": "4efd62c8b41502939dc91e46b7630f4c0fd44b86044cd4f4340c73424a398621"
+        },
+        {
+          "sourcePath": ".workspace/vfx-unification/ci-7bae9a6a/unit-skips.json",
+          "originalRelativePath": "ci-7bae9a6a/unit-skips.json",
+          "archiveEntry": "evidence/vfx-unified-v022/ci-7bae9a6a/unit-skips.json",
+          "bytes": 7890,
+          "sha256": "47721f775fed3d02e6ed26c3960709067fc11cc2beed8e5a1ffed410ca9542f8"
+        }
+      ]
+    }
+  },
+  "hostedPreReview": {
+    "scope": "Pre-composition-review hosted CI evidence; no workflow reruns or source/workflow/gate changes",
+    "runId": 47942886539,
+    "runAttempt": 1,
+    "url": "https://github.com/Exoridus/ExoJS/actions/runs/47942886539",
+    "status": "completed",
+    "conclusion": "failure",
+    "prHead": "f81eb34947bdd21140eeb510a694fc24d30aa9a0",
+    "checkoutSha": "ec3127ab0eb2ff17c8933abe26e9e2bdbbeda0b4",
+    "baseSha": "243ccb49dc10f2906e0ef3b1bd0b03bb50a3331b",
+    "tree": "b5faac92c300ef53b780c0c3f1209f4dd93c3764",
+    "headAndCheckoutTreesIdentical": true,
+    "counts": {
+      "success": 21,
+      "failure": 2,
+      "skipped": 0,
+      "total": 23
+    },
+    "failureClassification": [
+      {
+        "jobId": 147062987421,
+        "kind": "existing size-budget gate",
+        "infrastructure": false
+      },
+      {
+        "jobId": 147071712949,
+        "kind": "derived required-job verdict",
+        "infrastructure": false
+      }
+    ],
+    "hostedSizeFailures": {
+      "measurement": "minified and gzipped with all dependencies; reported hosted values, kept separate from local measurements",
+      "cases": [
+        {
+          "name": "@codexo/exojs/lighting",
+          "reportedSize": "46.81 kB",
+          "limit": "44.2 kB",
+          "excess": "2.61 kB"
+        },
+        {
+          "name": "@codexo/exojs/lighting (lightmap, no cascades)",
+          "reportedSize": "22.5 kB",
+          "limit": "22.09 kB",
+          "excess": "412 B"
+        },
+        {
+          "name": "@codexo/exojs/vfx",
+          "reportedSize": "93.9 kB",
+          "limit": "21.5 kB",
+          "excess": "72.4 kB"
+        }
+      ]
+    },
+    "packageChecksNotRunAfterSize": [
+      "size:summary",
+      "verify:exports",
+      "verify:declaration-imports",
+      "verify:declaration-semantics",
+      "verify:lockstep",
+      "verify:release-matrix",
+      "verify:publish",
+      "verify:external-consumers"
+    ],
+    "unit": {
+      "passed": 23646,
+      "skipped": 15,
+      "passedFiles": 1373,
+      "skippedFiles": 1,
+      "nagaPassed": 142,
+      "nagaSkipped": 0,
+      "allocationPassed": 18,
+      "physicsPerfPassed": 2
+    },
+    "browser": {
+      "chromiumWebGL2": {
+        "passed": 1414,
+        "skipped": 2,
+        "files": 152,
+        "buildOutputPassed": 4,
+        "assetsPassed": 74,
+        "coreSurfacesPassed": 31
+      },
+      "firefoxWebGL2": {
+        "passed": 1414,
+        "skipped": 2,
+        "files": 152
+      },
+      "chromiumWebGPU": {
+        "passed": 1314,
+        "skipped": 0,
+        "files": 159,
+        "mediaPassed": 16,
+        "mediaFiles": 2
+      },
+      "firefoxWebGPU": {
+        "status": "unsupported host",
+        "reason": "navigator.gpu is undefined",
+        "media": "not run: parent capability unavailable",
+        "isolated": "not run: parent capability unavailable"
+      }
+    },
+    "smoke": {
+      "shellPassed": 54,
+      "lifecyclePassed": 27,
+      "assetsPassed": 22,
+      "renderingPassed": 3,
+      "exampleSamplePassed": 18,
+      "exampleSampleWarned": 0,
+      "exampleSampleSkipped": 0,
+      "exampleSampleFailed": 0
+    },
+    "skipBudget": {
+      "status": "pass",
+      "skipped": 19,
+      "sourceFiles": 5,
+      "junitReports": 11
+    },
+    "limitations": [
+      "These source/build results precede cc09b69775c01d3b14e41b0680d4ecf49518a3c4 composition repair.",
+      "Firefox WebGPU was not available and is not qualified.",
+      "Existing example smoke covered the 18-example sample, not the full VFX showcase catalog.",
+      "No physical GPU qualification is inferred.",
+      "Package lane stopped at size before the remaining chained checks."
+    ],
+    "separateFromFinalRevision": true,
+    "summary": {
+      "sourcePath": ".workspace/vfx-unification/ci-f81eb349/summary.json",
+      "originalRelativePath": "ci-f81eb349/summary.json",
+      "archiveEntry": "evidence/vfx-unified-v022/ci-f81eb349/summary.json",
+      "bytes": 10901,
+      "sha256": "e0ffa1f644679bf73f01e39498fa71f93627330ed9998b6484329a61b9e23793"
+    },
+    "nagaEvidence": {
+      "sourcePath": ".workspace/vfx-unification/ci-f81eb349/unit-naga-qualified.json",
+      "originalRelativePath": "ci-f81eb349/unit-naga-qualified.json",
+      "archiveEntry": "evidence/vfx-unified-v022/ci-f81eb349/unit-naga-qualified.json",
+      "bytes": 30585,
+      "sha256": "227b193d748c9d6141704d90763fc21b9a6ab894d7a82316fb77ec8cdb1ad82e"
+    }
+  },
+  "localBrowserLimitations": {
+    "profile": "Alternate Chromium 158.0.8127.0 / SwiftShader diagnostic profile; tracked pinned CI configuration unchanged",
+    "pinnedChromium": "Pinned Chromium153 download unavailable (HTTP403); alternate profile does not qualify the pinned local CI campaign.",
+    "firefox": "Firefox155 installed, but actual headless WebGL2 probe unavailable/false; no Xvfb. No local Firefox WebGPU qualification.",
+    "physicalHardware": "RTX5070Ti unavailable; SwiftShader correctness/timing evidence is not physical hardware performance.",
+    "previousFullAttempts": {
+      "sourceCommit": "f3dc6588596003eb52df16ad765f2149cc363980",
+      "runtimeSourceHash": "aac25ba9eb59d6d365b6923863fa8a775352423e",
+      "webgpu": {
+        "filesPassed": 158,
+        "filesFailed": 1,
+        "testsPassed": 1313,
+        "testsFailed": 1,
+        "failure": "capture-blend fixture; retained broad run remains failed"
+      },
+      "webgl2": "Final full attempt ended on browser closure; not a successful full campaign.",
+      "targetedCaptureFixtureRecovery": {
+        "webgl2Passed": 10,
+        "webgpuPassed": 10,
+        "qualification": "Focused corrected-fixture evidence, not a repeated full final-source campaign."
+      }
+    },
+    "postReviewSourceCampaign": "No new broad local browser campaign was run for the final unit/installed queue. The earlier 7bae hosted WebGPU timeout remains preserved. The successor ffe hosted run completed Chromium WebGPU 159 files/1314 tests plus 16 Media tests, both WebGL lanes and required Naga without changing gates. Its source excludes the later local visual and transition-control example repairs.",
+    "evidence": [
+      {
+        "sourcePath": ".workspace/vfx-unification/integrated-browser-final-attempts.json",
+        "originalRelativePath": "integrated-browser-final-attempts.json",
+        "archiveEntry": "evidence/vfx-unified-v022/integrated-browser-final-attempts.json",
+        "bytes": 1187,
+        "sha256": "b75f90676434263df73ff2a44d2d87064195edd0ac73290316a23767dad5c2fd"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/integrated-browser-environment.json",
+        "originalRelativePath": "integrated-browser-environment.json",
+        "archiveEntry": "evidence/vfx-unified-v022/integrated-browser-environment.json",
+        "bytes": 18026,
+        "sha256": "006ae7b4fad5a9744830c3a1f1639639d5bc7cb4fe6161966cd754089adf2030"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/integrated-browser-webgl-final.log",
+        "originalRelativePath": "integrated-browser-webgl-final.log",
+        "archiveEntry": "evidence/vfx-unified-v022/integrated-browser-webgl-final.log",
+        "bytes": 3115,
+        "sha256": "33f4c366451ab337f35399903353ed18cf8ef82efcbb36716e72128f415abff7"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/integrated-browser-webgpu-final.log",
+        "originalRelativePath": "integrated-browser-webgpu-final.log",
+        "archiveEntry": "evidence/vfx-unified-v022/integrated-browser-webgpu-final.log",
+        "bytes": 58539,
+        "sha256": "86bdccd556ba4942936fd4068932354c13468465d41ea80d39e51d618fe2ada7"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/particle-capture-blend-webgl-qualified.log",
+        "originalRelativePath": "particle-capture-blend-webgl-qualified.log",
+        "archiveEntry": "evidence/vfx-unified-v022/particle-capture-blend-webgl-qualified.log",
+        "bytes": 611,
+        "sha256": "7b0d84c062990a386117fd520e5337dbdea83652289816ea9174354d04f58930"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/particle-capture-blend-webgpu-qualified.log",
+        "originalRelativePath": "particle-capture-blend-webgpu-qualified.log",
+        "archiveEntry": "evidence/vfx-unified-v022/particle-capture-blend-webgpu-qualified.log",
+        "bytes": 587,
+        "sha256": "2a6ebcba55473623510147d7ce66ab5e044d3f76cf650e0ed84c21469463eceb"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/playwright-install.log",
+        "originalRelativePath": "playwright-install.log",
+        "archiveEntry": "evidence/vfx-unified-v022/playwright-install.log",
+        "bytes": 4795,
+        "sha256": "db8407fb43e7d60f16d0a17dccb75c6a9e5c6c7b6b14826bf8de3fe5ff59602d"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/playwright-chromium-recovery.log",
+        "originalRelativePath": "playwright-chromium-recovery.log",
+        "archiveEntry": "evidence/vfx-unified-v022/playwright-chromium-recovery.log",
+        "bytes": 4795,
+        "sha256": "db8407fb43e7d60f16d0a17dccb75c6a9e5c6c7b6b14826bf8de3fe5ff59602d"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/firefox-capability-probe.log",
+        "originalRelativePath": "firefox-capability-probe.log",
+        "archiveEntry": "evidence/vfx-unified-v022/firefox-capability-probe.log",
+        "bytes": 341,
+        "sha256": "af600ccb21aff1663460253928956460972dc80802c9bcb26e3eee68f8e99463"
+      }
+    ]
+  },
+  "independentReview": {
+    "originalFindings": 4,
+    "additionalRootFinding": 1,
+    "repairsAccepted": 5,
+    "focusedRegressionPassed": 62,
+    "original": {
+      "sourcePath": ".workspace/vfx-unification/independent-composition-review.md",
+      "originalRelativePath": "independent-composition-review.md",
+      "archiveEntry": "evidence/vfx-unified-v022/independent-composition-review.md",
+      "bytes": 10022,
+      "sha256": "464929977c2f91f2b835f7802b8ae0a1be627ad6a01b8f2806f7568068cd7e6d"
+    },
+    "verification": {
+      "sourcePath": ".workspace/vfx-unification/independent-composition-review-verification.md",
+      "originalRelativePath": "independent-composition-review-verification.md",
+      "archiveEntry": "evidence/vfx-unified-v022/independent-composition-review-verification.md",
+      "bytes": 8012,
+      "sha256": "a0b447bcc5dea717182bd308760da469ef5d8a8663e9f800ef8f13fba36aa122"
+    },
+    "verificationScope": "Actual repair diff and regression assertions reviewed independently; fresh full local suite and installed gates executed afterward."
+  },
+  "unresolvedBundleGateSummary": "bundle-summary.json: 28 completed cells, 54/57 assertions pass; two strict emitted-byte equality assertions and the aggregate original size-budget gate fail (three of nine individual size budgets exceed unchanged limits).",
+  "archivePolicy": {
+    "prefix": "evidence/vfx-unified-v022/",
+    "relativeTo": ".workspace/vfx-unification",
+    "rawBytesUnmodified": true,
+    "largeInventoriesEmbedded": false
+  },
+  "siteBuildPostReview": {
+    "status": "complete",
+    "sourceRevision": "7bae9a6a7e1e0da74e989e6f5029718ca3749921",
+    "sourceTree": "359e7aafc14e277496cc898c962ba764acf6b1d4",
+    "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+    "stepsPassed": 8,
+    "stepsFailed": 0,
+    "steps": [
+      {
+        "id": "01-freshness",
+        "exitCode": 0,
+        "durationMs": 198
+      },
+      {
+        "id": "02-vendor-exo",
+        "exitCode": 0,
+        "durationMs": 8628
+      },
+      {
+        "id": "03-vendor-monaco",
+        "exitCode": 0,
+        "durationMs": 72
+      },
+      {
+        "id": "04-examples-sync",
+        "exitCode": 0,
+        "durationMs": 3723
+      },
+      {
+        "id": "05-api-generation",
+        "exitCode": 0,
+        "durationMs": 67316
+      },
+      {
+        "id": "06-astro-build",
+        "exitCode": 0,
+        "durationMs": 33979
+      },
+      {
+        "id": "07-pagefind",
+        "exitCode": 0,
+        "durationMs": 3668
+      },
+      {
+        "id": "08-site-manifest",
+        "exitCode": 0,
+        "durationMs": 575
+      }
+    ],
+    "postBuildFreshnessExitCode": 0,
+    "coreDistributionUnchanged": true,
+    "coreFingerprintAsRecorded": {
+      "sha256": "6b08889bdf336f36b6125389a1444062c0b0b51268739f4cbb34281b314fc4d1",
+      "fileCount": 4550,
+      "bytes": 37442931
+    },
+    "sameCoreFilesAsInstalledQualification": true,
+    "fingerprintConvention": "Site builder paths are relative to dist/; per-file maps match the installed-qualification inventory after adding its dist/ path prefix.",
+    "siteIdentity": {
+      "schemaVersion": 1,
+      "channel": "stable",
+      "basePath": "/ExoJS/",
+      "sourceSha": "7bae9a6a7e1e0da74e989e6f5029718ca3749921",
+      "packageVersion": "0.20.0",
+      "assetProfile": "standard",
+      "createdAt": "2026-12-07T23:48:10.243Z",
+      "localTest": false,
+      "fileCount": 12454,
+      "totalBytes": 484782871,
+      "contentHash": "b8db3505b7ee567f82e9555be6ea993f6c5c2401d8e761ea9c46f51cc610d3e0"
+    },
+    "invocationAdjustment": "Only tsx CLI invocations use node --import tsx to avoid the unsupported CLI IPC listener. No stages or source contracts are skipped or weakened.",
+    "qualification": "Complete existing eight-stage site build plus post-build freshness. No browser, visual acceptance, deployment, package publication or release is implied.",
+    "evidence": [
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-post-review/manifest.json",
+        "originalRelativePath": "site-build-post-review/manifest.json",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-post-review/manifest.json",
+        "bytes": 8438,
+        "sha256": "5bc310afc2b2f51b912ca78fe1fa7c248135698825389d5b9b96f9b3341069eb"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-post-review/summary.md",
+        "originalRelativePath": "site-build-post-review/summary.md",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-post-review/summary.md",
+        "bytes": 2545,
+        "sha256": "508e7182aa6dbaabb568fe559c46de9ffdc4eb42e1eb325fd64b634d5f89ae73"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-post-review/site-build.json",
+        "originalRelativePath": "site-build-post-review/site-build.json",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-post-review/site-build.json",
+        "bytes": 2245257,
+        "sha256": "2dba7a9340ffe26bb4e92b761f307de42a1e234e87ce1e8a5e934ae11e97ef42"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-post-review/SHA256SUMS",
+        "originalRelativePath": "site-build-post-review/SHA256SUMS",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-post-review/SHA256SUMS",
+        "bytes": 1186,
+        "sha256": "58291e44b7cc39799f4dd3de6f6c8e85b01a17cfacfe94a2fcf9a67d4396a55e"
+      }
+    ]
+  },
+  "archiveEvidenceIndex": [
+    {
+      "originalRelativePath": "particle-tint-browser-qualified.log",
+      "archiveEntry": "evidence/vfx-unified-v022/particle-tint-browser-qualified.log",
+      "sha256": "2224a2c754da53b8ac9f9902b2de99dca916b993065e03b5bdac2a83827c575e",
+      "bytes": 952
+    },
+    {
+      "originalRelativePath": "particle-field-transform-fixed-browser.log",
+      "archiveEntry": "evidence/vfx-unified-v022/particle-field-transform-fixed-browser.log",
+      "sha256": "157eafcb169db6d1aadf4aadfe75189b32576e44fcffe0dd3b3b4e3b069c5c7f",
+      "bytes": 588
+    },
+    {
+      "originalRelativePath": "composition-review-repair.json",
+      "archiveEntry": "evidence/vfx-unified-v022/composition-review-repair.json",
+      "sha256": "9626ea4b3f49c71a627308d20e08f8f5d403da1c6275176bfbb52a48e22d1369",
+      "bytes": 4940
+    },
+    {
+      "originalRelativePath": "composition-review-final.log",
+      "archiveEntry": "evidence/vfx-unified-v022/composition-review-final.log",
+      "sha256": "32265148e72dd4645a8b68cd4ad22b28707edb35e5cd34c88e47700af6e0ebe8",
+      "bytes": 215
+    },
+    {
+      "originalRelativePath": "post-review-iimaejl_/full-unit-vitest-report.json",
+      "archiveEntry": "evidence/vfx-unified-v022/post-review-iimaejl_/full-unit-vitest-report.json",
+      "sha256": "8749b5766206b9bbdb6a0e4397ecaacca7a859e97846e6902f5b1f0d07b0a3bd",
+      "bytes": 8289960
+    },
+    {
+      "originalRelativePath": "full-unit-final.summary.json",
+      "archiveEntry": "evidence/vfx-unified-v022/full-unit-final.summary.json",
+      "sha256": "44f11b4605007c758890b13eaef27826f16a543a62181cce679141f0ec496a3e",
+      "bytes": 597
+    },
+    {
+      "originalRelativePath": "allocation-gate.log",
+      "archiveEntry": "evidence/vfx-unified-v022/allocation-gate.log",
+      "sha256": "9b176bffbb843f05f4e4593952db628774fe232b8e5238eb9b668d1e6e2dbea0",
+      "bytes": 243
+    },
+    {
+      "originalRelativePath": "physics-performance-gate.log",
+      "archiveEntry": "evidence/vfx-unified-v022/physics-performance-gate.log",
+      "sha256": "4bde8bca06e4b87e901df1395bdc5759d2cd1879c7e764fb3f0344bfb85f2215",
+      "bytes": 239
+    },
+    {
+      "originalRelativePath": "ci-initial/summary.json",
+      "archiveEntry": "evidence/vfx-unified-v022/ci-initial/summary.json",
+      "sha256": "e3bc4c0c3dd6fbea4ebefe6a85ddac0bf4c6ddc2ff7ca6b4e79e6a66134b2659",
+      "bytes": 15500
+    },
+    {
+      "originalRelativePath": "ci-f81eb349/checkout-merge.json",
+      "archiveEntry": "evidence/vfx-unified-v022/ci-f81eb349/checkout-merge.json",
+      "sha256": "1c3772687ff49fc57d4319f7a8bb4ec9a1105bfa366a27cd11eb4892a1ceed06",
+      "bytes": 2823
+    },
+    {
+      "originalRelativePath": "ci-f81eb349/pull-request-head.json",
+      "archiveEntry": "evidence/vfx-unified-v022/ci-f81eb349/pull-request-head.json",
+      "sha256": "f297a1e4a535788390b79e8de7e3b392702e48330cce7fde8cd6d1746500cb77",
+      "bytes": 1339
+    },
+    {
+      "originalRelativePath": "ci-f81eb349/unit-skips.json",
+      "archiveEntry": "evidence/vfx-unified-v022/ci-f81eb349/unit-skips.json",
+      "sha256": "e48f011f846642e0de58a558bce44c32c5ed8c15846856304540f66a64b76e55",
+      "bytes": 8599
+    },
+    {
+      "originalRelativePath": "ci-f81eb349/summary.json",
+      "archiveEntry": "evidence/vfx-unified-v022/ci-f81eb349/summary.json",
+      "sha256": "e0ffa1f644679bf73f01e39498fa71f93627330ed9998b6484329a61b9e23793",
+      "bytes": 10901
+    },
+    {
+      "originalRelativePath": "eslint-full-chunks/final-file-coverage.json",
+      "archiveEntry": "evidence/vfx-unified-v022/eslint-full-chunks/final-file-coverage.json",
+      "sha256": "a6474f61a9edd41f7d27315024d99e0dd973a91b3c3b145d4378895eac8a6025",
+      "bytes": 1038160
+    },
+    {
+      "originalRelativePath": "eslint-full-chunks/composition-review-001.status.json",
+      "archiveEntry": "evidence/vfx-unified-v022/eslint-full-chunks/composition-review-001.status.json",
+      "sha256": "0fa40a97dc4e484c07f3152f17773d8e1ce204d7d14f751d865f2d60065220f7",
+      "bytes": 6200
+    },
+    {
+      "originalRelativePath": "remaining-static-final/manifest.json",
+      "archiveEntry": "evidence/vfx-unified-v022/remaining-static-final/manifest.json",
+      "sha256": "050bbb34fe7ecb4ed61535c4da8ee146c6b86b0c2fa60c5e18a785cf8d9b8c73",
+      "bytes": 29823
+    },
+    {
+      "originalRelativePath": "api-sync-recovery-final/manifest.json",
+      "archiveEntry": "evidence/vfx-unified-v022/api-sync-recovery-final/manifest.json",
+      "sha256": "671b02e5a3ef140d0e22b2c337d7c5a18eaae39f0c893cd144f28c7c4f4fd201",
+      "bytes": 410840
+    },
+    {
+      "originalRelativePath": "post-review-iimaejl_/report.json",
+      "archiveEntry": "evidence/vfx-unified-v022/post-review-iimaejl_/report.json",
+      "sha256": "abc8436a10566c940bd19bdcce2473e748049d36d32b09116f6d5af8de1de2eb",
+      "bytes": 5922
+    },
+    {
+      "originalRelativePath": "production-gates-eskk_j48/report.json",
+      "archiveEntry": "evidence/vfx-unified-v022/production-gates-eskk_j48/report.json",
+      "sha256": "3415a446b488a7bc0fd5de43f57d2d01644833efceb57a5fac58af8824f38671",
+      "bytes": 5048
+    },
+    {
+      "originalRelativePath": "production-gate-recovery-r92we0wq/report.json",
+      "archiveEntry": "evidence/vfx-unified-v022/production-gate-recovery-r92we0wq/report.json",
+      "sha256": "c4e6c7680f0e2d8b54c00ac8dc55bd9420a5c9d0a166113f86a8afd9c1ad5c93",
+      "bytes": 3897
+    }
+  ],
+  "exampleOnlyQualification": {
+    "status": "passed-targeted-source-checks",
+    "publishedCommit": "ffe2526f1715711ec88ca074bafca84259672e65",
+    "tree": "53a3c8d1d778afe063c60105198d87dcc4c05ca6",
+    "basePublishedCommit": "7bae9a6a7e1e0da74e989e6f5029718ca3749921",
+    "scope": "Only the coupling example control bar and compute-only example capability metadata changed. Prior runtime/package evidence remains applicable to unchanged source; this section does not claim a new full unit run or completed browser validation.",
+    "changedFiles": [
+      {
+        "path": "examples/examples.json",
+        "sha256": "aebc9ef9485c3b34d9f07ffe76cea345071cad3ee8637d858710fcbfe9f844fd"
+      },
+      {
+        "path": "examples/vfx/particle-fluid-coupling.ts",
+        "sha256": "0c67057a4f1eca7f31fb8f0089818c63316a90fc8520ef36fa59fa20b4a2a8b7"
+      }
+    ],
+    "changes": [
+      "Kept four substantive coupling controls; retained the original default emitter motion without its fifth toggle.",
+      "Marked gpu-native-fireworks and particle-fluid-coupling with the existing webgpu capability, allowing the existing forced-WebGL2 pre-mount skip."
+    ],
+    "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+    "runtimeSourceUnchanged": true,
+    "publishedDiffSha256": "caf83063b8ade10a021ceaeca57eabf350b079139c884a61de86e97f5269b9c7",
+    "publishedDiffMatchesRetainedCheckInputs": true,
+    "regressions": {
+      "filesPassed": 2,
+      "testsPassed": 17,
+      "failed": 0
+    },
+    "commands": [
+      {
+        "name": "types",
+        "argv": ["pnpm", "exec", "exo-tsc", "--noEmit", "-p", "tsconfig.examples.json"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/playground-source-repair/types.log",
+          "originalRelativePath": "playground-source-repair/types.log",
+          "archiveEntry": "evidence/vfx-unified-v022/playground-source-repair/types.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "format",
+        "argv": ["pnpm", "exec", "oxfmt", "--check", "examples/vfx/particle-fluid-coupling.ts", "examples/examples.json"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/playground-source-repair/format.log",
+          "originalRelativePath": "playground-source-repair/format.log",
+          "archiveEntry": "evidence/vfx-unified-v022/playground-source-repair/format.log",
+          "bytes": 111,
+          "sha256": "51a44a3f3b32d7f272bf44631c30c2668dd7fe86f42b2a03eede3cfaa69b7e3b"
+        }
+      },
+      {
+        "name": "lint",
+        "argv": ["pnpm", "exec", "eslint", "--max-warnings=0", "examples/vfx/particle-fluid-coupling.ts"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/playground-source-repair/lint.log",
+          "originalRelativePath": "playground-source-repair/lint.log",
+          "archiveEntry": "evidence/vfx-unified-v022/playground-source-repair/lint.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "catalog-panel-regressions",
+        "argv": [
+          "pnpm",
+          "exec",
+          "vitest",
+          "run",
+          "--project=exojs",
+          "test/site/examples-catalog.test.ts",
+          "test/examples/native-demo-panel.test.ts"
+        ],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/playground-source-repair/catalog-panel-regressions.log",
+          "originalRelativePath": "playground-source-repair/catalog-panel-regressions.log",
+          "archiveEntry": "evidence/vfx-unified-v022/playground-source-repair/catalog-panel-regressions.log",
+          "bytes": 226,
+          "sha256": "a87a7cc09a7edb27aaf1713e29b4b1fafa350022573cc089fdcefbbf85a73fad"
+        }
+      },
+      {
+        "name": "diff-check",
+        "argv": ["git", "diff", "--check"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/playground-source-repair/diff-check.log",
+          "originalRelativePath": "playground-source-repair/diff-check.log",
+          "archiveEntry": "evidence/vfx-unified-v022/playground-source-repair/diff-check.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "generate-examples",
+        "argv": ["node", "--import", "tsx", "scripts/generate-examples.ts"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/playground-source-repair/generate-examples.log",
+          "originalRelativePath": "playground-source-repair/generate-examples.log",
+          "archiveEntry": "evidence/vfx-unified-v022/playground-source-repair/generate-examples.log",
+          "bytes": 53,
+          "sha256": "533d93a32fe86cd2691089234dbedd9417a264c729ab0ecf9877a688a658054d"
+        }
+      },
+      {
+        "name": "examples-sync",
+        "argv": ["node", "--import", "tsx", "scripts/check-examples-sync.ts"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/playground-source-repair/examples-sync.log",
+          "originalRelativePath": "playground-source-repair/examples-sync.log",
+          "archiveEntry": "evidence/vfx-unified-v022/playground-source-repair/examples-sync.log",
+          "bytes": 91,
+          "sha256": "4f20bd22ffe40c7b7ca9b48473055140ff93455a766b609e3fef9636f1fa9689"
+        }
+      },
+      {
+        "name": "freshness",
+        "argv": ["node", "--import", "tsx", "scripts/check-dist-fresh.ts"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/playground-source-repair/freshness.log",
+          "originalRelativePath": "playground-source-repair/freshness.log",
+          "archiveEntry": "evidence/vfx-unified-v022/playground-source-repair/freshness.log",
+          "bytes": 46,
+          "sha256": "e011c1a12e8dcdb97999881e12049299b50fb77b0ae232cbc3889aef4dc26992"
+        }
+      }
+    ],
+    "generatedExample": {
+      "path": "examples/vfx/particle-fluid-coupling.js",
+      "sha256": "58428df95a2af3434e103fa36c0c5ed77b00c086b23a52b2877e2f8164aa8251"
+    },
+    "report": {
+      "sourcePath": ".workspace/vfx-unification/playground-source-repair/report.json",
+      "originalRelativePath": "playground-source-repair/report.json",
+      "archiveEntry": "evidence/vfx-unified-v022/playground-source-repair/report.json",
+      "bytes": 3567,
+      "sha256": "5398a000bee7bfab82e1e92dad72c8467638eb81f03560340999d7ad975a563b"
+    },
+    "normalCommitHook": {
+      "status": "passed as observed by root",
+      "localCommit": "0f3e3e37504bebfff1ee67df277c7bb34c0ad147",
+      "tree": "53a3c8d1d778afe063c60105198d87dcc4c05ca6",
+      "publishedCommit": "ffe2526f1715711ec88ca074bafca84259672e65",
+      "evidenceKind": "Root-observed tool session 61825 transcript; no persisted raw hook log. The independently retained targeted ESLint run is the primary evidence for this coverage extension.",
+      "bypass": false
+    },
+    "browserQualification": "No browser work was performed in this targeted source repair. Updated native captures and Playground smoke evidence are owned by root and will be added after completion.",
+    "latestHostedRun": {
+      "runId": 47950247419,
+      "url": "https://github.com/Exoridus/ExoJS/actions/runs/47950247419",
+      "head": "ffe2526f1715711ec88ca074bafca84259672e65",
+      "checkout": "956a75bac38e1590a597d4c9f2768649862c5402",
+      "tree": "53a3c8d1d778afe063c60105198d87dcc4c05ca6",
+      "status": "completed-with-size-gate-failure",
+      "observedWorkflowStatus": "completed",
+      "conclusion": "failure",
+      "observedUpdatedAt": "2026-12-08T00:24:16Z",
+      "jobCounts": {
+        "success": 21,
+        "failure": 2,
+        "skipped": 0,
+        "total": 23
+      },
+      "detailsSection": "hostedLatestPublishedSource",
+      "summary": {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/summary.json",
+        "originalRelativePath": "ci-ffe2526f/summary.json",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/summary.json",
+        "bytes": 14848,
+        "sha256": "58a009c125dd95d23c59c36cf0c2a65607933a6e45b92a5ef23adc2d2f5d5ab4"
+      },
+      "qualification": "This completed hosted run qualifies the published ffe source lanes individually. It does not cover subsequent example-only local commits 9825a9cd/0ae170c, and its unchanged size-gate failure remains a release blocker."
+    }
+  },
+  "siteBuildExampleRepair": {
+    "status": "complete",
+    "sourceRevision": "ffe2526f1715711ec88ca074bafca84259672e65",
+    "sourceTree": "53a3c8d1d778afe063c60105198d87dcc4c05ca6",
+    "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+    "stepsPassed": 8,
+    "stepsFailed": 0,
+    "steps": [
+      {
+        "id": "01-freshness",
+        "exitCode": 0,
+        "durationMs": 218
+      },
+      {
+        "id": "02-vendor-exo",
+        "exitCode": 0,
+        "durationMs": 7975
+      },
+      {
+        "id": "03-vendor-monaco",
+        "exitCode": 0,
+        "durationMs": 69
+      },
+      {
+        "id": "04-examples-sync",
+        "exitCode": 0,
+        "durationMs": 3426
+      },
+      {
+        "id": "05-api-generation",
+        "exitCode": 0,
+        "durationMs": 72890
+      },
+      {
+        "id": "06-astro-build",
+        "exitCode": 0,
+        "durationMs": 39677
+      },
+      {
+        "id": "07-pagefind",
+        "exitCode": 0,
+        "durationMs": 3817
+      },
+      {
+        "id": "08-site-manifest",
+        "exitCode": 0,
+        "durationMs": 921
+      }
+    ],
+    "postBuildFreshnessExitCode": 0,
+    "coreDistributionUnchanged": true,
+    "coreFingerprintAsRecorded": {
+      "sha256": "6b08889bdf336f36b6125389a1444062c0b0b51268739f4cbb34281b314fc4d1",
+      "fileCount": 4550,
+      "bytes": 37442931
+    },
+    "sameCoreFilesAsPreviousRuntimeQualification": true,
+    "coreInventoryRawBytesMatchPreviousSiteBuild": true,
+    "siteIdentity": {
+      "schemaVersion": 1,
+      "channel": "stable",
+      "basePath": "/ExoJS/",
+      "sourceSha": "ffe2526f1715711ec88ca074bafca84259672e65",
+      "packageVersion": "0.20.0",
+      "assetProfile": "standard",
+      "createdAt": "2026-12-08T00:06:07.172Z",
+      "localTest": false,
+      "fileCount": 12454,
+      "totalBytes": 484782861,
+      "contentHash": "0bd6b346ce836cc36ee99d8ef328dbaca071c6db7485e347b155a66a595b042d"
+    },
+    "invocationAdjustment": "Only tsx CLI invocations use node --import tsx to avoid the unsupported CLI IPC listener. No stages or source contracts are skipped or weakened.",
+    "qualification": "Complete existing eight-stage site build plus post-build freshness on the example-only ffe source. Native smoke and visual captures remain separate; this build does not imply browser acceptance, deployment, package publication or release.",
+    "evidence": [
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-example-repair/manifest.json",
+        "originalRelativePath": "site-build-example-repair/manifest.json",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-example-repair/manifest.json",
+        "bytes": 8732,
+        "sha256": "b9ce42cedab4abd5b8a46269b76ffa922114b5c15ff6426b20f54a03eaf69daf"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-example-repair/summary.md",
+        "originalRelativePath": "site-build-example-repair/summary.md",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-example-repair/summary.md",
+        "bytes": 2615,
+        "sha256": "c15d143a2dc28ee59c135eda9dec7c9490633f3c4b5fa8217ea715ddf7279cf2"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-example-repair/site-build.json",
+        "originalRelativePath": "site-build-example-repair/site-build.json",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-example-repair/site-build.json",
+        "bytes": 2245257,
+        "sha256": "94ff0bbb9ffd8160dd6bb1a39012e05732e651eb0ebd4aabdd462ef0f6a4a55f"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-example-repair/core-dist-before.json",
+        "originalRelativePath": "site-build-example-repair/core-dist-before.json",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-example-repair/core-dist-before.json",
+        "bytes": 785012,
+        "sha256": "ab4574aaafcf2e4dec219481316c0211290dee7b41609ffbfd25aab81c03bbdf"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-example-repair/core-dist-after.json",
+        "originalRelativePath": "site-build-example-repair/core-dist-after.json",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-example-repair/core-dist-after.json",
+        "bytes": 785012,
+        "sha256": "ab4574aaafcf2e4dec219481316c0211290dee7b41609ffbfd25aab81c03bbdf"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-example-repair/SHA256SUMS",
+        "originalRelativePath": "site-build-example-repair/SHA256SUMS",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-example-repair/SHA256SUMS",
+        "bytes": 1274,
+        "sha256": "91176bda53d50a18c78009d0cb93c82caa2302eb8bf2f20181eeaee0568d37a0"
+      }
+    ]
+  },
+  "exampleVisualRepairQualification": {
+    "status": "passed-targeted-source-checks",
+    "localCommit": "9825a9cd683b5e4769f8980f815045d9e6cc04b7",
+    "tree": "1f80497dc45837ae6f4a3511cfe6b803667ba497",
+    "basePublishedCommit": "ffe2526f1715711ec88ca074bafca84259672e65",
+    "publicationStatus": "not-published-at-this-snapshot",
+    "scope": "Example presentation, controls, authored shockwave bindings, and matching sample documentation/media metadata. Runtime source and Core production distribution are unchanged; this is not a new broad unit, browser or performance campaign.",
+    "changes": [
+      "Coupling uses dimensionless density 0.3 and heat 0.35 rates and exposure 0.35, with normalized slider ranges.",
+      "Shockwave intensity binds outer width with scale 6 and inner width with scale 2; radius/opacity tracks remain, and the competing outer width track is removed.",
+      "Editable Explosion/Shockwave instances use scale 0.6 and attachment base (870, 335); Campfire retains scale 1 / base Y 410, with independent map fires unchanged.",
+      "The density-lighting example uses a 32-point circular occluder matching the visible obstacle.",
+      "Ordinary generators refreshed example JavaScript and demo-assets sample metadata/media."
+    ],
+    "changedFiles": [
+      {
+        "path": "examples/assets/vfx/shockwave.vfx.json",
+        "sha256": "57ba0b259c7c0c341bb8f92be2dbef271f57e570acfadbefa8ece1ead4cfbae3"
+      },
+      {
+        "path": "examples/vfx/density-lighting.ts",
+        "sha256": "f8217b166b7ab45f80c3322536d2f8c7885b5531d7a4c98670a17a31eb70f96e"
+      },
+      {
+        "path": "examples/vfx/native-effect-assets.ts",
+        "sha256": "bb0a5d1d81d905d46b803292f444fca06a338feda4a40d155af91e57af1c1598"
+      },
+      {
+        "path": "examples/vfx/particle-fluid-coupling.ts",
+        "sha256": "9b4863fea205d8ec3dee47d5eb9dff418a87dd0c65ce39733403a4af565f14b6"
+      },
+      {
+        "path": "packages/exojs-demo-assets/manifest.json",
+        "sha256": "d4ae31ee87d54737482677397c02b7df1e52ea73ebc8ed171fe84125a3f1641b"
+      },
+      {
+        "path": "packages/exojs-vfx/docs/particle-field-coupling.md",
+        "sha256": "e2c383971e3c451cd99ba596d548817297ffcef48f3e18417f48a199a71de57d"
+      }
+    ],
+    "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+    "runtimeSourceUnchanged": true,
+    "coreRuntimeDistributionUnchanged": true,
+    "packageOutputScope": "Core/particle/field/lighting runtime evidence and performance fingerprints remain applicable. The demo-assets manifest and copied shockwave sample media changed; entire workspace package outputs are not claimed byte-identical.",
+    "committedDiffSha256": "20e7e244012b828656054860b174b3d3bcab7c9ca65eb95c871a28a2b7de8f0f",
+    "committedDiffMatchesRetainedCheckInputs": true,
+    "sourceHashesUnchangedAfterNormalCommitHook": true,
+    "regressions": {
+      "filesPassed": 3,
+      "testsPassed": 19,
+      "failed": 0
+    },
+    "commands": [
+      {
+        "name": "generate-examples",
+        "argv": ["node", "--import", "tsx", "scripts/generate-examples.ts"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/example-visual-repairs/generate-examples.log",
+          "originalRelativePath": "example-visual-repairs/generate-examples.log",
+          "archiveEntry": "evidence/vfx-unified-v022/example-visual-repairs/generate-examples.log",
+          "bytes": 53,
+          "sha256": "dff7cb666298078fa742d3e38ac0ab1969716bac66245e265d31b4f057265740"
+        }
+      },
+      {
+        "name": "generate-demo-assets",
+        "argv": ["node", "--import", "tsx", "packages/exojs-demo-assets/scripts/generate.ts", "--media"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/example-visual-repairs/generate-demo-assets.log",
+          "originalRelativePath": "example-visual-repairs/generate-demo-assets.log",
+          "archiveEntry": "evidence/vfx-unified-v022/example-visual-repairs/generate-demo-assets.log",
+          "bytes": 92,
+          "sha256": "af79dba49ed5380088a6184b669115409c95f3fc8c8e21f922165520ed09f509"
+        }
+      },
+      {
+        "name": "types",
+        "argv": ["pnpm", "exec", "exo-tsc", "--noEmit", "-p", "tsconfig.examples.json"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/example-visual-repairs/types.log",
+          "originalRelativePath": "example-visual-repairs/types.log",
+          "archiveEntry": "evidence/vfx-unified-v022/example-visual-repairs/types.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "format",
+        "argv": [
+          "pnpm",
+          "exec",
+          "oxfmt",
+          "--check",
+          "examples/vfx/particle-fluid-coupling.ts",
+          "examples/vfx/native-effect-assets.ts",
+          "examples/vfx/density-lighting.ts",
+          "packages/exojs-vfx/docs/particle-field-coupling.md"
+        ],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/example-visual-repairs/format.log",
+          "originalRelativePath": "example-visual-repairs/format.log",
+          "archiveEntry": "evidence/vfx-unified-v022/example-visual-repairs/format.log",
+          "bytes": 111,
+          "sha256": "8f032f40bc241bc023e125b6c8e1aaa0ad012cd8c920a38ea9a167e75710224e"
+        }
+      },
+      {
+        "name": "lint",
+        "argv": [
+          "pnpm",
+          "exec",
+          "eslint",
+          "--max-warnings=0",
+          "examples/vfx/particle-fluid-coupling.ts",
+          "examples/vfx/native-effect-assets.ts",
+          "examples/vfx/density-lighting.ts"
+        ],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/example-visual-repairs/lint.log",
+          "originalRelativePath": "example-visual-repairs/lint.log",
+          "archiveEntry": "evidence/vfx-unified-v022/example-visual-repairs/lint.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "catalog-panel-assets",
+        "argv": [
+          "pnpm",
+          "exec",
+          "vitest",
+          "run",
+          "--project=exojs",
+          "--project=exojs-vfx",
+          "test/site/examples-catalog.test.ts",
+          "test/examples/native-demo-panel.test.ts",
+          "packages/exojs-vfx/test/effect-formats.test.ts"
+        ],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/example-visual-repairs/catalog-panel-assets.log",
+          "originalRelativePath": "example-visual-repairs/catalog-panel-assets.log",
+          "archiveEntry": "evidence/vfx-unified-v022/example-visual-repairs/catalog-panel-assets.log",
+          "bytes": 226,
+          "sha256": "1d58dd34938053f563de378f5269d1a1f4bb25bf47ae203fef8f527efacfa1c0"
+        }
+      },
+      {
+        "name": "examples-sync",
+        "argv": ["node", "--import", "tsx", "scripts/check-examples-sync.ts"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/example-visual-repairs/examples-sync.log",
+          "originalRelativePath": "example-visual-repairs/examples-sync.log",
+          "archiveEntry": "evidence/vfx-unified-v022/example-visual-repairs/examples-sync.log",
+          "bytes": 91,
+          "sha256": "4f20bd22ffe40c7b7ca9b48473055140ff93455a766b609e3fef9636f1fa9689"
+        }
+      },
+      {
+        "name": "demo-assets-check",
+        "argv": ["node", "--import", "tsx", "packages/exojs-demo-assets/scripts/generate.ts", "--check"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/example-visual-repairs/demo-assets-check.log",
+          "originalRelativePath": "example-visual-repairs/demo-assets-check.log",
+          "archiveEntry": "evidence/vfx-unified-v022/example-visual-repairs/demo-assets-check.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "assets-compact",
+        "argv": ["node", "--import", "tsx", "scripts/compact-example-assets.ts"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/example-visual-repairs/assets-compact.log",
+          "originalRelativePath": "example-visual-repairs/assets-compact.log",
+          "archiveEntry": "evidence/vfx-unified-v022/example-visual-repairs/assets-compact.log",
+          "bytes": 62,
+          "sha256": "9dba45e594ed6b4bd9c7dafaf1b13e38410e14ffe7f390f9decb58152ad70ae7"
+        }
+      },
+      {
+        "name": "freshness",
+        "argv": ["node", "--import", "tsx", "scripts/check-dist-fresh.ts"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/example-visual-repairs/freshness.log",
+          "originalRelativePath": "example-visual-repairs/freshness.log",
+          "archiveEntry": "evidence/vfx-unified-v022/example-visual-repairs/freshness.log",
+          "bytes": 46,
+          "sha256": "e011c1a12e8dcdb97999881e12049299b50fb77b0ae232cbc3889aef4dc26992"
+        }
+      },
+      {
+        "name": "diff-check",
+        "argv": ["git", "diff", "--check"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/example-visual-repairs/diff-check.log",
+          "originalRelativePath": "example-visual-repairs/diff-check.log",
+          "archiveEntry": "evidence/vfx-unified-v022/example-visual-repairs/diff-check.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    ],
+    "generatedSources": [
+      {
+        "path": "examples/vfx/particle-fluid-coupling.js",
+        "sha256": "a17dedd500a6e5fd6be6f306181b979b74698687abe88eeae8418e96a812d980"
+      },
+      {
+        "path": "examples/vfx/native-effect-assets.js",
+        "sha256": "efdc05d2e1849dc9de6de691f43df487f10bfec2b1546ec0b464a77e819f23fb"
+      },
+      {
+        "path": "examples/vfx/density-lighting.js",
+        "sha256": "fd30781c063cb94aa7b02299efb9c622bd57a28dfc97271590948a8421ae42a2"
+      },
+      {
+        "path": "packages/exojs-demo-assets/media/vfx/shockwave.vfx.json",
+        "sha256": "57ba0b259c7c0c341bb8f92be2dbef271f57e570acfadbefa8ece1ead4cfbae3"
+      }
+    ],
+    "report": {
+      "sourcePath": ".workspace/vfx-unification/example-visual-repairs/report.json",
+      "originalRelativePath": "example-visual-repairs/report.json",
+      "archiveEntry": "evidence/vfx-unified-v022/example-visual-repairs/report.json",
+      "bytes": 6472,
+      "sha256": "26f0070cbb72c734925d12490f9022826ceaefc6a9cf926068f7bbf55d60a23c"
+    },
+    "normalCommitHook": {
+      "status": "passed",
+      "localCommit": "9825a9cd683b5e4769f8980f815045d9e6cc04b7",
+      "tree": "1f80497dc45837ae6f4a3511cfe6b803667ba497",
+      "bypass": false,
+      "rawLog": {
+        "sourcePath": ".workspace/vfx-unification/example-visual-repairs/commit.log",
+        "originalRelativePath": "example-visual-repairs/commit.log",
+        "archiveEntry": "evidence/vfx-unified-v022/example-visual-repairs/commit.log",
+        "bytes": 1580,
+        "sha256": "d66fb093995994b6a45692a29a7f7eb891a788e015287d96b25c03c58c168c39"
+      },
+      "inputHashesUnchangedAfterHook": true
+    },
+    "browserQualification": "Native visual probes and final captures are owned and recorded separately by root; this source-check batch launched no browser. The original unsuccessful visual evidence is retained."
+  },
+  "transitionControlsQualification": {
+    "status": "passed-targeted-source-checks",
+    "localCommit": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+    "tree": "9629d3f20b4649f2e3cb2b2832b0bbff33cd365f",
+    "baseLocalCommit": "9825a9cd683b5e4769f8980f815045d9e6cc04b7",
+    "publicationStatus": "prepared-object-only; branch-not-advanced-at-this-snapshot",
+    "scope": "One native transition example snapshots its four selected controls before demoPanel construction callbacks and restores the panel from that snapshot; runtime transition/lifecycle code is unchanged.",
+    "changedSource": {
+      "path": "examples/vfx/native-transitions.ts",
+      "bytes": 5411,
+      "sha256": "60b68f28ef065157f43dc66371e94a51732d0ee9c5b6998dca8a010857988b75"
+    },
+    "sourceHashMatchesRetainedCheckInputs": true,
+    "sourceHashUnchangedAfterNormalCommitHook": true,
+    "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+    "runtimeSourceUnchanged": true,
+    "coreRuntimeDistributionUnchanged": true,
+    "regressions": {
+      "filesPassed": 2,
+      "testsPassed": 17,
+      "failed": 0
+    },
+    "commands": [
+      {
+        "name": "types",
+        "argv": ["pnpm", "exec", "exo-tsc", "--noEmit", "-p", "tsconfig.examples.json"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/transition-controls-repair/types.log",
+          "originalRelativePath": "transition-controls-repair/types.log",
+          "archiveEntry": "evidence/vfx-unified-v022/transition-controls-repair/types.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "lint",
+        "argv": ["pnpm", "exec", "eslint", "--max-warnings=0", "examples/vfx/native-transitions.ts"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/transition-controls-repair/lint.log",
+          "originalRelativePath": "transition-controls-repair/lint.log",
+          "archiveEntry": "evidence/vfx-unified-v022/transition-controls-repair/lint.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      {
+        "name": "format",
+        "argv": ["pnpm", "exec", "oxfmt", "--check", "examples/vfx/native-transitions.ts"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/transition-controls-repair/format.log",
+          "originalRelativePath": "transition-controls-repair/format.log",
+          "archiveEntry": "evidence/vfx-unified-v022/transition-controls-repair/format.log",
+          "bytes": 111,
+          "sha256": "a10f527887c1e29a413e75bd90ec392329edb846d2efdb8a6837ee07c01cdb08"
+        }
+      },
+      {
+        "name": "catalog-panel-regressions",
+        "argv": [
+          "pnpm",
+          "exec",
+          "vitest",
+          "run",
+          "--project=exojs",
+          "test/site/examples-catalog.test.ts",
+          "test/examples/native-demo-panel.test.ts"
+        ],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/transition-controls-repair/catalog-panel-regressions.log",
+          "originalRelativePath": "transition-controls-repair/catalog-panel-regressions.log",
+          "archiveEntry": "evidence/vfx-unified-v022/transition-controls-repair/catalog-panel-regressions.log",
+          "bytes": 226,
+          "sha256": "893406f14466509e7c2831156be81d933c54cd58fca6e2f5e18a7134bce72ea2"
+        }
+      },
+      {
+        "name": "generate-examples",
+        "argv": ["node", "--import", "tsx", "scripts/generate-examples.ts"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/transition-controls-repair/generate-examples.log",
+          "originalRelativePath": "transition-controls-repair/generate-examples.log",
+          "archiveEntry": "evidence/vfx-unified-v022/transition-controls-repair/generate-examples.log",
+          "bytes": 53,
+          "sha256": "533d93a32fe86cd2691089234dbedd9417a264c729ab0ecf9877a688a658054d"
+        }
+      },
+      {
+        "name": "examples-sync",
+        "argv": ["node", "--import", "tsx", "scripts/check-examples-sync.ts"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/transition-controls-repair/examples-sync.log",
+          "originalRelativePath": "transition-controls-repair/examples-sync.log",
+          "archiveEntry": "evidence/vfx-unified-v022/transition-controls-repair/examples-sync.log",
+          "bytes": 91,
+          "sha256": "4f20bd22ffe40c7b7ca9b48473055140ff93455a766b609e3fef9636f1fa9689"
+        }
+      },
+      {
+        "name": "freshness",
+        "argv": ["node", "--import", "tsx", "scripts/check-dist-fresh.ts"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/transition-controls-repair/freshness.log",
+          "originalRelativePath": "transition-controls-repair/freshness.log",
+          "archiveEntry": "evidence/vfx-unified-v022/transition-controls-repair/freshness.log",
+          "bytes": 46,
+          "sha256": "e011c1a12e8dcdb97999881e12049299b50fb77b0ae232cbc3889aef4dc26992"
+        }
+      },
+      {
+        "name": "diff-check",
+        "argv": ["git", "diff", "--check"],
+        "exitCode": 0,
+        "log": {
+          "sourcePath": ".workspace/vfx-unification/transition-controls-repair/diff-check.log",
+          "originalRelativePath": "transition-controls-repair/diff-check.log",
+          "archiveEntry": "evidence/vfx-unified-v022/transition-controls-repair/diff-check.log",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      }
+    ],
+    "generatedExample": {
+      "path": "examples/vfx/native-transitions.js",
+      "bytes": 5259,
+      "sha256": "c0f7849d607cc8dfbb15fcd96d44c985b233f38e57380c21e17f028445ae51bf"
+    },
+    "report": {
+      "sourcePath": ".workspace/vfx-unification/transition-controls-repair/report.json",
+      "originalRelativePath": "transition-controls-repair/report.json",
+      "archiveEntry": "evidence/vfx-unified-v022/transition-controls-repair/report.json",
+      "bytes": 5205,
+      "sha256": "cabe1999432136cfcb090a9905d114c79ba70d12462b8234a905dbe264092650"
+    },
+    "normalCommitHook": {
+      "status": "passed",
+      "localCommit": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "tree": "9629d3f20b4649f2e3cb2b2832b0bbff33cd365f",
+      "bypass": false,
+      "rawLog": {
+        "sourcePath": ".workspace/vfx-unification/transition-controls-repair/commit.log",
+        "originalRelativePath": "transition-controls-repair/commit.log",
+        "archiveEntry": "evidence/vfx-unified-v022/transition-controls-repair/commit.log",
+        "bytes": 988,
+        "sha256": "bf5a4f69f722a4f5c0630fde655d8b7c2d3996fcd77b5dd86c01288894b8b3ed"
+      },
+      "inputHashUnchangedAfterHook": true
+    },
+    "browserQualification": "Root retained the failed control-persistence native capture and owns the final native recapture. This targeted source-check batch launched no browser."
+  },
+  "hostedLatestPublishedSource": {
+    "status": "completed-with-size-gate-failure",
+    "observedWorkflowStatus": "completed",
+    "conclusion": "failure",
+    "observedUpdatedAt": "2026-12-08T00:24:16Z",
+    "runId": 47950247419,
+    "runAttempt": 1,
+    "url": "https://github.com/Exoridus/ExoJS/actions/runs/47950247419",
+    "head": "ffe2526f1715711ec88ca074bafca84259672e65",
+    "checkout": "956a75bac38e1590a597d4c9f2768649862c5402",
+    "tree": "53a3c8d1d778afe063c60105198d87dcc4c05ca6",
+    "headAndCheckoutTreesIdentical": true,
+    "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+    "scope": "Published ffe2526f example-repair head. The runtime source is identical to the final local runtime, but later local visual repair 9825a9cd and transition-control repair 0ae170c are outside this hosted source tree.",
+    "jobCounts": {
+      "success": 21,
+      "failure": 2,
+      "skipped": 0,
+      "total": 23
+    },
+    "successfulJobNames": [
+      "plan",
+      "build",
+      "gates (sync)",
+      "gates (typecheck)",
+      "test (audio)",
+      "test (tilemap)",
+      "test (webgpu)",
+      "test (firefox)",
+      "gates (lint)",
+      "test (unit)",
+      "test (webgl)",
+      "test (bench)",
+      "site",
+      "verify (release)",
+      "verify (create-exo-app)",
+      "smoke (playground-rendering)",
+      "smoke (examples)",
+      "smoke (playground-lifecycle)",
+      "smoke (playground-assets)",
+      "smoke (playground-shell)",
+      "skip-budget"
+    ],
+    "failedJobs": [
+      {
+        "id": 147087989074,
+        "name": "verify (package)",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/Exoridus/ExoJS/actions/runs/47950247419/job/147087989074",
+        "startedAt": "2026-12-08T00:07:10Z",
+        "completedAt": "2026-12-08T00:07:53Z"
+      },
+      {
+        "id": 147096959757,
+        "name": "verdict",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/Exoridus/ExoJS/actions/runs/47950247419/job/147096959757",
+        "startedAt": "2026-12-08T00:24:03Z",
+        "completedAt": "2026-12-08T00:24:15Z"
+      }
+    ],
+    "failureClassification": [
+      {
+        "jobId": 147087989074,
+        "kind": "existing size-budget gate",
+        "infrastructure": false
+      },
+      {
+        "jobId": 147096959757,
+        "kind": "derived required-job verdict",
+        "infrastructure": false
+      }
+    ],
+    "hostedSizeFailures": {
+      "measurement": "minified and gzipped with all dependencies; reported hosted values, kept separate from local measurements",
+      "cases": [
+        {
+          "name": "@codexo/exojs/lighting",
+          "reportedSize": "46.81 kB",
+          "limit": "44.2 kB",
+          "excess": "2.61 kB"
+        },
+        {
+          "name": "@codexo/exojs/lighting (lightmap, no cascades)",
+          "reportedSize": "22.5 kB",
+          "limit": "22.09 kB",
+          "excess": "412 B"
+        },
+        {
+          "name": "@codexo/exojs/vfx",
+          "reportedSize": "94.17 kB",
+          "limit": "21.5 kB",
+          "excess": "72.67 kB"
+        }
+      ]
+    },
+    "packageChecksNotRunAfterSize": [
+      "size:summary",
+      "verify:exports",
+      "verify:declaration-imports",
+      "verify:declaration-semantics",
+      "verify:lockstep",
+      "verify:release-matrix",
+      "verify:publish",
+      "verify:external-consumers"
+    ],
+    "unit": {
+      "passed": 23655,
+      "skipped": 15,
+      "passedFiles": 1373,
+      "skippedFiles": 1,
+      "nagaPassed": 142,
+      "nagaSkipped": 0,
+      "allocationPassed": 18,
+      "physicsPerfPassed": 2
+    },
+    "browser": {
+      "chromiumWebGL2": {
+        "passed": 1414,
+        "skipped": 2,
+        "files": 152,
+        "buildOutputPassed": 4,
+        "assetsPassed": 74,
+        "coreSurfacesPassed": 31
+      },
+      "firefoxWebGL2": {
+        "passed": 1414,
+        "skipped": 2,
+        "files": 152
+      },
+      "chromiumWebGPU": {
+        "passed": 1314,
+        "skipped": 0,
+        "files": 159,
+        "mediaPassed": 16,
+        "mediaFiles": 2,
+        "coreDurationSeconds": 727.43,
+        "mediaDurationSeconds": 11.69,
+        "browser": "Chrome153.0.0.0",
+        "adapter": "google / swiftshader",
+        "physicalHardwareQualified": false
+      },
+      "firefoxWebGPU": {
+        "status": "unsupported host",
+        "reason": "navigator.gpu is undefined",
+        "media": "not run: parent capability unavailable",
+        "isolated": "not run: parent capability unavailable"
+      }
+    },
+    "smoke": {
+      "shellPassed": 54,
+      "lifecyclePassed": 27,
+      "assetsPassed": 22,
+      "renderingPassed": 3,
+      "exampleSamplePassed": 18,
+      "exampleSampleWarned": 0,
+      "exampleSampleSkipped": 0,
+      "exampleSampleFailed": 0
+    },
+    "skipBudget": {
+      "status": "pass",
+      "skipped": 19,
+      "sourceFiles": 5,
+      "junitReports": 11
+    },
+    "site": {
+      "sourceSha": "956a75bac38e1590a597d4c9f2768649862c5402",
+      "channel": "stable",
+      "basePath": "/ExoJS/",
+      "version": "0.20.0",
+      "fileCount": 12454,
+      "bytes": 484785241,
+      "contentSha256": "0d6ae639228114db8533aff568cc7df929bb235c9bf57c10dadee9ad3c360469"
+    },
+    "naga": {
+      "version": "26.0.0",
+      "passed": 142,
+      "skipped": 0,
+      "failed": 0,
+      "artifactId": 16119631604,
+      "evidence": "unit-naga-qualified.json"
+    },
+    "independentSummaryVerification": "Unit, both WebGL, WebGPU Core and WebGPU Media counts independently parsed from retained JUnit; Naga 142/0skip verified from its retained suite record.",
+    "priorTimeout": {
+      "runId": 47946975419,
+      "jobId": 147075011946,
+      "preservedDirectory": "../ci-7bae9a6a",
+      "manualRetryPerformed": false,
+      "freshRunCompletedUnchangedDeadline": true
+    },
+    "limitations": [
+      "The hosted source includes the first curated-example repair, but precedes local visual-repair9825 and transition-selection-repair0ae; do not relabel this CI as covering those later edits.",
+      "Firefox WebGPU was unavailable (navigator.gpu undefined), so neither its media nor isolated WebGPU runs are qualified.",
+      "Existing example smoke covered18 sampled examples, not every new VFX showcase or final authored visual scenario.",
+      "Chromium GPU evidence uses software SwiftShader and does not qualify physical hardware.",
+      "The package lane stopped at pnpm size; remaining chained checks did not execute in that job.",
+      "The earlier7bae WebGPU timeout remains preserved as incomplete; this successful fresh-head run does not rewrite that failed attempt."
+    ],
+    "qualification": "Required hosted unit/Naga and Chromium WebGPU Core/Media completed on the unchanged gate configuration; both WebGL lanes and skip-budget passed. The overall run remains failed because of the three unchanged package size limits and derived verdict. SwiftShader does not qualify physical hardware.",
+    "evidence": [
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/summary.json",
+        "originalRelativePath": "ci-ffe2526f/summary.json",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/summary.json",
+        "bytes": 14848,
+        "sha256": "58a009c125dd95d23c59c36cf0c2a65607933a6e45b92a5ef23adc2d2f5d5ab4"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/summary.md",
+        "originalRelativePath": "ci-ffe2526f/summary.md",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/summary.md",
+        "bytes": 8479,
+        "sha256": "65ca3e05b18a7123d95226fc44c3d172ebf78ef9548aef8cfaef9f87a485a5b5"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/SHA256SUMS",
+        "originalRelativePath": "ci-ffe2526f/SHA256SUMS",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/SHA256SUMS",
+        "bytes": 6683,
+        "sha256": "58615bbac647f96e62fc8ac240995498a30c76ee5723cc97705c1cdf322e7adb"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/run-09.json",
+        "originalRelativePath": "ci-ffe2526f/run-09.json",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/run-09.json",
+        "bytes": 13838,
+        "sha256": "b9c5b14b034c9d7828421481fc5f8f5376056b79921138e60a78c1976a73897a"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/jobs-09.json",
+        "originalRelativePath": "ci-ffe2526f/jobs-09.json",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/jobs-09.json",
+        "bytes": 98076,
+        "sha256": "c023a9d61e7cd97c6dcbf4d0631f93fedd8a22e266805f95fa9bcb75c6f33070"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/checkout-merge.json",
+        "originalRelativePath": "ci-ffe2526f/checkout-merge.json",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/checkout-merge.json",
+        "bytes": 2823,
+        "sha256": "cb7bcf4500e166ceb8f42432fc1fc27966aad59946dbf5fe33f138c20d89c8e4"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/pull-request-head.json",
+        "originalRelativePath": "ci-ffe2526f/pull-request-head.json",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/pull-request-head.json",
+        "bytes": 1332,
+        "sha256": "213bb909b77a1abb988e2f822bdd9d8f061676759660bec78285f06eba9aee19"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/unit.junit.xml",
+        "originalRelativePath": "ci-ffe2526f/unit.junit.xml",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/unit.junit.xml",
+        "bytes": 5871553,
+        "sha256": "f516a3ff5ca17ac622966494fdb3c0556edfde508339b7f6e9daa6dfb3c26d70"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/unit-naga-qualified.json",
+        "originalRelativePath": "ci-ffe2526f/unit-naga-qualified.json",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/unit-naga-qualified.json",
+        "bytes": 42284,
+        "sha256": "580fb747c7a6ae447b7ec01dc0b76ca0636034f838e6fb7b79fd01c228620d5d"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/unit-skips.json",
+        "originalRelativePath": "ci-ffe2526f/unit-skips.json",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/unit-skips.json",
+        "bytes": 8776,
+        "sha256": "43a85130e32bf9a4be875e65c58ba6f24e210c00eced15e0c8a4b53bb1379527"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/browser-skips.json",
+        "originalRelativePath": "ci-ffe2526f/browser-skips.json",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/browser-skips.json",
+        "bytes": 2687,
+        "sha256": "e63aa5545bae0a5efee462370dc419c1bd0905c42b7d8e875d24dfbfdc5cfac8"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/webgl.junit.xml",
+        "originalRelativePath": "ci-ffe2526f/webgl.junit.xml",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/webgl.junit.xml",
+        "bytes": 393281,
+        "sha256": "46aa797826cf15f45aba35a9efcdaf8434fde34e3462b42739a9346f2b678874"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/firefox.junit.xml",
+        "originalRelativePath": "ci-ffe2526f/firefox.junit.xml",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/firefox.junit.xml",
+        "bytes": 389850,
+        "sha256": "2bf6520f6bfc7af00ddf813a2e94792585205780aaeabc32f04d2d14ed7e5730"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/junit-webgpu/webgpu.junit.xml",
+        "originalRelativePath": "ci-ffe2526f/junit-webgpu/webgpu.junit.xml",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/junit-webgpu/webgpu.junit.xml",
+        "bytes": 357078,
+        "sha256": "e52911ab22766310ffc181bbe2dd9f0c2256e35f7e45aeed8d083b07118372ab"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/junit-webgpu/webgpu-media.junit.xml",
+        "originalRelativePath": "ci-ffe2526f/junit-webgpu/webgpu-media.junit.xml",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/junit-webgpu/webgpu-media.junit.xml",
+        "bytes": 4002,
+        "sha256": "1a44b97a276610cbdc0ee7bdda1862c639a0501346e79e248ad791b47c9702bf"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/webgpu-junit-summary.json",
+        "originalRelativePath": "ci-ffe2526f/webgpu-junit-summary.json",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/webgpu-junit-summary.json",
+        "bytes": 259,
+        "sha256": "c3222480c9ef00a48e49eb60a597e0e8bfe2ba18f4739e6c33e607d2a35a02a3"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/ci-ffe2526f/skip-budget-147093766094.log",
+        "originalRelativePath": "ci-ffe2526f/skip-budget-147093766094.log",
+        "archiveEntry": "evidence/vfx-unified-v022/ci-ffe2526f/skip-budget-147093766094.log",
+        "bytes": 36019,
+        "sha256": "366cefbcfafa610bf9db4c36713664e122ce17056748766bd93eb1814fc96e3b"
+      }
+    ]
+  },
+  "siteBuildFinalExamples": {
+    "status": "complete",
+    "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+    "sourceTree": "9629d3f20b4649f2e3cb2b2832b0bbff33cd365f",
+    "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+    "stepsPassed": 8,
+    "stepsFailed": 0,
+    "steps": [
+      {
+        "id": "01-freshness",
+        "exitCode": 0,
+        "durationMs": 229
+      },
+      {
+        "id": "02-vendor-exo",
+        "exitCode": 0,
+        "durationMs": 9369
+      },
+      {
+        "id": "03-vendor-monaco",
+        "exitCode": 0,
+        "durationMs": 84
+      },
+      {
+        "id": "04-examples-sync",
+        "exitCode": 0,
+        "durationMs": 3261
+      },
+      {
+        "id": "05-api-generation",
+        "exitCode": 0,
+        "durationMs": 71706
+      },
+      {
+        "id": "06-astro-build",
+        "exitCode": 0,
+        "durationMs": 37666
+      },
+      {
+        "id": "07-pagefind",
+        "exitCode": 0,
+        "durationMs": 3914
+      },
+      {
+        "id": "08-site-manifest",
+        "exitCode": 0,
+        "durationMs": 593
+      }
+    ],
+    "postBuildFreshnessExitCode": 0,
+    "coreDistributionUnchanged": true,
+    "coreFingerprintAsRecorded": {
+      "sha256": "6b08889bdf336f36b6125389a1444062c0b0b51268739f4cbb34281b314fc4d1",
+      "fileCount": 4550,
+      "bytes": 37442931
+    },
+    "coreInventoryRawBytesMatchRuntimeQualification": true,
+    "demoAssetsDist": {
+      "sha256": "5272c648755b68a57109bb53bd43a07246f4ef2270f60d6078a4e066a88b40cb",
+      "fileCount": 24,
+      "bytes": 156605
+    },
+    "demoAssetsMedia": {
+      "sha256": "7072986bc992c1bb3931867c17286ff9dbf830e8386307f2a72dc22e39d47967",
+      "fileCount": 203,
+      "bytes": 34794039
+    },
+    "demoAssetsDistAndMediaUnchangedDuringBuild": true,
+    "demoAssetsBuildSource": "9825a9cd683b5e4769f8980f815045d9e6cc04b7",
+    "demoAssetsRebuildRequired": false,
+    "demoAssetsBuildEquivalence": "Final input/distribution/media fingerprints equal the successful ordinary demo-assets build at local 9825a9cd; rebuilding identical inputs was not required.",
+    "siteIdentity": {
+      "schemaVersion": 1,
+      "channel": "stable",
+      "basePath": "/ExoJS/",
+      "sourceSha": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+      "packageVersion": "0.20.0",
+      "assetProfile": "standard",
+      "createdAt": "2026-12-08T00:26:27.958Z",
+      "localTest": false,
+      "fileCount": 12454,
+      "totalBytes": 484784347,
+      "contentHash": "fbfafe3a9801f2fd2687cb59e293380d7737f7f90e2ca5e9520a973bf5c53e2a"
+    },
+    "invocationAdjustment": "Only tsx CLI invocations use node --import tsx to avoid the unsupported CLI IPC listener. No stages or source contracts are skipped or weakened.",
+    "qualification": "Complete normal site build and freshness on final local source 0ae170c, separate from hosted ffe CI and from root-owned final native smoke/visual review. No deployment, package publication or release is implied.",
+    "evidence": [
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-final-examples/manifest.json",
+        "originalRelativePath": "site-build-final-examples/manifest.json",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-final-examples/manifest.json",
+        "bytes": 10374,
+        "sha256": "c5f7fae4a2acf42854c48b6fb522e4a6c6f2d651eeca3ff17c69f35b67a33fc7"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-final-examples/summary.md",
+        "originalRelativePath": "site-build-final-examples/summary.md",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-final-examples/summary.md",
+        "bytes": 4130,
+        "sha256": "7d612f7464f801a630657debcfbfb1743e494444c12104cdadc33488ce8d254c"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-final-examples/site-build.json",
+        "originalRelativePath": "site-build-final-examples/site-build.json",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-final-examples/site-build.json",
+        "bytes": 2245258,
+        "sha256": "c932f96bad8a1c8e88ab0172db39b5aaec57d0b4ea685db389e4e71f93f9d787"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-final-examples/core-dist-before.json",
+        "originalRelativePath": "site-build-final-examples/core-dist-before.json",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-final-examples/core-dist-before.json",
+        "bytes": 785012,
+        "sha256": "ab4574aaafcf2e4dec219481316c0211290dee7b41609ffbfd25aab81c03bbdf"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-final-examples/core-dist-after.json",
+        "originalRelativePath": "site-build-final-examples/core-dist-after.json",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-final-examples/core-dist-after.json",
+        "bytes": 785012,
+        "sha256": "ab4574aaafcf2e4dec219481316c0211290dee7b41609ffbfd25aab81c03bbdf"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-final-examples/demo-assets-shockwave-verification.json",
+        "originalRelativePath": "site-build-final-examples/demo-assets-shockwave-verification.json",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-final-examples/demo-assets-shockwave-verification.json",
+        "bytes": 989,
+        "sha256": "3d3da4cc7355f4447bbbfab5ed6e0037e4aab6adea5c302e48f7afae91c3209f"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-final-examples/SHA256SUMS",
+        "originalRelativePath": "site-build-final-examples/SHA256SUMS",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-final-examples/SHA256SUMS",
+        "bytes": 1756,
+        "sha256": "514f65d9791e555e51b698b3aed124c873f5466ef1722ab574ce675c12dbca02"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/site-build-visual-repair/manifest.json",
+        "originalRelativePath": "site-build-visual-repair/manifest.json",
+        "archiveEntry": "evidence/vfx-unified-v022/site-build-visual-repair/manifest.json",
+        "bytes": 10467,
+        "sha256": "a91bdcfadc063a4d6caeb47905b8545739bc417be7c87075ccb7e2b26eb53fd7"
+      }
+    ]
+  },
+  "finalNativeQualification": {
+    "status": "all-planned-native-profiles-qualified-after-capture-timing-correction",
+    "sourceRevision": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+    "sourceTree": "9629d3f20b4649f2e3cb2b2832b0bbff33cd365f",
+    "runtimeSourceHash": "8d30d85a63aab5ce81ec6b45aeb804bb13c0d541",
+    "profile": "Alternate Chromium 158.0.8127.0 with native WebGL2/WebGPU over SwiftShader; unchanged production Playground smoke harness and native effect source. This does not qualify the pinned local browser matrix or physical GPU performance.",
+    "productionPlayground": {
+      "commandsPassed": 8,
+      "commandsFailed": 0,
+      "webgpuProfile": {
+        "renderer": "auto with WebGPU available",
+        "passed": 6,
+        "warnings": 0,
+        "skipped": 0,
+        "failed": 0
+      },
+      "forcedWebgl2Profile": {
+        "passed": 4,
+        "warnings": 0,
+        "skipped": 2,
+        "failed": 0,
+        "skippedExamples": ["gpu-native-fireworks", "particle-fluid-coupling"],
+        "skipReason": "Explicit required webgpu capability unavailable in the forced-WebGL2 profile."
+      },
+      "siteIdentity": {
+        "schemaVersion": 1,
+        "channel": "stable",
+        "basePath": "/ExoJS/",
+        "sourceSha": "0ae170c6400db6aacf82a9dc1d04e25d6af3c28c",
+        "packageVersion": "0.20.0",
+        "assetProfile": "standard",
+        "createdAt": "2026-12-08T00:26:27.958Z",
+        "localTest": false,
+        "fileCount": 12454,
+        "totalBytes": 484784347,
+        "contentHash": "fbfafe3a9801f2fd2687cb59e293380d7737f7f90e2ca5e9520a973bf5c53e2a"
+      },
+      "qualification": "Actual production Playground route, Monaco compilation, preview iframe, native controls and visible canvas output; no replacement HTML showcase."
+    },
+    "controlledNativeCaptures": {
+      "originalBatch": {
+        "profiles": 14,
+        "passed": 13,
+        "failed": 1,
+        "rawFailurePreserved": true
+      },
+      "qualifiedProfilesAfterTimingCorrection": 14,
+      "outstandingProfiles": 0,
+      "sourceErrors": 0,
+      "consoleErrors": 0,
+      "scope": [
+        "Seven native transition modes plus a slow-loading safe-hold profile.",
+        "Three authored assets loaded, edited, saved through the native loader workflow, reloaded and replayed.",
+        "Particle/fluid coupling with normalized controls.",
+        "Dynamic density lighting and a paired extinction comparison."
+      ],
+      "shockwaveCorrection": {
+        "classification": "Capture observation preceded authored inner-layer activation; only observation wait changed.",
+        "previousWaitSteps": 3,
+        "previousWaitSeconds": 0.05,
+        "correctedWaitSteps": 10,
+        "correctedWaitSeconds": 0.16666666666666666,
+        "authoredInnerStartSeconds": 0.12,
+        "exactWidthAssertionsRetained": {
+          "outer": 9,
+          "inner": 3
+        },
+        "applicationSourceChangedForCorrection": false,
+        "correctedCommandExitCode": 0
+      },
+      "timing": "Native requestAnimationFrame stepped at 60 simulation steps/second; explicit device completion before captures. This is controlled visual replay, not a frame-pacing or GPU-duration measurement."
+    },
+    "encodedMedia": {
+      "completedClips": 21,
+      "rawFrames": 1110,
+      "rawFrameHashesAndContiguityIndependentlyVerified": true,
+      "movieHashesAndRecordedDecodedFrameCountsVerified": true,
+      "outputFps": 15,
+      "simulationStepsPerFrame": 4,
+      "interpolation": false,
+      "curation": {
+        "plannedClips": 16,
+        "plannedRawFrames": 840,
+        "status": "Selection/final delivery manifest owned by root; not asserted published by this summary."
+      },
+      "revisionPolicy": "Historical diagnostic clips retain their own exact source revisions; the 14 resolved final profiles use local 0ae."
+    },
+    "acceptance": {
+      "maintainerVisualAcceptance": false,
+      "physicalGpuQualification": false,
+      "releaseOrMergeApproval": false
+    },
+    "audit": {
+      "sourcePath": ".workspace/vfx-unification/native-final-evidence-audit.json",
+      "originalRelativePath": "native-final-evidence-audit.json",
+      "archiveEntry": "evidence/vfx-unified-v022/native-final-evidence-audit.json",
+      "bytes": 31480,
+      "sha256": "d6a27af3a29ca4289bd7050a60dfb0b9d4139bde1a6091c07eca08a427b6301d"
+    },
+    "frozenEvidenceDirectories": [
+      {
+        "sourceDirectory": ".workspace/vfx-unification/playground-smoke-0ae170",
+        "archivePrefix": "evidence/vfx-unified-v022/playground-smoke-0ae170/"
+      },
+      {
+        "sourceDirectory": ".workspace/vfx-unification/native-capture-final-0ae170",
+        "archivePrefix": "evidence/vfx-unified-v022/native-capture-final-0ae170/"
+      }
+    ],
+    "nativeSourceCaptureDirectory": ".workspace/visual-review/current",
+    "nativeArchiveMapping": "The final visual bundle manifest preserves/maps the original native JSON, PNG, edited assets and raw frames; huge served-input inventories and frame arrays are not embedded here.",
+    "evidence": [
+      {
+        "sourcePath": ".workspace/vfx-unification/playground-smoke-0ae170/manifest.json",
+        "originalRelativePath": "playground-smoke-0ae170/manifest.json",
+        "archiveEntry": "evidence/vfx-unified-v022/playground-smoke-0ae170/manifest.json",
+        "bytes": 6023,
+        "sha256": "99f6b0d63c25e627f54b9f7c161737ecb84390336b8b488a1fbd2d33d29ffe0a"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/native-capture-final-0ae170/manifest.json",
+        "originalRelativePath": "native-capture-final-0ae170/manifest.json",
+        "archiveEntry": "evidence/vfx-unified-v022/native-capture-final-0ae170/manifest.json",
+        "bytes": 5362,
+        "sha256": "2797b9c512be68211de76dfbedc9ccf71c4990974af33443fd48f3a8b60f703c"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/native-capture-final-0ae170-plan.json",
+        "originalRelativePath": "native-capture-final-0ae170-plan.json",
+        "archiveEntry": "evidence/vfx-unified-v022/native-capture-final-0ae170-plan.json",
+        "bytes": 18871,
+        "sha256": "afb34502b497afe30f2408e9656e2386d07ae60f83a9cd7287ebe1ffea00fc24"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/playground-smoke-0ae170/shockwave-after-start.json",
+        "originalRelativePath": "playground-smoke-0ae170/shockwave-after-start.json",
+        "archiveEntry": "evidence/vfx-unified-v022/playground-smoke-0ae170/shockwave-after-start.json",
+        "bytes": 421,
+        "sha256": "a3d423b4f7ab876b376f7e5a3dc8295509857c2c4f9a5f5d411dd199483d402f"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/playground-smoke-0ae170/shockwave-after-start.log",
+        "originalRelativePath": "playground-smoke-0ae170/shockwave-after-start.log",
+        "archiveEntry": "evidence/vfx-unified-v022/playground-smoke-0ae170/shockwave-after-start.log",
+        "bytes": 208,
+        "sha256": "81949224a5ed3ca020e1bbeefd6411a233a05166a49574fe4fb544bfeedc04d3"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/visual-encoding-initial.log",
+        "originalRelativePath": "visual-encoding-initial.log",
+        "archiveEntry": "evidence/vfx-unified-v022/visual-encoding-initial.log",
+        "bytes": 1497,
+        "sha256": "c5661752ff44d3b0edb403c5d5b62d9d0ce707ffc81d47caaa4b7d58b0e02899"
+      },
+      {
+        "sourcePath": ".workspace/vfx-unification/visual-encoding-final.log",
+        "originalRelativePath": "visual-encoding-final.log",
+        "archiveEntry": "evidence/vfx-unified-v022/visual-encoding-final.log",
+        "bytes": 4283,
+        "sha256": "aefbeb13ac8403400342e7d3196e85b32ea127ac7b7509833e0ba5643f716bda"
+      }
+    ],
+    "independentVisualReview": {
+      "status": "completed by independent composition reviewer",
+      "viewedPngs": 34,
+      "finalProfilesReviewed": 14,
+      "finalNativeFrames": 615,
+      "qualification": "Technical visual review is recorded separately from maintainer visual acceptance and physical GPU qualification. This summary attributes the image review to the independent reviewer; its own audit verified records, counts, frame hashes and source identity.",
+      "evidence": {
+        "sourcePath": ".workspace/vfx-unification/independent-native-visual-verification.md",
+        "originalRelativePath": "independent-native-visual-verification.md",
+        "archiveEntry": "evidence/vfx-unified-v022/independent-native-visual-verification.md",
+        "bytes": 24303,
+        "sha256": "c4c76192193805f02fde129fc1e3474cb27aa00123a26a65ebe2e8ce0f7f0254"
+      }
+    }
+  }
+}

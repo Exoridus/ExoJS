@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "SceneTransitionPhases",
-          "signature": "{ enter: PhasedSceneTransition; exit?: PhasedSceneTransition } | { enter?: PhasedSceneTransition; exit: PhasedSceneTransition }",
+          "signature": "{ enter: PhasedSceneTransition<unknown>; exit?: PhasedSceneTransition<unknown> } | { enter?: PhasedSceneTransition<unknown>; exit: PhasedSceneTransition<unknown> }",
           "signatureTokens": [
             {
               "text": "{ ",
@@ -47,6 +47,18 @@
             {
               "text": "PhasedSceneTransition",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": "; ",
@@ -67,6 +79,18 @@
             {
               "text": "PhasedSceneTransition",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": " }",
@@ -97,6 +121,18 @@
               "kind": "type"
             },
             {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
               "text": "; ",
               "kind": "punctuation"
             },
@@ -111,6 +147,18 @@
             {
               "text": "PhasedSceneTransition",
               "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "unknown",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
             },
             {
               "text": " }",

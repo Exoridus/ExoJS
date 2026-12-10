@@ -130,7 +130,22 @@
       "import": "./dist/esm/skeleton/formats.js",
       "default": "./dist/esm/skeleton/formats.js"
     },
-    "./package.json": "./package.json"
+    "./vfx": {
+      "types": "./dist/esm/vfx/index.d.ts",
+      "import": "./dist/esm/vfx/index.js",
+      "default": "./dist/esm/vfx/index.js"
+    },
+    "./package.json": "./package.json",
+    "./vfx/formats": {
+      "types": "./dist/esm/vfx/formats/index.d.ts",
+      "import": "./dist/esm/vfx/formats/index.js",
+      "default": "./dist/esm/vfx/formats/index.js"
+    },
+    "./vfx/lighting": {
+      "types": "./dist/esm/vfx/lighting/index.d.ts",
+      "import": "./dist/esm/vfx/lighting/index.js",
+      "default": "./dist/esm/vfx/lighting/index.js"
+    }
   },
   "imports": {
     "#physics-debug": {
@@ -322,7 +337,7 @@
     {
       "name": "@codexo/exojs/lighting",
       "path": "dist/esm/lighting/index.js",
-      "limit": "44.2 KB",
+      "limit": "52 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
@@ -333,7 +348,7 @@
       "name": "@codexo/exojs/lighting (lightmap, no cascades)",
       "path": "dist/esm/lighting/index.js",
       "import": "{ LightmapLighting, PointLight, SpotLight, PolygonOccluder }",
-      "limit": "22.09 KB",
+      "limit": "22.6 KB",
       "gzip": true,
       "ignore": [
         "../index.js",
@@ -349,6 +364,171 @@
       "ignore": [
         "../index.js",
         "../../index.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/vfx",
+      "path": "dist/esm/vfx/index.js",
+      "limit": "125 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/vfx/lighting",
+      "path": "dist/esm/vfx/lighting/index.js",
+      "limit": "1 KB",
+      "gzip": true,
+      "ignore": [
+        "../../index.js",
+        "../../lighting/index.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/vfx (field resource)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ GpuField }",
+      "limit": "2.2 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/vfx (field feature set)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ GpuField, DistortionField, DistortionSource, DistortionPass, RefractionFilter, FluidField, FluidSource, FluidObstacle, FluidRenderer, FeedbackField, OpticalGlow }",
+      "limit": "21.5 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/vfx (minimal particles)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ ParticleSystem, BurstSpawn, ApplyForce }",
+      "limit": "26 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/particles (minimal particles)",
+      "path": "dist/esm/particles/index.js",
+      "import": "{ ParticleSystem, BurstSpawn, ApplyForce }",
+      "limit": "26 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/vfx (distortion)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ DistortionField, DistortionPass, DistortionSource }",
+      "limit": "9 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/vfx (refraction)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ RefractionFilter }",
+      "limit": "3 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/vfx (fluid)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ FluidField, FluidRenderer, FluidSource, FluidObstacle }",
+      "limit": "12.5 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/vfx (procedural transitions)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ BurnAwaySceneTransition, PixelDissolveSceneTransition, StarIrisSceneTransition, PortalSceneTransition }",
+      "limit": "3 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/vfx (energy beam)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ EnergyBeam }",
+      "limit": "2.4 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/vfx (composition)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ VisualEffect, EffectTimeline, VisualEffectSystem }",
+      "limit": "40 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
+      ]
+    },
+    {
+      "name": "@codexo/exojs/vfx (combined particles, fluid, distortion, composition)",
+      "path": "dist/esm/vfx/index.js",
+      "import": "{ ParticleSystem, QuadParticles, FluidField, FluidRenderer, DistortionField, DistortionPass, VisualEffect }",
+      "limit": "50 KB",
+      "gzip": true,
+      "ignore": [
+        "../index.js",
+        "../../index.js",
+        "../renderer-sdk.js",
+        "../../renderer-sdk.js"
       ]
     },
     {

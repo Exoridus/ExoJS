@@ -1,0 +1,125 @@
+{
+  "title": "GpuParticleHiddenPolicy",
+  "description": "Reduced-rate execution while no view shows the population.",
+  "symbol": "GpuParticleHiddenPolicy",
+  "kind": "interface",
+  "subsystem": "particles",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 3,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 3,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Reduced-rate execution while no view shows the population."
+      ],
+      "importLine": "import { GpuParticleHiddenPolicy } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "emission",
+          "signature": "emission?: number",
+          "signatureTokens": [
+            {
+              "text": "emission",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Fraction of emitted particles kept while hidden, from 0 through 1. Defaults to 1."
+        },
+        {
+          "name": "interval",
+          "signature": "interval?: number",
+          "signatureTokens": [
+            {
+              "text": "interval",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Seconds between simulation steps while hidden; Infinity freezes the population. Defaults to 0.25."
+        },
+        {
+          "name": "maxCatchUp",
+          "signature": "maxCatchUp?: number",
+          "signatureTokens": [
+            {
+              "text": "maxCatchUp",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Longest single step in seconds when a hidden or frozen population resumes; older time is dropped. Defaults to 0.5."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-particles/src/GpuParticleAdaptation.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/GpuParticleAdaptation.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-particles/src/GpuParticleAdaptation.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/GpuParticleAdaptation.ts"
+}

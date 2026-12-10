@@ -12,11 +12,11 @@ describe('unified acquisition planning', () => {
   test('bounds the regular campaign and gives every implemented scenario a cell', () => {
     const regular = plan();
     expect(regular.summary).toMatchObject({
-      cells: 225,
-      uniqueWorkloads: 225,
+      cells: 226,
+      uniqueWorkloads: 226,
       independentRepetitions: 1,
       acquisitionBatches: 2,
-      renderingFrames: 74100,
+      renderingFrames: 74490,
       physicsSteps: 18300,
     });
     expect(new Set(regular.cells.map(cell => cell.scenario))).toEqual(
@@ -110,7 +110,7 @@ describe('unified acquisition planning', () => {
     const requiredIds = new Set(required.cells.map(cell => cell.id));
     expect(regular.cells.every(cell => requiredIds.has(cell.id))).toBe(true);
     expect(required.summary.independentRepetitions).toBe(3);
-    expect(required.summary.cells).toBe(1134);
+    expect(required.summary.cells).toBe(1140);
     expect(unionPlans([regular, required])).toHaveLength(required.cells.length);
   });
 
@@ -169,7 +169,7 @@ describe('unified acquisition planning', () => {
       '--runs=4',
     );
     const completed = completePlan(previous);
-    expect(completed.summary.cells).toBe(1134 + 8);
+    expect(completed.summary.cells).toBe(1140 + 8);
     expect(completed.summary.acquisitionBatches).toBe(10);
     expect(completed.summary.independentRepetitions).toBe(4);
     expect(completed.settings.runs).toBe(4);

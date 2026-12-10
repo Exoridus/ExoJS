@@ -1,0 +1,372 @@
+{
+  "title": "FluidParticleCoupling",
+  "description": "Conservative two-way coupling between a device particle population and a FluidField. Per step the order is fixed: `fluid.execute`, then `particles.update`, then apply. The particle step reads the published fluid velocity once and, from those same inputs, records the fluid's face and cell increments as fixed-point integers; the particle's velocity and carried amounts change by exactly those integers. apply then adds them to the fluid and publishes it. Nothing is read back and no per-particle CPU work happens. Per axis a particle exchanges only with the faces of its bilinear stencil whose two cells are fluid (solids and domain walls excluded), renormalized over them; the fluid loses what the particle gains through the adjoint of that stencil, scaled by `1 / (fluidDensity * cellArea)`. With no open face the particle is not coupled this step. The relative velocity decays as `exp(-dragRate * dt)` for an isolated particle at any step size or resolution; many particles per cell can overshoot unless their total mass stays below the cell's fluid mass. Conserved, in exact arithmetic of the fixed-point increments: `mass * velocity` summed over the particles plus `fluidDensity * cellArea` times the face velocities summed per axis, and each carried amount plus the matching fluid concentration times cell area. Projection, solids, dissipation, buoyancy and the scalar clamp of the fluid step are sources and sinks of their own and change those totals. Fluid textures are RGBA16F, so published totals match to half-float rounding. Requires the WebGPU particle population strategy. The field and population stay externally owned; this object owns only its accumulator and pipelines.",
+  "symbol": "FluidParticleCoupling",
+  "kind": "class",
+  "subsystem": "vfx",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 7,
+  "counts": {
+    "constructors": 1,
+    "methods": 3,
+    "properties": 3,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Conservative two-way coupling between a device particle population and a FluidField.",
+        "Per step the order is fixed: `fluid.execute`, then `particles.update`, then apply. The particle step reads the published fluid velocity once and, from those same inputs, records the fluid's face and cell increments as fixed-point integers; the particle's velocity and carried amounts change by exactly those integers. apply then adds them to the fluid and publishes it. Nothing is read back and no per-particle CPU work happens.",
+        "Per axis a particle exchanges only with the faces of its bilinear stencil whose two cells are fluid (solids and domain walls excluded), renormalized over them; the fluid loses what the particle gains through the adjoint of that stencil, scaled by `1 / (fluidDensity * cellArea)`. With no open face the particle is not coupled this step. The relative velocity decays as `exp(-dragRate * dt)` for an isolated particle at any step size or resolution; many particles per cell can overshoot unless their total mass stays below the cell's fluid mass.",
+        "Conserved, in exact arithmetic of the fixed-point increments: `mass * velocity` summed over the particles plus `fluidDensity * cellArea` times the face velocities summed per axis, and each carried amount plus the matching fluid concentration times cell area. Projection, solids, dissipation, buoyancy and the scalar clamp of the fluid step are sources and sinks of their own and change those totals. Fluid textures are RGBA16F, so published totals match to half-float rounding.",
+        "Requires the WebGPU particle population strategy. The field and population stay externally owned; this object owns only its accumulator and pipelines."
+      ],
+      "importLine": "import { FluidParticleCoupling } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "constructors",
+      "title": "Constructors",
+      "members": [
+        {
+          "name": "new",
+          "signature": "new(particles: ParticleSystem, fluid: FluidField, options: FluidParticleCouplingOptions): FluidParticleCoupling",
+          "signatureTokens": [
+            {
+              "text": "new",
+              "kind": "keyword"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "particles",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleSystem",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "fluid",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FluidField",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "options",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FluidParticleCouplingOptions",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FluidParticleCoupling",
+              "kind": "type"
+            }
+          ],
+          "params": [
+            {
+              "name": "particles",
+              "type": "ParticleSystem",
+              "optional": false
+            },
+            {
+              "name": "fluid",
+              "type": "FluidField",
+              "optional": false
+            },
+            {
+              "name": "options",
+              "type": "FluidParticleCouplingOptions",
+              "optional": false
+            }
+          ],
+          "returnType": "FluidParticleCoupling",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "methods",
+      "title": "Methods",
+      "members": [
+        {
+          "name": "apply",
+          "signature": "apply(backend: RenderBackend): boolean",
+          "signatureTokens": [
+            {
+              "text": "apply",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "backend",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderBackend",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "backend",
+              "type": "RenderBackend",
+              "optional": false
+            }
+          ],
+          "returnType": "boolean",
+          "description": "Add everything the last particle steps exchanged to the fluid velocity, density and temperature, publish both fields and clear the accumulator. Call after every particles.update; two updates before one apply both read the same fluid state and their increments add. Returns false when the backend is recovering or the coupling is destroyed."
+        },
+        {
+          "name": "attach",
+          "signature": "attach(backend: RenderBackend, base?: GpuParticleFieldBindings): void",
+          "signatureTokens": [
+            {
+              "text": "attach",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "backend",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderBackend",
+              "kind": "type"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "base",
+              "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleFieldBindings",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "backend",
+              "type": "RenderBackend",
+              "optional": false
+            },
+            {
+              "name": "base",
+              "type": "GpuParticleFieldBindings",
+              "optional": true
+            }
+          ],
+          "returnType": "void",
+          "description": "Allocate the accumulator for the current fluid resolution and bind the fluid to the population, merging base (for example collision or scalar sampling) into its field bindings. Call before the first particle update and again after resizing the fluid; apply calls it when needed."
+        },
+        {
+          "name": "destroy",
+          "signature": "destroy(): void",
+          "signatureTokens": [
+            {
+              "text": "destroy",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "fluid",
+          "signature": "fluid: FluidField",
+          "signatureTokens": [
+            {
+              "text": "fluid",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "FluidField",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "particles",
+          "signature": "particles: ParticleSystem",
+          "signatureTokens": [
+            {
+              "text": "particles",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleSystem",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "memoryBytes",
+          "signature": "memoryBytes: number",
+          "signatureTokens": [
+            {
+              "text": "memoryBytes",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Logical owned buffer bytes: four int32 planes per fluid texel."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-vfx/src/FluidParticleCoupling.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/FluidParticleCoupling.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-vfx/src/FluidParticleCoupling.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-vfx/src/FluidParticleCoupling.ts"
+}

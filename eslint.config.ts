@@ -964,6 +964,8 @@ export default defineConfig([
   {
     files: [
       'packages/exojs-lighting/src/LitMaterial.ts',
+      'packages/exojs-lighting/src/DensityMedium.ts',
+      'packages/exojs-lighting/src/FieldEmission.ts',
       'packages/exojs-lighting/src/backends/FrameLightingBackend.ts',
       'packages/exojs-lighting/src/backends/lightQuads.ts',
       'packages/exojs-lighting/src/backends/normalBatches.ts',

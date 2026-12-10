@@ -24,7 +24,8 @@ export interface RateSpawnConfig extends ParticleSpawnFields {
 export class RateSpawn extends SpawnModule {
   public config: RateSpawnConfig;
 
-  private _accumulator = 0;
+  /** @internal - restored by composition checkpoints. */
+  public _accumulator = 0;
   private readonly _vec = new Vector();
   private readonly _color = new Color();
 

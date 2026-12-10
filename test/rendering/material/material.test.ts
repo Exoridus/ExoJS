@@ -100,6 +100,14 @@ describe('Shader', () => {
     expect(wgsl).not.toHaveProperty('u_mesh');
   });
 
+  test('detects WGSL user uniforms in production-stripped sources', () => {
+    const { wgsl } = new Shader({
+      wgsl: '@group(2)@binding(0)var<uniform>u_user:UserUniforms;\n@group(2)@binding(1)var u_noise:texture_2d<f32>;',
+    }).getDeclaredUniforms();
+
+    expect(wgsl).toEqual({ u_user: 'UserUniforms', u_noise: 'texture_2d<f32>' });
+  });
+
   test('WGSL reflection leaves sampler bindings out, so a texture and its sampler do not read as drift', () => {
     const wgsl = `
 @group(2) @binding(0) var u_noise: texture_2d<f32>;

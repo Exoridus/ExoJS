@@ -34,7 +34,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options?: FrameLightingOptions): LightmapLighting",
+          "signature": "new(options?: LightmapLightingOptions): LightmapLighting",
           "signatureTokens": [
             {
               "text": "new",
@@ -57,7 +57,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "FrameLightingOptions",
+              "text": "LightmapLightingOptions",
               "kind": "type"
             },
             {
@@ -76,7 +76,7 @@
           "params": [
             {
               "name": "options",
-              "type": "FrameLightingOptions",
+              "type": "LightmapLightingOptions",
               "optional": true
             }
           ],
@@ -85,7 +85,7 @@
         },
         {
           "name": "new",
-          "signature": "new(host: LightingHost, options?: FrameLightingOptions): LightmapLighting",
+          "signature": "new(host: LightingHost, options?: LightmapLightingOptions): LightmapLighting",
           "signatureTokens": [
             {
               "text": "new",
@@ -124,7 +124,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "FrameLightingOptions",
+              "text": "LightmapLightingOptions",
               "kind": "type"
             },
             {
@@ -148,7 +148,7 @@
             },
             {
               "name": "options",
-              "type": "FrameLightingOptions",
+              "type": "LightmapLightingOptions",
               "optional": true
             }
           ],

@@ -1,0 +1,285 @@
+{
+  "title": "GpuParticleFluidExchange",
+  "description": "Momentum and scalar exchange between a population and a staggered fluid, resolved from the same inputs on both sides: each step every coupled particle reads the published fluid velocity once, adds integer face increments to accumulator, and derives its own change from exactly those integers. The fluid owner applies the accumulator after the step (see `FluidParticleCoupling`). Per axis the drag is renormalized over exchangeable faces (both adjacent cells fluid), so nothing is exchanged with solid or domain-wall faces; a particle whose whole stencil is solid keeps its velocity. Requires GpuParticleFieldBindings.velocity to be a staggered fluid velocity and replaces its velocity relaxation. Quantities are fixed point with 2^-14 resolution per face or cell and step.",
+  "symbol": "GpuParticleFluidExchange",
+  "kind": "interface",
+  "subsystem": "particles",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 10,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 10,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Momentum and scalar exchange between a population and a staggered fluid, resolved from the same inputs on both sides: each step every coupled particle reads the published fluid velocity once, adds integer face increments to accumulator, and derives its own change from exactly those integers. The fluid owner applies the accumulator after the step (see `FluidParticleCoupling`).",
+        "Per axis the drag is renormalized over exchangeable faces (both adjacent cells fluid), so nothing is exchanged with solid or domain-wall faces; a particle whose whole stencil is solid keeps its velocity. Requires GpuParticleFieldBindings.velocity to be a staggered fluid velocity and replaces its velocity relaxation. Quantities are fixed point with 2^-14 resolution per face or cell and step."
+      ],
+      "importLine": "import { GpuParticleFluidExchange } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "accumulator",
+          "signature": "accumulator: GPUBuffer",
+          "signatureTokens": [
+            {
+              "text": "accumulator",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GPUBuffer",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Caller-owned STORAGE buffer of four int32 planes in domain row order, each width * height of the velocity field: x-face and y-face velocity change, density and temperature concentration change, all times 2^14."
+        },
+        {
+          "name": "carriedDensity",
+          "signature": "carriedDensity?: string",
+          "signatureTokens": [
+            {
+              "text": "carriedDensity",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "f32 attributes holding the finite amount a particle still carries, released into the fluid."
+        },
+        {
+          "name": "carriedTemperature",
+          "signature": "carriedTemperature?: string",
+          "signatureTokens": [
+            {
+              "text": "carriedTemperature",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "densityRelease",
+          "signature": "densityRelease?: number",
+          "signatureTokens": [
+            {
+              "text": "densityRelease",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Release rates in inverse seconds for the carried amounts. Default 1."
+        },
+        {
+          "name": "dragRate",
+          "signature": "dragRate: number",
+          "signatureTokens": [
+            {
+              "text": "dragRate",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Relative-velocity decay rate in inverse seconds; the update is exponential and timestep stable."
+        },
+        {
+          "name": "fluidDensity",
+          "signature": "fluidDensity?: number",
+          "signatureTokens": [
+            {
+              "text": "fluidDensity",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Fluid mass per unit area. Defaults to 1."
+        },
+        {
+          "name": "mass",
+          "signature": "mass: number",
+          "signatureTokens": [
+            {
+              "text": "mass",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Mass of one coupled particle, in the unit of fluidDensity * cellArea."
+        },
+        {
+          "name": "solids",
+          "signature": "solids: GpuParticleFieldSource",
+          "signatureTokens": [
+            {
+              "text": "solids",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleFieldSource",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Centered occupancy with the same extent as the velocity field; R above 0.5 is solid."
+        },
+        {
+          "name": "stages",
+          "signature": "stages?: number",
+          "signatureTokens": [
+            {
+              "text": "stages",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Bit mask of program stages that exchange. Defaults to every stage."
+        },
+        {
+          "name": "temperatureRelease",
+          "signature": "temperatureRelease?: number",
+          "signatureTokens": [
+            {
+              "text": "temperatureRelease",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-particles/src/GpuParticleFieldBindings.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/GpuParticleFieldBindings.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-particles/src/GpuParticleFieldBindings.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/GpuParticleFieldBindings.ts"
+}

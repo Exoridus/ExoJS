@@ -889,7 +889,7 @@ test.after(() => {
 void test('the shared lane budget is finite and preserves the longer bench timeout', async () => {
   const { LANES, laneTimeoutMinutes } = await import('../../scripts/ci/lanes.ts');
   assert.equal(typeof laneTimeoutMinutes, 'function');
-  assert.equal(laneTimeoutMinutes(LANES.find(lane => lane.id === 'webgpu')!), 30);
+  assert.equal(laneTimeoutMinutes(LANES.find(lane => lane.id === 'webgpu')!), 35);
   assert.equal(laneTimeoutMinutes(LANES.find(lane => lane.id === 'bench')!), 30);
 });
 
@@ -1166,7 +1166,7 @@ void test('CLI executes only the requested lane, passes its budget, and labels t
   ) as { completed: boolean; diagnostic: boolean; results: Array<{ result: { logPath: string } }> };
   assert.equal(summary.completed, true);
   assert.equal(summary.diagnostic, true);
-  assert.match(readFileSync(summary.results[0]!.result.logPath, 'utf8'), /timeoutMs=1800000/);
+  assert.match(readFileSync(summary.results[0]!.result.logPath, 'utf8'), /timeoutMs=2100000/);
   assert.throws(() => readFileSync(join(cwd, '.git/exojs-validation.lock')));
 });
 

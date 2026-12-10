@@ -6,11 +6,11 @@
   "subsystem": "lighting",
   "importPath": "@codexo/exojs/lighting",
   "tier": "stable",
-  "memberCount": 4,
+  "memberCount": 5,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 4,
+    "properties": 5,
     "events": 0
   },
   "sections": [
@@ -52,6 +52,31 @@
           "params": [],
           "returnType": null,
           "description": "Baseline colour every lit fragment receives regardless of any light, as a multiplier on the albedo - 255 per channel means \"unlit areas keep their full albedo\". Stored by reference and re-read every frame."
+        },
+        {
+          "name": "densityMedium",
+          "signature": "densityMedium?: DensityMedium",
+          "signatureTokens": [
+            {
+              "text": "densityMedium",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "DensityMedium",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Borrowed medium every LitMaterial fragment attenuates each light through, with the medium's optional in-scattering. Each lit fragment pays up to medium.samples * 4 texel reads per light that reaches it. The field is validated and prepared once per frame as lit sprites are queued, and rebound whenever its producer publishes another surface, so the producer must publish before those sprites draw. Needs the host; fixed for the system's lifetime."
         },
         {
           "name": "maxLights",

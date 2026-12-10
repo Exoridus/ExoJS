@@ -1,0 +1,433 @@
+{
+  "title": "GpuParticleFieldBindings",
+  "description": "Device-local sampling in the particle population's simulation coordinates. All field resources remain borrowed. This strategy uploads absolute Float32 origins: domain endpoints must remain finite and distinguishable, and extents must be normal positive Float32 values (at least 2**-126) for shader division. Rebase a narrow domain and its particle coordinates before sampling at very large world translations. Camera-relative consumers of the same generic field may have a different precision contract.",
+  "symbol": "GpuParticleFieldBindings",
+  "kind": "interface",
+  "subsystem": "particles",
+  "importPath": "@codexo/exojs/vfx",
+  "tier": "stable",
+  "memberCount": 15,
+  "counts": {
+    "constructors": 0,
+    "methods": 0,
+    "properties": 15,
+    "events": 0
+  },
+  "sections": [
+    {
+      "id": "import",
+      "title": "Import",
+      "members": [],
+      "paragraphs": [
+        "Device-local sampling in the particle population's simulation coordinates. All field resources remain borrowed. This strategy uploads absolute Float32 origins: domain endpoints must remain finite and distinguishable, and extents must be normal positive Float32 values (at least 2**-126) for shader division. Rebase a narrow domain and its particle coordinates before sampling at very large world translations. Camera-relative consumers of the same generic field may have a different precision contract."
+      ],
+      "importLine": "import { GpuParticleFieldBindings } from '@codexo/exojs/vfx'",
+      "sourceLink": null
+    },
+    {
+      "id": "properties",
+      "title": "Properties",
+      "members": [
+        {
+          "name": "collision",
+          "signature": "collision?: GpuParticleFieldSource",
+          "signatureTokens": [
+            {
+              "text": "collision",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleFieldSource",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Centered occupancy: R above 0.5 is solid, for example a tilemap or obstacle raster. A particle whose step ends inside a solid cell returns to its previous position on each blocked axis, that velocity component reflects with collisionRestitution, and collision event rules fire. Collision is per step and per cell: a particle fast enough to cross a whole cell in one step can tunnel through it."
+        },
+        {
+          "name": "collisionFriction",
+          "signature": "collisionFriction?: number",
+          "signatureTokens": [
+            {
+              "text": "collisionFriction",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Fraction of the tangential velocity removed per contact, in [0, 1]. Defaults to 0. For collision the tangent is the unblocked axis; when both axes are blocked, no tangent remains."
+        },
+        {
+          "name": "collisionIterations",
+          "signature": "collisionIterations?: number",
+          "signatureTokens": [
+            {
+              "text": "collisionIterations",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Sphere-tracing samples per particle and step against distance, an integer from 1 through 64. Defaults to 16."
+        },
+        {
+          "name": "collisionRadius",
+          "signature": "collisionRadius?: number",
+          "signatureTokens": [
+            {
+              "text": "collisionRadius",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Contact radius against distance, in domain units. Defaults to 0."
+        },
+        {
+          "name": "collisionResponse",
+          "signature": "collisionResponse?: \"bounce\" | \"kill\"",
+          "signatureTokens": [
+            {
+              "text": "collisionResponse",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"bounce\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "\"kill\"",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "'bounce' (default) reflects; 'kill' also ends the particle, firing its death rules. Applies to collision and distance."
+        },
+        {
+          "name": "collisionRestitution",
+          "signature": "collisionRestitution?: number",
+          "signatureTokens": [
+            {
+              "text": "collisionRestitution",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Kept fraction of the reflected velocity component, in [0, 1]. Defaults to 0.5. Applies to collision and distance."
+        },
+        {
+          "name": "densityAttribute",
+          "signature": "densityAttribute?: string",
+          "signatureTokens": [
+            {
+              "text": "densityAttribute",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Declared f32 channels receiving the current samples."
+        },
+        {
+          "name": "distance",
+          "signature": "distance?: GpuParticleFieldSource",
+          "signatureTokens": [
+            {
+              "text": "distance",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleFieldSource",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Centered signed distance in domain units (R, negative inside, units 'domain'), for example a SignedDistanceField generated on the GPU from an occupancy mask, or any field drawn by a shader. Each step sphere-traces the segment from the previous to the integrated position, advancing by the bilinearly sampled distance minus collisionRadius, at least a quarter texel. At the first contact the particle moves onto the surface, inward velocity reflects about the normalized central-difference gradient (where it vanishes: the reversed motion direction, or (0, -1) at rest) with restitution and friction, collision rules fire, and the rest of the step is dropped. Outside the field bounds the distance to the bounds is used, so obstacles exist only inside. Remaining tunneling: features thinner than a quarter texel or lost in the field's rasterization; obstacles that move farther than their thickness in one step (a particle found inside is pushed out along the gradient, which can be the far side); and a particle that uses up collisionIterations stops at the last free sample for that step instead of colliding."
+        },
+        {
+          "name": "exchange",
+          "signature": "exchange?: GpuParticleFluidExchange",
+          "signatureTokens": [
+            {
+              "text": "exchange",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleFluidExchange",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Conservative two-way coupling with the fluid bound as velocity."
+        },
+        {
+          "name": "scalars",
+          "signature": "scalars?: GpuParticleFieldSource",
+          "signatureTokens": [
+            {
+              "text": "scalars",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleFieldSource",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Centered R density and G temperature."
+        },
+        {
+          "name": "shape",
+          "signature": "shape?: GpuParticleFieldSource",
+          "signatureTokens": [
+            {
+              "text": "shape",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleFieldSource",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Centered emission weights in [0, 1] (R), for emitGpu commands with fromShape. The field can be redrawn every frame, for example a sprite, text or mask rendered into a GpuField, so emission follows animated content without a readback. Each particle tries up to 32 random positions and keeps one with probability equal to its weight; a particle that finds none expires unseen and is counted in uncoveredShapeSamples."
+        },
+        {
+          "name": "surface",
+          "signature": "surface?: ParticleSurfaceSource",
+          "signatureTokens": [
+            {
+              "text": "surface",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "ParticleSurfaceSource",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Triangle surface for emitGpu commands with fromSurface, such as a core Mesh or a skeleton's skinned slot mesh. Corners and an area table are uploaded only when vertex or index values change (checked once per step, one comparison per element), and a scene node's world transform is applied on the device each step. Each particle picks a triangle in proportion to its area and a uniform barycentric point, from its emission seed. At most 65,536 triangles; an area-less surface counts its particles in uncoveredShapeSamples."
+        },
+        {
+          "name": "temperatureAttribute",
+          "signature": "temperatureAttribute?: string",
+          "signatureTokens": [
+            {
+              "text": "temperatureAttribute",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
+        },
+        {
+          "name": "velocity",
+          "signature": "velocity?: GpuParticleFieldSource",
+          "signatureTokens": [
+            {
+              "text": "velocity",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleFieldSource",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Centered RG velocity or fluid face layout: R at right face, G at bottom face."
+        },
+        {
+          "name": "velocityInfluence",
+          "signature": "velocityInfluence?: number",
+          "signatureTokens": [
+            {
+              "text": "velocityInfluence",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Relaxation toward the field velocity in inverse seconds. Defaults to 1."
+        }
+      ],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": null
+    },
+    {
+      "id": "source",
+      "title": "Source",
+      "members": [],
+      "paragraphs": [],
+      "importLine": null,
+      "sourceLink": {
+        "label": "packages/exojs-particles/src/GpuParticleFieldBindings.ts",
+        "href": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/GpuParticleFieldBindings.ts"
+      }
+    }
+  ],
+  "sourcePath": "packages/exojs-particles/src/GpuParticleFieldBindings.ts",
+  "sourceUrl": "https://github.com/Exoridus/ExoJS/blob/main/packages/exojs-particles/src/GpuParticleFieldBindings.ts"
+}

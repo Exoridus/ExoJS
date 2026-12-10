@@ -48,7 +48,8 @@ export type ArchetypeId =
   | 'filter-chain-4'
   | 'mask-clip'
   | 'mask-clip-animated'
-  | 'composite';
+  | 'composite'
+  | 'vfx-device-particles';
 
 /**
  * Workload category an archetype belongs to. Categories are SECTION HEADINGS in
@@ -310,6 +311,19 @@ export interface ArchetypeSpec {
    * they are separate archetypes. See `particles.ts` for the shared scene.
    */
   readonly particles?: 'draw' | 'lifecycle';
+  /**
+   * Simulates the particles in a device-owned WebGPU population instead of on
+   * the CPU: spawning, ageing and expiry run in compute passes and the draw is
+   * indirect. ExoJS-only, because no competitor arm ships a GPU-resident
+   * particle simulation the scene could be posed to; see `particles.ts`.
+   */
+  readonly deviceParticles?: true;
+  /**
+   * Backends this archetype runs on. `undefined` means every backend the arm
+   * supports; a scene whose subject exists on one backend only names it here
+   * rather than publishing a fallback under the other backend's name.
+   */
+  readonly backends?: readonly Backend[];
   /**
    * Lights a fixed sprite field instead of drawing it flat, and whether the
    * lights also cast shadows.

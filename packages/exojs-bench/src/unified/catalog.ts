@@ -14,6 +14,15 @@ export interface Workload {
   readonly crossEngine: boolean;
 }
 
+/** Unit of an archetype without a catalogue scenario, such as an ExoJS-internal probe. */
+const fallbackUnit = (archetype: (typeof ARCHETYPES)[number]): LoadUnit => {
+  if (archetype.deviceParticles) {
+    return 'particles';
+  }
+
+  return archetype.id.startsWith('dirty-') ? 'sprites' : 'nodes';
+};
+
 /** Definitions and load metadata are shared with historical presentation; no competing acquisition catalog. */
 export const WORKLOAD_CATALOG: readonly Workload[] = [
   ...ARCHETYPES.map(archetype => {
@@ -24,7 +33,7 @@ export const WORKLOAD_CATALOG: readonly Workload[] = [
     return {
       id: archetype.id,
       domain: 'rendering' as const,
-      unit: metadata?.unit ?? (archetype.id.startsWith('dirty-') ? ('sprites' as const) : ('nodes' as const)),
+      unit: metadata?.unit ?? fallbackUnit(archetype),
       loads,
       primary,
       requiredLoads: [...new Set([primary, ...(metadata?.loads.filter(load => load.reference).map(load => load.value) ?? [])])],
