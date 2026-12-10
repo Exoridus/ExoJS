@@ -6,6 +6,7 @@ import { AudioBus } from './AudioBus';
 import { getAudioContext, isAudioContextReady, onAudioContextReady, onUserInteraction } from './audioContext';
 import type { AudioGenerator } from './AudioGenerator';
 import type { AudioInput } from './AudioInput';
+import type { AudioInstrument, InstrumentPlayOptions, InstrumentVoice } from './AudioInstrument';
 import { AudioListener } from './AudioListener';
 import { BaseVoice, type SpatialVoice } from './BaseVoice';
 import { type InputPlayOptions, InputVoice } from './InputVoice';
@@ -393,6 +394,7 @@ export class AudioSystem {
    * time, muted, plus `position` and the spatial attenuation fields).
    * @returns A {@link Voice} handle for the new instance.
    */
+  public play(source: AudioInstrument, options?: InstrumentPlayOptions): InstrumentVoice;
   public play(source: Sound, options?: SoundPlayOptions): Voice | (Voice & Seekable & Pausable & Loopable & RatePitched);
   public play(source: MediaAudio, options?: PlayOptions): Voice & Seekable & Pausable & Loopable & RatePitched;
   public play(source: AudioGenerator, options?: PlayOptions): Voice | (Voice & Pausable & RatePitched);
@@ -408,6 +410,7 @@ export class AudioSystem {
    * promise, then call start(). Unlike waiting for a definition, this prepares
    * precisely the instances that will process the first sample.
    */
+  public prepare(source: AudioInstrument, options?: InstrumentPlayOptions & PlaybackPreparationOptions): PreparedPlayback<InstrumentVoice>;
   public prepare(
     source: Sound,
     options?: SoundPlayOptions & PlaybackPreparationOptions,
@@ -420,7 +423,10 @@ export class AudioSystem {
     source: AudioGenerator,
     options?: PlayOptions & PlaybackPreparationOptions,
   ): PreparedPlayback<Voice | (Voice & Pausable & RatePitched)>;
-  public prepare(source: Sound | MediaAudio | AudioGenerator, options: PlayOptions & PlaybackPreparationOptions = {}): PreparedPlayback {
+  public prepare(
+    source: Sound | MediaAudio | AudioGenerator | AudioInstrument,
+    options: PlayOptions & PlaybackPreparationOptions = {},
+  ): PreparedPlayback {
     this._assertLive('prepare');
     options.signal?.throwIfAborted();
 

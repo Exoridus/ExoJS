@@ -107,7 +107,14 @@ export class Envelope {
     }
 
     const held = this._valueAt(gainParam, atTime);
+    const start = this._triggeredAt.get(gainParam);
     gainParam.cancelScheduledValues(atTime);
+
+    // Cancelling a future ramp endpoint would also erase the ramp leading to it.
+    if (start !== undefined && atTime > start && atTime <= start + this.attack + this.decay) {
+      gainParam.linearRampToValueAtTime(held, atTime);
+    }
+
     gainParam.setValueAtTime(held, atTime);
   }
 
@@ -131,6 +138,11 @@ export class Envelope {
 
     gainParam.setTargetAtTime(0, atTime, this.release / 3);
     // setTargetAtTime is exponential; tau = release/3 reaches ~95% of target in `release`.
+  }
+
+  /** @internal Evaluate the attack/decay envelope at a retained note position. */
+  public _valueAtElapsed(elapsed: number): number {
+    return this._valueSince(0, elapsed);
   }
 
   /**
