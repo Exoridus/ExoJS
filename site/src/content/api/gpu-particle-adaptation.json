@@ -109,7 +109,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "WGSL appended to the population shader; entry points must be listed in the population's entry type."
+          "description": ""
         },
         {
           "name": "stats",
