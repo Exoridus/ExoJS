@@ -6,11 +6,11 @@
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 7,
+  "memberCount": 10,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 7,
+    "properties": 10,
     "events": 0
   },
   "sections": [
@@ -28,6 +28,31 @@
       "id": "properties",
       "title": "Properties",
       "members": [
+        {
+          "name": "adaptation",
+          "signature": "adaptation?: GpuParticleAdaptationOptions",
+          "signatureTokens": [
+            {
+              "text": "adaptation",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleAdaptationOptions",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Provable bounds, culling, hidden-rate execution and emission quality of a private population."
+        },
         {
           "name": "additive",
           "signature": "additive?: boolean",
@@ -112,6 +137,43 @@
           "description": ""
         },
         {
+          "name": "outputs",
+          "signature": "outputs?: readonly GpuParticleEffectOutput[]",
+          "signatureTokens": [
+            {
+              "text": "outputs",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "readonly",
+              "kind": "keyword"
+            },
+            {
+              "text": " ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuParticleEffectOutput",
+              "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "At most 8 additional draws and field deposits of the same population, without pools."
+        },
+        {
           "name": "program",
           "signature": "program: GpuParticleProgramOptions",
           "signatureTokens": [
@@ -181,6 +243,31 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "trail",
+          "signature": "trail?: GpuTrailParticlesOptions",
+          "signatureTokens": [
+            {
+              "text": "trail",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "GpuTrailParticlesOptions",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Device trail history; the population then draws ribbons instead of quads."
         },
         {
           "name": "type",

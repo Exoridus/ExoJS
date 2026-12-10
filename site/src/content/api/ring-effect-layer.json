@@ -104,6 +104,31 @@
           "description": ""
         },
         {
+          "name": "thickness",
+          "signature": "thickness?: number",
+          "signatureTokens": [
+            {
+              "text": "thickness",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "number",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Stroke thickness in local units; version 1 documents named it width."
+        },
+        {
           "name": "tint",
           "signature": "tint?: string",
           "signatureTokens": [
@@ -142,31 +167,6 @@
             },
             {
               "text": "\"ring\"",
-              "kind": "keyword"
-            }
-          ],
-          "params": [],
-          "returnType": null,
-          "description": ""
-        },
-        {
-          "name": "width",
-          "signature": "width?: number",
-          "signatureTokens": [
-            {
-              "text": "width",
-              "kind": "name"
-            },
-            {
-              "text": "?",
-              "kind": "punctuation"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "number",
               "kind": "keyword"
             }
           ],

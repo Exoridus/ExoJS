@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: DistortionEffectLayerTypeOptions): DistortionEffectLayerType",
+          "signature": "new(options?: DistortionEffectLayerTypeOptions): DistortionEffectLayerType",
           "signatureTokens": [
             {
               "text": "new",
@@ -43,6 +43,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -69,7 +73,7 @@
             {
               "name": "options",
               "type": "DistortionEffectLayerTypeOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "DistortionEffectLayerType",
@@ -86,7 +90,7 @@
       "members": [
         {
           "name": "instantiate",
-          "signature": "instantiate(layer: DistortionEffectLayer): EffectLayerRuntime",
+          "signature": "instantiate(layer: DistortionEffectLayer, context: EffectLayerContext): EffectLayerRuntime",
           "signatureTokens": [
             {
               "text": "instantiate",
@@ -109,6 +113,22 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "context",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "EffectLayerContext",
+              "kind": "type"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -125,6 +145,11 @@
             {
               "name": "layer",
               "type": "DistortionEffectLayer",
+              "optional": false
+            },
+            {
+              "name": "context",
+              "type": "EffectLayerContext",
               "optional": false
             }
           ],

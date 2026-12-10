@@ -2,6 +2,7 @@
 
 import { BlendModes, Color, Container, type RenderNode, Time } from '@codexo/exojs';
 import {
+  GpuParticleAdaptation,
   type GpuParticleCheckpoint,
   GpuParticleProgram,
   type GpuParticleRange,
@@ -84,8 +85,31 @@ const finite = (value: unknown, path: string, min: number, max: number, whole = 
   }
 };
 
-/** Checks trail options and outputs, which the program constructor never sees. */
+/** Checks adaptation options against their keys and the population's own range checks. */
+const validateAdaptation = (layer: GpuParticleEffectLayer): void => {
+  if (layer.adaptation !== undefined) {
+    const { bounds, hidden } = known(layer.adaptation, ['bounds', 'cull', 'hidden', 'quality'], 'adaptation');
+
+    if (bounds !== undefined) {
+      known(bounds, ['x', 'y', 'width', 'height'], 'adaptation.bounds');
+    }
+
+    if (hidden !== undefined) {
+      known(hidden, ['interval', 'maxCatchUp', 'emission'], 'adaptation.hidden');
+    }
+
+    try {
+      new GpuParticleAdaptation(layer.adaptation);
+    } catch (error) {
+      throw new EffectFormatError('adaptation', error instanceof Error ? error.message : String(error));
+    }
+  }
+};
+
+/** Checks trail, adaptation and output options, which the program constructor never sees. */
 const validateOutputs = (layer: GpuParticleEffectLayer, stageCount: number): void => {
+  validateAdaptation(layer);
+
   if (layer.trail !== undefined) {
     known(layer.trail, ['points', 'width', 'interval', 'detach'], 'trail');
 
@@ -194,6 +218,7 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
         capacity: this._capacity,
         gpuProgram: program,
         ...(layer.trail === undefined ? {} : { render: new GpuTrailParticles(layer.trail) }),
+        ...(layer.adaptation === undefined ? {} : { gpuAdaptation: new GpuParticleAdaptation(layer.adaptation) }),
         ...(context.device === undefined ? {} : { device: context.device }),
       };
       const system = texture === undefined ? new ParticleSystem(options) : new ParticleSystem(texture, options);
@@ -204,8 +229,8 @@ class GpuParticleEffectRuntime implements EffectLayerRuntime {
       this._target = system;
       this.node = layer.outputs === undefined ? system : this._outputs(layer, context, system);
     } else {
-      if (layer.outputs !== undefined) {
-        throw new EffectFormatError('outputs', 'a pooled device particle layer draws and deposits with its pool');
+      if (layer.outputs !== undefined || layer.adaptation !== undefined) {
+        throw new EffectFormatError('outputs', 'a pooled device particle layer draws, deposits and adapts with its pool');
       }
 
       const poolProgram = pool.gpuProgram;

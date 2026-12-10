@@ -5,7 +5,7 @@
   "profiles": {
     "standard": {
       "files": 203,
-      "bytes": 34794039
+      "bytes": 34794063
     },
     "extended": {
       "files": 1,
@@ -1820,7 +1820,7 @@
       "profile": "standard",
       "path": "vfx/campfire.vfx.json",
       "bytes": 1870,
-      "sha256": "08ec30a5b2561834db78ffc1af018660cb810e6b7e410262a0d6cd7423b6b3b0",
+      "sha256": "6a0ef8f42cd94df2ecbba1d220e1f627e5809ec1cdb134ef442cdb12e5d0db2a",
       "provenance": "exojs"
     },
     {
@@ -1829,8 +1829,8 @@
       "category": "vfx",
       "profile": "standard",
       "path": "vfx/explosion.vfx.json",
-      "bytes": 2222,
-      "sha256": "3b37be8075343dd38e5acd16edb95a9ed77a16d4b0c175be41adf4bba796985c",
+      "bytes": 2230,
+      "sha256": "882b56638d24cf0c914ecbd9f9e780e4e02c0e98401c136416d2b2f3a6faae04",
       "provenance": "exojs"
     },
     {
@@ -1839,8 +1839,8 @@
       "category": "vfx",
       "profile": "standard",
       "path": "vfx/shockwave.vfx.json",
-      "bytes": 966,
-      "sha256": "57ba0b259c7c0c341bb8f92be2dbef271f57e570acfadbefa8ece1ead4cfbae3",
+      "bytes": 982,
+      "sha256": "a1c680d59a40840672f74f0b9e7766bd411bc0ee571c29e342a9746d89b5f48d",
       "provenance": "exojs"
     }
   ],
@@ -3432,23 +3432,23 @@
     {
       "path": "vfx/campfire.vfx.json",
       "bytes": 1870,
-      "sha256": "08ec30a5b2561834db78ffc1af018660cb810e6b7e410262a0d6cd7423b6b3b0",
+      "sha256": "6a0ef8f42cd94df2ecbba1d220e1f627e5809ec1cdb134ef442cdb12e5d0db2a",
       "role": "entry",
       "profile": "standard",
       "provenance": "exojs"
     },
     {
       "path": "vfx/explosion.vfx.json",
-      "bytes": 2222,
-      "sha256": "3b37be8075343dd38e5acd16edb95a9ed77a16d4b0c175be41adf4bba796985c",
+      "bytes": 2230,
+      "sha256": "882b56638d24cf0c914ecbd9f9e780e4e02c0e98401c136416d2b2f3a6faae04",
       "role": "entry",
       "profile": "standard",
       "provenance": "exojs"
     },
     {
       "path": "vfx/shockwave.vfx.json",
-      "bytes": 966,
-      "sha256": "57ba0b259c7c0c341bb8f92be2dbef271f57e570acfadbefa8ece1ead4cfbae3",
+      "bytes": 982,
+      "sha256": "a1c680d59a40840672f74f0b9e7766bd411bc0ee571c29e342a9746d89b5f48d",
       "role": "entry",
       "profile": "standard",
       "provenance": "exojs"

@@ -6,10 +6,10 @@
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 8,
+  "memberCount": 9,
   "counts": {
     "constructors": 0,
-    "methods": 5,
+    "methods": 6,
     "properties": 3,
     "events": 0
   },
@@ -186,6 +186,57 @@
           "params": [],
           "returnType": "void",
           "description": ""
+        },
+        {
+          "name": "execute",
+          "signature": "execute?(backend: RenderBackend): void",
+          "signatureTokens": [
+            {
+              "text": "execute",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": "backend",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "RenderBackend",
+              "kind": "type"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [
+            {
+              "name": "backend",
+              "type": "RenderBackend",
+              "optional": false
+            }
+          ],
+          "returnType": "void",
+          "description": "GPU work outside the scene draw, such as a field deposit. Runs from VisualEffectInstance.execute with the backend of the caller's render pass."
         },
         {
           "name": "restore",

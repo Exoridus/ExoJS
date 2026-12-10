@@ -247,7 +247,7 @@
             }
           ],
           "returnType": "VisualEffect",
-          "description": "Runtime data is always validated; unsupported versions are explicit failures."
+          "description": "Runtime data is always validated; version 1 migrates to version 2, other versions fail explicitly."
         }
       ],
       "paragraphs": [],

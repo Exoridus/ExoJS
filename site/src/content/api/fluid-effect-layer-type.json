@@ -30,7 +30,7 @@
       "members": [
         {
           "name": "new",
-          "signature": "new(options: FluidEffectLayerTypeOptions): FluidEffectLayerType",
+          "signature": "new(options?: FluidEffectLayerTypeOptions): FluidEffectLayerType",
           "signatureTokens": [
             {
               "text": "new",
@@ -43,6 +43,10 @@
             {
               "text": "options",
               "kind": "param"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -69,7 +73,7 @@
             {
               "name": "options",
               "type": "FluidEffectLayerTypeOptions",
-              "optional": false
+              "optional": true
             }
           ],
           "returnType": "FluidEffectLayerType",
@@ -86,7 +90,7 @@
       "members": [
         {
           "name": "instantiate",
-          "signature": "instantiate(layer: FluidEffectLayer): EffectLayerRuntime",
+          "signature": "instantiate(layer: FluidEffectLayer, context: EffectLayerContext): EffectLayerRuntime",
           "signatureTokens": [
             {
               "text": "instantiate",
@@ -109,6 +113,22 @@
               "kind": "type"
             },
             {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "context",
+              "kind": "param"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "EffectLayerContext",
+              "kind": "type"
+            },
+            {
               "text": ")",
               "kind": "punctuation"
             },
@@ -125,6 +145,11 @@
             {
               "name": "layer",
               "type": "FluidEffectLayer",
+              "optional": false
+            },
+            {
+              "name": "context",
+              "type": "EffectLayerContext",
               "optional": false
             }
           ],

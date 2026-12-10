@@ -138,6 +138,13 @@ const EXTENSION_PACKAGES: readonly ExtensionPackage[] = [
     sourceMarker: 'packages/exojs-vfx/src/',
   },
   {
+    importPath: '@codexo/exojs/vfx/lighting',
+    subsystem: 'vfx',
+    entryPoint: 'packages/exojs-vfx/src/lighting/index.ts',
+    tsconfig: 'packages/exojs-vfx/tsconfig.json',
+    sourceMarker: 'packages/exojs-vfx/src/lighting/',
+  },
+  {
     importPath: '@codexo/exojs/skeleton',
     subsystem: 'skeleton',
     entryPoint: 'packages/exojs-skeleton/src/index.ts',

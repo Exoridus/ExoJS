@@ -6,11 +6,11 @@
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 14,
+  "memberCount": 15,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 14,
+    "properties": 15,
     "events": 0
   },
   "sections": [
@@ -152,6 +152,31 @@
           "params": [],
           "returnType": null,
           "description": ""
+        },
+        {
+          "name": "field",
+          "signature": "field?: string",
+          "signatureTokens": [
+            {
+              "text": "field",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Name of an external resource that resolves to a DistortionField; omission uses the registered field."
         },
         {
           "name": "frequency",

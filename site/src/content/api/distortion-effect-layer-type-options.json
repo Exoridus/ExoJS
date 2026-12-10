@@ -30,11 +30,15 @@
       "members": [
         {
           "name": "field",
-          "signature": "field: DistortionField",
+          "signature": "field?: DistortionField",
           "signatureTokens": [
             {
               "text": "field",
               "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -47,7 +51,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Receives every layer's source. The caller owns, renders and destroys the field after the instances that use it; its domain must be world coordinates, since sources follow the layer's world position."
+          "description": "Receives the source of every layer that names no field resource. The caller owns, renders and destroys the field after the instances that use it; its domain must be world coordinates, since sources follow the layer's world position."
         }
       ],
       "paragraphs": [],

@@ -6,11 +6,11 @@
   "subsystem": "vfx",
   "importPath": "@codexo/exojs/vfx",
   "tier": "stable",
-  "memberCount": 3,
+  "memberCount": 4,
   "counts": {
     "constructors": 0,
     "methods": 0,
-    "properties": 3,
+    "properties": 4,
     "events": 0
   },
   "sections": [
@@ -113,6 +113,63 @@
           "params": [],
           "returnType": null,
           "description": "Resolves a persistent object reference, such as the stable id of a spawned map object (id => session.get(id) of a MapObjectSpawner session), for { object } attachments."
+        },
+        {
+          "name": "resources",
+          "signature": "resources?: Readonly<Record<string, object>>",
+          "signatureTokens": [
+            {
+              "text": "resources",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Readonly",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "Record",
+              "kind": "type"
+            },
+            {
+              "text": "<",
+              "kind": "punctuation"
+            },
+            {
+              "text": "string",
+              "kind": "keyword"
+            },
+            {
+              "text": ", ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "object",
+              "kind": "keyword"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            },
+            {
+              "text": ">",
+              "kind": "punctuation"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Live objects for external effect resources by name, such as the level's FluidField. Each playback borrows the ones its document declares, unless its play options supply them, so placed VisualEffectComponents need no per-instance wiring."
         },
         {
           "name": "root",

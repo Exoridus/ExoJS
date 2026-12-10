@@ -232,7 +232,7 @@
         },
         {
           "name": "resources",
-          "signature": "resources?: Readonly<Record<string, { source: string; type: \"texture\" }>>",
+          "signature": "resources?: Readonly<Record<string, EffectResource>>",
           "signatureTokens": [
             {
               "text": "resources",
@@ -271,40 +271,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "source",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "type",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "\"texture\"",
-              "kind": "keyword"
-            },
-            {
-              "text": " }",
-              "kind": "punctuation"
+              "text": "EffectResource",
+              "kind": "type"
             },
             {
               "text": ">",

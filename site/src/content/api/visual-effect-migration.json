@@ -1,6 +1,6 @@
 {
   "title": "VisualEffectMigration",
-  "description": "Converts a parsed document whose `version` is missing or not 1 into version-1 data. The result is validated like any other document; the loader then records the original version as `metadata.migratedFrom`.",
+  "description": "Converts a parsed document whose `version` is missing or unknown into version 1 or 2 data. The result is validated like any other document; the loader then records the original version as `metadata.migratedFrom`. Version 1 documents migrate to version 2 without a hook.",
   "symbol": "VisualEffectMigration",
   "kind": "type",
   "subsystem": "vfx",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Converts a parsed document whose `version` is missing or not 1 into version-1 data. The result is validated like any other document; the loader then records the original version as `metadata.migratedFrom`."
+        "Converts a parsed document whose `version` is missing or unknown into version 1 or 2 data. The result is validated like any other document; the loader then records the original version as `metadata.migratedFrom`. Version 1 documents migrate to version 2 without a hook."
       ],
       "importLine": "import { VisualEffectMigration } from '@codexo/exojs/vfx'",
       "sourceLink": null

@@ -1,5 +1,5 @@
 import type { Color } from '@codexo/exojs';
-import type { GpuParticleProgramOptions, GpuTrailParticlesOptions } from '@codexo/exojs/particles';
+import type { GpuParticleAdaptationOptions, GpuParticleProgramOptions, GpuTrailParticlesOptions } from '@codexo/exojs/particles';
 
 import type { DistortionSourceOptions } from '../DistortionSource';
 import type { FluidSourceOptions } from '../FluidSource';
@@ -165,6 +165,8 @@ export interface GpuParticleEffectLayer {
   readonly trail?: GpuTrailParticlesOptions;
   /** At most 8 additional draws and field deposits of the same population, without pools. */
   readonly outputs?: readonly GpuParticleEffectOutput[];
+  /** Provable bounds, culling, hidden-rate execution and emission quality of a private population. */
+  readonly adaptation?: GpuParticleAdaptationOptions;
 }
 
 /**

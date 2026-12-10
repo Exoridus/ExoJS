@@ -51,7 +51,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Without a migration, documents of any version other than 1 fail to load."
+          "description": "Without a migration, documents of any version other than 1 or 2 fail to load."
         }
       ],
       "paragraphs": [],

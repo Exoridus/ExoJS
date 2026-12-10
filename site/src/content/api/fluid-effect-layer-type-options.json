@@ -30,11 +30,15 @@
       "members": [
         {
           "name": "field",
-          "signature": "field: FluidField",
+          "signature": "field?: FluidField",
           "signatureTokens": [
             {
               "text": "field",
               "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
             },
             {
               "text": ": ",
@@ -47,7 +51,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Receives every layer's source and impulses. The caller owns the field, updates and renders it, and destroys it after the instances that use it; its domain must be world coordinates, since injections follow the layer's world transform."
+          "description": "Receives the source and impulses of every layer that names no field resource. The caller owns the field, updates and renders it, and destroys it after the instances that use it; its domain must be world coordinates, since injections follow the layer's world transform."
         }
       ],
       "paragraphs": [],

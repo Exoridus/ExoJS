@@ -168,6 +168,9 @@ A cue fires once per cycle in the update that reaches it, only while playing, an
 | Layer failure                       | Destroys owned resources and resolves as `failed` with the error.                                                              |
 | `replay()`                          | Cancels an unfinished run, creates fresh native resources, preserves current parameters, and creates a new `finished` promise. |
 | `destroy()`                         | Cancels, releases the retained node/attachment/scheduler handle and makes further reuse invalid.                               |
+| `execute(backend)`                  | Runs GPU work outside the scene draw, such as device particle field outputs; call once per frame from `Scene.draw`.            |
+
+External resources a document declares are borrowed per playback (`resources` play option) or from `VisualEffectSystemOptions.resources`; the instance never updates, renders or destroys them. `VisualEffectSystem.execute(backend)` executes every active instance; the [asset format](asset-format.md#trails-outputs-and-adaptation) describes when deposits land.
 
 `finished` uses the existing native `CompletionOutcome` contract. Cancellation and failure resolve to explicit outcomes; they do not produce unhandled promise rejections. Save the current `finished` value when waiting for a particular run, because replay replaces it.
 

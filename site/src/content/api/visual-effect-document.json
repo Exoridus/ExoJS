@@ -1,6 +1,6 @@
 {
   "title": "VisualEffectDocument",
-  "description": "Version 1 of the native `<name>.vfx.json` document.",
+  "description": "Version 2 of the native `<name>.vfx.json` document; version 1 documents migrate on load.",
   "symbol": "VisualEffectDocument",
   "kind": "interface",
   "subsystem": "vfx",
@@ -19,7 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Version 1 of the native `<name>.vfx.json` document."
+        "Version 2 of the native `<name>.vfx.json` document; version 1 documents migrate on load."
       ],
       "importLine": "import { VisualEffectDocument } from '@codexo/exojs/vfx'",
       "sourceLink": null
@@ -208,7 +208,7 @@
         },
         {
           "name": "resources",
-          "signature": "resources: Readonly<Record<string, { source: string; type: \"texture\" }>>",
+          "signature": "resources: Readonly<Record<string, EffectResource>>",
           "signatureTokens": [
             {
               "text": "resources",
@@ -243,40 +243,8 @@
               "kind": "punctuation"
             },
             {
-              "text": "{ ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "source",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "string",
-              "kind": "keyword"
-            },
-            {
-              "text": "; ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "type",
-              "kind": "name"
-            },
-            {
-              "text": ": ",
-              "kind": "punctuation"
-            },
-            {
-              "text": "\"texture\"",
-              "kind": "keyword"
-            },
-            {
-              "text": " }",
-              "kind": "punctuation"
+              "text": "EffectResource",
+              "kind": "type"
             },
             {
               "text": ">",
@@ -289,7 +257,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Shared images; source paths are relative to the VFX asset file."
+          "description": "Named textures, with source paths relative to the VFX asset file, and borrowed external objects."
         },
         {
           "name": "timeline",
@@ -338,7 +306,7 @@
         },
         {
           "name": "version",
-          "signature": "version: 1",
+          "signature": "version: 2",
           "signatureTokens": [
             {
               "text": "version",
@@ -349,7 +317,7 @@
               "kind": "punctuation"
             },
             {
-              "text": "1",
+              "text": "2",
               "kind": "keyword"
             }
           ],

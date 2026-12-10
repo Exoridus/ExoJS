@@ -262,7 +262,7 @@ const particleLayer = (item: Record<string, unknown>, path: string): ParticleEff
 
 /** Bounded data clone; GpuParticleEffectLayerType validates program and emission semantics. */
 const gpuParticleLayer = (item: Record<string, unknown>, path: string): GpuParticleEffectLayer => {
-  keys(item, ['type', 'capacity', 'texture', 'tint', 'additive', 'program', 'emissions', 'trail', 'outputs'], path);
+  keys(item, ['type', 'capacity', 'texture', 'tint', 'additive', 'program', 'emissions', 'trail', 'outputs', 'adaptation'], path);
 
   return {
     type: 'gpu-particles',
@@ -275,6 +275,13 @@ const gpuParticleLayer = (item: Record<string, unknown>, path: string): GpuParti
     ...(item.trail === undefined
       ? {}
       : { trail: json(effectRecord(item.trail, `${path}.trail`), `${path}.trail`) as NonNullable<GpuParticleEffectLayer['trail']> }),
+    ...(item.adaptation === undefined
+      ? {}
+      : {
+          adaptation: json(effectRecord(item.adaptation, `${path}.adaptation`), `${path}.adaptation`) as NonNullable<
+            GpuParticleEffectLayer['adaptation']
+          >,
+        }),
     ...(item.outputs === undefined
       ? {}
       : { outputs: json(list(item.outputs, `${path}.outputs`, 8), `${path}.outputs`) as NonNullable<GpuParticleEffectLayer['outputs']> }),

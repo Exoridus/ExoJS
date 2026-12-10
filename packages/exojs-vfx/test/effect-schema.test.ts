@@ -1,6 +1,6 @@
 import { Color, Container } from '@codexo/exojs';
 import { PointLight, SpotLight } from '@codexo/exojs/lighting';
-import { ParticleRenderOutput, type ParticleSystem } from '@codexo/exojs/particles';
+import { GpuParticleAdaptation, ParticleRenderOutput, type ParticleSystem } from '@codexo/exojs/particles';
 import { describe, expect, test, vi } from 'vitest';
 
 import type { GpuParticleEffectLayer, VisualEffectDocument } from '../src/composition/EffectDefinition';
@@ -179,6 +179,32 @@ describe('native VFX document version 2', () => {
     deposit.mockRestore();
     destroy.mockRestore();
     heat.destroy();
+  });
+
+  test('configures the adaptation of a private population', () => {
+    const registered = { layerTypes: [new GpuParticleEffectLayerType()] };
+    const { outputs: _outputs, ...plain } = sparks;
+    const adaptation = { cull: true, quality: 0.5, hidden: { interval: 0.5, emission: 0.25 } };
+    const definition = VisualEffect.fromJSON({ ...(deviceDocument({ ...plain, adaptation }) as object), resources: {} }, registered);
+    const instance = new VisualEffectInstance(definition);
+    instance.update(0);
+    const system = instance.layer('sparks') as ParticleSystem;
+
+    expect(definition.toJSON().timeline[0]!.layer).toMatchObject({ adaptation });
+    expect(system.gpuAdaptation).toBeInstanceOf(GpuParticleAdaptation);
+    expect(system.gpuAdaptation?.quality).toBe(0.5);
+    instance.destroy();
+
+    for (const [changed, message] of [
+      [{ quality: 2 }, 'quality'],
+      [{ hidden: { interval: -1 } }, 'interval'],
+      [{ cul: true }, 'unknown property'],
+      [{ bounds: { x: 0, y: 0, w: 1 } }, 'unknown property'],
+    ] as const) {
+      expect(() =>
+        VisualEffect.fromJSON({ ...(deviceDocument({ ...plain, adaptation: changed }) as object), resources: {} }, registered),
+      ).toThrow(message);
+    }
   });
 
   test('rejects invalid outputs and trail options at load time', () => {
