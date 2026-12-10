@@ -6,7 +6,7 @@ import type { GpuParticleFieldBindings } from '#GpuParticleFieldBindings';
 import type { GpuParticleEmissionOptions, GpuParticleProgram, GpuParticleRange } from '#GpuParticleProgram';
 import type { GpuTrailSettings } from '#renderModes/ParticleRenderMode';
 
-import type { ParticleGpuExtension, ParticleGpuPopulation } from './gpu/ParticleGpuPopulation';
+import type { ParticleGpuPopulation } from './gpu/ParticleGpuPopulation';
 import boundsSource from './gpu/shaders/particle-bounds.wgsl';
 
 /** An axis-aligned box in the system's simulation space. An empty box has `minX > maxX`. */
@@ -156,7 +156,8 @@ const reachOf = (program: GpuParticleProgram): Reach | null => {
  * every view, so a visible particle is first drawn at the old rate for at most one frame after a camera
  * jump. Borrowed `ParticleRenderOutput` nodes are never culled, but count as views.
  */
-export class GpuParticleAdaptation implements ParticleGpuExtension {
+// Structurally a ParticleGpuExtension; naming the internal interface would leak it into the installed declarations.
+export class GpuParticleAdaptation {
   public readonly stats: GpuParticleAdaptationStats = {
     steps: 0,
     skippedSteps: 0,
