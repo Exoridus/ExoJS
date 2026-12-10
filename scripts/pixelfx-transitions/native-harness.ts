@@ -342,7 +342,7 @@ export const runCase = async (spec: CaseSpec) => {
 
   for (const [slot, frameIndex] of picks.entries()) {
     sheetContext.putImageData(
-      new ImageData(frames[frameIndex]!, width, height),
+      new ImageData(new Uint8ClampedArray(frames[frameIndex]!), width, height),
       (slot % columns) * width,
       Math.floor(slot / columns) * height,
     );
@@ -355,7 +355,7 @@ export const runCase = async (spec: CaseSpec) => {
   const dumpContext = dumpSheet.getContext('2d')!;
 
   for (const [slot, frameIndex] of dump.entries()) {
-    dumpContext.putImageData(new ImageData(frames[frameIndex]!, width, height), slot * width, 0);
+    dumpContext.putImageData(new ImageData(new Uint8ClampedArray(frames[frameIndex]!), width, height), slot * width, 0);
   }
 
   const info = (app.backend as unknown as { device?: { adapterInfo?: { description?: string; vendor?: string } } }).device?.adapterInfo;

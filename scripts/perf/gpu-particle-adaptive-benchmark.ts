@@ -73,8 +73,9 @@ try {
   for (const arm of ['off', 'cull', 'hidden']) {
     const cell = await page.evaluate(
       async ({ arm, systems, capacity, frames, repetitions, allVisible }) => {
-        const core = await import('/esm/index.js');
-        const particles = await import('/esm/particles/index.js');
+        const dist = '/esm';
+        const core = (await import(`${dist}/index.js`)) as typeof import('@codexo/exojs');
+        const particles = (await import(`${dist}/particles/index.js`)) as typeof import('@codexo/exojs/particles');
         const canvas = document.createElement('canvas');
 
         document.body.append(canvas);
@@ -88,7 +89,7 @@ try {
 
         await app.start();
         app.stop();
-        const device = app.backend.device as GPUDevice;
+        const { device } = app.backend as unknown as { readonly device: GPUDevice };
         const info = (await navigator.gpu.requestAdapter())!.info;
         const errors: string[] = [];
 
