@@ -3,7 +3,7 @@ import type { SeamlessAdapter } from './seamless';
 
 interface AssetHandles {
   readonly handles?: Iterable<unknown>;
-  readonly refs?: ReadonlySet<AssetRef<unknown>>;
+  readonly refs?: Iterable<AssetRef<unknown>>;
 }
 
 /** A failed sibling makes joining the shared acquisition a retry. @internal */

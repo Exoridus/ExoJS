@@ -30,7 +30,7 @@ import { type AssetInspection, type AssetStats, inspectAssetStats, inspectState 
 import type { LoaderScope } from './LoaderScope';
 import type { SeamlessAdapter } from './seamless';
 import { isAbortError, SharedAbort } from './SharedAbort';
-import { WeakHandleSet } from './WeakHandleSet';
+import { pruneEmptiedHandleSets, WeakHandleSet } from './WeakHandleSet';
 
 interface QueueEntry {
   readonly asset: CanonicalAsset;
@@ -105,11 +105,13 @@ export class AssetResidency {
     }
   });
 
-  // Value-asset refs
+  // Value-asset refs, held weakly like seamless handles: an evicted or released
+  // key must not keep a consumer's ref (and its change listeners) alive.
   private readonly _refs = new Map<
     ResourceKey,
-    { readonly asset: CanonicalAsset; readonly refs: Set<AssetRef<unknown>>; readonly options: unknown }
+    { readonly asset: CanonicalAsset; readonly refs: WeakHandleSet<AssetRef<unknown>>; readonly options: unknown }
   >();
+  private readonly _refFinalization = pruneEmptiedHandleSets(this._refs, entry => entry.refs);
 
   // ── Refcount / claims ───────────────────────────────────────────────────────
   private readonly _claims = new Map<ResourceKey, ClaimEntry>();
@@ -262,7 +264,7 @@ export class AssetResidency {
 
   /** The load-lifecycle state of whatever handle/ref is registered for `key`, or `undefined` if none is. Backs {@link _inspect}. */
   private _inspectHandleState(key: ResourceKey, type: AssetConstructor): LoadStateValue | undefined {
-    const ref: AssetRef<unknown> | undefined = this._refs.get(key)?.refs.values().next().value;
+    const ref = this._refs.get(key)?.refs.first();
 
     if (ref !== undefined) {
       return ref.state;
@@ -711,8 +713,8 @@ export class AssetResidency {
       const hasStored = this._resources.has(key);
 
       if (existingRef === undefined) {
-        this._refs.set(key, { asset, refs: new Set([handle]), options: meta.opts });
-        this._registerHandle(handle, key);
+        this._refs.set(key, { asset, refs: new WeakHandleSet(handle), options: meta.opts });
+        this._registerHandle(handle, key, this._refFinalization);
 
         // Mirrors _getRef's stored-fast-path: a value already sitting in the
         // resource map (stored elsewhere before this leaf was adopted) fills
@@ -729,7 +731,7 @@ export class AssetResidency {
         // the key's ref set so the single fetch fills it too (multi-handle
         // fill). If the value already converged, fill immediately.
         existingRef.refs.add(handle);
-        this._registerHandle(handle, key);
+        this._registerHandle(handle, key, this._refFinalization);
 
         // A retry re-fills the key's whole ref set (this one included) below.
         if (hasStored && !retryingFailedLeaf) {
@@ -988,7 +990,7 @@ export class AssetResidency {
     const entry = this._refs.get(asset.key);
 
     if (entry !== undefined) {
-      const representative = entry.refs.values().next().value;
+      const representative = entry.refs.first();
 
       if (representative !== undefined) {
         if (representative.loadState === 'failed') {
@@ -1005,8 +1007,8 @@ export class AssetResidency {
     options = this._optionsFor(asset.key, options);
     const ref = new AssetRef<unknown>();
 
-    this._refs.set(asset.key, { asset, refs: new Set([ref]), options });
-    this._registerHandle(ref, asset.key);
+    this._refs.set(asset.key, { asset, refs: new WeakHandleSet(ref), options });
+    this._registerHandle(ref, asset.key, this._refFinalization);
 
     const stored = this._resources.get(asset.key)?.value;
 
@@ -1033,9 +1035,10 @@ export class AssetResidency {
    * single choke point for every site that used to call `_handleKeys.set(...)`
    * directly.
    */
-  private _registerHandle(handle: object, key: ResourceKey): void {
+  private _registerHandle(handle: object, key: ResourceKey, finalization?: FinalizationRegistry<ResourceKey>): void {
     this._handleKeys.set(handle, key);
     this._everRegisteredHandles.add(handle);
+    finalization?.register(handle, key);
   }
 
   /**
