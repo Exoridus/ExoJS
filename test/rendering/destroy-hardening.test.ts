@@ -5,7 +5,7 @@ import { Mesh } from '#rendering/mesh/Mesh';
 import { Graphics } from '#rendering/primitives/Graphics';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { Text } from '#rendering/text/Text';
-import { TextStyle } from '#rendering/text/TextStyle';
+import type { TextStyle } from '#rendering/text/TextStyle';
 import { Texture } from '#rendering/texture/Texture';
 
 class FailingTeardown extends Component {
@@ -72,7 +72,7 @@ describe('destroy hardening', () => {
   });
 
   test('Text keeps its style attached while components tear down, then detaches even if one throws', () => {
-    const text = new Text('hello', new TextStyle({ fontSize: 12 }));
+    const text = new Text('hello');
     const style = (text as unknown as { _style: TextStyle })._style;
     const before = style.onChange.count;
     let attachedDuringTeardown = -1;
