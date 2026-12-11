@@ -120,6 +120,36 @@ export interface MaterialOptions<F extends UniformFields | undefined = undefined
 let nextMaterialId = 1;
 
 /**
+ * Subscribe `release` to the material's disposal once per renderer, keeping the
+ * unsubscribe in `hooks` until the material is destroyed or the renderer drops it.
+ * @internal
+ */
+export const hookMaterialDispose = <M extends { onDispose(callback: () => void): () => void }>(
+  hooks: Map<M, () => void>,
+  material: M,
+  release: () => void,
+): void => {
+  if (!hooks.has(material)) {
+    hooks.set(
+      material,
+      material.onDispose(() => {
+        hooks.delete(material);
+        release();
+      }),
+    );
+  }
+};
+
+/** Call and forget every {@link Material.onDispose} unsubscribe a renderer holds for its cached materials. @internal */
+export const releaseDisposeHooks = (hooks: Map<unknown, () => void>): void => {
+  for (const unsubscribe of hooks.values()) {
+    unsubscribe();
+  }
+
+  hooks.clear();
+};
+
+/**
  * Describes the look of a renderable - shader, uniforms, textures, blend
  * mode, and sampling state - independent of its geometry.
  *
@@ -377,10 +407,19 @@ export abstract class Material<F extends UniformFields | undefined = undefined, 
    * on {@link destroy}; renderers MUST also tolerate the material being
    * garbage-collected without destroy ever being called.
    *
+   * Returns a function that removes the callback again. A renderer that drops
+   * its cached state for this material before {@link destroy} runs (its own
+   * teardown or a device reset) must call it, or the shared material keeps the
+   * renderer reachable.
+   *
    * Part of the renderer SDK contract for extension renderers.
    */
-  public onDispose(callback: () => void): void {
+  public onDispose(callback: () => void): () => void {
     this._disposeCallbacks.add(callback);
+
+    return () => {
+      this._disposeCallbacks.delete(callback);
+    };
   }
 
   /** Read a declared uniform without crossing the public guarded view. @internal */

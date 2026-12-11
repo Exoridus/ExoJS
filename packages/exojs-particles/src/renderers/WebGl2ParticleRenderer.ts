@@ -128,17 +128,11 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
   private readonly _batchSize: number;
   private readonly _resources = new Map<Material, ParticleModeResources>();
   /**
-   * Materials this renderer already registered a dispose listener on.
-   *
-   * `Material` has no unsubscribe, and a disconnect clears {@link _resources}
-   * without clearing the material's callback set - so registering on every
-   * resource creation would leave one dead closure per material behind on
-   * every device-loss/reconnect cycle. The listener stays valid across those
-   * cycles (it resolves the entry through the map when it fires), so it is
-   * registered once and this set remembers that. Weak, so a material dropped
-   * without `destroy()` stays collectable.
+   * Dispose subscriptions for materials with cached resources. Released together
+   * with {@link _resources}, so neither a shared material retains this renderer
+   * nor this renderer retains a material it no longer caches.
    */
-  private readonly _disposeListenerRegistered = new WeakSet<Material>();
+  private readonly _disposeHooks = new Map<Material, () => void>();
 
   private _drawCount = 0;
   private _pendingMode: ParticleRenderMode | null = null;
@@ -394,6 +388,12 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
     }
 
     this._resources.clear();
+
+    for (const unsubscribe of this._disposeHooks.values()) {
+      unsubscribe();
+    }
+
+    this._disposeHooks.clear();
     this._connection = null;
     this._drawCount = 0;
     this._pendingMode = null;
@@ -440,15 +440,13 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
 
     this._resources.set(material, created);
 
-    if (!this._disposeListenerRegistered.has(material)) {
-      this._disposeListenerRegistered.add(material);
-
+    if (!this._disposeHooks.has(material)) {
       // A destroyed mode takes its GPU resources with it: `ParticleSystem.destroy`
       // destroys a mode it owns, which destroys the material.
-      material.onDispose(() => {
+      const unsubscribe = material.onDispose(() => {
         // `Material.destroy` drops its callbacks after firing them, so this
         // registration is gone - forget it, and the next creation re-registers.
-        this._disposeListenerRegistered.delete(material);
+        this._disposeHooks.delete(material);
 
         const stored = this._resources.get(material);
 
@@ -465,6 +463,8 @@ export class WebGl2ParticleRenderer extends AbstractWebGl2Renderer<ParticleSyste
         this._destroyResources(stored);
         this._resources.delete(material);
       });
+
+      this._disposeHooks.set(material, unsubscribe);
     }
 
     return created;
