@@ -27,6 +27,8 @@ export const maxPreparationRounds = 100;
 export let nativePreparationRevision = 0;
 const pendingWork: [number, number, number] = [0, 0, 0];
 const noWork: ReadonlyArray<() => Synchronous> = [];
+// Shared ancestor stack; each (possibly reentrant) preparation owns the slice above its base.
+const ancestorStack: SceneNode[] = [];
 
 const stateOf = (node: SceneNode): PendingNode => {
   let state = pending.get(node);
@@ -234,18 +236,23 @@ const settleGeometry = (node: SceneNode): void => {
   }
 };
 
-const prepareNode = (node: SceneNode, paint: boolean): void => {
+const prepareNode = (node: SceneNode, paint: boolean, root: SceneNode): void => {
   let geometryRoot = node;
 
-  if (pendingWork[DemandPhase.Binding] > 0) {
-    const ancestors: SceneNode[] = [];
+  // The root's mask indexes its whole tree, so only a pending binding here needs the ancestor pass.
+  if (((pending.get(root)?.mask ?? 0) & 1) !== 0) {
+    const base = ancestorStack.length;
 
-    for (let ancestor = node.parent; ancestor !== null; ancestor = ancestor.parent) {
-      ancestors.push(ancestor);
-    }
+    try {
+      for (let ancestor = node.parent; ancestor !== null; ancestor = ancestor.parent) {
+        ancestorStack.push(ancestor);
+      }
 
-    for (let index = ancestors.length - 1; index >= 0; index--) {
-      runPhase(ancestors[index]!, DemandPhase.Binding, false);
+      for (let index = ancestorStack.length - 1; index >= base; index--) {
+        runPhase(ancestorStack[index]!, DemandPhase.Binding, false);
+      }
+    } finally {
+      ancestorStack.length = base;
     }
   }
 
@@ -278,15 +285,38 @@ const prepareNode = (node: SceneNode, paint: boolean): void => {
 /**
  * Synchronize a requested native subtree and its layout environment. No scan
  * of registered application bindings is performed. Geometry never paints.
+ * Returns `true` only when no binding or layout work is pending anywhere in the
+ * node's tree, so ancestor reads in the same synchronous step need no sync.
  * @internal
  */
-export const synchronizeNode = (node: SceneNode, paint = false): void => {
+export const synchronizeNode = (node: SceneNode, paint = false): boolean => {
   const geometryPending = pendingWork[DemandPhase.Binding] > 0 || pendingWork[DemandPhase.Layout] > 0;
   const paintPending = paint && pendingWork[DemandPhase.Paint] > 0 && ((pending.get(node)?.mask ?? 0) & (1 << DemandPhase.Paint)) !== 0;
 
-  if ((geometryPending || paintPending) && !processing.has(node) && !node.destroyed) {
-    prepareNode(node, paint);
+  if (!geometryPending && !paintPending) {
+    return true;
   }
+
+  if (processing.has(node) || node.destroyed) {
+    return false;
+  }
+
+  let root = node;
+
+  for (let ancestor = node.parent; ancestor !== null; ancestor = ancestor.parent) {
+    root = ancestor;
+  }
+
+  // The global counters span every application; pending work in another tree must not cost this one.
+  const geometryQuiet = ((pending.get(root)?.mask ?? 0) & 3) === 0;
+
+  if (paintPending || !geometryQuiet) {
+    prepareNode(node, paint, root);
+
+    return false;
+  }
+
+  return true;
 };
 
 const prepareStructure = (node: SceneNode): boolean => {

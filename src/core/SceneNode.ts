@@ -731,11 +731,24 @@ export class SceneNode implements Collidable {
   }
 
   public getGlobalTransform(): Matrix {
-    synchronizeNode(this);
+    return this._resolveGlobalTransform(synchronizeNode(this));
+  }
+
+  /**
+   * Compose the global transform. `settled` means the caller proved the whole
+   * tree has no pending native geometry work, so ancestors skip their own sync;
+   * without it every level would walk to the root again.
+   * @internal
+   */
+  public _resolveGlobalTransform(settled: boolean): Matrix {
     const preparation = nativePreparationRevision;
     const parent = this._parentNode;
     const boundary = parent !== null && parent._isTransformGroupBoundary && !this._escapesTransformGroup();
-    const parentTransform = parent !== null && !boundary ? parent.getGlobalTransform() : null;
+    let parentTransform: Matrix | null = null;
+
+    if (parent !== null && !boundary) {
+      parentTransform = settled ? parent._resolveGlobalTransform(true) : parent.getGlobalTransform();
+    }
 
     if (parent !== this._parentNode || preparation !== nativePreparationRevision) {
       return this.getGlobalTransform();
