@@ -146,7 +146,7 @@
         },
         {
           "name": "onDispose",
-          "signature": "onDispose(callback: () => void): void",
+          "signature": "onDispose(callback: () => void): () => void",
           "signatureTokens": [
             {
               "text": "onDispose",
@@ -185,6 +185,14 @@
               "kind": "punctuation"
             },
             {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ") => ",
+              "kind": "punctuation"
+            },
+            {
               "text": "void",
               "kind": "keyword"
             }
@@ -196,8 +204,8 @@
               "optional": false
             }
           ],
-          "returnType": "void",
-          "description": "Hook for renderers to register a per-material-instance cleanup callback (release compiled program, pipeline, or bind groups). The callback fires on destroy; renderers MUST also tolerate the material being garbage-collected without destroy ever being called. Part of the renderer SDK contract for extension renderers."
+          "returnType": "() => void",
+          "description": "Hook for renderers to register a per-material-instance cleanup callback (release compiled program, pipeline, or bind groups). The callback fires on destroy; renderers MUST also tolerate the material being garbage-collected without destroy ever being called. Returns a function that removes the callback again. A renderer that drops its cached state for this material before destroy runs (its own teardown or a device reset) must call it, or the shared material keeps the renderer reachable. Part of the renderer SDK contract for extension renderers."
         },
         {
           "name": "setTexture",

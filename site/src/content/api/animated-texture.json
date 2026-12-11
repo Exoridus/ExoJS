@@ -1121,7 +1121,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": ""
+          "description": "Shared empty texture. Like every built-in texture it ignores destroy."
         },
         {
           "name": "alphaMode",

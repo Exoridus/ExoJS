@@ -385,7 +385,7 @@
             }
           ],
           "returnType": "this",
-          "description": "Track a scene node or world position each frame. A node target uses its local (0, 0) transformed into world space, including its anchor/pixel-origin compensation. The camera center is interpolated towards the target using the lerp factor. Call clearFollow to stop tracking."
+          "description": "Track a scene node or world position each frame. A node target uses its local (0, 0) transformed into world space, including its anchor/pixel-origin compensation. The camera center is interpolated towards the target using the lerp factor. Call clearFollow to stop tracking; following also stops, keeping the last center, once a node target is destroyed."
         },
         {
           "name": "getBounds",
