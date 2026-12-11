@@ -177,7 +177,6 @@ export class Text extends AbstractText {
   private _effectCapability: TextEffectCapability;
   protected readonly _effectContext = 'Text';
   private _atlas: GlyphAtlas | null = null;
-  private _destroyed = false;
   private _watchedFace: FontFace | null = null;
 
   /** Node-owned raster of the browser-shaped lines, or `null` while this node draws shared glyphs. */
@@ -528,11 +527,17 @@ export class Text extends AbstractText {
   }
 
   public override destroy(): void {
-    this._destroyed = true;
-    this._atlas?.onCleared.remove(this._onAtlasCleared);
-    this._atlas = null;
-    this._releaseShapedSource();
-    super.destroy();
+    if (this.destroyed) {
+      return;
+    }
+
+    try {
+      super.destroy();
+    } finally {
+      this._atlas?.onCleared.remove(this._onAtlasCleared);
+      this._atlas = null;
+      this._releaseShapedSource();
+    }
   }
 
   // ── Private ──────────────────────────────────────────────────────────────
@@ -570,7 +575,7 @@ export class Text extends AbstractText {
       return;
     }
 
-    if (this._destroyed || this._style._face !== face) {
+    if (this.destroyed || this._style._face !== face) {
       return;
     }
 
