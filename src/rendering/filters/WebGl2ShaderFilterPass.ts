@@ -88,6 +88,11 @@ export class WebGl2ShaderFilterPass {
   public apply(backend: RenderBackend, input: RenderTexture, output: RenderTexture, _resolution = 1): void {
     const gl2Backend = backend as WebGl2Backend;
 
+    // A lost context cannot compile or draw; the pass rebuilds on the first apply after restore.
+    if (gl2Backend.contextLost) {
+      return;
+    }
+
     this._ensureConnected(gl2Backend);
 
     // Staged on the instance rather than captured: the pass object and its body
