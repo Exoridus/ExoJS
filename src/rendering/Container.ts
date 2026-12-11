@@ -918,7 +918,9 @@ export class Container extends RenderNode {
    * instead of being disabled and re-enabled around the move.
    */
   private _detachChild(child: RenderNode, keep: ComponentRuntime | null): void {
-    const index = this._childList.indexOf(child);
+    const list = this._childList;
+    // Teardown commonly removes the newest child first; checking the end keeps that pattern linear.
+    const index = list.at(-1) === child ? list.length - 1 : list.indexOf(child);
 
     if (index !== -1) {
       this._detachChildAt(index, keep);
