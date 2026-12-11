@@ -311,6 +311,18 @@ Tools and background-active simulations should leave it off; games and animated 
 Background tabs throttle to ~1fps, which surfaces as motion artifacts when the player returns. Set `app.pauseOnHidden = true` for games and demos; leave it off for tools and background simulations.
 </Callout>
 
+## When the GPU is lost
+
+Browsers can take the GPU away at any time: a driver reset, a tab moved to another adapter, or memory pressure. The application handles this itself:
+
+- `onBackendLost` fires when the WebGL2 context or the WebGPU device is lost, and `onBackendRestored` once rendering works again. In between, frames still run your update code but draw nothing.
+- WebGL2 asks the browser to restore the context. WebGPU requests a new device a few times with increasing delays.
+- Textures, render textures, materials and scene nodes keep their identity. Their GPU copies are rebuilt on first use after the restore, so you do not reload anything.
+- State that only lived on the GPU is not carried over. GPU particle populations and GPU field histories start empty again.
+- If WebGPU cannot get a new device, the application reports a `RenderError` with the code `device-recovery-failed` through `onError` and the canvas stays empty until the page is reloaded.
+
+With the `auto` backend, the switch from WebGPU to WebGL2 happens only while the application starts. An application that is already running on WebGPU does not move to WebGL2 after a loss.
+
 ## Examples
 
 <ExamplePreview chapter="getting-started" slug="hello-world" />
