@@ -106,6 +106,7 @@ export class Graphics extends Container {
   /** Update the live fill inherited by retained drawings without local overrides. */
   public setDefaultStyle(patch: GraphicsAppearancePatch): this {
     if (patch.fill !== undefined) {
+      this._defaultFill?.destroy();
       this._defaultFill = patch.fill?.clone() ?? null;
 
       for (const shape of this._shapes.values()) {
@@ -271,12 +272,14 @@ export class Graphics extends Container {
     return super.getChildAt(index) as Mesh;
   }
 
-  public override addChild(child: RenderNode): this {
-    if (!(child instanceof Mesh)) {
-      throw new Error('Graphics can only contain Mesh children.');
+  public override addChild(...children: RenderNode[]): this {
+    for (const child of children) {
+      if (!(child instanceof Mesh)) {
+        throw new Error('Graphics can only contain Mesh children.');
+      }
     }
 
-    return super.addChild(child);
+    return super.addChild(...children);
   }
 
   public override addChildAt(child: RenderNode, index: number): this {
@@ -772,6 +775,7 @@ export class Graphics extends Container {
       return;
     }
 
+    // A failed flush aborts before anything is released, so pending draws can retry with live geometry.
     for (const child of this.children) {
       if (child instanceof Mesh) {
         child._flushRenderData();
@@ -781,8 +785,17 @@ export class Graphics extends Container {
     try {
       super.destroy();
     } finally {
-      this.clear();
+      // Children are already destroyed; only source subscriptions and owned paint remain.
+      for (const shape of this._shapes.values()) {
+        shape._dispose();
+      }
 
+      this._shapes.clear();
+      this._fillStyleTexture = null;
+      this._strokeStyleTexture = null;
+      this._destroyOwnedTextures();
+      this._defaultFill?.destroy();
+      this._defaultFill = null;
       this._lineColor.destroy();
       this._fillColor.destroy();
       this._currentPoint.destroy();

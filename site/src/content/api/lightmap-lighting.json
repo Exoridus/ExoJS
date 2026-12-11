@@ -945,7 +945,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Registered occluder sources, in registration order."
+          "description": "Registered occluder sources, in registration order. Read it again after registering or unregistering a source."
         },
         {
           "name": "post",

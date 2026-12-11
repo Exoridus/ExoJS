@@ -278,7 +278,8 @@ export class Camera2D {
    * A node target uses its local `(0, 0)` transformed into world space,
    * including its anchor/pixel-origin compensation.
    * The camera center is interpolated towards the target using the `lerp` factor.
-   * Call {@link clearFollow} to stop tracking.
+   * Call {@link clearFollow} to stop tracking; following also stops, keeping the
+   * last center, once a node target is destroyed.
    */
   public follow(target: CameraFollowTarget, options: CameraFollowOptions = {}): this {
     this._followTarget = target;
@@ -698,6 +699,13 @@ export class Camera2D {
     let targetY: number;
 
     if (this._followTarget instanceof SceneNode) {
+      // A destroyed node has no transform left to track; keep the last center and drop the strong reference.
+      if (this._followTarget.destroyed) {
+        this.clearFollow();
+
+        return;
+      }
+
       const m = this._followTarget.getWorldTransform();
       targetX = m.x + this._followOffsetX;
       targetY = m.y + this._followOffsetY;

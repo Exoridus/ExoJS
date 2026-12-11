@@ -10,7 +10,7 @@ import type { WeakHandleSet } from './WeakHandleSet';
 export const failPendingAssets = (
   types: AssetTypeRegistry,
   deferred: Iterable<{ readonly asset: CanonicalAsset; readonly handles: WeakHandleSet }>,
-  refs: Iterable<{ readonly refs: ReadonlySet<AssetRef<unknown>> }>,
+  refs: Iterable<{ readonly refs: Iterable<AssetRef<unknown>> }>,
 ): unknown[] => {
   const errors: unknown[] = [];
   const error = new DOMException('Asset loader was destroyed.', 'AbortError');
