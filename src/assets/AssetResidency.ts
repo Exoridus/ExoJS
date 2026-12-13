@@ -374,16 +374,14 @@ export class AssetResidency {
 
   /** On an evicted key, kick a re-fetch into the existing, already re-armed handle so every dangling consumer heals in place. */
   private _refetchIfEvicted(asset: CanonicalAsset): void {
-    if (this._evicted.has(asset.key)) {
-      this._evicted.delete(asset.key);
-
+    if (this._evicted.delete(asset.key) && !this._resources.has(asset.key)) {
       // Cancellation settles old promises before a reclaim can re-arm them.
-      const adapter = this._typeRegistry.getSeamlessAdapter(asset.type);
       const deferred = this._deferred.get(asset.key);
       const refs = this._refs.get(asset.key);
       const entry = deferred ?? refs;
-      retryAssetHandles(deferred, adapter);
+      retryAssetHandles(deferred, this._typeRegistry.getSeamlessAdapter(asset.type));
       retryAssetHandles(refs);
+      this._valueRefs.retain(asset.key);
       this._startFetch(asset, entry === undefined ? this._optionsFor(asset.key, asset.options) : entry.options);
     }
   }
@@ -985,36 +983,28 @@ export class AssetResidency {
     this._typeRegistry.markUsed(asset.type);
 
     const entry = this._valueRefs.getLive(asset.key);
+    let ref = entry?.refs.first();
 
-    if (entry !== undefined) {
-      const representative = entry.refs.first();
-
-      if (representative !== undefined) {
-        if (representative.loadState === 'failed') {
-          representative._begin();
-          this._startFetch(asset, entry.options);
-        } else {
-          this._boostFromQueue(asset.key);
-        }
-
-        return representative;
-      }
-    }
-
-    options = this._optionsFor(asset.key, options);
-    const ref = new AssetRef<unknown>();
-
-    this._registerRef(asset, ref, options);
-
-    const stored = this._resources.get(asset.key);
-
-    if (stored !== undefined) {
-      ref._fill(stored.value);
+    if (ref === undefined) {
+      options = this._optionsFor(asset.key, options);
+      ref = new AssetRef<unknown>();
+      this._registerRef(asset, ref, options);
+    } else if (ref.loadState === 'failed') {
+      ref._begin();
+      options = entry?.options;
+    } else {
+      this._boostFromQueue(asset.key);
 
       return ref;
     }
 
-    this._startFetch(asset, options);
+    const stored = this._resources.get(asset.key);
+
+    if (stored === undefined) {
+      this._startFetch(asset, options);
+    } else {
+      ref._fill(stored.value);
+    }
 
     return ref;
   }
@@ -1230,6 +1220,12 @@ export class AssetResidency {
     const abort = this._abort.get(asset.key);
 
     if (abort === undefined) {
+      // An unpack cannot be aborted, but its last owner can still release its waiters.
+      if (!this._destroyed && this._inFlight.has(asset.key)) {
+        this._evicted.add(asset.key);
+        this._valueRefs.cancelUnclaimedInjection(asset.key);
+      }
+
       return;
     }
 

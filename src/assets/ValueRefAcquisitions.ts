@@ -103,6 +103,10 @@ export class ValueRefAcquisitions {
     this.failPending(key, new DOMException('Background asset load was cancelled.', 'AbortError'));
   }
 
+  public cancelUnclaimedInjection(key: ResourceKey): void {
+    this.failPending(key, new DOMException('Asset was released during container unpack.', 'AbortError'));
+  }
+
   public fail(key: ResourceKey, error: Error): void {
     for (const ref of this.entries.get(key)?.refs ?? []) {
       ref._fail(error);

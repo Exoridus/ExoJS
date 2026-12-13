@@ -1,3 +1,5 @@
+import { encodeContainer } from '@codexo/exojs-build/asset-container';
+
 import { AssetRef } from '#assets/AssetRef';
 import type { AssetResidency } from '#assets/AssetResidency';
 import { coreAssetTypes } from '#assets/coreAssetTypes';
@@ -5,6 +7,8 @@ import { Loader } from '#assets/Loader';
 import { jsonType } from '#assets/types/data';
 import { textureType } from '#assets/types/image';
 import { materializeAssetTypes } from '#extensions/materialize';
+
+import { testAssetType } from './test-asset-type';
 
 const createCoreLoader = (): Loader => {
   const loader = new Loader();
@@ -157,6 +161,30 @@ describe('value-asset ref retention', () => {
     }
   });
 
+  test('retries a failed parser against its resident source', async () => {
+    const request = delayFetch();
+    const loader = createCoreLoader();
+    const parse = vi
+      .fn(() => 'parsed')
+      .mockImplementationOnce(() => {
+        throw new Error('parser failed');
+      });
+    const ref = loader.get({ type: 'json', source: 'cfg.json', parse });
+    const first = ref.loaded;
+
+    try {
+      await request.started;
+      request.succeed({ hp: 3 });
+      await expect(first).rejects.toThrow('parser failed');
+      expect(loader.get('cfg.json')).toBe(ref);
+      expect(ref.state).toBe('ready');
+      await expect(ref.loaded).resolves.toBe('parsed');
+      expect(request.fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      loader.destroy();
+    }
+  });
+
   test('settles a late co-ref when retry is waiting for an aborted fetch to finish', async () => {
     const request = delayFetch();
     const loader = createCoreLoader();
@@ -301,6 +329,78 @@ describe('value-asset ref retention', () => {
       );
       expect(request.fetch).not.toHaveBeenCalled();
     } finally {
+      loader.destroy();
+    }
+  });
+
+  test.each([false, true])('releases a dropped ref during container unpack (reacquired: %s)', async reacquire => {
+    const entered = deferred<void>();
+    const unpack = deferred<void>();
+    const bytes = encodeContainer([{ source: 'level.gated', type: 'gated', bytes: new TextEncoder().encode('from pack') }]);
+    const fetch = vi.fn(async () => new Response(bytes));
+    global.fetch = fetch;
+    const loader = createCoreLoader();
+    loader._installAssetTypes([
+      testAssetType({
+        id: 'gated',
+        extensions: ['gated'],
+        create: async source => {
+          entered.resolve();
+          await unpack.promise;
+
+          return source;
+        },
+      }),
+    ]);
+    const scope = loader.createScope();
+    const loading = scope.loadContainer('pack.exoa');
+
+    try {
+      await entered.promise;
+
+      const observed = () => {
+        const ref = scope.get('level.gated') as AssetRef<string>;
+
+        return { result: observe(ref.loaded), handle: new WeakRef(ref), listener: subscribeSceneListener(ref) };
+      };
+
+      const { result, handle, listener } = observed();
+      scope.destroy();
+
+      await vi.waitFor(() =>
+        expect(result).toHaveBeenCalledExactlyOnceWith({ status: 'rejected', reason: expect.objectContaining({ name: 'AbortError' }) }),
+      );
+
+      const reclaim = () => {
+        const ref = loader.get('level.gated') as AssetRef<string>;
+        expect(ref).toBe(handle.deref());
+
+        return observe(ref.loaded);
+      };
+
+      const replacement = reacquire ? reclaim() : undefined;
+      await forceGc();
+
+      if (!reacquire) {
+        expect(handle.deref()).toBeUndefined();
+        expect(listener.deref()).toBeUndefined();
+      }
+
+      unpack.resolve();
+      await loading;
+
+      if (replacement !== undefined) {
+        expect(replacement).toHaveBeenCalledExactlyOnceWith({ status: 'fulfilled', value: 'from pack' });
+        await forceGc();
+        expect(handle.deref()).toBeUndefined();
+        expect(listener.deref()).toBeUndefined();
+      }
+
+      expect(loader.peek('level.gated')).toBe(reacquire ? 'from pack' : undefined);
+      expect(fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      unpack.resolve();
+      await loading;
       loader.destroy();
     }
   });
