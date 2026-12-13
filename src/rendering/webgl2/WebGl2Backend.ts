@@ -3950,7 +3950,10 @@ export class WebGl2Backend implements RenderBackend {
 
           // A previous multisample depth/stencil buffer is resized below.
           // Validate once both attachments agree, as on the 1x -> MSAA path.
-          if (state.stencilRenderbuffer === null || state.stencilSamples === 1) {
+          if (
+            state.stencilRenderbuffer === null ||
+            (state.stencilSamples === 1 && state.stencilWidth === target.width && state.stencilHeight === target.height)
+          ) {
             this._assertFramebufferComplete();
           }
 
@@ -4085,10 +4088,13 @@ export class WebGl2Backend implements RenderBackend {
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, state.multisampleColor);
 
     // Skipped while an allocated depth/stencil attachment is still at the
-    // previous count: the framebuffer is legitimately incomplete between the
-    // two re-allocations, and `_syncDepthStencilAttachment`'s own check - which
+    // previous size/count: the framebuffer is legitimately incomplete between
+    // the two re-allocations, and `_syncDepthStencilAttachment`'s own check - which
     // runs next, once the counts agree - is the authoritative one.
-    if (state.stencilRenderbuffer === null || state.stencilSamples === samples) {
+    if (
+      state.stencilRenderbuffer === null ||
+      (state.stencilSamples === samples && state.stencilWidth === width && state.stencilHeight === height)
+    ) {
       this._assertFramebufferComplete();
     }
 

@@ -139,6 +139,22 @@ export const qualifyMultisampleDepth = async (backend: NativeBackend): Promise<v
       far.render(backend);
       expect(middle(await backend.readPixels(target, 0, 0, size, size))).toEqual([255, 0, 0, 255]);
     }
+
+    // Public RenderTarget resize must resize the sampled color storage too,
+    // including while depth/color sample counts change or remain multisampled.
+    for (const [width, height, samples] of [
+      [32, 48, 1],
+      [24, 12, 4],
+      [12, 24, 4],
+      [16, 16, 1],
+    ] as const) {
+      target.resize(width, height);
+      target.sampleCount = samples;
+      backend.setRenderTarget(target).clear(Color.black);
+      near.render(backend);
+      far.render(backend);
+      expect(Array.from(await backend.readPixels(target, width / 2, height / 2, 1, 1))).toEqual([255, 0, 0, 255]);
+    }
   } finally {
     near.destroy();
     far.destroy();

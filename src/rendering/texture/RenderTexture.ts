@@ -207,6 +207,11 @@ export class RenderTexture extends RenderTarget {
     return this;
   }
 
+  /** Resize logical extent, color/depth storage and the owned default view together. */
+  public override resize(width: number, height: number): this {
+    return this.setSize(width, height);
+  }
+
   public setSize(width: number, height: number): this {
     assert(width > 0 && height > 0, `RenderTexture.setSize() dimensions must be positive (got ${width}×${height})`);
 
