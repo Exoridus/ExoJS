@@ -67,6 +67,11 @@ export class WebGl2OutputPass {
     target?: RenderTexture,
     straightAlpha = false,
   ): void {
+    // A lost context cannot compile or draw; the pass rebuilds on the first present after restore.
+    if ((backend as WebGl2Backend).contextLost) {
+      return;
+    }
+
     this._ensureConnected(backend as WebGl2Backend);
 
     this._source = source;

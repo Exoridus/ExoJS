@@ -79,6 +79,12 @@ const nodeSetters: Readonly<Record<string, PropSetter<RenderNode>>> = {
   filters: (node, value: RenderNode['filters']) => (node.filters = value),
   mask: (node, value: RenderNode['mask']) => (node.mask = value),
   cullable: (node, value: boolean) => (node.cullable = value),
+  cullArea: (node, value: RenderNode['cullArea']) => (node.cullArea = value),
+  clip: (node, value: boolean) => (node.clip = value),
+  clipShape: (node, value: RenderNode['clipShape']) => (node.clipShape = value),
+  preserveDrawOrder: (node, value: boolean) => (node.preserveDrawOrder = value),
+  cacheAsTexture: (node, value: boolean) => (node.cacheAsTexture = value),
+  cacheResolution: (node, value: RenderNode['cacheResolution']) => (node.cacheResolution = value),
 };
 
 /** The properties a {@link Drawable} element accepts in addition to {@link nodeSetters}. */
@@ -86,6 +92,7 @@ const drawableSetters: Readonly<Record<string, PropSetter<Drawable>>> = {
   tint: (node, value: Color) => (node.tint = value),
   blendMode: (node, value: BlendModes) => (node.blendMode = value),
   anchor: (node, value: JsxVectorInput) => setVector(node.anchor, value),
+  pixelSnapMode: (node, value: Drawable['pixelSnapMode']) => (node.pixelSnapMode = value),
 };
 
 const setterFor = (key: string, drawable: boolean): PropSetter<RenderNode> | undefined => {

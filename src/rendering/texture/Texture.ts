@@ -85,7 +85,8 @@ export class Texture {
     flipY: false,
   };
 
-  public static readonly empty = new Texture(null);
+  /** Shared empty texture. Like every built-in texture it ignores {@link destroy}. */
+  public static readonly empty = Texture._builtInTexture(new Texture(null));
 
   /**
    * Create a texture from RGBA8 bytes without converting through a browser
@@ -103,7 +104,7 @@ export class Texture {
   /** A color producer: a browser-rasterized canvas, interpreted exactly like any other decoded image source. */
   public static get black(): Texture {
     if (Texture._black === null) {
-      Texture._black = Texture.fromColor('#000', 10);
+      Texture._black = Texture._builtInTexture(Texture.fromColor('#000', 10));
     }
 
     return Texture._black;
@@ -112,7 +113,7 @@ export class Texture {
   /** A color producer: a browser-rasterized canvas, interpreted exactly like any other decoded image source. */
   public static get white(): Texture {
     if (Texture._white === null) {
-      Texture._white = Texture.fromColor('#fff', 10);
+      Texture._white = Texture._builtInTexture(Texture.fromColor('#fff', 10));
     }
 
     return Texture._white;
@@ -155,10 +156,16 @@ export class Texture {
    */
   public static get missing(): Texture {
     if (Texture._missing === null) {
-      Texture._missing = new Texture(createCheckerCanvas());
+      Texture._missing = Texture._builtInTexture(new Texture(createCheckerCanvas()));
     }
 
     return Texture._missing;
+  }
+
+  private static _builtInTexture(texture: Texture): Texture {
+    texture._builtIn = true;
+
+    return texture;
   }
 
   private _version = 0;
@@ -176,6 +183,8 @@ export class Texture {
   private _size: Size = new Size(0, 0);
   private _isDestroyed = false;
   private _isDestroying = false;
+  /** Process-wide built-ins are shared by every Application, so no consumer may end their lifetime. */
+  private _builtIn = false;
   private readonly _destroyListeners: Set<() => void> = new Set<() => void>();
   private readonly _releaseListeners: Set<() => void> = new Set<() => void>();
   private _updates: Signal<[texture: Texture, pixelsOnly: boolean]> | null = null;
@@ -959,7 +968,7 @@ export class Texture {
     // Idempotent by contract. Without this guard a second call would take
     // `_size` through a second `destroy()` and re-fire any listener registered
     // after the first call, against GPU state that is already released.
-    if (this._isDestroyed || this._isDestroying) {
+    if (this._isDestroyed || this._isDestroying || this._builtIn) {
       return;
     }
 

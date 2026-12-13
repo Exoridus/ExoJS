@@ -5,7 +5,7 @@ import { packAffineMat3Std140 } from '#rendering/affinePacking';
 import { colorShaderSourcesWgsl } from '#rendering/colorShaderSources';
 import type { Drawable } from '#rendering/Drawable';
 import type { Geometry } from '#rendering/geometry/Geometry';
-import type { AnyMaterial } from '#rendering/material/Material';
+import { type AnyMaterial, hookMaterialDispose, releaseDisposeHooks } from '#rendering/material/Material';
 import { attachmentBlendModes, drawUsesDepth, drawWritesDepth, MeshMaterial, resolveBlendMode } from '#rendering/material/MeshMaterial';
 import { defaultPipelineState, type PipelineState } from '#rendering/material/pipelineState';
 import { AutomaticMeshBatchCache, automaticMeshBatchVertexLimit, packAutomaticMeshNodeIndices } from '#rendering/mesh/automaticMeshBatch';
@@ -341,7 +341,8 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
   private _textureBindGroups = new WeakMap<Texture | RenderTexture, { group: GPUBindGroup; view: GPUTextureView }>();
   private readonly _customShaders = new Map<AnyMaterial, CustomShaderResources>();
   private readonly _analyticMaterialLeases = new Map<AnyMaterial, () => void>();
-  private readonly _disposeHooked = new WeakSet<AnyMaterial>();
+  /** Dispose subscriptions for cached custom shaders; released with the cache so a shared material never retains this renderer. */
+  private readonly _disposeHooks = new Map<AnyMaterial, () => void>();
 
   private _device: GPUDevice | null = null;
   private _shaderModule: GPUShaderModule | null = null;
@@ -1561,6 +1562,8 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       }
 
       this._customShaders.clear();
+
+      releaseDisposeHooks(this._disposeHooks);
 
       for (const release of this._analyticMaterialLeases.values()) {
         release();
@@ -2967,17 +2970,8 @@ export class WebGpuMeshRenderer extends AbstractWebGpuRenderer<Mesh> implements 
       return resources;
     }
 
-    // Material cannot unregister callbacks: hook once per dispose cycle, not per (re)connect.
-    if (this._disposeHooked.has(material)) {
-      return resources;
-    }
-
-    this._disposeHooked.add(material);
-
     // When the user calls material.destroy(), evict and release.
-    material.onDispose(() => {
-      this._disposeHooked.delete(material);
-
+    hookMaterialDispose(this._disposeHooks, material, () => {
       const r = this._customShaders.get(material);
 
       // Evict before releasing so a throwing release cannot leave a destroyed entry cached.

@@ -1064,10 +1064,10 @@
       "language": "typescript",
       "title": "Character Transport",
       "description": "A sprite dissolves into device particles sampled from its own pixels, streams with trails to a pad while bending the scene, stirring a fluid wisp and lighting the way, then reassembles. WebGPU only.",
-      "backend": "core",
+      "backend": "webgpu",
       "tags": ["vfx", "native", "composition"],
       "level": "advanced",
-      "capabilities": ["pointer", "keyboard"]
+      "capabilities": ["pointer", "keyboard", "webgpu"]
     },
     {
       "slug": "density-lighting",

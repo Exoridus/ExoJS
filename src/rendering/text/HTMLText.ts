@@ -81,7 +81,6 @@ export class HTMLText extends Container {
   private _texture: Texture;
   private _mesh: Mesh;
 
-  private _destroyed = false;
   private _renderVersion = 0;
   private _activeRender: Promise<void> | null = null;
 
@@ -256,11 +255,18 @@ export class HTMLText extends Container {
   }
 
   public override destroy(): void {
-    this._destroyed = true;
+    if (this.destroyed) {
+      return;
+    }
+
     this._renderVersion++;
     this._activeRender = null;
-    this._texture.destroy();
-    super.destroy();
+
+    try {
+      super.destroy();
+    } finally {
+      this._texture.destroy();
+    }
   }
 
   // ── Private ───────────────────────────────────────────────────────────────
@@ -294,7 +300,7 @@ export class HTMLText extends Container {
       URL.revokeObjectURL(url);
     }
 
-    if (this._destroyed || version !== this._renderVersion) {
+    if (this.destroyed || version !== this._renderVersion) {
       return;
     }
 

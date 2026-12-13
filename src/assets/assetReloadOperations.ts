@@ -87,7 +87,7 @@ export interface AssetReloadContext {
   readonly dependencyScopes: Map<ResourceKey, LoaderScope>;
   readonly dependencyOwners: WeakMap<LoaderScope, ResourceKey>;
   readonly deferred: ReadonlyMap<ResourceKey, { readonly handles: WeakHandleSet }>;
-  readonly refs: ReadonlyMap<ResourceKey, { readonly refs: Set<AssetRef<unknown>> }>;
+  readonly refs: ReadonlyMap<ResourceKey, { readonly refs: WeakHandleSet<AssetRef<unknown>> }>;
   readonly requestLog: AssetRequestLog;
   readonly optionsFor: (key: ResourceKey, fallback: unknown) => unknown;
 }

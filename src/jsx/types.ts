@@ -108,6 +108,12 @@ export interface JsxNodeProps {
   readonly filters?: JsxBindable<RenderNode['filters']>;
   readonly mask?: JsxBindable<RenderNode['mask']>;
   readonly cullable?: JsxBindable<boolean>;
+  readonly cullArea?: JsxBindable<RenderNode['cullArea']>;
+  readonly clip?: JsxBindable<boolean>;
+  readonly clipShape?: JsxBindable<RenderNode['clipShape']>;
+  readonly preserveDrawOrder?: JsxBindable<boolean>;
+  readonly cacheAsTexture?: JsxBindable<boolean>;
+  readonly cacheResolution?: JsxBindable<RenderNode['cacheResolution']>;
 }
 
 /** Properties a {@link Drawable} element accepts in addition to {@link JsxNodeProps}. */
@@ -115,6 +121,7 @@ export interface JsxDrawableProps {
   readonly tint?: JsxBindable<Color>;
   readonly blendMode?: JsxBindable<BlendModes>;
   readonly anchor?: JsxBindable<JsxVectorInput>;
+  readonly pixelSnapMode?: JsxBindable<Drawable['pixelSnapMode']>;
 }
 
 type SignalArgs<S> = S extends Signal<infer Args> ? Args : never;

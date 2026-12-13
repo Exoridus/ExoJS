@@ -28,21 +28,25 @@ const { WebGl2SpriteRenderer } = await import('#rendering/webgl2/WebGl2SpriteRen
 test('custom shader dispose hook is registered once across reconnects and releases once per dispose', () => {
   const renderer = Object.create(WebGl2SpriteRenderer.prototype) as {
     _customShaders: Map<unknown, unknown>;
-    _disposeHooked: WeakSet<object>;
+    _disposeHooks: Map<object, () => void>;
     _maxCustomTextureSlots: number;
     _getOrCreateCustomShader(material: unknown, gl: unknown): unknown;
   };
 
   renderer._customShaders = new Map();
-  renderer._disposeHooked = new WeakSet();
+  renderer._disposeHooks = new Map();
   renderer._maxCustomTextureSlots = 0;
 
   const callbacks: Array<() => void> = [];
   const material = {
     shader: { _resolveGlsl: () => ({ vertex: null, fragment: 'void main() {}' }) },
     _blocks: null,
-    onDispose: (callback: () => void): void => {
+    onDispose: (callback: () => void): (() => void) => {
       callbacks.push(callback);
+
+      return () => {
+        callbacks.splice(callbacks.indexOf(callback), 1);
+      };
     },
   };
 

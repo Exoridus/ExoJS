@@ -638,6 +638,14 @@ export class WebGl2Backend implements RenderBackend {
     return this._context;
   }
 
+  /**
+   * `true` while the WebGL context is lost, including before the browser has
+   * delivered its loss event. Draws are skipped until the context is restored.
+   */
+  public get contextLost(): boolean {
+    return this._contextLost || this._context.isContextLost();
+  }
+
   public get renderTarget(): RenderTarget {
     return this._renderTarget;
   }
@@ -1117,6 +1125,13 @@ export class WebGl2Backend implements RenderBackend {
   }
 
   public draw(drawable: Drawable): this {
+    // Manual draws can run before the browser delivers the loss event. Keep the native query off the per-command plan path.
+    if (this._contextLost || (this._drawPlanDepth === 0 && this._context.isContextLost())) {
+      this._activeDrawCommand = null;
+
+      return this;
+    }
+
     // Only consulted while a multi-attachment target is bound, so an ordinary
     // frame pays one boolean read per drawable.
     if (this._multiAttachmentTarget) {
@@ -1152,6 +1167,12 @@ export class WebGl2Backend implements RenderBackend {
     instances: InstanceDataView | null = null,
   ): this {
     if (count <= 0 || mesh.vertexCount === 0) {
+      return this;
+    }
+
+    if (this.contextLost) {
+      this._activeDrawCommand = null;
+
       return this;
     }
 
@@ -3646,7 +3667,7 @@ export class WebGl2Backend implements RenderBackend {
   }
 
   private _flushActiveRenderer(): void {
-    if (this._renderer && !this._contextLost) {
+    if (this._renderer && !this.contextLost) {
       this._bindRenderTarget(this._renderTarget);
       this._renderer.flush();
     }
@@ -4583,6 +4604,13 @@ export class WebGl2Backend implements RenderBackend {
 
   private _assertFramebufferComplete(): void {
     const gl = this._context;
+
+    // A lost context reports FRAMEBUFFER_UNSUPPORTED for every framebuffer, also before its loss event
+    // arrives; nothing reaches the device and the restore path rebuilds every attachment.
+    if (this.contextLost) {
+      return;
+    }
+
     const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
 
     if (status !== gl.FRAMEBUFFER_COMPLETE) {

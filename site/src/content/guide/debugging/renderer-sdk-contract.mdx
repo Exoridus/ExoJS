@@ -31,6 +31,7 @@ Without batch recording, a retained subtree can still replay its entries and sub
 
 - `disconnect()` must be repeatable. A later `connect` rebuilds that connection's resources.
 - On loss and restoration, the registry disconnects and reconnects renderers. Drop connection-owned handles in `disconnect()` and re-create them in `connect()`.
+- `material.onDispose(callback)` returns a function that removes the callback. Call it when you drop your cached state for that material in `disconnect()` or `destroy()`, so a material shared with other applications never keeps your renderer alive.
 - A renderer that was never connected must draw nothing rather than throw.
 - `destroy()`, where you have one, runs after `disconnect()` and must be safe twice.
 - Flushing when nothing was recorded must issue no GPU work.

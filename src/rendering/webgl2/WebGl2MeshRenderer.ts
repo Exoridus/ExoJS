@@ -2,7 +2,7 @@ import { Matrix } from '#math/Matrix';
 import { colorShaderSourcesGlsl, spliceGlslPrologue } from '#rendering/colorShaderSources';
 import type { Drawable } from '#rendering/Drawable';
 import type { Geometry } from '#rendering/geometry/Geometry';
-import type { AnyMaterial, UniformValue } from '#rendering/material/Material';
+import { type AnyMaterial, hookMaterialDispose, releaseDisposeHooks, type UniformValue } from '#rendering/material/Material';
 import { attachmentBlendModes, MeshMaterial, resolveBlendMode } from '#rendering/material/MeshMaterial';
 import { AutomaticMeshBatchCache, automaticMeshBatchVertexLimit, packAutomaticMeshNodeIndices } from '#rendering/mesh/automaticMeshBatch';
 import type { MeshIndexArray, MeshIndexFormat } from '#rendering/mesh/indices';
@@ -135,6 +135,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
   );
   private readonly _customShaders = new Map<AnyMaterial, WebGl2Shader>();
   private readonly _analyticMaterialLeases = new Map<AnyMaterial, () => void>();
+  private readonly _disposeHooks = new Map<AnyMaterial, () => void>();
   private readonly _compatibilityCache = new Map<WebGl2Shader, boolean>();
   private readonly _textureUnitScratch: Int32Array = new Int32Array([0]);
   private readonly _transformUnitScratch: Int32Array = new Int32Array([transformTextureUnit]);
@@ -410,6 +411,8 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
 
     this._customShaders.clear();
     this._compatibilityCache.clear();
+
+    releaseDisposeHooks(this._disposeHooks);
   }
 
   protected onConnect(backend: WebGl2Backend): void {
@@ -1433,7 +1436,7 @@ export class WebGl2MeshRenderer extends AbstractWebGl2Renderer<Mesh> implements 
     }
 
     // Wire material.destroy() through to evict + dispose the cached program.
-    material.onDispose(() => {
+    hookMaterialDispose(this._disposeHooks, material, () => {
       this._customShaders.delete(material);
       this._compatibilityCache.delete(shader);
       shader.destroy();

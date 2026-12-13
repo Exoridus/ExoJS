@@ -362,6 +362,12 @@ export class LoaderScope implements Destroyable {
       this._loader._releaseScope(this);
     } catch (error: unknown) {
       failures.push(error);
+    } finally {
+      // Fetches settling after this point must not reach listeners of a scope its owner already disposed.
+      this.onLoadStart.destroy();
+      this.onLoadProgress.destroy();
+      this.onLoadComplete.destroy();
+      this.onLoadError.destroy();
     }
 
     if (failures.length === 1) {

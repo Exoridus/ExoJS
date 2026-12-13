@@ -211,7 +211,7 @@
         },
         {
           "name": "addChild",
-          "signature": "addChild(child: RenderNode): this",
+          "signature": "addChild(...children: RenderNode[]): this",
           "signatureTokens": [
             {
               "text": "addChild",
@@ -222,7 +222,11 @@
               "kind": "punctuation"
             },
             {
-              "text": "child",
+              "text": "...",
+              "kind": "punctuation"
+            },
+            {
+              "text": "children",
               "kind": "param"
             },
             {
@@ -232,6 +236,10 @@
             {
               "text": "RenderNode",
               "kind": "type"
+            },
+            {
+              "text": "[]",
+              "kind": "punctuation"
             },
             {
               "text": ")",
@@ -248,8 +256,8 @@
           ],
           "params": [
             {
-              "name": "child",
-              "type": "RenderNode",
+              "name": "children",
+              "type": "RenderNode[]",
               "optional": false
             }
           ],

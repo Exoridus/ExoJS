@@ -126,6 +126,66 @@ describe('native pending subtree index', () => {
     second.destroy();
   });
 
+  test('pending work in an unrelated tree costs one parent walk and no preparation', () => {
+    const busy = new Container();
+    const busyChild = new Container();
+    busy.addChild(busyChild);
+    const idle = new Container();
+    const chain = Array.from({ length: 32 }, () => new CountedParentReads());
+    idle.addChild(chain[0]!);
+
+    for (let index = 1; index < chain.length; index++) {
+      chain[index - 1]!.addChild(chain[index]!);
+    }
+
+    let ran = 0;
+
+    const task = (): void => {
+      ran++;
+    };
+
+    queueNodeDemand(busyChild, DemandPhase.Binding, task);
+    queueNodeDemand(busyChild, DemandPhase.Layout, task);
+
+    for (const node of chain) {
+      node.parentReads = 0;
+    }
+
+    const leaf = chain.at(-1)!;
+    void leaf.x;
+    void leaf.getGlobalTransform();
+    synchronizeNode(leaf, true);
+
+    // One root walk per read; the old path walked the chain at least twice per read.
+    expect(chain.reduce((total, node) => total + node.parentReads, 0)).toBeLessThanOrEqual(chain.length * 3);
+    expect(ran).toBe(0);
+    synchronizeNode(busy);
+    expect(ran).toBe(2);
+    busy.destroy();
+    idle.destroy();
+  });
+
+  test('a pending ancestor binding still runs before a descendant read', () => {
+    const root = new Container();
+    const middle = new Container();
+    const leaf = new Container();
+    root.addChild(middle);
+    middle.addChild(leaf);
+    const calls: string[] = [];
+
+    queueNodeDemand(root, DemandPhase.Binding, () => {
+      calls.push('root');
+    });
+    queueNodeDemand(middle, DemandPhase.Binding, () => {
+      calls.push('middle');
+      leaf.x = 7;
+    });
+
+    expect(leaf.x).toBe(7);
+    expect(calls).toEqual(['root', 'middle']);
+    root.destroy();
+  });
+
   test.each([DemandPhase.Binding, DemandPhase.Layout, DemandPhase.Paint])('diagnoses a requeued descendant in phase %s', phase => {
     const root = new Container();
     const child = new Container();

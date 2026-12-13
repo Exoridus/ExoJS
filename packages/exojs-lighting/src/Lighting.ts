@@ -194,7 +194,9 @@ export abstract class Lighting {
   private readonly _explicitOccluders = new Set<OccluderSource>();
   private readonly _post: readonly Filter[];
   private readonly _lights: Light[] = [];
-  private readonly _occluders: OccluderSource[] = [];
+  /** Registered sources; a Set keeps registration order and O(1) release, the list view is rebuilt after changes. */
+  private readonly _occluderSet = new Set<OccluderSource>();
+  private _occluderList: OccluderSource[] | null = null;
   private readonly _surfaces: NormalSurface[] = [];
   private readonly _field: OccluderField;
   private readonly _region = new Rectangle();
@@ -385,10 +387,7 @@ export abstract class Lighting {
 
     this._occluderComponents.set(component, source);
     this._occluderOwnerCounts.set(source, (this._occluderOwnerCounts.get(source) ?? 0) + 1);
-
-    if (!this._occluders.includes(source)) {
-      this._occluders.push(source);
-    }
+    this._listOccluder(source);
   }
 
   /** Undo {@link _adoptOccluder}. @internal */
@@ -450,9 +449,9 @@ export abstract class Lighting {
     return this;
   }
 
-  /** Registered occluder sources, in registration order. */
+  /** Registered occluder sources, in registration order. Read it again after registering or unregistering a source. */
   public get occluders(): readonly OccluderSource[] {
-    return this._occluders;
+    return (this._occluderList ??= [...this._occluderSet]);
   }
 
   /**
@@ -472,10 +471,7 @@ export abstract class Lighting {
    */
   public occludeFrom<T extends OccluderSource>(source: T): T {
     this._explicitOccluders.add(source);
-
-    if (!this._occluders.includes(source)) {
-      this._occluders.push(source);
-    }
+    this._listOccluder(source);
 
     return source;
   }
@@ -498,11 +494,16 @@ export abstract class Lighting {
     return true;
   }
 
-  private _unlistOccluder(source: OccluderSource): void {
-    const index = this._occluders.indexOf(source);
+  private _listOccluder(source: OccluderSource): void {
+    if (!this._occluderSet.has(source)) {
+      this._occluderSet.add(source);
+      this._occluderList = null;
+    }
+  }
 
-    if (index !== -1) {
-      this._occluders.splice(index, 1);
+  private _unlistOccluder(source: OccluderSource): void {
+    if (this._occluderSet.delete(source)) {
+      this._occluderList = null;
     }
   }
 
@@ -521,7 +522,8 @@ export abstract class Lighting {
     this._occluderComponents.clear();
     this._occluderOwnerCounts.clear();
     this._explicitOccluders.clear();
-    this._occluders.length = 0;
+    this._occluderSet.clear();
+    this._occluderList = null;
 
     return this;
   }
@@ -755,7 +757,7 @@ export abstract class Lighting {
     // a renderer can be switched between frames.
     this._field.rasterisesDrawables = this._backend.rasterisesOccluders;
 
-    if (this._occluders.length === 0 || !this._backend.castsShadows) {
+    if (this._occluderSet.size === 0 || !this._backend.castsShadows) {
       this._field.clear();
 
       return;
@@ -768,7 +770,7 @@ export abstract class Lighting {
     const fieldRegion = this._backend.collectRegion(this._region, directional);
 
     if (fieldRegion && this._backend.rasterisesOccluders) {
-      this._field.collect(this._occluders, this._region);
+      this._field.collect(this.occluders, this._region);
 
       return;
     }
@@ -806,6 +808,6 @@ export abstract class Lighting {
     }
 
     this._region.set(minX, minY, maxX - minX, maxY - minY);
-    this._field.collect(this._occluders, this._region);
+    this._field.collect(this.occluders, this._region);
   }
 }

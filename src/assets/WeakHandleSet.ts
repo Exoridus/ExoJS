@@ -15,17 +15,17 @@
  * reclaimed; {@link prune} compacts the dead slots out.
  * @internal
  */
-export class WeakHandleSet {
-  private readonly _refs: Array<WeakRef<object>> = [];
+export class WeakHandleSet<T extends object = object> {
+  private readonly _refs: Array<WeakRef<T>> = [];
 
-  public constructor(handle?: object) {
+  public constructor(handle?: T) {
     if (handle !== undefined) {
       this._refs.push(new WeakRef(handle));
     }
   }
 
   /** Add `handle`, returning whether the set gained a live member. */
-  public add(handle: object): boolean {
+  public add(handle: T): boolean {
     if (this.has(handle)) {
       return false;
     }
@@ -36,7 +36,7 @@ export class WeakHandleSet {
   }
 
   /** True if `handle` is currently a live member. */
-  public has(handle: object): boolean {
+  public has(handle: T): boolean {
     for (const ref of this._refs) {
       if (ref.deref() === handle) {
         return true;
@@ -46,7 +46,7 @@ export class WeakHandleSet {
     return false;
   }
 
-  public delete(handle: object): void {
+  public delete(handle: T): void {
     const index = this._refs.findIndex(ref => ref.deref() === handle);
 
     if (index !== -1) {
@@ -55,7 +55,7 @@ export class WeakHandleSet {
   }
 
   /** The first still-live handle in insertion order, or `undefined` if none remain. */
-  public first(): object | undefined {
+  public first(): T | undefined {
     for (const ref of this._refs) {
       const handle = ref.deref();
 
@@ -68,7 +68,7 @@ export class WeakHandleSet {
   }
 
   /** Iterate the still-live handles in insertion order (dead slots are skipped). */
-  public *[Symbol.iterator](): IterableIterator<object> {
+  public *[Symbol.iterator](): IterableIterator<T> {
     for (const ref of this._refs) {
       const handle = ref.deref();
 
@@ -100,8 +100,36 @@ export class WeakHandleSet {
     return alive;
   }
 
+  /** Number of still-live handles. */
+  public get size(): number {
+    let size = 0;
+
+    for (const ref of this._refs) {
+      if (ref.deref() !== undefined) {
+        size++;
+      }
+    }
+
+    return size;
+  }
+
   /** True when no live handle remains. */
   public get isEmpty(): boolean {
     return this.first() === undefined;
   }
 }
+
+/**
+ * A finalization registry that drops an entry from `entries` once the GC has
+ * reclaimed the last live handle of its weak set. Register each handle with
+ * its entry key.
+ * @internal
+ */
+export const pruneEmptiedHandleSets = <K, E>(entries: Map<K, E>, handlesOf: (entry: E) => WeakHandleSet): FinalizationRegistry<K> =>
+  new FinalizationRegistry<K>((key: K): void => {
+    const entry = entries.get(key);
+
+    if (entry !== undefined && !handlesOf(entry).prune()) {
+      entries.delete(key);
+    }
+  });

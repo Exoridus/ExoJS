@@ -89,7 +89,8 @@ const installCounters = (): Installed => {
   // single wrap here counts every node visit regardless of subclass.
   wrap(RenderNode.prototype, 'collect', 'collect');
   wrap(RenderNode.prototype, '_inCullRectUsingBounds', 'inView');
-  wrap(SceneNode.prototype, 'getGlobalTransform', 'globalTransform');
+  // Every global-transform resolve, public or an ancestor composed by a settled descendant, runs this body once.
+  wrap(SceneNode.prototype, '_resolveGlobalTransform', 'globalTransform');
   wrap(Drawable.prototype, '_getOrComputeMaterialKey', 'materialKey');
 
   return {
