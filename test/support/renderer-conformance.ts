@@ -636,8 +636,10 @@ export const runRendererConformance = (binding: RendererBinding, options: Render
       expect(masks[0], 'the depth-writing mesh must draw with depth writes on - otherwise this scenario proves nothing').toBe(true);
       expect(masks.slice(1), 'every draw after a depth-writing one must run with depth writes off again').not.toContain(true);
 
-      // The attachment is allocated by the target bind, so it is readable as
-      // soon as anything has drawn into the target - whatever drew.
+      // Sampling an attachment while its owner is active would create a
+      // framebuffer feedback loop. It becomes readable after leaving the target.
+      expect(() => harness.backend.bindTexture(target.depthTexture)).toThrow(/Depth framebuffer feedback is forbidden/);
+      harness.backend.setRenderTarget(null);
       expect(() => harness.backend.bindTexture(target.depthTexture)).not.toThrow();
 
       depthMesh.destroy();

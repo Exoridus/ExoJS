@@ -576,7 +576,7 @@ describe('Lighting', () => {
     const app = fakeApp();
 
     expect(() => lighting.backend).toThrow(/not registered with app\.systems/);
-    expect(() => lighting.backend).toThrow('Lighting is not registered with app.systems or scene.systems.');
+    expect(() => lighting.backend).toThrow("Lighting is not registered with app.systems or a scene's systems.");
 
     new SystemRegistry({ app, scene: null, reportError: () => {} } as never).add(lighting);
 
