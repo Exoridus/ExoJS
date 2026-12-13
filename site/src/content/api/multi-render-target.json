@@ -6,11 +6,11 @@
   "subsystem": "rendering",
   "importPath": "@codexo/exojs",
   "tier": "advanced",
-  "memberCount": 27,
+  "memberCount": 29,
   "counts": {
     "constructors": 1,
-    "methods": 13,
-    "properties": 13,
+    "methods": 14,
+    "properties": 14,
     "events": 0
   },
   "sections": [
@@ -132,6 +132,35 @@
       "id": "methods",
       "title": "Methods",
       "members": [
+        {
+          "name": "_enableDepthAttachment",
+          "signature": "_enableDepthAttachment(): void",
+          "signatureTokens": [
+            {
+              "text": "_enableDepthAttachment",
+              "kind": "name"
+            },
+            {
+              "text": "(",
+              "kind": "punctuation"
+            },
+            {
+              "text": ")",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "void",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": "void",
+          "description": "Enable non-sampleable depth storage matching the target's sample count."
+        },
         {
           "name": "_enableDepthTexture",
           "signature": "_enableDepthTexture(): void",
@@ -939,6 +968,27 @@
           "params": [],
           "returnType": null,
           "description": "Colour format of each attachment, in declaration order."
+        },
+        {
+          "name": "hasDepth",
+          "signature": "hasDepth: boolean",
+          "signatureTokens": [
+            {
+              "text": "hasDepth",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "boolean",
+              "kind": "keyword"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": "Whether this target owns depth storage, sampleable or attachment-only."
         },
         {
           "name": "height",

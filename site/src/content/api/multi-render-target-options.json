@@ -80,7 +80,7 @@
         },
         {
           "name": "depth",
-          "signature": "depth?: boolean",
+          "signature": "depth?: \"attachment\" | boolean",
           "signatureTokens": [
             {
               "text": "depth",
@@ -95,13 +95,21 @@
               "kind": "punctuation"
             },
             {
+              "text": "\"attachment\"",
+              "kind": "keyword"
+            },
+            {
+              "text": " | ",
+              "kind": "punctuation"
+            },
+            {
               "text": "boolean",
               "kind": "keyword"
             }
           ],
           "params": [],
           "returnType": null,
-          "description": "Allocate a depth attachment for the target as a whole - one for the pass, not one per colour attachment - sampleable afterwards through RenderTarget.depthTexture. Defaults to false."
+          "description": "Allocate one shared depth attachment for the pass. true exposes its single-sample contents through RenderTarget.depthTexture; 'attachment' owns depth without exposing a sampleable texture. Defaults to false."
         },
         {
           "name": "flipY",
