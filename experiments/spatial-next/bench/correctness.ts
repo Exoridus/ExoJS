@@ -358,6 +358,25 @@ export const runCorrectnessSuite = async (backendKind: 'webgl2' | 'webgpu'): Pro
         passed: ok,
         detail: `pillar=(${pillarPx[0]},${pillarPx[1]},${pillarPx[2]}) glass=(${glassPx[0]},${glassPx[1]},${glassPx[2]})`,
       });
+
+      if (backendKind === 'webgl2') {
+        const fallback = new SpatialRenderer(backend, { webglWboit: 'two-pass' });
+        fallback.renderView(view, target, [opaquePillar, wboitLayer], env, { textures: [whiteTex] });
+        backend.flush();
+        const fallbackPixels = await readTargetPixels(app, target);
+        let maxDiff = 0;
+
+        for (let i = 0; i < px.length; i++) {
+          maxDiff = Math.max(maxDiff, Math.abs(px[i]! - fallbackPixels[i]!));
+        }
+
+        checks.push({
+          name: 'wboit-without-indexed-blending',
+          passed: maxDiff <= 1 && fallback.metrics.transparentDrawCalls === 2 && fallback.metrics.wboitCompositeDraws === 1,
+          detail: `maxDiff=${maxDiff}, transparentDraws=${fallback.metrics.transparentDrawCalls}, composites=${fallback.metrics.wboitCompositeDraws}`,
+        });
+        fallback.destroy();
+      }
       renderer.disposeLayer(opaquePillar.id);
       renderer.disposeLayer(wboitLayer.id);
     }
@@ -514,6 +533,7 @@ export const runCorrectnessSuite = async (backendKind: 'webgl2' | 'webgpu'): Pro
 
       // Verify whether DepthTexture was cleared to 1.0 or remained 0.0 when no depth-writing draw ran!
       let depthSampleDetail = '';
+      let clearWorked = false;
 
       try {
         const probeRenderer = new SpatialRenderer(backend);
@@ -526,7 +546,7 @@ export const runCorrectnessSuite = async (backendKind: 'webgl2' | 'webgpu'): Pro
         backend.flush();
         const px = await readTargetPixels(app, probeRt);
         const c = samplePixel(px, 32, 16, 16);
-        const clearWorked = c[1] > 120;
+        clearWorked = c[1] > 120;
         depthSampleDetail = `center=(${c[0]},${c[1]},${c[2]}) -> ${clearWorked ? 'depth cleared to 1.0' : 'CONFIRMED WebGPU clear-only depth bug (depth stayed 0.0!)'}`;
         probeRenderer.destroy();
       } catch (e) {
@@ -536,10 +556,44 @@ export const runCorrectnessSuite = async (backendKind: 'webgl2' | 'webgpu'): Pro
       probeRt.destroy();
       checks.push({
         name: 'diagnostic-clear-only-depth-target',
-        passed: true,
+        passed: clearWorked,
         diagnosticOnly: true,
         detail: depthSampleDetail,
       });
+    }
+
+    // Both upload strategies must render the same pixels at partial texture rows.
+    for (const capacity of [0, 1, 16, 32, 63, 64, 65, 129]) {
+      const layer = new InstancedLayer3D(createQuad3D(2, 2, { centeredY: true }), {
+        initialCapacity: capacity,
+        frustumCulling: false,
+      });
+
+      for (let i = 0; i < capacity; i++) {
+        layer.add({ position: vec3(0, 0, i * 0.001), color: [0.2, 0.9, 0.3, 1], flags: InstanceFlag.Unlit });
+      }
+
+      renderer.renderView(view, target, [layer], env, { textures: [whiteTex] });
+      backend.flush();
+      const persistentPixels = await readTargetPixels(app, target);
+      layer.uploadStrategy = 'repack';
+      renderer.resetFrameMetrics();
+      renderer.renderView(view, target, [layer], env, { textures: [whiteTex] });
+      backend.flush();
+      const repackPixels = await readTargetPixels(app, target);
+      let maxDiff = 0;
+
+      for (let i = 0; i < persistentPixels.length; i++) {
+        maxDiff = Math.max(maxDiff, Math.abs(persistentPixels[i]! - repackPixels[i]!));
+      }
+
+      const expectedBytes = (backendKind === 'webgl2' ? Math.ceil(capacity / 64) * 64 : capacity) * 96;
+      checks.push({
+        name: `instance-storage-capacity-${capacity}`,
+        passed: maxDiff === 0 && renderer.metrics.instanceUploadedBytes === expectedBytes,
+        detail: `maxDiff=${maxDiff}, uploadedBytes=${renderer.metrics.instanceUploadedBytes}, expectedBytes=${expectedBytes}`,
+      });
+      renderer.disposeLayer(layer.id);
     }
   } finally {
     renderer.destroy();
@@ -550,14 +604,13 @@ export const runCorrectnessSuite = async (backendKind: 'webgl2' | 'webgpu'): Pro
     canvas.remove();
   }
 
-  const nonDiag = checks.filter(c => !c.diagnosticOnly);
-  const passedCount = nonDiag.filter(c => c.passed).length;
+  const passedCount = checks.filter(c => c.passed).length;
 
   return {
     backend: backendKind,
-    allPassed: passedCount === nonDiag.length,
+    allPassed: passedCount === checks.length,
     passedCount,
-    totalChecks: nonDiag.length,
+    totalChecks: checks.length,
     checks,
   };
 };

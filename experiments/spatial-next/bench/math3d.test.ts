@@ -8,6 +8,8 @@ import assert from 'node:assert/strict';
 
 import { Camera3D } from '../core/Camera3D';
 import { DirtyRangeTracker } from '../core/DirtyRangeTracker';
+import { createQuad3D } from '../core/Geometry3D';
+import { INSTANCE_FLOATS, InstancedLayer3D } from '../core/InstancedLayer3D';
 import {
   aabb3Transform,
   frustumCreate,
@@ -199,6 +201,40 @@ test('DirtyRangeTracker coalesces contiguous 64-slot blocks and collapses scatte
   assert.equal(res.count, 1);
   assert.equal(res.ranges[0]!.start, 0);
   assert.equal(res.ranges[0]!.count, Math.ceil(801 / 64) * 64);
+});
+
+test('persistent and repacked instance buffers cover complete GPU texture rows at every capacity', () => {
+  const camera = new Camera3D();
+  camera.sync('webgl2');
+
+  for (const capacity of [0, 1, 16, 31, 32, 63, 64, 65, 127, 129]) {
+    const layer = new InstancedLayer3D(createQuad3D(), {
+      initialCapacity: capacity,
+      uploadStrategy: 'repack',
+      frustumCulling: false,
+    });
+
+    for (let i = 0; i < capacity; i++) {
+      layer.add({ position: vec3(i, 0, 0) });
+    }
+
+    layer.prepareVisibility(camera);
+    const neededFloats = Math.ceil(capacity / 64) * 64 * INSTANCE_FLOATS;
+    assert.ok(layer.instanceData.length >= neededFloats, `persistent capacity ${capacity}`);
+    assert.ok(layer.repackData.length >= neededFloats, `repack capacity ${capacity}`);
+
+    for (let i = 0; i < capacity; i++) {
+      assert.equal(layer.repackData[i * INSTANCE_FLOATS + 3], i);
+    }
+
+    if (capacity > 0) {
+      layer.clear();
+      layer.add({ position: vec3(9, 8, 7) });
+      layer.prepareVisibility(camera);
+      assert.equal(layer.repackData[3], 9);
+      assert.ok(layer.repackData.length >= 64 * INSTANCE_FLOATS);
+    }
+  }
 });
 
 console.log(`All ${passed} spatial-next Node unit tests PASSED.`);

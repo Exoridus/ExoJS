@@ -179,7 +179,9 @@ export class InstancedLayer3D {
     }
 
     const nextCap = Math.max(required, this._capacity * 2, 16);
-    const nextData = new Float32Array(nextCap * INSTANCE_FLOATS);
+    // WebGL uploads whole 64-instance texture rows, including the final partial row.
+    const storageSlots = Math.ceil(nextCap / 64) * 64;
+    const nextData = new Float32Array(storageSlots * INSTANCE_FLOATS);
     nextData.set(this._data);
     this._data = nextData;
 
@@ -429,10 +431,10 @@ export class InstancedLayer3D {
 
     // In explicit 'repack' baseline mode, repack all visible 96B records into a contiguous stream.
     if (this.uploadStrategy === 'repack') {
-      const floatsNeeded = visible * INSTANCE_FLOATS;
+      const floatsNeeded = Math.ceil(visible / 64) * 64 * INSTANCE_FLOATS;
 
       if (this._repackData.length < floatsNeeded) {
-        this._repackData = new Float32Array(this._capacity * INSTANCE_FLOATS);
+        this._repackData = new Float32Array(Math.ceil(this._capacity / 64) * 64 * INSTANCE_FLOATS);
       }
 
       const src = this._data;
