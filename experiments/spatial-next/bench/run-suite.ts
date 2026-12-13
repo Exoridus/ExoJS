@@ -11,6 +11,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +19,8 @@ import { gzipSync } from 'node:zlib';
 
 import { chromium } from 'playwright';
 import { build, createServer, type Plugin, type ViteDevServer } from 'vite';
+
+import { correctnessExitCode } from './qualificationStatus';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const EXP_ROOT = resolve(HERE, '..');
@@ -131,20 +134,30 @@ const startLabServer = async (threeModulePath?: string): Promise<{ server: ViteD
   return { server, baseUrl };
 };
 
-const parseArgs = (): { mode: string; outDir: string; threePath: string | undefined; warmup: number; frames: number } => {
+const parseArgs = (): {
+  mode: string;
+  outDir: string;
+  threePath: string | undefined;
+  warmup: number;
+  frames: number;
+  software: boolean;
+  filter: string[];
+} => {
   const args = process.argv.slice(2);
   let mode = 'all';
   let outDir = resolve(REPO_ROOT, '.workspace/visual-review/current/spatial-next');
   let threePath: string | undefined;
   let warmup = 18;
   let frames = 60;
+  let software = false;
+  let filter: string[] = [];
 
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
 
     if (a === '--mode' && args[i + 1]) {
       mode = args[++i]!;
-    } else if (a === '--out' && args[i + 1]) {
+    } else if ((a === '--out' || a === '--out-dir') && args[i + 1]) {
       outDir = resolve(args[++i]!);
     } else if (a === '--three' && args[i + 1]) {
       threePath = resolve(args[++i]!);
@@ -152,18 +165,85 @@ const parseArgs = (): { mode: string; outDir: string; threePath: string | undefi
       warmup = Number(args[++i]);
     } else if (a === '--frames' && args[i + 1]) {
       frames = Number(args[++i]);
+    } else if (a === '--software') {
+      software = true;
+    } else if (a === '--filter' && args[i + 1]) {
+      filter = args[++i]!.split(',').filter(Boolean);
+    } else {
+      throw new Error(`Unknown or incomplete argument: ${a}`);
     }
   }
 
-  return { mode, outDir, threePath, warmup, frames };
+  if (!['all', 'correctness', 'bench', 'pure2d', 'bundle', 'three', 'visuals'].includes(mode)) {
+    throw new Error(`Unknown mode: ${mode}`);
+  }
+  if (!Number.isInteger(warmup) || warmup < 0 || !Number.isInteger(frames) || frames < 1) {
+    throw new Error('warmup must be a nonnegative integer and frames a positive integer.');
+  }
+
+  return { mode, outDir, threePath, warmup, frames, software, filter };
 };
 
-const launchHardwareChromium = async () =>
+const launchChromium = async (software: boolean) =>
   chromium.launch({
-    channel: 'chromium',
+    ...(process.env.EXOJS_CHROMIUM_EXECUTABLE ? { executablePath: process.env.EXOJS_CHROMIUM_EXECUTABLE } : { channel: 'chromium' }),
     headless: true,
-    args: ['--force-device-scale-factor=1', '--enable-unsafe-webgpu'],
+    args: [
+      '--force-device-scale-factor=1',
+      '--enable-unsafe-webgpu',
+      ...(software
+        ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan']
+        : []),
+    ],
   });
+
+const sourceProvenance = (outDir: string) => {
+  const paths = execFileSync(
+    'git',
+    [
+      'ls-files',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+      '-z',
+      'src',
+      'packages',
+      'experiments/spatial-next',
+      'package.json',
+      'pnpm-lock.yaml',
+    ],
+    {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+    },
+  )
+    .split('\0')
+    .filter(Boolean)
+    .sort();
+  const files = paths.map(path => ({
+    path,
+    sha256: createHash('sha256')
+      .update(readFileSync(resolve(REPO_ROOT, path)))
+      .digest('hex'),
+  }));
+  const manifest = JSON.stringify(files);
+  writeFileSync(resolve(outDir, 'source-manifest.json'), JSON.stringify(files, null, 2));
+  const patch = execFileSync('git', ['diff', '--binary', 'HEAD'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  writeFileSync(resolve(outDir, 'source.patch'), patch);
+
+  return {
+    revision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim(),
+    trackedChanges: execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim(),
+    manifestSha256: createHash('sha256').update(manifest).digest('hex'),
+    trackedSourcePatchSha256: createHash('sha256').update(patch).digest('hex'),
+    files: files.length,
+    node: process.version,
+  };
+};
 
 const convertToGif = (webmPath: string, gifPath: string): boolean => {
   try {
@@ -232,18 +312,24 @@ const measureBundleImpact = async (outDir: string) => {
 };
 
 const main = async (): Promise<void> => {
-  const { mode, outDir, threePath, warmup, frames } = parseArgs();
+  const { mode, outDir, threePath, warmup, frames, software, filter } = parseArgs();
   mkdirSync(outDir, { recursive: true });
 
   const autoThree = resolve(REPO_ROOT, '.workspace/spatial-bench-three/node_modules/three/build/three.module.js');
   const resolvedThree = threePath ?? (existsSync(autoThree) ? autoThree : undefined);
 
   const { server, baseUrl } = await startLabServer(resolvedThree);
-  const browser = await launchHardwareChromium();
+  const browser = await launchChromium(software);
   const report: Record<string, unknown> = {
     timestamp: new Date().toISOString(),
     mode,
-    baselineRevision: 'e96da18a200a8b32fca191f794d6266eddf714ae',
+    inspectedProductionBaselineRevision: 'e96da18a200a8b32fca191f794d6266eddf714ae',
+    provenance: sourceProvenance(outDir),
+    browser: browser.version(),
+    requestedAdapter: software ? 'software' : 'hardware',
+    warmupFrames: warmup,
+    measureFrames: frames,
+    filter,
   };
 
   try {
@@ -261,7 +347,11 @@ const main = async (): Promise<void> => {
       (window as unknown as { __SPATIAL_LAB__: { probeAdapter(): Promise<unknown> } }).__SPATIAL_LAB__.probeAdapter(),
     );
     report.adapter = adapter;
-    console.log('Hardware Adapter Provenance:', JSON.stringify(adapter, null, 2));
+    console.log('Actual Adapter Provenance:', JSON.stringify(adapter, null, 2));
+    const adapterText = JSON.stringify(adapter);
+    if (!software && /swiftshader|llvmpipe|lavapipe|software/i.test(adapterText)) {
+      throw new Error('Software adapter detected in a hardware run. Re-run with --software to record software-only evidence.');
+    }
 
     if (mode === 'all' || mode === 'correctness') {
       console.log('\n=== Running Dual-Backend Correctness Suite ===');
@@ -276,25 +366,26 @@ const main = async (): Promise<void> => {
         ),
       );
       report.correctness = { webgl2: glCorr, webgpu: gpuCorr };
+      process.exitCode = correctnessExitCode(report.correctness);
       console.log('WebGL2 Correctness:', JSON.stringify(glCorr, null, 2));
       console.log('WebGPU Correctness:', JSON.stringify(gpuCorr, null, 2));
     }
 
     if (mode === 'all' || mode === 'bench') {
-      console.log(`\n=== Running Hardware Benchmarks (warmup=${warmup}, frames=${frames}) ===`);
+      console.log(`\n=== Running ${software ? 'Software-Adapter' : 'Hardware'} Benchmarks (warmup=${warmup}, frames=${frames}) ===`);
       const glBench = await page.evaluate(
         opts =>
           (
             window as unknown as { __SPATIAL_LAB__: { runBenchmarks(b: string, o: unknown): Promise<unknown> } }
           ).__SPATIAL_LAB__.runBenchmarks('webgl2', opts),
-        { warmupFrames: warmup, measureFrames: frames },
+        { warmupFrames: warmup, measureFrames: frames, filter },
       );
       const gpuBench = await page.evaluate(
         opts =>
           (
             window as unknown as { __SPATIAL_LAB__: { runBenchmarks(b: string, o: unknown): Promise<unknown> } }
           ).__SPATIAL_LAB__.runBenchmarks('webgpu', opts),
-        { warmupFrames: warmup, measureFrames: frames },
+        { warmupFrames: warmup, measureFrames: frames, filter },
       );
       report.benchmarks = { webgl2: glBench, webgpu: gpuBench };
       console.log('Benchmarks completed:', (glBench as unknown[]).length, 'WebGL2 +', (gpuBench as unknown[]).length, 'WebGPU workloads.');
@@ -338,20 +429,22 @@ const main = async (): Promise<void> => {
     }
 
     if ((mode === 'all' || mode === 'three') && resolvedThree !== undefined) {
-      console.log('\n=== Running Matched Three.js Reference Benchmark ===');
+      console.log('\n=== Running Unmatched Three.js Reference Benchmark ===');
       const threePage = await browser.newPage({ viewport: { width: 960, height: 600 } });
       await threePage.goto(`${baseUrl}/three-matched.html`, { waitUntil: 'networkidle' });
       const threeFsUrl = `/@fs/${resolvedThree.replaceAll('\\', '/')}`;
       const threeRes = await threePage.evaluate(
         ([url, opts]) =>
           (window as unknown as { __RUN_THREE_MATCHED__(u: string, o: unknown): Promise<unknown> }).__RUN_THREE_MATCHED__(url, opts),
-        [threeFsUrl, { warmupFrames: warmup, measureFrames: frames }] as const,
+        [threeFsUrl, { warmupFrames: warmup, measureFrames: frames, filter }] as const,
       );
       await threePage.close();
-      report.threeMatched = threeRes;
-      console.log('Three.js Matched Results:', JSON.stringify(threeRes, null, 2));
+      report.threeReference = threeRes;
+      console.log('Unmatched Three.js Reference Results:', JSON.stringify(threeRes, null, 2));
     } else if (mode === 'three') {
-      console.warn('Three.js not found; pass --three <path/to/three.module.js> or install pinned three in .workspace/spatial-bench-three.');
+      throw new Error(
+        'Three.js not found; pass --three <path/to/three.module.js> or install pinned three in .workspace/spatial-bench-three.',
+      );
     }
 
     if (mode === 'all' || mode === 'visuals') {
@@ -495,14 +588,20 @@ const main = async (): Promise<void> => {
         clips: videos,
       };
     }
-
+  } catch (error) {
+    report.error = error instanceof Error ? error.stack : String(error);
+    process.exitCode = 1;
+    console.error(error);
+  } finally {
     const reportPath = resolve(outDir, `report-${mode}.json`);
     writeFileSync(reportPath, JSON.stringify(report, null, 2));
     console.log(`\nSaved JSON report to: ${reportPath}`);
-  } finally {
     await browser.close();
     await server.close();
   }
 };
 
-void main();
+void main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

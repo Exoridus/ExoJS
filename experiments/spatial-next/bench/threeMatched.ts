@@ -1,8 +1,9 @@
 /**
- * Matched Three.js WebGL2 reference benchmark (pinned version injected via Vite dev server alias).
+ * Three.js WebGL2 reference observations (pinned version injected via Vite dev server alias).
  *
- * Ensures identical resolution (960x600), DPR=1, antialias=false, camera FOV/orbit,
- * geometry triangle count, lighting, texture resolution, and hardware GPU timer boundary.
+ * Resolution, geometry scale and camera trajectories agree with the spatial lab.
+ * Textures, lighting, culling and presentation boundaries still differ; these
+ * observations do not support engine speed ratios or image-parity claims.
  */
 
 export interface ThreeBenchmarkResult {
@@ -20,6 +21,8 @@ export interface ThreeBenchmarkResult {
   drawCalls: number;
   triangles: number;
   notes: string;
+  comparisonStatus: 'unmatched-reference';
+  comparisonLimitations: readonly string[];
 }
 
 const percentile = (sorted: readonly number[], p: number): number => {
@@ -49,7 +52,7 @@ const makeCanvasTex = (hue: number, alpha = 1): HTMLCanvasElement => {
 
 const runThreeMatched = async (
   threeUrl: string,
-  options: { warmupFrames?: number; measureFrames?: number } = {},
+  options: { warmupFrames?: number; measureFrames?: number; filter?: readonly string[] } = {},
 ): Promise<ThreeBenchmarkResult[]> => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const THREE: any = await import(/* @vite-ignore */ threeUrl);
@@ -57,6 +60,7 @@ const runThreeMatched = async (
   const measureFrames = options.measureFrames ?? 60;
   const version = `r${String(THREE.REVISION ?? 'unknown')}`;
   const results: ThreeBenchmarkResult[] = [];
+  const selected = options.filter && options.filter.length > 0 ? new Set(options.filter) : null;
 
   const runCase = async (
     id: string,
@@ -65,6 +69,10 @@ const runThreeMatched = async (
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     setup: (scene: any, camera: any) => { step: (f: number) => void; dispose: () => void },
   ): Promise<void> => {
+    if (selected !== null && !selected.has(id)) {
+      return;
+    }
+
     const canvas = document.createElement('canvas');
     canvas.width = 960;
     canvas.height = 600;
@@ -191,6 +199,14 @@ const runThreeMatched = async (
       drawCalls: lastDraws,
       triangles: lastTris,
       notes,
+      comparisonStatus: 'unmatched-reference',
+      comparisonLimitations: [
+        'Three.js uses different texture pixels, resolution and alpha distribution.',
+        'Lighting, fog and tint differ; the transparent Three.js material is unlit.',
+        'ExoJS includes an offscreen render and presentation composite; Three.js presents directly.',
+        'Three.js uses aggregate InstancedMesh culling; the ExoJS orbit workload culls individual instances.',
+        'GPU timer boundaries differ and are not an end-to-end frame-latency measurement.',
+      ],
     });
 
     dispose();
@@ -297,61 +313,65 @@ const runThreeMatched = async (
   );
 
   // 4. 16-texture transparent 8,192 quads (standard Three.js sorted transparent Meshes: 1 draw per object when textures interleave)
-  await runCase(
-    'tex16-transp-8k',
-    'Three.js 16-tex Transparent 8,192 quads (standard sorted Meshes)',
-    'Standard Three.js transparent sorting requires individual Meshes across 16 materials',
-    (scene, cam) => {
-      const geo = new THREE.PlaneGeometry(0.85, 0.85);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const mats: any[] = [];
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const texs: any[] = [];
+  for (const forceSinglePass of [false, true]) {
+    await runCase(
+      forceSinglePass ? 'tex16-transp-single-pass-8k' : 'tex16-transp-8k',
+      `Three.js 16-tex Transparent 8,192 quads (${forceSinglePass ? 'single-pass' : 'default double-sided'} sorted Meshes)`,
+      'Ordinary sorted Mesh reference; optimized instancing/texture-array reference remains a production qualification requirement.',
+      (scene, cam) => {
+        const geo = new THREE.PlaneGeometry(0.85, 0.85);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const mats: any[] = [];
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const texs: any[] = [];
 
-      for (let t = 0; t < 16; t++) {
-        const tex = new THREE.CanvasTexture(makeCanvasTex(Math.round((t / 16) * 360), 0.55));
-        const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-        texs.push(tex);
-        mats.push(mat);
-      }
+        for (let t = 0; t < 16; t++) {
+          const tex = new THREE.CanvasTexture(makeCanvasTex(Math.round((t / 16) * 360), 0.55));
+          const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+          mat.forceSinglePass = forceSinglePass;
+          texs.push(tex);
+          mats.push(mat);
+        }
 
-      const side = Math.ceil(Math.cbrt(8192));
+        const side = Math.ceil(Math.cbrt(8192));
 
-      for (let i = 0; i < 8192; i++) {
-        const ix = i % side;
-        const iy = Math.floor(i / side) % side;
-        const iz = Math.floor(i / (side * side));
-        const texSlot = (Math.imul(i, 2654435761) >>> 28) % 16;
-        const m = new THREE.Mesh(geo, mats[texSlot]);
-        m.position.set(
-          (ix / Math.max(1, side - 1) - 0.5) * 24,
-          (iy / Math.max(1, side - 1) - 0.5) * 10.8,
-          (iz / Math.max(1, side - 1) - 0.5) * 24,
-        );
-        scene.add(m);
-      }
+        for (let i = 0; i < 8192; i++) {
+          const ix = i % side;
+          const iy = Math.floor(i / side) % side;
+          const iz = Math.floor(i / (side * side));
+          const texSlot = (Math.imul(i, 2654435761) >>> 28) % 16;
+          const m = new THREE.Mesh(geo, mats[texSlot]);
+          m.scale.set(0.45, 0.45, 0.45);
+          m.position.set(
+            (ix / Math.max(1, side - 1) - 0.5) * 24,
+            (iy / Math.max(1, side - 1) - 0.5) * 10.8,
+            (iz / Math.max(1, side - 1) - 0.5) * 24,
+          );
+          scene.add(m);
+        }
 
-      return {
-        step: f => {
-          const yaw = f * 0.02;
-          const cp = Math.cos(0.35);
-          cam.position.set(Math.sin(yaw) * cp * 36, Math.sin(0.35) * 36, Math.cos(yaw) * cp * 36);
-          cam.lookAt(0, 0, 0);
-        },
-        dispose: () => {
-          geo.dispose();
+        return {
+          step: f => {
+            const yaw = f * 0.02;
+            const cp = Math.cos(0.35);
+            cam.position.set(Math.sin(yaw) * cp * 36, Math.sin(0.35) * 36, Math.cos(yaw) * cp * 36);
+            cam.lookAt(0, 0, 0);
+          },
+          dispose: () => {
+            geo.dispose();
 
-          for (const m of mats) {
-            m.dispose();
-          }
+            for (const m of mats) {
+              m.dispose();
+            }
 
-          for (const tx of texs) {
-            tx.dispose();
-          }
-        },
-      };
-    },
-  );
+            for (const tx of texs) {
+              tx.dispose();
+            }
+          },
+        };
+      },
+    );
+  }
 
   return results;
 };

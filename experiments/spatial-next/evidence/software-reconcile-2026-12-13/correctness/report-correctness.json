@@ -1,0 +1,261 @@
+{
+  "timestamp": "2026-12-13T15:09:33.757Z",
+  "mode": "correctness",
+  "inspectedProductionBaselineRevision": "e96da18a200a8b32fca191f794d6266eddf714ae",
+  "provenance": {
+    "revision": "764076af3baa38ee9790cefdf1a8b048580e0ef7",
+    "trackedChanges": "M experiments/spatial-next/bench/run-suite.ts",
+    "manifestSha256": "bcdf782c62d364289f418e412706fe687a49a5ea27d5298809511b7fdf5112af",
+    "files": 2477,
+    "node": "v24.24.0"
+  },
+  "browser": "158.0.8127.0",
+  "requestedAdapter": "software",
+  "warmupFrames": 18,
+  "measureFrames": 60,
+  "adapter": {
+    "webgl2": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "timerQuery": true,
+      "maxTextureImageUnits": 32,
+      "maxArrayTextureLayers": 2048
+    },
+    "webgpu": {
+      "vendor": "google",
+      "architecture": "swiftshader",
+      "device": "",
+      "description": "",
+      "isFallbackAdapter": false,
+      "timestampQuery": true,
+      "maxSampledTexturesPerShaderStage": 16,
+      "maxTextureArrayLayers": 256
+    },
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.0 Safari/537.36"
+  },
+  "correctness": {
+    "webgl2": {
+      "backend": "webgl2",
+      "allPassed": true,
+      "passedCount": 21,
+      "totalChecks": 21,
+      "checks": [
+        {
+          "name": "depth-occlusion-front-first",
+          "passed": true,
+          "detail": "center rgba=(23,220,35)"
+        },
+        {
+          "name": "alpha-cutout-depth",
+          "passed": true,
+          "detail": "center=(220,23,35) rim=(5,183,12)"
+        },
+        {
+          "name": "cylindrical-billboard",
+          "passed": true,
+          "detail": "side-view center=(51,153,255)"
+        },
+        {
+          "name": "perspective-vs-ortho",
+          "passed": true,
+          "detail": "perspPx=1600, orthoPx=4096"
+        },
+        {
+          "name": "shadow-map-depth-texture",
+          "passed": true,
+          "detail": "shadowedLuma=91, sunlitLuma=216, shadowDraws=1"
+        },
+        {
+          "name": "multi-texture-array-16-single-draw",
+          "passed": true,
+          "detail": "draws=1, distinctTiles=16/16"
+        },
+        {
+          "name": "wboit-mrt-and-depth-rejection",
+          "passed": true,
+          "detail": "pillar=(23,209,46) glass=(107,30,107)"
+        },
+        {
+          "name": "wboit-without-indexed-blending",
+          "passed": true,
+          "detail": "maxDiff=0, transparentDraws=2, composites=1"
+        },
+        {
+          "name": "frustum-culling-pixel-parity",
+          "passed": true,
+          "detail": "culled=331/400, maxByteDiff=0"
+        },
+        {
+          "name": "raycast-picking-3d",
+          "passed": true,
+          "detail": "tFront=6.00, tBack=10.00, tMiss=-1"
+        },
+        {
+          "name": "native-ui-overlay-order",
+          "passed": true,
+          "detail": "bgCorner=(246,0,246) uiCenter=(2,4,6)"
+        },
+        {
+          "name": "unbound-depth-target-disposal-no-leak",
+          "passed": true,
+          "detail": "memBefore=4190256, memAfter=4190256, delta=0B (PR #1284 defect verified fixed in e96da18a2)"
+        },
+        {
+          "name": "diagnostic-clear-only-depth-target",
+          "passed": true,
+          "diagnosticOnly": true,
+          "detail": "center=(0,229,0) -> depth cleared to 1.0"
+        },
+        {
+          "name": "instance-storage-capacity-0",
+          "passed": true,
+          "detail": "maxDiff=0, uploadedBytes=0, expectedBytes=0"
+        },
+        {
+          "name": "instance-storage-capacity-1",
+          "passed": true,
+          "detail": "maxDiff=0, uploadedBytes=6144, expectedBytes=6144"
+        },
+        {
+          "name": "instance-storage-capacity-16",
+          "passed": true,
+          "detail": "maxDiff=0, uploadedBytes=6144, expectedBytes=6144"
+        },
+        {
+          "name": "instance-storage-capacity-32",
+          "passed": true,
+          "detail": "maxDiff=0, uploadedBytes=6144, expectedBytes=6144"
+        },
+        {
+          "name": "instance-storage-capacity-63",
+          "passed": true,
+          "detail": "maxDiff=0, uploadedBytes=6144, expectedBytes=6144"
+        },
+        {
+          "name": "instance-storage-capacity-64",
+          "passed": true,
+          "detail": "maxDiff=0, uploadedBytes=6144, expectedBytes=6144"
+        },
+        {
+          "name": "instance-storage-capacity-65",
+          "passed": true,
+          "detail": "maxDiff=0, uploadedBytes=12288, expectedBytes=12288"
+        },
+        {
+          "name": "instance-storage-capacity-129",
+          "passed": true,
+          "detail": "maxDiff=0, uploadedBytes=18432, expectedBytes=18432"
+        }
+      ]
+    },
+    "webgpu": {
+      "backend": "webgpu",
+      "allPassed": false,
+      "passedCount": 19,
+      "totalChecks": 20,
+      "checks": [
+        {
+          "name": "depth-occlusion-front-first",
+          "passed": true,
+          "detail": "center rgba=(23,220,35)"
+        },
+        {
+          "name": "alpha-cutout-depth",
+          "passed": true,
+          "detail": "center=(220,23,35) rim=(5,183,12)"
+        },
+        {
+          "name": "cylindrical-billboard",
+          "passed": true,
+          "detail": "side-view center=(51,153,255)"
+        },
+        {
+          "name": "perspective-vs-ortho",
+          "passed": true,
+          "detail": "perspPx=1600, orthoPx=4096"
+        },
+        {
+          "name": "shadow-map-depth-texture",
+          "passed": true,
+          "detail": "shadowedLuma=91, sunlitLuma=216, shadowDraws=1"
+        },
+        {
+          "name": "multi-texture-array-16-single-draw",
+          "passed": true,
+          "detail": "draws=1, distinctTiles=16/16"
+        },
+        {
+          "name": "wboit-mrt-and-depth-rejection",
+          "passed": true,
+          "detail": "pillar=(23,209,46) glass=(107,30,107)"
+        },
+        {
+          "name": "frustum-culling-pixel-parity",
+          "passed": true,
+          "detail": "culled=331/400, maxByteDiff=0"
+        },
+        {
+          "name": "raycast-picking-3d",
+          "passed": true,
+          "detail": "tFront=6.00, tBack=10.00, tMiss=-1"
+        },
+        {
+          "name": "native-ui-overlay-order",
+          "passed": true,
+          "detail": "bgCorner=(246,0,246) uiCenter=(2,4,6)"
+        },
+        {
+          "name": "unbound-depth-target-disposal-no-leak",
+          "passed": true,
+          "detail": "memBefore=3506376, memAfter=3506376, delta=0B (PR #1284 defect verified fixed in e96da18a2)"
+        },
+        {
+          "name": "diagnostic-clear-only-depth-target",
+          "passed": false,
+          "diagnosticOnly": true,
+          "detail": "center=(0,0,0) -> CONFIRMED WebGPU clear-only depth bug (depth stayed 0.0!)"
+        },
+        {
+          "name": "instance-storage-capacity-0",
+          "passed": true,
+          "detail": "maxDiff=0, uploadedBytes=0, expectedBytes=0"
+        },
+        {
+          "name": "instance-storage-capacity-1",
+          "passed": true,
+          "detail": "maxDiff=0, uploadedBytes=96, expectedBytes=96"
+        },
+        {
+          "name": "instance-storage-capacity-16",
+          "passed": true,
+          "detail": "maxDiff=0, uploadedBytes=1536, expectedBytes=1536"
+        },
+        {
+          "name": "instance-storage-capacity-32",
+          "passed": true,
+          "detail": "maxDiff=0, uploadedBytes=3072, expectedBytes=3072"
+        },
+        {
+          "name": "instance-storage-capacity-63",
+          "passed": true,
+          "detail": "maxDiff=0, uploadedBytes=6048, expectedBytes=6048"
+        },
+        {
+          "name": "instance-storage-capacity-64",
+          "passed": true,
+          "detail": "maxDiff=0, uploadedBytes=6144, expectedBytes=6144"
+        },
+        {
+          "name": "instance-storage-capacity-65",
+          "passed": true,
+          "detail": "maxDiff=0, uploadedBytes=6240, expectedBytes=6240"
+        },
+        {
+          "name": "instance-storage-capacity-129",
+          "passed": true,
+          "detail": "maxDiff=0, uploadedBytes=12384, expectedBytes=12384"
+        }
+      ]
+    }
+  }
+}

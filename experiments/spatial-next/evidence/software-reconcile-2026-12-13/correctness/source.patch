@@ -1,0 +1,49 @@
+--- a/experiments/spatial-next/bench/run-suite.ts
++++ b/experiments/spatial-next/bench/run-suite.ts
+@@ -187,7 +187,7 @@
+     args: [
+       '--force-device-scale-factor=1',
+       '--enable-unsafe-webgpu',
+-      ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []),
++      ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan'] : []),
+     ],
+   });
+ 
+@@ -310,7 +310,7 @@
+   const report: Record<string, unknown> = {
+     timestamp: new Date().toISOString(),
+     mode,
+-    baselineRevision: 'e96da18a200a8b32fca191f794d6266eddf714ae',
++    inspectedProductionBaselineRevision: 'e96da18a200a8b32fca191f794d6266eddf714ae',
+     provenance: sourceProvenance(outDir),
+     browser: browser.version(),
+     requestedAdapter: software ? 'software' : 'hardware',
+@@ -358,7 +358,7 @@
+     }
+ 
+     if (mode === 'all' || mode === 'bench') {
+-      console.log(`\n=== Running Hardware Benchmarks (warmup=${warmup}, frames=${frames}) ===`);
++      console.log(`\n=== Running ${software ? 'Software-Adapter' : 'Hardware'} Benchmarks (warmup=${warmup}, frames=${frames}) ===`);
+       const glBench = await page.evaluate(
+         opts =>
+           (
+@@ -415,7 +415,7 @@
+     }
+ 
+     if ((mode === 'all' || mode === 'three') && resolvedThree !== undefined) {
+-      console.log('\n=== Running Matched Three.js Reference Benchmark ===');
++      console.log('\n=== Running Unmatched Three.js Reference Benchmark ===');
+       const threePage = await browser.newPage({ viewport: { width: 960, height: 600 } });
+       await threePage.goto(`${baseUrl}/three-matched.html`, { waitUntil: 'networkidle' });
+       const threeFsUrl = `/@fs/${resolvedThree.replaceAll('\\', '/')}`;
+@@ -425,8 +425,8 @@
+         [threeFsUrl, { warmupFrames: warmup, measureFrames: frames }] as const,
+       );
+       await threePage.close();
+-      report.threeMatched = threeRes;
+-      console.log('Three.js Matched Results:', JSON.stringify(threeRes, null, 2));
++      report.threeReference = threeRes;
++      console.log('Unmatched Three.js Reference Results:', JSON.stringify(threeRes, null, 2));
+     } else if (mode === 'three') {
+       throw new Error(
+         'Three.js not found; pass --three <path/to/three.module.js> or install pinned three in .workspace/spatial-bench-three.',

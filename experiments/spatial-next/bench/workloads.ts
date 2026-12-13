@@ -499,6 +499,34 @@ export const runSpatialBenchmarks = async (
     },
   );
 
+  // Correction diagnostics: identical sparse-update workloads for small and non-aligned stores.
+  for (const count of [1, 65, 129]) {
+    for (const uploadStrategy of ['repack', 'persistent-dirty'] as const) {
+      await runSynthetic(
+        `storage-${uploadStrategy}-${count}`,
+        `Capacity ${count}, ${uploadStrategy}, one moving instance`,
+        'Same geometry, camera and motion. GL bytes include complete64-record rows; software timing is diagnostic only.',
+        (_renderer, cam) => {
+          const tex = createCobblestoneTexture();
+          const layer = new InstancedLayer3D(createQuad3D(0.85, 0.85, { centeredY: true }), {
+            initialCapacity: count,
+            uploadStrategy,
+            frustumCulling: false,
+            cullMode: 'none',
+          });
+          populateGrid(layer, count, 1, 1, 10);
+          cam.setOrbit(0.55, 0.4, 20, 0, 0, 0);
+
+          return {
+            layers: [layer],
+            textures: [tex],
+            step: frame => layer.setPositionFast(count - 1, 0, Math.sin(frame * 0.1) * 0.5, 0),
+          };
+        },
+      );
+    }
+  }
+
   // 6. Full representative Application Scenes (HD-2D, Multi-View Observatory, Hybrid Physics+VFX Forge)
   const runSceneBench = async (
     id: string,

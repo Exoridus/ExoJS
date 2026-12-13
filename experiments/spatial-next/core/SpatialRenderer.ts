@@ -281,7 +281,7 @@ export class SpatialRenderer {
   private _allocatedGpuBytes = 0;
   private _destroyed = false;
 
-  public constructor(backend: RenderBackend, options: { shadowMapSize?: number } = {}) {
+  public constructor(backend: RenderBackend, options: { shadowMapSize?: number; webglWboit?: 'auto' | 'two-pass' } = {}) {
     this.backend = backend;
     this.depthMode = backend instanceof WebGpuBackend ? 'webgpu' : 'webgl2';
     this._internals = backend as unknown as SpatialBackendInternals;
@@ -299,6 +299,9 @@ export class SpatialRenderer {
 
     if (backend instanceof WebGl2Backend) {
       this._initWebGl2(backend);
+      if (options.webglWboit === 'two-pass') {
+        this._glDrawBuffersIndexed = null;
+      }
     } else if (backend instanceof WebGpuBackend) {
       this._initWebGpu(backend);
     } else {
@@ -875,9 +878,9 @@ export class SpatialRenderer {
       if (uploadRows > 0) {
         gl.activeTexture(gl.TEXTURE15);
         gl.bindTexture(gl.TEXTURE_2D, res.instanceTex);
-        // Pad upload to full row length using repackData (allocated to capacity * INSTANCE_FLOATS)
+        // The staging store includes padding for the final texture row.
         gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, GL_INSTANCE_TEX_WIDTH, uploadRows, gl.RGBA, gl.FLOAT, layer.repackData, 0);
-        const bytes = vis * INSTANCE_BYTES;
+        const bytes = uploadRows * GL_INSTANCES_PER_ROW * INSTANCE_BYTES;
         layer.lastInstanceUploadedBytes = bytes;
         this.metrics.instanceUploadedBytes += bytes;
         this.metrics.dirtyUploadRanges += 1;
@@ -1190,12 +1193,27 @@ export class SpatialRenderer {
             this._glDrawBuffersIndexed.blendFunciOES(0, gl.ONE, gl.ONE);
             this._glDrawBuffersIndexed.blendFunciOES(1, gl.ZERO, gl.ONE_MINUS_SRC_COLOR);
           } else {
+            // Accumulation and revealage require different blend equations. Route
+            // one output at a time when indexed blending is unavailable.
+            gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
             gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ONE, gl.ONE);
           }
 
           for (const layer of wboitLayers) {
             const entry = synced.get(layer.id)!;
             this._drawGlLayer(gl, layer, entry.res, entry.geom, false, 2);
+          }
+
+          if (this._glDrawBuffersIndexed === null) {
+            gl.drawBuffers([gl.NONE, gl.COLOR_ATTACHMENT1]);
+            gl.blendFuncSeparate(gl.ZERO, gl.ONE_MINUS_SRC_COLOR, gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
+
+            for (const layer of wboitLayers) {
+              const entry = synced.get(layer.id)!;
+              this._drawGlLayer(gl, layer, entry.res, entry.geom, false, 2);
+            }
+
+            gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
           }
 
           // Unbind DepthTextures immediately before leaving pass

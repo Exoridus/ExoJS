@@ -1,0 +1,87 @@
+{
+  "timestamp": "2026-12-13T15:29:17.061Z",
+  "mode": "three",
+  "inspectedProductionBaselineRevision": "e96da18a200a8b32fca191f794d6266eddf714ae",
+  "provenance": {
+    "revision": "764076af3baa38ee9790cefdf1a8b048580e0ef7",
+    "trackedChanges": "M experiments/spatial-next/bench/run-suite.ts\n M experiments/spatial-next/bench/threeMatched.ts\n M experiments/spatial-next/bench/workloads.ts",
+    "manifestSha256": "85f7556f79f06e00b55d6e20645c6fd566000fadbba6b9791390a2558a7a3207",
+    "files": 2477,
+    "node": "v24.24.0"
+  },
+  "browser": "158.0.8127.0",
+  "requestedAdapter": "software",
+  "warmupFrames": 18,
+  "measureFrames": 60,
+  "filter": ["tex16-transp-8k", "tex16-transp-single-pass-8k"],
+  "adapter": {
+    "webgl2": {
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "timerQuery": true,
+      "maxTextureImageUnits": 32,
+      "maxArrayTextureLayers": 2048
+    },
+    "webgpu": {
+      "vendor": "google",
+      "architecture": "swiftshader",
+      "device": "",
+      "description": "",
+      "isFallbackAdapter": false,
+      "timestampQuery": true,
+      "maxSampledTexturesPerShaderStage": 16,
+      "maxTextureArrayLayers": 256
+    },
+    "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.0 Safari/537.36"
+  },
+  "threeReference": [
+    {
+      "id": "tex16-transp-8k",
+      "label": "Three.js 16-tex Transparent 8,192 quads (default double-sided sorted Meshes)",
+      "engine": "three.js",
+      "version": "r174",
+      "backend": "webgl2",
+      "frames": 60,
+      "cpuMedianMs": 1102.1,
+      "cpuP95Ms": 2509.7,
+      "cpuP99Ms": 2949,
+      "gpuMedianMs": 1452.279,
+      "gpuP95Ms": 3432.728,
+      "drawCalls": 16384,
+      "triangles": 32768,
+      "notes": "Ordinary sorted Mesh reference; optimized instancing/texture-array reference remains a production qualification requirement.",
+      "comparisonStatus": "unmatched-reference",
+      "comparisonLimitations": [
+        "Three.js uses different texture pixels, resolution and alpha distribution.",
+        "Lighting, fog and tint differ; the transparent Three.js material is unlit.",
+        "ExoJS includes an offscreen render and presentation composite; Three.js presents directly.",
+        "Three.js uses aggregate InstancedMesh culling; the ExoJS orbit workload culls individual instances.",
+        "GPU timer boundaries differ and are not an end-to-end frame-latency measurement."
+      ]
+    },
+    {
+      "id": "tex16-transp-single-pass-8k",
+      "label": "Three.js 16-tex Transparent 8,192 quads (single-pass sorted Meshes)",
+      "engine": "three.js",
+      "version": "r174",
+      "backend": "webgl2",
+      "frames": 60,
+      "cpuMedianMs": 706.3,
+      "cpuP95Ms": 5887.4,
+      "cpuP99Ms": 6798.2,
+      "gpuMedianMs": 1792.114,
+      "gpuP95Ms": 4278.695,
+      "drawCalls": 8192,
+      "triangles": 16384,
+      "notes": "Ordinary sorted Mesh reference; optimized instancing/texture-array reference remains a production qualification requirement.",
+      "comparisonStatus": "unmatched-reference",
+      "comparisonLimitations": [
+        "Three.js uses different texture pixels, resolution and alpha distribution.",
+        "Lighting, fog and tint differ; the transparent Three.js material is unlit.",
+        "ExoJS includes an offscreen render and presentation composite; Three.js presents directly.",
+        "Three.js uses aggregate InstancedMesh culling; the ExoJS orbit workload culls individual instances.",
+        "GPU timer boundaries differ and are not an end-to-end frame-latency measurement."
+      ]
+    }
+  ]
+}

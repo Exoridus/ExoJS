@@ -1,0 +1,18 @@
+{
+  "package": "three",
+  "version": "0.174.0",
+  "files": [
+    {
+      "path": "package.json",
+      "sha256": "f4571c3eebda572a6aa76d54364a1e9c5b6baa105080b4f8b43b0f73d994111e"
+    },
+    {
+      "path": "build/three.module.js",
+      "sha256": "8cd1b1ed9c81fb3e433615f5277f3feeebfb7404836b1fa22c282c02da26b080"
+    },
+    {
+      "path": "build/three.core.js",
+      "sha256": "8af04b9919f19452d7e210db378a4be62f7952f3256739464c088a660d7d7c7f"
+    }
+  ]
+}
