@@ -232,7 +232,7 @@ export abstract class Lighting {
   /** The renderer; throws for a system built from options alone that has not been added to a registry yet. */
   protected get _backend(): LightingBackend {
     if (this._renderer === null) {
-      throw new Error(`${this.constructor.name} has no renderer while it is not registered with app.systems or a scene's systems.`);
+      throw new Error("Lighting is not registered with app.systems or a scene's systems.");
     }
 
     return this._renderer;

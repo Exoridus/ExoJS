@@ -75,6 +75,7 @@ export class WebGpuStencilClipper {
       size: matrixByteLength,
       usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
     });
+    this._accountant?.allocate(matrixByteLength);
     this._bindGroup = device.createBindGroup({
       label: 'stencil:bind-group',
       layout: this._bindGroupLayout,
@@ -89,9 +90,11 @@ export class WebGpuStencilClipper {
 
     this._uniformBuffer?.destroy();
     this._vertexBuffer?.destroy();
+    this._accountant?.free(matrixByteLength + this._vertexBufferCapacity);
 
     for (const entry of this._stencilTextures.values()) {
       entry.texture.destroy();
+      this._accountant?.free(entry.width * entry.height * entry.sampleCount * 4);
     }
 
     this._stencilTextures.clear();
@@ -128,7 +131,10 @@ export class WebGpuStencilClipper {
       return existing.view;
     }
 
-    existing?.texture.destroy();
+    if (existing !== undefined) {
+      existing.texture.destroy();
+      this._accountant?.free(existing.width * existing.height * existing.sampleCount * 4);
+    }
 
     const texture = device.createTexture({
       label: 'stencil:texture',
@@ -139,6 +145,7 @@ export class WebGpuStencilClipper {
     });
     const entry: ManagedStencilTexture = { texture, view: texture.createView(), width: safeWidth, height: safeHeight, sampleCount };
 
+    this._accountant?.allocate(safeWidth * safeHeight * sampleCount * 4);
     this._stencilTextures.set(key, entry);
 
     return entry.view;
@@ -150,6 +157,7 @@ export class WebGpuStencilClipper {
 
     if (entry !== undefined) {
       entry.texture.destroy();
+      this._accountant?.free(entry.width * entry.height * entry.sampleCount * 4);
       this._stencilTextures.delete(key);
     }
   }
@@ -332,12 +340,14 @@ export class WebGpuStencilClipper {
 
     if (requiredBytes > this._vertexBufferCapacity) {
       this._vertexBuffer?.destroy();
-      this._vertexBufferCapacity = Math.max(requiredBytes, this._vertexBufferCapacity * 2 || 512);
+      const previousCapacity = this._vertexBufferCapacity;
+      this._vertexBufferCapacity = Math.max(requiredBytes, previousCapacity * 2 || 512);
       this._vertexBuffer = this._device!.createBuffer({
         label: 'stencil:vertex-buffer',
         size: this._vertexBufferCapacity,
         usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
       });
+      this._accountant?.reallocate(previousCapacity, this._vertexBufferCapacity);
     }
   }
 }

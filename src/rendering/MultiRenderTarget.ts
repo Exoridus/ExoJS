@@ -14,11 +14,12 @@ export interface MultiRenderTargetOptions extends Partial<TextureOptions> {
   readonly formats: readonly ColorTextureFormat[];
 
   /**
-   * Allocate a depth attachment for the target as a whole - one for the pass,
-   * not one per colour attachment - sampleable afterwards through
-   * {@link RenderTarget.depthTexture}. Defaults to `false`.
+   * Allocate one shared depth attachment for the pass. `true` exposes its
+   * single-sample contents through {@link RenderTarget.depthTexture};
+   * `'attachment'` owns depth without exposing a sampleable texture.
+   * Defaults to `false`.
    */
-  readonly depth?: boolean;
+  readonly depth?: boolean | 'attachment';
 }
 
 /**
@@ -82,6 +83,8 @@ export class MultiRenderTarget extends RenderTarget {
 
     if (depth === true) {
       this._enableDepthTexture();
+    } else if (depth === 'attachment') {
+      this._enableDepthAttachment();
     }
   }
 

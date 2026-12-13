@@ -263,7 +263,7 @@ If one pass only ever produces one image, a plain `RenderTexture` is the right t
 
 ## Depth as a data source
 
-A render target can also keep the depth its draws produce, so a later pass can read it: fog thickness, depth of field, a screen-space occlusion term. Pass `depth: true` to a `RenderTexture` or a `MultiRenderTarget` and it owns a depth attachment, resized and destroyed with it and exposed as `target.depthTexture`. It binds as a named texture of a custom `MeshMaterial` or `SpriteMaterial` only: a drawable's own `texture`, a filter input and the built-in renderers expect a colour format, and a depth texture in any of those places is a validation error on WebGPU. Filling it is opt-in per material: a `MeshMaterial` constructed with `writesDepth: true` writes the clip-space z its vertex stage produces, and nothing else in the scene writes depth at all. There is **no depth test** — the comparison is fixed to "always pass", so what is in front of what still follows from draw order, exactly as before. A depth-writing material drawn into a target without the opt-in draws normally and writes depth nowhere.
+A render target can also keep the depth its draws produce, so a later pass can read it: fog thickness, depth of field, a screen-space occlusion term. Pass `depth: true` to a `RenderTexture` or a `MultiRenderTarget` and it owns a depth attachment, resized and destroyed with it and exposed as `target.depthTexture`. It binds as a named texture of a custom `MeshMaterial` or `SpriteMaterial` only: a drawable's own `texture`, a filter input and the built-in renderers expect a colour format, and a depth texture in any of those places is a validation error on WebGPU. Filling it is opt-in per material: a `MeshMaterial` constructed with `writesDepth: true` writes the clip-space z its vertex stage produces, and nothing else in the scene writes depth at all. The compatibility option `writesDepth: true` keeps the comparison at "always pass". For geometric depth rejection, use `pipeline: { depthTest: true, depthWrite: true, depthCompare: 'less-equal' }` on the material. Depth testing and writes are inactive on targets without an owned depth attachment.
 
 ```ts
 import { MeshMaterial, RenderTexture, Shader, type RenderNode, type RenderingContext } from '@codexo/exojs';
@@ -283,6 +283,19 @@ const depth = target.depthTexture;
 <Callout type="warning" title="Compare depths, do not hard-code them">
 The stored value is each backend's own window-space mapping of the clip-space z: WebGL2 maps NDC `[-1, 1]` onto `[0, 1]`, while WebGPU's NDC z already is `[0, 1]`. Nearer is the smaller value on both, and the ordering is the portable part; the absolute numbers are not. Sampling is nearest-only — a depth format is not filterable — and single-channel: GLSL reads `texture(u_depth, uv).r`, while WGSL declares the binding as `texture_depth_2d` and reads `textureSample(u_depth, u_depthSampler, uv)`. Sample it in a pass after the one that wrote it, never in the same pass, and expect a depth-writing draw to sit in its own batch.
 </Callout>
+
+### Depth testing with multisampling
+
+Use `depth: 'attachment'` when a pass needs depth rejection but does not sample the depth values afterwards. `target.hasDepth` is true and `target.depthTexture` is null. The backend allocates depth storage at the same sample count as the color attachment, and resizes and destroys both with the target.
+
+```ts
+import { RenderTexture } from '@codexo/exojs';
+
+const viewport = new RenderTexture(512, 512, { depth: 'attachment' });
+viewport.sampleCount = 4; // choose a count supported by the target's color format
+```
+
+The `depth: true` mode remains single-sample even when `sampleCount` is larger; the sampled depth texture has one value per pixel and no implicit depth resolve. `MultiRenderTarget` and the browser-owned root also retain their existing single-sample contracts. Clear-only passes and passes containing ordinary non-depth sprites still clear owned depth to the far plane. A load pass preserves the previous values until the next clear or storage replacement.
 
 ## RenderTexture vs. cacheAsTexture
 

@@ -16,6 +16,7 @@ export { defineRendererBinding } from '#extensions/defineRendererBinding';
 export { packAffineMat4, packedGroupChanged } from '#rendering/affinePacking';
 export { colorShaderSourcesGlsl, colorShaderSourcesWgsl, spliceGlslPrologue } from '#rendering/colorShaderSources';
 export { Drawable } from '#rendering/Drawable';
+export type { GpuResourceAccounting } from '#rendering/GpuResourceAccounting';
 export type { MaterialKey } from '#rendering/material/MaterialKey';
 export type { RenderPassCoordinator, RenderPassCoordinatorHost } from '#rendering/pass/RenderPassCoordinator';
 export type { RenderPassDescriptor, RenderPassLoad } from '#rendering/pass/RenderPassDescriptor';
@@ -51,6 +52,7 @@ export { Spritesheet } from '#rendering/sprite/Spritesheet';
 // need to tell a CPU-buffer texture apart for their own reasons.
 export type { PipelineState } from '#rendering/material/pipelineState';
 export { DataTexture } from '#rendering/texture/DataTexture';
+export type { TextureChangeObserver } from '#rendering/texture/deferredTexture';
 export { isSampleableTexture, observeTextureChanges } from '#rendering/texture/deferredTexture';
 export { RenderTexture } from '#rendering/texture/RenderTexture';
 export { Texture } from '#rendering/texture/Texture';

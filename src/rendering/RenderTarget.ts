@@ -88,6 +88,7 @@ export class RenderTarget {
   public sampleCount = 1;
 
   private readonly _root: boolean;
+  private _hasDepth = false;
   private _depthTexture: DepthTexture | null = null;
   private readonly _destroyListeners: Set<() => void> = new Set<() => void>();
   private _isDestroyed = false;
@@ -153,6 +154,11 @@ export class RenderTarget {
    */
   public get depthTexture(): DepthTexture | null {
     return this._depthTexture;
+  }
+
+  /** Whether this target owns depth storage, sampleable or attachment-only. */
+  public get hasDepth(): boolean {
+    return this._hasDepth;
   }
 
   public get version(): number {
@@ -320,7 +326,13 @@ export class RenderTarget {
    * constructor of a subclass whose options asked for one.
    */
   protected _enableDepthTexture(): void {
+    this._hasDepth = true;
     this._depthTexture ??= new DepthTexture(this);
+  }
+
+  /** Enable non-sampleable depth storage matching the target's sample count. */
+  protected _enableDepthAttachment(): void {
+    this._hasDepth = true;
   }
 
   /**

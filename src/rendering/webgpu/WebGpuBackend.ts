@@ -20,6 +20,7 @@ import {
   estimateTextureBytes,
   GpuResourceAccountant,
 } from '#rendering/GpuResourceAccountant';
+import type { GpuResourceAccounting } from '#rendering/GpuResourceAccounting';
 import type { Mesh } from '#rendering/mesh/Mesh';
 import { assertBatchSingleAttachment, assertDrawsAllAttachments, assertSingleAttachmentCompose } from '#rendering/multiAttachmentGuard';
 import { isMultiAttachmentTarget, MultiRenderTarget } from '#rendering/MultiRenderTarget';
@@ -52,7 +53,7 @@ import {
   compressedBlockLayout,
   compressedBlocksAcross,
   compressedBlocksDown,
-  type CompressedTextureFormat,
+  CompressedTextureFormat,
 } from '#rendering/texture/CompressedTextureFormat';
 import { DataTexture, type DataTextureFormat } from '#rendering/texture/DataTexture';
 import { DepthTexture } from '#rendering/texture/DepthTexture';
@@ -100,7 +101,8 @@ import { WebGpuTransformStorage } from './WebGpuTransformStorage';
 interface ManagedDepthAttachment {
   texture: GPUTexture;
   attachmentView: GPUTextureView;
-  sampleView: GPUTextureView;
+  sampleView: GPUTextureView | null;
+  sampleCount: number;
   width: number;
   height: number;
   /** Bytes booked with the accountant for {@link texture}'s storage. */
@@ -652,6 +654,11 @@ export class WebGpuBackend implements RenderBackend {
    * @internal
    */
   public get accountant(): GpuResourceAccountant {
+    return this._accountant;
+  }
+
+  /** Accounting for GPU storage and uploads owned by a custom native renderer. */
+  public get resourceAccounting(): GpuResourceAccounting {
     return this._accountant;
   }
 
@@ -1574,7 +1581,7 @@ export class WebGpuBackend implements RenderBackend {
    * Submit the queued draws and end the open pass without closing the frame's
    * GPU timing window. For work that needs the target contents mid-frame; the
    * frame-end {@link flush} would otherwise leave every later pass untimed.
-   * @internal
+   * Part of the renderer SDK contract. This submits work without waiting for GPU completion.
    */
   public flushPending(): this {
     if (this._device && this._context) {
@@ -1752,7 +1759,7 @@ export class WebGpuBackend implements RenderBackend {
     }
 
     if (index === 0) {
-      if (renderTarget.depthTexture !== null) {
+      if (renderTarget.hasDepth) {
         // Allocated on the first pass into the target rather than on the first
         // depth-writing draw, so `depthTexture` is samplable after any render
         // into the target - which is what the WebGL2 framebuffer does too.
@@ -2020,6 +2027,22 @@ export class WebGpuBackend implements RenderBackend {
     }
 
     return !this._needsColorNormalization(texture);
+  }
+
+  /**
+   * Whether a shader must restore opaque alpha before associating sampled color.
+   * WebGPU represents opaque RGB BC1 with its RGBA BC1 storage format; its
+   * punchthrough code must not turn a declared opaque source transparent.
+   * RGBA BC1 retains its authored coverage. Part of the renderer SDK contract.
+   */
+  public shouldForceOpaqueTextureSample(texture: Texture | RenderTexture): boolean {
+    if (texture instanceof RenderTexture) {
+      return false;
+    }
+
+    const format = texture.resolvedMetadata.storageFormat;
+
+    return format === CompressedTextureFormat.Bc1RgbUnorm || format === CompressedTextureFormat.Bc1RgbUnormSrgb;
   }
 
   /**
@@ -3258,10 +3281,11 @@ export class WebGpuBackend implements RenderBackend {
     const { width, height } = this._getAttachmentPixelSize(target);
     const safeWidth = Math.max(1, width);
     const safeHeight = Math.max(1, height);
+    const sampleCount = this.getRenderTargetSampleCount(target);
     const existing = this._depthAttachments.get(target);
 
     if (existing !== undefined) {
-      if (existing.width === safeWidth && existing.height === safeHeight) {
+      if (existing.width === safeWidth && existing.height === safeHeight && existing.sampleCount === sampleCount) {
         return existing;
       }
 
@@ -3272,11 +3296,10 @@ export class WebGpuBackend implements RenderBackend {
       label: 'backend:depth-attachment',
       size: { width: safeWidth, height: safeHeight },
       format: depthAttachmentFormat,
-      // TEXTURE_BINDING is the whole point of the opt-in; without it the
-      // attachment works and cannot be read back.
-      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+      sampleCount,
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | (target.depthTexture === null ? 0 : GPUTextureUsage.TEXTURE_BINDING),
     });
-    const accountedBytes = safeWidth * safeHeight * DEPTH_STENCIL_BYTES_PER_PIXEL;
+    const accountedBytes = safeWidth * safeHeight * sampleCount * DEPTH_STENCIL_BYTES_PER_PIXEL;
 
     this._accountant.allocate(accountedBytes);
 
@@ -3285,7 +3308,8 @@ export class WebGpuBackend implements RenderBackend {
       attachmentView: texture.createView(),
       // A combined depth/stencil texture is only ever sampleable one aspect at
       // a time, and the stencil half is the clip bookkeeping, not data.
-      sampleView: texture.createView({ aspect: 'depth-only' }),
+      sampleView: target.depthTexture === null ? null : texture.createView({ aspect: 'depth-only' }),
+      sampleCount,
       width: safeWidth,
       height: safeHeight,
       accountedBytes,
@@ -3337,7 +3361,7 @@ export class WebGpuBackend implements RenderBackend {
   private _syncDepthTexture(texture: DepthTexture): ManagedWebGpuTextureState {
     const attachment = this._depthAttachments.get(texture.target);
 
-    if (attachment === undefined) {
+    if (!attachment?.sampleView) {
       throw new RenderError({
         code: 'validation',
         backendType: RenderBackendType.WebGpu,
@@ -3920,7 +3944,31 @@ export class WebGpuBackend implements RenderBackend {
         }
 
         state.hasContent = true;
-      } else if (!(texture instanceof RenderTexture)) {
+      } else if (texture instanceof RenderTexture) {
+        const source = texture.source;
+
+        if (source !== null) {
+          const bytesPerRow = texture.width * pixelTransferBytes(texture.format);
+          const expectedBytes = bytesPerRow * texture.height;
+
+          if (source.byteLength < expectedBytes) {
+            throw new RangeError(`RenderTexture source requires at least ${expectedBytes} bytes (got ${source.byteLength}).`);
+          }
+
+          this.device.queue.writeTexture(
+            { texture: state.texture },
+            source,
+            { bytesPerRow, rowsPerImage: texture.height },
+            { width: texture.width, height: texture.height },
+          );
+          this._accountant.recordTextureUpload(expectedBytes);
+          state.hasContent = true;
+
+          if (state.mipLevelCount > 1) {
+            this._generateMipmaps(state.texture, state.mipLevelCount, state.format);
+          }
+        }
+      } else {
         const source = texture.source!;
 
         // `copyExternalImageToTexture` from a <canvas> silently uploads nothing
@@ -4316,7 +4364,14 @@ export class WebGpuBackend implements RenderBackend {
     if (texture instanceof RenderTexture) {
       // COPY_SRC is required by WebGpuBackdropBlendCompositor to capture the
       // backdrop from an offscreen RenderTexture target via copyTextureToTexture.
-      return GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT | mipmapUsage;
+      // COPY_DST also permits the public RenderTexture.source upload contract.
+      return (
+        GPUTextureUsage.COPY_SRC |
+        GPUTextureUsage.COPY_DST |
+        GPUTextureUsage.TEXTURE_BINDING |
+        GPUTextureUsage.RENDER_ATTACHMENT |
+        mipmapUsage
+      );
     }
 
     const externalImageUsage = texture instanceof DataTexture ? 0 : GPUTextureUsage.RENDER_ATTACHMENT;

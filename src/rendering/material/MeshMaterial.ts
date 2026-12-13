@@ -204,11 +204,11 @@ export type AnyMeshMaterial = MeshMaterial<UniformFields | undefined, UniformBlo
  * @internal
  */
 export const drawWritesDepth = (material: AnyMaterial | null, target: RenderTarget): boolean =>
-  material instanceof MeshMaterial && material.writesDepth && target.depthTexture !== null;
+  material instanceof MeshMaterial && material.writesDepth && target.hasDepth;
 
 /** Whether the draw needs its target's depth attachment for testing or writes. @internal */
 export const drawUsesDepth = (material: AnyMaterial | null, target: RenderTarget): boolean =>
-  material instanceof MeshMaterial && (material.pipeline.depthTest || material.pipeline.depthWrite) && target.depthTexture !== null;
+  material instanceof MeshMaterial && (material.pipeline.depthTest || material.pipeline.depthWrite) && target.hasDepth;
 
 /**
  * The per-attachment blend modes a draw with `material` carries, or `null` when

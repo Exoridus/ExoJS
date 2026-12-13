@@ -20,16 +20,14 @@ export interface RenderTextureOptions extends Partial<TextureOptions> {
   format?: ColorTextureFormat;
 
   /**
-   * Allocate a depth attachment that survives the pass and can be sampled
-   * afterwards through {@link RenderTarget.depthTexture}. Defaults to `false`,
-   * in which case the target has no depth of its own and
-   * {@link RenderTarget.depthTexture} is `null`.
-   *
-   * It costs 4 bytes per pixel and buys nothing on its own: depth is written
-   * only by a {@link MeshMaterial} that asks for it, and never tested - what is
-   * in front of what still follows from draw order.
+   * `true` allocates a single-sample depth texture readable through
+   * {@link RenderTarget.depthTexture}. `'attachment'` allocates depth storage
+   * for depth tests and writes without a sampleable texture; this mode supports
+   * the target's multisample count. Defaults to `false` (no depth storage).
+   * Both modes preserve depth across load passes and clear it to the far plane
+   * with the color attachment. Storage is estimated at 4 bytes per pixel/sample.
    */
-  depth?: boolean;
+  depth?: boolean | 'attachment';
 }
 
 /**
@@ -90,6 +88,8 @@ export class RenderTexture extends RenderTarget {
 
     if (options?.depth === true) {
       this._enableDepthTexture();
+    } else if (options?.depth === 'attachment') {
+      this._enableDepthAttachment();
     }
 
     this._touchTexture();
@@ -205,6 +205,11 @@ export class RenderTexture extends RenderTarget {
     this._touchTexture();
 
     return this;
+  }
+
+  /** Resize logical extent, color/depth storage and the owned default view together. */
+  public override resize(width: number, height: number): this {
+    return this.setSize(width, height);
   }
 
   public setSize(width: number, height: number): this {
