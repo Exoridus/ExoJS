@@ -1125,8 +1125,8 @@ export class WebGl2Backend implements RenderBackend {
   }
 
   public draw(drawable: Drawable): this {
-    // Matches WebGPU's device-loss gate: a lost context compiles nothing, and restore rebuilds every renderer.
-    if (this._contextLost) {
+    // Manual draws can run before the browser delivers the loss event. Keep the native query off the per-command plan path.
+    if (this._contextLost || (this._drawPlanDepth === 0 && this._context.isContextLost())) {
       this._activeDrawCommand = null;
 
       return this;
@@ -1166,7 +1166,11 @@ export class WebGl2Backend implements RenderBackend {
     count: number,
     instances: InstanceDataView | null = null,
   ): this {
-    if (count <= 0 || mesh.vertexCount === 0 || this._contextLost) {
+    if (count <= 0 || mesh.vertexCount === 0) {
+      return this;
+    }
+
+    if (this.contextLost) {
       this._activeDrawCommand = null;
 
       return this;
@@ -3663,7 +3667,7 @@ export class WebGl2Backend implements RenderBackend {
   }
 
   private _flushActiveRenderer(): void {
-    if (this._renderer && !this._contextLost) {
+    if (this._renderer && !this.contextLost) {
       this._bindRenderTarget(this._renderTarget);
       this._renderer.flush();
     }

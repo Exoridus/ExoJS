@@ -747,7 +747,10 @@ export class SceneNode implements Collidable {
     let parentTransform: Matrix | null = null;
 
     if (parent !== null && !boundary) {
-      parentTransform = settled ? parent._resolveGlobalTransform(true) : parent.getGlobalTransform();
+      parentTransform =
+        settled && parent.getGlobalTransform === SceneNode.prototype.getGlobalTransform
+          ? parent._resolveGlobalTransform(true)
+          : parent.getGlobalTransform();
     }
 
     if (parent !== this._parentNode || preparation !== nativePreparationRevision) {

@@ -34,6 +34,11 @@ export class LoadState<Owner> {
     return this._error;
   }
 
+  /** Whether a consumer has obtained the promise for an unsettled load cycle. */
+  public get hasPendingPromise(): boolean {
+    return this._resolve !== null;
+  }
+
   /** Lazily materialize the promise backing the owner's `.loaded` getter. */
   public loaded(owner: Owner): Promise<Owner> {
     if (this._promise === null) {

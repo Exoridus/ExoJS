@@ -15,6 +15,10 @@ import { LightmapLighting } from '@codexo/exojs/lighting';
 import { Application } from '#core/Application';
 import { Color } from '#core/Color';
 import { Scene } from '#core/scene/Scene';
+import { Matrix } from '#math/Matrix';
+import { MeshMaterial } from '#rendering/material/MeshMaterial';
+import { Mesh } from '#rendering/mesh/Mesh';
+import { Shader } from '#rendering/shader/Shader';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { Texture } from '#rendering/texture/Texture';
 import type { WebGl2Backend } from '#rendering/webgl2/WebGl2Backend';
@@ -101,6 +105,41 @@ const restored = (app: Application): Promise<void> =>
   });
 
 describe('WebGL2 Application context loss', () => {
+  test('manual draws do not compile shaders before the browser delivers the loss event', async () => {
+    const app = createApp();
+    const lost = vi.fn();
+    const material = new MeshMaterial({
+      shader: new Shader({
+        glsl: {
+          vertex: '#version 300 es\nin vec2 a_position;\nvoid main() { gl_Position = vec4(a_position, 0.0, 1.0); }',
+          fragment: '#version 300 es\nprecision mediump float;\nout vec4 color;\nvoid main() { color = vec4(1.0); }',
+        },
+      }),
+    });
+    const mesh = new Mesh({ vertices: new Float32Array([0, 0, 16, 0, 0, 16]), material });
+    const transform = new Matrix();
+
+    try {
+      await app.start(RedScene);
+      const backend = app.backend as WebGl2Backend;
+      const compile = vi.spyOn(backend.context, 'compileShader');
+      app.onBackendLost.add(lost);
+      loseContext(app);
+
+      expect(lost).not.toHaveBeenCalled();
+      expect(backend.contextLost).toBe(true);
+      expect(() => backend.draw(mesh).flush()).not.toThrow();
+      expect(() => backend.drawInstanced(mesh, [transform], [Color.white], 1)).not.toThrow();
+      expect(compile).not.toHaveBeenCalled();
+      compile.mockRestore();
+    } finally {
+      await app.destroy();
+      mesh.destroy();
+      material.destroy();
+      transform.destroy();
+    }
+  });
+
   test('scene-owned lighting renders the same frame after a real loss and restore', async () => {
     const app = createApp();
     const lost = vi.fn();
