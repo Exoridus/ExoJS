@@ -88,7 +88,7 @@ const forceGc = async (): Promise<void> => {
 };
 
 /** Subscribe a listener whose closure is the only owner of a scene-like object. */
-const subscribeSceneListener = (ref: AssetRef<unknown>): WeakRef<object> => {
+const subscribeSceneListener = <T>(ref: AssetRef<T>): WeakRef<object> => {
   const scene = { name: 'gameplay' };
 
   ref.onChanged.add(() => void scene);
@@ -336,14 +336,14 @@ describe('value-asset ref retention', () => {
   test.each([false, true])('releases a dropped ref during container unpack (reacquired: %s)', async reacquire => {
     const entered = deferred<void>();
     const unpack = deferred<void>();
-    const bytes = encodeContainer([{ source: 'level.gated', type: 'gated', bytes: new TextEncoder().encode('from pack') }]);
+    const bytes = encodeContainer([{ source: 'level.txt', type: 'text', bytes: new TextEncoder().encode('from pack') }]);
     const fetch = vi.fn(async () => new Response(bytes));
     global.fetch = fetch;
-    const loader = createCoreLoader();
+    const loader = new Loader();
     loader._installAssetTypes([
       testAssetType({
-        id: 'gated',
-        extensions: ['gated'],
+        id: 'text',
+        extensions: ['txt'],
         create: async source => {
           entered.resolve();
           await unpack.promise;
@@ -359,7 +359,7 @@ describe('value-asset ref retention', () => {
       await entered.promise;
 
       const observed = () => {
-        const ref = scope.get('level.gated') as AssetRef<string>;
+        const ref = scope.get('level.txt');
 
         return { result: observe(ref.loaded), handle: new WeakRef(ref), listener: subscribeSceneListener(ref) };
       };
@@ -372,7 +372,7 @@ describe('value-asset ref retention', () => {
       );
 
       const reclaim = () => {
-        const ref = loader.get('level.gated') as AssetRef<string>;
+        const ref = loader.get('level.txt');
         expect(ref).toBe(handle.deref());
 
         return observe(ref.loaded);
@@ -396,7 +396,7 @@ describe('value-asset ref retention', () => {
         expect(listener.deref()).toBeUndefined();
       }
 
-      expect(loader.peek('level.gated')).toBe(reacquire ? 'from pack' : undefined);
+      expect(loader.peek('level.txt')).toBe(reacquire ? 'from pack' : undefined);
       expect(fetch).toHaveBeenCalledTimes(1);
     } finally {
       unpack.resolve();
