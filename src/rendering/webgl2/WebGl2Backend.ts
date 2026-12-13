@@ -4009,11 +4009,12 @@ export class WebGl2Backend implements RenderBackend {
    * completeness is a whole-framebuffer property, so a target that asked for
    * both is served single-sample rather than a half-multisampled framebuffer
    * that no driver would accept. The root target is the browser's to
-   * multisample.
+   * multisample. Multi-attachment color storage is single-sample, so its
+   * depth/stencil storage must be too; WebGPU applies the same rule.
    * @internal
    */
   public _effectiveSampleCount(target: RenderTarget): number {
-    if (target.root || target.depthTexture !== null) {
+    if (target.root || target.depthTexture !== null || isMultiAttachmentTarget(target)) {
       return 1;
     }
 

@@ -4,7 +4,12 @@ import { RenderTexture } from '#rendering/texture/RenderTexture';
 import { Texture } from '#rendering/texture/Texture';
 
 import { createWebGl2TestBackend } from './_backendSetup';
-import { qualifyDepthClear, qualifyMultisampleDepth, qualifyRenderTextureSources } from './_nativeRendererContracts';
+import {
+  qualifyDepthClear,
+  qualifyMultisampleDepth,
+  qualifyMultiTargetMultisampleDepth,
+  qualifyRenderTextureSources,
+} from './_nativeRendererContracts';
 
 describe('WebGL2 native renderer SDK contracts', () => {
   test('render texture DataView sources upload in each supported color storage format', async () => {
@@ -33,6 +38,17 @@ describe('WebGL2 native renderer SDK contracts', () => {
 
     try {
       await qualifyMultisampleDepth(backend);
+      expect(backend.context.getError()).toBe(backend.context.NO_ERROR);
+    } finally {
+      backend.destroy();
+    }
+  });
+
+  test('multi-attachment targets keep owned depth single-sample', async () => {
+    const backend = await createWebGl2TestBackend(16);
+
+    try {
+      await qualifyMultiTargetMultisampleDepth(backend);
       expect(backend.context.getError()).toBe(backend.context.NO_ERROR);
     } finally {
       backend.destroy();

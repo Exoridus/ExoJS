@@ -1,5 +1,10 @@
 import { createWebGpuTestBackend } from './_backendSetup';
-import { qualifyDepthClear, qualifyMultisampleDepth, qualifyRenderTextureSources } from './_nativeRendererContracts';
+import {
+  qualifyDepthClear,
+  qualifyMultisampleDepth,
+  qualifyMultiTargetMultisampleDepth,
+  qualifyRenderTextureSources,
+} from './_nativeRendererContracts';
 
 describe('WebGPU native renderer SDK contracts', () => {
   test('render texture DataView sources upload in each supported color storage format', async () => {
@@ -32,6 +37,19 @@ describe('WebGPU native renderer SDK contracts', () => {
 
     try {
       await qualifyMultisampleDepth(backend);
+      expect((await backend.device.popErrorScope())?.message ?? null).toBeNull();
+    } finally {
+      backend.destroy();
+    }
+  });
+
+  test('multi-attachment targets keep owned depth single-sample', async () => {
+    const backend = await createWebGpuTestBackend(16);
+
+    backend.device.pushErrorScope('validation');
+
+    try {
+      await qualifyMultiTargetMultisampleDepth(backend);
       expect((await backend.device.popErrorScope())?.message ?? null).toBeNull();
     } finally {
       backend.destroy();

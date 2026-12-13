@@ -3,6 +3,7 @@ import { expect } from 'vitest';
 import { Color } from '#core/Color';
 import { MeshMaterial } from '#rendering/material/MeshMaterial';
 import { Mesh } from '#rendering/mesh/Mesh';
+import { MultiRenderTarget } from '#rendering/MultiRenderTarget';
 import { Shader } from '#rendering/shader/Shader';
 import { Sprite } from '#rendering/sprite/Sprite';
 import { RenderTexture } from '#rendering/texture/RenderTexture';
@@ -160,6 +161,20 @@ export const qualifyMultisampleDepth = async (backend: NativeBackend): Promise<v
     far.destroy();
     nearMaterial.destroy();
     farMaterial.destroy();
+    target.destroy();
+  }
+};
+
+/** Multi-attachment color storage is single-sample, so its owned depth must be too. */
+export const qualifyMultiTargetMultisampleDepth = async (backend: NativeBackend): Promise<void> => {
+  const target = new MultiRenderTarget(size, size, { formats: [TextureFormat.Rgba8, TextureFormat.Rgba8], depth: 'attachment' });
+
+  try {
+    target.sampleCount = 4;
+    backend.setRenderTarget(target).clear(Color.red);
+    backend.flush();
+    expect(middle(await backend.readPixels(target.attachment(1), 0, 0, size, size))).toEqual([255, 0, 0, 255]);
+  } finally {
     target.destroy();
   }
 };
