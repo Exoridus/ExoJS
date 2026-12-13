@@ -141,6 +141,7 @@ const parseArgs = (): {
   warmup: number;
   frames: number;
   software: boolean;
+  filter: string[];
 } => {
   const args = process.argv.slice(2);
   let mode = 'all';
@@ -149,6 +150,7 @@ const parseArgs = (): {
   let warmup = 18;
   let frames = 60;
   let software = false;
+  let filter: string[] = [];
 
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
@@ -165,6 +167,8 @@ const parseArgs = (): {
       frames = Number(args[++i]);
     } else if (a === '--software') {
       software = true;
+    } else if (a === '--filter' && args[i + 1]) {
+      filter = args[++i]!.split(',').filter(Boolean);
     } else {
       throw new Error(`Unknown or incomplete argument: ${a}`);
     }
@@ -177,7 +181,7 @@ const parseArgs = (): {
     throw new Error('warmup must be a nonnegative integer and frames a positive integer.');
   }
 
-  return { mode, outDir, threePath, warmup, frames, software };
+  return { mode, outDir, threePath, warmup, frames, software, filter };
 };
 
 const launchChromium = async (software: boolean) =>
@@ -187,7 +191,9 @@ const launchChromium = async (software: boolean) =>
     args: [
       '--force-device-scale-factor=1',
       '--enable-unsafe-webgpu',
-      ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []),
+      ...(software
+        ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan']
+        : []),
     ],
   });
 
@@ -222,11 +228,18 @@ const sourceProvenance = (outDir: string) => {
   }));
   const manifest = JSON.stringify(files);
   writeFileSync(resolve(outDir, 'source-manifest.json'), JSON.stringify(files, null, 2));
+  const patch = execFileSync('git', ['diff', '--binary', 'HEAD'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
+  });
+  writeFileSync(resolve(outDir, 'source.patch'), patch);
 
   return {
     revision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim(),
     trackedChanges: execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim(),
     manifestSha256: createHash('sha256').update(manifest).digest('hex'),
+    trackedSourcePatchSha256: createHash('sha256').update(patch).digest('hex'),
     files: files.length,
     node: process.version,
   };
@@ -299,7 +312,7 @@ const measureBundleImpact = async (outDir: string) => {
 };
 
 const main = async (): Promise<void> => {
-  const { mode, outDir, threePath, warmup, frames, software } = parseArgs();
+  const { mode, outDir, threePath, warmup, frames, software, filter } = parseArgs();
   mkdirSync(outDir, { recursive: true });
 
   const autoThree = resolve(REPO_ROOT, '.workspace/spatial-bench-three/node_modules/three/build/three.module.js');
@@ -310,12 +323,13 @@ const main = async (): Promise<void> => {
   const report: Record<string, unknown> = {
     timestamp: new Date().toISOString(),
     mode,
-    baselineRevision: 'e96da18a200a8b32fca191f794d6266eddf714ae',
+    inspectedProductionBaselineRevision: 'e96da18a200a8b32fca191f794d6266eddf714ae',
     provenance: sourceProvenance(outDir),
     browser: browser.version(),
     requestedAdapter: software ? 'software' : 'hardware',
     warmupFrames: warmup,
     measureFrames: frames,
+    filter,
   };
 
   try {
@@ -358,20 +372,20 @@ const main = async (): Promise<void> => {
     }
 
     if (mode === 'all' || mode === 'bench') {
-      console.log(`\n=== Running Hardware Benchmarks (warmup=${warmup}, frames=${frames}) ===`);
+      console.log(`\n=== Running ${software ? 'Software-Adapter' : 'Hardware'} Benchmarks (warmup=${warmup}, frames=${frames}) ===`);
       const glBench = await page.evaluate(
         opts =>
           (
             window as unknown as { __SPATIAL_LAB__: { runBenchmarks(b: string, o: unknown): Promise<unknown> } }
           ).__SPATIAL_LAB__.runBenchmarks('webgl2', opts),
-        { warmupFrames: warmup, measureFrames: frames },
+        { warmupFrames: warmup, measureFrames: frames, filter },
       );
       const gpuBench = await page.evaluate(
         opts =>
           (
             window as unknown as { __SPATIAL_LAB__: { runBenchmarks(b: string, o: unknown): Promise<unknown> } }
           ).__SPATIAL_LAB__.runBenchmarks('webgpu', opts),
-        { warmupFrames: warmup, measureFrames: frames },
+        { warmupFrames: warmup, measureFrames: frames, filter },
       );
       report.benchmarks = { webgl2: glBench, webgpu: gpuBench };
       console.log('Benchmarks completed:', (glBench as unknown[]).length, 'WebGL2 +', (gpuBench as unknown[]).length, 'WebGPU workloads.');
@@ -415,18 +429,18 @@ const main = async (): Promise<void> => {
     }
 
     if ((mode === 'all' || mode === 'three') && resolvedThree !== undefined) {
-      console.log('\n=== Running Matched Three.js Reference Benchmark ===');
+      console.log('\n=== Running Unmatched Three.js Reference Benchmark ===');
       const threePage = await browser.newPage({ viewport: { width: 960, height: 600 } });
       await threePage.goto(`${baseUrl}/three-matched.html`, { waitUntil: 'networkidle' });
       const threeFsUrl = `/@fs/${resolvedThree.replaceAll('\\', '/')}`;
       const threeRes = await threePage.evaluate(
         ([url, opts]) =>
           (window as unknown as { __RUN_THREE_MATCHED__(u: string, o: unknown): Promise<unknown> }).__RUN_THREE_MATCHED__(url, opts),
-        [threeFsUrl, { warmupFrames: warmup, measureFrames: frames }] as const,
+        [threeFsUrl, { warmupFrames: warmup, measureFrames: frames, filter }] as const,
       );
       await threePage.close();
-      report.threeMatched = threeRes;
-      console.log('Three.js Matched Results:', JSON.stringify(threeRes, null, 2));
+      report.threeReference = threeRes;
+      console.log('Unmatched Three.js Reference Results:', JSON.stringify(threeRes, null, 2));
     } else if (mode === 'three') {
       throw new Error(
         'Three.js not found; pass --three <path/to/three.module.js> or install pinned three in .workspace/spatial-bench-three.',

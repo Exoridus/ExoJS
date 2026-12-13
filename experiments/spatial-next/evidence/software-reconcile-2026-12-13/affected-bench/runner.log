@@ -1,0 +1,43 @@
+Actual Adapter Provenance: {
+  "webgl2": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "vendor": "Google Inc. (Google)",
+    "timerQuery": true,
+    "maxTextureImageUnits": 32,
+    "maxArrayTextureLayers": 2048
+  },
+  "webgpu": {
+    "vendor": "google",
+    "architecture": "swiftshader",
+    "device": "",
+    "description": "",
+    "isFallbackAdapter": false,
+    "timestampQuery": true,
+    "maxSampledTexturesPerShaderStage": 16,
+    "maxTextureArrayLayers": 256
+  },
+  "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.8127.0 Safari/537.36"
+}
+
+=== Running Software-Adapter Benchmarks (warmup=18, frames=60) ===
+[PAGE log] [BENCH] start: webgl2 tex16-transp-naive-8k
+[PAGE log] [BENCH] start: webgl2 tex16-transp-array-8k
+[PAGE log] [BENCH] start: webgl2 tex16-transp-wboit-8k
+[PAGE log] [BENCH] start: webgl2 storage-repack-1
+[PAGE log] [BENCH] start: webgl2 storage-persistent-dirty-1
+[PAGE log] [BENCH] start: webgl2 storage-repack-65
+[PAGE log] [BENCH] start: webgl2 storage-persistent-dirty-65
+[PAGE log] [BENCH] start: webgl2 storage-repack-129
+[PAGE log] [BENCH] start: webgl2 storage-persistent-dirty-129
+[PAGE log] [BENCH] start: webgpu tex16-transp-naive-8k
+[PAGE log] [BENCH] start: webgpu tex16-transp-array-8k
+[PAGE log] [BENCH] start: webgpu tex16-transp-wboit-8k
+[PAGE log] [BENCH] start: webgpu storage-repack-1
+[PAGE log] [BENCH] start: webgpu storage-persistent-dirty-1
+[PAGE log] [BENCH] start: webgpu storage-repack-65
+[PAGE log] [BENCH] start: webgpu storage-persistent-dirty-65
+[PAGE log] [BENCH] start: webgpu storage-repack-129
+[PAGE log] [BENCH] start: webgpu storage-persistent-dirty-129
+Benchmarks completed: 9 WebGL2 + 9 WebGPU workloads.
+
+Saved JSON report to: /workspace/scratch/7be6dff10475/ExoJS/.worktrees/spatial-research/.workspace/spatial-reconcile/affected-bench/report-bench.json

@@ -59,15 +59,29 @@ Production work must independently fix clear-only WebGPU depth clearing, WebGL s
 
 ## Reproduction and remaining measurements
 
+### Corrected execution on 13 December 2026
+
+[The preserved software execution evidence](../evidence/software-reconcile-2026-12-13/README.md) contains the actual JSON reports, console logs, commands, observed process exit statuses, source manifests, source patches and external Three.js checksums. The runs used Chromium 158.0.8127.0, Node v24.24.0 and actual ANGLE/WebGPU SwiftShader adapters. `isFallbackAdapter` alone was false on this software WebGPU adapter; its reported architecture was `swiftshader`, so the adapter is still classified as software.
+
+The correctness command exited **1**. WebGL2 passed **21/21** checks; WebGPU passed **19/20**. The only failure is the existing Core clear-only depth bug. It remains a failure on this deliberately preserved research baseline. The forced WebGL2 two-pass WBOIT fallback matched the indexed-blend diagnostic output with maximum byte difference zero; it used two transparent draws plus one composite. Capacities 0, 1, 16, 32, 63, 64, 65 and 129 passed on both backends, with transfer bytes matching their respective backend storage layouts.
+
+The affected benchmark rerun completed nine workloads per backend: the three 8,192-object transparency paths and matched repack/persistent storage pairs at capacities 1, 65 and 129. The two corrected-scale Three.js references also completed. All results, including unfavorable and missing timer results, are tabulated in the evidence report. Both timing processes ran on a shared host alongside development validation and overlapped; these are diagnostic observations, not controlled performance qualification. No ratio is derived from them. The original harness records aggregated timings rather than raw per-frame samples, and its asynchronous GPU samples do not establish frame latency. The production harness must retain its own frame-level measurements and matching-output evidence.
+
+The small-store counters demonstrate the correction without a timing claim: at capacity 65, WebGL2 repack transfers 12,288 bytes while persistent dirty storage transfers one 6,144-byte row; WebGPU transfers 6,240 and 96 bytes respectively. At capacity 129, those values are 18,432/6,144 and 12,384/96. This remaining row amplification belongs to the research implementation, not a required production strategy. The production renderer should independently test narrow sub-row texture writes and fine buffer ranges.
+
+The source patches in the evidence folders reproduce the exact tracked source changes used in each run on correction commit `764076af3baa38ee9790cefdf1a8b048580e0ef7`. Its published equivalent `c2356b902668eaf17f6a9020c5de4f29499f9fea` has exactly the same repository tree `e60c533cee237d954cf686065af5efde336ee1f3`; only GitHub-assigned commit metadata differs. The correctness run predates the filtered benchmark additions. Later runner changes automatically retain a tracked-source patch; they do not retroactively alter the preserved receipts.
+
+### Commands
+
 Run from the checkout root after a frozen dependency install and `pnpm build:tooling`:
 
 ```sh
-pnpm exec tsc --noEmit -p experiments/spatial-next/tsconfig.json
+pnpm exec exo-tsc --noEmit -p experiments/spatial-next/tsconfig.json
 node --import tsx experiments/spatial-next/bench/math3d.test.ts
 node --import tsx experiments/spatial-next/bench/qualificationStatus.test.ts
 node --import tsx experiments/spatial-next/bench/run-suite.ts --mode correctness --software --out-dir .workspace/spatial-reconcile/correctness
-node --import tsx experiments/spatial-next/bench/run-suite.ts --mode bench --software --warmup 18 --frames 60 --out-dir .workspace/spatial-reconcile/bench
-node --import tsx experiments/spatial-next/bench/run-suite.ts --mode three --software --three <path/to/three.module.js> --out-dir .workspace/spatial-reconcile/three
+node --import tsx experiments/spatial-next/bench/run-suite.ts --mode bench --software --warmup 18 --frames 60 --filter storage-repack-1,storage-persistent-dirty-1,storage-repack-65,storage-persistent-dirty-65,storage-repack-129,storage-persistent-dirty-129,tex16-transp-naive-8k,tex16-transp-array-8k,tex16-transp-wboit-8k --out-dir .workspace/spatial-reconcile/affected-bench
+node --import tsx experiments/spatial-next/bench/run-suite.ts --mode three --software --warmup 18 --frames 60 --filter tex16-transp-8k,tex16-transp-single-pass-8k --three <path/to/three.module.js> --out-dir .workspace/spatial-reconcile/three-corrected-scale
 ```
 
 For physical qualification, omit `--software`, use the pinned Three.js r174 reference and retain the actual RTX 5070 Ti adapter identification. `EXOJS_CHROMIUM_EXECUTABLE` may select an installed Chromium binary. Run correctness first and require exit status zero before timing. Use independent repetitions; retain raw reports and source manifests. The existing runner reports CPU submission and asynchronous GPU timer samples; it does not isolate queue completion, presentation pacing or full frame latency. Those boundaries, fully matched workloads, physical GPU runs and final installed-package qualification belong to the production delivery and remain outstanding here.

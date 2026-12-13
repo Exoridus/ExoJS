@@ -1,0 +1,7 @@
+{
+  "command": "EXOJS_CHROMIUM_EXECUTABLE=/tmp/chromium node --import tsx experiments/spatial-next/bench/run-suite.ts --mode correctness --software --out-dir .workspace/spatial-reconcile/correctness",
+  "observedExitCode": 1,
+  "qualification": "software diagnostic only; not physical GPU qualification",
+  "timingConditions": "Shared execution host; compilation and other development validation occurred concurrently. The two benchmark processes overlapped. Timings are not controlled competitive measurements.",
+  "sourceRecovery": "Checkout c2356b902668eaf17f6a9020c5de4f29499f9fea (published tree-identical equivalent of recorded local source 764076af3baa38ee9790cefdf1a8b048580e0ef7) and apply source.patch; verify source-manifest.json. Both commits have full tree e60c533cee237d954cf686065af5efde336ee1f3."
+}

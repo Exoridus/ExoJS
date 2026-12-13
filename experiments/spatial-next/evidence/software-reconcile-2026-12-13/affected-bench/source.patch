@@ -1,0 +1,191 @@
+diff --git a/experiments/spatial-next/bench/run-suite.ts b/experiments/spatial-next/bench/run-suite.ts
+index 50759d6d..76b6fbed 100644
+--- a/experiments/spatial-next/bench/run-suite.ts
++++ b/experiments/spatial-next/bench/run-suite.ts
+@@ -141,6 +141,7 @@ const parseArgs = (): {
+   warmup: number;
+   frames: number;
+   software: boolean;
++  filter: string[];
+ } => {
+   const args = process.argv.slice(2);
+   let mode = 'all';
+@@ -149,6 +150,7 @@ const parseArgs = (): {
+   let warmup = 18;
+   let frames = 60;
+   let software = false;
++  let filter: string[] = [];
+ 
+   for (let i = 0; i < args.length; i++) {
+     const a = args[i];
+@@ -165,6 +167,8 @@ const parseArgs = (): {
+       frames = Number(args[++i]);
+     } else if (a === '--software') {
+       software = true;
++    } else if (a === '--filter' && args[i + 1]) {
++      filter = args[++i]!.split(',').filter(Boolean);
+     } else {
+       throw new Error(`Unknown or incomplete argument: ${a}`);
+     }
+@@ -177,7 +181,7 @@ const parseArgs = (): {
+     throw new Error('warmup must be a nonnegative integer and frames a positive integer.');
+   }
+ 
+-  return { mode, outDir, threePath, warmup, frames, software };
++  return { mode, outDir, threePath, warmup, frames, software, filter };
+ };
+ 
+ const launchChromium = async (software: boolean) =>
+@@ -187,7 +191,9 @@ const launchChromium = async (software: boolean) =>
+     args: [
+       '--force-device-scale-factor=1',
+       '--enable-unsafe-webgpu',
+-      ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []),
++      ...(software
++        ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--use-vulkan=swiftshader', '--enable-features=Vulkan']
++        : []),
+     ],
+   });
+ 
+@@ -299,7 +305,7 @@ const measureBundleImpact = async (outDir: string) => {
+ };
+ 
+ const main = async (): Promise<void> => {
+-  const { mode, outDir, threePath, warmup, frames, software } = parseArgs();
++  const { mode, outDir, threePath, warmup, frames, software, filter } = parseArgs();
+   mkdirSync(outDir, { recursive: true });
+ 
+   const autoThree = resolve(REPO_ROOT, '.workspace/spatial-bench-three/node_modules/three/build/three.module.js');
+@@ -310,12 +316,13 @@ const main = async (): Promise<void> => {
+   const report: Record<string, unknown> = {
+     timestamp: new Date().toISOString(),
+     mode,
+-    baselineRevision: 'e96da18a200a8b32fca191f794d6266eddf714ae',
++    inspectedProductionBaselineRevision: 'e96da18a200a8b32fca191f794d6266eddf714ae',
+     provenance: sourceProvenance(outDir),
+     browser: browser.version(),
+     requestedAdapter: software ? 'software' : 'hardware',
+     warmupFrames: warmup,
+     measureFrames: frames,
++    filter,
+   };
+ 
+   try {
+@@ -358,20 +365,20 @@ const main = async (): Promise<void> => {
+     }
+ 
+     if (mode === 'all' || mode === 'bench') {
+-      console.log(`\n=== Running Hardware Benchmarks (warmup=${warmup}, frames=${frames}) ===`);
++      console.log(`\n=== Running ${software ? 'Software-Adapter' : 'Hardware'} Benchmarks (warmup=${warmup}, frames=${frames}) ===`);
+       const glBench = await page.evaluate(
+         opts =>
+           (
+             window as unknown as { __SPATIAL_LAB__: { runBenchmarks(b: string, o: unknown): Promise<unknown> } }
+           ).__SPATIAL_LAB__.runBenchmarks('webgl2', opts),
+-        { warmupFrames: warmup, measureFrames: frames },
++        { warmupFrames: warmup, measureFrames: frames, filter },
+       );
+       const gpuBench = await page.evaluate(
+         opts =>
+           (
+             window as unknown as { __SPATIAL_LAB__: { runBenchmarks(b: string, o: unknown): Promise<unknown> } }
+           ).__SPATIAL_LAB__.runBenchmarks('webgpu', opts),
+-        { warmupFrames: warmup, measureFrames: frames },
++        { warmupFrames: warmup, measureFrames: frames, filter },
+       );
+       report.benchmarks = { webgl2: glBench, webgpu: gpuBench };
+       console.log('Benchmarks completed:', (glBench as unknown[]).length, 'WebGL2 +', (gpuBench as unknown[]).length, 'WebGPU workloads.');
+@@ -415,18 +422,18 @@ const main = async (): Promise<void> => {
+     }
+ 
+     if ((mode === 'all' || mode === 'three') && resolvedThree !== undefined) {
+-      console.log('\n=== Running Matched Three.js Reference Benchmark ===');
++      console.log('\n=== Running Unmatched Three.js Reference Benchmark ===');
+       const threePage = await browser.newPage({ viewport: { width: 960, height: 600 } });
+       await threePage.goto(`${baseUrl}/three-matched.html`, { waitUntil: 'networkidle' });
+       const threeFsUrl = `/@fs/${resolvedThree.replaceAll('\\', '/')}`;
+       const threeRes = await threePage.evaluate(
+         ([url, opts]) =>
+           (window as unknown as { __RUN_THREE_MATCHED__(u: string, o: unknown): Promise<unknown> }).__RUN_THREE_MATCHED__(url, opts),
+-        [threeFsUrl, { warmupFrames: warmup, measureFrames: frames }] as const,
++        [threeFsUrl, { warmupFrames: warmup, measureFrames: frames, filter }] as const,
+       );
+       await threePage.close();
+-      report.threeMatched = threeRes;
+-      console.log('Three.js Matched Results:', JSON.stringify(threeRes, null, 2));
++      report.threeReference = threeRes;
++      console.log('Unmatched Three.js Reference Results:', JSON.stringify(threeRes, null, 2));
+     } else if (mode === 'three') {
+       throw new Error(
+         'Three.js not found; pass --three <path/to/three.module.js> or install pinned three in .workspace/spatial-bench-three.',
+diff --git a/experiments/spatial-next/bench/threeMatched.ts b/experiments/spatial-next/bench/threeMatched.ts
+index 4fa031dd..c3faf652 100644
+--- a/experiments/spatial-next/bench/threeMatched.ts
++++ b/experiments/spatial-next/bench/threeMatched.ts
+@@ -52,7 +52,7 @@ const makeCanvasTex = (hue: number, alpha = 1): HTMLCanvasElement => {
+ 
+ const runThreeMatched = async (
+   threeUrl: string,
+-  options: { warmupFrames?: number; measureFrames?: number } = {},
++  options: { warmupFrames?: number; measureFrames?: number; filter?: readonly string[] } = {},
+ ): Promise<ThreeBenchmarkResult[]> => {
+   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   const THREE: any = await import(/* @vite-ignore */ threeUrl);
+@@ -60,6 +60,7 @@ const runThreeMatched = async (
+   const measureFrames = options.measureFrames ?? 60;
+   const version = `r${String(THREE.REVISION ?? 'unknown')}`;
+   const results: ThreeBenchmarkResult[] = [];
++  const selected = options.filter && options.filter.length > 0 ? new Set(options.filter) : null;
+ 
+   const runCase = async (
+     id: string,
+@@ -68,6 +69,10 @@ const runThreeMatched = async (
+     // eslint-disable-next-line @typescript-eslint/no-explicit-any
+     setup: (scene: any, camera: any) => { step: (f: number) => void; dispose: () => void },
+   ): Promise<void> => {
++    if (selected !== null && !selected.has(id)) {
++      return;
++    }
++
+     const canvas = document.createElement('canvas');
+     canvas.width = 960;
+     canvas.height = 600;
+diff --git a/experiments/spatial-next/bench/workloads.ts b/experiments/spatial-next/bench/workloads.ts
+index e5334db5..1d3c0f4c 100644
+--- a/experiments/spatial-next/bench/workloads.ts
++++ b/experiments/spatial-next/bench/workloads.ts
+@@ -499,6 +499,34 @@ export const runSpatialBenchmarks = async (
+     },
+   );
+ 
++  // Correction diagnostics: identical sparse-update workloads for small and non-aligned stores.
++  for (const count of [1, 65, 129]) {
++    for (const uploadStrategy of ['repack', 'persistent-dirty'] as const) {
++      await runSynthetic(
++        `storage-${uploadStrategy}-${count}`,
++        `Capacity ${count}, ${uploadStrategy}, one moving instance`,
++        'Same geometry, camera and motion. GL bytes include complete64-record rows; software timing is diagnostic only.',
++        (_renderer, cam) => {
++          const tex = createCobblestoneTexture();
++          const layer = new InstancedLayer3D(createQuad3D(0.85, 0.85, { centeredY: true }), {
++            initialCapacity: count,
++            uploadStrategy,
++            frustumCulling: false,
++            cullMode: 'none',
++          });
++          populateGrid(layer, count, 1, 1, 10);
++          cam.setOrbit(0.55, 0.4, 20, 0, 0, 0);
++
++          return {
++            layers: [layer],
++            textures: [tex],
++            step: frame => layer.setPositionFast(count - 1, 0, Math.sin(frame * 0.1) * 0.5, 0),
++          };
++        },
++      );
++    }
++  }
++
+   // 6. Full representative Application Scenes (HD-2D, Multi-View Observatory, Hybrid Physics+VFX Forge)
+   const runSceneBench = async (
+     id: string,

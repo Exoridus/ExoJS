@@ -52,7 +52,7 @@ const makeCanvasTex = (hue: number, alpha = 1): HTMLCanvasElement => {
 
 const runThreeMatched = async (
   threeUrl: string,
-  options: { warmupFrames?: number; measureFrames?: number } = {},
+  options: { warmupFrames?: number; measureFrames?: number; filter?: readonly string[] } = {},
 ): Promise<ThreeBenchmarkResult[]> => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const THREE: any = await import(/* @vite-ignore */ threeUrl);
@@ -60,6 +60,7 @@ const runThreeMatched = async (
   const measureFrames = options.measureFrames ?? 60;
   const version = `r${String(THREE.REVISION ?? 'unknown')}`;
   const results: ThreeBenchmarkResult[] = [];
+  const selected = options.filter && options.filter.length > 0 ? new Set(options.filter) : null;
 
   const runCase = async (
     id: string,
@@ -68,6 +69,10 @@ const runThreeMatched = async (
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     setup: (scene: any, camera: any) => { step: (f: number) => void; dispose: () => void },
   ): Promise<void> => {
+    if (selected !== null && !selected.has(id)) {
+      return;
+    }
+
     const canvas = document.createElement('canvas');
     canvas.width = 960;
     canvas.height = 600;
