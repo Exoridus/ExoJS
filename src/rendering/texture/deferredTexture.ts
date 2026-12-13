@@ -4,6 +4,17 @@ import { DataTexture } from './DataTexture';
 import { RenderTexture } from './RenderTexture';
 import type { Texture } from './Texture';
 
+/**
+ * Dimension-neutral consumer of a borrowed texture's readiness and updates.
+ * The observer owns its invalidation policy; observing never takes ownership of the texture.
+ * @advanced
+ */
+export interface TextureChangeObserver {
+  readonly destroyed: boolean;
+  invalidateCache(): unknown;
+  _invalidateTexturePixels(): void;
+}
+
 const afterTextureLoad = (texture: Texture, ready: () => void): void => {
   if (texture.ready) {
     return;
@@ -56,7 +67,7 @@ export const invalidateOnTextureLoad = (node: RenderNode, texture: Texture): voi
  * `beforeInvalidate` can discard geometry derived from changed dimensions.
  * @advanced Renderer SDK helper for texture-backed extension drawables.
  */
-export const observeTextureChanges = (node: RenderNode, texture: Texture, beforeInvalidate?: () => void): (() => void) => {
+export const observeTextureChanges = (node: TextureChangeObserver, texture: Texture, beforeInvalidate?: () => void): (() => void) => {
   const nodeRef = new WeakRef(node);
   let active = true;
 
