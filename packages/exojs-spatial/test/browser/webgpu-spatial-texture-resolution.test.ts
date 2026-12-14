@@ -1,4 +1,4 @@
-import { Color, RenderingContext, RenderTexture, Sprite, Texture, TextureFormat, WrapModes } from '@codexo/exojs';
+import { Color, RenderingContext, RenderTexture, ScaleModes, Sprite, Texture, TextureFormat, WrapModes } from '@codexo/exojs';
 import { DataTexture } from '@codexo/exojs/renderer-sdk';
 import { expect, test, vi } from 'vitest';
 
@@ -126,6 +126,69 @@ test('shared table textures resolve once per run and refresh live pixels, sample
     resolve.mockRestore();
     groups.mockRestore();
     filterability.mockRestore();
+    renderer.destroy();
+    source.destroy();
+    material.destroy();
+    geometry.destroy();
+    target.destroy();
+    camera.destroy();
+    input.destroy();
+    data.destroy();
+    content.destroy();
+    context.destroy();
+    backend.destroy();
+  }
+});
+
+test('a later texture binding failure preserves invalidation for a resized earlier target', async () => {
+  const backend = await createWebGpuTestBackend(32);
+  const geometry = createQuad3D(0.75, 1.5, { centeredY: true });
+  const material = new Material3D({ unlit: true, castShadow: false });
+  const input = new RenderTexture(2, 2);
+  const data = new DataTexture({ width: 1, height: 1, format: TextureFormat.Rgba32F, data: new Float32Array([0, 1, 0, 1]) });
+  const source = new InstancedMesh3D(geometry, material, { textures: { textures: [input, data] } });
+  source.add({ position: { x: -0.5, y: 0, z: 0 } });
+  source.add({ position: { x: 0.5, y: 0, z: 0 } });
+  source.setMaterialMeta(1, 1, InstanceFlag.Unlit);
+  const camera = new Camera3D({ projection: 'orthographic', orthoHeight: 2, position: { x: 0, y: 0, z: 5 } });
+  const target = new RenderTexture(32, 32, { depth: true });
+  const environment = new SpatialEnvironment();
+  environment.shadowEnabled = false;
+  const view: SpatialRenderView = { camera, clear: Color.black, viewport: { x: 0, y: 0, width: 1, height: 1 } };
+  const renderer = new SpatialRenderer(backend);
+  const content = new Sprite(Texture.white);
+  const context = new RenderingContext(backend);
+  const nativeCapabilities = backend.getColorFormatCapabilities.bind(backend);
+  const capabilities = vi.spyOn(backend, 'getColorFormatCapabilities').mockImplementation(format => {
+    const value = nativeCapabilities(format);
+
+    return format === TextureFormat.Rgba32F ? { ...value, filterable: false } : value;
+  });
+  backend.device.pushErrorScope('validation');
+
+  try {
+    content.width = content.height = 2;
+    content.tint = Color.red;
+    context.renderTo(content, { target: input, clear: Color.black });
+    renderer.renderView(view, target, [source], environment);
+    expect(Array.from(await backend.readPixels(target, 8, 16, 1, 1))).toEqual([255, 0, 0, 255]);
+    expect(Array.from(await backend.readPixels(target, 24, 16, 1, 1))).toEqual([0, 255, 0, 255]);
+
+    input.resize(4, 4);
+    content.width = content.height = 4;
+    content.tint = Color.blue;
+    context.renderTo(content, { target: input, clear: Color.black });
+    data.scaleMode = ScaleModes.Linear;
+    expect(() => renderer.renderView(view, target, [source], environment)).toThrow(/float32-filterable/);
+    data.scaleMode = ScaleModes.Nearest;
+    renderer.renderView(view, target, [source], environment);
+    backend.flushPending();
+    const validation = await backend.device.popErrorScope();
+    expect(validation === null ? null : validation.message).toBeNull();
+    expect(Array.from(await backend.readPixels(target, 8, 16, 1, 1))).toEqual([0, 0, 255, 255]);
+    expect(Array.from(await backend.readPixels(target, 24, 16, 1, 1))).toEqual([0, 255, 0, 255]);
+  } finally {
+    capabilities.mockRestore();
     renderer.destroy();
     source.destroy();
     material.destroy();

@@ -778,7 +778,6 @@ export class WebGpuSpatialRenderer {
   }
 
   private _tableGroup(prepared: PreparedLayer, resource: GpuLayer): GPUBindGroup {
-    let changed = resource.tableGroup === null;
     let mask = 0;
     // Keep reuse local to this table; native views and sampling state can change between frames.
     let previousTexture: Texture | RenderTexture | null = null;
@@ -802,7 +801,8 @@ export class WebGpuSpatialRenderer {
       }
 
       if (resource.tableViews[index] !== view || resource.tableSamplers[index] !== sampler) {
-        changed = true;
+        // A later resolution may reject; the retry must rebuild from these stored handles.
+        resource.tableGroup = null;
         resource.tableViews[index] = view;
         resource.tableSamplers[index] = sampler;
       }
@@ -810,7 +810,7 @@ export class WebGpuSpatialRenderer {
 
     if (resource.tableMask !== mask) {
       resource.tableMask = mask;
-      changed = true;
+      resource.tableGroup = null;
     }
 
     if (!this._tableLayouts.has(mask)) {
@@ -831,7 +831,7 @@ export class WebGpuSpatialRenderer {
       });
     }
 
-    if (changed) {
+    if (resource.tableGroup === null) {
       const entries: GPUBindGroupEntry[] = [];
 
       for (let index = 0; index < 12; index++) {
@@ -844,7 +844,7 @@ export class WebGpuSpatialRenderer {
       resource.tableGroup = this._device!.createBindGroup({ layout: this._tableLayouts.get(mask)!.table, entries });
     }
 
-    return resource.tableGroup!;
+    return resource.tableGroup;
   }
 
   private _materialGroup(prepared: PreparedLayer, resource: GpuLayer, mode: DrawMode, frame: SpatialFrame): GPUBindGroup {
