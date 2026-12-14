@@ -2740,16 +2740,15 @@ export class WebGl2Backend implements RenderBackend {
     // In-bounds: found above.
     const frame = this._retainedCaptures.splice(index, 1)[0]!;
 
-    // A poisoned set never validates and re-records on its next frame, so
-    // uploading its instance bytes would be pure waste (WebGPU parity).
-    if (frame.payloads.length === 0 || frame.poisoned) {
+    // A lost context can suppress every draw. An empty recording has no batch
+    // generation to invalidate on restore and would otherwise replay forever.
+    if (this.contextLost) {
+      frame.set.append(this._createPoisonInstruction(frame.bundle));
+
       return;
     }
 
-    if (this._contextLost) {
-      // GPU finalize is impossible; make sure the set can never validate.
-      frame.set.append(this._createPoisonInstruction(frame.bundle));
-
+    if (frame.payloads.length === 0 || frame.poisoned) {
       return;
     }
 

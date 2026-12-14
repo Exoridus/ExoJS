@@ -175,12 +175,19 @@ describe('WebGL2 Application context loss', () => {
 
       const errors = vi.fn();
       app.onError.add(errors);
+      const lost = new Promise<void>(resolve => app.onBackendLost.once(resolve));
       const back = restored(app);
       loseContext(app);
+      await lost;
       await app.scenes.change(BlueScene);
-      await nextFrames(2);
+      expect((app.backend as WebGl2Backend).contextLost).toBe(true);
+
+      // The first update collects the incoming retained root and the next can record its draw instructions.
+      app.update();
+      app.update();
+
       await back;
-      await nextFrames(3);
+      await new Promise<void>(resolve => app.onFrame.once(() => resolve()));
 
       expect(errors).not.toHaveBeenCalled();
       expect(app.framePasses.size).toBe(lightmapPasses);
