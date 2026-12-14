@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { dirname, join, relative, resolve } from 'node:path';
 
-import { type Browser, type CDPSession, chromium } from 'playwright';
+import { type Browser, chromium } from 'playwright';
 
 import { acquireSegment, writeJson } from '../shared/acquisition';
 import { withBenchmarkLock } from '../shared/benchmarkLock';
@@ -12,6 +12,7 @@ import { REPO_ROOT, sha256 } from '../shared/execution';
 import { hostStamp } from '../shared/host';
 import { parseNvidiaReading, startLoadMonitor } from '../shared/loadGuard';
 import { buildBundles } from './bundles';
+import { CPU_SAMPLE_INTERVAL_US, type CpuProfileReceipt } from './cpuProfile';
 import { type AllocationReceipt, inspectVisual, loadPolicy, type Manifest, visualFrame, writeSpatialReport } from './evidence';
 import { armKey, type Cell, parseSpatialOptions, scheduled } from './plan';
 import type { Observation, Settings } from './types';
@@ -223,7 +224,7 @@ export const runSpatial = async (args: readonly string[]): Promise<void> => {
           let observation: Observation;
           let hash: string | undefined;
           let allocation: AllocationReceipt | undefined;
-          let profiler: CDPSession | undefined;
+          let cpuProfile: CpuProfileReceipt | undefined;
 
           try {
             const page = await context.newPage();
@@ -245,35 +246,65 @@ export const runSpatial = async (args: readonly string[]): Promise<void> => {
               globalThis.spatialSettings = config;
             }, settings);
 
-            if (!visual && plan.instrumentation === 'allocation') {
-              await page.route('**/bundles/**/main.js', async route => {
-                try {
-                  profiler = await context.newCDPSession(page);
-                  await profiler.send('HeapProfiler.startSampling', {
-                    samplingInterval: 32_768,
-                    includeObjectsCollectedByMajorGC: true,
-                    includeObjectsCollectedByMinorGC: true,
-                  });
-                  await route.continue();
-                } catch (error) {
-                  errors.push(String(error));
-                  await route.abort();
-                }
-              });
-            }
-
             await page.goto(`${url}/${armKey(cell.engine, cell.backend)}`);
 
             try {
-              await page.waitForFunction(() => ['failed', 'ready', 'complete'].includes(globalThis.spatialObservation?.status), undefined, {
-                timeout: 90_000,
-                polling: 100,
-              });
+              const waitFor = async (target: Observation['status']): Promise<boolean> => {
+                await page.waitForFunction(status => [status, 'failed'].includes(globalThis.spatialObservation?.status), target, {
+                  timeout: 90_000,
+                  polling: 100,
+                });
+
+                return page.evaluate(status => globalThis.spatialObservation.status === status, target);
+              };
+
+              const instrument = plan.instrumentation;
+
+              if (!visual && (instrument === 'cpu-profile' || instrument === 'allocation')) {
+                if (await waitFor('profile-ready')) {
+                  const sampling = await context.newCDPSession(page);
+
+                  if (instrument === 'cpu-profile') {
+                    await sampling.send('Profiler.enable');
+                    await sampling.send('Profiler.setSamplingInterval', { interval: CPU_SAMPLE_INTERVAL_US });
+                    await sampling.send('Profiler.start');
+                  } else {
+                    await sampling.send('HeapProfiler.startSampling', {
+                      samplingInterval: 32_768,
+                      includeObjectsCollectedByMajorGC: true,
+                      includeObjectsCollectedByMinorGC: true,
+                    });
+                  }
+
+                  await page.evaluate(() => globalThis.beginSpatialProfile!());
+                  const ready = await waitFor('ready');
+
+                  if (instrument === 'cpu-profile') {
+                    const { profile } = await sampling.send('Profiler.stop');
+                    const file = `${cell.key}-r${cell.repetition}.cpuprofile`;
+                    const path = join(directory, file);
+                    writeJson(path, profile);
+                    cpuProfile = { file, sha256: sha256(readFileSync(path)), samplingInterval: CPU_SAMPLE_INTERVAL_US };
+                  } else {
+                    const { profile } = await sampling.send('HeapProfiler.stopSampling');
+                    const file = `${cell.key}-r${cell.repetition}.heap.json`;
+                    const path = join(directory, file);
+                    writeJson(path, profile);
+                    allocation = { file, sha256: sha256(readFileSync(path)), samplingInterval: 32_768, scope: 'steady-state' };
+                  }
+
+                  if (ready) {
+                    await page.evaluate(() => globalThis.finishSpatialCell!());
+                  }
+                }
+              } else {
+                await waitFor(visual ? 'ready' : 'complete');
+              }
 
               if (visual && (await page.evaluate(() => globalThis.spatialObservation.status === 'ready'))) {
                 const screenshot = await page.locator('canvas').screenshot({ path: join(directory, 'canvas.png'), timeout: 15_000 });
                 hash = sha256(screenshot);
-                await page.evaluate(() => globalThis.finishSpatialVisual?.());
+                await page.evaluate(() => globalThis.finishSpatialCell?.());
               }
 
               observation = await page.evaluate(() => globalThis.spatialObservation);
@@ -286,22 +317,16 @@ export const runSpatial = async (args: readonly string[]): Promise<void> => {
           } catch (error) {
             observation = failedObservation(error);
           } finally {
-            if (profiler) {
-              try {
-                const { profile } = await profiler.send('HeapProfiler.stopSampling');
-                const file = `${cell.key}-r${cell.repetition}.heap.json`;
-                const path = join(directory, file);
-                writeJson(path, profile);
-                allocation = { file, sha256: sha256(readFileSync(path)), samplingInterval: 32_768 };
-              } catch (error) {
-                errors.push(String(error));
-              }
-            }
-
             await context.close().catch(error => errors.push(String(error)));
           }
 
-          return { observation, errors, ...(allocation && { allocation }), ...(visual && { frame, sha256: hash }) };
+          return {
+            observation,
+            errors,
+            ...(allocation && { allocation }),
+            ...(cpuProfile && { cpuProfile }),
+            ...(visual && { frame, sha256: hash }),
+          };
         };
 
         const cells = scheduled(plan);

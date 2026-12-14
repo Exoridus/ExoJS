@@ -111,6 +111,7 @@ export const buildBundles = async (out: string, plan: Plan, checkout: string | u
     platform: 'browser',
     format: 'esm',
     conditions: ['production'],
+    ...(plan.instrumentation === 'cpu-profile' && { keepNames: true, sourcemap: 'external' as const }),
   } as const;
 
   const compile = async (directory: string, contents: string, webgpu: boolean) => {

@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { createRequire, SourceMap } from 'node:module';
 import { dirname, join, resolve, sep } from 'node:path';
 
 import { sha256 } from '../shared/execution';
@@ -7,10 +7,17 @@ import { validateRecordedLoad } from '../shared/loadEvidence';
 import { csvField } from '../shared/report';
 import { median, percentile } from '../shared/timing';
 import type { Bundles } from './bundles';
+import {
+  CPU_SAMPLE_INTERVAL_US,
+  type CpuProfileReceipt,
+  type CpuSampleNode,
+  type SpatialCpuProfile,
+  summarizeCpuProfile,
+} from './cpuProfile';
 import { armKey, type Cell, type Plan, referencePins, scheduled, workloadHash } from './plan';
 import type { AdapterIdentity, Observation } from './types';
 import { type ScreenshotPixels, validateImage } from './visual';
-import { unsupported } from './workload';
+import { sustainedSparse, unsupported } from './workload';
 
 const { decodeScreenshot } = createRequire(import.meta.url)('../../../../scripts/qualification/spatial/pixel-evidence.ts') as {
   decodeScreenshot: (png: Buffer) => ScreenshotPixels;
@@ -55,11 +62,13 @@ export interface AllocationReceipt {
   readonly file: string;
   readonly sha256: string;
   readonly samplingInterval: number;
+  readonly scope?: 'steady-state';
 }
 
 export interface TimingReceipt {
   readonly observation: Observation;
   readonly allocation?: AllocationReceipt;
+  readonly cpuProfile?: CpuProfileReceipt;
   readonly errors: readonly string[];
 }
 
@@ -158,6 +167,7 @@ export const validateObservation = (
         frame <= warmup ||
         frame > warmup + frames ||
         !validTime(ms) ||
+        ms === 0 ||
         (cell.backend === 'webgpu' && (!validTime(renderMs) || !validTime(computeMs) || Math.abs(ms - renderMs - computeMs) > 1e-6)) ||
         (index > 0 && frame <= observation.gpuSamples[index - 1]!.frame),
     ) ||
@@ -180,7 +190,8 @@ export const validateObservation = (
   }
 };
 
-export const visualFrame = (cell: Cell): number => (cell.workload.scenario === 'graph-reattach' ? 102 : 4);
+export const visualFrame = (cell: Cell): number =>
+  cell.workload.scenario === 'graph-reattach' || sustainedSparse(cell.workload.scenario) ? 102 : 4;
 const readJson = <T>(file: string): T => JSON.parse(readFileSync(file, 'utf8')) as T;
 
 const validatedPath = (root: string, file: string): string => {
@@ -249,6 +260,7 @@ export const inspectSpatial = (file: string) => {
   }
 
   const keys = new Set<string>();
+  const sourceMapFiles = new Set<string>();
 
   for (const bundle of manifest.production.bundles) {
     if (
@@ -266,6 +278,12 @@ export const inspectSpatial = (file: string) => {
       bundle.files.some(({ path, sha256: hash }) => sha256(readFileSync(validatedPath(out, path))) !== hash)
     ) {
       throw new Error(`Executable bundle identity mismatch for ${bundle.key}.`);
+    }
+
+    for (const { path } of bundle.files) {
+      if (path.endsWith('.js.map')) {
+        sourceMapFiles.add(path);
+      }
     }
   }
 
@@ -316,6 +334,34 @@ export const inspectSpatial = (file: string) => {
     loadError = existsSync(join(out, 'timing-index.json')) ? String(error) : 'Timing attempt did not settle.';
   }
 
+  const sourceMaps = new Map<string, SourceMap>();
+
+  const profileSource = ({ callFrame }: CpuSampleNode): string => {
+    if (!callFrame.url) {
+      return '';
+    }
+
+    const filename = URL.parse(callFrame.url)?.pathname.slice(1) ?? callFrame.url;
+    const mapFile = `${filename}.map`;
+
+    if (sourceMapFiles.has(mapFile)) {
+      let map = sourceMaps.get(mapFile);
+
+      if (!map) {
+        map = new SourceMap(readJson<ConstructorParameters<typeof SourceMap>[0]>(validatedPath(out, mapFile)));
+        sourceMaps.set(mapFile, map);
+      }
+
+      const entry = map.findEntry(callFrame.lineNumber, callFrame.columnNumber ?? 0);
+
+      if ('originalSource' in entry) {
+        return `${entry.originalSource.replace(/^(?:\.\.\/)+/, '')}:${entry.originalLine + 1}`;
+      }
+    }
+
+    return `${filename}:${callFrame.lineNumber + 1}`;
+  };
+
   const visual = new Map<string, { passed: true; expectedVisible: number } | { passed: false; reason: string }>();
   const rows = scheduled(plan).map(cell => {
     if (!keys.has(armKey(cell.engine, cell.backend))) {
@@ -360,12 +406,22 @@ export const inspectSpatial = (file: string) => {
 
       const result = JSON.parse(raw.toString()) as TimingReceipt;
       validateObservation(result, cell, manifest);
-      let allocation: { readonly sampledBytes: number; readonly samples: number; readonly interval: number } | null = null;
+      let allocation: {
+        readonly sampledBytes: number;
+        readonly samples: number;
+        readonly interval: number;
+        readonly scope: 'steady-state' | 'page-lifetime';
+      } | null = null;
 
       if (plan.instrumentation === 'allocation') {
         const info = result.allocation;
 
-        if (!info || info.samplingInterval !== 32_768 || info.file !== filename.replace(/\.json$/, '.heap.json')) {
+        if (
+          !info ||
+          info.samplingInterval !== 32_768 ||
+          info.file !== filename.replace(/\.json$/, '.heap.json') ||
+          (info.scope !== undefined && info.scope !== 'steady-state')
+        ) {
           throw new Error('Missing allocation sampling receipt.');
         }
 
@@ -385,7 +441,26 @@ export const inspectSpatial = (file: string) => {
           sampledBytes: document.samples.reduce((sum, sample) => sum + sample.size, 0),
           samples: document.samples.length,
           interval: info.samplingInterval,
+          scope: info.scope ?? 'page-lifetime',
         };
+      }
+
+      let cpuProfile: ReturnType<typeof summarizeCpuProfile> | null = null;
+
+      if (plan.instrumentation === 'cpu-profile') {
+        const info = result.cpuProfile;
+
+        if (!info || info.samplingInterval !== CPU_SAMPLE_INTERVAL_US || info.file !== filename.replace(/\.json$/, '.cpuprofile')) {
+          throw new Error('Missing CPU sampling receipt.');
+        }
+
+        const profile = readFileSync(join(out, 'timing-attempt-1', info.file));
+
+        if (sha256(profile) !== info.sha256) {
+          throw new Error('CPU profile identity mismatch.');
+        }
+
+        cpuProfile = summarizeCpuProfile(JSON.parse(profile.toString()) as SpatialCpuProfile, profileSource);
       }
 
       const obs = result.observation;
@@ -403,6 +478,7 @@ export const inspectSpatial = (file: string) => {
           gpuRender: distribution(obs.gpuSamples.flatMap(row => row.renderMs ?? [])),
           gpuCompute: distribution(obs.gpuSamples.flatMap(row => row.computeMs ?? [])),
           allocation,
+          cpuProfile,
           gpuValidSamples: obs.gpuSamples.length,
           gpuStatus: obs.gpuStatus,
           bufferUploadBytes: distribution(obs.uploads.map(row => row.bufferBytes)),
@@ -501,6 +577,71 @@ export const writeSpatialReport = (manifestPath: string, out = dirname(manifestP
     );
   }
 
+  if (analysis.manifest.plan.instrumentation === 'gpu') {
+    lines.push(
+      '',
+      '## GPU query coverage',
+      '',
+      '| Engine | Backend | Workload | Count | Repeat | Status | Valid / expected | Render median (ms) | Compute median (ms) |',
+      '| --- | --- | --- | ---: | ---: | --- | ---: | ---: | ---: |',
+    );
+
+    for (const row of analysis.rows) {
+      const m = row.metrics;
+
+      if (m) {
+        lines.push(
+          `| ${row.engine} | ${row.backend} | ${row.workload.scenario} | ${row.workload.count} | ${row.repetition} | ${m.gpuStatus} | ${m.gpuValidSamples} / ${analysis.manifest.plan.frames} | ${num(m.gpuRender?.median)} | ${num(m.gpuCompute?.median)} |`,
+        );
+      }
+    }
+  }
+
+  if (analysis.manifest.plan.instrumentation === 'cpu-profile') {
+    lines.push(
+      '',
+      '## Steady-state V8 CPU sampling',
+      '',
+      '| Engine | Backend | Workload | Count | Repeat | JavaScript ms/frame | GC ms/frame | Largest self-time functions (ms/frame) |',
+      '| --- | --- | --- | ---: | ---: | ---: | ---: | --- |',
+    );
+    const { frames } = analysis.manifest.plan;
+
+    for (const row of analysis.rows) {
+      const profile = row.metrics?.cpuProfile;
+
+      if (!profile) {
+        continue;
+      }
+
+      const functions = profile.self
+        .slice(0, 5)
+        .map(
+          ({ functionName, selfMs, source }) =>
+            `${(functionName || '(anonymous)').replaceAll('|', '\\|')} (${num(selfMs / frames)}, ${source.replaceAll('|', '\\|')})`,
+        );
+      lines.push(
+        [
+          '',
+          row.engine,
+          row.backend,
+          row.workload.scenario,
+          row.workload.count,
+          row.repetition,
+          num(profile.sampledJsMs / frames),
+          num(profile.gcMs / frames),
+          functions.join(', '),
+          '',
+        ].join(' | '),
+      );
+    }
+
+    lines.push(
+      '',
+      'V8 samples cover the warmup-to-teardown steady-state window of a separate production bundle with retained names. Inclusive costs overlap. Browser-native work and V8 program samples remain separately unattributed.',
+    );
+  }
+
   lines.push(
     '',
     '## Production benchmark consumers',
@@ -556,8 +697,8 @@ export const writeSpatialReport = (manifestPath: string, out = dirname(manifestP
     '',
     ...Object.entries(unsupported).map(([name, reason]) => `- ${name} — ${reason}`),
     '- Render callback time combines scene preparation and CPU submission. RAF intervals describe browser scheduling. Queue drain is a separate wall-clock observation.',
-    '- WebGL2 queries cover the GL command stream. WebGPU timestamps sum render and compute pass intervals and exclude queue uploads. The separate V8 sampling pass includes startup, rendering, harness retention and teardown. Persistent storage is available only as native ExoJS GPU byte accounting.',
-    '- The upload pass counts GL buffer API traffic and WebGPU queue.writeBuffer traffic plus observed draws and dispatches. Texture byte counts cover observed GL unsigned-byte and WebGPU RGBA8/BGRA8 payloads. Other texture transfer formats and browser-internal traffic remain unattributed.',
+    '- WebGL2 queries cover the GL command stream. WebGPU timestamps sum render and compute pass intervals and exclude queue uploads. V8 allocation sampling covers the marked acquisition boundary and includes allocations made by the harness. Older page-lifetime receipts also include startup and teardown. Persistent storage is available only as native ExoJS GPU byte accounting.',
+    '- The upload pass counts GL buffer API traffic and WebGPU queue.writeBuffer traffic plus observed draws and dispatches. Texture byte counts cover observed GL 2D scalar-component and WebGPU RGBA8/BGRA8 payloads. Other texture transfer formats and browser-internal traffic remain unattributed.',
     '',
   );
   const csv = [

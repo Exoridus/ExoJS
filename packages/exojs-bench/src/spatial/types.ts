@@ -27,7 +27,7 @@ export interface Settings {
   readonly warmup: number;
   readonly frames: number;
   readonly visual: boolean;
-  readonly instrumentation: 'timing' | 'gpu' | 'uploads' | 'allocation';
+  readonly instrumentation: 'timing' | 'gpu' | 'uploads' | 'allocation' | 'cpu-profile';
 }
 
 export interface Frame {
@@ -41,7 +41,7 @@ export interface Frame {
 export interface Observation {
   identity: AdapterIdentity | null;
   surface: { width: number; height: number; dpr: number } | null;
-  status: 'starting' | 'running' | 'ready' | 'complete' | 'failed';
+  status: 'starting' | 'running' | 'profile-ready' | 'ready' | 'complete' | 'failed';
   error: string | null;
   samples: Frame[];
   gpuSamples: Array<{ frame: number; ms: number; renderMs?: number; computeMs?: number }>;

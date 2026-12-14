@@ -10,6 +10,7 @@ import {
   geometry,
   matrix,
   palette,
+  sustainedSparse,
   textureSize,
   unsupportedFor,
   type Workload,
@@ -27,7 +28,7 @@ export interface Plan {
   readonly repetitions: number;
   readonly mode: 'software' | 'physical';
   readonly exoVisibility?: 'cpu' | 'gpu';
-  readonly instrumentation: 'timing' | 'gpu' | 'uploads' | 'allocation';
+  readonly instrumentation: 'timing' | 'gpu' | 'uploads' | 'allocation' | 'cpu-profile';
 }
 
 export const workloadHash = (workload: Workload): string =>
@@ -113,7 +114,7 @@ export const parseSpatialOptions = (args: readonly string[]) => {
     row =>
       names.includes(row.scenario) &&
       loads.includes(row.count) &&
-      (row.scenario !== 'instance-culling' || values.scenario?.split(',').includes(row.scenario)),
+      ((row.scenario !== 'instance-culling' && !sustainedSparse(row.scenario)) || values.scenario?.split(',').includes(row.scenario)),
   );
 
   if (workloads.length === 0) {
@@ -126,7 +127,11 @@ export const parseSpatialOptions = (args: readonly string[]) => {
     workloads: workloads.map(row => ({ ...row, hash: workloadHash(row) })),
     mode: software ? 'software' : 'physical',
     exoVisibility: select(values['exo-visibility'] ?? 'cpu', ['cpu', 'gpu'] as const, 'exo-visibility')[0]!,
-    instrumentation: select(values.instrumentation ?? 'timing', ['timing', 'gpu', 'uploads', 'allocation'] as const, 'instrumentation')[0]!,
+    instrumentation: select(
+      values.instrumentation ?? 'timing',
+      ['timing', 'gpu', 'uploads', 'allocation', 'cpu-profile'] as const,
+      'instrumentation',
+    )[0]!,
     warmup: integer(values['warmup-frames'], values.smoke ? 2 : 60, 3000),
     frames: integer(values.frames, values.smoke ? 5 : 180, 3000),
     repetitions: integer(values.runs, values.smoke ? 1 : 3, 10),

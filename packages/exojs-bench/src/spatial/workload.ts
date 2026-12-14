@@ -6,6 +6,8 @@ export const scenarios = {
   static: 'instances',
   camera: 'instances',
   sparse: 'instances',
+  'sparse-changing': 'instances',
+  'sparse-contiguous': 'instances',
   'sparse-appearance': 'instances',
   'instance-culling': 'instances',
   dense: 'instances',
@@ -64,16 +66,22 @@ export const palette = [0xffffff, 0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0x00ff
 export const textureSize = 32;
 export const appearance = { clear: 0x000000, mesh: 0xffffff, near: 0.1, far: 30, samples: 1 } as const;
 
+export const sustainedSparse = (scenario: string): boolean => scenario === 'sparse-changing' || scenario === 'sparse-contiguous';
+
 export const matrix: readonly Workload[] = [
-  ...Object.keys(scenarios).map(scenario => ({
-    scenario: scenario as Scenario,
-    count: scenarios[scenario as Scenario] === 'instances' ? 10_000 : 1000,
-    width: 1280,
-    height: 720,
-  })),
+  ...Object.keys(scenarios)
+    .filter(scenario => !sustainedSparse(scenario))
+    .map(scenario => ({
+      scenario: scenario as Scenario,
+      count: scenarios[scenario as Scenario] === 'instances' ? 10_000 : 1000,
+      width: 1280,
+      height: 720,
+    })),
   { scenario: 'static', count: 1000, width: 960, height: 600 },
   { scenario: 'static', count: 100_000, width: 2560, height: 1440 },
   { scenario: 'sparse', count: 100_000, width: 1920, height: 1080 },
+  { scenario: 'sparse-changing', count: 100_000, width: 1920, height: 1080 },
+  { scenario: 'sparse-contiguous', count: 100_000, width: 1920, height: 1080 },
   { scenario: 'dense', count: 100_000, width: 1920, height: 1080 },
   { scenario: 'graph-broad', count: 10_000, width: 1920, height: 1080 },
 ];
@@ -218,6 +226,20 @@ export const mutator = (workload: Workload, population: Population) => {
         population.commit(0, end, 1);
         break;
       }
+      case 'sparse-changing':
+      case 'sparse-contiguous': {
+        const batch = Math.floor(count / 100);
+        const first = ((frame - 1) % 100) * batch;
+        const offsets = scenario === 'sparse-contiguous' ? { first, end: first + batch, stride: 1 } : indices(count, frame);
+        const delta = motion(frame + Math.floor((frame - 1) / 100));
+
+        for (let id = offsets.first; id < offsets.end; id += offsets.stride) {
+          population.move(id, baseX(id, grid) + delta, baseY(id, grid));
+        }
+
+        population.commit(offsets.first, offsets.end, offsets.stride);
+        break;
+      }
       case 'sparse':
       case 'graph-sparse':
       case 'graph-reattach':
@@ -282,12 +304,14 @@ export const mutator = (workload: Workload, population: Population) => {
 
 /** Closed-form oracle for the last write to each slot, independent of the mutation loop. */
 export const expected = (scenario: Scenario, count: number, id: number, frame: number) => {
-  const firstWrite = (id % 100) + 1;
+  const firstWrite = (scenario === 'sparse-contiguous' ? Math.floor(id / (count / 100)) : id % 100) + 1;
   const lastWrite = frame - ((frame - firstWrite + 100) % 100);
   let dx = 0;
 
   if (scenario === 'dense' || (scenario === 'mixed' && id < Math.floor(count / 2))) {
     dx = motion(frame);
+  } else if (sustainedSparse(scenario) && frame >= firstWrite) {
+    dx = motion(lastWrite + Math.floor((lastWrite - 1) / 100));
   } else if (['sparse', 'graph-sparse', 'graph-churn'].includes(scenario) && frame >= firstWrite) {
     dx = motion(lastWrite);
   } else if (scenario === 'graph-reattach' && frame >= firstWrite && Math.floor((lastWrite - 1) / 100) % 2 === 0) {

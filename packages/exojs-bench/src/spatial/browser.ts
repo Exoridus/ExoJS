@@ -6,7 +6,8 @@ import { mutator } from './workload';
 declare global {
   var spatialSettings: Settings;
   var spatialObservation: Observation;
-  var finishSpatialVisual: (() => Promise<void>) | undefined;
+  var beginSpatialProfile: (() => void) | undefined;
+  var finishSpatialCell: (() => Promise<void>) | undefined;
 }
 
 export const run = async (create: CreateAdapter): Promise<void> => {
@@ -128,6 +129,7 @@ export const run = async (create: CreateAdapter): Promise<void> => {
     let frame = 0;
     let previous = 0;
     const total = visual ? frames : warmup + frames;
+    const profiling = instrumentation === 'cpu-profile' || instrumentation === 'allocation';
 
     const tick = (timestamp: number): void => {
       if (state.status !== 'running') {
@@ -174,15 +176,31 @@ export const run = async (create: CreateAdapter): Promise<void> => {
 
         previous = timestamp;
 
-        if (frame < total) {
+        if (profiling && frame === warmup) {
+          globalThis.beginSpatialProfile = () => {
+            state.status = 'running';
+            // Reset the RAF clock after the host arms CDP outside the measured window.
+            requestAnimationFrame(anchor => {
+              previous = anchor;
+              requestAnimationFrame(tick);
+            });
+          };
+
+          state.status = 'profile-ready';
+        } else if (frame < total) {
           requestAnimationFrame(tick);
-        } else if (visual) {
-          globalThis.finishSpatialVisual = () => finish().catch(fail);
-          void drain(gl, device).then(() => {
-            if (state.error === null) {
-              state.status = 'ready';
-            }
-          }, fail);
+        } else if (profiling || visual) {
+          globalThis.finishSpatialCell = () => finish().catch(fail);
+
+          if (profiling) {
+            state.status = 'ready';
+          } else {
+            void drain(gl, device).then(() => {
+              if (state.error === null) {
+                state.status = 'ready';
+              }
+            }, fail);
+          }
         } else {
           void finish().catch(fail);
         }

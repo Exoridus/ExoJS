@@ -173,6 +173,20 @@ export const observeUploads = (gl: WebGL2RenderingContext) => {
     [gl.RG, 2],
     [gl.RGB, 3],
     [gl.RGBA, 4],
+    [gl.RED_INTEGER, 1],
+    [gl.RG_INTEGER, 2],
+    [gl.RGB_INTEGER, 3],
+    [gl.RGBA_INTEGER, 4],
+  ]);
+  const componentBytes = new Map<number, number>([
+    [gl.BYTE, 1],
+    [gl.UNSIGNED_BYTE, 1],
+    [gl.SHORT, 2],
+    [gl.UNSIGNED_SHORT, 2],
+    [gl.HALF_FLOAT, 2],
+    [gl.INT, 4],
+    [gl.UNSIGNED_INT, 4],
+    [gl.FLOAT, 4],
   ]);
 
   for (const method of ['texImage2D', 'texSubImage2D'] as const) {
@@ -186,15 +200,15 @@ export const observeUploads = (gl: WebGL2RenderingContext) => {
         const sourceIndex = explicit ? 8 : compactSourceIndex;
         const source = args[sourceIndex] as { width?: number; height?: number } | null;
 
-        if (source !== null) {
+        if (source != null) {
           textureCalls++;
-          const type = args[sourceIndex - 1];
+          const elementBytes = componentBytes.get(Number(args[sourceIndex - 1]));
           const components = channels.get(Number(args[sourceIndex - 2]));
           const width = Number(explicit ? args[image ? 3 : 4] : source?.width);
           const height = Number(explicit ? args[image ? 4 : 5] : source?.height);
 
-          if (type === gl.UNSIGNED_BYTE && components && width > 0 && height > 0) {
-            textureBytes += width * height * components;
+          if (elementBytes && components && width > 0 && height > 0) {
+            textureBytes += width * height * components * elementBytes;
           } else {
             uncountedTextureCalls++;
           }

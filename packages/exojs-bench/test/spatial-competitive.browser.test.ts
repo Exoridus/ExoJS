@@ -51,3 +51,54 @@ test('spatial reference consumers pass software visual admission and regenerate 
     writeFileSync(raw, original);
   }
 }, 120_000);
+
+test.each(['cpu-profile', 'allocation'] as const)(
+  'spatial %s observes the measured frames and stores raw sampling evidence',
+  async instrument => {
+    const parent = join(REPO_ROOT, 'packages/exojs-bench/.runs');
+    mkdirSync(parent, { recursive: true });
+    const out = join(mkdtempSync(join(parent, 'spatial-sampling-')), 'evidence');
+    const previous = process.exitCode;
+
+    try {
+      await runSpatial([
+        '--domain=spatial',
+        '--smoke',
+        '--scenario=dense',
+        '--load=10000',
+        '--engine=three',
+        '--frames=12',
+        `--instrumentation=${instrument}`,
+        `--out=${out}`,
+      ]);
+    } finally {
+      process.exitCode = previous;
+    }
+
+    const manifest = join(out, 'benchmark.json');
+    const { rows, status } = inspectSpatial(manifest);
+    const row = rows[0]!;
+    expect(status).toBe('software-diagnostic');
+
+    if (instrument === 'cpu-profile') {
+      expect(row.metrics?.cpuProfile?.samples).toBeGreaterThan(0);
+      expect(row.metrics?.cpuProfile?.sampledJsMs).toBeGreaterThan(0);
+    } else {
+      expect(row.metrics?.allocation?.scope).toBe('steady-state');
+    }
+
+    const profile = join(out, 'timing-attempt-1', `${row.key}-r1.${instrument === 'cpu-profile' ? 'cpuprofile' : 'heap.json'}`);
+    const original = readFileSync(profile);
+
+    try {
+      writeFileSync(profile, Buffer.concat([original, Buffer.from('\n')]));
+      expect(inspectSpatial(manifest).rows[0]).toMatchObject({
+        status: 'failed',
+        reason: expect.stringContaining('profile identity mismatch'),
+      });
+    } finally {
+      writeFileSync(profile, original);
+    }
+  },
+  120_000,
+);

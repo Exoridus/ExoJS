@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { type SpatialCpuProfile, summarizeCpuProfile } from '../src/spatial/cpuProfile';
 import { forcesSoftware, validateAdapter, validateObservation } from '../src/spatial/evidence';
+import { observeUploads } from '../src/spatial/observe';
 import { parseSpatialOptions, scheduled, workloadHash } from '../src/spatial/plan';
 import type { AdapterIdentity, Observation } from '../src/spatial/types';
 import { validateImage } from '../src/spatial/visual';
@@ -156,4 +158,75 @@ describe('competitive Spatial evidence admission', () => {
     obs.initializationMs = Number.NaN;
     expect(() => validateObservation(JSON.parse(JSON.stringify(receipt)), cell, manifest)).toThrow('lifecycle');
   });
+});
+
+it('attributes sampled self and inclusive JavaScript costs independently of idle and GC', () => {
+  const node = (id: number, functionName: string, children?: number[]) => ({
+    id,
+    callFrame: { functionName, url: 'http://localhost/bundles/exojs-webgl2/main.js', lineNumber: 0 },
+    ...(children && { children }),
+  });
+  const profile: SpatialCpuProfile = {
+    startTime: 500,
+    endTime: 1_500,
+    nodes: [node(1, '(root)', [2, 4, 5]), node(2, 'render', [3]), node(3, 'upload'), node(4, '(idle)'), node(5, '(garbage collector)')],
+    samples: [2, 3, 4, 5],
+    timeDeltas: [100, 400, 300, 200],
+  };
+  const lookup = () => 'adapter.ts:10';
+  const analysis = summarizeCpuProfile(profile, lookup);
+  expect(analysis).toMatchObject({ wallMs: 1, sampledJsMs: 0.5, idleMs: 0.3, gcMs: 0.2 });
+  expect(analysis.self[0]).toMatchObject({ functionName: 'upload', source: 'adapter.ts:10', selfMs: 0.4, inclusiveMs: 0.4 });
+  expect(analysis.inclusive[0]).toMatchObject({ functionName: 'render', selfMs: 0.1, inclusiveMs: 0.5 });
+  expect(() => summarizeCpuProfile({ ...profile, timeDeltas: [100] }, lookup)).toThrow('aligned samples');
+  expect(() => summarizeCpuProfile({ ...profile, samples: [2, 3, 4, 10] }, lookup)).toThrow('invalid sample');
+});
+
+it('accounts for floating-point instance texture transfers independently from buffers', () => {
+  const sink = () => undefined;
+  const gl = {
+    FLOAT: 5126,
+    RGBA: 6408,
+    TEXTURE_2D: 3553,
+    texSubImage2D: sink,
+  } as unknown as WebGL2RenderingContext;
+  const observer = observeUploads(gl);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 24, 8, gl.RGBA, gl.FLOAT, new Float32Array(24 * 8 * 4));
+  expect(observer.sample(61)).toMatchObject({
+    frame: 61,
+    bufferBytes: 0,
+    textureCalls: 1,
+    textureBytes: 24 * 8 * 4 * 4,
+    uncountedTextureCalls: 0,
+  });
+});
+
+it.each(['sparse-changing', 'sparse-contiguous'] as const)('changes the actual slot value on each %s revisit', scenario => {
+  const { plan } = parseSpatialOptions([`--scenario=${scenario}`, '--load=100000', '--engine=exojs', '--backend=webgl2']);
+  const input = plan.workloads[0]!;
+  const writes = new Map<number, number>();
+  const noOp = () => undefined;
+  const mutate = mutator(input, {
+    move: (id, x) => writes.set(id, x),
+    commit: noOp,
+    moveCamera: noOp,
+    moveGroup: noOp,
+    show: noOp,
+    replace: noOp,
+    reattach: noOp,
+    appearance: noOp,
+  });
+
+  mutate(1);
+  expect(writes.size).toBe(1000);
+  const firstOffset = writes.get(0)! - baseX(0, layout(input));
+  writes.clear();
+  mutate(101);
+  expect(writes.size).toBe(1000);
+  expect(writes.has(1)).toBe(scenario === 'sparse-contiguous');
+
+  for (const [id, x] of writes) {
+    expect(x).toBeCloseTo(baseX(id, layout(input)) - firstOffset);
+    expect(x).toBeCloseTo(baseX(id, layout(input)) + expected(scenario, input.count, id, 101).dx);
+  }
 });
