@@ -1,7 +1,8 @@
+// Composed after the native spatial fragment; the assembly provides the version and entry point.
 layout(location = 2) out vec4 outRadiance;
 layout(location = 3) out vec4 outShaded;
 
-void main() {
+void captureSpatialSurface() {
   shadeNativeColor();
   outShaded = outColor;
   int flags = int(v_meta.y + 0.5);

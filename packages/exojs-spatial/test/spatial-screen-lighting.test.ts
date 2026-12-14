@@ -18,8 +18,12 @@ describe('screen-space lighting resource and quality contracts', () => {
 
     try {
       expect(shader.vertexSource).toBe(sources.vertex);
+      expect(shader.fragmentSource.startsWith('#version 300 es\n')).toBe(true);
+      expect(shader.fragmentSource.match(/^\s*#version\b/gm)).toHaveLength(1);
       expect(shader.fragmentSource.match(/\bvoid\s+main\s*\(/g)).toHaveLength(1);
       expect(shader.fragmentSource).toContain('void shadeNativeColor() {');
+      expect(shader.fragmentSource).toContain('void captureSpatialSurface() {');
+      expect(shader.fragmentSource).toContain('void main() { captureSpatialSurface(); }');
       expect(shader.gpuSource).toContain('fn surfaceFragmentMain(');
       expect(() => createSurfaceCaptureShader({ ...sources, fragment: 'void unsupportedEntry() {}' })).toThrow('entry is unavailable');
     } finally {

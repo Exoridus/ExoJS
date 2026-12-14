@@ -1,3 +1,5 @@
+import { spliceGlslPrologue } from '@codexo/exojs/renderer-sdk';
+
 import { createSpatialShaderSources } from '#rendering/spatialShaderSources';
 import { SpatialShader } from '#SpatialShader';
 
@@ -14,10 +16,8 @@ export const createSurfaceCaptureShader = (sources = createSpatialShaderSources(
 
   return new SpatialShader({
     vertex: sources.vertex,
-    fragment: `${spliceGlslPrologue(sources.fragment.replace(entry, 'void shadeNativeColor() {'), 'precision highp sampler2D;')}\n${fragment}`,
+    fragment: `${spliceGlslPrologue(sources.fragment.replace(entry, 'void shadeNativeColor() {'), 'precision highp sampler2D;')}\n${fragment}\nvoid main() { captureSpatialSurface(); }\n`,
     gpu: `${sources.gpu}\n${gpu}`,
     label: 'spatial-illumination-surface',
   });
 };
-
-import { spliceGlslPrologue } from '@codexo/exojs/renderer-sdk';
