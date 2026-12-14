@@ -3,12 +3,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { once } from 'node:events';
 import { createWriteStream } from 'node:fs';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
-import { chromium, type Frame } from 'playwright';
+import { chromium, firefox, type Frame, type Page } from 'playwright';
 
 import type { PcmCapture, PcmCaptureBlock } from '../../../packages/exojs-audio-fx/src/PcmCapture.ts';
 import { browserProfile } from '../../ci/browser-profiles.ts';
@@ -44,6 +45,9 @@ const { values } = parseArgs({
     output: { type: 'string', default: '.workspace/audio-evolution/showcases' },
     examples: { type: 'string', default: EXAMPLES.join(',') },
     executable: { type: 'string' },
+    browser: { type: 'string', default: 'chromium' },
+    headed: { type: 'boolean', default: false },
+    preview: { type: 'string', default: 'tab' },
     backend: { type: 'string', default: 'webgl2' },
     port: { type: 'string', default: '4377' },
     inspect: { type: 'boolean', default: false },
@@ -60,6 +64,8 @@ assert(
   'Unknown showcase.',
 );
 assert(values.backend === 'webgl2' || values.backend === 'webgpu', 'Unknown backend.');
+assert(values.browser === 'chromium' || values.browser === 'firefox', 'Unknown browser.');
+assert(values.preview === 'tab' || values.preview === 'embedded', 'Unknown preview mode.');
 const sampleRate = values['sample-rate'] === undefined ? undefined : Number(values['sample-rate']);
 assert(sampleRate === undefined || [44100, 48000, 96000].includes(sampleRate), 'Unsupported capture sample rate.');
 const latencyHint = values['latency-hint'];
@@ -73,6 +79,8 @@ const delay = (ms: number): Promise<void> => new Promise(resolveDelay => setTime
 const hash = (data: string | Uint8Array): string => createHash('sha256').update(data).digest('hex');
 const treeHash = (path: string): string => computeContentHash(hashTreeFiles(path, file => !file.endsWith('.js')));
 const runtimeHash = treeHash(join(root, 'dist/esm'));
+const profile = browserProfile(`${values.browser}-${values.backend}`, process.env);
+const headless = values.headed ? false : profile.headless;
 assert.equal(hashSourceTree(coreSourceRoots(root)), readSourceStamp(join(root, 'dist')), 'Rebuild changed engine sources first.');
 assert.equal(runtimeHash, treeHash(join(root, 'site/public/vendor/exojs/esm')), 'Synchronize the built native runtime first.');
 const report = {
@@ -81,6 +89,12 @@ const report = {
   sourceStatus: execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' }).trim(),
   runtimeHash,
   harnessSha256: hash(await readFile(new URL(import.meta.url))),
+  serverHarnessSha256: hash(await readFile(new URL('./serve-showcases.ts', import.meta.url))),
+  browserFamily: values.browser,
+  browserProfile: profile,
+  headed: !headless,
+  previewMode: values.preview,
+  devToolbarEnabled: false,
   backend: values.backend,
   inspectedOnly: values.inspect,
   requestedContext: { sampleRate: sampleRate ?? 'browser default', latencyHint },
@@ -93,7 +107,7 @@ const report = {
 const log = createWriteStream(join(directory, 'server.log'));
 const server = spawn(
   process.execPath,
-  [join(root, 'site/node_modules/astro/bin/astro.mjs'), 'dev', '--host', '127.0.0.1', '--port', String(port), '--ignore-lock'],
+  [join(import.meta.dirname, 'serve-showcases.ts'), '--site-root', join(root, 'site'), '--port', String(port)],
   {
     cwd: join(root, 'site'),
     env: { ...process.env, EXOJS_SITE_CHANNEL: 'next', ASTRO_TELEMETRY_DISABLED: '1' },
@@ -122,12 +136,11 @@ try {
     await delay(250);
   }
 
-  const profile = browserProfile(`chromium-${values.backend}`, process.env);
-  const browser = await chromium.launch({
+  const browser = await (values.browser === 'firefox' ? firefox : chromium).launch({
     ...profile.launchOptions,
     ...(values.executable ? { executablePath: values.executable, channel: undefined } : {}),
     args: [...(profile.launchOptions.args ?? [])],
-    headless: true,
+    headless,
   });
 
   try {
@@ -147,6 +160,9 @@ try {
         sourceSha256: hash(source),
         browser: browser.version(),
         errors: [],
+        failedRequests: [],
+        failedResponses: [],
+        frameEvaluationErrors: [],
         complete: false,
       };
       report.results.push(result);
@@ -191,27 +207,81 @@ try {
           return value;
         } as typeof AudioNode.prototype.connect;
       });
-      const page = await context.newPage();
-      page.setDefaultTimeout(20000);
-      page.on('pageerror', error => (result['errors'] as string[]).push(String(error)));
-      page.on('console', message => {
-        if (message.type() === 'error') {
-          (result['errors'] as string[]).push(message.text());
-        }
-      });
+
+      const observePage = (observed: Page): void => {
+        observed.setDefaultTimeout(20000);
+        observed.on('pageerror', error => (result['errors'] as string[]).push(`${observed.url()}: ${String(error)}`));
+        observed.on('console', message => {
+          if (message.type() === 'error') {
+            (result['errors'] as string[]).push(`${observed.url()}: ${message.text()}`);
+          }
+        });
+        observed.on('crash', () => (result['errors'] as string[]).push(`Page crashed: ${observed.url()}`));
+        observed.on('requestfailed', request => {
+          (result['failedRequests'] as unknown[]).push({ page: observed.url(), url: request.url(), failure: request.failure() });
+        });
+        observed.on('response', response => {
+          if (response.status() >= 400) {
+            (result['failedResponses'] as unknown[]).push({ page: observed.url(), url: response.url(), status: response.status() });
+          }
+        });
+      };
+
+      context.on('page', observePage);
+      let page = await context.newPage();
 
       try {
         await page.goto(`${base}/en/playground/?version=current&example=audio-fx%2F${example}`, {
           waitUntil: 'domcontentloaded',
           timeout: 60000,
         });
-        await page.getByRole('button', { name: 'Expand preview', exact: true }).click();
+        let shell: Page | undefined;
+
+        if (values.preview === 'tab') {
+          await page.locator('iframe[title^="Live demo:"]').waitFor({ state: 'visible' });
+          await page.waitForFunction(() => {
+            const element = document.querySelector<HTMLIFrameElement>('iframe[title^="Live demo:"]');
+
+            return element && new URL(element.src).searchParams.has('project-key');
+          });
+          shell = page;
+          await shell.locator('summary[aria-label="Preview options"]').click();
+          const opened = shell.waitForEvent('popup');
+          await shell.getByRole('button', { name: 'Open preview in new tab', exact: true }).click();
+          page = await opened;
+          // The canonical action first opens about:blank, then seeds the same
+          // authored project and navigates. Its initial load is not readiness.
+          await page.waitForURL(url => url.pathname.endsWith('/preview.html') && url.searchParams.has('source-key'), {
+            waitUntil: 'domcontentloaded',
+          });
+        } else {
+          await page.getByRole('button', { name: 'Expand preview', exact: true }).click();
+        }
+
         let frame: Frame | undefined;
         const mountDeadline = Date.now() + 60000;
 
         while (true) {
-          frame = page.frames().find(candidate => candidate.url().includes('preview.html'));
-          const status = await frame?.evaluate(() => (globalThis as CaptureWindow).__EXAMPLE_RENDERER_STATUS__).catch(() => undefined);
+          if (values.preview === 'tab') {
+            frame = page.mainFrame();
+          } else {
+            const element = await page.locator('iframe[title^="Live demo:"]').elementHandle();
+            frame = (await element?.contentFrame()) ?? undefined;
+            await element?.dispose();
+          }
+
+          let status: CaptureWindow['__EXAMPLE_RENDERER_STATUS__'];
+
+          try {
+            status = await frame?.evaluate(() => (globalThis as CaptureWindow).__EXAMPLE_RENDERER_STATUS__);
+          } catch (error) {
+            const message = String(error);
+            (result['frameEvaluationErrors'] as unknown[]).push({ url: frame?.url(), message });
+
+            if (!/Execution context was destroyed|Frame was detached/.test(message)) {
+              throw error;
+            }
+          }
 
           if (status?.phase === 'active') {
             assert.equal(status.actual, values.backend);
@@ -224,6 +294,8 @@ try {
         }
 
         assert(frame);
+        result['previewUrl'] = frame.url();
+        await shell?.close();
         const canvas = frame.locator('canvas').first();
 
         const shot = async (name: string): Promise<void> => {
@@ -499,6 +571,22 @@ try {
         console.log(`Captured ${example} with real audio (${recorded.frames / recorded.sampleRate}s).`);
       } catch (error) {
         result['failure'] = String(error);
+        result['framesAtFailure'] = await Promise.all(
+          page.frames().map(async item => ({
+            url: item.url(),
+            state: await item
+              .evaluate(() => ({
+                readyState: document.readyState,
+                bodyLength: document.body?.innerHTML.length,
+                bodyPrefix: document.body?.innerHTML.slice(0, 1000),
+                modulesError: document.documentElement.dataset.previewModulesError,
+                scriptCount: document.scripts.length,
+                canvasCount: document.querySelectorAll('canvas').length,
+                renderer: (globalThis as CaptureWindow).__EXAMPLE_RENDERER_STATUS__,
+              }))
+              .catch(cause => ({ evaluationError: String(cause) })),
+          })),
+        );
         failed = true;
         await page.screenshot({ path: join(location, 'failure.png') }).catch(() => undefined);
         console.error(`${example}: ${error}`);
@@ -514,7 +602,20 @@ try {
 
   assert.equal(runtimeHash, treeHash(join(root, 'site/public/vendor/exojs/esm')), 'Served runtime changed during capture.');
 } finally {
-  server.kill('SIGTERM');
+  if (server.exitCode === null && server.signalCode === null) {
+    const exited = once(server, 'exit');
+    server.kill('SIGTERM');
+    const timeout = setTimeout(() => server.kill('SIGKILL'), 8000);
+
+    try {
+      await exited;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  server.stdout.unpipe(log);
+  server.stderr.unpipe(log);
   log.end();
   await writeFile(join(directory, 'summary.json'), JSON.stringify(report, null, 2));
   console.log(`Evidence: ${directory}`);

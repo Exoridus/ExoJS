@@ -20,7 +20,16 @@ it('captures the complete native timeline graph through an actual worklet during
   const timeline = new AudioTimeline({ bpm: 300, length: 2 });
   timeline.addTrack(instrument).note(0, 60, 0.1).note(1, 60, 0.1);
   timeline.addTrack(sound).trigger(0.5).trigger(1.5);
-  const capture = new PcmCapture({ source: audio.music, blockFrames: 1024, poolSize: 8 });
+  let output: GainNode | null = null;
+  const tap = context.createGain();
+  // Keep the parallel measurement tap active after the final source ends so
+  // release edges and subsequent silence remain observable when the engine
+  // removes idle input channels. This adds exactly zero to the music signal.
+  const silence = context.createConstantSource();
+  silence.offset.value = 0;
+  silence.connect(tap);
+  silence.start();
+  const capture = new PcmCapture({ source: tap, blockFrames: 1024, poolSize: 8 });
   const attacks: number[] = [];
   const releases: number[] = [];
   let previous = false;
@@ -45,6 +54,14 @@ it('captures the complete native timeline graph through an actual worklet during
   try {
     await userEvent.click(button);
     await context.resume();
+    await expect.poll(() => audio.music.getOutputNode()).not.toBeNull();
+    output = audio.music.getOutputNode();
+
+    if (!output) {
+      throw new Error('Audio unlock did not initialize the native music bus.');
+    }
+
+    output.connect(tap);
     await capture.ready;
     capture.start();
     const startFrame = Math.ceil((context.currentTime + 0.2) * context.sampleRate);
@@ -81,6 +98,10 @@ it('captures the complete native timeline graph through an actual worklet during
     timeline.destroy();
     instrument.destroy();
     sound.destroy();
+    output?.disconnect(tap);
+    silence.stop();
+    silence.disconnect();
+    tap.disconnect();
     audio.destroy();
     button.remove();
   }
