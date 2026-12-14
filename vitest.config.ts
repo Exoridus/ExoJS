@@ -214,6 +214,7 @@ const firefoxWebglWorkloads = [
 ];
 
 const webgpuMediaTests = ['test/rendering/browser/webgpu-*video*.test.ts'];
+const webglLightingVisualTests = ['test/rendering/browser/webgl2-lighting-showcases.test.ts'];
 const webgpuLightingVisualTests = ['test/rendering/browser/webgpu-lighting-showcases.test.ts'];
 const webgpuCoreTests = [
   'test/rendering/browser/webgpu-*.test.ts',
@@ -619,6 +620,7 @@ export default defineConfig({
           globals: true,
           setupFiles: renderingBrowserSetupFiles,
           include: ['test/rendering/browser/webgl2-*.test.ts', 'packages/exojs-spatial/test/browser/webgl2-*.test.ts'],
+          exclude: [...configDefaults.exclude, ...webglLightingVisualTests],
           // `--use-angle=swiftshader` renders on the CPU, so several Chromium
           // instances racing for the same cores contend rather than gain
           // anything: 78 files at default (parallel) concurrency measured no
@@ -633,6 +635,28 @@ export default defineConfig({
             ...browserDefaults,
             enabled: true,
             commands: { prepareGuideMedia, startGuideMotion, stopGuideMotion, writeLightingVisualEvidence, writeLightingGpuProbeEvidence },
+            headless: webgl2Headless,
+            provider: playwright({
+              launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGL2_ARGS] },
+            }),
+            instances: [{ browser: 'chromium' }],
+          },
+        },
+      },
+
+      // Recording every native frame has a separate required deadline. Runtime,
+      // shader and timer contracts remain in the Chromium Core project.
+      {
+        test: {
+          name: 'browser-webgl-lighting-visual',
+          globals: true,
+          setupFiles: renderingBrowserSetupFiles,
+          include: webglLightingVisualTests,
+          fileParallelism: false,
+          browser: {
+            ...browserDefaults,
+            enabled: true,
+            commands: { writeLightingVisualEvidence },
             headless: webgl2Headless,
             provider: playwright({
               launchOptions: { channel: 'chromium', args: [...CHROMIUM_WEBGL2_ARGS] },
