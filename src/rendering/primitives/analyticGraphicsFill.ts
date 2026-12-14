@@ -77,13 +77,20 @@ const acquireMaterial = (): SharedMaterial => {
 };
 
 const releaseMaterial = (shared: SharedMaterial): void => {
+  if (shared.references <= 0) {
+    return;
+  }
+
   shared.references--;
 
   if (shared.references !== 0) {
     return;
   }
 
-  sharedMaterial = null;
+  if (sharedMaterial === shared) {
+    sharedMaterial = null;
+  }
+
   analyticMaterials.delete(shared.material);
 
   if (shared.batchMaterial !== null) {

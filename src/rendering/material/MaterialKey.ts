@@ -2,6 +2,7 @@ import type { Drawable } from '#rendering/Drawable';
 import type { Material } from '#rendering/material/Material';
 import type { RenderBackend } from '#rendering/RenderBackend';
 import { resolveRendererFor } from '#rendering/rendererLookup';
+import type { Shader } from '#rendering/shader/Shader';
 import type { RenderTexture } from '#rendering/texture/RenderTexture';
 import type { Texture } from '#rendering/texture/Texture';
 import type { SamplerOptions } from '#rendering/texture/TextureOptions';
@@ -46,7 +47,7 @@ const getTextureId = (texture: object): number => {
   return id;
 };
 
-const pipelineKeyRegistry = new Map<string, number>();
+const shaderPipelineKeyRegistries = new WeakMap<Pick<Shader, 'id'>, Map<string, number>>();
 let nextPipelineKey = 1;
 let lastPipelineKey = 0;
 let lastPipelineShaderId = 0;
@@ -54,8 +55,19 @@ let lastPipelineBlendMode = BlendModes.Normal;
 let lastPipelineWritesDepth = false;
 let lastPipelineBlendModes = '';
 
-const bindKeyRegistry = new Map<string, number>();
+const materialBindKeyRegistries = new WeakMap<object, Map<string, number>>();
 let nextBindKey = 1;
+
+const getWeakRegistry = <Owner extends object>(map: WeakMap<Owner, Map<string, number>>, owner: Owner): Map<string, number> => {
+  let registry = map.get(owner);
+
+  if (registry === undefined) {
+    registry = new Map();
+    map.set(owner, registry);
+  }
+
+  return registry;
+};
 
 const intern = (registry: Map<string, number>, descriptor: string, allocate: () => number): number => {
   const cached = registry.get(descriptor);
@@ -88,7 +100,9 @@ const isTextureBinding = (value: UniformValue): value is Texture | RenderTexture
  */
 // The list arrives pre-joined because this runs per draw while the list never
 // changes over a material's lifetime, so its owner builds that string once.
-export const derivePipelineKey = (shaderId: number, blendMode: BlendModes, writesDepth = false, blendModes = ''): number => {
+export const derivePipelineKey = (shader: Pick<Shader, 'id'>, blendMode: BlendModes, writesDepth = false, blendModes = ''): number => {
+  const shaderId = shader.id;
+
   // Consecutive draws often share a material. Avoid creating its descriptor
   // again while preserving the interned identity when another tuple intervenes.
   if (
@@ -101,8 +115,9 @@ export const derivePipelineKey = (shaderId: number, blendMode: BlendModes, write
     return lastPipelineKey;
   }
 
-  const descriptor = `${shaderId}|${blendMode}|${writesDepth ? 'd' : '-'}|${blendModes}`;
-  const key = intern(pipelineKeyRegistry, descriptor, () => nextPipelineKey++);
+  const descriptor = `${blendMode}|${writesDepth ? 'd' : '-'}|${blendModes}`;
+  const registry = getWeakRegistry(shaderPipelineKeyRegistries, shader);
+  const key = intern(registry, descriptor, () => nextPipelineKey++);
   lastPipelineShaderId = shaderId;
   lastPipelineBlendMode = blendMode;
   lastPipelineWritesDepth = writesDepth;
@@ -112,9 +127,8 @@ export const derivePipelineKey = (shaderId: number, blendMode: BlendModes, write
   return key;
 };
 
-/** @internal */
-export const deriveCapturePipelineKey = (sourcePipelineKey: number): number =>
-  intern(pipelineKeyRegistry, `capture|${sourcePipelineKey}`, () => nextPipelineKey++);
+/** Use the negative range for capture variants of nonnegative draw pipeline keys. @internal */
+export const deriveCapturePipelineKey = (sourcePipelineKey: number): number => -1 - sourcePipelineKey;
 
 /**
  * Bind key from material identity and the identities of every bound
@@ -124,7 +138,7 @@ export const deriveCapturePipelineKey = (sourcePipelineKey: number): number =>
  * @internal
  */
 export const deriveBindKey = (
-  materialId: number,
+  material: object,
   uniforms: Record<string, UniformValue>,
   textures: Record<string, Texture | RenderTexture>,
   sampler: SamplerOptions | null,
@@ -147,9 +161,15 @@ export const deriveBindKey = (
 
   entries.sort();
 
-  const descriptor = `${materialId}|${samplerDescriptor(sampler)}|${entries.join(',')}`;
+  const descriptor = `${samplerDescriptor(sampler)}|${entries.join(',')}`;
+  const registry = getWeakRegistry(materialBindKeyRegistries, material);
 
-  return intern(bindKeyRegistry, descriptor, () => nextBindKey++);
+  return intern(registry, descriptor, () => nextBindKey++);
+};
+
+/** Release any interned bind-key descriptors owned by a destroyed Material. @internal */
+export const releaseMaterialBindKeys = (materialOwner: object): void => {
+  materialBindKeyRegistries.delete(materialOwner);
 };
 
 /**

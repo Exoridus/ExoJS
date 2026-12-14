@@ -392,14 +392,14 @@ describe('Material.pipelineKey', () => {
   });
 
   test('all pipeline inputs retain distinct interned identities across interleaving and captures', () => {
-    const shaderId = createShader().id;
-    const otherShaderId = createShader().id;
+    const shader = createShader();
+    const otherShader = createShader();
     const inputs = [
-      [shaderId, BlendModes.Normal, false, ''],
-      [otherShaderId, BlendModes.Normal, false, ''],
-      [shaderId, BlendModes.Additive, false, ''],
-      [shaderId, BlendModes.Normal, true, ''],
-      [shaderId, BlendModes.Normal, false, '0,1'],
+      [shader, BlendModes.Normal, false, ''],
+      [otherShader, BlendModes.Normal, false, ''],
+      [shader, BlendModes.Additive, false, ''],
+      [shader, BlendModes.Normal, true, ''],
+      [shader, BlendModes.Normal, false, '0,1'],
     ] as const;
     const keys = inputs.map(([shader, blend, depth, attachments]) => derivePipelineKey(shader, blend, depth, attachments));
     const captured = deriveCapturePipelineKey(keys[0]!);

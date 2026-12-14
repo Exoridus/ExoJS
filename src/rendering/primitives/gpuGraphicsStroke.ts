@@ -134,11 +134,18 @@ const acquireMaterial = (family: number, options: Readonly<Required<GraphicsStro
 };
 
 const releaseMaterial = (shared: SharedMaterial): void => {
+  if (shared.references <= 0) {
+    return;
+  }
+
   if (--shared.references !== 0) {
     return;
   }
 
-  sharedMaterials.delete(shared.key);
+  if (sharedMaterials.get(shared.key) === shared) {
+    sharedMaterials.delete(shared.key);
+  }
+
   nativeMaterials.delete(shared.material);
 
   if (shared.batchMaterial !== null) {
