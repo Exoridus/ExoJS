@@ -20,6 +20,8 @@ export interface SpatialVisibilitySelection {
 
 /** An executor borrows the backend and instance records and owns its visibility resources. */
 export interface SpatialVisibilityExecutor {
+  /** Number of populations currently holding GPU visibility buffers. */
+  readonly activeLayerCount?: number;
   beginFrame(main: Frustum, shadow: Frustum): void;
   prepare(prepared: PreparedLayer, instance: GPUBuffer, renderShadow: boolean): SpatialVisibilitySelection;
   dispatch(): void;

@@ -13,12 +13,14 @@ export class SpatialShadowCache {
   private _valid = false;
   private _cacheable = false;
 
-  public prepare(layers: readonly PreparedLayer[], light: Matrix4, camera: Camera3D): boolean {
+  public prepare(layers: readonly PreparedLayer[], light: Matrix4, camera: Camera3D, shadowMapSize = 0): boolean {
     this._cursor = 0;
     this._matches = this._valid;
     this._valid = false;
     this._cacheable = true;
     let cameraDependent = false;
+
+    this._append(shadowMapSize);
 
     for (const component of light.elements) {
       this._append(component);
@@ -33,6 +35,7 @@ export class SpatialShadowCache {
 
       this._append(source);
       this._append(source.dataVersion);
+      this._append(source.membershipVersion);
       this._append(source.geometry.version);
       this._append(source.material.version);
       this._append(source.worldVisible);

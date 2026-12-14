@@ -4,8 +4,9 @@ import type { InstancedMesh3D } from '#InstancedMesh3D';
 import type { Frustum } from '#math/Frustum';
 
 import visibilitySource from './shaders/spatialVisibility.wgsl';
-import { instanceBytes, type PreparedLayer, type SpatialFrameMetrics } from './spatialRendering';
+import { type PreparedLayer, type SpatialFrameMetrics } from './spatialRendering';
 import type { SpatialVisibilityExecutor, SpatialVisibilitySelection } from './spatialVisibility';
+import { allocateGpuBuffers, supportsWebGpuSpatialVisibility } from './webGpuSpatialBuffers';
 
 /** Four retained selections: main regular/reflected, then shadow regular/reflected. */
 export interface GpuSpatialVisibilityState extends SpatialVisibilitySelection {
@@ -46,48 +47,51 @@ export class WebGpuSpatialVisibility implements SpatialVisibilityExecutor {
   ) {
     const device = _backend.device;
     this._views.fill(NaN);
-    this._viewBuffer = this._buffer(viewsBytes, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, 'spatial-visibility-views');
-    this._layout = device.createBindGroupLayout({
-      entries: [
-        { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform', minBindingSize: viewsBytes } },
-        { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform', minBindingSize: parametersBytes } },
-        { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
-        { binding: 3, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
-        { binding: 4, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
-        { binding: 5, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
-      ],
-    });
-    const layout = device.createPipelineLayout({ bindGroupLayouts: [this._layout] });
-    const module = device.createShaderModule({ code: visibilitySource, label: 'spatial-visibility' });
-    this._resetPipeline = device.createComputePipeline({
-      label: 'spatial-visibility-reset',
-      layout,
-      compute: { module, entryPoint: 'resetArguments' },
-    });
-    this._cullPipeline = device.createComputePipeline({
-      label: 'spatial-visibility-compact',
-      layout,
-      compute: { module, entryPoint: 'compactVisibility' },
-    });
+    let viewBuffer: GPUBuffer | null = null;
+
+    try {
+      viewBuffer = this._buffer(viewsBytes, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, 'spatial-visibility-views');
+      this._viewBuffer = viewBuffer;
+      this._layout = device.createBindGroupLayout({
+        entries: [
+          { binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform', minBindingSize: viewsBytes } },
+          { binding: 1, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'uniform', minBindingSize: parametersBytes } },
+          { binding: 2, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
+          { binding: 3, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } },
+          { binding: 4, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
+          { binding: 5, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
+        ],
+      });
+      const layout = device.createPipelineLayout({ bindGroupLayouts: [this._layout] });
+      const module = device.createShaderModule({ code: visibilitySource, label: 'spatial-visibility' });
+      this._resetPipeline = device.createComputePipeline({
+        label: 'spatial-visibility-reset',
+        layout,
+        compute: { module, entryPoint: 'resetArguments' },
+      });
+      this._cullPipeline = device.createComputePipeline({
+        label: 'spatial-visibility-compact',
+        layout,
+        compute: { module, entryPoint: 'compactVisibility' },
+      });
+    } catch (error) {
+      if (viewBuffer !== null) {
+        viewBuffer.destroy();
+        this._free(viewsBytes);
+      }
+
+      this._destroyed = true;
+
+      throw error;
+    }
+  }
+
+  public get activeLayerCount(): number {
+    return this._states.size;
   }
 
   public static supports(this: void, device: GPUDevice, source: InstancedMesh3D): boolean {
-    const limits = device.limits;
-    const alignment = Math.max(64, limits.minStorageBufferOffsetAlignment / 4);
-    const capacity = Math.ceil(source.capacity / alignment) * alignment;
-    const instanceSize = Math.ceil(source.capacity / 64) * 64 * instanceBytes;
-    const orderSize = capacity * 16;
-
-    return (
-      limits.maxStorageBuffersPerShaderStage >= 4 &&
-      limits.maxComputeInvocationsPerWorkgroup >= 64 &&
-      limits.maxComputeWorkgroupSizeX >= 64 &&
-      Math.ceil(source.count / 64) <= limits.maxComputeWorkgroupsPerDimension &&
-      Math.max(instanceSize, orderSize) <= limits.maxStorageBufferBindingSize &&
-      Math.max(instanceSize, orderSize) <= limits.maxBufferSize &&
-      Number.isFinite(source.geometry.boundingRadius) &&
-      source.geometry.boundingRadius <= maximumFloat
-    );
+    return supportsWebGpuSpatialVisibility(device, source);
   }
 
   /** One packed upload covers the two views, independent of the population count. */
@@ -210,32 +214,34 @@ export class WebGpuSpatialVisibility implements SpatialVisibilityExecutor {
       return;
     }
 
-    const encoder = this._backend.device.createCommandEncoder({ label: 'spatial-visibility' });
-    const pass = encoder.beginComputePass({ label: 'spatial-visibility' });
+    try {
+      const encoder = this._backend.device.createCommandEncoder({ label: 'spatial-visibility' });
+      const pass = encoder.beginComputePass({ label: 'spatial-visibility' });
 
-    for (const state of this._pending) {
-      pass.setBindGroup(0, state.group);
-      pass.setPipeline(this._resetPipeline);
-      pass.dispatchWorkgroups(4);
-      pass.setPipeline(this._cullPipeline);
-      pass.dispatchWorkgroups(Math.ceil(state.words[0]! / 64), (state.words[3]! & 2) !== 0 ? 2 : 1);
-    }
+      for (const state of this._pending) {
+        pass.setBindGroup(0, state.group);
+        pass.setPipeline(this._resetPipeline);
+        pass.dispatchWorkgroups(4);
+        pass.setPipeline(this._cullPipeline);
+        pass.dispatchWorkgroups(Math.ceil(state.words[0]! / 64), (state.words[3]! & 2) !== 0 ? 2 : 1);
+      }
 
-    pass.end();
-    this._backend.submit(encoder.finish(), false);
-    this._metrics.gpuVisibilityDispatches += this._pending.length * 2;
+      pass.end();
+      this._backend.submit(encoder.finish(), false);
+      this._metrics.gpuVisibilityDispatches += this._pending.length * 2;
 
-    for (const state of this._pending) {
-      for (let view = 0; view < 2; view++) {
-        if ((state.words[3]! & (1 << view)) !== 0) {
-          const offset = view * 4;
-          state.versions.copyWithin(offset, offset + 8, offset + 12);
-          this._metrics.gpuVisibilityInstances += state.words[0]!;
+      for (const state of this._pending) {
+        for (let view = 0; view < 2; view++) {
+          if ((state.words[3]! & (1 << view)) !== 0) {
+            const offset = view * 4;
+            state.versions.copyWithin(offset, offset + 8, offset + 12);
+            this._metrics.gpuVisibilityInstances += state.words[0]!;
+          }
         }
       }
+    } finally {
+      this._pending.length = 0;
     }
-
-    this._pending.length = 0;
   }
 
   public disposeLayer(source: InstancedMesh3D): void {
@@ -278,19 +284,33 @@ export class WebGpuSpatialVisibility implements SpatialVisibilityExecutor {
     const capacity = Math.max(alignment, Math.ceil(source.capacity / alignment) * alignment);
     const words = new Uint32Array(parametersBytes / 4);
     words[1] = capacity;
+    const { buffers, bytes } = allocateGpuBuffers(
+      (size, usage, label) => this._buffer(size, usage, label),
+      size => this._free(size),
+      [
+        { bytes: capacity, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, label: 'spatial-active-slots' },
+        { bytes: capacity * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC, label: 'spatial-compacted-visibility' },
+        {
+          bytes: indirectBytes,
+          usage: GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_SRC,
+          label: 'spatial-indirect',
+        },
+        { bytes: parametersBytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, label: 'spatial-visibility-parameters' },
+      ],
+    );
 
     return {
-      active: this._buffer(capacity, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST, 'spatial-active-slots'),
-      order: this._buffer(capacity * 16, GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC, 'spatial-compacted-visibility'),
-      indirect: this._buffer(indirectBytes, GPUBufferUsage.STORAGE | GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_SRC, 'spatial-indirect'),
-      parameters: this._buffer(parametersBytes, GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST, 'spatial-visibility-parameters'),
+      active: buffers[0]!,
+      order: buffers[1]!,
+      indirect: buffers[2]!,
+      parameters: buffers[3]!,
       instance,
       words,
       floats: new Float32Array(words.buffer, words.byteOffset, words.length),
       versions: new Float64Array(16).fill(-1),
       stride: capacity * 4,
       capacity,
-      bytes: capacity * 17 + parametersBytes + indirectBytes,
+      bytes,
       group: null,
       membershipVersion: -1,
       revision: 0,

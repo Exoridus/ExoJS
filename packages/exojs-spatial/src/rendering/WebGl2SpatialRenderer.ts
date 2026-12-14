@@ -125,29 +125,34 @@ export class WebGl2SpatialRenderer {
         }
       }
 
-      if (frame.uniforms[35]! > 0 && frame.renderShadow) {
+      if (frame.uniforms[35]! > 0) {
+        let shadowRecreated = false;
+
         if (this._shadow?.width !== frame.shadowMapSize) {
           this._shadow?.destroy();
           this._shadow = new RenderTexture(frame.shadowMapSize, frame.shadowMapSize, { depth: true });
+          shadowRecreated = true;
         }
 
-        const shadow = this._shadow;
-        this._backend.passCoordinator.withChildPass(
-          { target: shadow, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
-          () => {
-            gl.viewport(0, 0, shadow.width, shadow.height);
-            gl.disable(gl.SCISSOR_TEST);
-            gl.depthMask(true);
-            gl.colorMask(true, true, true, true);
-            gl.clearDepth(1);
-            gl.clearColor(0, 0, 0, 0);
-            gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        if (frame.renderShadow || shadowRecreated) {
+          const shadow = this._shadow;
+          this._backend.passCoordinator.withChildPass(
+            { target: shadow, view: null, load: 'load', clearColor: null, stencil: StencilAttachmentMode.None },
+            () => {
+              gl.viewport(0, 0, shadow.width, shadow.height);
+              gl.disable(gl.SCISSOR_TEST);
+              gl.depthMask(true);
+              gl.colorMask(true, true, true, true);
+              gl.clearDepth(1);
+              gl.clearColor(0, 0, 0, 0);
+              gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-            for (const run of frame.shadow) {
-              this._draw(run, 'shadow', frame);
-            }
-          },
-        );
+              for (const run of frame.shadow) {
+                this._draw(run, 'shadow', frame);
+              }
+            },
+          );
+        }
       }
 
       this._backend.passCoordinator.withChildPass(
@@ -256,28 +261,34 @@ export class WebGl2SpatialRenderer {
       throw new Error('Spatial rendering requires a vertex texture unit and sixteen combined texture units.');
     }
 
-    this._maxVertexAttributes = gl.getParameter(gl.MAX_VERTEX_ATTRIBS) as number;
-    this._indexedBlend = this._forceTwoPass ? null : (gl.getExtension('OES_draw_buffers_indexed') as OES_draw_buffers_indexed | null);
-    this._uniform = this._require(gl.createBuffer());
-    gl.bindBuffer(gl.UNIFORM_BUFFER, this._uniform);
-    gl.bufferData(gl.UNIFORM_BUFFER, sceneUniformBytes, gl.DYNAMIC_DRAW);
-    this._allocate(sceneUniformBytes);
-    this._emptyVao = this._require(gl.createVertexArray());
-    this._fallbackArray = this._require(gl.createTexture());
-    this._backend.bindTexture(null, 14);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._fallbackArray);
-    gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 1, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    this._allocate(4);
-    this._backend.resourceAccounting.recordTextureUpload(4);
-    this._metrics.textureUploadedBytes += 4;
-    this._composite = this._link(compositeVertex, compositeFragment);
-    gl.useProgram(this._composite);
-    gl.uniform1i(gl.getUniformLocation(this._composite, 'u_accumTex'), 0);
-    gl.uniform1i(gl.getUniformLocation(this._composite, 'u_revealTex'), 1);
-    this._compositeSize = gl.getUniformLocation(this._composite, 'u_inverseSize');
-    this._initialized = true;
+    try {
+      this._maxVertexAttributes = gl.getParameter(gl.MAX_VERTEX_ATTRIBS) as number;
+      this._indexedBlend = this._forceTwoPass ? null : (gl.getExtension('OES_draw_buffers_indexed') as OES_draw_buffers_indexed | null);
+      this._uniform = this._require(gl.createBuffer());
+      gl.bindBuffer(gl.UNIFORM_BUFFER, this._uniform);
+      gl.bufferData(gl.UNIFORM_BUFFER, sceneUniformBytes, gl.DYNAMIC_DRAW);
+      this._allocate(sceneUniformBytes);
+      this._emptyVao = this._require(gl.createVertexArray());
+      this._fallbackArray = this._require(gl.createTexture());
+      this._backend.bindTexture(null, 14);
+      gl.bindTexture(gl.TEXTURE_2D_ARRAY, this._fallbackArray);
+      gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, 1, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      this._allocate(4);
+      this._backend.resourceAccounting.recordTextureUpload(4);
+      this._metrics.textureUploadedBytes += 4;
+      this._composite = this._link(compositeVertex, compositeFragment);
+      gl.useProgram(this._composite);
+      gl.uniform1i(gl.getUniformLocation(this._composite, 'u_accumTex'), 0);
+      gl.uniform1i(gl.getUniformLocation(this._composite, 'u_revealTex'), 1);
+      this._compositeSize = gl.getUniformLocation(this._composite, 'u_inverseSize');
+      this._initialized = true;
+    } catch (error) {
+      this.reset();
+
+      throw error;
+    }
   }
 
   private _geometry(source: Geometry3D): GlGeometry {

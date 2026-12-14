@@ -215,11 +215,9 @@ export class SpatialRenderer {
 
     this._prepareLayers(layers, textures, target, view.camera, shadows, weighted);
     const hasShadow = this._shadow.length > 0;
-    const renderShadow = hasShadow && this._shadowCache.prepare(this._active, this._lightViewProjection, view.camera);
+    const renderShadow = hasShadow && this._shadowCache.prepare(this._active, this._lightViewProjection, view.camera, this._shadowMapSize);
 
-    if (!hasShadow) {
-      this._shadowCache.invalidate();
-    } else if (!renderShadow) {
+    if (hasShadow && !renderShadow) {
       this.metrics.shadowCacheHits++;
     }
 
