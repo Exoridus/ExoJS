@@ -71,9 +71,11 @@
       "@codexo/exojs-demo-assets/extended": ["./packages/exojs-demo-assets/src/extended.ts"],
       "@codexo/exojs/particles": ["./packages/exojs-particles/src/index.ts"],
       "@codexo/exojs-tiled": ["./packages/exojs-tiled/src/index.ts"],
+      "@codexo/exojs-tiled/xml": ["./packages/exojs-tiled/src/xml.ts"],
       "@codexo/exojs-tiled/formats": ["./packages/exojs-tiled/src/formats.ts"],
       "@codexo/exojs/tilemap": ["./packages/exojs-tilemap/src/index.ts"],
       "@codexo/exojs-aseprite": ["./packages/exojs-aseprite/src/index.ts"],
+      "@codexo/exojs-aseprite/binary": ["./packages/exojs-aseprite/src/binary.ts"],
       "@codexo/exojs-aseprite/formats": ["./packages/exojs-aseprite/src/formats.ts"],
       "@codexo/exojs-ldtk": ["./packages/exojs-ldtk/src/index.ts"],
       "@codexo/exojs-ldtk/formats": ["./packages/exojs-ldtk/src/formats.ts"],
@@ -98,5 +100,5 @@
     }
   },
   "include": ["examples/**/*.ts", "examples/**/*.tsx", "examples/tilemap/worker-streamed-terrain.js", "src/typings.d.ts"],
-  "exclude": ["examples/shared/editor-support.d.ts", "examples/**/*.worker.ts"]
+  "exclude": ["examples/assets/maps/*.tsx", "examples/shared/editor-support.d.ts", "examples/**/*.worker.ts"]
 }

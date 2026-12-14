@@ -4,6 +4,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RUNTIME_PACKAGES = [
+  'exojs-aseprite',
   'exojs-audio-fx',
   'exojs-demo-assets',
   'exojs-ldtk',

@@ -1,16 +1,16 @@
 {
   "title": "TiledTileMapAssetType",
-  "description": "Loads a Tiled `.tmj` map as the format-independent runtime TileMap - the common case. Name the class in a request to load one; the first request installs the type on that application: `load({ type: TiledTileMapAssetType, source: 'world.tmj' })`. The `.tmj` itself is acquired once as a `tiledSource` dependency, so loading both the runtime map and the source model for one URL shares a single download and a single parsed document.",
+  "description": "Loads a Tiled `.tmj` map as a runtime TileMap. The first request installs the type on that application: `load({ type: TiledTileMapAssetType, source: 'world.tmj' })`. Loading both the runtime and source model for one URL shares a single download and a single parsed document.",
   "symbol": "TiledTileMapAssetType",
   "kind": "class",
   "subsystem": "tiled",
   "importPath": "@codexo/exojs-tiled",
   "tier": "stable",
-  "memberCount": 11,
+  "memberCount": 12,
   "counts": {
     "constructors": 1,
     "methods": 5,
-    "properties": 5,
+    "properties": 6,
     "events": 0
   },
   "sections": [
@@ -19,8 +19,8 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "Loads a Tiled `.tmj` map as the format-independent runtime TileMap - the common case. Name the class in a request to load one; the first request installs the type on that application: `load({ type: TiledTileMapAssetType, source: 'world.tmj' })`.",
-        "The `.tmj` itself is acquired once as a `tiledSource` dependency, so loading both the runtime map and the source model for one URL shares a single download and a single parsed document."
+        "Loads a Tiled `.tmj` map as a runtime TileMap. The first request installs the type on that application: `load({ type: TiledTileMapAssetType, source: 'world.tmj' })`.",
+        "Loading both the runtime and source model for one URL shares a single download and a single parsed document."
       ],
       "importLine": "import { TiledTileMapAssetType } from '@codexo/exojs-tiled'",
       "sourceLink": null
@@ -701,6 +701,27 @@
           "params": [],
           "returnType": null,
           "description": "What this type hands out for one of its assets in a catalog, before the payload arrives. The default is a deferred AssetRef. A type whose resource can be handed out empty and healed in place supplies a SeamlessAdapter instead; a type with no meaningful placeholder declares 'none', which also takes its suffixes out of bare-path catalog resolution."
+        },
+        {
+          "name": "sourceType",
+          "signature": "sourceType: TiledSourceAssetType",
+          "signatureTokens": [
+            {
+              "text": "sourceType",
+              "kind": "name"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "TiledSourceAssetType",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
         }
       ],
       "paragraphs": [],

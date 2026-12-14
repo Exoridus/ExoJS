@@ -1,16 +1,16 @@
 {
   "title": "TiledSourceAssetType",
-  "description": "The raw parsed Tiled source model, for diagnostics and for tools that need the `.tmj` as authored. It claims no file suffixes: `.tmj` belongs to the runtime `tileMap` type, which is what a bare Tiled path should resolve to. The name is `tiledSource` rather than `tiledMap` because the runtime type next to it is `tileMap`, and two ids one letter apart resolve to the wrong type instead of failing.",
+  "description": "Loads the parsed Tiled JSON model for inspection. Bare `.tmj` paths belong to the runtime map.",
   "symbol": "TiledSourceAssetType",
   "kind": "class",
   "subsystem": "tiled",
   "importPath": "@codexo/exojs-tiled",
   "tier": "stable",
-  "memberCount": 11,
+  "memberCount": 12,
   "counts": {
     "constructors": 1,
     "methods": 5,
-    "properties": 5,
+    "properties": 6,
     "events": 0
   },
   "sections": [
@@ -19,8 +19,7 @@
       "title": "Import",
       "members": [],
       "paragraphs": [
-        "The raw parsed Tiled source model, for diagnostics and for tools that need the `.tmj` as authored.",
-        "It claims no file suffixes: `.tmj` belongs to the runtime `tileMap` type, which is what a bare Tiled path should resolve to. The name is `tiledSource` rather than `tiledMap` because the runtime type next to it is `tileMap`, and two ids one letter apart resolve to the wrong type instead of failing."
+        "Loads the parsed Tiled JSON model for inspection. Bare `.tmj` paths belong to the runtime map."
       ],
       "importLine": "import { TiledSourceAssetType } from '@codexo/exojs-tiled'",
       "sourceLink": null
@@ -729,6 +728,31 @@
           "params": [],
           "returnType": null,
           "description": "What this type hands out for one of its assets in a catalog, before the payload arrives. The default is a deferred AssetRef. A type whose resource can be handed out empty and healed in place supplies a SeamlessAdapter instead; a type with no meaningful placeholder declares 'none', which also takes its suffixes out of bare-path catalog resolution."
+        },
+        {
+          "name": "readXml",
+          "signature": "readXml?: XmlReader",
+          "signatureTokens": [
+            {
+              "text": "readXml",
+              "kind": "name"
+            },
+            {
+              "text": "?",
+              "kind": "punctuation"
+            },
+            {
+              "text": ": ",
+              "kind": "punctuation"
+            },
+            {
+              "text": "XmlReader",
+              "kind": "type"
+            }
+          ],
+          "params": [],
+          "returnType": null,
+          "description": ""
         }
       ],
       "paragraphs": [],

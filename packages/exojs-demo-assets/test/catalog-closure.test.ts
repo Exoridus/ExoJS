@@ -108,6 +108,15 @@ describe('source layout', () => {
       expect(existsSync(resolve(catalog.sourceRoot, 'images', atlas.meta.image))).toBe(true);
     }
   });
+
+  test('the native dungeon and Cinder reference sheet retain their relative dependencies', () => {
+    const map = catalog.entries.find(entry => entry.key === 'tinyDungeonXml')!;
+    const sheet = catalog.entries.find(entry => entry.key === 'cinderSheet')!;
+    const data = JSON.parse(readFileSync(resolve(catalog.sourceRoot, sheet.path), 'utf8')) as { meta: { image: string } };
+
+    expect(map.transitive).toEqual(['maps/tiny-dungeon.tsx', 'images/tiny-dungeon-tiles.png']);
+    expect(catalog.entries.find(entry => entry.key === 'cinderSheetImage')?.path).toBe(`images/${data.meta.image}`);
+  });
 });
 
 describe('blocked sources: unrecorded-provenance files stay unpublished', () => {
@@ -167,7 +176,7 @@ describe('generated artifacts: no drift against the authored catalog', () => {
   test('"loader.get()" is advertised exactly for the types whose descriptor loader.get() accepts', () => {
     const module = renderAll(catalog)['src/catalog.generated.ts']!;
     const docLine = (path: string): string => module.split('\n').find(line => line.startsWith(`  /** \`${path}\` (`))!;
-    const claimable = new Set(['texture', 'sound', 'json']);
+    const claimable = new Set(['texture', 'sound', 'json', 'text', 'binary']);
 
     for (const entry of catalog.entries) {
       const line = docLine(entry.path);

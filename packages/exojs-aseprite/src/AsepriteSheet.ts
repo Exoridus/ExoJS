@@ -6,6 +6,7 @@ import {
   type AsepriteFrameData,
   type AsepriteFrameTag,
   type AsepriteLayer,
+  type AsepriteMeta,
   type AsepriteSlice,
   type AsepriteSliceFrame,
   type AsepriteSliceKey,
@@ -326,7 +327,15 @@ export class AsepriteSheet<Schema extends AsepriteSchema = AsepriteSchema> {
    * without it retains the legacy raw offsets and inferred-canvas fallback.
    */
   public static parse(data: AsepriteData, texture: Texture): AsepriteSheet {
-    const frameArray = normaliseFrames(data);
+    return AsepriteSheet._fromFrames(normaliseFrames(data), data.meta, texture);
+  }
+
+  /** @internal */
+  public static _fromFrames(
+    frameArray: AsepriteFrameData[],
+    meta: Pick<AsepriteMeta, 'frameTags' | 'slices' | 'layers'>,
+    texture: Texture,
+  ): AsepriteSheet {
     // Use public dimensions: package declarations intentionally strip internal
     // texture fields. The asset factory awaits the image before parsing; an
     // empty texture supplied directly retains the legacy unit-density fallback.
@@ -351,7 +360,7 @@ export class AsepriteSheet<Schema extends AsepriteSchema = AsepriteSchema> {
     const clips = new Map<string, AnimatedSpriteClipDefinition>();
     const clipFrameIndices = new Map<string, readonly number[]>();
     const tags = new Map<string, AsepriteFrameTag>();
-    const frameTags = data.meta.frameTags ?? [];
+    const frameTags = meta.frameTags ?? [];
 
     for (const tag of frameTags) {
       // Out-of-range indices are silently skipped; `taggedFrames` parallels
@@ -432,7 +441,7 @@ export class AsepriteSheet<Schema extends AsepriteSchema = AsepriteSchema> {
     // Build the slices map from meta.slices, keyed by slice name.
     const slices = new Map<string, AsepriteSlice>();
 
-    for (const slice of data.meta.slices ?? []) {
+    for (const slice of meta.slices ?? []) {
       slices.set(slice.name, slice);
     }
 
@@ -440,7 +449,7 @@ export class AsepriteSheet<Schema extends AsepriteSchema = AsepriteSchema> {
     // doubles as the ordered layer list.
     const layers = new Map<string, AsepriteLayer>();
 
-    for (const layer of data.meta.layers ?? []) {
+    for (const layer of meta.layers ?? []) {
       layers.set(layer.name, layer);
     }
 

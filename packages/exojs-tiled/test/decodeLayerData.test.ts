@@ -56,7 +56,10 @@ const compress = async (bytes: Uint8Array, format: 'gzip' | 'deflate'): Promise<
   return out;
 };
 
-const makeRawMap = (layer: Record<string, unknown>): Record<string, unknown> => ({ type: 'map', layers: [layer] });
+const makeRawMap = (layer: Record<string, unknown>): Record<string, unknown> => ({
+  type: 'map',
+  layers: [{ width: 4, height: 2, ...layer }],
+});
 
 const GIDS = [1, 2, 3, 0, 5, 8, 0, 1];
 
@@ -118,7 +121,7 @@ describe('decodeTiledLayerData', () => {
   it('recurses into group layers', async () => {
     const raw = makeRawMap({
       type: 'group',
-      layers: [{ type: 'tilelayer', encoding: 'base64', data: bytesToBase64(gidsToBytes(GIDS)) }],
+      layers: [{ type: 'tilelayer', width: 4, height: 2, encoding: 'base64', data: bytesToBase64(gidsToBytes(GIDS)) }],
     });
     await decodeTiledLayerData(raw, 'test.tmj');
     const inner = ((raw.layers as Array<Record<string, unknown>>)[0].layers as Array<Record<string, unknown>>)[0];

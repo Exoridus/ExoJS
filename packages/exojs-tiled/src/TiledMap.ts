@@ -35,17 +35,18 @@ import {
 } from './gid';
 import { loadTiledMap } from './loadTiledMap';
 import { getTiledObjectAnchorOffset, resolveTiledObjectAlignment } from './objectAlignment';
-import { tiledSourceFormat } from './tiledFormat';
+import { isJsonMap, tiledSourceFormat } from './tiledFormat';
 import { jsonStringCodec } from './tiledJsonCodec';
 import { createTiledLayer, TiledGroupLayer, TiledImageLayer, type TiledLayer, TiledObjectLayer, TiledTileLayer } from './TiledLayer';
 import type { TiledObject } from './TiledObject';
 import { resolveTiledOptions, type TiledLoadOptions } from './tiledOptions';
 import type { TiledTileset } from './TiledTileset';
+import type { XmlReader } from './tiledXml';
 import { resolveTiledUrl } from './url';
-import { TiledFormatError, validateTiledMapData } from './validate';
+import { checkImageCollectionSize, TiledFormatError, validateTiledMapData } from './validate';
 
 /**
- * A parsed and validated Tiled map (`.tmj`).
+ * A parsed and validated Tiled map (`.tmj` or `.tmx`).
  *
  * `TiledMap` represents the parsed Tiled source format. `TileMap` is the
  * format-independent ExoJS runtime map used for rendering, queries, and
@@ -1261,17 +1262,8 @@ const checkGidCoverage = (map: TiledMap, source: string): void => {
   });
 };
 
-/**
- * The raw parsed Tiled source model, for diagnostics and for tools that need
- * the `.tmj` as authored.
- *
- * It claims no file suffixes: `.tmj` belongs to the runtime `tileMap` type,
- * which is what a bare Tiled path should resolve to. The name is `tiledSource`
- * rather than `tiledMap` because the runtime type next to it is `tileMap`, and
- * two ids one letter apart resolve to the wrong type instead of failing.
- */
-export class TiledSourceAssetType extends AssetType<TiledMapData, TiledMap, TiledLoadOptions, string> {
-  public readonly id = tiledSourceFormat.id;
+export abstract class TiledSourceBase extends AssetType<TiledMapData, TiledMap, TiledLoadOptions, string> {
+  protected readonly readXml?: XmlReader;
   public override readonly _token = TiledMap;
   // Stored as the text that arrived; decoding is where the compressed layer
   // payloads are expanded and the document is validated, so a cache hit is
@@ -1279,14 +1271,26 @@ export class TiledSourceAssetType extends AssetType<TiledMapData, TiledMap, Tile
   public override readonly codec: AssetSourceCodec<TiledMapData, string> = {
     fromResponse: (response, context) => jsonStringCodec.fromResponse(response, context),
     fromBytes: (bytes, context) => jsonStringCodec.fromBytes(bytes, context),
-    async decode(stored, context) {
-      const raw: unknown = JSON.parse(stored);
+    decode: async (stored, context) => {
+      context.signal?.throwIfAborted();
+      const raw: unknown = this.readXml && !isJsonMap(context.locator) ? this.readXml(stored, context.locator, 'map') : JSON.parse(stored);
 
       // Expand any base64/gzip/zlib tile-layer payload before validation, so the
       // rest of the pipeline stays CSV-shaped and synchronous.
-      await decodeTiledLayerData(raw, context.locator);
+      await decodeTiledLayerData(raw, context.locator, this.readXml !== undefined, context.signal);
+      context.signal?.throwIfAborted();
 
-      return validateTiledMapData(raw, context.locator);
+      const map = validateTiledMapData(raw, context.locator);
+
+      if (this.readXml) {
+        for (const ref of map.tilesets) {
+          if (!('source' in ref)) {
+            checkImageCollectionSize(ref, context.locator);
+          }
+        }
+      }
+
+      return map;
     },
   };
 
@@ -1295,8 +1299,13 @@ export class TiledSourceAssetType extends AssetType<TiledMapData, TiledMap, Tile
   }
 
   public createFactory(): AssetFactory<TiledMapData, TiledMap, TiledLoadOptions> {
-    return { create: (source, context) => loadTiledMap(source, context) };
+    return { create: (source, context) => loadTiledMap(source, context, this.readXml) };
   }
+}
+
+/** Loads the parsed Tiled JSON model for inspection. Bare `.tmj` paths belong to the runtime map. */
+export class TiledSourceAssetType extends TiledSourceBase {
+  public readonly id = tiledSourceFormat.id;
 }
 
 /** The Tiled source-model asset type, installed on first use through {@link TiledMap.assetType}. */

@@ -5,10 +5,10 @@ import { fileURLToPath } from 'node:url';
 
 import { soundSpritesImport, spritesheetImport } from '@codexo/exojs/formats';
 import { skeletonImport } from '@codexo/exojs/skeleton/formats';
-import { asepriteSheetImport } from '@codexo/exojs-aseprite/formats';
+import { asepriteBinaryImport, asepriteSheetImport } from '@codexo/exojs-aseprite/formats';
 import { generateAssetModule, listAssetFiles } from '@codexo/exojs-build';
 import { ldtkMapImport, ldtkProjectImport } from '@codexo/exojs-ldtk/formats';
-import { tileMapImport } from '@codexo/exojs-tiled/formats';
+import { tileMapImport, tileMapXmlImport } from '@codexo/exojs-tiled/formats';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { runCli } from '../src/cli';
@@ -75,6 +75,28 @@ afterEach(() => {
 });
 
 describe('generateAssetTypes', () => {
+  test('native files produce typed descriptors directly from bytes and external tilesets', () => {
+    const assets = fileURLToPath(new URL('../../../examples/assets/', import.meta.url));
+    cpSync(join(assets, 'images/cinder.aseprite'), join(workDir, 'cinder.ase'));
+    cpSync(join(assets, 'maps/tiny-dungeon-map.tmx'), join(workDir, 'level.tmx'));
+    cpSync(join(assets, 'maps/tiny-dungeon.tsx'), join(workDir, 'tiny-dungeon.tsx'));
+    const { code, problems } = generateAssetTypesModule(workDir, join(workDir, 'assets.ts'), [asepriteBinaryImport, tileMapXmlImport]);
+    expect(problems).toEqual([]);
+
+    for (const text of [
+      'AsepriteBinaryAssetType',
+      'TiledXmlTileMapAssetType',
+      'hover',
+      'Sparks',
+      'Tiny Dungeon',
+      'Floor',
+      'chest',
+      'loot',
+    ]) {
+      expect(code).toContain(text);
+    }
+  });
+
   test('the fixture module matches the committed type-test module', () => {
     const { code, problems } = generateAssetTypesModule(FIXTURES, GENERATED, FORMATS);
 
@@ -287,7 +309,7 @@ describe('generateAssetTypes', () => {
       'p.ldtk: not an LDtk project (expected "defs" and "levels")',
       'r.skeleton.json: not a skeleton definition (expected a non-empty "bones" array)',
       'ui.sprites.json: the entry "click" needs finite "start" and "end" times in seconds',
-      'xml.tmj: object template "t.tx" is in Tiled\'s XML format; save it as JSON',
+      'xml.tmj: object template "t.tx" is in Tiled\'s XML format; use tileMapXmlImport',
     ]);
   });
 });

@@ -1,6 +1,6 @@
 ---
 title: 'Tiled maps'
-description: 'Load Tiled (.tmj) tilemaps as assets through the official @codexo/exojs-tiled extension.'
+description: 'Load Tiled (.tmj and .tmx) tilemaps as assets through the official @codexo/exojs-tiled extension.'
 ---
 
 import Callout from '../../../components/Callout.astro';
@@ -47,9 +47,15 @@ const map = await loader.load({ type: TiledMap, source: 'levels/forest.tmj' });
 
 Bare suffix paths (`loader.load('levels/forest.tmj')`) and id-addressed descriptors (`{ type: 'tileMap' }`, `{ type: 'tiledSource' }`) carry no runtime type. They work only on an `Application` created with `extensions: [tiledExtension]`, which is an explicit opt-in.
 
-<Callout type="invalid" title="Tiled JSON maps only">
-XML (`.tmx`/`.tsx`/`.tx`) and `zstd` compression raise a clear error rather than loading. Export a JSON map (`.tmj`) with CSV, gzip, or zlib data, and save object templates as JSON (`.tj`). Every orientation loads — orthogonal, isometric, staggered, and hexagonal — and infinite (chunked) maps **are** supported: `toTileMap()` converts each chunked layer to an unbounded runtime layer whose data streams in on demand via `getChunkSource()` — see the [Infinite maps](/ExoJS/en/guide/rendering/infinite-maps/) chapter.
-</Callout>
+### Native XML and mixed references
+
+Import `TiledXmlTileMapAssetType` from `@codexo/exojs-tiled/xml` and call `await loader.load({ type: TiledXmlTileMapAssetType, source: 'levels/forest.tmx' })`. It returns the same runtime `TileMap` as the JSON adapter. Preserve relative paths to tilesets, templates and images. XML maps can use JSON or XML dependencies. Name this XML-capable type explicitly for a `.tmj` that references `.tsx` tilesets or `.tx` templates.
+
+Install `tiledXmlExtension` for bare `.tmx` paths. If both extensions are present, `TileMap` selects by map suffix. For the parsed source model, choose `TiledSourceAssetType` or `TiledXmlSourceAssetType` explicitly. Neither claims a map suffix.
+
+Register `tileMapXmlImport` from `@codexo/exojs-tiled/formats` for typed TMX imports. If JSON maps also use XML dependencies, use one entry `{ ...tileMapXmlImport, extensions: ['tmx', 'tmj'] }` for both. The [Playground example](/ExoJS/en/playground/?version=current&example=tilemap/tiled-map-import) compares the two paths.
+
+Both adapters handle finite and [infinite maps](/ExoJS/en/guide/rendering/infinite-maps/) with CSV, base64, gzip or zlib layer data. They share the runtime conversion for orthogonal, isometric, staggered and hexagonal maps.
 
 The handler fetches the JSON (cache-routed), validates it, then loads every tileset image it references as a `Texture` through the same loader, returning a fully-resolved `TiledMap`.
 
@@ -309,8 +315,6 @@ The extension covers the Tiled JSON workflow, including format details beyond th
 
 These raise a clear error or are intentionally absent from this release:
 
-- **`.tmx` maps and `.tsx` tilesets (XML)** — only the JSON format is parsed: `.tmj` for maps, `.tsj` for external tilesets. Export from Tiled as JSON.
-- **XML object templates (`.tx`)** — a map that places objects from an XML template fails to load with an error naming the template. Save templates as JSON (`.tj`) in Tiled; those are merged in.
 - **Hexagonal tiles rotated by 60° or 120°** — the runtime turns tiles only in quarter steps, so `toTileMap()` rejects a hexagonal map that uses those rotations. Flipped hexagonal tiles are fine.
 - **Tile collision on staggered and hexagonal maps** — `buildTileCollisionGeometry`, `TileColliderStreamer`, and `TileNavigationSpace` work on rectangular logical cells and throw for these grids. Build colliders and navigation for hexagons yourself.
 - **`zstd`-compressed tile data** — no native decoder is wired up; re-export with gzip, zlib, or uncompressed CSV data instead.

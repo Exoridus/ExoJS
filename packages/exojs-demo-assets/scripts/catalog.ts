@@ -15,7 +15,7 @@ export const packageRoot = resolve(import.meta.dirname, '..');
 
 export type DemoAssetProfile = 'standard' | 'extended';
 
-export type DemoAssetTypeName = 'texture' | 'json' | 'sound' | 'music' | 'video' | 'font' | 'bmFont' | 'svg';
+export type DemoAssetTypeName = 'texture' | 'json' | 'text' | 'binary' | 'sound' | 'music' | 'video' | 'font' | 'bmFont' | 'svg';
 
 export interface ProvenanceRecord {
   readonly title: string;
@@ -73,7 +73,7 @@ export interface ResolvedCatalog {
   readonly files: readonly ResolvedFile[];
 }
 
-const TYPES: ReadonlySet<string> = new Set(['texture', 'json', 'sound', 'music', 'video', 'font', 'bmFont', 'svg']);
+const TYPES: ReadonlySet<string> = new Set(['texture', 'json', 'text', 'binary', 'sound', 'music', 'video', 'font', 'bmFont', 'svg']);
 const KEY = /^[a-z][A-Za-z0-9]*$/;
 const MEDIA_SUFFIX =
   /\.(png|jpe?g|webp|avif|gif|ktx2|svg|ogg|mp3|wav|m4a|mp4|webm|json|tmj|tsj|tj|tmx|tsx|tx|ldtk|ldtkl|fnt|ttf|otf|woff2?|vtt|srt)$/i;

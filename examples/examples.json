@@ -1684,10 +1684,10 @@
       "slug": "tiled-map-import",
       "path": "tilemap/tiled-map-import.js",
       "language": "typescript",
-      "title": "Load a Tiled Map",
-      "description": "Load and render a .tmj room with the common tileMap asset type, then click highlighted objects to inspect their editor-authored names, types, and properties. Click an outlined zone to inspect its authored Tiled properties. Tiles are 16 px; the camera magnifies the room.",
+      "title": "Tiled Maps and Aseprite Animation",
+      "description": "Switch a dungeon between TMX with an external TSX tileset and TMJ, and its animated spirit between native Aseprite and JSON. Both pairs share one loading display and the same runtime types. Inspect a zone or reveal the wall collision rectangles.",
       "backend": "core",
-      "tags": ["tilemap", "tiled", "objects"],
+      "tags": ["tilemap", "tiled", "objects", "aseprite", "animation", "loading"],
       "level": "intermediate"
     },
     {
