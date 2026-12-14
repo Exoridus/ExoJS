@@ -269,6 +269,9 @@ export class NodeDirtyIndex {
     const carried = held ? live.channels[node._dirtyMarkSlot]! : 0;
 
     if (held) {
+      // Only the newest slot owns the node. Keeping an older reference here
+      // would survive release() when no further frame recycles that bucket.
+      live.nodes[node._dirtyMarkSlot] = null;
       live.channels[node._dirtyMarkSlot] = 0;
     }
 
