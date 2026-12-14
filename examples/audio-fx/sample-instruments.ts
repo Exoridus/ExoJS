@@ -311,9 +311,12 @@ class InstrumentStudioScene extends Scene {
       width: 150,
       height: 42,
       color: accent,
+      hoverColor: new Color(153, 242, 207),
+      pressedColor: new Color(91, 190, 155),
       textColor: new Color(17, 38, 32),
       fontSize: 16,
     }).setPosition(32, 596);
+    play.setFill({ color: accent }, 'focused');
     play.onClick.add(() => void this.unlocked(() => this.playPhrase()));
     const midi = new Button({ label: 'MIDI', width: 88, height: 42, fontSize: 16 }).setPosition(192, 596);
     midi.onClick.add(() => void this.connectMidi());

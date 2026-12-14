@@ -308,6 +308,9 @@ class MusicalTimelineStudio extends Scene {
       }
 
       this.playButton.label = this.playback.paused ? 'Resume' : 'Pause';
+      this.status.text = this.playback.paused
+        ? 'Paused. Resume continues the same musical position.'
+        : 'Playing on the audio clock. Step changes affect future attacks.';
     } catch (error) {
       this.status.text = String(error);
     }
@@ -324,7 +327,6 @@ class MusicalTimelineStudio extends Scene {
 
     for (const index of [2, 3, 4]) {
       const volume = combat ? 0.85 : index === 4 ? 0.15 : 0.3;
-      this.tracks[index]!.volume = volume;
       this.playback.setTrackVolume(index, volume, { division: 'bar', fadeBeats: 4 });
     }
 
@@ -409,11 +411,13 @@ class MusicalTimelineStudio extends Scene {
       width,
       height: 34,
       color,
-      hoverColor: new Color(0x52766d),
+      hoverColor: color === SURFACE ? new Color(0x52766d) : color,
+      pressedColor: color === SURFACE ? new Color(0x38564e) : color,
       textColor: color === SURFACE ? INK : new Color(0x152a27),
       fontSize: 13,
       cornerRadius: 5,
     }).setPosition(x, y);
+    button.setFill({ color }, 'focused');
     button.onClick.add(action);
     this.ui.addChild(button);
 

@@ -15,9 +15,10 @@ import {
 import type { AudioTimeline, AudioTimelineSnapshot } from './AudioTimeline';
 import type { AudioTimelinePlayback, AudioTimelinePlayOptions, AudioTimelineSource, MusicalMixTransition } from './audioTimelineTypes';
 import type { MusicalBoundary, MusicalClockSnapshot, MusicalQuantization } from './MusicalClock';
-import { type MusicalGainPoint, MusicalSequencePlayer, type MusicalTrackBinding } from './MusicalSequencePlayer';
+import { MusicalSequencePlayer, type MusicalTrackBinding } from './MusicalSequencePlayer';
 import { TempoMap } from './TempoMap';
 import { TimelineCleanup } from './TimelineCleanup';
+import type { MusicalGainPoint } from './TimelineGainAutomation';
 import { TimelineResources } from './TimelineResources';
 
 interface TrackBus {

@@ -385,7 +385,7 @@ class BeatIntelligenceLabScene extends Scene {
 
     this.panel.actions.Play!.label = this.playing ? 'Restart' : 'Play';
     this.panel.actions.Play!.enabled = !this.loading;
-    this.panel.actions.Analyze!.label = this.cancellation ? 'Cancel analysis' : this.map ? 'Analyze again' : 'Analyze';
+    this.panel.actions.Analyze!.label = this.cancellation ? 'Cancel' : 'Analyze';
     this.panel.actions.Stop!.enabled = this.playing || this.loading;
     this.graphics.clear();
     this.usedLabels = 0;

@@ -8,12 +8,9 @@ import { SampleInstrumentVoice } from '#audio/SampleInstrumentVoice';
 import { seconds } from '#core/units';
 
 import { MusicalSequence } from '../../../packages/exojs-audio-fx/src/MusicalSequence';
-import {
-  type MusicalGainPoint,
-  MusicalSequencePlayer,
-  type MusicalSequencePlayerOptions,
-} from '../../../packages/exojs-audio-fx/src/MusicalSequencePlayer';
+import { MusicalSequencePlayer, type MusicalSequencePlayerOptions } from '../../../packages/exojs-audio-fx/src/MusicalSequencePlayer';
 import { TempoMap } from '../../../packages/exojs-audio-fx/src/TempoMap';
+import type { MusicalGainPoint } from '../../../packages/exojs-audio-fx/src/TimelineGainAutomation';
 import { TimeSignatureMap } from '../../../packages/exojs-audio-fx/src/TimeSignatureMap';
 
 const clock = vi.hoisted(() => ({ context: undefined as OfflineAudioContext | undefined }));

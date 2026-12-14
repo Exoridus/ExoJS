@@ -1,5 +1,5 @@
 /// <reference lib="dom" />
-/** Record the actual Playground canvas and a parallel tap of its existing audio destination. */
+/** Record native canvas/output. Run with Node 24 directly so serialized browser callbacks have no transpiler helpers. */
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -20,6 +20,7 @@ interface CaptureState {
   roots: Set<AudioNode>;
   originalConnect?: AudioNode['connect'];
   mix?: GainNode;
+  silence?: ConstantSourceNode;
   recorder?: MediaRecorder;
   stream?: MediaStream;
   destination?: MediaStreamAudioDestinationNode;
@@ -46,6 +47,8 @@ const { values } = parseArgs({
     backend: { type: 'string', default: 'webgl2' },
     port: { type: 'string', default: '4377' },
     inspect: { type: 'boolean', default: false },
+    'sample-rate': { type: 'string' },
+    'latency-hint': { type: 'string', default: 'interactive' },
   },
 });
 const root = resolve(import.meta.dirname, '../../..');
@@ -57,6 +60,10 @@ assert(
   'Unknown showcase.',
 );
 assert(values.backend === 'webgl2' || values.backend === 'webgpu', 'Unknown backend.');
+const sampleRate = values['sample-rate'] === undefined ? undefined : Number(values['sample-rate']);
+assert(sampleRate === undefined || [44100, 48000, 96000].includes(sampleRate), 'Unsupported capture sample rate.');
+const latencyHint = values['latency-hint'];
+assert(latencyHint === 'interactive' || latencyHint === 'balanced' || latencyHint === 'playback', 'Unsupported latency hint.');
 const port = Number(values.port);
 assert(Number.isInteger(port) && port > 0 && port <= 65535, 'Invalid port.');
 await mkdir(output, { recursive: true });
@@ -76,6 +83,7 @@ const report = {
   harnessSha256: hash(await readFile(new URL(import.meta.url))),
   backend: values.backend,
   inspectedOnly: values.inspect,
+  requestedContext: { sampleRate: sampleRate ?? 'browser default', latencyHint },
   scope:
     'Native browser canvas plus actual shared AudioContext output captured through MediaRecorder and PcmCapture. No physical speaker, input device, or acoustic latency measurement.',
   visualAcceptance: 'pending',
@@ -143,6 +151,20 @@ try {
       };
       report.results.push(result);
       const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1, colorScheme: 'dark' });
+
+      if (sampleRate !== undefined || latencyHint !== 'interactive') {
+        await context.addInitScript(
+          ({ sampleRate, latencyHint }: { sampleRate: number | undefined; latencyHint: AudioContextLatencyCategory }) => {
+            const NativeAudioContext = globalThis.AudioContext;
+            globalThis.AudioContext = class extends NativeAudioContext {
+              constructor(options?: AudioContextOptions) {
+                super({ ...options, ...(sampleRate === undefined ? {} : { sampleRate }), latencyHint });
+              }
+            };
+          },
+          { sampleRate, latencyHint: latencyHint as AudioContextLatencyCategory },
+        );
+      }
 
       if (values.backend === 'webgl2') {
         await context.addInitScript(() => Object.defineProperty(Navigator.prototype, 'gpu', { configurable: true, value: undefined }));
@@ -260,7 +282,16 @@ try {
           }
 
           state.mix = audio.createGain();
+          state.mix.channelCount = 2;
+          state.mix.channelCountMode = 'explicit';
           roots.forEach(node => node.connect(state.mix!));
+          // A music bus can have no active input channels during a rest. Keep
+          // the recording tap active so those intervals remain actual silence.
+          // This adds exactly zero to the parallel tap, not to the app's route.
+          state.silence = audio.createConstantSource();
+          state.silence.offset.value = 0;
+          state.silence.connect(state.mix);
+          state.silence.start();
           state.destination = audio.createMediaStreamDestination();
           state.mix.connect(state.destination);
           const capture = new PcmCapture({ source: state.mix, channels: 2, blockFrames: 4096, poolSize: 8 });
@@ -298,6 +329,7 @@ try {
             destinationConnections: roots.length,
             mime: state.recorder.mimeType,
             recordingStartAudioTime,
+            recordingSilenceAnchor: true,
           };
         }, '@codexo/exojs/audio-fx');
         await delay(3000);
@@ -355,6 +387,8 @@ try {
           });
           state.capture.stop();
           state.capture.destroy();
+          state.silence?.stop();
+          state.silence?.disconnect();
           state.stream?.getTracks().forEach(track => track.stop());
           const base64 = async (blob: Blob): Promise<string> =>
             new Promise((resolveData, reject) => {

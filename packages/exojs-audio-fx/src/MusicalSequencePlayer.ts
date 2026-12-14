@@ -19,8 +19,6 @@ import { TimelineCleanup } from './TimelineCleanup';
 import { TimelineControls } from './TimelineControls';
 import { type MusicalGainPoint, type MusicalMixPatch, TimelineGainAutomation } from './TimelineGainAutomation';
 
-export type { MusicalGainPoint } from './TimelineGainAutomation';
-
 /** One binding per score track. Samples, instruments, and buses remain borrowed. */
 export interface MusicalTrackBinding {
   readonly instrument: AudioInstrument;
