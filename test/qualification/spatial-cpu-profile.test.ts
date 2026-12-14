@@ -90,10 +90,42 @@ describe('spatial diagnostic CPU evidence', () => {
     expect(complete.functions.find(row => row.functionName === '(garbage collector)')?.selfMs).toBe(1);
   });
 
+  test('preserves raw cumulative clocks and attributes overlapping sample spans only once', () => {
+    const regressed: Profiler.Profile = {
+      ...fixture,
+      samples: [2, 3, 4, 5, 2],
+      timeDeltas: [1000, 1000, -2, 1, 2001],
+    };
+    const summary = summarizeCpuProfile(regressed, [{ startMs: 1.5, endMs: 2.5 }], 1_000_000);
+    expect(summary.sampledMs).toBe(1);
+    expect(summary.functions.find(row => row.functionName === 'child')).toMatchObject({ selfMs: 0.5, inclusiveMs: 0.5 });
+    expect(summary.functions.find(row => row.functionName === 'parent')).toMatchObject({ selfMs: 0.5, inclusiveMs: 1 });
+    expect(summary.functions.some(row => row.functionName === '(garbage collector)')).toBe(false);
+    expect(summary.clock).toEqual({
+      status: 'adjusted',
+      backwardDeltas: 1,
+      totalBackwardUs: 2,
+      maxRetreatUs: 2,
+      skippedSamples: 2,
+      effectiveIntervalUs: 4000,
+      unobservedTailUs: 1000,
+    });
+    expect(regressed.timeDeltas).toEqual([1000, 1000, -2, 1, 2001]);
+    expect(summarizeCpuProfile(regressed).sampledMs).toBe(4);
+    const unreliable = summarizeCpuProfile({ ...fixture, timeDeltas: [1000, 1000, -200, 2000] });
+    expect(unreliable.clock.status).toBe('unreliable');
+    expect(unreliable.clock.maxRetreatUs).toBe(200);
+  });
+
   test('does not silently reinterpret invalid evidence or overlapping window boundaries', () => {
     expect(() => summarizeCpuProfile({ ...fixture, samples: [100] })).toThrow('length');
     expect(() => summarizeCpuProfile({ ...fixture, samples: [100], timeDeltas: [1000] })).toThrow('missing node');
-    expect(() => summarizeCpuProfile({ ...fixture, timeDeltas: [-1, 2000, 1000, 1000] })).toThrow('sampling interval');
+    expect(() => summarizeCpuProfile({ ...fixture, timeDeltas: [-1, 2000, 1000, 1000] })).toThrow('outside');
+    expect(() => summarizeCpuProfile({ ...fixture, timeDeltas: [Number.NaN, 2000, 1000, 1000] })).toThrow('sampling interval');
+    expect(() => summarizeCpuProfile({ ...fixture, timeDeltas: [Number.POSITIVE_INFINITY, 2000, 1000, 1000] })).toThrow(
+      'sampling interval',
+    );
+    expect(() => summarizeCpuProfile({ ...fixture, timeDeltas: [1000, 2000, 1000, 2000] })).toThrow('outside');
     expect(() => summarizeCpuProfile(fixture, [{ startMs: 0, endMs: 6 }], 1_000_000)).toThrow('outside');
     expect(() =>
       summarizeCpuProfile(
@@ -105,6 +137,6 @@ describe('spatial diagnostic CPU evidence', () => {
         1_000_000,
       ),
     ).toThrow('overlap');
-    expect(summarizeCpuProfile(fixture, [], 1_000_000)).toEqual({ sampledMs: 0, functions: [] });
+    expect(summarizeCpuProfile(fixture, [], 1_000_000)).toMatchObject({ sampledMs: 0, functions: [] });
   });
 });

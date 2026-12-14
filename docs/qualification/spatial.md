@@ -162,6 +162,26 @@ For CPU attribution, use a separate `--cpu-profile --disable-gpu-timing` capture
 
 The native profile envelope starts at `Application.update` entry and ends at the benchmark scene's `postFrame` observation, so it includes earlier application post-frame work. Its separate final endpoint includes reporting and final teardown. It is not a replacement for the existing, narrower native `cpuFrameMs` statistic. The independent reference records its own corresponding frame and update/draw intervals. Self time is sampled leaf attribution; inclusive time also includes callees, and inclusive rows must not be added together. Intervals are clipped to measured windows without extrapolating unsampled time. Sampling, interval collection and profiler metadata writes perturb these runs. Use ordinary timer-disabled runs for final CPU comparisons. Profiling instrumentation is compiled out when the option is absent.
 
+Chromium profiles can contain tiny negative sample-clock deltas. The summary retains the original cumulative timestamps and attributes only the interval beyond the previous maximum timestamp, so overlapping spans receive no duplicate or negative duration. Raw profiles remain unchanged. Every summary reports the backward-delta count, total backward microseconds, maximum retreat, skipped zero/overlapping samples, effective observed interval and unobserved tail. A retreat above 10 microseconds or total backward time above 0.1 percent of the observed interval flags the analysis as unreliable and fails that profiling cell after saving its evidence. These conservative diagnostic limits are not claims about profiler accuracy. Nonfinite values, invalid sample arrays and timestamps outside the capture remain errors.
+
+## Hierarchy mutation and preparation CPU campaign
+
+The independent hierarchy runner compiles each checkout's Core and Spatial source into its own payload and launches a fresh child process for each arm, count and shape. This is a source CPU campaign: it measures mutation, preparation, initial construction/preparation and teardown separately, without a renderer, GPU execution, queue completion or presentation measurement. Preserve its source, payload, workload, lockfile and working-diff hashes. Do not equate its results with the complete browser frames above.
+
+```bash
+node --import tsx scripts/qualification/spatial/hierarchy-cpu.ts \
+  --baseline /path/to/original-spatial \
+  --previous-candidate /path/to/previous-candidate \
+  --candidate /path/to/optimized-candidate \
+  --counts 1000,10000,100000 --shapes flat,deep \
+  --repeats 3 --warmup 3 --frames 9 \
+  --output /path/to/evidence/hierarchy-cpu
+```
+
+The workloads distinguish reusing living nodes through detach/reattach from actual destroy/create churn. They also cover per-mesh sparse/dense appearance changes, shared material edits, regrouping, reparenting, borrowed geometry replacement and actual material replacement. The browser `materials` scenario measures static multiple-material groups; it is not an appearance-mutation workload. Keep mutation and preparation together when comparing total update cost, and report initial scene preparation separately from warm incremental updates.
+
+Use a separate `--profile cold` or `--profile <scenario>` capture for CPU stacks. Profiled results are explicitly perturbed and must not replace the ordinary source CPU samples. `--allow-dirty` is available for diagnostics and retains the actual working-diff identity. Final qualification uses clean independent checkouts. Run this campaign sequentially with browser timing rather than competing for the host CPU.
+
 ## CPU/GPU visibility crossover and large populations
 
 Run the same frozen candidate with `--visibility cpu` and `--visibility gpu`, keeping counts, cameras, pixel output, warmup and timing settings identical. The harness imports the optional GPU provider only when available; the original baseline records its missing provider and continues through its own CPU path. Compare candidate payload hashes before interpreting the pair. For example, on the RTX 5070 Ti:

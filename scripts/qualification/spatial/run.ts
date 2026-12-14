@@ -628,6 +628,10 @@ try {
                     };
                     cell.cpuProfileSummary = `${id}.cpu-summary.json`;
                     writeFileSync(join(output, cell.cpuProfileSummary), JSON.stringify(summary, null, 2));
+                    assert(
+                      summary.completeCapture.clock.status !== 'unreliable',
+                      'CPU profile clock regression exceeds diagnostic tolerance.',
+                    );
                   } catch (error) {
                     cell.error = `${cell.error ?? ''} CPU sampling: ${message(error)}`;
                     cell.status = 'failed';

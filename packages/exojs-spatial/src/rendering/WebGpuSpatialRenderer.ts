@@ -780,20 +780,31 @@ export class WebGpuSpatialRenderer {
   private _tableGroup(prepared: PreparedLayer, resource: GpuLayer): GPUBindGroup {
     let changed = resource.tableGroup === null;
     let mask = 0;
+    // Keep reuse local to this table; native views and sampling state can change between frames.
+    let previousTexture: Texture | RenderTexture | null = null;
+    let view: GPUTextureView | null = null;
+    let sampler: GPUSampler | null = null;
+    let textureNonfilterable = false;
 
     for (let index = 0; index < 12; index++) {
       const texture = prepared.textures.textures[index] ?? Texture.white;
 
-      if (this._backend.isNonFilterableTexture(texture)) {
+      if (texture !== previousTexture) {
+        previousTexture = texture;
+        textureNonfilterable = this._backend.isNonFilterableTexture(texture);
+        const binding = this._backend.getTextureBinding(texture);
+        view = binding.view;
+        sampler = binding.sampler;
+      }
+
+      if (textureNonfilterable) {
         mask |= 1 << index;
       }
 
-      const binding = this._backend.getTextureBinding(texture);
-
-      if (resource.tableViews[index] !== binding.view || resource.tableSamplers[index] !== binding.sampler) {
+      if (resource.tableViews[index] !== view || resource.tableSamplers[index] !== sampler) {
         changed = true;
-        resource.tableViews[index] = binding.view;
-        resource.tableSamplers[index] = binding.sampler;
+        resource.tableViews[index] = view;
+        resource.tableSamplers[index] = sampler;
       }
     }
 

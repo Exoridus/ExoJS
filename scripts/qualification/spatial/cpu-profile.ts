@@ -15,15 +15,30 @@ export interface CpuProfileFunction {
   inclusiveMs: number;
 }
 
+export interface CpuProfileClock {
+  readonly status: 'unmodified' | 'adjusted' | 'unreliable';
+  readonly backwardDeltas: number;
+  readonly totalBackwardUs: number;
+  readonly maxRetreatUs: number;
+  readonly skippedSamples: number;
+  readonly effectiveIntervalUs: number;
+  readonly unobservedTailUs: number;
+}
+
 /** Time-weight sampled stacks. Inclusive rows overlap; samples are not exact function timers. */
 export const summarizeCpuProfile = (
   profile: Profiler.Profile,
   windows?: readonly CpuProfileWindow[],
   navigationStartUs = 0,
-): { sampledMs: number; functions: CpuProfileFunction[] } => {
+): { sampledMs: number; functions: CpuProfileFunction[]; clock: CpuProfileClock } => {
   const samples = profile.samples ?? [];
   const deltas = profile.timeDeltas ?? [];
+  assert(Array.isArray(samples) && Array.isArray(deltas), 'Invalid CPU sample arrays.');
   assert(samples.length === deltas.length, 'CPU profile samples and time deltas differ in length.');
+  assert(
+    Number.isFinite(profile.startTime) && Number.isFinite(profile.endTime) && profile.endTime >= profile.startTime,
+    'Invalid CPU profile clock.',
+  );
   const nodes = new Map(profile.nodes.map(node => [node.id, node]));
   const parents = new Map<number, number>();
   const keys = new Map<number, string>();
@@ -62,15 +77,33 @@ export const summarizeCpuProfile = (
   }
 
   let time = profile.startTime;
+  let highWater = time;
+  let backwardDeltas = 0;
+  let totalBackwardUs = 0;
+  let maxRetreatUs = 0;
+  let skippedSamples = 0;
   let windowIndex = 0;
   let sampledMs = 0;
 
   for (let index = 0; index < samples.length; index++) {
     const delta = deltas[index];
-    assert(Number.isFinite(delta) && delta >= 0, 'Invalid CPU sampling interval.');
-    const start = time;
+    assert(Number.isFinite(delta), 'Invalid CPU sampling interval.');
+    const start = highWater;
     time += delta;
-    let duration = delta;
+    assert(time >= profile.startTime && time <= profile.endTime, 'CPU sample timestamp is outside the captured clock.');
+
+    if (delta < 0) {
+      backwardDeltas++;
+      totalBackwardUs -= delta;
+    }
+
+    maxRetreatUs = Math.max(maxRetreatUs, highWater - time);
+    highWater = Math.max(highWater, time);
+    let duration = highWater - start;
+
+    if (duration === 0) {
+      skippedSamples++;
+    }
 
     if (intervals !== undefined) {
       duration = 0;
@@ -79,8 +112,8 @@ export const summarizeCpuProfile = (
         windowIndex++;
       }
 
-      for (let cursor = windowIndex; cursor < intervals.length && intervals[cursor].start < time; cursor++) {
-        duration += Math.max(0, Math.min(time, intervals[cursor].end) - Math.max(start, intervals[cursor].start));
+      for (let cursor = windowIndex; cursor < intervals.length && intervals[cursor].start < highWater; cursor++) {
+        duration += Math.max(0, Math.min(highWater, intervals[cursor].end) - Math.max(start, intervals[cursor].start));
       }
     }
 
@@ -113,5 +146,21 @@ export const summarizeCpuProfile = (
     }
   }
 
-  return { sampledMs, functions: [...functions.values()].filter(row => row.inclusiveMs > 0).sort((a, b) => b.selfMs - a.selfMs) };
+  const effectiveIntervalUs = highWater - profile.startTime;
+  // These diagnostic limits flag larger clock corruption; they do not establish sampling accuracy.
+  const unreliable = maxRetreatUs > 10 || totalBackwardUs > effectiveIntervalUs * 0.001;
+
+  return {
+    sampledMs,
+    functions: [...functions.values()].filter(row => row.inclusiveMs > 0).sort((a, b) => b.selfMs - a.selfMs),
+    clock: {
+      status: unreliable ? 'unreliable' : backwardDeltas > 0 ? 'adjusted' : 'unmodified',
+      backwardDeltas,
+      totalBackwardUs,
+      maxRetreatUs,
+      skippedSamples,
+      effectiveIntervalUs,
+      unobservedTailUs: profile.endTime - highWater,
+    },
+  };
 };
