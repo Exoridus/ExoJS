@@ -56,6 +56,10 @@ Each preparation keeps its own revision cursor, including overlapping roots. Rep
 
 Preparation resolves geometry/material/pass compatibility and texture-table grouping before the renderer's draw loop. Two views do not independently rebuild unchanged scene-node populations. Each CPU camera owns a retained selection, invalidated by its camera contract, population data, visibility policy or frustum planes. Light selections use the light frustum independently of main-camera visibility. This sharing does not imply that changed camera culling, transparent sorting or draw submission are free.
 
+Ordinary compiled meshes allocate stable slots before writing their complete prepared records. Appearance-only edits preserve unchanged affine rows and bounds for the default matrix providers; custom world or render matrix providers retain conservative refresh behavior. Public instance allocation keeps its validation and initialization contract.
+
+Selections without culling, shadow filtering or sorted transparency depend on membership and visibility policy rather than every data or camera change. World and material records still reconcile before reuse. Winding runs track selection order and cached determinant signs separately from other record changes. Each instance retains one winding byte, with no additional node or resource ownership.
+
 The main stages are:
 
 1. Prepare changed hierarchy/resources and persistent populations.
@@ -73,6 +77,8 @@ World instances are 96 bytes: three affine basis columns with translation, then 
 WebGL2 allocates texture storage in padded rows of 64 records, including tiny or non-aligned capacities. Uploads use exact first/last partial rows and contiguous whole rows. WebGPU uploads corresponding storage-buffer ranges. Dirty tracking uses exact records with a 256-run bound. More fragmented changes coalesce into a covering span rather than allocating an unbounded upload list. Multiple renderer owners detect consumed dirty epochs and perform a full synchronization when required for correctness.
 
 The renderer retains the existing 96-byte Float32 record layout; its affine transform occupies 48 bytes. Isolated transform-only ranges upload those first 48 bytes on both backends. Appearance changes upload the full record. Dense ranges stay contiguous full-record transfers to avoid one API call per object. Separate record, membership and appearance revisions avoid uploading unchanged records on removal and avoid revalidating sampler indices during transform-only frames. Another renderer consuming dirty ranges still forces the required full synchronization; the optimization does not weaken multi-owner correctness.
+
+Bounds use the finite Float32 affine data with a conservative outward-rounded Frobenius norm. WebGL2 establishes unpack state once per changed population before uploading its ranges. WebGPU can reuse consecutive equal texture resolutions within one table preparation, copying the borrowed native handles immediately. Later calls still resolve live content and sampler state. A changed handle or mask invalidates the stored bind group immediately, so a later binding exception cannot preserve a stale group for a retry.
 
 Large populations lazily acquire one contiguous-slot cluster tree. Each leaf covers 64 slots; conservative sphere bounds refit into a binary AABB hierarchy. A query tests surviving leaf instances exactly and retains stable slot order. Heavy first-view mutation uses a linear scan; unchanged or sparse populations can reuse/refit the hierarchy. Spatially adjacent slot assignment improves rejection. Randomly interleaved objects and fully visible populations need not benefit. The index is not a second scene graph or a maintained picking tree.
 
