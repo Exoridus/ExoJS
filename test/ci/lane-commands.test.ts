@@ -73,7 +73,7 @@ describe('lane table', () => {
     for (const lane of browserLanes) {
       for (const command of [lane.ciRun, lane.coverageRun].filter((value): value is string => value !== undefined)) {
         const segments = command
-          .split(' && ')
+          .split(/ && |; /)
           .filter(segment => /\bpnpm (test:browser|gate:bench)/.test(segment.replace(/^.*?-- /, '')) || segment.includes('pnpm qualify'));
 
         expect(segments.length, `${lane.id} has no qualification row`).toBeGreaterThan(0);
@@ -99,7 +99,7 @@ describe('lane table', () => {
 
   it('gives an informational row no way to fail the job and a blocking row no way to hide', () => {
     for (const lane of LANES) {
-      for (const segment of (lane.ciRun ?? '').split(' && ').filter(part => part.includes('pnpm qualify'))) {
+      for (const segment of (lane.ciRun ?? '').split(/ && |; /).filter(part => part.includes('pnpm qualify'))) {
         const informational = segment.includes('--policy informational');
         const name = /--row "([^"]+)"/.exec(segment)?.[1] ?? '';
 

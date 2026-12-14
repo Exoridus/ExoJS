@@ -274,7 +274,7 @@ export const LANES: readonly Lane[] = [
     id: 'firefox-workloads',
     stage: 'test',
     when: 'browserFirefox',
-    run: 'pnpm exec vitest run --project=browser-webgl-firefox-workloads',
+    run: 'pnpm test:browser:webgl:firefox:workloads',
     ciRun: rows({
       name: 'Firefox / WebGL2 Workloads',
       preflight: 'firefox-webgl2',

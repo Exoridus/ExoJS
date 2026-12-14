@@ -83,7 +83,7 @@ describe('lane table', () => {
   it('fails closed on an empty or unresolved PR file list', () => {
     const plan = pullRequest([]);
     expect(plan.build).toBe(true);
-    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'audio', 'tilemap', 'bench']);
+    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'firefox-workloads', 'audio', 'tilemap', 'bench']);
   });
 
   it('packs the shared artifact in the release lane without another production build', () => {
@@ -315,6 +315,7 @@ describe('affected execution modes in the CI matrix', () => {
     webgl: ['browser-webgl-chromium', 'browser-build-chromium', 'browser-assets-chromium', 'browser-core-chromium'],
     webgpu: ['browser-webgpu', 'browser-webgpu-media'],
     firefox: ['browser-webgl-firefox'],
+    'firefox-workloads': ['browser-webgl-firefox-workloads'],
     audio: ['browser-audio-chromium'],
     tilemap: ['browser-tilemap-chromium'],
   };
@@ -327,6 +328,7 @@ describe('affected execution modes in the CI matrix', () => {
       'webgl',
       'webgpu',
       'firefox',
+      'firefox-workloads',
       'audio',
       'tilemap',
     ]);
@@ -349,6 +351,7 @@ describe('affected execution modes in the CI matrix', () => {
       'webgl',
       'webgpu',
       'firefox',
+      'firefox-workloads',
       'audio',
       'tilemap',
     ]);
@@ -384,12 +387,21 @@ describe('affected execution modes in the CI matrix', () => {
 
   it('keeps informational Firefox rows native and outside the affected project inventory', () => {
     const lane = LANES.find(entry => entry.id === 'firefox')!;
-    const informational = lane.ciRun!.split(' && ').slice(1);
+    const informational = lane
+      .ciRun!.split('; ')
+      .filter(command => command.includes('pnpm qualify'))
+      .slice(1);
 
     expect(informational).toHaveLength(3);
     expect(informational.every(command => command.includes('--policy informational'))).toBe(true);
     expect(informational.every(command => !command.includes('affected-run.ts'))).toBe(true);
-    expect(informational.map(command => command.slice(command.lastIndexOf(' -- ') + 4))).toEqual([
+    const suiteCommands = informational.map(row => {
+      const command = row.split(' || qualification_status=$?')[0]!;
+
+      return command.slice(command.lastIndexOf(' -- ') + 4);
+    });
+
+    expect(suiteCommands).toEqual([
       'pnpm test:browser:webgpu:firefox',
       'pnpm test:browser:webgpu:firefox:media',
       'pnpm test:browser:webgpu:firefox:isolated',
@@ -437,7 +449,7 @@ describe('plan for a push to a long-lived branch', () => {
 
   it('runs every stage in full with coverage', () => {
     expect(ids(plan.gates)).toEqual(['typecheck', 'lint', 'sync']);
-    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'audio', 'tilemap', 'bench']);
+    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'firefox-workloads', 'audio', 'tilemap', 'bench']);
     expect(ids(plan.verify)).toEqual(['package', 'create-exo-app']);
     expect(plan).toMatchObject({ build: true, site: true, smoke: true, smokeSample: false, skipBudget: true, coverage: true });
   });
@@ -460,14 +472,14 @@ describe('plan for a push whose before..after diff did not resolve', () => {
   it('validates every area, regardless of branch', () => {
     const plan = planCi({ eventName: 'push', changedFiles: [], refName: 'feature-x' });
     expect(Object.values(plan.areas).every(Boolean)).toBe(true);
-    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'audio', 'tilemap', 'bench']);
+    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'firefox-workloads', 'audio', 'tilemap', 'bench']);
   });
 });
 
 describe('plan for a push with a resolved diff', () => {
   it('narrows to the engine lanes for an engine change, same as a pull request', () => {
     const plan = push(['src/rendering/webgl2/backend.ts']);
-    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'bench']);
+    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'firefox-workloads', 'bench']);
     expect(ids(plan.verify)).toEqual(['package']);
     expect(plan).toMatchObject({ build: true, site: true, smoke: true, smokeSample: false });
   });
@@ -540,14 +552,14 @@ describe('plan for events that always validate everything', () => {
   it('ignores a changed-file list on a manual dispatch', () => {
     const plan = planCi({ eventName: 'workflow_dispatch', changedFiles: ['README.md'], refName: 'next' });
     expect(plan.areas).toEqual(planCi({ eventName: 'workflow_dispatch', changedFiles: [], refName: 'next' }).areas);
-    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'audio', 'tilemap', 'bench']);
+    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'firefox-workloads', 'audio', 'tilemap', 'bench']);
   });
 
   it('qualifies a final PR head in full even when its diff would only need documentation gates', () => {
     const plan = planCi({ eventName: 'pull_request', changedFiles: ['CONTRIBUTING.md'], refName: 'feature', fullQualification: true });
 
     expect(Object.values(plan.areas).every(Boolean)).toBe(true);
-    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'audio', 'tilemap', 'bench']);
+    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'firefox-workloads', 'audio', 'tilemap', 'bench']);
     expect(ids(plan.verify)).toEqual(['package', 'release', 'create-exo-app']);
     expect(plan).toMatchObject({ fullQualification: true, coverage: true, build: true, site: true, smoke: true, smokeSample: false });
     expect(plan.test.find(entry => entry.id === 'unit')?.run).toContain('test:coverage');
@@ -593,7 +605,7 @@ describe('independent smoke inventories', () => {
 describe('plan for a pull request', () => {
   it('runs everything for an engine change, uninstrumented, with a sampled smoke', () => {
     const plan = pullRequest(['src/rendering/webgl2/backend.ts']);
-    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'bench']);
+    expect(ids(plan.test)).toEqual(['unit', 'webgl', 'webgpu', 'firefox', 'firefox-workloads', 'bench']);
     expect(ids(plan.verify)).toEqual(['package']);
     expect(plan).toMatchObject({ build: true, site: true, smoke: true, smokeSample: true, skipBudget: true, coverage: false });
     expect(plan.test.find(entry => entry.id === 'unit')?.run).not.toContain('coverage');
