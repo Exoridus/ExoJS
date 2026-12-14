@@ -163,4 +163,38 @@ describe('allocation-bounded native dirty ranges', () => {
     expect(full.ranges.slice(0, full.count)).toEqual([{ start: 0, count: 65 }]);
     expect(tracker.hasDirty).toBe(false);
   });
+
+  test('range storage grows only to consumed demand and reuses each struct', () => {
+    const tracker = new DirtyRangeTracker(1, 256);
+    const storage = tracker.consumeNext(1000, 32).ranges;
+    expect(storage).toHaveLength(1);
+    const first = storage[0];
+    tracker.markAll(1000);
+    const initial = tracker.consumeNext(1000, 32);
+    expect(initial.ranges).toBe(storage);
+    expect(initial.count).toBe(1);
+    expect(storage).toHaveLength(1);
+    expect(storage[0]).toBe(first);
+    tracker.markSlot(0);
+    tracker.markSlot(100);
+    tracker.markSlot(200);
+    const sparse = tracker.consumeNext(1000, 32);
+    expect(sparse.ranges).toBe(storage);
+    expect(sparse.count).toBe(3);
+    expect(storage).toHaveLength(3);
+    const records = [...storage];
+
+    for (let repeat = 0; repeat < 3; repeat++) {
+      tracker.markSlot(0);
+      tracker.markSlot(100);
+      tracker.markSlot(200);
+      const next = tracker.consumeNext(1000, 32);
+      expect(next.ranges).toBe(storage);
+      expect(storage).toHaveLength(3);
+
+      for (let index = 0; index < records.length; index++) {
+        expect(storage[index]).toBe(records[index]);
+      }
+    }
+  });
 });

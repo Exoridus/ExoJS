@@ -3,15 +3,15 @@ const clusterSize = 64;
 /** Contiguous slot clusters with incremental conservative bounds; one index per large population. */
 export class InstanceBoundsTree {
   public testedInstances = 0;
-  private _leafCount = 0;
-  private _bounds = new Float64Array(0);
-  private _dirty = new Uint8Array(0);
-  private _queue = new Uint32Array(0);
-  private _dirtyCount = 0;
-  private readonly _stack = new Uint32Array(64);
+  #leafCount = 0;
+  #bounds = new Float64Array(0);
+  #dirty = new Uint8Array(0);
+  #queue = new Uint32Array(0);
+  #dirtyCount = 0;
+  readonly #stack = new Uint32Array(64);
 
   public get dirtyCount(): number {
-    return this._dirtyCount;
+    return this.#dirtyCount;
   }
 
   public reserve(capacity: number): void {
@@ -21,15 +21,15 @@ export class InstanceBoundsTree {
       leaves *= 2;
     }
 
-    if (leaves <= this._leafCount) {
+    if (leaves <= this.#leafCount) {
       return;
     }
 
-    this._leafCount = leaves;
-    this._bounds = new Float64Array(leaves * 12);
-    this._dirty = new Uint8Array(leaves);
-    this._queue = new Uint32Array(leaves);
-    this._dirtyCount = 0;
+    this.#leafCount = leaves;
+    this.#bounds = new Float64Array(leaves * 12);
+    this.#dirty = new Uint8Array(leaves);
+    this.#queue = new Uint32Array(leaves);
+    this.#dirtyCount = 0;
 
     for (let leaf = 0; leaf < leaves; leaf++) {
       this.markSlot(leaf * clusterSize);
@@ -39,34 +39,34 @@ export class InstanceBoundsTree {
   public markSlot(slot: number): void {
     const leaf = Math.floor(slot / clusterSize);
 
-    if (this._dirty[leaf] === 0) {
-      this._dirty[leaf] = 1;
-      this._queue[this._dirtyCount++] = leaf;
+    if (this.#dirty[leaf] === 0) {
+      this.#dirty[leaf] = 1;
+      this.#queue[this.#dirtyCount++] = leaf;
     }
   }
 
   public refit(centers: Float64Array, active: Uint8Array, count: number): void {
-    const bulk = this._dirtyCount > this._leafCount / 4;
+    const bulk = this.#dirtyCount > this.#leafCount / 4;
 
-    for (let index = 0; index < this._dirtyCount; index++) {
-      const leaf = this._queue[index]!;
-      this._leaf(leaf, centers, active, count);
-      this._dirty[leaf] = 0;
+    for (let index = 0; index < this.#dirtyCount; index++) {
+      const leaf = this.#queue[index]!;
+      this.#leaf(leaf, centers, active, count);
+      this.#dirty[leaf] = 0;
 
       if (!bulk) {
-        for (let node = (leaf + this._leafCount) >>> 1; node > 0; node >>>= 1) {
-          this._join(node);
+        for (let node = (leaf + this.#leafCount) >>> 1; node > 0; node >>>= 1) {
+          this.#join(node);
         }
       }
     }
 
     if (bulk) {
-      for (let node = this._leafCount - 1; node > 0; node--) {
-        this._join(node);
+      for (let node = this.#leafCount - 1; node > 0; node--) {
+        this.#join(node);
       }
     }
 
-    this._dirtyCount = 0;
+    this.#dirtyCount = 0;
   }
 
   public query(
@@ -81,23 +81,23 @@ export class InstanceBoundsTree {
     let pending = 1;
     let visible = 0;
     this.testedInstances = 0;
-    this._stack[0] = 1;
+    this.#stack[0] = 1;
 
     while (pending > 0) {
-      const node = this._stack[--pending]!;
+      const node = this.#stack[--pending]!;
 
-      if (this._outside(node, planes)) {
+      if (this.#outside(node, planes)) {
         continue;
       }
 
-      if (node < this._leafCount) {
-        this._stack[pending++] = node * 2 + 1;
-        this._stack[pending++] = node * 2;
+      if (node < this.#leafCount) {
+        this.#stack[pending++] = node * 2 + 1;
+        this.#stack[pending++] = node * 2;
 
         continue;
       }
 
-      const start = (node - this._leafCount) * clusterSize;
+      const start = (node - this.#leafCount) * clusterSize;
       const end = Math.min(start + clusterSize, count);
 
       for (let slot = start; slot < end; slot++) {
@@ -128,9 +128,9 @@ export class InstanceBoundsTree {
     return visible;
   }
 
-  private _leaf(leaf: number, centers: Float64Array, active: Uint8Array, count: number): void {
-    const offset = (this._leafCount + leaf) * 6;
-    const bounds = this._bounds;
+  #leaf(leaf: number, centers: Float64Array, active: Uint8Array, count: number): void {
+    const offset = (this.#leafCount + leaf) * 6;
+    const bounds = this.#bounds;
     bounds.fill(Infinity, offset, offset + 3);
     bounds.fill(-Infinity, offset + 3, offset + 6);
     const end = Math.min((leaf + 1) * clusterSize, count);
@@ -150,8 +150,8 @@ export class InstanceBoundsTree {
     }
   }
 
-  private _join(node: number): void {
-    const bounds = this._bounds;
+  #join(node: number): void {
+    const bounds = this.#bounds;
     const offset = node * 6;
     const left = node * 12;
     const right = left + 6;
@@ -162,8 +162,8 @@ export class InstanceBoundsTree {
     }
   }
 
-  private _outside(node: number, planes: Float64Array): boolean {
-    const bounds = this._bounds;
+  #outside(node: number, planes: Float64Array): boolean {
+    const bounds = this.#bounds;
     const offset = node * 6;
 
     if (bounds[offset]! > bounds[offset + 3]!) {

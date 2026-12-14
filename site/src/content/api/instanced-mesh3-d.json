@@ -2957,7 +2957,7 @@
           ],
           "params": [],
           "returnType": null,
-          "description": "Exact changed records up to 256 runs; greater fragmentation uses one covering span."
+          "description": "Reusable dirty ranges; native backends drain fragmented changes in bounded batches."
         },
         {
           "name": "frustumCulling",
